@@ -1,6 +1,6 @@
-// Ads in the apps (migration 121; register section 69). The website's ad spots where they fit on a phone, the way Trade
-// Me runs ads in its own apps (its media kit: a 300x250 "run of app" in search, listings, the watchlist and the home
-// screen; its native ads fit every Trade Me platform, the app among them): the home spot on Discover, the search spot and
+// Ads in the apps (migration 121; register section 69). The website's ad spots where they fit on a phone, the way the reference
+// site runs ads in its own apps (its media kit: a 300x250 "run of app" in search, listings, the watchlist and the home
+// screen; its native ads fit every reference-site platform, the app among them): the home spot on Discover, the search spot and
 // a native ad among search results, the listing spot under a listing's questions (never on a dealer's branded listing)
 // and the watchlist spot under the watchlist. What a spot shows is picked as the website picks it (adFor() in ads.ts):
 // aimed at what the page is about, and a business's Deal Booster (migration 149) also at its audience: the postcodes it's

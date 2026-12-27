@@ -54,7 +54,7 @@ internal val TRY = listOf(
 )
 
 /**
- * Discover, the Trade Me way: search, the 13 categories with what's live in each, a member's saved searches with what's
+ * Discover, the reference site's way: search, the 13 categories with what's live in each, a member's saved searches with what's
  * new on each and Look again, featured listings, their Listings you might like (after what sellers paid for), closing
  * soon, just listed, and List an item.
  */
@@ -78,7 +78,7 @@ fun DiscoverScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
     val again = rememberLookAgain(member.api, member.signedIn, shared.words.recent.limits.home)
     // and their Listings you might like (migration 134), worked out for them alone
     val suggested = rememberSuggestions(member.api, member.signedIn, shared.words.suggest.limits.home)
-    // the camera beside the search bar, as Trade Me's app has it (search by photo, register section 82)
+    // the camera beside the search bar, as the reference site's app has it (search by photo, register section 82)
     var photo by rememberSaveable { mutableStateOf(false) }
     val photoOn = LocalAppConfig.current?.photoSearch == true
     DiscoverContent(state, refreshing, shared, nav, LocalAppConfig.current?.notice, again, suggested = suggested, saved = saved,
@@ -128,7 +128,7 @@ fun DiscoverContent(
                             if (home != null) Text("${Words.count(home.cats.values.sum())} listings live now", style = T.small, modifier = Modifier.padding(top = 4.dp))
                         }
                         LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            // Trade Me Motors' six home tiles; every category is a tap away under "All categories"
+                            // the reference site's six home tiles; every category is a tap away under "All categories"
                             items(shared.tiles, key = { it.key }) { c ->
                                 CategoryTile(c.short, c.backdrop, c.silhouette, home?.cats?.get(c.key) ?: if (home == null) null else 0) {
                                     nav.go(Route.Results("cat=${c.key}", c.label))

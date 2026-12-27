@@ -55,7 +55,7 @@ ok('fees: no buyer fees, and listing costs from the cheapest package, with nothi
 ok('reserve: below it the seller decides, and the bid stays binding until then', /seller to accept or decline/.test(MARKET_RESERVE_NOTE) && /stays binding/.test(MARKET_RESERVE_NOTE)
   && !/consultant/i.test(MARKET_RESERVE_NOTE));
 ok('limit: 3 a year for private sellers, and why', /3 vehicles in any 12 months/.test(privateLimitLine(3)) && /dealer's licence/.test(privateLimitLine(3)));
-// migration 142: Trade Me's order, and "we've both agreed to cancel" (tests/unit/refunds.test.mjs holds the words)
+// migration 142: the reference site's order, and "we've both agreed to cancel" (tests/unit/refunds.test.mjs holds the words)
 const m142 = fs.readFileSync(new URL('../../supabase/migrations/20261231000142_refunds.sql', import.meta.url), 'utf8');
 ok('reasons: the five the database accepts', FAILED_SALE_REASONS.map(([k]) => k).join() === 'no_contact,no_pay,pulled_out,agreed,other'
   && /reason in \('no_pay', 'pulled_out', 'no_contact', 'agreed', 'other'\)/.test(m142));
@@ -110,7 +110,7 @@ ok('seller terms: stores stop any time, 30 days’ notice of a price change, a r
   && /at least 30 days before the price of a store or a dealer package changes/.test(SL) && /no fault of yours, we refund/.test(SL));
 // dealer packages (migration 75): what a level covers and how it's shown, a change and when it starts, what comes down
 // when one ends, and never a promise of views; the buyer terms say the placement is paid for, not our recommendation
-ok('seller terms: dealer packages as Trade Me runs them, the levels in the database\'s words', /<b>Dealer packages\.<\/b>/.test(SL) && /from 10 to 500/.test(filled)
+ok('seller terms: dealer packages as the reference site runs them, the levels in the database\'s words', /<b>Dealer packages\.<\/b>/.test(SL) && /from 10 to 500/.test(filled)
   && /Lite \$47\.30, Standard \$81\.40, Enhanced \$95\.70, Premium \$162\.80 and Ultimate \$234\.30, including GST/.test(filled)
   && /Lite on Basic, Standard on Standard, Enhanced on Standard with Highlight, Premium and Ultimate on Premium/.test(SL) && /a listing over the number pays its own fee/.test(SL)
   && /we don’t promise any number of views, enquiries or a sale/.test(SL) && /A dearer one starts straight away/.test(SL) && /if your card doesn’t pay it, nothing changes/.test(SL)
@@ -129,14 +129,14 @@ ok('terms: no photo ID check or mobile mechanic any more', !/photo ID|mobile mec
 ok('terms: no buyer fees, the buyer pays the seller directly, and never anywhere else', /Buyers pay no fees/.test(T) && /The money never comes to us/.test(T) && /Never pay anywhere else/.test(T));
 ok('terms: the consumer guarantees from a business apply at auction here (not a sale by auction)', /isn’t a “sale by auction” for the consumer guarantees/.test(T));
 ok('terms: nothing takes away the Australian Consumer Law, and our own services carry the guarantees', /Nothing in any of them takes away a right you have under the Australian Consumer Law/.test(T) && /consumer guarantees that come with our services apply/.test(T));
-ok('terms: a falling-through sale, Trade Me\'s way: the buyer is asked to confirm, and their rights against each other stay', /ask them to confirm it, the way Trade Me does/.test(T)
+ok('terms: a falling-through sale, the reference site\'s way: the buyer is asked to confirm, and their rights against each other stay', /ask them to confirm it\. Before/.test(T)
   && /the sale is cancelled if the buyer agrees, or doesn’t answer within 3 days/.test(T) && /our team looks at both sides and decides/.test(T)
   && /they don’t decide the buyer’s and the seller’s legal rights/.test(T));
 ok('terms: changes with 14 days’ notice, Queensland law without taking away your own state’s', /at least 14 days before a change/.test(T) && /Queensland law governs/.test(T));
 ok('seller terms: the owner sells for themselves, never for someone else, and Tyrebiter is not their agent', /Tyrebiter isn’t your agent/.test(JSON.stringify(MARKET_SELLER_TERMS)) && /not for anyone else/.test(JSON.stringify(MARKET_SELLER_TERMS)));
 ok('seller acknowledgements: the owner declaration comes first', MARKET_SELLER_ACKS[0][0] === 'owner' && /not someone else's/.test(MARKET_SELLER_ACKS[0][1]) && MARKET_SELLER_ACKS.length === 4);
 ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-27' && /"buyer_version": "2026-12-27", "seller_version": "2026-12-27"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261231000148_dealer_promotions.sql', import.meta.url), 'utf8')));
-// asking-price listings (migration 64): an advertisement, not a sale on Tyrebiter, the way Trade Me Motors runs classifieds
+// asking-price listings (migration 64): an advertisement, not a sale on Tyrebiter, the way the reference site runs classifieds
 const SL2 = JSON.stringify(MARKET_SELLER_TERMS), H2 = JSON.stringify(MARKET_HELP), P2 = JSON.stringify(MARKET_PRIVACY);
 ok('terms: an asking-price listing has no bidding, and a deal made off Tyrebiter isn\'t a sale here: the price, payment and pick-up are between buyer and seller (an accepted offer is the one sale on it: migration 150)',
   /An asking-price listing has no bidding/.test(T) && /it’s off Tyrebiter and isn’t a sale here/.test(T) && /The one way to buy it on Tyrebiter is an offer made on the listing, where its seller takes them/.test(T)
@@ -158,7 +158,7 @@ ok('listing: a marketplace listing is known by its locked fees', isMarketLot({ f
 ok('fees: the label says no buyer fees when there are none', premiumLabel({ premium_rate: 0, premium_rate_high: 0, premium_tier: 0, transport: 0 }) === 'No buyer fees'
   && premiumLabel({ premium_rate: 0.06 }).startsWith("Buyer's premium"));
 
-// ---- listing plans, Trade Me style (migration 47): the database and the website price them the same ----
+// ---- listing plans, the reference site's style (migration 47): the database and the website price them the same ----
 const LP = await import('../../src/lib/listingPlans.ts');
 {
   const pk = JSON.parse((m47.match(/"basic": \[19, 39, 49\], "standard": \[39, 69, 89\], "premium": \[69, 109, 149\]/) || ['{}'])[0].replace(/^/, '{').replace(/$/, '}'));
@@ -212,7 +212,7 @@ const LP = await import('../../src/lib/listingPlans.ts');
   ok('close: daylight saving is the zone\'s (7pm Sydney after it ends is 09:00 UTC)', nsw.toISOString() === '2027-04-06T09:00:00.000Z', nsw.toISOString());
   ok('close: the days are kept to 2 to 30, and the default is 14 at 7pm', LP.closeAt(start, 99, null, 'QLD').getTime() === LP.closeAt(start, 30, 19, 'QLD').getTime()
     && LP.closeAt(start, null, null, 'QLD').getTime() === qld.getTime() && /least\(greatest\(coalesce\(p_days, 14\), 2\), 30\)/.test(m47) && /coalesce\(p_hour, 19\)/.test(m47));
-  // the listing's close as Trade Me's listing says it, with the zone it closes in (fixed names: "Sep", never the system's "Sept")
+  // the listing's close as the reference site's listing says it, with the zone it closes in (fixed names: "Sep", never the system's "Sept")
   ok('closes: "Closes: Mon 21st Dec, 7:00pm Brisbane time"', LP.closesLine(qld, 'QLD') === 'Closes: Mon 21st Dec, 7:00pm Brisbane time', LP.closesLine(qld, 'QLD'));
   ok('closes: on the listing\'s own clock, the minutes always shown', LP.closesLine('2026-12-10T12:19:00Z', 'WA') === 'Closes: Thu 10th Dec, 8:19pm Perth time'
     && LP.closesLine('2027-01-02T08:19:00Z', 'NSW') === 'Closes: Sat 2nd Jan, 7:19pm Sydney time' && LP.closesLine('2026-09-23T14:05:00Z', 'QLD') === 'Closes: Thu 24th Sep, 12:05am Brisbane time'
@@ -220,14 +220,14 @@ const LP = await import('../../src/lib/listingPlans.ts');
     [LP.closesLine('2026-12-10T12:19:00Z', 'WA'), LP.closesLine('2027-01-02T08:19:00Z', 'NSW'), LP.closesLine('2026-09-23T14:05:00Z', 'QLD')].join(' | '));
   ok('closes: 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st, 22nd, 23rd, 31st', [1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31].map((d) => LP.closesLine(`2026-12-${String(d).padStart(2, '0')}T02:00:00Z`, 'QLD').split(' ')[2]).join(' ')
     === '1st 2nd 3rd 4th 11th 12th 13th 21st 22nd 23rd 31st');
-  // one category order (Trade Me Motors' own), its six home tiles and the home page's "Find your next car"
+  // one category order (the reference site's own), its six home tiles and the home page's "Find your next car"
   ok('categories: one order, every category once, Cars first', DISCOVER_ORDER.length === 13 && new Set(DISCOVER_ORDER).size === 13 && DISCOVER_ORDER.every((c) => ALL_CATS.includes(c))
     && DISCOVER_ORDER.slice(0, 4).join() === 'cars,motorbikes,boats,car-parts' && JSON.stringify(DISCOVER_ORDER.slice(4)) === JSON.stringify([...DISCOVER_ORDER.slice(4)].sort()));
-  ok('home tiles: Trade Me\'s six, each named, then All categories', HOME_TILES.join() === 'cars,motorbikes,caravans,boats,trucks,car-parts'
+  ok('home tiles: the reference site\'s six, each named, then All categories', HOME_TILES.join() === 'cars,motorbikes,caravans,boats,trucks,car-parts'
     && HOME_TILES.every((k) => DISCOVER_ORDER.includes(k) && HOME_TILE_NAMES[k]) && HOME_TILE_NAMES.boats === 'Boats' && ALL_CATEGORIES === 'All categories');
   ok('finder: "Find your next car", and never "vehicle" for everything', FINDER_WORDS.heading('car') === 'Find your next car' && FINDER_WORDS.heading(null) === 'Find anything with tyres'
     && !/vehicle/i.test(FINDER_WORDS.heading(null)));
-  ok('time left: in words, as Trade Me counts it down', timeLeft(((13 * 24 + 23) * 60 + 56) * 60_000 + 30_000) === '13 days, 23 hours, 56 minutes'
+  ok('time left: in words, as the reference site counts it down', timeLeft(((13 * 24 + 23) * 60 + 56) * 60_000 + 30_000) === '13 days, 23 hours, 56 minutes'
     && timeLeft(((24 + 1) * 60 + 1) * 60_000) === '1 day, 1 hour, 1 minute' && timeLeft((5 * 3600 + 3 * 60 + 9) * 1000) === '5 hours, 3 minutes, 9 seconds'
     && timeLeft((3 * 60 + 1) * 1000) === '3 minutes, 1 second' && timeLeft(999) === '0 minutes, 0 seconds' && timeLeft(0) === 'Closed' && timeLeft(-5) === 'Closed');
   ok('close: the hour in words', LP.hourLabel(0) === '12am' && LP.hourLabel(12) === '12pm' && LP.hourLabel(19) === '7pm' && LP.runLine(null, null) === 'Runs 14 days, closing at 7pm');
@@ -269,14 +269,14 @@ const read2 = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'ut
     && !!STO.storeProblem({ slug: 'bea-trucks', name: 'Bea', dealer_licence: '3401234' }) && !STO.storeProblem({ slug: 'bea-trucks', name: 'Bea', dealer_licence: '3401234', dealer_licence_state: 'QLD' }));
   const m50 = fs.readFileSync(new URL('../../supabase/migrations/20261211000050_balance_authentication.sql', import.meta.url), 'utf8');
   const SPL = STO.STORE_PAY_LINE(71.5, 359.7);
-  ok("stores: Trade Me's NZ$79 a month and NZ$399 setup in Australian dollars ($65 and $327 + GST), the same in both", STO.storePrice({}) === 71.5 && STO.storePrice({ store_price: 99 }) === 99
+  ok("stores: the reference site's NZ$79 a month and NZ$399 setup in Australian dollars ($65 and $327 + GST), the same in both", STO.storePrice({}) === 71.5 && STO.storePrice({ store_price: 99 }) === 99
     && STO.storeSetup({}) === 359.7 && STO.storeSetup({ store_setup: 0 }) === 0 && m50.includes("'store_price', 71.50") && m50.includes("'store_setup', 359.70")
     && /^\$65 \+ GST a month \(\$71\.50\), and \$327 \+ GST \(\$359\.70\) once to set it up/.test(SPL) && /Cancel any time/.test(SPL) && /own listing fee/.test(SPL)
     && !/once to set it up/.test(STO.STORE_PAY_LINE(71.5, 0)), SPL);
   ok('stores: every brand colour is readable', STO.STORE_COLOURS.every(([c]) => ['#FFFFFF', '#1D1D1F'].includes(STO.textOn(c))) && STO.textOn('#FFC93C') === '#1D1D1F' && STO.textOn('#1D1D1F') === '#FFFFFF');
   const perks = JSON.stringify(STO.STORE_PERKS);
   ok('stores: no promise of views or sales, and the licence only once checked', !/views|more sales|guarantee/i.test(perks) && /once we've checked it/.test(perks) && m49.includes("'licence_ok'"));
-  // its own pages and its search box (migration 65; Trade Me Stores' help panel and "search this store")
+  // its own pages and its search box (migration 65; the reference site's help panel and "search this store")
   const m65 = fs.readFileSync(new URL('../../supabase/migrations/20261225000065_store_pages.sql', import.meta.url), 'utf8');
   const sp = (pages) => STO.storeProblem({ slug: 'bea-trucks', name: 'Bea', pages });
   ok('stores: the same page rules as the database, in its words', m65.includes('jsonb_array_length(pages) <= 5') && m65.includes('char_length(t) > 40') && m65.includes('char_length(b) > 3000')
@@ -292,7 +292,7 @@ const read2 = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'ut
   ok('stores: searching a store reads every word in its listings, in the category picked', STO.storeSearch(lots, '').length === 3 && STO.storeSearch(lots, 'toyota 2019').map((l) => l.id).join() === '1'
     && STO.storeSearch(lots, '  ONE owner ').map((l) => l.id).join() === '3' && STO.storeSearch(lots, '', 'trailers').map((l) => l.id).join() === '2' && !STO.storeSearch(lots, 'hilux', 'trailers').length
     && JSON.stringify(STO.storeCategories(lots)) === '[["cars",2],["trailers",1]]' && STO.STORE_SEARCH_FROM === 7);
-  // approval before going live, its banners and stores in the search bar's suggestions (migration 66; Trade Me Stores)
+  // approval before going live, its banners and stores in the search bar's suggestions (migration 66; the reference site)
   const m66 = fs.readFileSync(new URL('../../supabase/migrations/20261226000066_store_extras.sql', import.meta.url), 'utf8');
   const uid = '0d4f5c3e-1b2a-4c6d-8e9f-a1b2c3d4e5f6';
   const pic = (n = 1) => `${uid}/promo-${String(n).padStart(8, '0')}-1b2a-4c6d-8e9f-a1b2c3d4e5f6.jpg`;
@@ -321,7 +321,7 @@ const read2 = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'ut
     && /two business days/.test(m66.slice(m66.indexOf("'We''ve got your store'"))) && STO.STORE_WORDS.declined('No ABN on the register.').startsWith('We can\'t approve your store yet: No ABN on the register.')
     && read2('src/lib/storesServer.ts').includes('STORE_SERVER_WORDS.notApproved') && read2('api/src/Tyrebiter.Api/Services/StoreBilling.cs').includes('ServerWords("notApproved")'));
   ok('stores: what a store gives a business, including its banners and its name among the suggestions', /Up to 5 banners/.test(perks) && /search bar's suggestions/.test(perks));
-  // was/now sale prices and the monthly stats email (migration 67; Trade Me Stores, and Motors' discounted vehicle policy)
+  // was/now sale prices and the monthly stats email (migration 67; the reference site, and Motors' discounted vehicle policy)
   const m67 = fs.readFileSync(new URL('../../supabase/migrations/20261227000067_store_sales_stats.sql', import.meta.url), 'utf8');
   const SW = await import('../../src/lib/sellWords.ts'), BW = await import('../../src/lib/buyWords.ts'), SS = await import('../../src/lib/storeStats.ts');
   ok('sale price: the same rules as the database: the price held 28 days, at least 5% off, up to 28 days',

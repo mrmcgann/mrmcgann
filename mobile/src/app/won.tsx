@@ -16,7 +16,7 @@ type Won = {
   lots: { title: string; backdrop: string; cover_path: string | null; category: string; vehicle_type: string | null } | null;
 };
 
-/** What the member has bought (Trade Me's "Won"): each one opens its purchase page (the seller's details, paying them,
+/** What the member has bought (the reference site's "Won"): each one opens its purchase page (the seller's details, paying them,
  *  pickup, feedback). */
 export default function WonScreen() {
   const { me } = useSession();

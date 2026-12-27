@@ -1,19 +1,19 @@
 // Advertising we place ourselves (migration 43; register section 24). Private placements only: an advertiser books a
 // spot with us and sends a banner, or we promote something of our own. No ad network, no outside scripts, no cookies.
-// The spots are where Trade Me puts its display ads: the home page under the search, between search results and beside
+// The spots are where the reference site puts its display ads: the home page under the search, between search results and beside
 // them on wide screens, on the listing (here, under the questions, away from the bid box) and on the watchlist.
-// Campaigns (migration 118; register section 66), the way Trade Me sells its display ads: a spot bought by the day or
+// Campaigns (migration 118; register section 66), the way the reference site sells its display ads: a spot bought by the day or
 // the week is the advertiser's alone; one bought by the thousand views is shared, spread evenly over its dates and, in
 // search and on listings, aimed at the page it's on (never at the person looking). The staff side is adCampaigns.ts.
-// Native ads (migration 120; register section 68), the way Trade Me's are: a sixth spot, among the listings in search
+// Native ads (migration 120; register section 68), the way the reference site's are: a sixth spot, among the listings in search
 // results, laid out like a listing with its words built in (a headline, a line, a button and the advertiser's name, to
-// Trade Me's limits) and marked "Advertisement"; bought by the thousand views, as Trade Me sells its own.
-// Video ads (migration 146; register section 95), the way Trade Me's are: a seventh spot, the first ad place among the
+// the reference site's limits) and marked "Advertisement"; bought by the thousand views, as the reference site sells its own.
+// Video ads (migration 146; register section 95), the way the reference site's are: a seventh spot, the first ad place among the
 // listings on a screen wide enough for it (desktop and tablet), a 640 x 360 banner and, if it has one, its video, which
 // plays muted when it's on screen (the sound and pausing are the person's), with the banner in its place whenever the
-// video can't play; bought by the thousand views. And the rail beside search results takes Trade Me's 160 x 600
+// video can't play; bought by the thousand views. And the rail beside search results takes the reference site's 160 x 600
 // skyscraper as well as its half page, so it shows on narrower desktop screens too.
-// Deal Booster (migration 149; register section 98), the way Trade Me's is: a business's own ads (a campaign our team
+// Deal Booster (migration 149; register section 98), the way the reference site's is: a business's own ads (a campaign our team
 // books for a business with its store on show), on the home page and in search results, aimed by the page as any
 // campaign there is, and by its audience: the postcodes it's for (a member's own, or a search's near one), and the members
 // who looked at the business's listings or listings like them. Which Deal Boosters a member is in is asked for only by
@@ -28,12 +28,12 @@ export type AdSize = "970x250" | "728x90" | "640x360" | "300x250" | "300x600" | 
 export const AD_SIZES: Record<AdSize, { w: number; h: number; name: string }> = {
   "970x250": { w: 970, h: 250, name: "Billboard" },
   "728x90": { w: 728, h: 90, name: "Leaderboard" },
-  // Trade Me's "640x360 in-search" (its Large Desktop Banner): the large spot's banner, and its video's picture
+  // the reference site's "640x360 in-search" (its Large Desktop Banner): the large spot's banner, and its video's picture
   "640x360": { w: 640, h: 360, name: "In-search banner" },
   "300x250": { w: 300, h: 250, name: "Medium rectangle" },
   "300x600": { w: 300, h: 600, name: "Half page" },
   "160x600": { w: 160, h: 600, name: "Skyscraper" },
-  // a native ad's picture and its logo: Trade Me's own sizes for its native ads, so the pictures an advertiser made for
+  // a native ad's picture and its logo: the reference site's own sizes for its native ads, so the pictures an advertiser made for
   // theirs fit ours (the picture shows cropped from the middle, as a listing's photo is: square on a phone)
   "702x367": { w: 702, h: 367, name: "Native ad" },
   "200x200": { w: 200, h: 200, name: "Native ad logo" },
@@ -46,7 +46,7 @@ const SIZE_ORDER = Object.keys(AD_SIZES) as AdSize[];
  *  ad_spot_sizes() lists the same sizes. */
 export const AD_SPOTS: Record<AdSpot, { label: string; where: string; boxes: [AdSize, number][]; also?: AdSize[] }> = {
   home: { label: "Home page billboard", where: "On the home page, under the search and the categories: the first thing after the welcome. In our apps, under the categories on Discover.", boxes: [["300x250", 0], ["728x90", 728], ["970x250", 970]] },
-  search: { label: "Between search results", where: "Between the listings in search results and on category pages: one after the first few listings, and another further down, as Trade Me places them. In our apps too.", boxes: [["300x250", 0], ["728x90", 728]] },
+  search: { label: "Between search results", where: "Between the listings in search results and on category pages: one after the first few listings, and another further down. In our apps too.", boxes: [["300x250", 0], ["728x90", 728]] },
   rail: { label: "Beside search results", where: "Beside the search results on desktop screens, kept in view while people scroll through and compare the listings: a skyscraper where there's room for it, a half page on wider screens.", boxes: [["160x600", 0], ["300x600", 300]] },
   lot: { label: "Listing pages", where: "On a listing's page, under its questions and well away from the bid box (not on a dealer's branded listings, which show the dealer's own banners). In our apps too.", boxes: [["300x250", 0], ["728x90", 728]] },
   watch: { label: "Watchlist", where: "On members' watchlists, under the listings they're following. In our apps too.", boxes: [["300x250", 0], ["728x90", 728]] },
@@ -55,7 +55,7 @@ export const AD_SPOTS: Record<AdSpot, { label: string; where: string; boxes: [Ad
 };
 export const AD_SPOT_KEYS = Object.keys(AD_SPOTS) as AdSpot[];
 /** A Deal Booster's limits (booster_limits(), migration 149): the least it costs before GST, the least a month (a month
- *  being 365.25 / 12 days), how many postcodes, and how many days of looks count. Trade Me's NZ$1,500 and NZ$500 at 0.82. */
+ *  being 365.25 / 12 days), how many postcodes, and how many days of looks count. The reference site's NZ$1,500 and NZ$500 at 0.82. */
 export const BOOSTER_LIMITS = { least: 1230, monthly: 410, month: 30.4375, postcodes: 200, lookDays: 30 };
 /** Where a Deal Booster runs (booster_spots()): the home page (the apps' Discover), between search results, the large
  *  place in them, and a native ad among them. */
@@ -96,14 +96,14 @@ export const AD_CHECKS: [string, string][] = [
   ["licensed", "They hold any licence the law needs for what they're advertising (a credit licence, an AFSL, a dealer's licence), and show its number where the law requires."],
 ];
 export const AD_CHECK_KEYS = AD_CHECKS.map(([k]) => k);
-/** And for a native ad, Trade Me's rules for its own (the database's ad_native_check_keys()). */
+/** And for a native ad, the reference site's rules for its own (the database's ad_native_check_keys()). */
 export const AD_NATIVE_CHECKS: [string, string][] = [
-  ["native", "Its picture has no words on it, and its own words are in sentence or title case, with no words in capitals but names (like NRMA or 4WD): Trade Me's rules for native ads."],
+  ["native", "Its picture has no words on it, and its own words are in sentence or title case, with no words in capitals but names (like NRMA or 4WD)."],
 ];
 export const AD_NATIVE_CHECK_KEYS = AD_NATIVE_CHECKS.map(([k]) => k);
 /** A native ad is in the native spot (on its own: ad_alone). */
 export const isNative = (spots: readonly string[]) => spots.includes("native");
-/** And for a video (migration 146), what Trade Me asks of its own: it plays muted, so it makes sense without its sound; it
+/** And for a video (migration 146), what the reference site asks of its own: it plays muted, so it makes sense without its sound; it
  *  never flashes (WCAG 2.3.1's three flashes); its sound is mixed to -18 LKFS (the database's ad_video_check_keys()). */
 export const AD_VIDEO_CHECKS: [string, string][] = [
   ["sound_off", "It makes sense with the sound off: anything it says out loud is also written on screen, since it plays muted until someone turns the sound on."],
@@ -165,14 +165,14 @@ export const ADVERTISE_PAGE = {
   buys: [
     ["By the day.", "The spot to yourself: every time it’s shown that day, it’s your banner."],
     ["By the week.", "The same, a whole week at a time."],
-    ["By the thousand views.", "The number of views you book, spread evenly over your dates. In, between and beside search results, and on listing pages, it can be aimed at the kind of listing people are looking at: its category, its state and its price range. A native ad, and a large banner or video, among the listings are always bought this way, as Trade Me sells its own."],
+    ["By the thousand views.", "The number of views you book, spread evenly over your dates. In, between and beside search results, and on listing pages, it can be aimed at the kind of listing people are looking at: its category, its state and its price range. A native ad, and a large banner or video, among the listings are always bought this way."],
     ["A Deal Booster, for businesses on Tyrebiter.", `With your store on show: your ads on the home page and in search results, by the thousand views, aimed at the postcodes you choose (where members live, or where people are searching near) and at the members who looked at your listings, or listings like them, in the last 30 days, as well as by the page. From ${money(BOOSTER_LIMITS.least)} + GST, and at least ${money(BOOSTER_LIMITS.monthly)} + GST a month. Members can turn off ads based on what they look at, and you never learn who saw yours.`],
   ] as [string, string][],
   buysNote: "Up to three banners (or native ads, or videos) in each booking, taking turns, on the website and in our apps alike (your totals count both). We tell you what’s free on your dates when you ask, and if a booking by the thousand views falls behind, we talk to you before it ends.",
   needTitle: "What we need.",
   need: [
     ["A banner for each size", "your spots use: exactly that size, or twice it for sharper screens."],
-    ["For a native ad:", "a picture 702 × 367 with no words on it (phones show a square from its middle, so keep what matters there), a square logo 200 × 200, a headline of up to 30 characters, a line of up to 90, your button’s words (up to 25) and your name as it should show (up to 25). Its words are built in, as Trade Me’s are."],
+    ["For a native ad:", "a picture 702 × 367 with no words on it (phones show a square from its middle, so keep what matters there), a square logo 200 × 200, a headline of up to 30 characters, a line of up to 90, your button’s words (up to 25) and your name as it should show (up to 25). Its words are built in."],
     ["For a video:", "an MP4 (H.264, with AAC sound or none), 16:9 from 640 × 360 to 1920 × 1080, up to 30 seconds and 4,000 kbps (we suggest 3,000 for the picture and 128 for the sound), with its sound mixed to -18 LKFS. It plays with the sound off until someone turns it on, so it needs to make sense without it, and nothing in it can flash more than three times a second. With it, a 640 × 360 banner, which shows whenever the video can’t play."],
     ["JPEG, PNG, WebP or GIF,", "up to 300 KB each. Keep words and logos clear of a banner’s rounded corners."],
     ["Your link:", "a secure page (https) that matches the ad and works on a phone."],
@@ -255,9 +255,9 @@ export type Banner = {
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Video ads (migration 146; register section 95): Trade Me's "Video in-search". An MP4 of 16:9 (640 x 360 to 1920 x
+// Video ads (migration 146; register section 95): the reference site's "Video in-search". An MP4 of 16:9 (640 x 360 to 1920 x
 // 1080), 30 seconds or less, H.264 with AAC sound or none, kept as it was sent (so 4,000 kbps at most: a little over
-// Trade Me's suggested 3,000 for the picture and 128 for the sound), with a 640 x 360 banner that shows in its place.
+// the reference site's suggested 3,000 for the picture and 128 for the sound), with a 640 x 360 banner that shows in its place.
 // The API reads the file (Mp4.cs) and the database keeps what it read (ad_videos).
 // ---------------------------------------------------------------------------------------------------------------------
 /** A banner's video as /api/ads gives it: its path, length in seconds, picture size, whether it has sound, its address. */
@@ -327,7 +327,7 @@ export const VIDEO_AD = {
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Native ads (migration 120; register section 68): Trade Me's "Native ad specs": no words on the picture, which goes
+// Native ads (migration 120; register section 68): the reference site's "Native ad specs": no words on the picture, which goes
 // with a square logo; a headline of 30 characters at most, a line of 90, a button of 25 and the advertiser's name of 25,
 // built into the ad, so it sits among the listings in the site's own type and layout (and is marked "Advertisement").
 // ---------------------------------------------------------------------------------------------------------------------
@@ -387,7 +387,7 @@ export function listingContext(l: { category?: string | null; state?: string | n
 
 /** A banner's link: /go/ad/<id>?s=<spot>, with the size it's shown at and the page's category and state when they're
  *  known, so its click is counted by them as its views are (ad_count(), migration 119: an advertiser's report gives both
- *  by size and page, as Trade Me's does). */
+ *  by size and page, as the reference site's does). */
 export function adHref(id: number, spot: AdSpot, size: AdSize | null, ctx: AdContext | null = null): string {
   const q = new URLSearchParams({ s: spot });
   if (size) q.set("z", size);
@@ -485,7 +485,7 @@ export function adFor(spot: AdSpot, s: AdSettings, banners: readonly Banner[], n
   return s.placeholder[spot] && spot !== "native" && spot !== "large" ? { show: "ask" } : null;
 }
 
-/** The first ad place in search results and on category pages (Trade Me's "position 1"), on a screen wide enough for it:
+/** The first ad place in search results and on category pages (the reference site's "position 1"), on a screen wide enough for it:
  *  the large banner or video when one can show there (a paid one bought by the thousand views and aimed at the page,
  *  else one of ours), unless the spot between results is booked to one advertiser by the day or week, which keeps its
  *  place; and one of ours only where no paid banner would show between the results either. */

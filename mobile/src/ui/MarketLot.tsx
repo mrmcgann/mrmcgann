@@ -24,7 +24,7 @@ import { C, F } from "./theme";
 
 const shortDate = (s: string) => new Date(s).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 
-/** The details table by what it is (the website's MarketLotView: Trade Me Motors shows the same few facts for each kind). */
+/** The details table by what it is (the website's MarketLotView: the reference site shows the same few facts for each kind). */
 function details(lot: Lot): [string, unknown][] {
   if (isPartsCategory(lot.category)) {
     return [["Condition", lot.condition === "new" ? "New" : lot.condition === "used" ? "Used" : null], ["Type", kindLabel(lot.category, lot.kind)],
@@ -49,7 +49,7 @@ function details(lot: Lot): [string, unknown][] {
   ];
 }
 
-/** A marketplace listing (migrations 44 to 52), laid out the way the Trade Me app lays one out: the photos, the title and
+/** A marketplace listing (migrations 44 to 52), laid out the way the reference site's app lays one out: the photos, the title and
  *  when it closes, the bid box, then the details, the seller's description, pick-up and shipping, payment, the seller and
  *  their feedback, and the questions the seller has answered. */
 export function MarketLot({ b, mine, refreshing, onRefresh, onStatusChange, onMineChange }: {

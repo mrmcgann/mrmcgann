@@ -11,7 +11,7 @@ namespace Tyrebiter.Api.Wording;
 /// <summary>
 /// Stock uploads and dealer feeds (migration 77; src/lib/stockFile.ts): reading a dealer's stock file. Its first row
 /// names its columns (ours, or the names dealer software gives them); each row after is a listing with an asking price,
-/// matched by its stock number, or (migration 91, Trade Me's My Products) a car part or car stereo Buy Now only, with how
+/// matched by its stock number, or (migration 91, the reference site's bulk listing tool) a car part or car stereo Buy Now only, with how
 /// many there are, its condition, pick-up and shipping. A row becomes List an item's own form (<see cref="ListItem.Form"/>), so it's checked by
 /// List an item's own rules, with the words they say. The columns, the names, what a cell can say and the words come
 /// from shared.json "stock" (api/tools/export-shared.mjs).
@@ -140,7 +140,7 @@ public static partial class Stock
             var cells = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var (key, (index, _)) in at)
                 if (Cell(index) is { Length: > 0 } v) cells[key] = v;
-                // a part's shipping left empty is shipping its seller arranges after the sale (Trade Me's: costs unknown);
+                // a part's shipping left empty is shipping its seller arranges after the sale (the reference site's: costs unknown);
                 // a video left empty takes off one a file put on (migration 126)
                 else if (key is "shipping" or "video") cells[key] = "";
             var photos = new List<string>();
@@ -234,7 +234,7 @@ public static partial class Stock
     public static double? Quantity(string cell) =>
         cell.Contains('-') || cell.Contains('\u2212') ? null : ListItem.Num(cell);
 
-    /// <summary>A part's condition: "new" or "used" (Trade Me's is_new: Yes is new, No is used), or null.</summary>
+    /// <summary>A part's condition: "new" or "used" (the reference site's is_new: Yes is new, No is used), or null.</summary>
     public static string? Condition(string cell)
     {
         if (OneOf(Shared.Values.Conditions, cell) is { } c) return c;
@@ -254,7 +254,7 @@ public static partial class Stock
     public sealed record ShipCell(bool Free, bool Later, List<(string Label, double Cost)> Costs);
 
     /// <summary>
-    /// A shipping cell as Trade Me's My Products writes it: each cost and what it is ("15=Courier Australia-wide;
+    /// A shipping cell as the reference site's bulk listing tool writes it: each cost and what it is ("15=Courier Australia-wide;
     /// 8=Brisbane metro", either way round, or "Courier: 15"), up to 10; Free (free shipping Australia-wide), None
     /// (pick-up only), or empty or Later (shipping its seller arranges after the sale). Null when it can't be read.
     /// </summary>
@@ -279,7 +279,7 @@ public static partial class Stock
             }
             var a = part[..at].Trim();
             var b = part[(at + 1)..].Trim();
-            // the side that's an amount is the cost (Trade Me writes it first); "Free" is nothing
+            // the side that's an amount is the cost (the reference site writes it first); "Free" is nothing
             static decimal? Cost(string s) => Norm(s) == "free" ? 0 : BankStatement.Money(s);
             var (label, cost) = Cost(a) is { } x && Cost(b) is null ? (b, x) : Cost(b) is { } y && Cost(a) is null ? (a, y) : ("", (decimal?)null);
             if (cost is null || cost < 0 || cost > 20_000 || label.Length < 2) return null;
@@ -302,7 +302,7 @@ public static partial class Stock
 
     private static readonly string[] TitleParts = ["year", "make", "model", "variant"];
 
-    /// <summary>suggestTitle(): the year, make, model and variant, the way Trade Me Motors titles a vehicle.</summary>
+    /// <summary>suggestTitle(): the year, make, model and variant, the way the reference site titles a vehicle.</summary>
     public static string SuggestTitle(ListItem.Form f)
     {
         if (ListItem.IsParts(f.S("category"))) return "";
@@ -334,7 +334,7 @@ public static partial class Stock
             f["category"] = "cars";
         }
         if (C("kind") is { } kind) f["kind"] = Kind(Js.String(f["category"]), kind) ?? "";
-        // a car part or car stereo is Buy Now only (Trade Me's My Products); anything else, an asking price
+        // a car part or car stereo is Buy Now only (the reference site's bulk listing tool); anything else, an asking price
         var parts = ListItem.IsParts(Js.String(f["category"]));
         f["sale"] = parts ? "buynow" : "classified";
         if (parts && current is null) f["run_days"] = Plans.RunDaysMax.ToString(CultureInfo.InvariantCulture);
@@ -448,7 +448,7 @@ public static partial class Stock
 
     /// <summary>
     /// The shipping template a car part's or car stereo's row names (migration 92): its "Shipping template" column, or its
-    /// Shipping cell when that's exactly one of the business's templates' names (Trade Me's My Products takes a template's
+    /// Shipping cell when that's exactly one of the business's templates' names (the reference site's bulk listing tool takes a template's
     /// name in its delivery price). Null when it names none, or one the business hasn't got.
     /// </summary>
     public static JsonObject? TemplateOf(Row r, IReadOnlyDictionary<string, JsonObject>? templates)

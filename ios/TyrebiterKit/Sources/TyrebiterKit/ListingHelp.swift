@@ -1,9 +1,9 @@
 import Foundation
 
-/// Help writing a listing (register section 92; src/lib/describe.ts and src/lib/priceGuide.ts), the way Trade Me does it
-/// in Start a listing: "Write it for me" (Trade Me Motors' AI description tool: the seller picks what's true about it and
+/// Help writing a listing (register section 92; src/lib/describe.ts and src/lib/priceGuide.ts), the way the reference site does it
+/// in Start a listing: "Write it for me" (the reference site's AI description tool: the seller picks what's true about it and
 /// Claude writes a description from that and its details, for them to check; POST /api/listings/describe, nothing kept)
-/// and the price guide (Trade Me's Price Suggester and Motors price guide: what similar listings sold for on Tyrebiter;
+/// and the price guide (the reference site's price suggestions and Motors price guide: what similar listings sold for on Tyrebiter;
 /// POST /api/listings/price-guide). The words, what can be picked and the guide's sentences are the website's
 /// (shared.json's words.listHelp), held to it by app.json's describeTags and priceGuideView cases.
 public struct ListHelpWords: Decodable, Sendable, Hashable {

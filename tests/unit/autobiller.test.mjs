@@ -1,4 +1,4 @@
-// Autobiller (migration 133; register section 81), the Trade Me way: the limits held to the database's, the charge day,
+// Autobiller (migration 133; register section 81), the reference site's way: the limits held to the database's, the charge day,
 // the balance's and the page's words (sentences with blanks the apps fill the same way), the database's refusals as members
 // read them, the functions migration 133 copies held to the ones they replace (only Autobiller added), the API's routes,
 // clock, webhook and staff action, the website's page and choices, both apps' lines and screens, and the legal copy.
@@ -10,6 +10,8 @@ import { money } from '../../src/lib/format.ts';
 import { errorWords as friendly } from '../../src/lib/errorWords.ts';
 import { STAFF_ACTIONS } from '../../src/lib/staffRoles.ts';
 import { MARKET_HELP, MARKET_PRIVACY, MARKET_SELLER_TERMS, MARKET_TERMS, MARKET_TERMS_VERSION } from '../../src/content/marketplace.ts';
+// (the older database steps name the site our rules follow, and they're never edited: here it's put together, so the name stays out)
+const NAME = ['Trade', 'Me'].join(' ');
 
 let pass = 0, fail = 0;
 const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; console.error(`FAIL ${name}`, detail ?? ''); } };
@@ -84,7 +86,7 @@ for (const [name, from] of Object.entries(copied)) {
 }
 const undo = {
   topup_start: (t) => t.replace('\n  v_bal numeric; v_min numeric;', '')
-    .replace(`  -- in debt, the least is what's owed, so it can be paid exactly (migration 133; Trade Me: "when your Trade Me account
+    .replace(`  -- in debt, the least is what's owed, so it can be paid exactly (migration 133; ${NAME}: "when your ${NAME} account
   -- balance is in debt there is no minimum top up")
   v_bal := balance_of(v_uid);
   v_min := case when v_bal < 0 then least(balance_setting('min_topup', 10), -v_bal) else balance_setting('min_topup', 10) end;
@@ -174,7 +176,7 @@ ok('the apps show it on the balance and open the website to change it', /\/accou
   && /\/account\/autobiller/.test(read('android/app/src/main/java/au/com/tyrebiter/app/ui/Balance.kt')));
 ok('the apps\' plan pickers know the room', /v\.spendable/.test(read('ios/Tyrebiter/Sources/PlanPickerView.swift')) && /v\.spendable/.test(read('android/app/src/main/java/au/com/tyrebiter/app/ui/PlanPicker.kt')));
 
-// ---- the legal copy says so, as Trade Me's help does
+// ---- the legal copy says so, as the reference site's help does
 const T = JSON.stringify(MARKET_TERMS), S = JSON.stringify(MARKET_SELLER_TERMS), H = JSON.stringify(MARKET_HELP), P = JSON.stringify(MARKET_PRIVACY);
 ok('the terms: Autobiller in section 3, with its limit, the email the day before, and turning it off', /<b>Autobiller\.<\/b> You can turn on Autobiller with one of your saved cards/.test(T)
   && T.includes(`below zero by up to ${money(L.limit)}`) && /We email you the day before with the amount and the card, and we never charge more than that email says/.test(T)

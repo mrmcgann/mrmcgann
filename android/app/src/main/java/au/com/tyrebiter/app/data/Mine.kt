@@ -90,7 +90,7 @@ data class SellerSale(
     val status: String = "",
     @SerialName("buyer_says_paid_at") val buyerSaysPaidAt: String? = null,
     val buyer: Buyer? = null,
-    /** The latest time the seller told us it isn't going ahead, and what they can tell us now (migration 142: Trade Me's
+    /** The latest time the seller told us it isn't going ahead, and what they can tell us now (migration 142: the reference site's
      *  way, null while there's nothing to tell, or once it's cancelled). */
     val problem: FellThroughView? = null,
     @SerialName("fall_through") val fallThrough: FellThroughOptions? = null,
@@ -271,7 +271,7 @@ private data class QuestionsAnswer(val questions: List<SellerQuestion> = emptyLi
 // ---- the sentences
 
 /**
- * A sale still to be sent (migration 95), for My listings' "To send" (Trade Me's sold items by status: paid for, not yet
+ * A sale still to be sent (migration 95), for My listings' "To send" (the reference site's sold items by status: paid for, not yet
  * shipped): which listing, what ("2 × Alternator" for several), the sale, where it's up to and the day it's due.
  */
 data class ToSend(val lot: Long, val what: String, val invoice: String, val ref: String, val state: String, val sendBy: String)
@@ -433,7 +433,7 @@ suspend fun TyrebiterApi.confirmPaid(invoiceId: String) {
     call("POST", "/api/seller/sale", buildJsonObject { put("action", "confirm_paid"); put("invoiceId", invoiceId) })
 }
 
-/** The cost of shipping the seller arranges after the sale (migration 90, Trade Me's "Send shipping costs"): the buyer
+/** The cost of shipping the seller arranges after the sale (migration 90, the reference site's "Send shipping costs"): the buyer
  *  is told; it can change until the sale's paid. */
 suspend fun TyrebiterApi.sendShipping(invoiceId: String, amount: Double, note: String) {
     call("POST", "/api/seller/sale", buildJsonObject { put("action", "shipping"); put("invoiceId", invoiceId); put("amount", amount); put("note", note) })

@@ -26,7 +26,7 @@ enum PhotoPrep {
     }
 }
 
-/// Search with a photo, the way Trade Me's app's "Shop with camera" works: what it does and that the photo goes to Claude
+/// Search with a photo, the way the reference site's app's search by photo works: what it does and that the photo goes to Claude
 /// and isn't kept (before anything's chosen), "Take a photo" or "Choose a photo", the photo while Claude looks at it, then
 /// the search it became (done). What went wrong, in the API's words, with another try.
 struct PhotoSearchSheet: View {

@@ -78,9 +78,9 @@ data class CardLot(
     /** Buy Now only, one or several the same (migration 89): how many, and how many have sold (one, none otherwise). */
     val quantity: Int = 1,
     @SerialName("quantity_sold") val quantitySold: Int = 0,
-    /** Free shipping Australia-wide (migration 90): the tag on its card, as Trade Me's search shows it. */
+    /** Free shipping Australia-wide (migration 90): the tag on its card, as the reference site's search shows it. */
     @SerialName("ship_free") val shipFree: Boolean = false,
-    /** Its pick-up and shipping, for a part's card (migration 94: ShipLines.cardShipping(), Trade Me's "$9.99 shipping
+    /** Its pick-up and shipping, for a part's card (migration 94: ShipLines.cardShipping(), the reference site's "$9.99 shipping
      *  nationwide" and "Expected delivery in 3-5 business days"): each cost with where it delivers to, shipping priced after
      *  the sale, and a template's handling time and delivery times (migration 93). */
     val pickup: String? = null,
@@ -88,7 +88,7 @@ data class CardLot(
     @SerialName("ship_arrange") val shipArrange: Boolean = false,
     @SerialName("ship_handling") val shipHandling: Double? = null,
     @SerialName("ship_times") val shipTimesSent: List<String?>? = null,
-    /** Its business's store while it's on show: its name and logo, under the listing on its card, as Trade Me's dealer
+    /** Its business's store while it's on show: its name and logo, under the listing on its card, as the reference site's dealer
      *  logo appears under a dealer's vehicles on its search cards (null otherwise). */
     val store: CardStore? = null,
     /** On a search near a place (migration 123), how far it is in whole kilometres: after where it is on its card. */
@@ -149,7 +149,7 @@ data class Home(
     val total: Int = 0,
 )
 
-/** One of the categories on Discover, in Trade Me Motors' order (assets/shared.json, exported from the shared rules). */
+/** One of the categories on Discover, in the reference site's order (assets/shared.json, exported from the shared rules). */
 @Serializable
 data class Category(
     val key: String,
@@ -386,7 +386,7 @@ data class SharedWords(
     val pay: Map<String, String> = emptyMap(),
     val authFree: String = "",
     val featured: String = "Featured",
-    /** The header's words, Trade Me's (src/lib/marketplace.ts HEADER_WORDS): "Log in", "Sign up", "Log out", "Start a listing". */
+    /** The header's words, the reference site's (src/lib/marketplace.ts HEADER_WORDS): "Log in", "Sign up", "Log out", "Start a listing". */
     val header: Map<String, String> = emptyMap(),
     /** "All categories", after Discover's six tiles. */
     val allCategories: String = "All categories",
@@ -475,7 +475,7 @@ data class Shared(
     val categories: List<Category>,
     val zones: Map<String, Zone> = emptyMap(),
     val words: SharedWords = SharedWords(),
-    /** Trade Me Motors' six home tiles, in its order (HOME_TILES): Discover's row, then "All categories". */
+    /** the reference site's six home tiles, in its order (HOME_TILES): Discover's row, then "All categories". */
     val homeTiles: List<String> = emptyList(),
     /** Photos at the size they're shown (src/lib/photoSizes.ts): the widths and which addresses; none, every photo as it is. */
     val photos: PhotoSizes? = null,
@@ -532,7 +532,7 @@ data class SellerCard(
 
 /** A store as a listing names its seller's: its name and page (on the website), its colour and logo, a dealer's licence,
  *  and its enquiry forms on an asking-price listing (migration 79). With an Enhanced, Premium or Ultimate dealer package
- *  its listings carry its branding (migration 85, Trade Me's Premium Listing Page): its store page's tagline, words (450
+ *  its listings carry its branding (migration 85, the reference site's branded listing page): its store page's tagline, words (450
  *  characters at most), banner, website, place and opening hours, its own banners in place of the website's ad spot, and
  *  how many it has live. */
 @Serializable
@@ -557,7 +557,7 @@ data class SellerStore(
     val listings: Int = 0,
     /** Its standard text, at the end of every one of its listings' descriptions (migration 86). */
     @SerialName("standard_text") val standardText: String? = null,
-    /** What else it offers, while it's branded (migration 107; Trade Me's Dealer Services), as it keeps them. */
+    /** What else it offers, while it's branded (migration 107; the reference site's Dealer Services), as it keeps them. */
     val services: List<DealerService> = emptyList(),
     /** Live chat on a live listing while it's on (migration 137): its greeting, and whether anyone on its team is answering now. */
     val chat: StoreChat? = null,
@@ -606,7 +606,7 @@ data class LotBundle(
     val photos: List<Photo> = emptyList(),
     val seller: SellerCard? = null,
     val similar: List<CardLot> = emptyList(),
-    /** The seller's other live listings while they have a store on show (migration 85: Trade Me's dealer's other listings). */
+    /** The seller's other live listings while they have a store on show (migration 85: the reference site's dealer's other listings). */
     val more: List<CardLot> = emptyList(),
     val watchers: Int = 0,
     /** The latest bids, made-up names only. */

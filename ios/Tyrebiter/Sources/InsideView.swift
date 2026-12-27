@@ -113,7 +113,7 @@ private struct InsideCanvas: UIViewRepresentable {
     }
 }
 
-/// A listing's 360° photo of the inside (migration 136), Dealer 360°'s interior spin, in its spin's viewer: looked round
+/// A listing's 360° photo of the inside (migration 136), the interior spin, in its spin's viewer: looked round
 /// by dragging, pinched to zoom (or the zoom buttons), by VoiceOver (it's adjustable, saying where it's facing), or "Look
 /// round" (never on its own). It starts facing the business's front. Where the graphics card can't draw it, the photo
 /// shows flat, whole. Its hotspots (migration 144) are dots where they are while they're in view (not on the flat photo),

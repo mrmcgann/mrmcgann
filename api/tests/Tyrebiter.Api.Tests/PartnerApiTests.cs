@@ -520,7 +520,7 @@ public sealed class PartnerApiTests(ApiFactory api)
         Assert.Null(put["note"]);
         Assert.Contains("dQw4w9WgXcQ", youtube.Asked);
 
-        // changed by its key (Trade Me's "v=" too); one YouTube won't play on other sites isn't put on, nor one that isn't
+        // changed by its key (the reference site's "v=" too); one YouTube won't play on other sites isn't put on, nor one that isn't
         // YouTube's, and the note says why
         put = await Json(await Put(software, "V1", new { video = "v=aBcDeFgHiJ_" }));
         Assert.Equal(("changed", "https://www.youtube.com/watch?v=aBcDeFgHiJ_"), ((string?)put["result"], (string?)put["listing"]!["video"]));
@@ -637,7 +637,7 @@ public sealed class PartnerApiTests(ApiFactory api)
 
     /// <summary>
     /// Top picks (migration 108), chosen by the business's software the way dealer software chooses a dealer's Top Picks on
-    /// Trade Me: by stock number (or listing number, for one listed by hand), in order, as the dashboard saves them.
+    /// the reference site: by stock number (or listing number, for one listed by hand), in order, as the dashboard saves them.
     /// </summary>
     [Fact]
     public async Task SoftwareChoosesTheBusinesssTopPicksByTheirStockNumbers()

@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const ok = (name, cond, detail = '') => { if (cond) pass++; else { fail++; console.log('FAIL', name, detail); } };
 const sql = fs.readFileSync(new URL('../../supabase/migrations/20261211000054_reminders_favourite_sellers.sql', import.meta.url), 'utf8');
 
-ok('reminders: 1, 12 or 24 hours, as Trade Me offers them', REMIND_HOURS.join() === '1,12,24' && REMIND_CHOICES.length === 4 && REMIND_CHOICES[0][0] === null);
+ok('reminders: 1, 12 or 24 hours, as the reference site offers them', REMIND_HOURS.join() === '1,12,24' && REMIND_CHOICES.length === 4 && REMIND_CHOICES[0][0] === null);
 ok('reminders: only those hours', isRemindHours(12) && !isRemindHours(6) && !isRemindHours('12') && !isRemindHours(null));
 ok('reminders: labels', remindLabel(1) === '1 hour before' && remindLabel(24) === '24 hours before' && remindLabel(null) === 'No reminder' && remindLabel(7) === 'No reminder');
 ok('reminders: titles', reminderTitle(24, 'HiLux') === 'Closing within 24 hours: HiLux' && reminderTitle(12, 'HiLux') === 'Closing within 12 hours: HiLux' && reminderTitle(1, 'HiLux') === 'Closing within the hour: HiLux');
@@ -30,7 +30,7 @@ ok('alerts: favourite sellers are a kind members choose', ALERT_KINDS.includes('
 const route = fs.readFileSync(new URL('../../src/app/api/notify-settings/route.ts', import.meta.url), 'utf8');
 ok('alerts: the settings route keeps every kind', route.includes('ALERT_KINDS'));
 
-// email and push only, the way Trade Me sends alerts (Rory, 12 December 2026; migration 55)
+// email and push only, the way the reference site sends alerts (Rory, 12 December 2026; migration 55)
 const m55 = fs.readFileSync(new URL('../../supabase/migrations/20261212000055_alerts_email_push.sql', import.meta.url), 'utf8');
 ok('alerts: the marketplace offers push and email, never SMS', alertChannels(true).join() === 'push,email' && alertChannels(false).join() === 'push,sms,email');
 ok('alerts: a text a member chose earlier counts for nothing in the marketplace', !alertOn({ ending: { sms: true } }, 'ending', 'sms', true) && alertOn({ ending: { sms: true } }, 'ending', 'sms', false));

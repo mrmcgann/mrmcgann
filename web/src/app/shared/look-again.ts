@@ -7,7 +7,7 @@ import { Session } from '../core/session';
 import { LotCard } from './lot-card';
 
 /**
- * The home page's "Look again" (migration 122), as Trade Me's home page has it: the latest listings a member has looked
+ * The home page's "Look again" (migration 122), as the reference site's home page has it: the latest listings a member has looked
  * at that are still for sale, with the rest a tap away in Recently viewed. The home page is the same for everyone (and
  * kept at the edge), so it's asked for in the browser, only when someone's logged in, and shows nothing until it has
  * something to show.

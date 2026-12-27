@@ -43,7 +43,7 @@ export interface LotBundle {
   corrections: LotCorrection[];
   watchers: number;
   similar: CardLot[];
-  /** the seller's other live listings, while they have a store on show (migration 85: Trade Me's dealer's other listings) */
+  /** the seller's other live listings, while they have a store on show (migration 85: the reference site's dealer's other listings) */
   more?: CardLot[];
   /** its 360° spin, while it shows one (migration 88: second in its photos) */
   spin?: ListingSpin | null;

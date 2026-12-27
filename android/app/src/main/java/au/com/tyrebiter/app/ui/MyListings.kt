@@ -846,7 +846,7 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web:
     // nor PayID taken
     val arrange = mine.arrange.takeIf { sale.arrange }
     val dw = shared.words.buy.delivery
-    // telling us the sale has fallen through (migration 142, Trade Me's way)
+    // telling us the sale has fallen through (migration 142, the reference site's way)
     val ft = mine.fellThrough
     var reporting by remember { mutableStateOf(false) }
     var reason by remember { mutableStateOf("") }
@@ -1007,7 +1007,7 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web:
                 Text(step, style = T.muted.copy(color = C.ink))
             }
         }
-        // the sale has fallen through (migration 142, Trade Me's way): where telling us is up to, and taking it back
+        // the sale has fallen through (migration 142, the reference site's way): where telling us is up to, and taking it back
         FellThrough.sellerLine(sale.problem, LocalNow.current(), ft)?.let { line ->
             if (sale.problemOpen) Notice(line) else Text(line, style = T.body)
             val id = sale.problem?.id

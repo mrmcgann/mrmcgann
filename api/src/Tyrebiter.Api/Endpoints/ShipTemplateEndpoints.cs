@@ -8,7 +8,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Shipping templates, the Trade Me way (migration 92; register section 46): a seller's pick-up and shipping under a name,
+/// Shipping templates, the reference site's way (migration 92; register section 46): a seller's pick-up and shipping under a name,
 /// with combined shipping, used on as many of their listings as they like.
 ///  - GET /api/seller/shipping-templates (?listings=1 adds their open listings a template can go on): my_shipping_templates().
 ///  - POST /api/seller/shipping-templates { op: "save", template } (its pick-up and shipping checked with List an item's

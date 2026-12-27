@@ -1,6 +1,6 @@
-// Promotions for dealers (migration 148; src/lib/promotions.ts; register section 97): Trade Me's Recommendation Advantage
+// Promotions for dealers (migration 148; src/lib/promotions.ts; register section 97): the reference site's paid first place
 // (a business's listing first in our weekly email of listings you might like, when it's one of the member's own matches,
-// marked Sponsored) and Discover More Buyers (an email about the business to members who watch one of its listings or look
+// marked Sponsored) and emails about a dealer (an email about the business to members who watch one of its listings or look
 // at it more than three times), in the Premium and Ultimate dealer packages. The limits held to the database's, the two
 // functions migration 148 copies held to the ones they replace, the alert row and unsubscribe on every side, the API's
 // sender and clock, the packages' words, and the legal copy saying so.
@@ -177,7 +177,7 @@ const terms = JSON.stringify(MARKET_TERMS.find(([id]) => id === 'm-stores'));
 const seller = JSON.stringify(MARKET_SELLER_TERMS.find(([id]) => id === 's-store'));
 const help = JSON.stringify(MARKET_HELP);
 const privacy = JSON.stringify(MARKET_PRIVACY);
-ok("the terms: paid placement, not our recommendation, and how to stop the emails", /two promotions, as Trade Me’s dealers do/.test(terms) && /marked “Sponsored”: nobody pays for the rest of that email/.test(terms)
+ok("the terms: paid placement, not our recommendation, and how to stop the emails", /also gets two promotions\. One of its listings/.test(terms) && /marked “Sponsored”: nobody pays for the rest of that email/.test(terms)
   && /look at one more than three times/.test(terms) && /at most one about the same business every 30 days/.test(terms) && /Both are paid placement, not our recommendation/.test(terms));
 ok('the seller terms: what they are, who gets them, and what the business sees', /<b>Promotions\.<\/b> With a Premium or Ultimate dealer package/.test(seller)
   && /signed with your business’s name and ABN/.test(seller) && /never to your own team/.test(seller) && /You see how many of each went out, never to whom/.test(seller));

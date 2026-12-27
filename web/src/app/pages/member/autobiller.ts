@@ -20,8 +20,8 @@ export interface AutobillerView extends MyAutobiller { ready: boolean }
 const cents = (n: number | null | undefined) => money(Number(n) || 0, true);
 
 /**
- * Autobiller (/account/autobiller; migration 133), Trade Me's "post-paid option" for the balance, managed on the website as
- * Trade Me's is: on or off, the card it charges, the week's charge, why it last went off, the charges so far. Turning it on
+ * Autobiller (/account/autobiller; migration 133), the reference site's "post-paid option" for the balance, managed on the website as
+ * the reference site's is: on or off, the card it charges, the week's charge, why it last went off, the charges so far. Turning it on
  * (or changing its card) has the member choose one of their saved cards and agree to its terms; their bank checks the card
  * for later charges first, on its own page if it wants to, and comes back here (?setup_intent=, finished by the API, as
  * Stripe's message finishes it too). Turning it off is asked on the page.

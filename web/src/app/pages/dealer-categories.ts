@@ -14,7 +14,7 @@ interface Link { label: string; href: string }
 interface Group { name: string; links: Link[] }
 
 /**
- * All dealer categories (/dealers/all-categories): Trade Me Motors' "All Vehicle Dealer Categories" in Tyrebiter's words.
+ * All dealer categories (/dealers/all-categories): the reference site's "All Vehicle Dealer Categories" in Tyrebiter's words.
  * Every state, every suburb (under its state), every make (migration 111: its dealers our team has checked, in Australia
  * and in each state) and every kind of dealer in the directory, each with how many dealers, from the API's index of it
  * (GET /api/dealers/index). Kept out of search engines while there's nobody in it.

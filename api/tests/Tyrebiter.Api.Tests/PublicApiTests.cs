@@ -53,7 +53,7 @@ public sealed class PublicApiTests(ApiFactory api)
         Assert.Contains("s-maxage=30", r.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
         var lines = JsonNode.Parse(await r.Content.ReadAsStringAsync())!.AsArray();
         var facets = JsonNode.Parse(await client.GetStringAsync(new Uri("/api/lots/facets", UriKind.Relative)))!;
-        // a HiLux is a car, as Trade Me lists it, with the number live beside it; then a keyword search for what was typed
+        // a HiLux is a car, as the reference site lists it, with the number live beside it; then a keyword search for what was typed
         var hilux = lines[0]!;
         Assert.Equal("model|Toyota HiLux|Cars|/auctions?cat=cars&make=Toyota&model=HiLux",
             $"{hilux["kind"]}|{hilux["label"]}|{hilux["sub"]}|{hilux["href"]}");
@@ -190,7 +190,7 @@ public sealed class PublicApiTests(ApiFactory api)
     [Fact]
     public async Task APremiumListingsSearchCardCarriesItsNextTwoPhotos()
     {
-        // Trade Me gives Premium a larger search card with three photos: the cover and the next two
+        // the reference site gives Premium a larger search card with three photos: the cover and the next two
         var lot = (await GetAsync("/api/home"))["ending"]![0]!;
         var id = (long)lot["id"]!;
         await api.Database.RunAsync("""

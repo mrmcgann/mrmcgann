@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace Tyrebiter.Api.Wording;
 
 /// <summary>
-/// A listing's video, the Trade Me way (migration 124; src/lib/listingVideo.ts): the YouTube link a seller pastes, read as
+/// A listing's video, the reference site's way (migration 124; src/lib/listingVideo.ts): the YouTube link a seller pastes, read as
 /// the website reads it (<see cref="YouTubeId"/> = <c>youtubeId()</c>, held by exported cases), its page on YouTube, and
 /// what the API says before the database does. The patterns and words come from shared.json "video"
 /// (api/tools/export-shared.mjs) and run with JavaScript's meaning: never retyped here.

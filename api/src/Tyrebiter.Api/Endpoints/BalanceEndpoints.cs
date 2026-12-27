@@ -156,7 +156,7 @@ public static partial class BalanceEndpoints
     }
 
     /// <summary>
-    /// A top-up paid with a saved card (migration 132; Trade Me's "select your payment method"), the member there: paid at
+    /// A top-up paid with a saved card (migration 132; the reference site's "select your payment method"), the member there: paid at
     /// once (recorded now: Stripe's message records it too, once), or the bank wants to check it's them (the website goes to
     /// Stripe's page and comes back to `back` with ?topup= and Stripe's payment_intent, then "confirm-intent"; an app's own
     /// Stripe SDK takes the client secret, then "confirm-intent"), or it's declined (the top-up's cancelled, and Stripe's

@@ -29,7 +29,7 @@ internal sealed class FakeVehicleFinder : IVehicleFinder
 }
 
 /// <summary>
-/// Hotspots and the background blur (migration 144), the rest of Trade Me Motors' Dealer 360°: a business marks a
+/// Hotspots and the background blur (migration 144), the rest of the reference site's 360° spins: a business marks a
 /// listing's features and its wear or damage on its spin and its inside, each in its own words (checked as its listing's
 /// are), with one of the listing's photos if it likes, and buyers see them on the listing. The background of a spin is
 /// blurred on the dealer's device from where Google Cloud Vision finds things in a few small copies of its pictures; the

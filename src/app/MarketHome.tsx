@@ -13,7 +13,7 @@ import { moneyAuto } from "@/lib/format";
 
 const count = (n: number) => n.toLocaleString("en-AU");
 
-// The home page on the marketplace, laid out like Trade Me Motors: search first, then every category with how many are
+// The home page on the marketplace, laid out like the reference site: search first, then every category with how many are
 // listed now, the featured listings sellers paid for, what's closing soon and what's just listed, and selling.
 export function MarketHome({ counts, total, promoted, ending, fresh, fees, fromPrice }: {
   counts: Record<string, number>; total: number; promoted: Lot[]; ending: Lot[]; fresh: Lot[]; fees: Fees; fromPrice: number;

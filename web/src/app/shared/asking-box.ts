@@ -13,7 +13,7 @@ import { ReportButton } from './report-button';
 import type { LotMe } from './bid-panel';
 
 /**
- * An asking-price listing's box (migration 64), the Trade Me Motors way: its price, and the seller's contact instead of
+ * An asking-price listing's box (migration 64), the reference site's way: its price, and the seller's contact instead of
  * a bid box. Their number shows only to a signed-in member who asks for it (never in the page, which the edge keeps for
  * everyone), and "Email the seller" sends the message, the member's name and email to the seller, who replies direct.
  * A business with a store on show can take viewing requests at a day and time it offers, and trade-ins (migration 79):

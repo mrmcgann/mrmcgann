@@ -2753,3 +2753,22 @@ The terms keep their version (27 December 2026: the site hasn't launched, so nob
 Sources:
 - Trade Me Help, "Place a bid" (auto-bid, raising and lowering it, ties): https://help.trademe.co.nz/hc/en-us/articles/360007263411
 - Trade Me developer site, "Place a bid" (a normal or an auto-bid; whether the bid is too high or too low): https://developer.trademe.co.nz/api-reference/bidding-and-buying-methods/place-a-bid
+
+## 104. Another site's name (27 December 2026)
+
+Rory (27 December 2026 in Auckland): "remove Trademe wording from everywhere". Our terms, seller terms and Help explained
+many rules by saying they work the way Trade Me's do, and some staff and developer pages did too. None does now, and the
+rules themselves are as they were.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Nothing people see names Trade Me: both websites, both apps and their store listings, the terms, Help and Privacy, the staff's pages, emails, and the guides and answers of our APIs. Saying a rule is "the way Trade Me does it" could be read as meaning we're connected with it, or that it approves of us, and neither is so. | `src/content/marketplace.ts`; the words files in `src/lib`; `tests/unit/names.test.mjs` | Australian Consumer Law ss 18, 29(1)(g), (h) |
+| Nor do its names for its own tools appear, where ours do the same job: each has a plain name of its own. The link to report a listing says "Report this listing". | The same | The same |
+| The code, its tests and its guides say "the reference site". | The same check reads every file | Rory's decision |
+| Our own records still name it: this register and the other documents in `docs/`, `CLAUDE.md`, and comments in the database's older steps, which are never edited once written. They say what each rule is based on, with its source, which is how a rule can be checked later. | `docs/`; `supabase/migrations/` | Rory's decision, with this one left for him: whether the repository, which anyone can read, stays public |
+
+Two of our features have names that Trade Me uses for its own: Autobiller and Deal Booster. Whether they keep them is
+Rory's call. The terms keep their version (27 December 2026: the site hasn't launched).
+
+Sources:
+- Competition and Consumer Act 2010 (Cth), Schedule 2 (the Australian Consumer Law), ss 18 and 29: https://www.legislation.gov.au/C2004A00109/latest/text

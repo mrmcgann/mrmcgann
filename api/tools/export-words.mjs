@@ -133,7 +133,7 @@ const plans = [null, {}, 'x', [1], { package: 'premium', extras: ['feature', 'su
 const options = [{}, { run_days: '7' }, { run_days: 7.5 }, { run_days: 1 }, { run_days: 31 }, { run_days: '' }, { run_days: null }, { end_hour: '23' }, { end_hour: 24 }, { end_hour: -1 },
   { end_hour: 'x' }, { subtitle: 'a'.repeat(70) }, { subtitle: 'a'.repeat(71) }, { subtitle: '  lots   of   space  ' }, { subtitle: 'call 0412 345 678' }, { subtitle: 'see example.com' },
   { subtitle: 12345678 }, { run_days: true }, { run_days: [7] }, { end_hour: [] }, { run_days: '2', end_hour: '0', subtitle: 'One owner, logbooks' },
-  // Trade Me's word rules (migration 112): 50 characters, no word over 20, no "<" or ">"
+  // the reference site's word rules (migration 112): 50 characters, no word over 20, no "<" or ">"
   { subtitle: 'abcd '.repeat(10) }, { subtitle: 'abcd '.repeat(10) + 'x' }, { subtitle: 'abcd '.repeat(10) + '   ' }, { subtitle: 'a'.repeat(20) + ' fine' },
   { subtitle: 'a'.repeat(21) + ' too long' }, { subtitle: 'One owner <b>logbooks</b>' }, { subtitle: 'Fuel > 10L/100km' }, { subtitle: 'Low kms\u00a0' + 'x'.repeat(20) }];
 const sellings = [{}, { package_bands: [10000, 50000] }, { package_bands: ['', null] }, { package_bands: 'x' }, { package_bands: [7500.5, 30000] }];
@@ -164,7 +164,7 @@ const forms = [car, part, boat, bike, registered,
   { ...car, pay_methods: ['other'], pay_note: 'ok' }, { ...car, pay_methods: ['other', 'cash'], pay_note: 'Crypto at pick-up' }, { ...car, pay_note: 'ring 0412 345 678' },
   { ...car, shipping: Array.from({ length: 7 }, (_, i) => ({ label: `Zone ${i + 1}`, cost: i * 10 })) }, { ...car, shipping: 'x' },
   { ...car, pickup: 'must', shipping: [{ label: 'Sydney metro', cost: '$50' }, { label: 'Free in Penrith', cost: 0 }] },
-  // shipping, the Trade Me way (migration 90): free on its own, up to ten costs, each item's or the order's, none to pick up
+  // shipping, the reference site's way (migration 90): free on its own, up to ten costs, each item's or the order's, none to pick up
   { ...car, ship_free: true }, { ...car, ship_free: true, ship_arrange: true }, { ...car, ship_free: 'yes', shipping: [{ label: 'Courier', cost: 5 }] },
   { ...car, pickup: 'none', ship_free: true }, { ...car, pickup: 'none', ship_free: false, ship_arrange: false, shipping: [] },
   { ...car, shipping: Array.from({ length: 11 }, (_, i) => ({ label: `Zone ${i + 1}`, cost: i })) }, { ...car, shipping: Array.from({ length: 10 }, (_, i) => ({ label: `Zone ${i + 1}`, cost: i })) },
@@ -188,7 +188,7 @@ const forms = [car, part, boat, bike, registered,
   { ...car, takes_offers: true }, { ...car, takes_offers: 'yes' }, { ...car, takes_offers: null }, { ...car, takes_offers: 0 }, { ...car, sale: 'classified', asking_price: '9000', takes_offers: true },
   { ...part, sale: 'buynow', buy_now: '35', quantity: '4', takes_offers: true }];
 const steps = LIST_STEPS.map(([k]) => k);
-// what a seller writes (migration 112): Trade Me's word rules for everyone, and a business's buyers' rights, checked on the
+// what a seller writes (migration 112): the reference site's word rules for everyone, and a business's buyers' rights, checked on the
 // details step by whether a business is selling (the form doesn't say: the member's membership does)
 const wordForms = [car, { ...car, subtitle: 'x'.repeat(50) }, { ...car, subtitle: 'abcd '.repeat(12) }, { ...car, title: 'Toyota Camry Ascent-Sport-Hybrid-Edition' },
   { ...car, title: '2018 Toyota Camry Ascent Sport', subtitle: 'Hybrid, logbooks <new tyres>' }, { ...car, description: 'One owner, full service history. Sold as is, where is.' },
@@ -569,7 +569,7 @@ const suggestLots = [
 // a business's first place (migration 148): marked sponsored with its store, and odd values that aren't
 const sponsoredLots = [{ ...suggestLots[5], sponsored: true, store: 41 }, ...suggestLots.slice(0, 3), { ...suggestLots[3], sponsored: 'true', store: 9 }, { ...suggestLots[4], sponsored: 1 }];
 const suggestSets = [suggestLots, suggestLots.slice(0, 1), suggestLots.slice(2, 5), [], sponsoredLots, sponsoredLots.slice(0, 1), [suggestLots[6], { ...suggestLots[1], sponsored: true }]];
-// Discover More (migration 148): discover_pick()'s answer, by a watch, by looks, with and without a listing, a tagline and
+// emails about a dealer (migration 148): discover_pick()'s answer, by a watch, by looks, with and without a listing, a tagline and
 // a place, and odd values
 const discoverPicks = [
   { why: 'watch', store: { name: 'Bree Motors', slug: 'bree-148', suburb: 'Toowoomba', state: 'QLD', tagline: 'Family owned since 1988' }, lot: { id: 201, title: '2017 Ford Ranger XLT 3.2' },
@@ -654,7 +654,7 @@ const outboxRows = [['ending', 'u1', '/lot/12'], ['outbid', 'u2', null], ['won',
 ].map(([user_id, link, title, body, meta], i) => ({
   id: 700 + i, user_id, channel: 'email', to_addr: 'chat@example.com', kind: 'chat', title, body, link, meta,
 })), [
-  // Discover More (migration 148): the business's other listings after the first paragraph, "See all their listings" to its
+  // emails about a dealer (migration 148): the business's other listings after the first paragraph, "See all their listings" to its
   // store page, the opt-out link; and the weekly email with a business's first place, marked Sponsored
   ['u8', 'discover', discoverEmailTitle(discoverPicks[0]), discoverEmailBody(discoverPicks[0]), '/stores/bree-148', discoverEmailCards(discoverPicks[0])],
   [null, 'discover', discoverEmailTitle(discoverPicks[2]), discoverEmailBody(discoverPicks[2]), '/stores/stella-parts', []],

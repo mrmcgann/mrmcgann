@@ -9,7 +9,7 @@ const PRICES = [2000, 5000, 10000, 15000, 20000, 30000, 50000, 75000, 100000];
 const BIG_PRICES = [20000, 40000, 60000, 80000, 100000, 150000, 200000, 300000];
 const TABS = ["cars", "utes", "trucks", "motorbikes", "caravans", "boats"];
 
-/** Trade Me Motors-style search: pick a category, make, model, price and place. Shows the live count as you go.
+/** reference-style search: pick a category, make, model, price and place. Shows the live count as you go.
  *  Offers only what we sell, where we sell it (settings selling.categories / selling.states): with one category
  *  there are no category tabs, and with one state no place to choose. */
 export function MotorsSearch() {

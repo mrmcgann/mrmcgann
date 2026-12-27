@@ -539,7 +539,7 @@ struct SaleBox: View {
     private var w: WordSet { app.words.mine?.sale ?? WordSet() }
     private var dw: WordSet { app.words.buy?.delivery ?? WordSet() }
     private var arrange: WordSet { app.words.mine?.arrange ?? WordSet() }
-    /// Telling us the sale has fallen through (migration 142, Trade Me's way)
+    /// Telling us the sale has fallen through (migration 142, the reference site's way)
     private var ft: WordSet { app.words.mine?.fellThrough ?? WordSet() }
 
     var body: some View {
@@ -661,7 +661,7 @@ struct SaleBox: View {
             ForEach(Array((sale.arrange ? arrange.list("steps") : app.words.mine?.paidSteps ?? []).enumerated()), id: \.offset) { i, step in
                 Text("\(i + 1). \(step)").font(Txt.muted).foregroundStyle(Palette.ink)
             }
-            // the sale has fallen through (migration 142, Trade Me's way): where telling us is up to, and taking it back
+            // the sale has fallen through (migration 142, the reference site's way): where telling us is up to, and taking it back
             if let line = FellThrough.sellerLine(sale.problem, words: ft) {
                 if sale.problemOpen { NoticeBox(text: line) } else { Text(line).font(Txt.body).foregroundStyle(Palette.ink) }
                 if sale.problemOpen, let id = sale.problem?.id {

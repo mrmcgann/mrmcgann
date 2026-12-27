@@ -41,7 +41,7 @@ async function page(me: Partial<Me>, query: Record<string, string> = {}) {
 const member = (profile: Partial<Profile>, missing: number[]): Partial<Me> =>
   ({ user: { id: 'u1', email: 'mel@example.com' }, profile: { id: 'u1', notify: {}, suspended: false, ...profile } as Profile, missing });
 
-describe('JoinPage: personal or business, as Trade Me asks (migration 87)', () => {
+describe('JoinPage: personal or business, as the reference site asks (migration 87)', () => {
   it('asks who the account is for first, and keeps a business in the address', async () => {
     const p = await page({});
     expect([...p.q('join-membership')!.querySelectorAll('button b')].map((b) => b.textContent)).toEqual(MEMBERSHIPS.map((m) => m[1]));

@@ -116,7 +116,7 @@ internal sealed class FakeMobileCheck(bool whatsApp, bool whatsAppDown = false) 
 }
 
 /// <summary>
-/// Our own sign-in, Trade Me's way (Services/OwnSignIn.cs, migration 70), end to end against the test database: joining
+/// Our own sign-in, the reference site's way (Services/OwnSignIn.cs, migration 70), end to end against the test database: joining
 /// with an emailed code, a new device's emailed code, the second steps (an authenticator app, text codes, recovery codes,
 /// a passkey), refresh tokens traded and caught when one's used twice, a new password ending the other sessions, a
 /// forgotten password that still asks for the second step, a new email, staff two-step, and the keys tokens are signed with.
@@ -536,7 +536,7 @@ public sealed class OwnSignInTests(ApiFactory api)
     [Fact]
     public async Task CodesGoByWhatsAppOrTextAndTheMemberChoosesTheStepAskedFirst()
     {
-        // Trade Me's way (migration 138): a code to the member's mobile by WhatsApp, or by text message instead
+        // the reference site's way (migration 138): a code to the member's mobile by WhatsApp, or by text message instead
         var phone = new FakeMobileCheck(whatsApp: true);
         var (host, mail) = Own(phone);
         using (host)
@@ -591,7 +591,7 @@ public sealed class OwnSignInTests(ApiFactory api)
             Assert.Equal(["whatsapp", "sms"], Texts(check["channels"]));
             Assert.Equal(sent, phone.Sent.Count);
             Assert.Equal("totp", (await SecurityOf(c, m, ip))["first"]!.ToString());
-            // ...until they choose their codes first (Trade Me's "Set as default"): then the code goes straight away
+            // ...until they choose their codes first (the reference site's "Set as default"): then the code goes straight away
             Assert.Equal(AuthWords.Word("checkMethod"), Error(await Op(c, m, ip, new JsonObject { ["op"] = "first", ["kind"] = "passkey" })));
             Assert.Equal("sms", (await Op(c, m, ip, new JsonObject { ["op"] = "first", ["kind"] = "sms" }))["first"]!.ToString());
             Assert.Equal("sms", (await SecurityOf(c, m, ip))["first"]!.ToString());

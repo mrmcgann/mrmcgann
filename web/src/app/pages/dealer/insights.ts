@@ -16,7 +16,7 @@ type Tab = 'selling' | 'sitting' | 'gaps';
 const TABS: Tab[] = ['selling', 'sitting', 'gaps'];
 
 /**
- * Market insights (/dealer/insights, migration 141; Trade Me Motors' Delve, in its Ultimate dealer package): the market
+ * Market insights (/dealer/insights, migration 141; the reference site's market insights, in its Ultimate dealer package): the market
  * around the business from every listing on Tyrebiter, by the night's figures (GET /api/dealer/insights): what's asked in
  * the address (?cat=&state=&kind=&make=&model=&age=&fuel=&seller=&months=; the store's own state unless another, or all
  * of Australia, is chosen), the market now beside the business's own, how quickly it sells against the market, what

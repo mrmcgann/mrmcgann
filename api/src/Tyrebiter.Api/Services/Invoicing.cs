@@ -9,7 +9,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Services;
 
 /// <summary>
-/// Monthly invoicing for businesses (migration 82; register section 36), the way Trade Me invoices its dealers: the
+/// Monthly invoicing for businesses (migration 82; register section 36), the way the reference site invoices its dealers: the
 /// database keeps the accounts, their charges, the month's invoices and the payments, and decides everything; this is
 /// what talks to Stripe. A way to pay is saved on Stripe's own page (setup mode: a bank account with the Direct Debit
 /// Request Stripe shows and records, or a card), under the business's own Stripe customer. On the due day the clock

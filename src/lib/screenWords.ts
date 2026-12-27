@@ -1,6 +1,6 @@
 // The automatic checks (migration 98; register section 52): Claude looks over each listing's words and photos when it
 // goes live or changes, and every question and answer, against Tyrebiter's rules, and anything doubtful goes in the
-// queue for a person to decide. It never takes anything down itself (Trade Me's own listings aren't removed
+// queue for a person to decide. It never takes anything down itself (the reference site's own listings aren't removed
 // automatically either). The prompt, its tool and the limits go to the API through shared.json ("admin" → "screen");
 // the database keeps the same reasons and limits (screen_reasons(), screen_take()), held together by unit screen.
 // Pure: no Node or framework imports.

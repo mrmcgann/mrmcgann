@@ -152,7 +152,7 @@ class SignInTest {
         assertTrue(json.parseToJsonElement("""{"op":"passkey-finish","ticket":"pk2","credential":{"id":"CQ"},"name":"Pixel 9"}""").jsonObject in bodies)
     }
 
-    /** Codes to their mobile by WhatsApp or text message (migration 138), the Trade Me way: the way they went, and the other. */
+    /** Codes to their mobile by WhatsApp or text message (migration 138), the reference site's way: the way they went, and the other. */
     @Test fun codesByWhatsAppOrTextMessage() = runBlocking {
         val check = json.decodeFromString(SecondStepCheck.serializer(), """{"ticket":"t9","methods":["sms","recovery"],"to":"•••• ••• 678","channel":"whatsapp","channels":["whatsapp","sms"]}""")
         assertTrue(check.channel == "whatsapp" && check.mine == "whatsapp" && check.other("whatsapp") == "sms" && check.other(null) == "sms" && check.other("sms") == "whatsapp")

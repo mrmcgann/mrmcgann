@@ -17,7 +17,7 @@ const optedOut = () => {
 };
 
 /**
- * A native ad among the listings (migration 120; register section 68), the way Trade Me's are: laid out like a search
+ * A native ad among the listings (migration 120; register section 68), the way the reference site's are: laid out like a search
  * result in the site's own type, its words built in (a headline, a line, a button and the advertiser's name with their
  * logo) and its picture cropped from the middle as a listing's photo is, and marked "Advertisement" at the top ("From
  * Tyrebiter" for ours), so it's plainly an ad (AANA Code of Ethics cl 2.7). No price, bids, time left, watch or compare:

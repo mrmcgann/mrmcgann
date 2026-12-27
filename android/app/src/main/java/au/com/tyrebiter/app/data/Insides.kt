@@ -11,7 +11,7 @@ import kotlin.math.sin
 import kotlin.math.tan
 
 /**
- * A listing's 360° photo of the inside (migration 136), Dealer 360°'s interior spin, inside its spin: its two pictures'
+ * A listing's 360° photo of the inside (migration 136), the interior spin, inside its spin: its two pictures'
  * addresses (the larger 4,096 by 2,048, the smaller half that) and where it starts facing, in degrees round from the
  * photo's middle. GET /api/lots/{id}'s `spin.inside`, while the spin shows, with its hotspots (migration 144).
  */

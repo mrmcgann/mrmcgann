@@ -14,7 +14,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Video ads in search results (migration 146; register section 95), the way Trade Me's are: a seventh spot, the large
+/// Video ads in search results (migration 146; register section 95), the way the reference site's are: a seventh spot, the large
 /// banner in the first ad place among the listings (640 x 360), with its video if it has one: an MP4 of one H.264
 /// picture with AAC sound or none, 16:9 from 640 x 360 to 1920 x 1080, 30 seconds or less and 4,000 kbps at most, read
 /// from its bytes (Mp4.Check) and kept made to start playing at once with everything but its picture and sound taken out
@@ -114,7 +114,7 @@ public sealed class VideoAdApiTests(ApiFactory api)
     }
 
     [Fact]
-    public void AnMp4ThatIsntTradeMesKindIsRefusedInWords()
+    public void AnMp4ThatIsntTheRightKindIsRefusedInWords()
     {
         var file = Fixture();
         var mvhd = Find(file, "mvhd") + 4;
@@ -198,7 +198,7 @@ public sealed class VideoAdApiTests(ApiFactory api)
             var last = DateOnly.ParseExact(today, "yyyy-MM-dd", CultureInfo.InvariantCulture).AddDays(9).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var advertiser = $"Coastal Utes {tag}";
 
-            // the video: an MP4 of Trade Me's kind, 16 MB at most, read from its bytes
+            // the video: an MP4 of the reference site's kind, 16 MB at most, read from its bytes
             var (status, body) = await Upload(null);
             Assert.Equal((HttpStatusCode.BadRequest, "Choose a video to upload."), (status, (string?)body["error"]));
             (status, body) = await Upload(Encoding.ASCII.GetBytes("\x89PNG\r\n\x1a\n0000IHDR not a video"));
@@ -217,7 +217,7 @@ public sealed class VideoAdApiTests(ApiFactory api)
             Assert.Equal($"2.000|640|360|{stored.Bytes.Length}|true|{staffId}", await Row("select concat_ws('|', seconds, width, height, bytes, audio::text, uploaded_by) from ad_videos where path = $1", video));
             Assert.Equal("ad video|ok", await Row("select concat_ws('|', action, outcome) from admin_audit where actor = $1 and target = $2", staffId, $"ad-video:{video}"));
 
-            // bought by the thousand views, as Trade Me sells its video
+            // bought by the thousand views, as the reference site sells its video
             var res = await staff.PostAsJsonAsync(At("/api/admin/ad-campaign-save"), new { name = "Utes video", advertiser, spot = "large", buy = "day", starts = today, ends = last, rate = "$40", categories = None, states = None });
             Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
             Assert.Equal("A large banner or video in search results is bought by the thousand views.", (string?)(await Json(res))["error"]);

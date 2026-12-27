@@ -1,7 +1,7 @@
 import SwiftUI
 import TyrebiterKit
 
-/// A Buy Now only listing's box (migration 89; Trade Me's multiple-quantity listings, for parts and accessories), as the
+/// A Buy Now only listing's box (migration 89; the reference site's multiple-quantity listings, for parts and accessories), as the
 /// website's BuyBox: its price each, how many are left, how many the member wants (as many as are left), and Buy Now,
 /// reviewed before it's bought. Each purchase is a sale of its own, paid to the seller directly; what's left stays current
 /// from the edge's copy of the listing (the bid model's), and it closes once they've all sold. The rules are the

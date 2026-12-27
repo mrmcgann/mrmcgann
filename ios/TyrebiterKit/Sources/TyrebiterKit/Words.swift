@@ -89,7 +89,7 @@ public enum Words {
         return "\(format(at, "EEEE d MMMM", tz)) at \(time) \(zone.name) time"
     }
 
-    /// When it closes, the way Trade Me's listing says it, on the listing's own clock (closesLine() in
+    /// When it closes, the way the reference site's listing says it, on the listing's own clock (closesLine() in
     /// src/lib/listingPlans.ts): "Closes: Fri 18th Dec, 7:00pm Brisbane time". Fixed names, never the system's.
     public static func closesLine(_ endsAt: String?, zone: Zone) -> String {
         guard let at = instant(endsAt), let tz = TimeZone(identifier: zone.tz) else { return "–" }
@@ -105,7 +105,7 @@ public enum Words {
         return "Closes: \(days[((c.weekday ?? 1) - 1) % 7]) \(day)\(ord) \(months[((c.month ?? 1) - 1) % 12]), \(time) \(zone.name) time"
     }
 
-    /// Time left in words, the way Trade Me's listing counts down (timeLeft() in src/lib/format.ts):
+    /// Time left in words, the way the reference site's listing counts down (timeLeft() in src/lib/format.ts):
     /// "13 days, 23 hours, 56 minutes"; under a day with the seconds; "Closed" once it's over.
     public static func timeLeft(seconds: Int64) -> String {
         if seconds <= 0 { return "Closed" }

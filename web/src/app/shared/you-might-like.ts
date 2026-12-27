@@ -7,7 +7,7 @@ import { Session } from '../core/session';
 import { LotCard } from './lot-card';
 
 /**
- * The home page's "Listings you might like" (migration 134), as Trade Me's home page has "Recommended for You": live
+ * The home page's "Listings you might like" (migration 134), as the reference site's home page has "Recommended for You": live
  * listings like the ones a member looked at, watched and bid on, and their saved searches asked for, worked out by the API
  * for them alone. The home page is the same for everyone (and kept at the edge), so it's asked for in the browser, only
  * when someone's logged in, and shows nothing until it has something to show. "About these" goes to its switch.

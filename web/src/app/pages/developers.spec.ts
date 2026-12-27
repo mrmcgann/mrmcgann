@@ -26,7 +26,7 @@ describe('the partner API reference', () => {
     expect(q('dv-field-stock_ref')).toBeNull();
     expect(q('dv-example-token')!.textContent).toContain('https://tyrebiter.example/api/partner/token');
     expect(q('dv-example-put')!.textContent).toContain('curl -X PUT https://tyrebiter.example/api/partner/v1/stock/U1234');
-    // top picks, chosen by the software (migration 108's, as dealer software chooses a dealer's Top Picks on Trade Me)
+    // top picks, chosen by the software (migration 108's, as dealer software chooses a dealer's Top Picks on the reference site)
     expect(q('dv-top-picks')!.textContent).toContain(DEVELOPER_PAGE.topPicks[0]);
     expect(q('dv-example-picks')!.textContent).toContain('curl -X PUT https://tyrebiter.example/api/partner/v1/top-picks');
     expect(q('dv-endpoints')!.textContent).toContain('/api/partner/v1/top-picks');

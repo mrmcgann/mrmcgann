@@ -13,7 +13,7 @@ import { DeliverTo } from '../core/deliver-to';
 import { NearPlace } from './near-place';
 
 /**
- * Refine, the way Trade Me's has it: every filter the category has, in Trade Me's order (filterGroups(): both websites
+ * Refine, the way the reference site's has it: every filter the category has, in the reference site's order (filterGroups(): both websites
  * and both apps), each folded shut with what's chosen beside its name, the Buy Now and reserve switches at the bottom,
  * then "Clear all refinements". `only` shows one group's choices on their own, for a chip beside Refine. Each menu marks
  * its chosen option itself: a select's value bound before its options exist shows the first one.
@@ -38,9 +38,9 @@ import { NearPlace } from './near-place';
           @if (has('cc')) { <label class="rf-switch"><span>{{ w.lams }}</span><input type="checkbox" role="switch" [checked]="f.lams === '1'" (change)="set({ lams: checked($event) })" /></label> }
           <label class="rf-switch"><span>{{ w.buynow }}</span><input type="checkbox" role="switch" [checked]="f.buynow === '1'" (change)="set({ buynow: checked($event) })" /></label>
           <label class="rf-switch"><span>{{ w.nores }}</span><input type="checkbox" role="switch" [checked]="f.nores === '1'" (change)="set({ nores: checked($event) })" /></label>
-          <!-- Trade Me's Free shipping filter (migration 93): parts, and a search across everything -->
+          <!-- the reference site's Free shipping filter (migration 93): parts, and a search across everything -->
           @if (has('shipping')) { <label class="rf-switch"><span>{{ w.free }}</span><input type="checkbox" role="switch" [checked]="f.free === '1'" (change)="set({ free: checked($event) })" data-testid="filter-free" /></label> }
-          <!-- where you're delivering to (migration 94: Trade Me's shipping location): the shipping and delivery times shown,
+          <!-- where you're delivering to (migration 94: the reference site's shipping location): the shipping and delivery times shown,
                kept in this browser (the member's address until one's chosen); not a filter, so the results are the same -->
           @if (has('shipping')) {
             <label class="rf-closing"><span>{{ dw.label }}</span>
@@ -71,7 +71,7 @@ import { NearPlace } from './near-place';
             <option value="" [selected]="!f.state">{{ w.allAustralia }}</option>
             @for (s of states; track s) { <option [value]="s" [selected]="s === f.state">{{ stateName(s) }}{{ n(fc?.states?.[s] ?? (fc ? 0 : undefined)) }}</option> }
           </select>
-          <!-- then a district inside it (migration 127: Trade Me's districts, here a state's council areas), A to Z -->
+          <!-- then a district inside it (migration 127: the reference site's districts, here a state's council areas), A to Z -->
           @if (districts().length) {
             <select class="input" [attr.aria-label]="w.district" (change)="set({ district: val($event) })" data-testid="filter-district">
               <option value="" [selected]="!f.district">{{ w.allDistricts }}</option>
@@ -80,7 +80,7 @@ import { NearPlace } from './near-place';
           }
           <!-- or within a distance of a suburb or postcode (migration 123): choosing one leaves the state, and the reverse -->
           <tb-near-place [near]="f.near" [within]="f.within" (changed)="set($event)" />
-          <!-- only what can be picked up (migration 125: Trade Me's filter; the apps' Pick-up near me turns it on with their suburb) -->
+          <!-- only what can be picked up (migration 125: the reference site's filter; the apps' Pick-up near me turns it on with their suburb) -->
           <label class="rf-switch"><span>{{ w.pickup }}</span><input type="checkbox" role="switch" [checked]="f.pickup === '1'" (change)="set({ pickup: checked($event) })" data-testid="filter-pickup" /></label>
         }
         @case ('type') {
@@ -165,11 +165,11 @@ export class SearchFilterPanel {
   readonly sellers = FILTER_SELLERS; readonly regos = FILTER_REGOS; readonly listingTypes = LISTING_TYPES;
 
   readonly cat = computed(() => { const k = this.filters().cat; return k && k !== 'cheap' ? CAT[k as CategoryKey] || null : null; });
-  /** the groups this category shows, in Trade Me's order (both websites and both apps: filterGroups()) */
+  /** the groups this category shows, in the reference site's order (both websites and both apps: filterGroups()) */
   readonly groups = computed(() => filterGroups(this.filters().cat));
   /** the ones folded into Refine's list: all but the switches, which sit at the bottom */
   readonly folded = computed(() => this.groups().filter((g) => g !== 'auction' && g !== 'shipping'));
-  /** the one group open in the list (one at a time, as Trade Me's) */
+  /** the one group open in the list (one at a time, as the reference site's) */
   readonly opened = signal<FilterGroup | null>(null);
   readonly kms = computed(() => (BIG_KM_CATEGORIES.includes(this.filters().cat || '') ? FILTER_BIG_KMS : FILTER_KMS));
   readonly makes = computed(() => filterMakes(this.filters(), this.facets()));

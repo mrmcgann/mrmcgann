@@ -1,4 +1,4 @@
-// The categories Tyrebiter lists (the Trade Me Motors list, migration 50), how the menus group them, and the menus
+// The categories Tyrebiter lists (the reference site's list, migration 50), how the menus group them, and the menus
 // themselves: the little the header, the footer and the search box need on every page. Kept apart from vehicles.ts (the
 // makes and models, the details and the facts, which re-exports all of this), so the website's first download carries
 // only this and never the makes list.

@@ -1,4 +1,4 @@
-// Saved searches that say how many listings are new (migration 153; register section 102), as Trade Me's app counts the
+// Saved searches that say how many listings are new (migration 153; register section 102), as the reference site's app counts the
 // new listings on each of a member's saved searches since their last visit (its saved search counter, March 2025). Ours
 // does on the website and in both apps: beside each one on the watchlist, the home page and Discover, and in its results,
 // where the new ones are marked. A count is since they last opened that search (saved_search_seen()), worked out by the

@@ -18,7 +18,7 @@ fragment = "1.9.2"
 stripe = "23.26.0"
 # passkeys through Android's Credential Manager (our own sign-in)
 credentials = "1.6.0"
-# the phone's own check before a saved card pays (its fingerprint, face or lock), as Trade Me's app asks
+# the phone's own check before a saved card pays (its fingerprint, face or lock), as the reference site's app asks
 biometric = "1.1.0"
 
 [libraries]

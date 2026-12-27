@@ -1,4 +1,4 @@
-// Shipping templates, the Trade Me way (migration 92; register section 46). A seller's pick-up and shipping under a
+// Shipping templates, the reference site's way (migration 92; register section 46). A seller's pick-up and shipping under a
 // name, set once and used on as many listings as they like (List an item's Shipping step, the templates page, a stock
 // file's row), with combined shipping for an item sent with another the buyer's bought from them. Changing a template
 // changes every listing on it that can still change; the rest keep theirs until they're relisted. Pure: the new
@@ -68,14 +68,14 @@ export function templateProblem(t: Partial<TemplateDraft>, seller?: ListingSelle
     if (!Number.isFinite(n) || n < 0 || n > COMBINE_MAX || Math.round(n * 100) / 100 !== n) return TEMPLATE_ERRORS.combineCost;
     if (t.pickup === "must" || t.ship_free || !cleanShipping(t.shipping).length) return TEMPLATE_ERRORS.combineNeedsCosts;
   }
-  // its delivery times, which a template that ships needs (Trade Me's Shipping Templates ask for them)
+  // its delivery times, which a template that ships needs (the reference site's Shipping Templates ask for them)
   if (templateShips(t)) {
     const h = Number(t.handling);
     if (t.handling == null || !Number.isInteger(h) || h < 0 || h > 10) return TEMPLATE_ERRORS.handling;
     if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(String(t.cutoff ?? ""))) return TEMPLATE_ERRORS.cutoff;
     const times = Array.isArray(t.times) ? t.times : [];
     if (times.length !== timesNeeded(t) || times.some((k) => !SHIP_TIMES.some(([key]) => key === k))) return TEMPLATE_ERRORS.times;
-    // and where each shipping cost delivers to (migration 94: Trade Me's "Select the shipping destination")
+    // and where each shipping cost delivers to (migration 94: the reference site's "Select the shipping destination")
     if (!t.ship_free && (Array.isArray(t.shipping) ? t.shipping : []).some((o) => !SHIP_DESTS.includes(String(o?.to ?? "")))) return TEMPLATE_ERRORS.to;
   }
   return null;
@@ -98,7 +98,7 @@ export const TEMPLATES_PAGE = {
   loading: "Loading…",
   failed: "We couldn't load your shipping templates.",
   again: "Try again",
-  lede: "Set your pick-up and shipping once, under a name, and use it on as many listings as you like, the way Trade Me's Shipping Templates work. "
+  lede: "Set your pick-up and shipping once, under a name, and use it on as many listings as you like. "
     + "Change a template and every listing on it that hasn't had a bid or a sale changes too. The rest keep their shipping until they're relisted.",
   back: "My listings",
   none: "No templates yet. Make one for each way you usually send things, like a courier parcel or a pallet.",
@@ -120,7 +120,7 @@ export const TEMPLATES_PAGE = {
   saving: "Saving…",
   cancel: "Cancel",
   on: (n: number) => (n ? `On ${n1(n, "listing", "listings")}` : "Not on any listings yet"),
-  // delivery times (migration 93): Trade Me's handling time, order cut-off and each option's delivery time
+  // delivery times (migration 93): the reference site's handling time, order cut-off and each option's delivery time
   times: "Delivery times",
   timesLead: "Buyers see when it's likely to arrive: your handling time, then the delivery time of the way they choose. Business days only, without public holidays.",
   handling: "Handling time",
@@ -130,7 +130,7 @@ export const TEMPLATES_PAGE = {
   cutoffHint: "A payment in by this time on a business day counts from that day, on your listing's state's time.",
   time: "Delivery time",
   freeTime: "Delivery time for free shipping",
-  // destinations (migration 94): Trade Me's "Shipping costs by destination"
+  // destinations (migration 94): the reference site's "Shipping costs by destination"
   dest: "Delivers to",
   destLead: "Where each cost goes: Australia-wide, or one state or territory. Buyers in search see the cheapest that reaches them, with its delivery time.",
   perLine: (per: ShipPer) => (per === "order" ? "On a listing of several, each shipping cost is once for the order" : "On a listing of several, each shipping cost is for each item"),

@@ -585,14 +585,14 @@ public sealed class ListingApiTests(ApiFactory api)
     }
 
     /// <summary>
-    /// What a seller writes (migration 112), the way Trade Me checks it: no word over 20 characters in a title or subtitle,
+    /// What a seller writes (migration 112), the way the reference site checks it: no word over 20 characters in a title or subtitle,
     /// a subtitle up to 50 characters without angle brackets, and a business never saying its buyers have no refunds,
     /// returns, warranty or guarantees, or that it's sold as is ("no refunds for change of mind" is fine), nor in its answers
     /// to buyers' questions (migration 113), its note on how to pay (migration 115) or its shipping options (migration 116).
     /// Who's selling is the member's membership, never the form; the database holds every listing and answer to the same.
     /// </summary>
     [Fact]
-    public async Task ABusinessNeverSaysItsBuyersHaveNoRightsAndEveryListingFollowsTradeMesWordRules()
+    public async Task ABusinessNeverSaysItsBuyersHaveNoRightsAndEveryListingFollowsTheWordRules()
     {
         const string Rights = "Leave out of the description anything saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is: "
             + "when you sell as a business, your buyers' rights under the Australian Consumer Law apply whatever the listing says. \"No refunds for change of mind\" is fine.";
@@ -616,7 +616,7 @@ public sealed class ListingApiTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.OK, made.StatusCode);
         var id = (long)(await Json(made))["id"]!;
 
-        // Trade Me's word rules, for everyone
+        // the reference site's word rules, for everyone
         Assert.Equal("The subtitle is up to 50 characters.",
             await ErrorOf(await Post(person, new { op = "save", step = "details", form = Details("One owner, logbooks.", subtitle: "Dual cab 4x4, towbar, tub liner and full logbooks!!") })));
         Assert.Equal("Words in the title are up to 20 characters each: put spaces between them.",

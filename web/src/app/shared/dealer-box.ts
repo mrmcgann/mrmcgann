@@ -8,10 +8,10 @@ import { DealerServices } from './dealer-services';
 import { Photo } from './photo';
 
 /**
- * Trade Me's "about the dealer" section on a dealer's Premium Listing Page (migration 85): with an Enhanced, Premium or
+ * the reference site's "about the dealer" section on a dealer's branded listing page (migration 85): with an Enhanced, Premium or
  * Ultimate dealer package, each of the business's listings shows its store's banner, logo, name and tagline, its words,
  * where it is, its hours today on its own clock (worked out in the browser, so a page kept at the edge is never a day
- * out), its licence and feedback, its dealer services (migration 107: Trade Me's Dealer Services, each one's own page or,
+ * out), its licence and feedback, its dealer services (migration 107: the reference site's Dealer Services, each one's own page or,
  * where the listing's email can be filled in, "Ask about …"), and links to its store and its own website. Its phone
  * stays in the asking box.
  */

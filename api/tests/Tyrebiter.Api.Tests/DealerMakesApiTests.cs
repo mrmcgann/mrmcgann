@@ -7,7 +7,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Dealers by make (migration 111), Trade Me Motors' "Dealers by Make": a business asks us to show a make it's an
+/// Dealers by make (migration 111), the reference site's "Dealers by Make": a business asks us to show a make it's an
 /// authorised dealer for, written as our makes list has it; nothing shows until our team has checked the maker's own dealer
 /// list; then its store page says so, and the directory lists it among that make's dealers (a make nobody shows isn't a
 /// page). Its sales people can't; our team approves, declines, checks again or takes one off, saying why.

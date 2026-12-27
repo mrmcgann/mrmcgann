@@ -71,7 +71,7 @@ data class SearchWords(
     /** Categories with no gearbox to choose, and with no write-off history. */
     val noTrans: List<String> = emptyList(),
     val noWriteOff: List<String> = emptyList(),
-    /** categories whose Refine has Shipping (Trade Me's Free shipping filter), and a search across every category (migration 93) */
+    /** categories whose Refine has Shipping (the reference site's Free shipping filter), and a search across every category (migration 93) */
     val shipFilter: List<String> = emptyList(),
     /** Refine's Listing type (auctions or classifieds), and the orders only a vehicle has. */
     val listingTypes: List<FilterOption> = emptyList(),
@@ -95,7 +95,7 @@ data class SearchWords(
     /** A category the website knows ("cheap" is a price, not a category). */
     private fun rule(cat: String?): CategoryRule? = if (cat.isNullOrEmpty() || cat == "cheap") null else categories[cat]
 
-    /** The groups of filters a category shows, in the order Trade Me's Refine lists them (filterGroups()). */
+    /** The groups of filters a category shows, in the order the reference site's Refine lists them (filterGroups()). */
     fun groups(cat: String?): List<String> {
         val c = rule(cat)
         val usage = c?.usage ?: "km"
@@ -137,7 +137,7 @@ data class SearchWords(
         return if (near) list else list.filter { it.id != this.near.sort }
     }
 
-    /** Trade Me's words for saving: "Save this category" while only a category (and its order) is chosen (saveLabel()). */
+    /** the reference site's words for saving: "Save this category" while only a category (and its order) is chosen (saveLabel()). */
     fun saveLabel(f: Map<String, String>): String =
         if (!f["cat"].isNullOrEmpty() && f.keys.all { it in listOf("cat", "sort", "view") }) save["category"] ?: "" else save["save"] ?: ""
 
@@ -181,7 +181,7 @@ data class SearchWords(
     /** Years to pick from: next year, then back the span. */
     fun years(year: Int): List<String> = (0 until yearSpan).map { (year + 1 - it).toString() }
 
-    /** "View 1,234 results" (or "View results" before the count is in), as Trade Me's Refine says it. */
+    /** "View 1,234 results" (or "View results" before the count is in), as the reference site's Refine says it. */
     fun show(n: Int?): String = if (n == null) "View results" else "View ${Words.count(n)} ${if (n == 1) "result" else "results"}"
 
     /** "Showing 1,234 results". */

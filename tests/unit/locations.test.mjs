@@ -1,5 +1,5 @@
-// Other locations (migration 109; src/lib/dealerWords.ts): "Explore our ranges at other locations" on a Trade Me Motors
-// dealer's Micro-Site. A business's stores link up as a group by agreement, and each store's page lists the group's
+// Other locations (migration 109; src/lib/dealerWords.ts): "Explore our ranges at other locations" on a reference-site
+// dealer's store page. A business's stores link up as a group by agreement, and each store's page lists the group's
 // others on show; the database's rules and refusals, word for word; the store's page as it was, with them added; who links
 // them (the settings right); the menu, the team's activity, our team's words; and the words, never "vehicle".
 import fs from 'fs';
@@ -81,8 +81,8 @@ ok('words: what our team did, with why', W.LOCATIONS_PAGE.removed('21 December 2
   && W.locationPlace({ suburb: 'Wacol', state: 'QLD' }) === 'Wacol QLD' && W.locationPlace({ suburb: null, state: 'QLD' }) === 'QLD');
 ok('words: never "vehicle"', !/\bvehicles?\b/i.test(text(W.LOCATIONS_PAGE) + text(W.LOCATION_ERRORS) + STORE_PAGE.locations + STORES_ADMIN.locationsLede));
 
-// the store's page heading, Trade Me's, and each location's count
-ok('store page: Trade Me\'s heading', STORE_PAGE.locations === 'Explore our ranges at other locations.');
+// the store's page heading, the reference site's, and each location's count
+ok('store page: the reference site\'s heading', STORE_PAGE.locations === 'Explore our ranges at other locations.');
 ok('store page: how many each has live', STORE_PAGE.locationCount(0) === 'Nothing live right now' && STORE_PAGE.locationCount(1) === '1 listing'
   && STORE_PAGE.locationCount(12) === '12 listings');
 

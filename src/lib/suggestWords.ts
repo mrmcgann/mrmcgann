@@ -1,4 +1,4 @@
-// Listings you might like (migration 134; register section 83), the way Trade Me's home page has "Recommended for You":
+// Listings you might like (migration 134; register section 83), the way the reference site's home page has "Recommended for You":
 // live listings like the ones a member looked at, watched and bid on, and their saved searches asked for, worked out each
 // time from what's already kept (GET /api/suggestions), shown only to them and never paid for. Called "Listings you might
 // like", never "recommended": paid placement, stores and ads aren't our recommendation (the terms), and nor are these.

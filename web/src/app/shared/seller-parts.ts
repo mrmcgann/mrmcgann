@@ -36,7 +36,7 @@ export type SaleView = {
   dispute?: { id: number; status: string; reason: string; outcome: string | null; day: string | null; closed_day: string | null } | null;
 };
 
-/** Questions buyers asked on the seller's listings, answered here for everyone to see, the Trade Me way. In the dealer
+/** Questions buyers asked on the seller's listings, answered here for everyone to see, the reference site's way. In the dealer
  *  dashboard's inbox they're the business's, answered for it by whoever on its team has the inbox (base
  *  /api/dealer/questions: migration 80). */
 @Component({
@@ -263,7 +263,7 @@ export class SellerReserve {
       }
       @if (!paid() && s.buyer_says_paid_at) { <span class="notice ok" style="margin:0">{{ s.arrange ? aw.saysPaid : w.saysPaid }}</span> }
       <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px" data-testid="sale-steps">@for (x of s.arrange ? aw.sellerSteps : steps; track x) { <li>{{ x }}</li> }</ol>
-      <!-- the sale has fallen through (migration 142, Trade Me's way): where telling us is up to, and taking it back -->
+      <!-- the sale has fallen through (migration 142, the reference site's way): where telling us is up to, and taking it back -->
       @if (ftLine(); as fl) {
         <div class="notice" [class.ok]="s.problem?.status !== 'open'" style="margin:0;display:flex;flex-direction:column;gap:8px" role="status" data-testid="fell-through">
           <span data-testid="fell-through-line">{{ fl }}</span>
@@ -329,7 +329,7 @@ export class MarketSale {
   readonly line = shipToLine;
   readonly money = moneyAuto;
   readonly cell = computed(() => { const s = this.sale(); return s.delivery ? shippingCell(s.delivery, s.shipping, s.quantity || 1, s.ship_note) : null; });
-  /** the shipping cost the seller sends, for shipping they arrange after the sale (Trade Me's "Send shipping costs") */
+  /** the shipping cost the seller sends, for shipping they arrange after the sale (the reference site's "Send shipping costs") */
   readonly sending = signal(false);
   readonly amount = signal('');
   readonly shipNote = signal('');

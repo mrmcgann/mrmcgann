@@ -1,4 +1,4 @@
-// Top picks (migration 108; src/lib/dealerWords.ts): the "Top picks" on a Trade Me Motors dealer's Micro-Site. Up to 10 of
+// Top picks (migration 108; src/lib/dealerWords.ts): the "Top picks" on a reference-site dealer's store page. Up to 10 of
 // a business's own live listings, in its own order, shown first on its store's page; the database's rules and refusals,
 // word for word; the store's page as it was, with them added; who chooses them (the stock right); the menu, the team's
 // activity and roles; and the words, never "vehicle", never our recommendation.

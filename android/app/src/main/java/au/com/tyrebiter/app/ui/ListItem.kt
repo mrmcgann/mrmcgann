@@ -100,7 +100,7 @@ import java.io.File
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-// List an item, the Trade Me way, in the app (migration 52; phase 3, part 3), the iPhone app's in Kotlin: a category and
+// List an item, the reference site's way, in the app (migration 52; phase 3, part 3), the iPhone app's in Kotlin: a category and
 // its kind, the details, photos, the price (an auction, or an asking price: migration 64), pick-up and payment, then the
 // seller's promises and how it's shown, paid from the balance; it goes live straight away. Each step is saved as a draft
 // as it's done and the API checks it in the website's words, so a draft can be finished here or on the website. And
@@ -260,7 +260,7 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
 
     private fun blank(p: Profile?): ListingForm {
         var f = ListingForm(w.blank)
-        // a private seller's new listing takes offers unless they say otherwise (migration 150), as Trade Me's does
+        // a private seller's new listing takes offers unless they say otherwise (migration 150), as the reference site's does
         if (p?.isBusiness != true) f = f.with("takes_offers", true)
         if (p != null) {
             p.suburb?.takeIf { it.isNotEmpty() }?.let { f = f.with("suburb", it) }
@@ -741,7 +741,7 @@ private fun PhotosPart(model: ListItemModel, shared: Shared, actions: PhotoActio
 }
 
 /**
- * Its YouTube video (migration 124), Trade Me's Photos & video: a link pasted and checked (the API asks YouTube), the
+ * Its YouTube video (migration 124), the reference site's Photos & video: a link pasted and checked (the API asks YouTube), the
  * video then opened on YouTube or taken off. It counts as one of its photos and videos; a car part's is a store's.
  */
 @Composable
@@ -827,7 +827,7 @@ private fun PriceStep(model: ListItemModel, shared: Shared, nav: Nav) {
             PriceGuideBox(form, model.id, sale, shared, nav) { u -> model.form = model.form.with(u.key, MemberWords.plain(u.amount)) }
         }
         if (buyOnly) {
-            // Buy Now only (migration 89): its price each, and how many (Trade Me's "Add a quantity to the listing")
+            // Buy Now only (migration 89): its price each, and how many (the reference site's "Add a quantity to the listing")
             Field(w.list["buyOnlyPrice"], form.text("buy_now"), set("buy_now"), hint = w.list["buyOnlyHint"], kind = FieldKind.Number)
             Field(w.list["quantity"], form.text("quantity"), set("quantity"), hint = w.list[if (model.editing) "quantityHintLive" else "quantityHint"], kind = FieldKind.Number)
             if (model.editing) {
@@ -951,7 +951,7 @@ private fun DeliveryStep(model: ListItemModel, shared: Shared, nav: Nav) {
         StepHead(w.list["delivery"])
         Text(w.list["pickup"], style = T.label)
         w.pickups.forEach { p -> RadioRow(p.label, form.text("pickup") == p.id) { model.form = model.form.with("pickup", p.id) } }
-        // shipping, one of Trade Me's ways (migration 90): free, the seller's costs, arranged after the sale, or none
+        // shipping, one of the reference site's ways (migration 90): free, the seller's costs, arranged after the sale, or none
         if (form.text("pickup") == "must") {
             Text(w.list["shipMust"], style = T.small)
         } else {
@@ -973,7 +973,7 @@ private fun DeliveryStep(model: ListItemModel, shared: Shared, nav: Nav) {
                     }
                     if (form.shipping.size < w.shipMax) TextLink(w.list["addShip"], { model.form = model.form.withShipping(model.form.shipping + ("" to "")) })
                     Text(w.list["shipHint"], style = T.small)
-                    // a Buy Now only listing of several: each item's shipping, or the order's (Trade Me's per item or per order)
+                    // a Buy Now only listing of several: each item's shipping, or the order's (the reference site's per item or per order)
                     if (model.buyOnly(shared) && (form.text("quantity").toIntOrNull() ?: 1) > 1) {
                         Text(w.list["shipPer"], style = T.label)
                         w.shipPers.forEach { p -> RadioRow(p.label, form.text("ship_per").ifEmpty { "item" } == p.id) { model.form = model.form.with("ship_per", p.id) } }

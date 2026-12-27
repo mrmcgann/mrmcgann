@@ -10,7 +10,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Advertisers' reports (migration 119), the way Trade Me reports to its advertisers: each view and click is counted by
+/// Advertisers' reports (migration 119), the way the reference site reports to its advertisers: each view and click is counted by
 /// the banner's size and the page's category and state; the advertiser sees their own campaigns, and each one's report,
 /// when they log in with the email address it was booked with (never anyone else's, never our name for it or our note),
 /// and downloads it as a spreadsheet; staff see whose account it is and note they've talked to them about a campaign

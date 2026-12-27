@@ -10,7 +10,7 @@ import { Icon } from "~/ui/art";
 import { TopUp, Withdraw, cents, useBalance } from "~/ui/Balance";
 import { C, F } from "~/ui/theme";
 
-/** The Tyrebiter balance (Trade Me's account balance): top up, see what came off it, take money out. */
+/** The Tyrebiter balance (the reference site's account balance): top up, see what came off it, take money out. */
 export default function BalanceScreen() {
   const params = useLocalSearchParams<{ next?: string; amount?: string }>();
   const { signedIn, me, refresh } = useSession();

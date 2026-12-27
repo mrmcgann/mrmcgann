@@ -5,7 +5,7 @@ import { isRemindHours, REMIND_CHOICES, REMIND_WORDS, remindOption, type RemindH
 import { NOTE_ADD, NOTE_HINT, NOTE_PLACEHOLDER } from "@/lib/buyWords";
 
 /** A watched listing's reminder (migration 54): 1, 12 or 24 hours before it closes, or none, and "Always use this" to
- *  keep the choice for the next listing they watch, as Trade Me does. */
+ *  keep the choice for the next listing they watch, as the reference site does. */
 export function RemindPicker({ lotId, initial }: { lotId: number; initial: number | null }) {
   const [hours, setHours] = useState<RemindHours | null>(isRemindHours(initial) ? initial : null);
   const [state, setState] = useState<"" | "changed" | "always" | "error">("");

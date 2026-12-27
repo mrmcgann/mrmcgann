@@ -16,7 +16,7 @@ public sealed class PhotoSearchOptions
 }
 
 /// <summary>
-/// Search by photo (register section 82), the way Trade Me's "Shop with camera" and its API's image search work: a
+/// Search by photo (register section 82), the way the reference site's search by photo and its API's image search work: a
 /// photo in, an ordinary search out. POST /api/lots/search/photo takes one photo (form data "photo": the website and
 /// apps redraw it first, PHOTO_LIMITS.side), takes its location and every other detail off (ImageMetadata.Strip), and
 /// sends it once to Claude with the rules and categories (Search/PhotoSearch.cs), never keeping it. Claude's answer

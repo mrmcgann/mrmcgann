@@ -15,7 +15,7 @@ import { AccountNav } from '../../shared/account-nav';
 type Answer = { url?: string; page?: MyInvoicing; said?: string; saved?: boolean; paid?: boolean };
 
 /**
- * Monthly invoicing (/account/invoicing; migration 82), the way Trade Me invoices its dealers: a business adds a way to
+ * Monthly invoicing (/account/invoicing; migration 82), the way the reference site invoices its dealers: a business adds a way to
  * pay on Stripe's own page (a bank account for direct debit, or a card) and asks; once our team says yes, what goes on
  * its account is listed here as it's made, the month's invoice comes on the 1st (its PDF here), and it's taken on the
  * 20th unless it's paid sooner (Pay now, by card; or by bank transfer naming the invoice). Turning it off is asked on

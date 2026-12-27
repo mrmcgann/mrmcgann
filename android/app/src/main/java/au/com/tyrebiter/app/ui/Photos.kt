@@ -9,7 +9,7 @@ import coil3.size.pxOrElse
 /**
  * Every picture the app loads, asked for at the size Coil measured for it (data/Photos.kt; src/lib/photoSizes.ts): a
  * listing photo or a store's picture on our media route comes at the width that covers its space (cropped to fill it, so a
- * space taller than a 4:3 photo asks for a wider one), the way Trade Me serves its photos; anything else (a 360° spin's
+ * space taller than a 4:3 photo asks for a wider one), the way the reference site serves its photos; anything else (a 360° spin's
  * pictures, the inside, an advert, a photo in development) as it is. Registered once, in the app's image loader
  * (TyrebiterApplication), so no screen has to.
  */

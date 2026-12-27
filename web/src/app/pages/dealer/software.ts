@@ -8,7 +8,7 @@ import { errorText } from '../../core/errors';
 import { DealerData } from './data';
 
 /**
- * Connected software (/dealer/software; migration 81, the partner API, as dealers connect their software to Trade Me):
+ * Connected software (/dealer/software; migration 81, the partner API, as dealers connect their software to the reference site):
  * the business names its dealer software and chooses what it can do (its stock, its leads or both), and gets a client ID
  * and a secret for its provider, the secret shown once. Its connections (never a secret: only the secret's last 4
  * characters), who connected each, when each was last used, and switching one off, asked on the page; those our team

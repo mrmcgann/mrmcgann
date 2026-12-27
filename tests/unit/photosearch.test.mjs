@@ -1,4 +1,4 @@
-// Search by photo (register section 82; src/lib/photoSearch.ts, src/lib/photoSearchWords.ts), Trade Me's "Shop with
+// Search by photo (register section 82; src/lib/photoSearch.ts, src/lib/photoSearchWords.ts), the reference site's "Shop with
 // camera": a photo read by Claude into an ordinary search (its category, kind, make and model, or a part's words), wider
 // when nothing matches. The rules held to the API's (shared.json, exported cases) and both apps' words, the limits, the
 // website keeping the header light, the photo never kept, and the legal copy saying so.
@@ -14,7 +14,7 @@ const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; console.er
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-// what Claude is asked: one tool, the marketplace's categories in Trade Me's order, words that are never instructions
+// what Claude is asked: one tool, the marketplace's categories in the reference site's order, words that are never instructions
 const tool = S.photoTool();
 ok('tool: one, by name', tool.name === S.PHOTO_TOOL && S.PHOTO_TOOL === 'photo_search');
 ok("tool: the categories are the marketplace's, in its order", eq(tool.input_schema.properties.category.enum, DISCOVER_ORDER)

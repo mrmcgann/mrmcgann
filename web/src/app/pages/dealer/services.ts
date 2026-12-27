@@ -9,7 +9,7 @@ import { DealerServices } from '../../shared/dealer-services';
 import { DealerData } from './data';
 
 /**
- * Dealer services (/dealer/services; migration 107, Trade Me Motors' Dealer Services): what else the business offers
+ * Dealer services (/dealer/services; migration 107, the reference site's Dealer Services): what else the business offers
  * (its workshop, parts, trade-ins, finance, warranties and insurance), each with its own page on its website if it likes,
  * shown on its store's page and every one of its listings while its store is on show with an Enhanced, Premium or
  * Ultimate dealer package. Ticked here, previewed as buyers see them, checked here and by store_services_save() in the
@@ -98,7 +98,7 @@ export class DealerServicesPage {
   readonly error = signal<string | null>(null);
   readonly saved = signal<string | null>(null);
   readonly owner = computed(() => this.dealer.access()?.role === 'owner');
-  /** what would be saved, in Trade Me's order: each ticked one, and its link with spaces either side taken off */
+  /** what would be saved, in the reference site's order: each ticked one, and its link with spaces either side taken off */
   readonly chosen = computed<DealerService[]>(() => this.kinds.filter((k) => this.ticked().has(k.key))
     .map((k) => ({ kind: k.key, link: (this.links()[k.key] ?? '').trim() || null })));
 

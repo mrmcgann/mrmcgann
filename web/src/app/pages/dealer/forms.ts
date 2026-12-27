@@ -9,7 +9,7 @@ import { errorText } from '../../core/errors';
 type Day = { open: boolean; from: string; to: string };
 
 /**
- * Enquiry forms (/dealer/enquiry-forms; migration 79, as Trade Me Motors' dealers set theirs up in DealerBase): the
+ * Enquiry forms (/dealer/enquiry-forms; migration 79, as the reference site's dealers set theirs up in the dealer tool): the
  * business's opening hours (shown on its store's page; buyers choose viewing times from them, and they decide which
  * automatic reply goes), its "Arrange a viewing" form and what it says, its trade-in form, and its automatic reply with a
  * preview filled in as a buyer gets it. Saved together (store_forms_save() checks every part again). What the viewing

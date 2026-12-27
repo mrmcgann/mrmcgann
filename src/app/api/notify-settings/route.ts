@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   const update: Record<string, unknown> = {};
   const admin = supabaseAdmin();
   if (notify && typeof notify === "object") {
-    // the marketplace never texts an alert (email and push, the way Trade Me sends them: migration 55)
+    // the marketplace never texts an alert (email and push, the way the reference site sends them: migration 55)
     const market = isMarketplace((await getSettingsCached()).selling as SellingSettings);
     // "push" (the apps) is kept only when sent, so a website save doesn't switch app alerts off
     const clean: Record<string, { sms: boolean; email: boolean; push?: boolean }> = Object.fromEntries(ALERT_KINDS.map((k) => [k, { sms: !market && !!notify?.[k]?.sms, email: !!notify?.[k]?.email, ...(typeof notify?.[k]?.push === "boolean" ? { push: notify[k].push } : {}) }]));

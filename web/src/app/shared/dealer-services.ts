@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { SERVICE_WORDS, serviceTiles, type DealerService, type DealerServiceKey } from '@/lib/dealerServices';
 
 /**
- * Trade Me Motors' Dealer Services (migration 107): a business's services as tiles, in Trade Me's order. A tile with a
+ * the reference site's Dealer Services (migration 107): a business's services as tiles, in the reference site's order. A tile with a
  * link opens the business's own page about it ("View"); one without, on a listing whose email it can fill in, asks about
  * it there ("Ask about finance"), and anywhere else says to ask them. Beside its warranties, what a buyer has without one.
  * The words are both websites' and the apps' (SERVICE_WORDS in src/lib/dealerServices.ts).

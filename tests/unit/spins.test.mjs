@@ -58,7 +58,7 @@ ok('words: the viewer\'s', S.SPIN_VIEW.tag === '360°' && S.SPIN_TAG === S.SPIN_
 const all = JSON.stringify([S.SPINS_PAGE, S.SPIN_VIEW, S.SPIN_WORDS], (_, v) => (typeof v === 'function' ? v('x', 1).toString() : v));
 ok('words: never "vehicle" (spins are of whatever is listed), never a promise of views or a sale', !/\bvehicles?\b/i.test(all) && !/guarantee|will sell|more buyers|more views/i.test(all));
 ok('words: the video stays on the device, as the Privacy policy says', S.SPINS_PAGE.rules.some((r) => r.includes('A video stays on your device')));
-ok('words: Trade Me\'s 2 to 3 metres and 45 seconds to a minute', S.SPINS_PAGE.how.some((h) => h.includes('2 to 3 metres')) && S.SPINS_PAGE.how.some((h) => h.includes('45 seconds to a minute')));
+ok('words: the reference site\'s 2 to 3 metres and 45 seconds to a minute', S.SPINS_PAGE.how.some((h) => h.includes('2 to 3 metres')) && S.SPINS_PAGE.how.some((h) => h.includes('45 seconds to a minute')));
 ok('menu: after stock uploads and the online shop (migration 139)', DEALER_NAV.findIndex(([p]) => p === '/dealer/spins') === DEALER_NAV.findIndex(([p]) => p === '/dealer/upload') + 2
   && DEALER_NAV.findIndex(([p]) => p === '/dealer/shop') === DEALER_NAV.findIndex(([p]) => p === '/dealer/upload') + 1
   && DEALER_NAV.some(([p, n]) => p === '/dealer/spins' && n === S.SPINS_PAGE.menu));

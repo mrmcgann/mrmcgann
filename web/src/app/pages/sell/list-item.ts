@@ -54,7 +54,7 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
   ? [...new Set([...modelsFor(make, 'cars'), ...modelsFor(make, 'utes'), ...modelsFor(make, 'vans')])] : modelsFor(make, c as Parameters<typeof modelsFor>[1]));
 
 /**
- * List an item, the Trade Me way (migration 52; the first website's /sell/new): a category, the details, photos, the
+ * List an item, the reference site's way (migration 52; the first website's /sell/new): a category, the details, photos, the
  * price and how long it runs, pick-up and payment, the seller terms, then how it's shown and paying to list. And (migration
  * 57) a change to their live listing until the first bid: every part in one place, saved together. Every save goes
  * through the API, which keeps the rules (listItem.ts, word for word in C#).
@@ -304,7 +304,7 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
             } @else {
             <div class="li-grid">
               @if (buyOnly()) {
-                <!-- Buy Now only (migration 89): its price each, and how many (Trade Me's "Add a quantity to the listing") -->
+                <!-- Buy Now only (migration 89): its price each, and how many (the reference site's "Add a quantity to the listing") -->
                 <ng-container *ngTemplateOutlet="moneyIn; context: { k: 'buy_now', label: w.buyOnlyPrice, hint: w.buyOnlyHint, id: 'li-buy-price' }" />
                 <label class="field"><span>{{ w.quantity }}</span>
                   <input class="input" inputmode="numeric" [value]="f().quantity" (input)="set('quantity', digits($any($event.target).value))" data-testid="li-quantity" />
@@ -362,7 +362,7 @@ const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c)
                 @for (p of pickups; track p[0]) { <button type="button" [attr.aria-pressed]="f().pickup === p[0]" (click)="set('pickup', p[0])" [attr.data-testid]="'li-pickup-' + p[0]">{{ p[1] }}</button> }
               </div>
             </div>
-            <!-- shipping, one of Trade Me's ways (migration 90): free, your costs, arranged after the sale, or none -->
+            <!-- shipping, one of the reference site's ways (migration 90): free, your costs, arranged after the sale, or none -->
             @if (f().pickup === 'must') {
               <p class="hint" style="margin:0" data-testid="li-ship-must">{{ w.shipMust }}</p>
             } @else {
@@ -508,7 +508,7 @@ export class ListItemPage {
   readonly pickups = PICKUP;
   readonly shipMax = SHIP_MAX;
   readonly shipPers = LIST_WORDS.shipPers;
-  /** how it's shipped, one of Trade Me's (migration 90): no shipping only while it can be picked up */
+  /** how it's shipped, one of the reference site's (migration 90): no shipping only while it can be picked up */
   readonly shipModes = computed(() => LIST_WORDS.shipModes.filter(([k]) => k !== 'none' || this.f().pickup !== 'none'));
   readonly shipMode = computed(() => { const x = this.f(); return x.ship_free ? 'free' : x.shipping.length ? 'costs' : x.ship_arrange ? 'later' : 'none'; });
   /** a Buy Now only listing of several: each item's shipping, or the order's */
@@ -588,7 +588,7 @@ export class ListItemPage {
     // details and a checked mobile first, as joining asks
     if (me.missing.includes(2) || me.missing.includes(3)) { await this.router.navigate(['/join'], { queryParams: { next: back }, replaceUrl: true }); return; }
     this.me.set(me);
-    // a private seller's new listing takes offers unless they say otherwise (migration 150), as Trade Me's does
+    // a private seller's new listing takes offers unless they say otherwise (migration 150), as the reference site's does
     if (!asked && !this.seller().business) this.f.update((x) => ({ ...x, takes_offers: true }));
     void this.loadTemplates();
     const want = this.query.get('step');

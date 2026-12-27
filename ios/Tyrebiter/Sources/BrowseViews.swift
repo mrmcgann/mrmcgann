@@ -1,7 +1,7 @@
 import SwiftUI
 import TyrebiterKit
 
-/// All 13 categories, in Trade Me Motors' order, with what's live in each.
+/// All 13 categories, in the reference site's order, with what's live in each.
 struct CategoriesView: View {
     @Environment(AppModel.self) private var app
     @State private var model = HomeModel()

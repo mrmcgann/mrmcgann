@@ -11,7 +11,7 @@ using Tyrebiter.Api.Services;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// 360° spins (migration 88), Trade Me Motors' Dealer 360°: a business with a dealer package (its owner, or anyone on
+/// 360° spins (migration 88), the reference site's 360° spins: a business with a dealer package (its owner, or anyone on
 /// its team) sends a spin's pictures in order; each is checked (a JPEG, all the same size, within the limits), stripped
 /// of everything but the picture and kept under a new key; the listing shows it with every picture's address, and its
 /// card the 360° tag. Made again, turned round or taken off, the pictures no listing has any more are taken away, and the

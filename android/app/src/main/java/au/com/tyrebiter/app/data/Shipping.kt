@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-// Shipping, the Trade Me way (migration 90): the ways a buyer can get it, the address it goes to, and the words with a
+// Shipping, the reference site's way (migration 90): the ways a buyer can get it, the address it goes to, and the words with a
 // number in them, the website's word for word (src/lib/shipping.ts), held by tests/fixtures/words/app.json's shipTotal,
 // shippingCell, shipTo and deliverySent cases, which the iPhone app's tests read too.
 
@@ -135,7 +135,7 @@ object ShipLines {
 
     // ---- shipping by destination, and delivery estimates in search (migration 94; shipping.ts' words, held by app.json's
     // cases): each shipping option on a template delivers Australia-wide or to one state or territory, and a search
-    // result's card shows the shipping and expected delivery to where the buyer is (Trade Me's "delivery location")
+    // result's card shows the shipping and expected delivery to where the buyer is (the reference site's "delivery location")
 
     /** The states' names (shipPlace(), held for every one by app.json's shipPlace cases). */
     private val stateNames = mapOf("ACT" to "Australian Capital Territory", "NSW" to "New South Wales", "NT" to "Northern Territory", "QLD" to "Queensland",
@@ -353,6 +353,6 @@ data class DeliveryDraft(val key: String? = null, val address: ShipTo = ShipTo()
     }
 }
 
-/** A search result's shipping (migration 94; Trade Me's cards): the cost line, and the expected delivery when it's known
+/** A search result's shipping (migration 94; the reference site's cards): the cost line, and the expected delivery when it's known
  *  for where the buyer is. */
 data class CardShipping(val line: String, val eta: String?, val free: Boolean)

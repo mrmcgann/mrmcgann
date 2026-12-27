@@ -38,7 +38,7 @@ public static partial class Reader
         }
     }
 
-    /// <summary>STORE_SUGGESTIONS: at most this many stores among the suggestions (Trade Me: "your Store name appears in autosuggest").</summary>
+    /// <summary>STORE_SUGGESTIONS: at most this many stores among the suggestions (the reference site: "your Store name appears in autosuggest").</summary>
     public const int StoreSuggestions = 2;
 
     // read once, after the reader's own lists (a Lazy, so the order of the two files' fields never matters)

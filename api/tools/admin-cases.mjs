@@ -172,7 +172,7 @@ const banners = [
   { kind: 'paid', name: 'Boats summer', advertiser: 'Bayside Boats', link: 'https://bayside.example/', alt: 'Boats on sale', spots: ['lot'], campaignId: 12 },
   { kind: 'paid', name: 'Boats summer', campaignId: '12', bannerId: 3 }, { kind: 'paid', campaignId: 0 }, { kind: 'paid', campaignId: 'x' }, { kind: 'paid', campaignId: 1.5 },
   { kind: 'paid', campaignId: null }, { kind: 'paid', campaignId: 9007199254740993 },
-  // a native ad among the listings (migration 120): its words, each tidied to one line and held to Trade Me's limits
+  // a native ad among the listings (migration 120): its words, each tidied to one line and held to the reference site's limits
   ...[
     { headline: ' Summer  sale on\nboats ', body: 'Trailer boats ready to tow away from our Brisbane yard.', cta: 'Get a quote', name: 'Bayside Boats' },
     { headline: 'x'.repeat(31), body: 'Ready to tow', cta: 'Go', name: 'Bayside' }, { headline: 'Sale', body: 'ok', cta: 'Go', name: 'Bayside' },

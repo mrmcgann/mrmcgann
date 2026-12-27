@@ -105,7 +105,7 @@ export const STEP_NAMES: Record<number, string> = { 1: "Create your account", 2:
 export const stepName = (n: number, payMode?: string | null) =>
   n === 4 && payMode === "hold" ? "Add a credit or debit card" : n === 4 && payMode === "direct" ? "Top up to get authenticated" : STEP_NAMES[n];
 
-/** Tyrebiter the Trade Me way (settings selling.model 'platform'): on until the server says otherwise, since it's what
+/** Tyrebiter the reference site's way (settings selling.model 'platform'): on until the server says otherwise, since it's what
  *  the business runs; an older server that doesn't say gets the agent screens it was built for. */
 export function useMarket() {
   const { config } = useSession();

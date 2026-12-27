@@ -14,7 +14,7 @@ const LENGTHS = [3, 4, 5, 6, 7, 8, 10, 12, 15];
 const n = (v?: number) => (v == null ? "" : ` (${v.toLocaleString("en-AU")})`);
 const $ = (v: number) => "$" + v.toLocaleString("en-AU");
 
-/** Every filter, Trade Me Motors-style, with live counts beside the options. */
+/** Every filter, reference-style, with live counts beside the options. */
 export function SearchFilterPanel({ f, facets, set }: { f: SearchFilters; facets: Facets | null; set: (patch: SearchFilters) => void }) {
   // every vehicle in a live auction: nothing to choose about how it's sold, no Buy Now, and "ending" is when it's offered
   const liveOnly = useLiveOnly();
@@ -94,7 +94,7 @@ export function SearchFilterPanel({ f, facets, set }: { f: SearchFilters; facets
         <select className="input" aria-label="State" value={f.state || ""} onChange={(e) => set({ state: e.target.value, district: "" })}>
           <option value="">Anywhere we sell</option>{states.map((k) => <option key={k} value={k}>{STATE_NAMES[k] || k}{n(facets?.states?.[k] ?? (facets ? 0 : undefined))}</option>)}
         </select>
-        {/* Trade Me's Pick-up available (migration 125): a seller who lets you pick it up */}
+        {/* the reference site's Pick-up available (migration 125): a seller who lets you pick it up */}
         <label className="checkrow"><input type="checkbox" checked={f.pickup === "1"} onChange={(e) => set({ pickup: e.target.checked ? "1" : "" })} />{FILTER_WORDS.pickup}</label>
       </div>}
       <div className="fgrp"><b>Seller</b>{chips("seller", [["private", "Private"], ["business", "Business"]])}</div>

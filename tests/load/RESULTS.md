@@ -106,7 +106,7 @@ Now the header, hearts, bid panel and your own position load in the browser from
 
 ## Search (3 October 2026)
 
-Every kind of vehicle Grays sells (cars, utes & 4x4, vans, trucks, trailers, buses, motorbikes, caravans & motorhomes, boats & jet skis, machinery & farm) with Trade Me Motors-style filters. Measured on the 1M-account database with **20,450 live listings** spread across all ten categories and 250,000 saved searches (`node tests/load/search-bench.mjs`, median of 15 runs, everything rolled back afterwards).
+Every kind of vehicle Grays sells (cars, utes & 4x4, vans, trucks, trailers, buses, motorbikes, caravans & motorhomes, boats & jet skis, machinery & farm) with reference-style filters. Measured on the 1M-account database with **20,450 live listings** spread across all ten categories and 250,000 saved searches (`node tests/load/search-bench.mjs`, median of 15 runs, everything rolled back afterwards).
 
 | Query | Median |
 |---|---|

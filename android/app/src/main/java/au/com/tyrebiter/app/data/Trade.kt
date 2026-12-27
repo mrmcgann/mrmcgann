@@ -6,7 +6,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 // Problems with a trade (migration 96; src/lib/shipping.ts and src/lib/disputes.ts): cancelling a sale that isn't sent a
-// week after the seller confirmed the payment (Trade Me's rule), the refund the seller owes, and a dispute report. The
+// week after the seller confirmed the payment (the reference site's rule), the refund the seller owes, and a dispute report. The
 // sentences are the website's, held to them by tests/fixtures/words/app.json's cancelLine, cancelledLine, refundLine and
 // disputeLine cases; the reasons and outcomes are shared.json's buy.dispute.
 

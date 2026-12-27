@@ -15,7 +15,7 @@ using Tyrebiter.Api.Search;
 using Tyrebiter.Api.Services;
 
 // The Tyrebiter API: one service for the website (Angular), the iPhone app (Swift) and the Android app (Kotlin), the way
-// Trade Me runs: C# on .NET, on Google Cloud Run, behind Fastly, on a PostgreSQL database (AlloyDB). The money, bidding
+// the reference site runs: C# on .NET, on Google Cloud Run, behind Fastly, on a PostgreSQL database (AlloyDB). The money, bidding
 // and privacy rules live in the database (supabase/migrations); this service checks who's asking and passes it on.
 // The database's own jobs (Data/DatabaseJobs.cs) run from this image too, as the Cloud Run job "database"
 // (infra/database.tf): its first argument names one (migrate, move, compare, live), set by environment variables
@@ -28,7 +28,7 @@ if (args.Length > 0 && DatabaseJobs.Names.Contains(args[0]))
 }
 
 var builder = WebApplication.CreateBuilder(args);
-// The server never names itself in its answers (Trade Me's don't either).
+// The server never names itself in its answers (the reference site's don't either).
 builder.WebHost.ConfigureKestrel((o) => o.AddServerHeader = false);
 var config = builder.Configuration;
 
@@ -218,7 +218,7 @@ builder.Services.Configure<DescribeOptions>((o) =>
 {
     if (config["Anthropic:DescribeModel"] is { Length: > 0 } model) o.Model = model;
 });
-// The search engine, the way Trade Me's Search team runs search: Elasticsearch or OpenSearch, fed from the database
+// The search engine, the way the reference site's Search team runs search: Elasticsearch or OpenSearch, fed from the database
 // (migration 69: SearchIndexer sends what changed, SearchService asks it and reads the listings back from the database).
 // Without Search:Url (or with "none" in Secret Manager) search is the database's own, as before.
 builder.Services.Configure<SearchEngineOptions>(config.GetSection("Search"));
@@ -269,7 +269,7 @@ builder.Services.AddSingleton<Clock>();
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
     ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)
     : new TestMobileCheck(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.TestMode, messages.TwilioWhatsApp));
-// our own sign-in (Auth:Provider "own"; docs/ecosystem-plan.md, stage 1), Trade Me's way: passwords, second steps,
+// our own sign-in (Auth:Provider "own"; docs/ecosystem-plan.md, stage 1), the reference site's way: passwords, second steps,
 // devices and sessions in our own database (migration 70), tokens signed with Auth:SigningKey (an EC P-256 key) and
 // published at /api/auth/keys, codes kept as HMACs with Auth:FactorKey. It takes over from Supabase Auth at the data
 // move (docs/rebuild-plan.md, phase 4); until then this stays off.

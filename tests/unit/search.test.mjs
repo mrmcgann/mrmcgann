@@ -104,7 +104,7 @@ s('hilux under 30k', ['Toyota HiLux · Under $30,000']);
 s('10432', ['Go to listing #10432'], 2);
 s('queens', ['Queensland']);
 s('carav', ['Caravans & motorhomes']);
-// only what the marketplace sells: a HiLux is a car (as Trade Me lists it), the ute kinds are the car's, and the
+// only what the marketplace sells: a HiLux is a car (as the reference site lists it), the ute kinds are the car's, and the
 // categories and makes it doesn't sell aren't suggested
 const hx = suggest('hilux').find((x) => x.label === 'Toyota HiLux');
 if (hx && hx.sub === 'Cars' && hx.f.cat === 'cars' && hx.href === '/auctions?cat=cars&make=Toyota&model=HiLux') pass++; else { fail++; console.log('FAIL a HiLux is a car', JSON.stringify(hx)); }
@@ -114,7 +114,7 @@ const offered = ['utes', 'van', 'mach', 'excav', 'forkl', 'caterp', 'bobc', 'kub
 if (!offered.some((x) => ['utes', 'vans', 'machinery'].includes(x.f.cat) || ['Utes & 4x4', 'Vans', 'Machinery'].includes(x.sub) || x.label.startsWith('Caterpillar'))) pass++;
 else { fail++; console.log('FAIL suggests what the marketplace does not sell', JSON.stringify(offered.filter((x) => ['utes', 'vans', 'machinery'].includes(x.f.cat)))); }
 if (suggest('hilu').at(-1)?.label === 'Search all listings for “hilu”') pass++; else { fail++; console.log('FAIL the keyword line', JSON.stringify(suggest('hilu').at(-1))); }
-// stores by name (migration 66; Trade Me: "your Store name appears in autosuggest"): at most two, after the rest, before the keyword line
+// stores by name (migration 66; the reference site: "your Store name appears in autosuggest"): at most two, after the rest, before the keyword line
 {
   const stores = [{ slug: 'bea-trucks', name: 'Bea Trucks', n: 12 }, { slug: 'hilux-heaven', name: 'HiLux Heaven', n: 3 }, { slug: 'hilux-hub', name: 'Hilux Hub', n: 0 }, { slug: 'hilux-house', name: 'Hilux House', n: 5 }];
   const bea = suggest('bea tr', { stores });
@@ -161,7 +161,7 @@ if (ms < 2) pass++; else { fail++; console.log('FAIL too slow per keystroke', ms
 // tests/fixtures/words/app.json)
 {
   const ok = (cond, what) => { if (cond) pass++; else { fail++; console.log('FAIL', what); } };
-  ok(searchHeading({ make: 'Toyota', model: 'HiLux', q: 'sr5', cat: 'cars' }) === 'Toyota HiLux for sale', 'the heading is the make and model first, "for sale" as Trade Me words it');
+  ok(searchHeading({ make: 'Toyota', model: 'HiLux', q: 'sr5', cat: 'cars' }) === 'Toyota HiLux for sale', 'the heading is the make and model first, "for sale" as the reference site words it');
   ok(searchHeading({ q: 'bull bar', cat: 'car-parts' }) === 'Results for “bull bar”', 'then the words searched for');
   ok(searchHeading({ cat: 'boats' }) === 'Boats & marine for sale', 'then the category');
   ok(searchHeading({ cat: 'cheap' }) === 'Everything for sale' && searchHeading({ sort: 'ending' }) === 'Closing soon' && searchHeading({ sort: 'newest' }) === 'Just listed', 'then what the order shows');
@@ -185,7 +185,7 @@ if (ms < 2) pass++; else { fail++; console.log('FAIL too slow per keystroke', ms
   ok(filterModels({}, facets).length === 0, 'no models without a make');
   ok(filterCount(null) === '' && filterCount(1234) === ' (1,234)', 'counts beside a choice');
   ok(filterYears(2026)[0][0] === '2027' && filterYears(2026).length === 45, 'years from next year back');
-  // a result card's facts, Trade Me's row under the title
+  // a result card's facts, the reference site's row under the title
   const facts = (l) => cardFacts(l).map((f) => `${f.icon}:${f.text}`).join('|');
   ok(facts({ category: 'cars', suburb: 'Dandenong', state: 'VIC', kind: 'ute', odometer: 142000, fuel: 'Diesel', transmission: 'Auto', engine_cc: 3200, registration: 'registered' })
     === 'place:Dandenong VIC|odometer:142,000 km|fuel:Diesel|gearbox:Auto|engine:3,200 cc', "a car's facts: where, kilometres, fuel, gearbox and engine, never its body");
@@ -194,10 +194,10 @@ if (ms < 2) pass++; else { fail++; console.log('FAIL too slow per keystroke', ms
   ok(facts({ category: 'trailers', suburb: 'Dubbo', state: 'NSW', kind: 'box', gvm_kg: 750, registration: 'unregistered' }) === 'place:Dubbo NSW|kind:Box trailer|weight:ATM 750 kg|plates:Unregistered', "a trailer's ATM, and unregistered");
   ok(facts({ category: 'car-parts', suburb: 'Perth', state: 'WA', condition: 'used' }) === 'place:Perth WA|condition:Used', "a part's condition");
   ok(facts({ category: 'motorbikes', lams: true, engine_cc: 660 }) === 'engine:660 cc|lams:LAMS approved' && facts({ category: 'cars', lams: true }) === '', 'LAMS only where it means something');
-  ok(FILTER_WORDS.show(1) === 'View 1 result' && FILTER_WORDS.show(1234) === 'View 1,234 results' && FILTER_WORDS.show(null) === 'View results', 'the show button, in Trade Me\'s words');
-  ok(FILTER_WORDS.count(1) === 'Showing 1 result' && FILTER_WORDS.count(74105) === 'Showing 74,105 results', 'the count, in Trade Me\'s words');
-  // Refine: Trade Me's order for each kind of category, and the orders only a vehicle has
-  ok(JSON.stringify(filterGroups('cars').slice(0, 6)) === JSON.stringify(['category', 'state', 'make', 'year', 'price', 'type']), "a car's Refine starts as Trade Me's");
+  ok(FILTER_WORDS.show(1) === 'View 1 result' && FILTER_WORDS.show(1234) === 'View 1,234 results' && FILTER_WORDS.show(null) === 'View results', 'the show button, in the reference site\'s words');
+  ok(FILTER_WORDS.count(1) === 'Showing 1 result' && FILTER_WORDS.count(74105) === 'Showing 74,105 results', 'the count, in the reference site\'s words');
+  // Refine: the reference site's order for each kind of category, and the orders only a vehicle has
+  ok(JSON.stringify(filterGroups('cars').slice(0, 6)) === JSON.stringify(['category', 'state', 'make', 'year', 'price', 'type']), "a car's Refine starts as the reference site's");
   ok(filterGroups('car-parts').every((g) => !['make', 'year', 'kms', 'trans', 'fuel', 'rego', 'wo'].includes(g)) && filterGroups('car-parts').includes('how'), 'a part has no vehicle filters, but a listing type');
   ok(!filterGroups('boats').includes('trans') && !filterGroups('boats').includes('wo') && filterGroups('boats').includes('hours'), 'a boat has hours, no gearbox and no write-off history');
   ok(sortsFor('car-parts').every(([k]) => !VEHICLE_SORTS.includes(k)) && sortsFor('cars').length === SORTS.length - 1 && sortsFor('cars', true).length === SORTS.length, 'a part is never sorted by year or kilometres (and Nearest first only near a place)');

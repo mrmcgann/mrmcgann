@@ -102,7 +102,7 @@ describe('List an item: what a seller writes (migration 112)', () => {
     expect(sent[0]).toMatchObject({ op: 'save', id: 501, step: 'details' });
   });
 
-  it('Trade Me\'s word rules, for everyone', async () => {
+  it('the reference site\'s word rules, for everyone', async () => {
     const { q, settle, sent } = await open(null, { step: 'details', form: { ...FORM, title: 'Bosch-alternator-12V-90A-HiLux' } });
     q('li-next')!.click();
     await settle();

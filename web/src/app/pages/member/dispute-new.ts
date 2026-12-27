@@ -16,7 +16,7 @@ type Form = {
 type Picked = { name: string; blob: Blob };
 
 /**
- * Filing a dispute report (migration 96), Trade Me's way: what's wrong (each reason open when it can be, saying when
+ * Filing a dispute report (migration 96), the reference site's way: what's wrong (each reason open when it can be, saying when
  * otherwise), what's happened and what the buyer's done, and up to 5 pictures, each redrawn here first (only the
  * picture: never where or when it was taken). The seller is told straight away; the report opens once it's sent.
  */

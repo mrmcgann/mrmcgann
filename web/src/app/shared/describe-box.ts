@@ -6,7 +6,7 @@ import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 
 /**
- * "Write it for me" under List an item's description (register section 92), the way Trade Me Motors' AI description
+ * "Write it for me" under List an item's description (register section 92), the way the reference site's AI description
  * tool works: the seller picks what's true about it (its condition, its history, what it's good for: the category's own),
  * adds anything else buyers should know, and Claude writes a description from that and the listing's details (POST
  * /api/listings/describe). The draft is shown for them to check, then used (in place of what they'd written, said first)

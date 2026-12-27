@@ -1,6 +1,6 @@
 import Foundation
 
-/// Ads in the apps (migration 121; register section 69): the website's ad spots where they fit on a phone, as Trade Me
+/// Ads in the apps (migration 121; register section 69): the website's ad spots where they fit on a phone, as the reference site
 /// runs ads in its own apps (a 300x250 in search, listings, the watchlist and the home screen, and its native ads in
 /// search results). Each ad carries its options ("About this ad": why it's there, and reporting it), as Apple's App
 /// Review Guideline 2.5.18 asks. The words are shared.json's words.ads (src/lib/adOptions.ts and ads.ts); the rules are
@@ -104,7 +104,7 @@ public struct AdAim: Decodable, Sendable, Hashable {
     }
 }
 
-/// A native ad's own words: Trade Me's headline, line, button and the advertiser's name.
+/// A native ad's own words: the reference site's headline, line, button and the advertiser's name.
 public struct NativeCopy: Decodable, Sendable, Hashable {
     public var headline: String
     public var body: String

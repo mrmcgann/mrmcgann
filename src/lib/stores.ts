@@ -12,7 +12,7 @@ export interface StoreForm {
   /** the monthly stats email (migration 67): on unless the store turns it off */
   stats_email?: boolean | null;
 }
-/** One of a store's own pages (migration 65; Trade Me Stores' help panel): a title and what it says, as plain text. */
+/** One of a store's own pages (migration 65; the reference site's help panel): a title and what it says, as plain text. */
 export interface StoreInfoPage { title: string; body: string }
 /** A store has up to 5 pages, each titled in 2 to 40 characters and saying up to 3,000 (store_pages_clean()). */
 export const STORE_PAGES_MAX = 5;
@@ -21,7 +21,7 @@ export const STORE_PAGE_BODY_MAX = 3000;
 /** The pages most stores have, offered by name in the editor (a store can title its own). */
 export const STORE_PAGE_IDEAS = ["Opening hours", "Payment and pick-up", "Delivery", "Warranty and returns"];
 /**
- * One of a store's promotional banners (migration 66; Trade Me Stores' carousel of up to five): a picture the business
+ * One of a store's promotional banners (migration 66; the reference site's carousel of up to five): a picture the business
  * uploaded, what it says (read out to anyone who can't see it, and shown if it doesn't load), and where it takes a buyer:
  * the store's own listings in a category, or a search of them; or nowhere. The API adds each picture's address (url).
  */
@@ -58,7 +58,7 @@ export interface StoreCard { slug: string; name: string; logo_path: string | nul
   forms?: import("./enquiries").EnquiryForms | null;
   /** its logo's address (the API adds it) */
   logo_url?: string | null;
-  /** Trade Me's Premium Listing Page (migration 85): with an Enhanced, Premium or Ultimate dealer package its listings carry
+  /** the reference site's branded listing page (migration 85): with an Enhanced, Premium or Ultimate dealer package its listings carry
    *  its branding, its store page's own: tagline, words (450 characters at most), banner, website, place, opening hours,
    *  its own banners in place of the site's ad spot, and how many listings it has live */
   branded?: boolean;
@@ -66,7 +66,7 @@ export interface StoreCard { slug: string; name: string; logo_path: string | nul
   suburb?: string | null; state?: string | null; hours?: import("./enquiries").StoreHours; promos?: StorePromo[]; listings?: number;
   /** its standard text, at the end of every one of its listings' descriptions (migration 86) */
   standard_text?: string | null;
-  /** Trade Me's Dealer Services (migration 107): what else it offers, in About the dealer while it's branded */
+  /** the reference site's Dealer Services (migration 107): what else it offers, in About the dealer while it's branded */
   services?: import("./dealerServices").DealerService[];
   /** live chat on a live listing while it's on (migration 137): its greeting, and whether anyone on its team is answering now */
   chat?: { greeting: string | null; online: boolean } | null }
@@ -76,7 +76,7 @@ export interface StorePage {
   store: StoreForm & { id: number; abn: string | null; licence: string | null; colour: string;
     /** its opening hours and whether it takes trade-ins (migration 79) */
     hours?: import("./enquiries").StoreHours; trade_ins?: boolean;
-    /** what else it offers (migration 107; Trade Me's Dealer Services), while its package includes them: none otherwise */
+    /** what else it offers (migration 107; the reference site's Dealer Services), while its package includes them: none otherwise */
     services?: import("./dealerServices").DealerService[] };
   member: string | null; id_verified: boolean; since: string; summary: import("./feedback").FeedbackSummary; listings: number[];
   /** its top picks (migration 108): the ones still live, in its own order (listings' numbers; the API adds them as cards) */
@@ -122,7 +122,7 @@ const spaced = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim();
 export const STORE_COLOURS: [string, string][] = [["#1D1D1F", "Charcoal"], ["#2F5BFF", "Blue"], ["#0B6E4F", "Green"], ["#B42318", "Red"], ["#C2410C", "Orange"],
   ["#7A42E0", "Purple"], ["#0E7490", "Teal"], ["#854D0E", "Brown"], ["#FFC93C", "Yellow"], ["#3DDC97", "Mint"]];
 
-/** A store by the month and its one-off setup, GST included: Trade Me's NZ$79 and NZ$399 (before GST) in Australian
+/** A store by the month and its one-off setup, GST included: the reference site's NZ$79 and NZ$399 (before GST) in Australian
  *  dollars, $65 and $327 before GST (migration 50). */
 export const storePrice = (selling: { store_price?: unknown } | null | undefined) => (Number(selling?.store_price) > 0 ? Number(selling?.store_price) : 71.5);
 export const storeSetup = (selling: { store_setup?: unknown } | null | undefined) => (Number(selling?.store_setup) >= 0 && selling?.store_setup != null && selling?.store_setup !== "" ? Number(selling?.store_setup) : 359.7);
@@ -312,7 +312,7 @@ function promosProblem(promos: unknown): string | null {
 
 /** A listing on a store's page, as much of it as searching the store reads. */
 export interface StoreLot { title?: string | null; make?: string | null; model?: string | null; year?: number | string | null; subtitle?: string | null; category?: string | null }
-/** The search box shows on a store with more than 6 listings live (Trade Me Stores' "search this store"). */
+/** The search box shows on a store with more than 6 listings live (the reference site's "search this store"). */
 export const STORE_SEARCH_FROM = 7;
 /** A store's own listings that match: every word typed is in the title, make, model, year or subtitle, in the category picked. */
 export function storeSearch<T extends StoreLot>(lots: T[], text: string, category?: string | null): T[] {

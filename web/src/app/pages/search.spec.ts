@@ -70,7 +70,7 @@ describe('SearchPage', () => {
     expect(Array.from((anywhere.el.querySelector('#sort') as HTMLSelectElement).options).map((o) => o.textContent)).not.toContain('Sort: Nearest first');
   });
 
-  it('heads the results the Trade Me way: Search within, Refine and the main filters as chips', async () => {
+  it('heads the results: Search within, Refine and the main filters as chips', async () => {
     const { f, el } = await page(false);
     expect(el.querySelector('h1')?.textContent).toBe('Toyota for sale');
     expect(el.querySelector('input[type="search"]')?.getAttribute('placeholder')).toBe('Search within Cars');
@@ -78,7 +78,7 @@ describe('SearchPage', () => {
     const chips = Array.from(el.querySelectorAll('.rf-chip')).map((c) => c.textContent?.trim());
     expect(chips).toEqual(['Category: Cars', 'All locations', 'Make: Toyota', 'Year: Any', 'Price: Under $40,000', 'Odometer: Any']);
     expect(el.querySelector('.count')?.textContent?.trim()).toBe('Showing 3 results');
-    // Trade Me's orders, and a chip opens its own choices
+    // the reference site's orders, and a chip opens its own choices
     expect(Array.from((el.querySelector('#sort') as HTMLSelectElement).options).map((o) => o.textContent?.trim()).slice(0, 3)).toEqual(['Sort: Featured first', 'Sort: Lowest price', 'Sort: Highest price']);
     (el.querySelectorAll('.rf-chip')[2] as HTMLButtonElement).click();
     f.detectChanges();

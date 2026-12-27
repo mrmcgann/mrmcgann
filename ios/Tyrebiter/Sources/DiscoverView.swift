@@ -38,7 +38,7 @@ struct TrySearch: Identifiable, Sendable {
     ]
 }
 
-/// Discover, the Trade Me way: search, the 13 categories with what's live in each, a member's saved searches with what's
+/// Discover, the reference site's way: search, the 13 categories with what's live in each, a member's saved searches with what's
 /// new on each and Look again, featured listings, their Listings you might like (after what sellers paid for), closing
 /// soon, just listed, and List an item.
 struct DiscoverView: View {
@@ -125,7 +125,7 @@ struct DiscoverView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Search Tyrebiter")
-            // the camera beside the search bar, as Trade Me's app has it (search by photo, register section 82)
+            // the camera beside the search bar, as the reference site's app has it (search by photo, register section 82)
             .overlay(alignment: .trailing) { PhotoSearchButton(size: 22) { photo = true }.padding(.trailing, 8) }
             .padding(.horizontal, Metrics.gutter)
             ScrollView(.horizontal, showsIndicators: false) {
@@ -155,7 +155,7 @@ struct DiscoverView: View {
             .padding(.horizontal, Metrics.gutter)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
-                    // Trade Me Motors' six home tiles; every category is a tap away under "All categories"
+                    // the reference site's six home tiles; every category is a tap away under "All categories"
                     ForEach(app.shared.tiles) { category in
                         NavigationLink(value: Route.results(query: "cat=\(category.key)", title: category.label)) {
                             CategoryTile(category: category, live: model.home.map { $0.cats[category.key] ?? 0 })

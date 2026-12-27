@@ -1,4 +1,4 @@
-# Tyrebiter's infrastructure, the way Trade Me runs its own: Google Cloud (Cloud Run, AlloyDB for PostgreSQL, Cloud
+# Tyrebiter's infrastructure, the way the reference site runs its own: Google Cloud (Cloud Run, AlloyDB for PostgreSQL, Cloud
 # Storage, Pub/Sub, BigQuery) behind Fastly (CDN and web application firewall). Everything is code: no clicking.
 # See README.md for what to set up first and how to apply it.
 terraform {

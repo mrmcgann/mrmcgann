@@ -9,7 +9,7 @@ export interface Lot {
   title: string;
   short_title: string | null;
   subtitle: string | null;
-  // pick-up, shipping and payment, the Trade Me way (migration 52); new or used for parts and stereos
+  // pick-up, shipping and payment, the reference site's way (migration 52); new or used for parts and stereos
   pickup?: "allowed" | "must" | "none";
   /** each shipping cost, and where it delivers to when its template says (migration 94: "AU" or one state) */
   shipping?: { label: string; cost: number; to?: string }[];
@@ -36,7 +36,7 @@ export interface Lot {
   /** whether it shows a 360° spin (a card's 360° tag; the API's cards carry it: migration 88) */
   spin?: boolean | null;
   /**
-   * its business's store while it's on show: its name and logo, under the listing on its card, as Trade Me's dealer logo
+   * its business's store while it's on show: its name and logo, under the listing on its card, as the reference site's dealer logo
    * appears under a dealer's vehicles on its search cards (the API's cards carry it; null otherwise)
    */
   store?: { name: string; logo_url: string | null } | null;

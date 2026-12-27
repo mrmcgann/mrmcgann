@@ -1,5 +1,5 @@
-// Dealers by make (migration 111; src/lib/dealerMakes.ts): Trade Me Motors' "Dealers by Make" ("Nissan Dealers in NZ"),
-// with the one thing Trade Me's lists say about a business checked first: that the maker authorised it. The database's
+// Dealers by make (migration 111; src/lib/dealerMakes.ts): the reference site's "Dealers by Make" ("Nissan Dealers in NZ"),
+// with the one thing the reference site's lists say about a business checked first: that the maker authorised it. The database's
 // lists and refusals word for word; every make on our list fits what the database keeps and has an address the directory
 // reads; a store's page as it was, with its makes added; who asks (the settings right) and who decides (our team); the
 // queue; the menu, the team's activity, our team's words; and the words, never "vehicle".
@@ -140,7 +140,7 @@ const storesPage = read('web/src/app/pages/admin/stores.ts');
 const everyday = read('api/src/Tyrebiter.Api/Endpoints/AdminEndpoints.Everyday.cs');
 ok('staff: Admin -> Stores decides, and the API takes it', storesPage.includes('action="store-make"') && everyday.includes('case "store-make":'));
 
-// the directory's words by make: Trade Me's headings, and what we checked
+// the directory's words by make: the reference site's headings, and what we checked
 ok('directory: a make\'s heading and lede', D.directoryTitle(D.directoryPlace(null, null, 'toyota')) === 'Toyota dealers in Australia'
   && D.directoryTitle(D.directoryPlace(null, null, 'toyota', 'qld')) === 'Toyota dealers in Queensland'
   && D.directoryPlace(null, null, 'nothing-like-it') === null && D.directoryPlace(null, null, 'toyota', 'nz') === null

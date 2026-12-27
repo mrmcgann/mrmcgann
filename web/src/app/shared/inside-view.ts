@@ -28,7 +28,7 @@ interface Gl {
 }
 
 /**
- * A listing's 360° photo of the inside (migration 136), the interior spin of Trade Me's Dealer 360°: drawn by the
+ * A listing's 360° photo of the inside (migration 136), the interior spin of the reference site's 360° spins: drawn by the
  * graphics card as a view from inside it, looked round by dragging (a mouse or a finger), pinching or scrolling to
  * zoom, the arrow keys (round, up and down) and plus and minus, or "Look round" (never on its own). It loads the larger
  * picture where the device can take it, else the smaller; a device that can't draw the view shows that part of the photo

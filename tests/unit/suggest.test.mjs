@@ -1,4 +1,4 @@
-// Listings you might like (migration 134; src/lib/suggestWords.ts; register section 83), the way Trade Me's home page has
+// Listings you might like (migration 134; src/lib/suggestWords.ts; register section 83), the way the reference site's home page has
 // "Recommended for You" and compares a car with similar cars by make, model, age and price: the limits held to the
 // database's, likeness never paid for, a member's worked out for them alone (never one they've looked at, watch, bid on
 // or are selling) with a switch that turns them off, a listing's similar listings matched on make and model, the
@@ -52,7 +52,7 @@ ok("anyone not logged in can't ask for anyone's", /revoke all on function public
 ok('the words never say recommend', !/recommend/i.test(words), words);
 ok('the words: never "vehicle", "Sign in" or a pop-up\'s', !/\bvehicles?\b|sign in|\bOK\b/i.test(words), words);
 ok('the switch says only they see them and nobody pays', /Only you see them/.test(S.SUGGEST_SWITCH.hint) && /nobody can pay to be in them/.test(S.SUGGEST_SWITCH.hint));
-ok("a listing's own: Trade Me's words", LOT_WORDS.similar === 'Other listings you might like');
+ok("a listing's own: the reference site's words", LOT_WORDS.similar === 'Other listings you might like');
 ok('the apps have the same words', (() => {
   const ios = JSON.parse(read('ios/Tyrebiter/Resources/shared.json')).words.suggest;
   const android = JSON.parse(read('android/app/src/main/assets/shared.json')).words.suggest;

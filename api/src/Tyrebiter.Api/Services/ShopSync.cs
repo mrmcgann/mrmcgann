@@ -11,8 +11,8 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Services;
 
 /// <summary>
-/// A business's own online shop kept in step with Tyrebiter (migration 139; register section 88), the way Trade Me's
-/// Trade Runner keeps a shop in step with Trade Me. On the clock, every minute, each connection that wants it (just
+/// A business's own online shop kept in step with Tyrebiter (migration 139; register section 88), the way the reference site's
+/// shop connector keeps a shop in step with the reference site. On the clock, every minute, each connection that wants it (just
 /// connected, its settings or products changed, its shop's webhook said something changed, a sale to send, or an hour
 /// since the last): its tokens refreshed (Shopify's run out each hour), its sales sent to it as orders (and cancelled
 /// ones cancelled there), its products read (all of them each hour, a page at a time, carried on where it got to; those a

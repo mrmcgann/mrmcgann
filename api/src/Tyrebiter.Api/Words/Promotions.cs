@@ -7,7 +7,7 @@ namespace Tyrebiter.Api.Wording;
 
 /// <summary>
 /// Promotions for dealers (migration 148; src/lib/promotions.ts, held to it by exported cases): the dealer packages that
-/// include them, their limits and the Discover More email's words from shared.json "promotions"
+/// include them, their limits and the words of the email about a business from shared.json "promotions"
 /// (api/tools/export-shared.mjs), never retyped here, and the email made from discover_pick()'s answer: its subject, its
 /// words around the cards, and the cards (the business's other listings, as the weekly email shows a listing:
 /// SuggestEmailWords.Cards()), which the outbox's sender shows after the first paragraph.

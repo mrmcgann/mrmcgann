@@ -8,7 +8,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Shipping, the Trade Me way (migration 90), through the API: a listing's ways to get it in its bundle, Buy Now with the
+/// Shipping, the reference site's way (migration 90), through the API: a listing's ways to get it in its bundle, Buy Now with the
 /// buyer's choice and address (checked first), the buyer told the total, choosing on the purchase page when they didn't,
 /// and the seller sending the shipping cost for shipping they arrange after the sale.
 /// </summary>

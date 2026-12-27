@@ -1,4 +1,4 @@
-// Shipping, the Trade Me way (migration 90; register section 44). What a listing says about getting it to the buyer, the
+// Shipping, the reference site's way (migration 90; register section 44). What a listing says about getting it to the buyer, the
 // ways a buyer chooses from when they buy (the API gives each listing's: lot_delivery_choices()), the delivery address
 // they give for shipping, and the lines a purchase and a sale show. Combined shipping (migration 92; register section
 // 46) is a shipping template's: for an item sent with another the buyer's bought from the same seller. Pure: both
@@ -10,12 +10,12 @@ import { enquiryDay } from "./enquiries.ts";
 import { ZONE } from "./listingPlans.ts";
 import { STATE_NAMES } from "./vehicles.ts";
 
-/** Up to ten shipping costs on a listing, as Trade Me's sell process takes them (it was six). */
+/** Up to ten shipping costs on a listing, as the reference site's sell process takes them (it was six). */
 export const SHIP_MAX = 10;
 /** On a Buy Now only listing of more than one: a shipping cost charged for each item, or once for the order. */
 export type ShipPer = "item" | "order";
 /** How a buyer gets it: picking it up, free shipping, one of the seller's shipping costs, combined shipping with another
- *  item they've bought from the seller (migration 92), or shipping the seller prices after the sale (Trade Me's "I'll
+ *  item they've bought from the seller (migration 92), or shipping the seller prices after the sale (the reference site's "I'll
  *  arrange shipping later"). */
 export type DeliveryKind = "pickup" | "free" | "ship" | "combine" | "later";
 /** One way a buyer can get it, as the API gives a listing's and as a purchase keeps the one chosen (a combined one with
@@ -109,7 +109,7 @@ export const DELIVERY_WORDS = {
   sellerTotal: "Total they pay you",
   sendTo: "Send it to",
   waiting: "Waiting for the buyer to choose how they'll get it.",
-  // the seller sends the shipping cost (Trade Me's "Send shipping costs")
+  // the seller sends the shipping cost (the reference site's "Send shipping costs")
   sendTitle: "Send the shipping cost",
   sendLead: "They want it shipped. Work out the cost to their address and send it: they pay it to you with the price.",
   amount: "Shipping cost",
@@ -146,7 +146,7 @@ export const DELIVERY_WORDS = {
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Delivery times (migration 93; register section 47): a shipping template's handling time, order cut-off and each
-// option's delivery time, as Trade Me's Shipping Templates take them, and sending it (Trade Me's sold page: shipped,
+// option's delivery time, as the reference site's Shipping Templates take them, and sending it (the reference site's sold page: shipped,
 // with its tracking). The database works the days out (ship_sent_by(), lot_delivery_choices()); these say them.
 // ---------------------------------------------------------------------------------------------------------------------
 /** How long delivery takes once it's sent, in business days (ship_time_keys() in the database: the same keys). */
@@ -214,9 +214,9 @@ export function sentProblem(courier: string | null | undefined, number: string |
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Shipping by destination, and delivery estimates in search (migration 94; register section 48): each shipping option on
-// a template delivers Australia-wide or to one state or territory (Trade Me's "Shipping costs by destination"), and a
+// a template delivers Australia-wide or to one state or territory (the reference site's "Shipping costs by destination"), and a
 // search result's card shows the shipping and expected delivery to where the buyer is: the state of their address, or
-// the one they choose under Refine (Trade Me's "preferred delivery location"). Worked out where the card's shown, from
+// the one they choose under Refine (the reference site's "preferred delivery location"). Worked out where the card's shown, from
 // what every card carries, so nothing about where a buyer is reaches the server or the edge's cache.
 // ---------------------------------------------------------------------------------------------------------------------
 /** Where a shipping option can deliver to: Australia-wide ("AU"), or one state or territory (ship_dest_ok() takes the same). */
@@ -242,7 +242,7 @@ export function shipTimeDays(key: unknown): [number, number] | null {
   return [a, b ?? a];
 }
 
-/** A search result's shipping lines (Trade Me's: "$9.99 shipping nationwide", "Expected delivery in 3-5 business days"). */
+/** A search result's shipping lines (the reference site's: "$9.99 shipping nationwide", "Expected delivery in 3-5 business days"). */
 export const CARD_SHIP = {
   free: SHIP_WORDS.freeTag,
   available: "Shipping available",
@@ -260,12 +260,12 @@ export interface CardShipLot { status?: string | null; pickup?: string | null; s
 export interface CardShipping { line: string; eta: string | null; free: boolean }
 
 /**
- * A search result's shipping, as Trade Me's cards show it, for the state the buyer's delivering to (null while we don't
+ * A search result's shipping, as the reference site's cards show it, for the state the buyer's delivering to (null while we don't
  * know): free shipping, and how long it takes; else the cheapest option that reaches them ("$12 shipping to Queensland"
  * or "$18 shipping Australia-wide") with its expected delivery; "Shipping from $8" while we don't know where they are, or
  * for options that don't say where they go; "No shipping to Victoria" when none does; "Shipping available" when the
  * seller prices it after the sale; nothing for a pick-up, or a listing that isn't live. The expected delivery is the
- * handling time and the option's delivery time, in business days (Trade Me's "Total Delivery Time = Handling Time +
+ * handling time and the option's delivery time, in business days (the reference site's "Total Delivery Time = Handling Time +
  * Courier Transit Time").
  */
 export function cardShipping(l: CardShipLot | null | undefined, state?: string | null): CardShipping | null {
@@ -306,7 +306,7 @@ export function reachProblem(c: { kind?: string | null; to?: string | null } | n
   return destOf(state) === to ? null : `That shipping option only delivers to ${shipPlace(to)}.`;
 }
 
-/** Choosing where you're delivering to, under Refine (Trade Me's "shipping location"), and a template's destinations. */
+/** Choosing where you're delivering to, under Refine (the reference site's "shipping location"), and a template's destinations. */
 export const DELIVER_TO = {
   label: "Delivering to",
   choose: "Choose your state",
@@ -462,7 +462,7 @@ export const buyerWonDirectLine = (title: string, price: number, dueAt?: string 
 // confirms the payment (the listing's handling time, or a week: 5 business days), and where it's up to comes with the
 // sale (sale_contacts()' send_state, worked out on the seller's clock): due, due today, late or sent. The seller is
 // reminded on the morning it's due and told the next business day if it's late; the buyer sees it on their purchase page.
-// Trade Me asks sellers to ship within a week of being paid and lists its sold items by status (paid for, shipped).
+// The reference site asks sellers to ship within a week of being paid and lists its sold items by status (paid for, shipped).
 // ---------------------------------------------------------------------------------------------------------------------
 /** A listing without a handling time is sent within a week of being paid: this many business days on the seller's clock
  *  (ship_week_days() in the database). */
@@ -471,7 +471,7 @@ export const SEND_WEEK_DAYS = 5;
 export type SendState = "due" | "today" | "late" | "sent";
 /** The ones still to send, in the order a seller deals with them: late, then due today, then due. */
 const TO_SEND: readonly string[] = ["late", "today", "due"];
-/** A sale still to be sent, for My listings' "To send" (Trade Me's sold items by status: paid for, not yet shipped). */
+/** A sale still to be sent, for My listings' "To send" (the reference site's sold items by status: paid for, not yet shipped). */
 export interface ToSend { lot: number; what: string; invoice: string; ref: string; state: "late" | "today" | "due"; sendBy: string }
 type SendSale = { invoice?: string | null; ref?: string | null; quantity?: number | null; send_state?: string | null; send_by?: string | null };
 /** A seller's sales still to send, from their listings as My listings gets them (each one's sale, or every purchase from
@@ -492,7 +492,7 @@ export function toSendList(rows: readonly { id: number; title: string; sale?: Se
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Problems with a trade (migration 96; register section 50). Trade Me: "If a seller doesn't ship an item within a week of
+// Problems with a trade (migration 96; register section 50). The reference site: "If a seller doesn't ship an item within a week of
 // receiving payment, the buyer can cancel the trade", and the seller refunds the full amount, back to where it came
 // from. Here the buyer cancels on their purchase page once a shipped sale isn't marked as sent a week (5 business days
 // on the seller's clock) after the seller confirmed the payment, or after the listing's handling time if that's longer

@@ -1,6 +1,6 @@
 import Foundation
 
-// A sale that falls through, Trade Me's way (migration 142; src/lib/fellThrough.ts): the seller tells us, the buyer is
+// A sale that falls through, the reference site's way (migration 142; src/lib/fellThrough.ts): the seller tells us, the buyer is
 // asked to confirm, and before it's paid it's cancelled if they agree or don't answer within 3 days; our team decides
 // only when they don't agree. And the member's refunds of our fees, on the Balance page (src/lib/refunds.ts). The words
 // are shared.json's ("mine" → "fellThrough", "buy" → "fellThrough", "balance" → "refunds"), their blanks filled once

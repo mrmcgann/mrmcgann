@@ -364,7 +364,7 @@ textarea.input{height:auto;min-height:110px;padding:12px 16px;resize:vertical}
 .status-pill{display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:13px;font-size:13px;font-weight:700;background:var(--panel)}
 @media print{.nav,.footer,.no-print{display:none!important}}
 
-/* ---- Search (Trade Me Motors-style) ---- */
+/* ---- Search (reference-style) ---- */
 .nav-links{gap:22px}
 @media (max-width:1100px){.nav-links{display:none}.menu-btn{display:flex}}
 .searchbar{position:relative;width:100%}
@@ -1401,7 +1401,7 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .li-ship{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:8px;align-items:center;margin-bottom:8px}
 @media (max-width:560px){.li-ship{grid-template-columns:minmax(0,1fr) 120px}.li-ship .linkbtn{grid-column:1/-1;justify-self:start}}
 
-/* a marketplace listing, laid out the Trade Me way (MarketLotView) */
+/* a marketplace listing, laid out the reference site's way (MarketLotView) */
 .mlot-head{display:flex;flex-direction:column;gap:10px;padding-top:clamp(24px,4vw,44px);margin-bottom:20px;min-width:0}
 .mlot-title{font-size:clamp(30px,4.4vw,52px);font-weight:800;letter-spacing:-0.04em;line-height:1.04;text-wrap:balance;margin:0}
 .mlot-sub{margin:0;font-size:clamp(17px,1.6vw,20px);color:var(--ink2);font-weight:500}
@@ -1419,13 +1419,13 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .mlot .lotgrid{padding-top:32px;gap:48px}
 .mlot .lotmain{gap:44px}
 @media (max-width:1100px){.mlot .lotgrid{gap:32px}}
-/* the header the Trade Me way: List an item beside search, My Tyrebiter's menu */
+/* the header the reference site's way: List an item beside search, My Tyrebiter's menu */
 .pill-blue{background:var(--blue);color:#FFFFFF}
 .pill-blue:hover{filter:brightness(1.05)}
 .acct-menu .acct-h{padding:6px 14px 2px;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em}
 .acct-menu{width:250px}
 
-/* the home page on the marketplace (MarketHome): every category with its count, like Trade Me Motors */
+/* the home page on the marketplace (MarketHome): every category with its count, like the reference site */
 .mh-hero{padding-bottom:8px}
 .mh-rowhead{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:22px}
 .mh-cats{padding-block:clamp(40px,5vw,64px) 8px}
@@ -1479,7 +1479,7 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .fav-btn:disabled{opacity:.6;cursor:default}
 .fav-btn svg{width:18px;height:18px;flex:none}
 
-/* a store's own pages (migration 65; Trade Me Stores' help panel), each opened in place */
+/* a store's own pages (migration 65; the reference site's help panel), each opened in place */
 .store-info{display:flex;flex-direction:column}
 .store-info details{border-top:1px solid #D2D2D7;padding:12px 0}
 .store-info details:last-child{border-bottom:1px solid #D2D2D7}

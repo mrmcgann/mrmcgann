@@ -1,4 +1,4 @@
-// Tyrebiter the Trade Me way (migration 50): the balance, authentication, parts prices and the 13 categories hold
+// Tyrebiter the reference site's way (migration 50): the balance, authentication, parts prices and the 13 categories hold
 // together between the database and the website.
 import fs from 'fs';
 import { balanceRules, topUpFee, withdrawalPayout, minWithdrawal, balanceError, authenticateLine, topUpFeeLine, withdrawLine, BALANCE_PAYS,
@@ -32,7 +32,7 @@ for (const code of ['not_authenticated', 'topup_min', 'topup_max', 'topup_busy',
   ok(`balance: the database raises ${code}`, m50.includes(`'${code}`), code);
 }
 
-// parts: free to list, Trade Me's general-item promotions in Australian dollars, a 9.9% success fee at most $409
+// parts: free to list, the reference site's general-item promotions in Australian dollars, a 9.9% success fee at most $409
 const sqlParts = m50.match(/'parts', jsonb_build_object\(([\s\S]*?)\)\)\n/)?.[1] || '';
 ok('parts: the migration\'s prices are the website\'s', /'basic', 0, 'standard', 0\.81, 'premium', 3\.24/.test(sqlParts) && /'subtitle', 0\.45, 'highlight', 0\.81, 'feature', 2\.83/.test(sqlParts)
   && /'success_rate', 0\.099, 'success_cap', 409/.test(sqlParts), sqlParts);
@@ -41,11 +41,11 @@ ok('parts: free Basic, $3.24 Premium, a $0.45 subtitle', packagePrice('basic', P
   && extraPrice('subtitle', null, PARTS_BAND) === 0.45 && planPrice({ package: 'standard', extras: ['feature'] }, PARTS_BAND) === 3.64 && bandLabel(PARTS_BAND) === 'Parts and accessories');
 ok('vehicles: prices unchanged ($49 Basic over $20,000, $5 subtitle)', packagePrice('basic', 2) === 49 && extraPrice('subtitle') === 5);
 
-// the 13 categories, in Trade Me's order
+// the 13 categories, in the reference site's order
 const sqlCats = m50.match(/then array\[([^\]]+)\]\n    else coalesce\(\(select array\(select jsonb_array_elements_text\(value->'categories'\)\)/)?.[1]?.replace(/'/g, '').split(',') || [];
 ok('categories: the website and the database list the same 13, in the same order', MARKET_CATEGORIES.join() === sqlCats.join() && sqlCats.length === 13, JSON.stringify([MARKET_CATEGORIES, sqlCats]));
 ok('categories: each has a name, a picture and its kinds', MARKET_CATEGORIES.every((k) => CAT[k] && CAT[k].label && CAT[k].silhouette && CAT[k].kinds.length >= 3));
-ok("categories: the names on Trade Me Motors", ['Aircraft', 'Boats & marine', 'Buses', 'Car parts & accessories', 'Car stereos', 'Caravans & motorhomes', 'Cars', 'Horse floats', 'Motorbikes',
+ok("categories: the names on the reference site", ['Aircraft', 'Boats & marine', 'Buses', 'Car parts & accessories', 'Car stereos', 'Caravans & motorhomes', 'Cars', 'Horse floats', 'Motorbikes',
   'Specialist cars', 'Trailers', 'Trucks', 'Wrecked cars'].join() === MARKET_CATEGORIES.map((k) => CAT[k].label).join(), MARKET_CATEGORIES.map((k) => CAT[k].label).join());
 ok('categories: utes and vans are kinds of car', CAT.cars.kinds.some(([k]) => k === 'ute') && CAT.cars.kinds.some(([k]) => k === 'van'));
 const sqlTypes = m50.match(/lots_vehicle_type_check\n  check \(vehicle_type in \(([^)]+)\)\)/)?.[1]?.replace(/'/g, '').split(',') || [];

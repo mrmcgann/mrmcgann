@@ -247,7 +247,7 @@ export default function Join() {
       </>
     );
   } else if (step === 4 && p?.pay_mode === "direct") {
-    // the marketplace (migration 50): authenticated by a top-up of at least $10, the way Trade Me authenticates
+    // the marketplace (migration 50): authenticated by a top-up of at least $10, the way the reference site authenticates
     body = (
       <>
         <T v="d3">Get authenticated.</T>

@@ -21,7 +21,7 @@ const LOOK: Record<string, [IconName, string]> = {
   seller: ["box", C.lilac], review: ["star", C.sun], account: ["user", C.panel2], creator: ["star", C.lilac], staff: ["doc", C.panel2],
 };
 
-/** The Notifications tab (Trade Me's): everything we've sent, newest first, the unread ones marked until it's opened. */
+/** The Notifications tab (the reference site's): everything we've sent, newest first, the unread ones marked until it's opened. */
 export default function Notifications() {
   const insets = useSafeAreaInsets();
   const { me, signedIn, setUnread } = useSession();

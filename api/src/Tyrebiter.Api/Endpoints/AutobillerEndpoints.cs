@@ -8,8 +8,8 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Autobiller, the Trade Me way (migration 133; register section 81): what a member owes in Tyrebiter fees charged to a saved
-/// card of theirs each Thursday, with an email the day before; turned on, changed and turned off on the website (Trade Me's
+/// Autobiller, the reference site's way (migration 133; register section 81): what a member owes in Tyrebiter fees charged to a saved
+/// card of theirs each Thursday, with an email the day before; turned on, changed and turned off on the website (the reference site's
 /// "Autobiller Preferences"), and shown on the balance everywhere (my_balance()'s autobiller).
 ///  - GET /api/autobiller: my_autobiller() (on or off, its card, the week's charge, why it last went off, the cards to
 ///    choose, the charges so far, the terms' version) and whether it can be turned on here now (ready).

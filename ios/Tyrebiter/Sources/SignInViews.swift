@@ -256,7 +256,7 @@ struct SecondStepView: View {
     }
 }
 
-/// Log-in and security (the website's /account/security), Trade Me's way: the second steps a member has, which is asked
+/// Log-in and security (the website's /account/security), the reference site's way: the second steps a member has, which is asked
 /// for first, and their recovery codes. Changing them needs a code we email first (15 minutes to make changes); the
 /// first step added comes with ten recovery codes, shown once; every change to how they log in is emailed to them. A
 /// passkey and codes to their mobile (by WhatsApp or text message, moved to the other way or a new mobile) are added

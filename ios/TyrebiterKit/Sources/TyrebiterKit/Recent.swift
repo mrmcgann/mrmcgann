@@ -1,11 +1,11 @@
 import Foundation
 
-/// Recently viewed (migration 122; src/lib/recentWords.ts), the way Trade Me keeps them in My Trade Me: the listings a
+/// Recently viewed (migration 122; src/lib/recentWords.ts), the way the reference site keeps them in its account pages: the listings a
 /// member looked at while logged in, newest first, the same on the website and in this app (GET and POST
-/// /api/recently-viewed), with Trade Me's switch, "Remember my recent listings", that forgets them all when it's off.
+/// /api/recently-viewed), with the reference site's switch, "Remember my recent listings", that forgets them all when it's off.
 /// Never their own listings.
 public struct RecentlyViewed: Decodable, Sendable, Equatable {
-    /// Trade Me's switch: off, nothing's kept.
+    /// the reference site's switch: off, nothing's kept.
     public var remember: Bool
     /// The switch for Listings you might like (migration 134), which are made from them: off, none are worked out.
     public var suggest: Bool
@@ -83,7 +83,7 @@ extension TyrebiterAPI {
         try decode(RecentlyViewed.self, try await call("POST", "/api/recently-viewed", body: ["op": "clear"]))
     }
 
-    /// Trade Me's switch: off forgets them all at once and keeps no more until it's on again.
+    /// the reference site's switch: off forgets them all at once and keeps no more until it's on again.
     public func rememberViewed(_ on: Bool) async throws -> RecentlyViewed {
         try decode(RecentlyViewed.self, try await call("POST", "/api/recently-viewed", body: ["op": "remember", "on": .bool(on)]))
     }

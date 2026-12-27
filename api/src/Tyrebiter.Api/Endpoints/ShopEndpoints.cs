@@ -11,7 +11,7 @@ namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
 /// A business's own online shop (migration 139; register section 88; the dealer dashboard's Online shop page), connected
-/// the way Trade Me's Trade Runner connects a shop to Trade Me. Its owner and managers connect and disconnect it (the
+/// the way the reference site's shop connector connects a shop to the reference site. Its owner and managers connect and disconnect it (the
 /// settings right); everyone whose role has stock uploads chooses its products and settings. The work is
 /// <see cref="ShopSync"/>'s, on the clock.
 ///  - GET /api/dealer/shop: dealer_shop() (the connection, its counts, product types, sales sent, shipping templates) and

@@ -1,6 +1,6 @@
 // The status page (migration 101): whether Tyrebiter is working, what's being fixed and what maintenance is planned, the
-// way Trade Me's Site status announcements tell members, in Statuspage's order of where a problem is up to (here in
-// plainer words). And moving auctions' closes later when the site wasn't working around them, Trade Me's "normal
+// way the reference site's Site status announcements tell members, in Statuspage's order of where a problem is up to (here in
+// plainer words). And moving auctions' closes later when the site wasn't working around them, the reference site's "normal
 // practice ... to extend affected auctions". Pure: tests/unit/oncall.test.mjs holds the lists and numbers to the migration
 // (status_parts(), status_limits(), extend_limits(), the posts' statuses) and the times to status_when().
 
@@ -129,7 +129,7 @@ export const SITE_STATUS_PAGE = {
   by: (name: string | null | undefined, when: string) => `${name ?? "Someone"}, ${when}`,
   // more time to bid
   extendTitle: "More time to bid",
-  extendLede: "When the site wasn't working properly around the time auctions closed (or before planned maintenance), move the close of the auctions due to close then later, the way Trade Me does. Their bidders, watchers and sellers are told, and the post you choose says so. Auctions that have already closed stay closed.",
+  extendLede: "When the site wasn't working properly around the time auctions closed (or before planned maintenance), move the close of the auctions due to close then later. Their bidders, watchers and sellers are told, and the post you choose says so. Auctions that have already closed stay closed.",
   from: "Due to close from",
   to: "Until",
   hours: "Move them later by",

@@ -95,7 +95,7 @@ public struct SellWords: Decodable, Sendable, Hashable {
     public var partsBand: Int
     public var dayChips: [Int]
     public var hourChips: [Int]
-    /// Shipping, one of Trade Me's ways (migration 90: free, your costs, arranged after the sale, none), up to ten costs,
+    /// Shipping, one of the reference site's ways (migration 90: free, your costs, arranged after the sale, none), up to ten costs,
     /// and each item's or the order's.
     public var shipModes: [Choice<String>]
     public var shipPers: [Choice<String>]
@@ -542,7 +542,7 @@ extension Words {
         parts ? "Steel bull bar to suit HiLux N80" : ((suggestion ?? "").isEmpty ? "2018 Toyota HiLux SR5" : suggestion!)
     }
 
-    /// A title from the details, the way Trade Me Motors titles a vehicle ("2018 Toyota HiLux SR5"); none for parts.
+    /// A title from the details, the way the reference site titles a vehicle ("2018 Toyota HiLux SR5"); none for parts.
     public static func suggestTitle(year: String, make: String, model: String, variant: String, parts: Bool) -> String {
         if parts { return "" }
         let joined = [year, make, model, variant].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.joined(separator: " ")

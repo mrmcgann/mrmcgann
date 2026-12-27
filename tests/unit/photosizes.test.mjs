@@ -1,4 +1,4 @@
-// Photos at the size they're shown, the way Trade Me serves its photos (src/lib/photoSizes.ts; Fastly's Image Optimizer in
+// Photos at the size they're shown, the way the reference site serves its photos (src/lib/photoSizes.ts; Fastly's Image Optimizer in
 // infra/fastly.tf; register section 99): which addresses are resized and at which widths, the edge keeping the same
 // widths and paths, the shield seeing the address as the visitor sent it, the visitor's own address and place set only
 // where they reach Fastly, the email cards' photos, and every listing photo and store picture on the new website drawn

@@ -8,7 +8,7 @@ namespace Tyrebiter.Api.Tests;
 /// <summary>
 /// Shipping templates, combined shipping and the success fee on shipping (migration 92), through the API: a seller's
 /// templates checked with List an item's own words, a listing put on one from List an item (and off it when its shipping
-/// changes), a template changed changing its listings, a stock file's row naming one (its own column, or Trade Me's way, by
+/// changes), a template changed changing its listings, a stock file's row naming one (its own column, or the reference site's way, by
 /// name in its shipping), combined shipping chosen as a buyer buys, and a business's success fee on the price and the
 /// shipping.
 /// </summary>
@@ -180,7 +180,7 @@ public sealed class ShipTemplateApiTests(ApiFactory api)
         Assert.Equal("Choose where each shipping option delivers to.", await ErrorOf(await Post(client, "/api/seller/shipping-templates",
             new { op = "save", template = new { name = "Courier times", shipping = Courier, handling = 2, cutoff = "14:00", times = CourierTimes } })));
 
-        // by its own column, by name in the shipping (Trade Me's My Products), and one the business hasn't got
+        // by its own column, by name in the shipping (the reference site's bulk listing tool), and one the business hasn't got
         var file = PartsHead + Part("P1", "100", "", "Courier parcel") + Part("P2", "60", "courier  PARCEL", "", "Narva spotlights, pair") + Part("P3", "80", "", "Pallet");
         var check = await Json(await Post(client, "/api/dealer/stock-upload", new { op = "check", text = file }));
         Assert.Equal((2, 1), ((int)check["checked"]!["add"]!, (int)check["checked"]!["problems"]!));
@@ -246,7 +246,7 @@ public sealed class ShipTemplateApiTests(ApiFactory api)
             "select title from notifications where user_id = $1 and title like 'Sent:%' order by created_at desc limit 1", buyer));
         Assert.Contains("33ABC1234", await bea.GetStringAsync(At($"/api/purchases/{first}")), StringComparison.Ordinal);
 
-        // the Free shipping filter (Trade Me's): none of these ship free, and its chip says so
+        // the Free shipping filter (the reference site's): none of these ship free, and its chip says so
         var found = JsonNode.Parse(await api.CreateClient().GetStringAsync(At("/api/lots/search?free=1&q=narva")))!;
         Assert.Empty(found["lots"]!.AsArray());
         Assert.Contains(found["chips"]!.AsArray(), (c) => (string?)c![0] == "free" && (string?)c[1] == "Free shipping");

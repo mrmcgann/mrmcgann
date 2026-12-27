@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 namespace Tyrebiter.Api.Wording;
 
 /// <summary>
-/// Writing a listing's description with Claude (register section 92; src/lib/describe.ts), the way Trade Me Motors' AI
+/// Writing a listing's description with Claude (register section 92; src/lib/describe.ts), the way the reference site's AI
 /// description tool works: what Claude is told and the tool it answers with, what's sent (the listing's details, what the
 /// seller picked, their notes and what they've written so far: never who they are, where it is or what it costs), how
 /// its answer is tidied and checked as List an item checks a description, and what the API says. Everything comes from

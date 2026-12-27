@@ -7,7 +7,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Make an offer, with counter-offers, the Trade Me way (migration 150): a private seller lets buyers offer less than the
+/// Make an offer, with counter-offers, the reference site's way (migration 150): a private seller lets buyers offer less than the
 /// price on a listing that's still open. The buyer's side is <c>/api/price-offer</c> (making one, taking it back, answering
 /// a counter-offer), the seller's <c>/api/seller/price-offer</c> (accepting, declining, a counter-offer, taking that back,
 /// and whether the listing takes them); what each sees comes with the listing's own side of it (<c>/api/lots/{id}/me</c>,

@@ -10,7 +10,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// 360° spins (migration 88), Trade Me Motors' Dealer 360°: a business with a dealer package makes a spin of one of its
+/// 360° spins (migration 88), the reference site's 360° spins: a business with a dealer package makes a spin of one of its
 /// listings from a walk-around (the website turns a video into still pictures on the device, so the video is never
 /// sent). As the member asking (the owner, or anyone on its team: every role has the "spins" right):
 ///  - GET /api/dealer/spins: its open listings, each with its spin and the pictures' addresses (dealer_spins()).
@@ -20,14 +20,14 @@ namespace Tyrebiter.Api.Endpoints;
 ///    (spin_save()); the pictures of the spin it replaces are taken away.
 ///  - POST /api/dealer/spins/{lotId} { op: "turn", reverse } turns it the other way round (spin_turn()), { op: "remove" }
 ///    takes it off and its pictures away (spin_remove()).
-/// And its 360° photo of the inside (migration 136), Dealer 360°'s interior spin, shown in the listing's spin:
+/// And its 360° photo of the inside (migration 136), the interior spin, shown in the listing's spin:
 ///  - POST /api/dealer/spins/inside (form data: lotId, heading 0 to 359, and its two pictures, "large" at 4,096 by 2,048
 ///    and "small" at half that, drawn afresh on the device): asked first whether it can (spin_ready()), then each
 ///    checked (a JPEG of exactly its size, within its limit), stripped of everything but the picture, kept under a new
 ///    key, and saved (inside_save()); the pictures of the one it replaces are taken away.
 ///  - POST /api/dealer/spins/{lotId} { op: "inside-turn", heading } is where it starts facing (inside_turn()),
 ///    { op: "inside-remove" } takes it off and its pictures away (inside_remove()).
-/// Hotspots and the background blur (migration 144), the rest of Dealer 360°:
+/// Hotspots and the background blur (migration 144), the rest of 360° spins:
 ///  - GET /api/dealer/spins/{lotId}/spots: a listing's hotspots to change (dealer_spin_spots()), with its spin's
 ///    pictures, its inside's and its photos' addresses; POST { op: "save", spot } saves one (spin_spot_save(); its video
 ///    the YouTube link pasted, read and checked as a listing's video is),

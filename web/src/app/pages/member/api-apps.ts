@@ -16,7 +16,7 @@ import { AccountNav } from '../../shared/account-nav';
 type Ask = { kind: 'stop' | 'secret' | 'delete'; id: number } | null;
 
 /**
- * API applications (/account/api; migration 140, the way Trade Me's My Trade Me lists API applications): the software
+ * API applications (/account/api; migration 140, the way the reference site's account pages lists API applications): the software
  * a business member has let use their account (each stopped here, asked on the page), and the applications their
  * business has registered with our API: registered with the API terms agreed, its client secret shown once, changed (a
  * change our team checks again says so), a new secret, deleted. Only business members register or allow applications.

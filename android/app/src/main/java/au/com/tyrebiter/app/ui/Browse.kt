@@ -45,7 +45,7 @@ fun TopBar(title: String, nav: Nav, action: (@Composable () -> Unit)? = null) {
     }
 }
 
-/** All 13 categories, in Trade Me Motors' order, with what's live in each. */
+/** All 13 categories, in the reference site's order, with what's live in each. */
 @Composable
 fun CategoriesScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
     val model = viewModel(key = "home") { LoadModel { api.home() } }

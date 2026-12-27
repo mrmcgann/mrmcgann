@@ -1,7 +1,7 @@
 import Foundation
 
 /// A saved search: its name (from its filters), the filters as the website's own query, and how many listings are new on
-/// it since the member last opened it (migration 153; register section 102), as Trade Me's app counts them.
+/// it since the member last opened it (migration 153; register section 102), as the reference site's app counts them.
 public struct SavedSearch: Decodable, Sendable, Identifiable, Hashable {
     public var id: String
     public var label: String

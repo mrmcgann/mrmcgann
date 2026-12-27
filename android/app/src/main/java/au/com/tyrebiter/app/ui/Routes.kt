@@ -4,7 +4,7 @@ import java.net.URI
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Where you are in the app. Each tab keeps its own stack of these, so going back works the Trade Me way. Every route
+ * Where you are in the app. Each tab keeps its own stack of these, so going back works the reference site's way. Every route
  * writes itself as a short key, so the stacks survive the phone turning or the app being put away.
  */
 sealed interface Route {
@@ -31,9 +31,9 @@ sealed interface Route {
     data object DeleteAccount : Route { override val key = "delete-account" }
     /** Log-in and security, while our own sign-in is on. */
     data object Security : Route { override val key = "security" }
-    /** The listings they've looked at while logged in (migration 122), as Trade Me's My Trade Me has them. */
+    /** The listings they've looked at while logged in (migration 122), as the reference site's account pages has them. */
     data object RecentlyViewed : Route { override val key = "recently-viewed" }
-    /** The cards they pay Tyrebiter's fees with (migration 132), as Trade Me's Payment methods. */
+    /** The cards they pay Tyrebiter's fees with (migration 132), as the reference site's Payment methods. */
     data object SavedCards : Route { override val key = "saved-cards" }
 
     // buying: the member's purchases, one of them (paying the seller, pick-up, feedback), and a member's public page
@@ -213,7 +213,7 @@ private object Nonces {
     fun next(): Long = last.incrementAndGet()
 }
 
-/** The four tabs, as Trade Me's app has them. */
+/** The four tabs, as the reference site's app has them. */
 enum class Tab(val title: String, val icon: Ico, val root: Route) {
     Discover("Discover", Ico.Compass, Route.Discover),
     Notifications("Notifications", Ico.Bell, Route.Notifications),

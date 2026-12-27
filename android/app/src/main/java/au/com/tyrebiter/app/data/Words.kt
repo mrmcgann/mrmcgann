@@ -50,7 +50,7 @@ object Words {
     private val DAY_SHORT = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     private val MONTH_SHORT = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
-    /** When it closes, the way Trade Me's listing says it, on the listing's own clock (closesLine() in
+    /** When it closes, the way the reference site's listing says it, on the listing's own clock (closesLine() in
      *  src/lib/listingPlans.ts): "Closes: Fri 18th Dec, 7:00pm Brisbane time". Fixed names, never the system's. */
     fun closesLine(endsAt: String?, zone: au.com.tyrebiter.app.data.Zone): String {
         val at = instant(endsAt) ?: return "–"
@@ -62,7 +62,7 @@ object Words {
         return "Closes: ${DAY_SHORT[local.dayOfWeek.value - 1]} $day$ord ${MONTH_SHORT[local.monthValue - 1]}, $time ${zone.name} time"
     }
 
-    /** Time left in words, the way Trade Me's listing counts down (timeLeft() in src/lib/format.ts):
+    /** Time left in words, the way the reference site's listing counts down (timeLeft() in src/lib/format.ts):
      *  "13 days, 23 hours, 56 minutes"; under a day with the seconds; "Closed" once it's over. */
     fun timeLeft(left: Duration): String {
         if (left.isNegative || left.isZero) return "Closed"

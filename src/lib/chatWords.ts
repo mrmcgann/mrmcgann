@@ -1,5 +1,5 @@
 // Live chat (migration 137; register section 86): a buyer on a live listing of a business whose store is on show chats
-// with the people on its team who answer its inbox, the way Trade Me Motors' dealers offer live chat on their listings
+// with the people on its team who answer its inbox, the way the reference site's dealers offer live chat on their listings
 // through its Drive Chat integration (answered by the dealer's own team). Built here, never an outside service's script:
 // the business's team answers from the dealer dashboard's Live chat page; nobody's a bot, and each answer says who on
 // the team wrote it; it's never a pop-up. The rules are the database's (chat_start(), chat_send() and the rest); these

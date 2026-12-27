@@ -112,7 +112,7 @@ public sealed class EngineQueryTests
     }
 
     [Fact]
-    public void TheOrdersAreTradeMeMotorsWithPostgresNulls()
+    public void TheOrdersAreOursWithPostgresNulls()
     {
         Assert.StartsWith("""[{"price_live":{"order":"asc","missing":"_last"}}""", Sort("""{"sort":"price"}"""), StringComparison.Ordinal);
         Assert.StartsWith("""[{"price_live":{"order":"desc","missing":"_first"}}""", Sort("""{"sort":"price_desc"}"""), StringComparison.Ordinal);

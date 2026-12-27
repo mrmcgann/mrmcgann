@@ -21,10 +21,10 @@ const INTENT_COLOURS = ['var(--sun)', 'var(--berry)', 'var(--lime)'];
 const H1 = 'font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-0.05em;line-height:1';
 
 /**
- * Joining, the Trade Me way (the marketplace's four steps): an account (and the code we email), the member's details,
+ * Joining, the reference site's way (the marketplace's four steps): an account (and the code we email), the member's details,
  * their mobile (a code by SMS), then authentication by a top-up of $10 or more, which can wait. Each step is the API's
  * (/api/auth/join, /api/profile, /api/verify, /api/balance); the account page's "Finish" buttons come back to a step.
- * Personal or business is chosen first, as Trade Me's Register asks (?as=business keeps it through the emailed code);
+ * Personal or business is chosen first, as the reference site's Register asks (?as=business keeps it through the emailed code);
  * a business gives its name, ABN and GST with the details, which makes its membership a business one for good
  * (migration 87).
  */

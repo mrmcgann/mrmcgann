@@ -8,7 +8,7 @@ using Tyrebiter.Api.Data;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// The dealer directory (migration 110), Trade Me Motors' Dealer Directory: every store on show, A to Z, by state, suburb
+/// The dealer directory (migration 110), the reference site's Dealer Directory: every store on show, A to Z, by state, suburb
 /// and kind of dealer, with its address, phone, logo and how many listings it has live. A business gives its street
 /// address and postcode on Your store, checked in the database's words (a form that doesn't send them keeps them). Not
 /// found for a state, suburb or kind there isn't, or a page past the last; the whole of it in one for its categories

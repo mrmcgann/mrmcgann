@@ -223,7 +223,7 @@ extension TyrebiterAPI {
         try decode(Codes.self, try await security("sms-verify", ["code": .string(code), "channel": .string(channel)])).recoveryCodes ?? []
     }
 
-    /// The step asked for first when they log in (Trade Me's "Set as default authentication method").
+    /// The step asked for first when they log in (the reference site's "Set as default authentication method").
     public func setFirst(kind: String) async throws { _ = try await security("first", ["kind": .string(kind)]) }
 
     /// A new passkey: the options for the phone to make it.

@@ -79,7 +79,7 @@ ok('editing: the refusals say what to do, and a higher price band says what it c
   && errorWords('edit_fee:20').text === 'That puts it in a higher price band, so it costs $20 more to list. It comes off your balance.' && /edit_fee:20\.50 /.test('edit_fee:20.50 ') && editError('edit_fee:20.5')?.includes('$20.50')
   && editError('something_else') === null && /edit_fee:%/.test(m57));
 
-// ---- asking-price listings (migration 64): the Trade Me Motors way ----
+// ---- asking-price listings (migration 64): the reference site's way ----
 const ask = { ...ute, sale: 'classified', asking_price: '$27,500', near_offer: true, start_price: '', reserve: '', buy_now: '', run_days: '', end_hour: '' };
 ok('asking price: the ways to sell (Buy Now only is parts\' own: migration 89), and parts never have an asking price', SALE_KINDS.map(([k]) => k).join() === 'auction,classified,buynow' && canAsk('cars') && canAsk('boats') && !canAsk('car-parts') && !canAsk('car-stereos') && !canAsk(''));
 ok('asking price: a whole listing passes on its asking price alone', listingProblem(ask) === null && stepProblem('price', ask) === null, JSON.stringify(listingProblem(ask)));

@@ -1,7 +1,7 @@
-// Stock uploads and dealer feeds (migration 77; register section 31), the way Trade Me's DealerBase takes a dealer's
+// Stock uploads and dealer feeds (migration 77; register section 31), the way the reference site's dealer tool takes a dealer's
 // stock: from a spreadsheet, or straight from the dealer's own software. Each row is a listing with an asking price,
 // matched by the dealer's stock number; a car part or car stereo is a Buy Now only listing with how many there are and
-// its shipping (migration 91; register section 45), the way Trade Me's My Products takes a seller's products. This is the file's layout (its columns and the names each goes by in dealer
+// its shipping (migration 91; register section 45), the way the reference site's bulk listing tool takes a seller's products. This is the file's layout (its columns and the names each goes by in dealer
 // software's exports), the words each cell is read from, the declarations a business accepts once for every listing
 // its file makes, and what the upload page and the API say. The API reads files with these (shared.json "stock",
 // Words/Stock.cs): never retype them. Pure: no Next, Node or Angular imports.
@@ -80,7 +80,7 @@ export const STOCK_COLUMNS: StockColumn[] = [
   { key: "photos", head: "Photos", example: "https://example.com/u4521-1.jpg; https://example.com/u4521-2.jpg",
     names: ["photo", "images", "image", "pictures", "picture", "photo urls", "photo url", "image urls", "image url", "photo links", "image links"],
     what: "The web addresses (https://) of its photos, in order, with a semicolon between them; the first is the cover. Or a column for each: Photo 1, Photo 2 and so on." },
-  // a listing's video (migration 126): Trade Me's My Products takes a YouTube video's key code (youtube_video_key), and
+  // a listing's video (migration 126): the reference site's bulk listing tool takes a YouTube video's key code (youtube_video_key), and
   // dealer software keeps each vehicle's YouTube video id (Motorcentral's "YouTube Video Id")
   { key: "video", head: "Video", example: "",
     names: ["youtube", "youtube video", "youtube video key", "youtube video id", "youtube video url", "youtube video link", "youtube key", "youtube id", "youtube url",
@@ -151,7 +151,7 @@ export const STOCK_VALUES = {
     auto: ["automatic", "auto", "cvt", "dct", "dual clutch", "sports automatic", "sports auto", "tiptronic", "semi automatic", "automated manual", "constantly variable", "continuous variable", "auto transmission"],
     manual: ["manual", "man", "manual transmission", "stick"],
   } as Record<string, string[]>,
-  /** a car part's or car stereo's condition: new or used (Trade Me's is_new: Yes or No) */
+  /** a car part's or car stereo's condition: new or used (the reference site's is_new: Yes or No) */
   conditions: {
     new: ["new", "brand new", "new in box", "new old stock", "nos", "unused", "sealed"],
     used: ["used", "second hand", "secondhand", "pre owned", "preowned", "refurbished", "reconditioned", "recon", "ex demo", "demo", "good used"],

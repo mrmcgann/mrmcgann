@@ -21,7 +21,7 @@ private struct Picture: View {
     }
 }
 
-/// Trade Me's "about the dealer" section on a dealer's listing (migration 85): with an Enhanced, Premium or Ultimate dealer
+/// the reference site's "about the dealer" section on a dealer's listing (migration 85): with an Enhanced, Premium or Ultimate dealer
 /// package, its store's banner, logo, name and tagline, its words, where it is, its hours today on its own clock, its
 /// licence and feedback, its dealer services (migration 107), and links to its store and its own website. Its phone stays
 /// in the asking box (calls counted).
@@ -70,7 +70,7 @@ struct DealerBox: View {
                     Text(summary)
                 }
                 .font(Txt.muted).foregroundStyle(Palette.ink2)
-                // its dealer services (migration 107): Trade Me's Dealer Services
+                // its dealer services (migration 107): the reference site's Dealer Services
                 if let services, !tiles.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(services.title).font(Txt.strong).foregroundStyle(Palette.ink)
@@ -381,7 +381,7 @@ struct StoreView: View {
         }
     }
 
-    /// Its top picks (migration 108; the "Top picks" on a Trade Me Motors dealer's Micro-Site), side by side in its own
+    /// Its top picks (migration 108; the "Top picks" on a reference-site dealer's store page), side by side in its own
     /// order, each a tap away (and still under Selling now).
     private func picks(_ page: StorePage, _ w: StoreWords?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -398,8 +398,8 @@ struct StoreView: View {
         }
     }
 
-    /// Its other locations (migration 109; "Explore our ranges at other locations" on a Trade Me Motors dealer's
-    /// Micro-Site): each of the business's other stores on show, in its own colours, with where it is and how many it has
+    /// Its other locations (migration 109; "Explore our ranges at other locations" on a reference-site dealer's
+    /// store page): each of the business's other stores on show, in its own colours, with where it is and how many it has
     /// live, opening its page.
     private func locations(_ page: StorePage, _ w: StoreWords?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -520,7 +520,7 @@ private struct InfoPageRow: View {
     }
 }
 
-/// The store's banners taking turns (Trade Me Stores' carousel, the website's StorePromos): each for its few seconds,
+/// The store's banners taking turns (the reference site's carousel, the website's StorePromos): each for its few seconds,
 /// held while it's touched, paused when asked and still for anyone who's asked for less motion; a banner with a category
 /// or a search narrows the store's listings to it.
 struct StorePromosView: View {

@@ -47,13 +47,13 @@ export class FactIcon {
 }
 
 /**
- * A listing's card, the Trade Me way (the first website's LotCard, marketplace branch): the photo with the time left,
+ * A listing's card, the reference site's way (the first website's LotCard, marketplace branch): the photo with the time left,
  * the reserve, where it is, the title and what it is, then the price the buyer pays and Buy Now (no buyer fees, so no
  * all-in line), and the tick to compare it. An asking price (migration 64) shows its price and when it was listed, never
  * a countdown, a reserve or bids; on a store's sale (migration 67), how much off and the price it was.
  *
- * `wide` is a search result's card, laid out as Trade Me's: the photo beside the details (on top on a phone), and a
- * live Premium listing larger, with its next two photos beside the cover (Trade Me's "4x larger photos"), then who's
+ * `wide` is a search result's card, laid out as the reference site's: the photo beside the details (on top on a phone), and a
+ * live Premium listing larger, with its next two photos beside the cover (the reference site's "4x larger photos"), then who's
  * selling, the title, the facts row with its icons (cardFacts()) and the prices. Either card ends with the business's
  * logo and name while its store is on show (`brand`).
  */
@@ -118,7 +118,7 @@ export class FactIcon {
       @if (sale(); as s) { <span class="status-tag" data-testid="card-sale" style="background:var(--sun);color:var(--ink)">{{ s.off || onSale }}</span> }
       @if (lot().spin) { <span class="spin-tag" data-testid="card-spin">{{ spinTag }}</span> }
     </ng-template>
-    <!-- the business's store while it's on show: its logo and name under the listing, as Trade Me's dealer logo
+    <!-- the business's store while it's on show: its logo and name under the listing, as the reference site's dealer logo
          "appears under your vehicles on the search cards" (the logo beside the name, so it says nothing more) -->
     <ng-template #brandRow>
       @if (store(); as st) {
@@ -131,7 +131,7 @@ export class FactIcon {
         @if (buyNow(); as bn) { <span><span>Buy Now</span><b data-testid="card-buynow">{{ bn }}</b></span> }
         @if (sale(); as s) { <span class="was-price" data-testid="card-was">{{ s.was }}</span> }
       </span>
-      <!-- a part's shipping to where the buyer is, and when it's expected (migration 94: Trade Me's "$9.99 shipping nationwide",
+      <!-- a part's shipping to where the buyer is, and when it's expected (migration 94: the reference site's "$9.99 shipping nationwide",
            "Expected delivery in 3-5 business days"); other kinds keep "Free shipping" (migration 90) -->
       @if (ship(); as s) {
         <span class="hint" style="margin:0;display:block;color:var(--ink)" [style.font-weight]="s.free ? 700 : 600" [attr.data-testid]="s.free ? 'card-free-ship' : 'card-ship'">{{ s.line }}</span>
@@ -143,7 +143,7 @@ export class FactIcon {
 export class LotCard {
   /** a card as the API gives it: the cover's address, and on a live Premium listing in search its next two photos (`more`) */
   readonly lot = input.required<Lot & { cover_url?: string | null; more?: (string | null)[] | null }>();
-  /** a search result's card, laid out as Trade Me's (above) */
+  /** a search result's card, laid out as the reference site's (above) */
   readonly wide = input(false);
   /** the business's name and logo under it: not where every card is the same seller's (its store, its member page, "More from") */
   readonly brand = input(true);
@@ -151,20 +151,20 @@ export class LotCard {
   readonly mark = input<string | null>(null);
   private readonly site = inject(Site);
   readonly featured = FEATURED_LABEL;
-  /** the 360° tag on a listing with a spin (migration 88: Trade Me's "360° tag on your listings") */
+  /** the 360° tag on a listing with a spin (migration 88: the reference site's "360° tag on your listings") */
   readonly spinTag = SPIN_TAG;
   readonly freeShip = SHIP_WORDS.freeTag;
 
   readonly parts = computed(() => isParts(this.lot().category));
   private readonly deliverTo = inject(DeliverTo);
-  /** a car part's or stereo's shipping, for where the buyer's delivering to (Trade Me shows it on its Marketplace's cards) */
+  /** a car part's or stereo's shipping, for where the buyer's delivering to (the reference site shows it on its Marketplace's cards) */
   readonly ship = computed(() => (this.parts() ? cardShipping(this.lot(), this.deliverTo.state()) : null));
   /** the next two photos, for a live Premium listing's larger card (the API sends them only for those) */
   readonly more = computed(() => (this.lot().more || []).filter((x): x is string => !!x).slice(0, 2));
   readonly big = computed(() => this.wide() && this.look().featured && this.more().length === 2);
   /** its business's store while it's on show (the API's cards carry it), under the listing */
   readonly store = computed(() => (this.brand() ? this.lot().store ?? null : null));
-  /** who's selling, where Trade Me shows "Private seller" or the dealer */
+  /** who's selling, where the reference site shows "Private seller" or the dealer */
   readonly seller = computed(() => SELLER_TYPE[this.lot().seller_type === 'business' ? 'business' : 'private']);
   readonly facts = computed(() => cardFacts(this.lot()));
   /** how far it is from the place a search is near (migration 123), on the classic card (the wide one has it in its facts) */

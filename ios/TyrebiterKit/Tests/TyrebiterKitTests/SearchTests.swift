@@ -45,7 +45,7 @@ struct SearchTests {
         // the orders each category offers (sortsFor()): no vehicle's year or kilometres for parts and what's towed
         #expect(Self.list("sortsFor").count >= 15)
         for c in Self.list("sortsFor") { #expect(search.sorts(c["cat"]?.string, near: c["near"]?.bool ?? false).map(\.value) == Self.strings(c["out"]), "\(c)") }
-        // "Save this category" while only a category is chosen, as Trade Me's
+        // "Save this category" while only a category is chosen, as the reference site's
         for c in Self.list("saveLabel") {
             var f: [String: String] = [:]
             if case let .object(o)? = c["f"] { for (k, v) in o { if let text = v.string { f[k] = text } } }

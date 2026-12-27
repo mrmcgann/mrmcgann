@@ -1,5 +1,5 @@
-// What a seller writes in their own listing, checked the way Trade Me checks it (migration 112; register section 65).
-// Trade Me's dealer listing rules: a word in a title or subtitle is up to 20 characters, a subtitle up to 50 with no "<"
+// What a seller writes in their own listing, checked the way the reference site checks it (migration 112; register section 65).
+// The reference site's dealer listing rules: a word in a title or subtitle is up to 20 characters, a subtitle up to 50 with no "<"
 // or "@" (an "@" is a contact detail here anyway, and we leave out ">" too), and nothing in a listing "that shows that
 // you're trying to opt-out" of the consumer guarantees: an in-trade seller "should not be using 'as is, where is' at all".
 // Ours: a business never says its buyers have no refunds, returns, warranty or guarantees, or that it's sold as is (the
@@ -22,9 +22,9 @@
 // and .courier's places); and, last (migration 117), the feedback it leaves for its buyer and its reply to its buyer's
 // feedback, both on its public page (member_feedback_words(), at STORE_WORDS_WHERE.feedback's and .feedbackReply's).
 
-/** A subtitle's most characters (Trade Me's 50). */
+/** A subtitle's most characters (the reference site's 50). */
 export const SUBTITLE_MAX = 50;
-/** A word's most characters, in a title or a subtitle (Trade Me's 20). */
+/** A word's most characters, in a title or a subtitle (the reference site's 20). */
 export const WORD_MAX = 20;
 
 /** A word longer than WORD_MAX: that many characters and one more with no space between them. */

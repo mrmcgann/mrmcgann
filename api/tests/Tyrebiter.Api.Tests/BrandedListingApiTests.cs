@@ -6,7 +6,7 @@ using Tyrebiter.Api.Data;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Branded listing pages (migration 85), Trade Me's Premium Listing Page: a business's listings name its store and show
+/// Branded listing pages (migration 85), the reference site's branded listing page: a business's listings name its store and show
 /// more of its listings (any store on show); with an Enhanced, Premium or Ultimate dealer package they also carry its
 /// branding (its banner, logo, words cut to 450 characters, website and its own banners in place of the site's ad
 /// spot), each picture with its full address. A private seller's listing shows neither.

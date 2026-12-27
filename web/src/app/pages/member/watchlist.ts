@@ -51,7 +51,7 @@ const COLOURS = ['sun', 'sky', 'lime', 'berry', 'mint', 'lilac'];
 const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0);
 
 /**
- * The watchlist, the Trade Me way (the first website's /watchlist, marketplace branch): everything the member watches or
+ * The watchlist, the reference site's way (the first website's /watchlist, marketplace branch): everything the member watches or
  * has bid on, with prices and times kept up to date, the listing closing next in the big card, outbids pulled to the top,
  * a bid or an auto-bid without leaving the page, each listing's reminder and private note, then their saved
  * searches and favourite sellers. Everything is read and written through the API.

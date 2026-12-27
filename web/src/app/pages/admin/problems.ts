@@ -24,7 +24,7 @@ export interface SaleProblem {
 type Person = { first_name: string | null; last_name: string | null; mobile: string | null };
 
 /**
- * Marketplace sales that fell through (/admin/sales-problems = GET /api/admin/sales-problems; Trade Me's way, migration
+ * Marketplace sales that fell through (/admin/sales-problems = GET /api/admin/sales-problems; the reference site's way, migration
  * 142): the seller tells us, the buyer is asked to confirm, and before it's paid it's cancelled by itself if they agree
  * or don't answer within 3 days. Ours to decide: the buyer says it's going ahead, or a paid one they agreed to cancel
  * isn't confirmed within the 3 days. Cancel it (a free relist for the seller, and a ban for a buyer who didn't pay or

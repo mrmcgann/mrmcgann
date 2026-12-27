@@ -1,7 +1,7 @@
 import SwiftUI
 import TyrebiterKit
 
-/// My listings, the Trade Me way (the website's My listings, phase 3 part 3b): buyers' questions to answer, then the
+/// My listings, the reference site's way (the website's My listings, phase 3 part 3b): buyers' questions to answer, then the
 /// seller's listings by where they're at (pending, active, a decision needed, sold, unsold), each opening its own page
 /// with what it needs next. Read and changed through the API; every word is the website's (shared.json "words.mine").
 struct MyListingsView: View {

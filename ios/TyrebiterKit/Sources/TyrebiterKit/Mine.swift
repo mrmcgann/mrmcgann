@@ -153,7 +153,7 @@ public struct SellerSale: Decodable, Sendable, Hashable {
     public var status: String
     public var buyerSaysPaidAt: String?
     public var buyer: Buyer?
-    /// The latest time the seller told us it isn't going ahead, and what they can tell us now (migration 142: Trade Me's
+    /// The latest time the seller told us it isn't going ahead, and what they can tell us now (migration 142: the reference site's
     /// way, nil while there's nothing to tell, or once it's cancelled).
     public var problem: FellThroughView?
     public var fallThrough: FellThroughOptions?
@@ -237,7 +237,7 @@ public struct SellerSale: Decodable, Sendable, Hashable {
     /// Sent to the buyer, not picked up (migration 93): it's marked as sent once it's paid.
     public var sends: Bool { ["free", "ship", "combine", "later"].contains(delivery?.kind ?? "") }
 
-    /// Shipping the seller arranges after the sale (Trade Me's "Send shipping costs"): they send its cost until it's paid.
+    /// Shipping the seller arranges after the sale (the reference site's "Send shipping costs"): they send its cost until it's paid.
     public var shipsLater: Bool { delivery?.kind == "later" }
 
     /// A purchase from a Buy Now only listing (migration 89): one of several sales.
@@ -634,7 +634,7 @@ extension TyrebiterAPI {
         _ = try await call("POST", "/api/seller/sale", body: ["action": "confirm_paid", "invoiceId": .string(invoiceId)])
     }
 
-    /// The sale has fallen through (migration 142, Trade Me's way): we ask the buyer to confirm.
+    /// The sale has fallen through (migration 142, the reference site's way): we ask the buyer to confirm.
     public func reportFailedSale(invoiceId: String, reason: String, note: String) async throws {
         _ = try await call("POST", "/api/seller/sale", body: ["action": "report", "invoiceId": .string(invoiceId), "reason": .string(reason), "note": .string(note)])
     }
@@ -659,7 +659,7 @@ extension TyrebiterAPI {
     }
 }
 
-/// A sale still to be sent (migration 95), for My listings' "To send" (Trade Me's sold items by status: paid for, not yet
+/// A sale still to be sent (migration 95), for My listings' "To send" (the reference site's sold items by status: paid for, not yet
 /// shipped): which listing, what ("2 × Alternator" for several), the sale, where it's up to and the day it's due.
 public struct ToSend: Sendable, Hashable, Identifiable {
     public var lot: Int64

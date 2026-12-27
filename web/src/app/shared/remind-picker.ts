@@ -5,7 +5,7 @@ import { Api } from '../core/api';
 
 /**
  * A watched listing's reminder (migration 54): 1, 12 or 24 hours before it closes, or none, and "Always use this" to keep
- * the choice for the next listing they watch, as Trade Me does.
+ * the choice for the next listing they watch, as the reference site does.
  */
 @Component({
   selector: 'tb-remind-picker',

@@ -30,7 +30,7 @@ type Status = { k: string; t: string; c: string };
 type Filter = "all" | "winning" | "outbid" | "won" | "ended";
 type Tab = "watch" | "searches" | "sellers";
 
-/** The Watchlists tab (Trade Me's): what you're watching and bidding on, with a reminder 1, 12 or 24 hours before each
+/** The Watchlists tab (the reference site's): what you're watching and bidding on, with a reminder 1, 12 or 24 hours before each
  *  closes, your saved searches and your favourite sellers (migration 54). */
 export default function Watchlist() {
   const insets = useSafeAreaInsets();
@@ -163,7 +163,7 @@ export default function Watchlist() {
 }
 
 /** A watched listing's reminder (migration 54): off, or 1, 12 or 24 hours before it closes; after a change, "Always use
- *  this" keeps it for the next listing they watch (Trade Me's "Always use this option"). */
+ *  this" keeps it for the next listing they watch (the reference site's "Always use this option"). */
 function RemindChips({ lotId, hours, onHours, onRemove }: { lotId: number; hours: RemindHours | null; onHours: (h: RemindHours | null, always?: boolean) => Promise<void>; onRemove: (() => void) | null }) {
   const [said, setSaid] = useState<"" | "changed" | "always" | "error">("");
   const pick = async (h: RemindHours | null) => {

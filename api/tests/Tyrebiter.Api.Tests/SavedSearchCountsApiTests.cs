@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Saved searches that say how many listings are new (migration 153; register section 102), as Trade Me's app counts them
+/// Saved searches that say how many listings are new (migration 153; register section 102), as the reference site's app counts them
 /// since a member's last visit: GET /api/saved-searches and the watchlist's say how many went live since they last opened
 /// each, and POST /api/saved-searches/{id}/seen is them opening one. The same with a search engine that isn't answering.
 /// </summary>

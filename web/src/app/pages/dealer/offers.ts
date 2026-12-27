@@ -18,7 +18,7 @@ interface OfferCheck { dry: true; watchers: number; title: string; body: string;
 interface OfferSent { ok: true; sent: number }
 
 /**
- * Watchlist offers (/dealer/offers; migration 84, Trade Me Motors' Watchlist Activator): with a Premium or Ultimate
+ * Watchlist offers (/dealer/offers; migration 84, the reference site's watchlist offers): with a Premium or Ultimate
  * dealer package, the business sends the members watching one of its live asking-price listings an offer by email, a
  * lower price or something extra, for the rest of today and 1 to 7 more days. Each is checked first (the email exactly as
  * it goes, and to how many), then sent; once sent it can't be changed or taken back. One a listing every 7 days. The

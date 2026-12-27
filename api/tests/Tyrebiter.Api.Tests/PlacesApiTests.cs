@@ -94,7 +94,7 @@ public sealed class PlacesApiTests(ApiFactory api)
     }
 
     /// <summary>
-    /// Pick-up near me (migration 125; register section 73), Trade Me's in its apps: the suburb nearest the phone, its point
+    /// Pick-up near me (migration 125; register section 73), the reference site's in its apps: the suburb nearest the phone, its point
     /// rounded to about a kilometre and never kept, then a search near it with only listings that can be picked up.
     /// </summary>
     [Fact]
@@ -161,7 +161,7 @@ public sealed class PlacesApiTests(ApiFactory api)
     }
 
     /// <summary>
-    /// Districts (migration 127; register section 74), Trade Me's districts inside a region: here a state's council areas,
+    /// Districts (migration 127; register section 74), the reference site's districts inside a region: here a state's council areas,
     /// each listing's from its suburb. A search by district keeps inside its state, the counts beside Refine's districts are
     /// the state's, and a district without its state is nothing.
     /// </summary>

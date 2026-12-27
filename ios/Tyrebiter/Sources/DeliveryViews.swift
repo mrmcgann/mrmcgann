@@ -1,7 +1,7 @@
 import SwiftUI
 import TyrebiterKit
 
-/// How the buyer will get it (migration 90; Trade Me asks as you buy): the listing's ways from the API (pick-up, free
+/// How the buyer will get it (migration 90; the reference site asks as you buy): the listing's ways from the API (pick-up, free
 /// shipping, each of the seller's shipping costs with what it comes to for how many, or shipping the seller prices after
 /// the sale), and the address to send it to unless it's picked up. Only the seller sees the address. The website's
 /// DeliveryPick; the database checks both (lot_delivery_pick(), ship_to_clean()).
@@ -130,7 +130,7 @@ struct PurchaseDelivery: View {
                     (Text(w["sentBuyer"]).font(Txt.strong) + Text(Words.trackingLine(courier: detail.sentCourier, number: detail.sentNumber).map { " " + $0 } ?? ""))
                         .font(Txt.body).foregroundStyle(Palette.ink)
                 } else if let by = Words.sendByLine(detail.sendBy, seller: false, state: detail.sendState) {
-                    // late (migration 95): ask the seller first; a week on, cancel it (migration 96: Trade Me's rule)
+                    // late (migration 95): ask the seller first; a week on, cancel it (migration 96: the reference site's rule)
                     if detail.sendState == "late" { NoticeBox(text: by) } else {
                         Text(by).font(detail.sendState == "today" ? Txt.strong : Txt.body).foregroundStyle(Palette.ink)
                     }

@@ -12,7 +12,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-// Fixed Price Offers, the Trade Me way (migration 131): within 45 days of an auction or a Buy Now listing closing without
+// Fixed Price Offers, the reference site's way (migration 131): within 45 days of an auction or a Buy Now listing closing without
 // selling, its seller sends one offer, at a price they choose, to the members who bid on it or watched it, for 1, 3 or 7
 // days; whoever accepts first buys it, as Buy Now does. The words are shared.json's ("buy" → "fixedOffer" and "mine" →
 // "fixedOffer"), their blanks filled once each as src/lib/fixedOffers.ts fills them (held by app.json's cases). The

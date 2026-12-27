@@ -9,7 +9,7 @@ import { Photo } from './photo';
 import { SpinView } from './spin-view';
 
 export type GalleryPhoto = { url: string; angle?: string | null; credit?: string | null; credit_url?: string | null };
-/** A photo, the listing's 360° spin (second, as Trade Me places it: migration 88), or its YouTube video (after the spin:
+/** A photo, the listing's 360° spin (second, as the reference site places it: migration 88), or its YouTube video (after the spin:
  *  migration 124). */
 type GalleryItem = { spin: boolean; url: string; angle?: string | null; video?: string };
 
@@ -17,12 +17,12 @@ type GalleryItem = { spin: boolean; url: string; angle?: string | null; video?: 
  * A listing's photos, as on the first website: one large photo with four smaller ones beside it (below it on phones),
  * "+N" on the last, and a full-screen viewer that moves with the arrows, the arrow keys and a swipe. Escape closes it
  * and focus goes back where it was. A listing's 360° spin (migration 88) comes second, pushing the second photo to
- * third, as Trade Me places its dealers' spins: its first picture with the 360° tag, turned in the viewer (where
+ * third, as the reference site places its dealers' spins: its first picture with the 360° tag, turned in the viewer (where
  * dragging and the arrow keys turn it rather than moving to another photo). Its YouTube video (migration 124) comes next,
  * a tile of its own with "Play video" beside "Show all": in the viewer it waits behind our own Play button, and YouTube's
  * privacy-enhanced player is loaded only once it's pressed (nothing from YouTube before), with "Watch on YouTube" too.
- * A spin with a 360° photo of the inside (migration 136) has Outside and Inside above it in the viewer, as Trade Me's
- * Dealer 360° puts its interior spin with its exterior one: the inside is looked round there, the same way. Each has its
+ * A spin with a 360° photo of the inside (migration 136) has Outside and Inside above it in the viewer, as the reference site's
+ * 360° spins puts its interior spin with its exterior one: the inside is looked round there, the same way. Each has its
  * hotspots (migration 144), with the list of them under it, so the viewer leaves them room.
  */
 @Component({

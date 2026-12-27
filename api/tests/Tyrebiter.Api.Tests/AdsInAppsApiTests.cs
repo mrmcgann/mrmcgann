@@ -9,7 +9,7 @@ namespace Tyrebiter.Api.Tests;
 
 /// <summary>
 /// Ads in the apps (migration 121; register section 69). The iPhone and Android apps show the website's ad spots, as
-/// Trade Me's apps run its ads: /api/ads gives each banner's pictures by their addresses, the apps' own HTTP clients count
+/// the reference site's apps run its ads: /api/ads gives each banner's pictures by their addresses, the apps' own HTTP clients count
 /// a view as the website's pages do (POST /api/ads/seen, saying they're the app), and a tap is counted as /go/ad counts a
 /// click, answering where it goes (POST /api/ads/click): our own page on the site's address, or the advertiser's page
 /// tagged with the spot. Anyone can report an ad, logged in or not (Apple's App Review Guideline 2.5.18: POST

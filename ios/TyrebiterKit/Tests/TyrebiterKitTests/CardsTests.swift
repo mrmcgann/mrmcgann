@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import TyrebiterKit
 
-/// Saved cards (migration 132), the way Trade Me keeps a member's Payment methods: the API's answers as it gives them,
+/// Saved cards (migration 132), the way the reference site keeps a member's Payment methods: the API's answers as it gives them,
 /// each card's name, expiry and state word for word with the website's (tests/fixtures/words/app.json's "cards"), the
 /// calls, Apple Pay's merchant id, and the website's link. The Android app's CardsTest reads the same.
 struct CardsTests {

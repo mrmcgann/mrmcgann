@@ -592,7 +592,7 @@ struct FilterSheet: View {
                         selected: f["district"] ?? "") { set(["district": $0]) }
                 }
                 if let near = words.near { NearField(words: near, near: f["near"], within: f["within"]) { set($0) } }
-                // only what can be picked up (migration 125: Trade Me's; Pick-up near me turns it on)
+                // only what can be picked up (migration 125: the reference site's; Pick-up near me turns it on)
                 tick(words["pickup"], "pickup", f)
             }
         case "seller":
@@ -602,7 +602,7 @@ struct FilterSheet: View {
         case "wo":
             section(words["writeOff"]) { chips(words.writeOffs, "wo", f, counts: nil) }
         case "shipping":
-            // Trade Me's Free shipping filter (migration 93), and where you're delivering to (migration 94: Trade Me's
+            // the reference site's Free shipping filter (migration 93), and where you're delivering to (migration 94: the reference site's
             // shipping location), kept on this phone: not a filter, so the results are the same
             section(words["shipping"]) {
                 tick(words["free"], "free", f)

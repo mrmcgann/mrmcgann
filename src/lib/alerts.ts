@@ -17,7 +17,7 @@ export function alertDefault(kind: string, ch: AlertChannel): boolean {
   return ch !== "sms";
 }
 
-/** The ways a member can hear from us. The marketplace sends email and push only, the way Trade Me sends its alerts,
+/** The ways a member can hear from us. The marketplace sends email and push only, the way the reference site sends its alerts,
  *  never a text (migration 55: the database won't queue one); the agent model kept SMS. */
 export function alertChannels(marketplace: boolean): AlertChannel[] {
   return marketplace ? ["push", "email"] : ["push", "sms", "email"];
@@ -44,7 +44,7 @@ export const MARKET_ALERT_ROWS: [string, string][] = [
 ];
 
 /** Alerts that only ever come by email (a business's automatic reply, migration 79, its offers to the members watching
- *  its listings, migration 84, the way Trade Me sends them, Listings you might like by email, migration 135, and the
+ *  its listings, migration 84, the way the reference site sends them, Listings you might like by email, migration 135, and the
  *  emails about a business whose listings a member watches or keeps looking at, migration 148): the app shows no push
  *  switch for them. */
 export const EMAIL_ONLY_ALERTS: readonly string[] = ["watch_offer", "discover", "dealer_reply", "suggestions"];

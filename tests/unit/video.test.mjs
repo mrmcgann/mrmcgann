@@ -1,4 +1,4 @@
-// A listing's video, the Trade Me way (migration 124; src/lib/listingVideo.ts; register section 72): a YouTube video by
+// A listing's video, the reference site's way (migration 124; src/lib/listingVideo.ts; register section 72): a YouTube video by
 // its link, kept as its id, played from YouTube's privacy-enhanced player once a buyer presses Play. The links a seller
 // pastes, the addresses written from the id, the rule on parts, the database's checks word for word, the page's policy
 // framing only YouTube's player, and the copy saying so.
@@ -11,7 +11,7 @@ const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; console.er
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const m124 = read('supabase/migrations/20261231000124_listing_video.sql');
 
-// the links a seller pastes: YouTube's Share button, the page's address, a Short, the player, the id (Trade Me's key code)
+// the links a seller pastes: YouTube's Share button, the page's address, a Short, the player, the id (the reference site's key code)
 const ID = 'dQw4w9WgXcQ';
 for (const link of [ID, `v=${ID}`, `https://youtu.be/${ID}`, `youtu.be/${ID}?si=abc123`, `https://www.youtube.com/watch?v=${ID}`,
   `https://www.youtube.com/watch?v=${ID}&t=42s`, `youtube.com/watch?v=${ID}`, `www.youtube.com/watch?feature=share&v=${ID}`,

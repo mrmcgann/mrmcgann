@@ -45,7 +45,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * "Write it for me" under List an item's description (register section 92), the way Trade Me Motors' AI description tool
+ * "Write it for me" under List an item's description (register section 92), the way the reference site's AI description tool
  * works: shown only while it's set up (LocalAppConfig's describe); it opens [DescribePanel] in place, and once a
  * description's used it says to check it. Claude writes it from what's picked and the listing's details (POST
  * /api/listings/describe); nothing is kept.
@@ -176,7 +176,7 @@ fun DescribePanel(
 }
 
 /**
- * The price guide in List an item's price step (register section 92), the way Trade Me's Price Suggester and Motors price
+ * The price guide in List an item's price step (register section 92), the way the reference site's price suggestions and Motors price
  * guide work: asked when the details it goes on change (POST /api/listings/price-guide), shown once it answers, worded for
  * the way it's being sold ([GuideLines.view]), with a button to use the price it suggests and the website's searches to
  * look at similar listings.

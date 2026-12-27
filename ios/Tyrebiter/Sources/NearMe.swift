@@ -1,7 +1,7 @@
 import CoreLocation
 import Foundation
 
-/// Where this phone is, roughly, just once, for Pick-up near me (migration 125; docs/legal-basis.md section 73: Trade Me's
+/// Where this phone is, roughly, just once, for Pick-up near me (migration 125; docs/legal-basis.md section 73: the reference site's
 /// "Pickup near me", in its apps): Core Location's "while using the app" permission, asked the first time it's tapped, then
 /// one location to about a kilometre (never followed, never kept). Only its latitude and longitude come back; the kit
 /// rounds them to two decimal places before they leave the phone, and the API finds the nearest suburb.

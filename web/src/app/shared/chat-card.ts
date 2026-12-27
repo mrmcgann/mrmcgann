@@ -10,7 +10,7 @@ import { ChatThread } from './chat-thread';
 import { Photo } from './photo';
 
 /**
- * "Chat with {store}" on a live listing of a business that has live chat on (migration 137), the way Trade Me Motors'
+ * "Chat with {store}" on a live listing of a business that has live chat on (migration 137), the way the reference site's
  * dealers offer live chat on their listings: whether anyone on its team is answering now, and the chat itself opened in
  * place (never a pop-up) once a logged-in member asks for it, its code loaded only then. Their open chat about the
  * listing, if they have one; else their first message starts one. Why they can't, when they can't (their own business's

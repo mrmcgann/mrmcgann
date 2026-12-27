@@ -1,4 +1,4 @@
-// Patterns (migration 99): linked accounts, shill bidding and payment fraud, for a person to look at, the way Trade Me's
+// Patterns (migration 99): linked accounts, shill bidding and payment fraud, for a person to look at, the way the reference site's
 // Trust & Safety team works ("our shill bidding tools alerted us"). The database finds them (member_patterns,
 // member_links(), cashout_risks()); nothing is blocked or taken down by it. These are the staff pages' words: the queue's,
 // a member's history (Admin → Members → a member) and a cash-out's on Balances. Members never see any of it. Staff words:

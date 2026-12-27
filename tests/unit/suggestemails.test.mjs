@@ -1,4 +1,4 @@
-// Listings you might like by email (migration 135; src/lib/suggestEmails.ts; register section 84), the way Trade Me sends
+// Listings you might like by email (migration 135; src/lib/suggestEmails.ts; register section 84), the way the reference site sends
 // its active buyers vehicle recommendation emails (similar listings in the same locations): only to members who tick for
 // it (the Spam Act's express consent), with a record of each yes and no and how; at most weekly, Saturday from 9 am on
 // their own clock, while they're active; up to 6 listings new since the last one by the home page's own rules, vehicles

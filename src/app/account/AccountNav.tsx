@@ -3,7 +3,7 @@ import type { Profile } from "@/lib/types";
 
 type Current = "account" | "deposit" | "notifications" | "dealer" | "creator" | "store" | "balance";
 
-// The account side menu (shared by the account pages). On the marketplace it's "My Tyrebiter", the way Trade Me's is:
+// The account side menu (shared by the account pages). On the marketplace it's "My Tyrebiter", the way the reference site's is:
 // buying, selling, and the account with its balance.
 export function AccountNav({ current, profile }: { current: Current; profile: Profile }) {
   const on = (k: string) => (current === k ? "on" : undefined);

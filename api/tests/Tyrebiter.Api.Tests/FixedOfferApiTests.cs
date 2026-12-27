@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Fixed Price Offers (migration 131; Trade Me's): through the API, a seller's one offer to the members who bid on or
+/// Fixed Price Offers (migration 131; the reference site's): through the API, a seller's one offer to the members who bid on or
 /// watched a listing that closed without selling, checked and sent, seen by each member on the listing and their
 /// watchlist, declined or accepted (the first to accept buys it, told how to pay the seller), withdrawn, and asked for.
 /// </summary>

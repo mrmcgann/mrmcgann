@@ -5,7 +5,7 @@ import { SALE_PRICE as S, saleMost } from "@/lib/sellWords";
 import { saleOn } from "@/lib/buyWords";
 
 /**
- * A store's sale price on its own asking-price listing (migration 67), the Trade Me Stores way: once its price has been
+ * A store's sale price on its own asking-price listing (migration 67), the reference site's way: once its price has been
  * the same for 28 days, a lower price for up to 28 days, shown beside the price it was; lower again during the sale, or
  * end it. The database decides (seller_sale_price(), seller_sale_end()); this only asks.
  */

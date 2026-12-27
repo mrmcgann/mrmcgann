@@ -2,7 +2,7 @@ import { Directive, computed, input } from '@angular/core';
 import { photoSrcset, sizedPhoto } from '@/lib/photoSizes';
 
 /**
- * A listing photo or a store's picture at the size it's shown, the way Trade Me serves its photos (Fastly's Image
+ * A listing photo or a store's picture at the size it's shown, the way the reference site serves its photos (Fastly's Image
  * Optimizer, infra/fastly.tf; src/lib/photoSizes.ts): `<img [tbPhoto]="url" photoSizes="…">` hands the browser every
  * width the photo comes in (srcset) and how wide it's drawn (sizes), so it downloads the smallest that's sharp on that
  * screen; a lazy one can start its sizes with "auto" (the browser then measures it). A photo that can't be resized (in

@@ -1,4 +1,4 @@
-// The partner API (migration 81; register section 35), the way Trade Me's Motors API takes a dealer's stock from its
+// The partner API (migration 81; register section 35), the way the reference site's Motors API takes a dealer's stock from its
 // software: a business connects its dealer software on the dealer dashboard (a client ID and a secret, for its stock,
 // its leads or both), and the software lists, changes and takes down its stock by its stock numbers and collects its
 // leads. Everything a stock file does, the API does with the same rules (src/lib/stockFile.ts). These are its limits,
@@ -137,7 +137,7 @@ export const PARTNER_STATUS: [status: string, what: string][] = [
 export const SOFTWARE_PAGE = {
   title: "Connected software",
   menu: "Software",
-  lede: "Connect your dealer software to list, change and take down your stock on Tyrebiter by its stock numbers, choose your top picks, and collect the leads buyers send you, the way dealer software talks to Trade Me. Each connection gets its own client ID and secret.",
+  lede: "Connect your dealer software to list, change and take down your stock on Tyrebiter by its stock numbers, choose your top picks, and collect the leads buyers send you. Each connection gets its own client ID and secret.",
   connectTitle: "Connect software",
   name: "Its name",
   nameHint: "The software's name, so you know which connection is which.",
@@ -216,7 +216,7 @@ export const DEVELOPER_PAGE = {
   otherApi: "Building software that lists and manages listings for businesses that allow it, each member saying yes? That's the Tyrebiter API.",
   otherApiLink: "The Tyrebiter API",
   description: "Tyrebiter's partner API for dealer software: list, change and take down a dealer's stock by its stock numbers, choose its top picks, and collect the leads buyers send it.",
-  lede: "For dealer software: list, change and take down a business's stock on Tyrebiter by its stock numbers, choose its top picks, and collect the leads buyers send it, the way dealer software talks to Trade Me. The business connects your software on its dealer dashboard and gives you a client ID and a secret.",
+  lede: "For dealer software: list, change and take down a business's stock on Tyrebiter by its stock numbers, choose its top picks, and collect the leads buyers send it. The business connects your software on its dealer dashboard and gives you a client ID and a secret.",
   connectTitle: "Connecting a business",
   connect: [
     "The business opens Software on its dealer dashboard, names your software, chooses what it can do (its stock, its leads or both) and gives you the client ID and secret we show it. We show the secret once.",
@@ -256,7 +256,7 @@ export const DEVELOPER_PAGE = {
   statusTitle: "Where a listing is up to",
   topPicksTitle: "Top picks",
   topPicks: [
-    "A business's top picks are up to 10 of its live listings that its store's page shows first, in its order, the way a dealer's Top Picks show on Trade Me. The business chooses them on its dealer dashboard, and your software can choose them too, with its stock.",
+    "A business's top picks are up to 10 of its live listings that its store's page shows first, in its order. The business chooses them on its dealer dashboard, and your software can choose them too, with its stock.",
     "GET /api/partner/v1/top-picks gives them in order, each with its position, its stock number (none for a listing the business listed by hand), its listing number, its title and its address. One that ends drops off by itself.",
     "PUT /api/partner/v1/top-picks with { \"top_picks\": [\"U1234\", \"U1240\"] } chooses them, in order: each a stock number (text), or a listing number (a whole number) for one listed by hand. Your list replaces the one there, and an empty list takes them all away. The business's team sees that your software changed them.",
   ],

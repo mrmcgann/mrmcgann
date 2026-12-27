@@ -8,7 +8,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Top picks (migration 108), the "Top picks" on a Trade Me Motors dealer's Micro-Site: a business chooses up to 10 of its
+/// Top picks (migration 108), the "Top picks" on a reference-site dealer's store page: a business chooses up to 10 of its
 /// own live listings, in its own order, on its dealer dashboard; its store's page shows them first as cards, and every
 /// listing still under Selling now. Refused in the database's words; chosen by its owner, a manager or its stock person,
 /// never its sales people or anyone else.

@@ -13,7 +13,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// The partner API (migration 81; register section 35), the way Trade Me's Motors API takes a dealer's stock from its
+/// The partner API (migration 81; register section 35), the way the reference site's Motors API takes a dealer's stock from its
 /// software. A business connects its dealer software on the dealer dashboard's Software page (a client ID and a secret,
 /// for its stock, its leads or both: its owner and managers, the stock settings' right); the software trades them for an
 /// access token (OAuth 2.0's client credentials, RFC 6749 section 4.4) and calls the API with it (RFC 6750). Its words,
@@ -24,7 +24,7 @@ namespace Tyrebiter.Api.Endpoints;
 ///    client_id and client_secret; scope optional): { access_token, token_type, expires_in, scope }.
 ///  - /api/partner/v1: account; stock (GET ?status=&amp;page=&amp;page_size=), stock/{stock_number} (GET, PUT, DELETE ?sold=);
 ///    top-picks (GET, PUT { top_picks }: the dealer dashboard's top picks, migration 108, chosen by the software the way
-///    dealer software chooses a dealer's Top Picks on Trade Me); leads (GET ?after=), leads/{id} (POST { status, note });
+///    dealer software chooses a dealer's Top Picks on the reference site); leads (GET ?after=), leads/{id} (POST { status, note });
 ///    questions (GET), questions/{id}/answer (POST { answer }); metadata (public).
 ///  - The dashboard's: GET /api/dealer/software, POST /api/dealer/software { op: "connect" { name, scopes } | "switch-off" { id } },
 ///    each answer with the connections our team switched off in the last 90 days and why (migration 106: staff switch one
@@ -377,7 +377,7 @@ public static class PartnerEndpoints
 
     // -----------------------------------------------------------------------------------------------------------------
     // Top picks: the dealer dashboard's own (migration 108), as the business's owner, with the software's name, the way
-    // dealer software chooses a dealer's Top Picks on Trade Me
+    // dealer software chooses a dealer's Top Picks on the reference site
     // -----------------------------------------------------------------------------------------------------------------
 
     /// <summary>The business's top picks page (store_top_picks(): its picks that show, and every live listing), as its owner.</summary>

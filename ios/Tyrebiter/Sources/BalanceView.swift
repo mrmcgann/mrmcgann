@@ -63,14 +63,14 @@ struct PayBox: View {
 /// Topping up the balance (migration 50): how much, how to pay, and the fee before paying. PayID or a bank transfer shows
 /// our details and the reference that matches it; a card is paid in Stripe's own card sheet (we never see the card), or
 /// at once in test mode without Stripe; or (migration 132) a saved card in a tap, Face ID, Touch ID or the phone's own
-/// lock asked first, as Trade Me's app asks. Joining's last step and the balance screen.
+/// lock asked first, as the reference site's app asks. Joining's last step and the balance screen.
 struct TopUpBox: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     var compact = false
     /// The balance's rules, when the screen has them (otherwise they're read here).
     var settings: [String: JSON]?
-    /// The balance now: in debt, what's owed can be paid exactly, below the usual least (migration 133, as Trade Me's).
+    /// The balance now: in debt, what's owed can be paid exactly, below the usual least (migration 133, as the reference site's).
     var balance: Double?
     /// paid: on the balance now; otherwise waiting for the transfer.
     let done: (Bool) -> Void
@@ -319,7 +319,7 @@ struct CardChoiceRow: View {
     }
 }
 
-/// The phone's own check before a saved card is charged (migration 132), as Trade Me's app uses Face ID or Touch ID to
+/// The phone's own check before a saved card is charged (migration 132), as the reference site's app uses Face ID or Touch ID to
 /// pay: Face ID, Touch ID, or the phone's passcode when they can't be used. A phone with no passcode has nothing to ask.
 /// The phone shows its own prompt, so this runs off the main actor with a context of its own.
 enum PhoneCheck {
@@ -413,7 +413,7 @@ final class BalanceModel {
     }
 }
 
-/// The member's Tyrebiter balance, the Trade Me way: authentication by a top-up, what it's paid for, the top-ups waiting
+/// The member's Tyrebiter balance, the reference site's way: authentication by a top-up, what it's paid for, the top-ups waiting
 /// for a transfer, and taking it back to their bank.
 struct BalanceView: View {
     @Environment(AppModel.self) private var app
@@ -482,7 +482,7 @@ struct BalanceView: View {
                     }
                 }
                 if let w = app.words.autobiller {
-                    // Autobiller (migration 133): what it does or which card it charges; it's managed on the website, as Trade Me's is
+                    // Autobiller (migration 133): what it does or which card it charges; it's managed on the website, as the reference site's is
                     section("\(w.word("manage")).") {
                         Text(AutobillerLines.balanceLine(b.autobiller, words: w)).font(Txt.muted).foregroundStyle(Palette.muted)
                         Button("\(b.autobiller?.on == true ? w.word("onWebsite") : w.word("setUp")) ›") { openURL(app.web("/account/autobiller")) }

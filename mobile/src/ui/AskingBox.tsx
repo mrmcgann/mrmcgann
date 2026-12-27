@@ -10,7 +10,7 @@ import type { MyLotState } from "~/lib/types";
 import { Button, Field, Notice, Soft, T, Tag } from "./kit";
 import { C } from "./theme";
 
-/** An asking-price listing's box (migration 64), the Trade Me Motors way: its price, and the seller's contact instead of
+/** An asking-price listing's box (migration 64), the reference site's way: its price, and the seller's contact instead of
  *  a bid box. Their number shows only to a signed-in member who asks for it, and "Email the seller" sends the message,
  *  the member's name and email to the seller, who replies direct. The website's words (ASKING_WORDS in buyWords.ts). */
 export function AskingBox({ lot, mine }: { lot: Lot; mine: MyLotState | null }) {

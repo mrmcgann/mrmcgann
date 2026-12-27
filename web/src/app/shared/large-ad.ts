@@ -33,14 +33,14 @@ const send = (body: string) => {
 };
 
 /**
- * The first ad place in search results and on category pages (migration 146; register section 95), the way Trade Me's
+ * The first ad place in search results and on category pages (migration 146; register section 95), the way the reference site's
  * "640x360 in-search" banner and its "Video in-search" are: on a screen wide enough for 640 x 360 (desktops and
  * tablets), the large banner (inSearchLarge(): a campaign bought by the thousand views and aimed at the page, else one of
  * ours where nobody's paid for the place; never while the spot between results is booked to one advertiser by the day
  * or week), else the usual banner between results (AdSlot, spot "search"), which a phone always gets. Its video, if it
  * has one, plays muted once half of it is on screen and stops when it isn't; the sound and pausing are the person's,
  * it doesn't loop, and it waits for them to press play when they've asked their device for less motion or to save data.
- * Its banner shows before it plays and in its place whenever it can't. It's counted as Trade Me reports its video: a view
+ * Its banner shows before it plays and in its place whenever it can't. It's counted as the reference site reports its video: a view
  * when half of it has been on screen for a second, a play when it starts, each quarter it gets through, the end, and the
  * seconds watched (POST /api/ads/seen), by its size and what the page is about; totals only, never who. A click anywhere
  * on it but its buttons goes through /go/ad/[id]. Its options sit beside its label, as every ad's do (AdAbout).

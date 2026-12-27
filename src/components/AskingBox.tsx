@@ -10,7 +10,7 @@ import { useLotMe } from "@/components/LotInteractive";
 import { ASKING_WORDS as A, saleLines } from "@/lib/buyWords";
 import { money } from "@/lib/format";
 
-// An asking-price listing (migration 64), the Trade Me Motors way: its price, and the seller's contact instead of a bid
+// An asking-price listing (migration 64), the reference site's way: its price, and the seller's contact instead of a bid
 // box. Their number shows only to a signed-in member who asks for it (never in the page, which is cached for everyone),
 // and "Email the seller" sends the message, the member's name and email to the seller, who replies direct.
 export function AskingBox({ lot, listed }: { lot: Lot; listed: string }) {

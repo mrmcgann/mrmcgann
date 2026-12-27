@@ -53,8 +53,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * The member's saved searches with how many listings are new on each since they last opened it (migration 153), as Trade
- * Me's app counts them: asked each time Discover's shown and each time they come back to the app ([pulls] when they pull
+ * The member's saved searches with how many listings are new on each since they last opened it (migration 153), as the reference
+ * site's app counts them: asked each time Discover's shown and each time they come back to the app ([pulls] when they pull
  * it down), since they may have opened one, and more may have been listed; nothing for someone not logged in.
  */
 @Composable

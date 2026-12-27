@@ -96,7 +96,7 @@ struct ListingBody: View {
                 VStack(alignment: .leading, spacing: 20) {
                     gallery
                     VStack(alignment: .leading, spacing: 6) {
-                        // Trade Me's line above a listing: "Seller located in Dandenong, VIC · 40 views"
+                        // the reference site's line above a listing: "Seller located in Dandenong, VIC · 40 views"
                         Text(Words.locatedLine(lot.place, views: listing.facts.views, lot: buy?.lot ?? WordSet())).font(Txt.small).foregroundStyle(Palette.muted)
                         let others = Words.watchedLine(listing.watchers, mine: member.watched.contains(lot.id), lot: buy?.lot ?? WordSet())
                         if !others.isEmpty { Text(others).font(Txt.small).foregroundStyle(Palette.muted) }
@@ -209,7 +209,7 @@ struct ListingBody: View {
                     ForEach(photos.indices, id: \.self) { index in
                         RemotePhoto(url: photos[index].absoluteString)
                         .accessibilityLabel("Photo \(index + 1) of \(photos.count)")
-                        // its 360° spin second, pushing the second photo to third, as Trade Me places it (migration 88),
+                        // its 360° spin second, pushing the second photo to third, as the reference site places it (migration 88),
                         // and its YouTube video after it (migration 124)
                         if index == 0, let spin = listing.spin { SpinPage(spin: spin, title: lot.title) }
                         if index == 0, let video = listing.video { VideoPage(id: video, title: lot.title) }
@@ -290,7 +290,7 @@ struct ListingBody: View {
     private func sellerBox(_ seller: SellerCard) -> some View {
         section(buy?.lot[seller.store?.branded == true ? "dealer" : "seller"] ?? "") {
             if let store = seller.store, store.branded {
-                // a dealer's branded listing (migration 85): Trade Me's "about the dealer" section
+                // a dealer's branded listing (migration 85): the reference site's "about the dealer" section
                 DealerBox(store: store, summary: Words.feedbackLine(seller.summary), now: app.now(), onAsk: askService)
             } else if let store = seller.store {
                 // a business that sells through its store: its page
@@ -335,7 +335,7 @@ struct ListingBody: View {
         }
     }
 
-    /// More of a business's listings (migration 85), as Trade Me's dealer's other listings: every one it has a tap away.
+    /// More of a business's listings (migration 85), as the reference site's dealer's other listings: every one it has a tap away.
     private func more(_ store: SellerStore) -> some View {
         let words = buy?.lot ?? WordSet()
         return VStack(alignment: .leading, spacing: 12) {

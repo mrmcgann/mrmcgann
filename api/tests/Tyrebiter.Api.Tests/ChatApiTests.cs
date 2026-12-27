@@ -7,7 +7,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Live chat (migration 137; register section 86), as Trade Me Motors' dealers offer it on their listings: a business
+/// Live chat (migration 137; register section 86), as the reference site's dealers offer it on their listings: a business
 /// turns it on with a greeting; a buyer on its live listing starts a chat; the team (the owner, and anyone whose role has
 /// the inbox) sees it waiting, says they're answering, and replies under their first name; the buyer reads only what's
 /// new, shares their mobile and email once, and can report it; our team reads it only once it's reported, and can end

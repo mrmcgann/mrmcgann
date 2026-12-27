@@ -1,4 +1,4 @@
-// Dealer packages (migration 75; src/lib/dealers.ts): Trade Me's levels at its rates in Australian dollars, what each
+// Dealer packages (migration 75; src/lib/dealers.ts): the reference site's levels at its rates in Australian dollars, what each
 // lists with (as the database's dealer_plan()), a plan's price by the month (store_plan_price()), and words that say
 // what each level does, never a number of views or enquiries.
 import fs from 'fs';
@@ -17,13 +17,13 @@ const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf
 const m75 = read('supabase/migrations/20261231000075_dealer_packages.sql');
 const text = (o) => JSON.stringify(o, (_, v) => (typeof v === 'function' ? v.toString() : v));
 
-// the prices: Trade Me's rates per listing from July 2024 (AutoTalk: Enhanced NZ$96, Premium NZ$164, Ultimate NZ$236 before
+// the prices: the reference site's rates per listing from July 2024 (AutoTalk: Enhanced NZ$96, Premium NZ$164, Ultimate NZ$236 before
 // GST), up 5% in July 2025 and at least 5% in October 2026, at A$0.82 to the NZ dollar; Lite and Standard from Enhanced by
-// Trade Me's own engagement figures (1, 1.7 and 2); whole dollars before GST, GST added
+// the reference site's own engagement figures (1, 1.7 and 2); whole dollars before GST, GST added
 const enhanced = 96 * 1.05 * 1.05 * 0.82;
 const exGst = { lite: Math.round(enhanced / 2), standard: Math.round(enhanced * 1.7 / 2), enhanced: Math.round(enhanced),
   premium: Math.round(164 * 1.05 * 1.05 * 0.82), ultimate: Math.round(236 * 1.05 * 1.05 * 0.82) };
-ok("prices: Trade Me's rates in Australian dollars, $43, $74, $87, $148 and $213 before GST", JSON.stringify(exGst) === JSON.stringify({ lite: 43, standard: 74, enhanced: 87, premium: 148, ultimate: 213 }), exGst);
+ok("prices: the reference site's rates in Australian dollars, $43, $74, $87, $148 and $213 before GST", JSON.stringify(exGst) === JSON.stringify({ lite: 43, standard: 74, enhanced: 87, premium: 148, ultimate: 213 }), exGst);
 const prices = D.dealerPrices(null);
 ok('prices: GST included, each listing a month, the settings the migration writes', D.DEALER_TIERS.every((t) => Math.round(exGst[t] * 1.1 * 100) / 100 === prices[t])
   && m75.includes(`'lite', ${prices.lite}, 'standard', ${prices.standard}, 'enhanced', ${prices.enhanced}, 'premium', ${prices.premium}, 'ultimate', ${prices.ultimate}`), prices);
@@ -120,7 +120,7 @@ ok('dashboard: a business sees how many (who emailed and what was asked are in i
 const allWords = text([W.DEALER_HOME, W.STOCK_PAGE, W.LEADS_PAGE, W.AGED_PAGE, W.POPULAR_PAGE, W.TIME_TO_SELL_PAGE, W.AUDIENCE_PAGE, W.WANT_PAGE, W.LEAD_KINDS, W.RATING_WORDS, W.DEALER_NAV,
   W.INBOX_PAGE, W.LEAD_STATUS, W.OFFERS_PAGE]);
 ok('dashboard: never "vehicle", never a promise of views or sales', !/\bvehicles?\b/i.test(allWords) && !/guarantee|will sell|more buyers/i.test(allWords));
-ok('dashboard: the menu, in DealerBase\'s order (the inbox, live chat, its offers and forms after the dashboard, dealer services, other locations and authorised makes after the listing text, top picks after the stock, the online shop after stock uploads, then 360° spins, market insights before the reports, the team and connected software last)', W.DEALER_NAV.map((n) => n[1]).join() === 'Dashboard,Inbox,Live chat,Offers,Enquiry forms,Listing text,Dealer services,Other locations,Authorised makes,Stock,Top picks,Stock upload,Online shop,360° spins,Market insights,Leads,Aged stock,Popular listings,Time to sell,Audience,What buyers want,Team,Software');
+ok('dashboard: the menu, in the dealer tool\'s order (the inbox, live chat, its offers and forms after the dashboard, dealer services, other locations and authorised makes after the listing text, top picks after the stock, the online shop after stock uploads, then 360° spins, market insights before the reports, the team and connected software last)', W.DEALER_NAV.map((n) => n[1]).join() === 'Dashboard,Inbox,Live chat,Offers,Enquiry forms,Listing text,Dealer services,Other locations,Authorised makes,Stock,Top picks,Stock upload,Online shop,360° spins,Market insights,Leads,Aged stock,Popular listings,Time to sell,Audience,What buyers want,Team,Software');
 
 // the leads inbox (migration 78): the database's steps and the spreadsheet's words, who an email is from, the menu's
 // number, and "Reply by email" (the business's own email app, never sent by Tyrebiter)
@@ -146,7 +146,7 @@ ok('inbox: no address, nothing to reply to; a long message is quoted in part', W
   && W.leadReplyHref({ email: 'not an address', title: 'x', message: 'y', first_name: null, at: '2026-12-20T03:00:00Z' }) === null
   && new URLSearchParams(W.leadReplyHref({ email: 'a@b.example', title: 'x', message: 'z'.repeat(3000), first_name: null, at: '2026-12-20T03:00:00Z' }).split('?')[1]).get('body').length < 1100);
 
-// watchlist offers (migration 84; Trade Me Motors' Watchlist Activator): the packages that include them, how long one
+// watchlist offers (migration 84; the reference site's watchlist offers): the packages that include them, how long one
 // runs and how often, as the database decides, and the offer in a few words as watch_offer_text() says it
 const m84 = read('supabase/migrations/20261231000084_watchlist_offers.sql');
 const fnOf = (sql, name) => new RegExp(`create or replace function public\\.${name}\\b[\\s\\S]*?\\$\\$;`).exec(sql)?.[0] || '';
@@ -162,7 +162,7 @@ ok('offers: the rest of today and 1 to 7 more days, one a listing every 7 days, 
 ok('offers: in a few words, as the email says them', W.offerWhat({ kind: 'discount', amount: 2000 }) === '$2,000 off'
   && W.offerWhat({ kind: 'discount', price: 39990, was: 41990 }) === '$2,000 off' && W.offerWhat({ kind: 'extra', extra: 'Free rego transfer' }) === '"Free rego transfer"'
   && fnOf(m84, 'watch_offer_text').includes(`'$' || to_char(p_was - p_price, 'FM999,999,990') || ' off'`) && fnOf(m84, 'watch_offer_text').includes(`'"' || p_extra || '"'`));
-ok('offers: the page says what Trade Me says: honour it, no contact details, can\'t be changed or taken back, never who got one',
+ok('offers: the page says what the reference site says: honour it, no contact details, can\'t be changed or taken back, never who got one',
   W.OFFERS_PAGE.rules.some((r) => r.includes('Honour it')) && W.OFFERS_PAGE.rules.some((r) => r.includes("can't be changed or taken back"))
   && W.OFFERS_PAGE.rules.some((r) => r.includes('No phone numbers, emails or websites')) && W.OFFERS_PAGE.sentLede.includes("Who got one isn't shown")
   && W.OFFERS_PAGE.sendGo(1) === 'Send it to 1 member' && W.OFFERS_PAGE.sendGo(12) === 'Send it to 12 members' && W.OFFERS_PAGE.daysChoice(1) === 'Today and tomorrow'
@@ -190,7 +190,7 @@ ok('offers stopped: staff see why, and when', STORES_ADMIN.offersStopped('22 Dec
   && /its owner is told/.test(STORES_ADMIN.offersLede) && /runs to its end/.test(STORES_ADMIN.offersLede));
 ok('offers stopped: refused in words', errorWords('watch_offer_stopped').text.startsWith('Our team has stopped your business sending watchlist offers'));
 
-// branded listing pages (migration 85): Trade Me's Premium Listing Page with Enhanced, Premium and Ultimate, as branded_levels() says
+// branded listing pages (migration 85): the reference site's branded listing page with Enhanced, Premium and Ultimate, as branded_levels() says
 const m85 = read('supabase/migrations/20261231000085_branded_listing_pages.sql');
 const branded = /select array\[([^\]]*)\]/.exec(fnOf(m85, 'branded_levels'))?.[1] || '';
 ok('branded: Enhanced, Premium and Ultimate packages, as branded_levels() says', D.BRANDED_LEVELS.join() === 'enhanced,premium,ultimate'
@@ -198,10 +198,10 @@ ok('branded: Enhanced, Premium and Ultimate packages, as branded_levels() says',
 ok('branded: each level says what it includes, branded listing pages from Enhanced and offers from Premium, the lower levels nothing',
   D.DEALER_TIERS.every((t) => D.DEALER_LEVELS[t].extras.startsWith('Branded listing pages') === D.BRANDED_LEVELS.includes(t)
     && D.DEALER_LEVELS[t].extras.includes('offers') === W.OFFER_LEVELS.includes(t)), D.DEALER_TIERS.map((t) => D.DEALER_LEVELS[t].extras));
-ok('branded: a store\'s words on its listings are cut at 450 characters, Trade Me\'s limit', /char_length\(btrim\(p\)\) <= 450/.test(fnOf(m85, 'store_about_short'))
+ok('branded: a store\'s words on its listings are cut at 450 characters, the reference site\'s limit', /char_length\(btrim\(p\)\) <= 450/.test(fnOf(m85, 'store_about_short'))
   && fnOf(m85, 'store_about_short').includes("left(btrim(p), 449)"));
 
-// standard listing text (migration 86): DealerBase's standard vehicle text and default subtitle, by a listing's own limits
+// standard listing text (migration 86): the dealer tool's standard vehicle text and default subtitle, by a listing's own limits
 const m86 = read('supabase/migrations/20261231000086_standard_listing_text.sql');
 const m112 = read('supabase/migrations/20261231000112_listing_words.sql');
 ok('listing text: a subtitle up to a listing\'s own (50 since migration 112), the text up to 1,000, as the migrations keep them',

@@ -1,5 +1,5 @@
 // Deal Booster (migration 149; register section 98; src/lib/ads.ts, adOptions.ts, adCampaigns.ts, promotions.ts): a
-// business's own ads, as Trade Me sells them to its dealers, booked by our team by the thousand views on the home page or
+// business's own ads, as the reference site sells them to its dealers, booked by our team by the thousand views on the home page or
 // in search results, from $1,230 and at least $410 a month before GST, aimed by the page and at its audience: the postcodes
 // it's for (a member's own, or a search near one) and the members who looked at its listings or listings like them. The
 // limits, spots and refusals held to the database's, the five functions migration 149 copies held to the ones they
@@ -33,7 +33,7 @@ const before = (name) => { let t = null, at = null; for (const f of files) { if 
 // ---- the limits, spots and refusals: the database's are the words'
 const lim = m149.match(/booster_limits\(\) returns jsonb[^$]*\$\$\s*select '([^']+)'::jsonb/);
 ok("limits: the database's", lim && JSON.stringify(JSON.parse(lim[1])) === JSON.stringify(A.BOOSTER_LIMITS), lim?.[1]);
-ok("limits: Trade Me's NZ$1,500 and NZ$500 a month at 0.82, a month 365.25 / 12 days, 200 postcodes, 30 days of looks",
+ok("limits: the reference site's NZ$1,500 and NZ$500 a month at 0.82, a month 365.25 / 12 days, 200 postcodes, 30 days of looks",
   A.BOOSTER_LIMITS.least === 1230 && A.BOOSTER_LIMITS.monthly === 410 && A.BOOSTER_LIMITS.month === 365.25 / 12 && A.BOOSTER_LIMITS.postcodes === 200 && A.BOOSTER_LIMITS.lookDays === 30
   && Math.round(1500 * 0.82) === A.BOOSTER_LIMITS.least && Math.round(500 * 0.82) === A.BOOSTER_LIMITS.monthly);
 ok("spots: the home page and search results (between, the large place, a native ad), the database's", m149.includes(`select array['${A.BOOSTER_SPOTS.join("', '")}']`)
@@ -116,7 +116,7 @@ ok("the dealer's words: the price, booking it, never who", DEAL_BOOSTER_PAGE.led
   && DEAL_BOOSTER_PAGE.audience(2, true) === '2 postcodes, and members who looked at your listings, or listings like them' && DEAL_BOOSTER_PAGE.audience(0, false) === "Everyone on the pages it's aimed at");
 ok("the advertise page: what it is and its price, and that members can turn it off", A.ADVERTISE_PAGE.buys.some(([h, t]) => /Deal Booster/.test(h) && t.includes('$1,230 + GST') && t.includes('$410 + GST a month') && /turn off ads based on what they look at/.test(t))
   && !A.ADVERTISE_PAGE.buys.some(([, t]) => /Never at the person/.test(t)));
-ok("staff's words: the form's and the stores page's", typeof ADS_PAGE.campaignForm.storeHint('$1,230', '$410') === 'string' && ADS_PAGE.campaignForm.storeHint('$1,230', '$410').includes('Trade Me')
+ok("staff's words: the form's and the stores page's", typeof ADS_PAGE.campaignForm.storeHint('$1,230', '$410') === 'string' && ADS_PAGE.campaignForm.storeHint('$1,230', '$410').includes('own ads: for its store on show')
   && ADS_PAGE.campaignForm.least('$1,300.00') === 'At least $1,300.00 before GST for these dates.' && STORES_ADMIN.booster === 'Book a Deal Booster' && ADS_PAGE.campaigns.booster === 'Deal Booster');
 
 // ---- the database: the public list never says who; an audience only for a business with its store on show; members' own

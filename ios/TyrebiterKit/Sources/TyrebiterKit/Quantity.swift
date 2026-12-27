@@ -1,10 +1,10 @@
 import Foundation
 
-/// Buy Now only listings, with a quantity (migration 89; Trade Me's multiple-quantity listings, for parts and
+/// Buy Now only listings, with a quantity (migration 89; the reference site's multiple-quantity listings, for parts and
 /// accessories): the website's lines for them (BUY_ONLY, availableLine(), boughtLine(), saleWhat() in buyWords.ts; the
 /// selling lines in sellWords.ts), held to its answers by tests/fixtures/words/app.json's buyOnly, sell and mine cases.
 extension Words {
-    /// availableLine(): "12 available", as Trade Me says beside the quantity.
+    /// availableLine(): "12 available", as the reference site says beside the quantity.
     public static func availableLine(_ left: Int) -> String { "\(count(left)) available" }
     /// soldCountLine(): "7 sold".
     public static func soldCountLine(_ sold: Int) -> String { "\(count(sold)) sold" }

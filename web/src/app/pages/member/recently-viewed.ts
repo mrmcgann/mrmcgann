@@ -28,8 +28,8 @@ export interface RecentlyViewed {
 }
 
 /**
- * Recently viewed (/account/recently-viewed; migration 122), the way Trade Me keeps them in My Trade Me: the listings
- * they've looked at while logged in, newest first (closed ones too, as their cards say), with Trade Me's switch,
+ * Recently viewed (/account/recently-viewed; migration 122), the way the reference site keeps them in its account pages: the listings
+ * they've looked at while logged in, newest first (closed ones too, as their cards say), with the reference site's switch,
  * "Remember my recent listings", and clearing them all. Turning it off forgets them, so both are asked on the page.
  * Below it (#suggest, migration 134), the switch for Listings you might like: off, none are worked out, and nothing's
  * kept for them either way, so it changes at once. While it's on, the tick for them by email each week (migration 135:

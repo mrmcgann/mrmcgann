@@ -1,6 +1,6 @@
 import Foundation
 
-/// One of the categories on Discover, in Trade Me Motors' order (Resources/shared.json, exported from the shared rules).
+/// One of the categories on Discover, in the reference site's order (Resources/shared.json, exported from the shared rules).
 public struct Category: Decodable, Sendable, Hashable, Identifiable {
     public var key: String
     public var label: String
@@ -412,7 +412,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var pay: [String: String]
     public var authFree: String
     public var featured: String
-    /// The header's words, Trade Me's (src/lib/marketplace.ts HEADER_WORDS): "Log in", "Sign up", "Log out", "Start a listing".
+    /// The header's words, the reference site's (src/lib/marketplace.ts HEADER_WORDS): "Log in", "Sign up", "Log out", "Start a listing".
     public var header: [String: String]
     /// "All categories", after Discover's six tiles.
     public var allCategories: String
@@ -557,7 +557,7 @@ public struct Shared: Decodable, Sendable {
     public var categories: [Category]
     public var zones: [String: Zone]
     public var words: SharedWords
-    /// Trade Me Motors' six home tiles, in its order (HOME_TILES): Discover's row, then "All categories".
+    /// the reference site's six home tiles, in its order (HOME_TILES): Discover's row, then "All categories".
     public var homeTiles: [String] = []
     /// Photos at the size they're shown (src/lib/photoSizes.ts): the widths and which addresses; none, every photo as it is.
     public var photos: PhotoSizes?

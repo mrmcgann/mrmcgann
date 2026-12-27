@@ -74,7 +74,7 @@ function AskingFields({ f, set, mobile, days }: { f: ListingForm; set: SetField;
   );
 }
 
-/** List an item, the Trade Me way (migration 52), in the app: a category, the details, photos, the price and how long
+/** List an item, the reference site's way (migration 52), in the app: a category, the details, photos, the price and how long
  *  it runs, pick-up and payment, then the seller's promises, how it's shown and paying from the balance. It goes live
  *  straight away. The same steps and checks as the website (src/lib/listItem.ts); the server checks them again. */
 export default function ListAnItem() {

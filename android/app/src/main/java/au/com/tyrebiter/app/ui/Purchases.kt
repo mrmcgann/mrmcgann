@@ -197,7 +197,7 @@ fun PurchaseContent(
             TextLink("See the listing", { nav.go(Route.Listing(p.lotId)) })
         }
 
-        // the seller says it isn't going ahead (migration 142, Trade Me's way): what they say, and the buyer's answer
+        // the seller says it isn't going ahead (migration 142, the reference site's way): what they say, and the buyer's answer
         d.problem?.let { problem -> FellThroughBox(problem, d.toPay, words.fellThrough) { agree, note -> answerFellThrough(problem.id, agree, note) } }
 
         // how they're getting it (migration 90): chosen as they bought, or chosen here once; a week on and not sent,

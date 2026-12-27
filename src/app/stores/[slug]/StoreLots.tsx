@@ -8,7 +8,7 @@ import type { Fees, Lot } from "@/lib/types";
 import { StorePromos } from "./StorePromos";
 
 /**
- * What a store has live (migration 65; Trade Me Stores' "search this store"): with more than 6 listings, a search box and
+ * What a store has live (migration 65; the reference site's "search this store"): with more than 6 listings, a search box and
  * the store's categories to narrow them, all on the page, nothing sent anywhere. Above them, the store's banners
  * (migration 66): one with a link narrows the listings to its category or search, as its address (?cat= or ?q=) does.
  */

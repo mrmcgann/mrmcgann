@@ -1,4 +1,4 @@
-// Pick-up near me (migration 125; src/lib/places.ts NEAR_ME, src/lib/search.ts pickup; register section 73), Trade Me's
+// Pick-up near me (migration 125; src/lib/places.ts NEAR_ME, src/lib/search.ts pickup; register section 73), the reference site's
 // "Pickup near me" in its apps: the phone's place rounded to about a kilometre and sent once to find the nearest suburb,
 // then a search near it with only what can be picked up. The rules held to the database's, the API's and both apps', the
 // words, where it is (the apps only: never the website, which keeps location off), and the legal copy saying so.
@@ -63,7 +63,7 @@ ok('API: POST /api/places/nearest, private, as nobody', api.includes('app.MapPos
   && api.includes('Caller.Anon, "select place_nearest($1::numeric, $2::numeric)::text"') && api.includes('Members.Fail(SearchFilters.NearMe("none"), 404)'));
 ok('apps: sent with no sign-in', /raw\("POST", "\/api\/places\/nearest",[\s\S]*?token: nil\)/.test(kit) && droid.includes('publicPost("/api/places/nearest"'));
 
-// where it is: the apps only (Trade Me's is), approximate location, asked when tapped; the websites keep location off
+// where it is: the apps only (the reference site's is), approximate location, asked when tapped; the websites keep location off
 const plist = read('ios/project.yml'), manifest = read('android/app/src/main/AndroidManifest.xml');
 ok("iPhone: while using the app, kilometre accuracy, one look", /NSLocationWhenInUseUsageDescription: .*isn't kept\./.test(plist) && !/NSLocationAlways/.test(plist)
   && read('ios/Tyrebiter/Sources/NearMe.swift').includes('m.desiredAccuracy = kCLLocationAccuracyKilometer') && read('ios/Tyrebiter/Sources/NearMe.swift').includes('manager.requestLocation()'));

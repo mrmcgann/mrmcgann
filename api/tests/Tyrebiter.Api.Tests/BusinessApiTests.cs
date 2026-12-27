@@ -15,7 +15,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// The API for businesses (migration 140), the way Trade Me's API is for in-trade sellers: a business member registers an
+/// The API for businesses (migration 140), the way the reference site's API is for in-trade sellers: a business member registers an
 /// application, our team approves it (until then only its own business can allow it), business members allow it through
 /// OAuth 2.0 with PKCE, and it lists (an auction included), changes, photographs and takes down their own listings, reads
 /// their questions, sales and updates, as them; tokens are traded each time and stop when a member stops them.
@@ -282,7 +282,7 @@ public sealed class BusinessApiTests(ApiFactory api)
         Assert.Equal("approved", (string?)(await Json(res))["app"]!["status"]);
         Assert.Equal("Checked its purpose, site and contact", (string?)(await Json(await tech.GetAsync(At($"/api/admin/api-apps/{appId}"))))["decided_note"]);
         Assert.Equal("/account/api", (string?)await api.Database.RunAsync("select link from notifications where user_id = $1 and title like 'Your API application is approved%'", ada));
-        // a personal member can't allow it, approved or not (Trade Me's API is for in-trade sellers)
+        // a personal member can't allow it, approved or not (the reference site's API is for in-trade sellers)
         Assert.Equal("personal", (string?)(await Json(await pip.GetAsync(At(Query(clientId, "read", Challenge(v2))))))["why"]);
         var samCode = await AllowAsync(samClient, clientId, "read", Challenge(v2));
         var samTokens = await Json(await TokenAsync(anon, clientId, secret, new() { ["grant_type"] = "authorization_code", ["code"] = samCode, ["redirect_uri"] = Back, ["code_verifier"] = v2 }));
@@ -314,7 +314,7 @@ public sealed class BusinessApiTests(ApiFactory api)
         code = await AllowAsync(adaClient, clientId, "read write", Challenge(v));
         Assert.Equal(HttpStatusCode.Unauthorized, (await TokenAsync(anon, clientId, oldSecret, new() { ["grant_type"] = "authorization_code", ["code"] = code, ["redirect_uri"] = Back, ["code_verifier"] = v })).StatusCode);
 
-        // the application gives a token back; a new password stops every application (Trade Me's rule)
+        // the application gives a token back; a new password stops every application (the reference site's rule)
         code = await AllowAsync(adaClient, clientId, "read write", Challenge(v));
         tokens = await Json(await TokenAsync(anon, clientId, secret, new() { ["grant_type"] = "authorization_code", ["code"] = code, ["redirect_uri"] = Back, ["code_verifier"] = v }));
         var ada2 = App((string)tokens["access_token"]!);

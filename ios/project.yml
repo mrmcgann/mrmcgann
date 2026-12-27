@@ -55,7 +55,7 @@ targets:
         NSCameraUsageDescription: Take photos of what you're listing on Tyrebiter, or of what you're after to search with a photo.
         # Pick-up near me (migration 125): where the phone is, roughly and just once, to find the nearest suburb; never kept
         NSLocationWhenInUseUsageDescription: Tyrebiter uses where you are, roughly and just this once, to find listings you can pick up near you. It isn't kept.
-        # paying with a saved card (migration 132): Face ID first, as Trade Me's app asks before it pays
+        # paying with a saved card (migration 132): Face ID first, as the reference site's app asks before it pays
         NSFaceIDUsageDescription: Tyrebiter uses Face ID to check it's you before it pays with a card you've saved.
         LSApplicationCategoryType: public.app-category.shopping
         ITSAppUsesNonExemptEncryption: false

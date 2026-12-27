@@ -9,7 +9,7 @@
 import {
   PAGE_STATES, PART_STATES, STATUS_PAGE, STATUS_PARTS, STATUS_SITE_TIMES, statusLabel,
 
-} from "./status-words.bc64b9393c.js";
+} from "./status-words.4ad5d7f07f.js";
 
 /** The page's own words (the rest are /status's). */
 export const STATUS_SITE = {

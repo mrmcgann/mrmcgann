@@ -1,4 +1,4 @@
-// Dispute reports, the Trade Me way (migration 96; register section 50). When a buyer and a seller can't sort out a
+// Dispute reports, the reference site's way (migration 96; register section 50). When a buyer and a seller can't sort out a
 // problem with a purchase (it hasn't arrived 7 days after paying, it isn't as described, it's faulty, shipping or a
 // pick-up can't be arranged, a cancelled sale hasn't been refunded), the buyer files a dispute report within 30 days,
 // saying what happened and what they've done, with pictures; the seller is told and gives their side on it; if it isn't

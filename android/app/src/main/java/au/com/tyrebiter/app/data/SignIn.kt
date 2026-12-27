@@ -154,7 +154,7 @@ suspend fun TyrebiterApi.smsStart(channel: String): CodeSent = decode(CodeSent.s
 suspend fun TyrebiterApi.smsVerify(code: String, channel: String): List<String> =
     decode(RecoveryCodes.serializer(), securityOp("sms-verify") { put("code", code); put("channel", channel) }).recoveryCodes
 
-/** The step asked for first when they log in (Trade Me's "Set as default authentication method"). */
+/** The step asked for first when they log in (the reference site's "Set as default authentication method"). */
 suspend fun TyrebiterApi.setFirst(kind: String) {
     securityOp("first") { put("kind", kind) }
 }

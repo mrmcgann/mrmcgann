@@ -1,4 +1,4 @@
-// Price tests (migration 145; register section 94), the Trade Me way: a listing's package or promotion at another price
+// Price tests (migration 145; register section 94), the reference site's way: a listing's package or promotion at another price
 // for some members chosen at random, for a limited time. The limits and refusals are the database's word for word; the
 // functions migration 145 copies are the ones they replace with only the member's own price for the plan; the member's
 // lines, the staff page's sums and words, the API's plan picker, both apps' words and the legal copy say the same.

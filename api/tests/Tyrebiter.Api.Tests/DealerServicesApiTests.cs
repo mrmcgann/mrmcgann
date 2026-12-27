@@ -8,7 +8,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Dealer services (migration 107), Trade Me Motors' Dealer Services: a business ticks what else it offers (its workshop,
+/// Dealer services (migration 107), the reference site's Dealer Services: a business ticks what else it offers (its workshop,
 /// parts, trade-ins, finance, warranties, insurance), each with its own page on its website if it likes, on its dealer
 /// dashboard; its store page and every one of its listings show them while its store is on show with an Enhanced,
 /// Premium or Ultimate dealer package. Refused in the database's words; set by the owner or a manager, never anyone else.
@@ -116,7 +116,7 @@ public sealed class DealerServicesApiTests(ApiFactory api)
             Assert.Equal(words, (string?)(await Json(res))["error"]);
         }
 
-        // saved, in Trade Me's order, each link its own page or none
+        // saved, in the reference site's order, each link its own page or none
         res = await owner.PostAsJsonAsync(At("/api/dealer/services"), new
         {
             services = new object[]

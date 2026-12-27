@@ -242,7 +242,7 @@ public static class TelemetryEndpoints
     /// <summary>
     /// POST { id, s, z?, c?, st?, app? }: a banner seen (half of it on screen for a second). One more on the day's total for
     /// that banner and spot, by the size it was shown at and the page's category and state (migration 119: the advertiser's
-    /// report gives both, as Trade Me's does; ad_count() keeps each only when it's one there is), and nothing else; capped
+    /// report gives both, as the reference site's does; ad_count() keeps each only when it's one there is), and nothing else; capped
     /// per network so nobody can run a count up. Counted after the answer has gone. From our own pages, or (migration 121)
     /// the apps' own HTTP clients saying they're the app, as their visits and errors are. With `e` (migration 146), one of a
     /// large banner's video's events instead (it started playing, got a quarter, half or three quarters through, or to the

@@ -16,7 +16,7 @@ export type ListPhoto = { id: string; path: string; sort: number };
  * A listing's photos while it's being set up or changed (migration 52): added from the phone or computer, each redrawn in
  * the browser first (cleanPhoto: only the picture, never where or when it was taken), the first one the cover, moved and
  * removed. Uploaded to the API (/api/listings/photos), which strips them again before they're stored. Its YouTube video
- * (migration 124) below them, Trade Me's Photos & video: a link pasted, read here first (youtubeId), then saved straight
+ * (migration 124) below them, the reference site's Photos & video: a link pasted, read here first (youtubeId), then saved straight
  * away by the API (/api/listings/video), which asks YouTube whether it plays on other sites; it counts as one of them.
  */
 @Component({

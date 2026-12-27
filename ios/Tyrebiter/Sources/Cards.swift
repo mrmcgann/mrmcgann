@@ -104,7 +104,7 @@ struct LotCardView: View {
                     Text(sale.was).font(Txt.small).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 if let buyNow = lot.buyNow { PriceRow(label: "Buy Now", value: Words.money(buyNow)) }
-                // a part's shipping to where the buyer is, and when it's expected (migration 94: Trade Me's "$9.99 shipping
+                // a part's shipping to where the buyer is, and when it's expected (migration 94: the reference site's "$9.99 shipping
                 // nationwide", "Expected delivery in 3-5 business days"); other kinds keep "Free shipping" (migration 90)
                 if isPart {
                     if let ship = Words.cardShipping(lot, state: deliverTo.state(member)) {
@@ -114,7 +114,7 @@ struct LotCardView: View {
                 } else if lot.shipFree, let tag = app.words.buy?.ship["freeTag"], !tag.isEmpty {
                     Text(tag).font(Txt.label).foregroundStyle(Palette.ink)
                 }
-                // its business's store: its logo and name under the listing, as Trade Me's dealer logo appears under a
+                // its business's store: its logo and name under the listing, as the reference site's dealer logo appears under a
                 // dealer's vehicles on its search cards
                 if brand, let store = lot.store { StoreTag(store: store) }
             }
@@ -126,7 +126,7 @@ struct LotCardView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// A car part or stereo: Trade Me's Marketplace shows its shipping on the card (the Refine's Shipping categories).
+    /// A car part or stereo: the reference site's Marketplace shows its shipping on the card (the Refine's Shipping categories).
     private var isPart: Bool { app.words.search?.shipFilter.contains(lot.category ?? "") ?? false }
 
     /// Where it is, and on a search near a place how far away (migration 123): "Highfields QLD · 12 km away".

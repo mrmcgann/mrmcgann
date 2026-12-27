@@ -1,4 +1,4 @@
-// Enquiry forms and the automatic reply (migration 79), the way Trade Me Motors' dealers have them: "Email the seller"
+// Enquiry forms and the automatic reply (migration 79), the way the reference site's dealers have them: "Email the seller"
 // is about the listing, or asks for a viewing at a day and time the business offers, or offers a trade-in. A business
 // can send an automatic reply as soon as a buyer emails it. Pure: the website, the API (through shared.json) and both
 // apps (the buyer's words, enquiryDay() and enquiryTime(), held by app.json's cases). The database says the same
@@ -13,7 +13,7 @@ export type EnquiryKind = "general" | "viewing" | "trade_in";
  *  its form says, whether it takes trade-ins, its clock's state, and the days and times it offers. */
 export interface EnquiryForms { viewing: boolean; note: string | null; trade_in: boolean; state: string | null; days: { day: string; times: string[] }[] }
 
-/** The kinds, in the order the form offers them (Trade Me's EnquiryType: General, TestDrive, TradeIn). */
+/** The kinds, in the order the form offers them (the reference site's EnquiryType: General, TestDrive, TradeIn). */
 export const ENQUIRY_KINDS: [EnquiryKind, string][] = [["general", "Email"], ["viewing", "Arrange a viewing"], ["trade_in", "Trade-in"]];
 
 /** What a buyer sees on a business's listing, both websites' and both apps' words ({city}, {mobile} and {seller} are

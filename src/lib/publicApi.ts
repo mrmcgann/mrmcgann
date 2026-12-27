@@ -1,5 +1,5 @@
-// Trade Me's API (migration 140; register section 89): one API for businesses on Tyrebiter (Trade Me's in-trade sellers)
-// and the software they choose, to list and manage their own listings and get updates on them, as Trade Me's is since
+// the reference site's API (migration 140; register section 89): one API for businesses on Tyrebiter (the reference site's in-trade sellers)
+// and the software they choose, to list and manage their own listings and get updates on them, as the reference site's is since
 // 10 April 2026. A business member registers an application (what it does, its website, a contact email, the addresses it
 // comes back to), our team approves it, and business members allow it through OAuth 2.0 with PKCE. These are its limits,
 // what it says, the member's pages (API applications, and the page that asks them), our team's page, and the developer
@@ -14,8 +14,8 @@ import { EXTRAS, EXTRA_KEYS, PACKAGES, PACKAGE_KEYS } from "./listingPlans.ts";
 import { API_MENU } from "./apiMenu.ts";
 
 /** api_limits(), key for key: applications a business can have, addresses each comes back to, its name's and purpose's
- *  lengths, calls an hour for each member through each application (Trade Me's 1,000), an access token's hour, a code's
- *  ten minutes, six months unused (Trade Me's), a refresh token traded twice within the grace, pages, updates. */
+ *  lengths, calls an hour for each member through each application (the reference site's 1,000), an access token's hour, a code's
+ *  ten minutes, six months unused (the reference site's), a refresh token traded twice within the grace, pages, updates. */
 export const API_LIMITS = {
   apps: 5, callbacks: 5, name: [2, 40], purpose: [40, 1000], per_hour: 1000, access_seconds: 3600, code_seconds: 600,
   idle_days: 182, grace_seconds: 10, page_size: 50, max_page_size: 100, updates: 100,
@@ -394,7 +394,7 @@ export const API_ERRORS: [code: string, status: number, what: string][] = [
 export const API_DOCS = {
   title: "The Tyrebiter API",
   description: "Tyrebiter's API for businesses and their software: list auctions, asking prices and Buy Now parts, manage photos, questions and sales, and get updates.",
-  lede: "For businesses on Tyrebiter, and the software they choose, to list and manage their own listings and get updates on them, the way Trade Me's API is for in-trade sellers.",
+  lede: "For businesses on Tyrebiter, and the software they choose, to list and manage their own listings and get updates on them.",
   forWhom: [
     "It's for a business member's own listings: listing them (auctions, asking prices, and Buy Now only for car parts and car stereos), changing and taking them down, their photos, questions, sales and shipping templates.",
     "It isn't for buyer tools (bidding, buying, watching or price monitoring), copying listings, comparing prices, or anything a member hasn't allowed. Bidding and buying happen on Tyrebiter itself.",
@@ -426,7 +426,7 @@ export const API_DOCS = {
   callingTitle: "Calling the API",
   calling: [
     "Send the access token as Authorization: Bearer <token>, over HTTPS. Bodies are JSON (a photo is form data). Answers are JSON, never kept by anyone's cache.",
-    "Each member can make 1,000 calls an hour through each application, counted in each hour of the clock, as Trade Me's are: X-RateLimit-Limit, X-RateLimit-Remaining and X-RateLimit-Reset say where it's up to. The catalogue needs no token and isn't counted. Each method also keeps the website's own limits.",
+    "Each member can make 1,000 calls an hour through each application, counted in each hour of the clock: X-RateLimit-Limit, X-RateLimit-Remaining and X-RateLimit-Reset say where it's up to. The catalogue needs no token and isn't counted. Each method also keeps the website's own limits.",
     "An application calls as the member: a listing it makes goes through every check one made by hand does, and listing fees come from the member's balance or monthly invoice, as they choose.",
   ],
   methodsTitle: "Methods",
@@ -486,7 +486,7 @@ curl ${origin}/api/v1/listings/12345/list -H "Authorization: Bearer $TOKEN" -H '
   ];
 }
 
-/** GET /api/v1/catalogue (no token, Trade Me's Catalogue methods): the categories with their kinds, how each sells and
+/** GET /api/v1/catalogue (no token, the reference site's Catalogue methods): the categories with their kinds, how each sells and
  *  the details each asks for; the states, gearboxes, fuels, pick-ups, ways to pay, packages and extras; a listing's
  *  fields; and the API's own access levels and limits. */
 export function apiCatalogue() {
@@ -514,7 +514,7 @@ export function apiCatalogue() {
 /** Our team's page (Admin → API applications). */
 export const API_APPS_STAFF = {
   title: "API applications",
-  lede: "Applications businesses register to use our API: approve each one for what it says it does, or decline it saying why. Approve only what Trade Me would: a business managing its own listings, or software for businesses doing that. Never buyer tools, price monitoring, scraping or anything else.",
+  lede: "Applications businesses register to use our API: approve each one for what it says it does, or decline it saying why. Approve only a business managing its own listings, or software for businesses doing that. Never buyer tools, price monitoring, scraping or anything else.",
   tabs: [["waiting", "Waiting"], ["approved", "Approved"], ["declined", "Not approved"], ["suspended", "Suspended"], ["", "All"]] as [string, string][],
   none: "Nothing here.",
   open: "Open",

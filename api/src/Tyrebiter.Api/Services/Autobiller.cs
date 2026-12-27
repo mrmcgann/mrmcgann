@@ -10,7 +10,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Services;
 
 /// <summary>
-/// Autobiller (migration 133; register section 81), the way Trade Me's works: "a post-paid option" for the balance. The
+/// Autobiller (migration 133; register section 81), the way the reference site's works: "a post-paid option" for the balance. The
 /// database keeps who has it on, each week's charge and the rules, and decides everything; this is what talks to Stripe.
 /// Turning it on, or changing its card, has the member's bank check their saved card for later charges first (a
 /// SetupIntent off session on the card's own payment method, the member there: on the website, the bank's own page when

@@ -382,7 +382,7 @@ fun ViewingPreview() = Frame(Tab.Discover, members, me()) {
 @Preview(name = "Listing, about the dealer", widthDp = 412, heightDp = 2600, showBackground = true)
 @Composable
 fun DealerPreview() = Frame(Tab.Discover, members, me()) {
-    // the same business with a Premium dealer package (migration 85): Trade Me's "about the dealer", and more of its listings;
+    // the same business with a Premium dealer package (migration 85): the reference site's "about the dealer", and more of its listings;
     // its standard listing text under the description (migration 86)
     val listing = TyrebiterApi.parseListing(fixture("lot-branded.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
     ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav, rememberScrollState(Int.MAX_VALUE))
@@ -417,8 +417,8 @@ fun ChatPreview() = Frame(Tab.Account, Instant.parse("2026-12-25T05:10:00Z"), me
 @Preview(name = "Listing, watchlist offer", widthDp = 412, heightDp = 1500, showBackground = true)
 @Composable
 fun WatchOfferPreview() = Frame(Tab.Discover, members, me()) {
-    // the same business has offered the members watching it $2,000 off until Monday (migration 84, Trade Me Motors'
-    // Watchlist Activator): Tia got it, so the asking box shows it, with "Ask about this offer"
+    // the same business has offered the members watching it $2,000 off until Monday (migration 84, the reference site's
+    // watchlist offers): Tia got it, so the asking box shows it, with "Ask about this offer"
     val listing = TyrebiterApi.parseListing(fixture("lot-branded.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
     val mine = TyrebiterApi.json.decodeFromString(LotMeAnswer.serializer(), fixture("lot-me-offer.json")).state
     ListingBody(listing, remember { BidModel(api, listing) { members }.also { it.show(mine) } }, shared, nav)
@@ -429,7 +429,7 @@ fun WatchOfferPreview() = Frame(Tab.Discover, members, me()) {
 @Composable
 fun FixedOfferPreview() = Frame(Tab.Discover, members, me()) {
     // the HiLux closed without selling, and its seller has sent its bidders and watchers a Fixed Price Offer (migration
-    // 131, Trade Me's): Tia watched it, so it's hers to accept or say no thanks to, until Monday evening
+    // 131, the reference site's): Tia watched it, so it's hers to accept or say no thanks to, until Monday evening
     val listing = TyrebiterApi.parseListing(fixture("lot.json")).let {
         it.copy(bundle = it.bundle.copy(photos = emptyList(), lot = it.bundle.lot.copy(status = "passed")))
     }
@@ -440,7 +440,7 @@ fun FixedOfferPreview() = Frame(Tab.Discover, members, me()) {
     ListingBody(listing, remember { BidModel(api, listing) { members }.also { it.show(mine) } }, shared, nav)
 }
 
-/** A private seller's Pajero that takes offers (migration 150, Trade Me's Make an offer), as the API answered it. */
+/** A private seller's Pajero that takes offers (migration 150, the reference site's Make an offer), as the API answered it. */
 private fun offersLot() = TyrebiterApi.parseListing(fixture("lot-offers.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
 
 @PreviewTest
@@ -543,7 +543,7 @@ fun ListItemVideoPreview() = Frame(Tab.Account, members, me()) {
 @Preview(name = "Listing, Buy Now only", widthDp = 412, heightDp = 1600, showBackground = true)
 @Composable
 fun BuyOnlyPreview() = Frame(Tab.Discover, members, me()) {
-    // twelve the same, two bought (migration 89, Trade Me's multiple-quantity listings): the price each, how many are left,
+    // twelve the same, two bought (migration 89, the reference site's multiple-quantity listings): the price each, how many are left,
     // how many to buy, and what the member's bought from it already
     val listing = TyrebiterApi.parseListing(fixture("lot-buynow.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
     val mine = TyrebiterApi.json.decodeFromString(LotMeAnswer.serializer(), fixture("lot-me-buynow.json")).state
@@ -593,7 +593,7 @@ fun PurchasesPreview() = Frame(Tab.Account, members, me()) {
 
 /**
  * Recently viewed (migration 122), as the API answered for a member who looked at a car, a caravan and a boat on the seed
- * (tests/fixtures/api/recently-viewed.json): Trade Me's switch on, what's kept, and "Clear all" asked on the screen.
+ * (tests/fixtures/api/recently-viewed.json): the reference site's switch on, what's kept, and "Clear all" asked on the screen.
  */
 @PreviewTest
 @Preview(name = "Recently viewed", widthDp = 412, heightDp = 1700, showBackground = true)
@@ -621,7 +621,7 @@ fun PurchasePaidPreview() = Frame(Tab.Account, members, me()) {
 @Preview(name = "Purchase, shipping", widthDp = 412, heightDp = 1600, showBackground = true)
 @Composable
 fun PurchaseShippingPreview() = Frame(Tab.Account, members, me()) {
-    // three by courier (migration 90, Trade Me's shipping): the way chosen, $25 each, where it's going, and the total
+    // three by courier (migration 90, the reference site's shipping): the way chosen, $25 each, where it's going, and the total
     PurchaseContent(TyrebiterApi.json.decodeFromString(PurchaseDetail.serializer(), fixture("purchase-shipping.json")), shared, nav, saidPaid = {}) {}
 }
 
@@ -637,7 +637,7 @@ fun PurchaseArrangedPreview() = Frame(Tab.Account, members, me()) {
 @Preview(name = "Purchase, the seller says it isn't going ahead", widthDp = 412, heightDp = 1700, showBackground = true)
 @Composable
 fun PurchaseFellThroughPreview() = Frame(Tab.Account, Instant.parse("2026-12-21T01:00:00Z"), me()) {
-    // the seller told us the sale isn't going ahead (migration 142, Trade Me's way): what they say, what happens if the
+    // the seller told us the sale isn't going ahead (migration 142, the reference site's way): what they say, what happens if the
     // buyer doesn't answer, and their answer
     val told = TyrebiterApi.json.parseToJsonElement(fixture("purchase.json")).jsonObject.let { o ->
         JsonObject(o + ("problem" to TyrebiterApi.json.parseToJsonElement(

@@ -79,7 +79,7 @@ export class SearchBox {
   readonly variant = input<'hero' | 'overlay' | 'page' | 'header'>('page');
   readonly initial = input('');
   readonly autofocus = input(false);
-  /** the box's hint when it isn't the usual one (a category's results: "Search within Cars", as Trade Me's) */
+  /** the box's hint when it isn't the usual one (a category's results: "Search within Cars", as the reference site's) */
   readonly placeholder = input('');
   readonly done = output<void>();
   readonly text = signal('');
@@ -138,7 +138,7 @@ export class SearchBox {
     const n = this.items().length;
     if (e.key === 'ArrowDown') { e.preventDefault(); this.open.set(true); this.active.set(Math.min(this.active() + 1, n - 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); this.active.set(Math.max(this.active() - 1, -1)); }
-    // Escape closes the list; so does Tab, moving on as Trade Me's search box does (the arrows go through the suggestions)
+    // Escape closes the list; so does Tab, moving on as the reference site's search box does (the arrows go through the suggestions)
     else if (e.key === 'Escape' || e.key === 'Tab') { this.open.set(false); this.active.set(-1); }
   }
 

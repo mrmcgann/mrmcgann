@@ -49,7 +49,7 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
-      # the search engine (Trade Me's: Elasticsearch/OpenSearch), so SearchEngineTests hold it to the database's answers;
+      # the search engine (the reference site's: Elasticsearch/OpenSearch), so SearchEngineTests hold it to the database's answers;
       # one node, no sign-in (the tests wait for it to start)
       opensearch:
         image: opensearchproject/opensearch:2.19.1

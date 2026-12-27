@@ -11,7 +11,7 @@ namespace Tyrebiter.Api.Endpoints;
 /// <summary>
 /// Signing in, through one door (docs/rebuild-plan.md, phase 1): joining with a code by email, signing in, a forgotten
 /// password, staying signed in, signing out, a new password or email, and the admins' two-step sign-in, in the website's
-/// words (src/lib/authWords.ts). The provider sits behind ISignIn (Supabase Auth now; our own, Trade Me's way, from the
+/// words (src/lib/authWords.ts). The provider sits behind ISignIn (Supabase Auth now; our own, the reference site's way, from the
 /// data move: AuthEndpoints.Own.cs). A browser's session goes in cookies its pages can't read (tb_access with every
 /// request, tb_refresh only to /api/auth, and tb_in, holding nothing, to say someone's signed in); an app gets the
 /// tokens in the answer, and a browser never does.

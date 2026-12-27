@@ -6,7 +6,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Market insights (migration 141; Trade Me Motors' Delve): the market for an Ultimate dealer's store on show and everyone
+/// Market insights (migration 141; the reference site's market insights): the market for an Ultimate dealer's store on show and everyone
 /// on its team, by what's asked in the address (each filter cleaned by the database), its groups as a spreadsheet, and
 /// MyListings' market on each listing of the stock; never kept, and nothing for anyone else.
 /// </summary>

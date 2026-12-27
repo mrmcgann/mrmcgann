@@ -38,7 +38,7 @@ export function assetLinks(fingerprints: string | null | undefined): object[] | 
 }
 
 /** security.txt (RFC 9116): how researchers report a hole to us privately. It runs out 180 days ahead, so it never
- *  goes stale the way Trade Me's did. */
+ *  goes stale the way the reference site's did. */
 export function securityTxt(email: string, site: string, now: Date = new Date()): string {
   const root = site.replace(/\/$/, "");
   const expires = new Date(now.getTime() + 180 * 24 * 3600_000);

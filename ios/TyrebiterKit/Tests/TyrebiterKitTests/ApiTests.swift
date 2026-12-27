@@ -49,10 +49,10 @@ struct ApiTests {
 
     @Test func sharedLists() throws {
         let shared = try Fixture.shared()
-        // the 13 categories of Trade Me Motors, cars first
+        // the 13 categories of the reference site, cars first
         #expect(shared.categories.count == 13)
         #expect(shared.categories.first?.key == "cars")
-        // one order everywhere, Trade Me Motors' own, and its six home tiles
+        // one order everywhere, the reference site's own, and its six home tiles
         #expect(shared.categories.prefix(4).map(\.key) == ["cars", "motorbikes", "boats", "car-parts"])
         #expect(shared.tiles.map(\.key) == ["cars", "motorbikes", "caravans", "boats", "trucks", "car-parts"])
         #expect(shared.words.allCategories == "All categories")
@@ -60,7 +60,7 @@ struct ApiTests {
         #expect(shared.zone(nil).name == "Brisbane")
         #expect(shared.words.pay["payid"] == "PayID")
         #expect(!shared.words.authFree.isEmpty)
-        // logging in and out, Trade Me's words (HEADER_WORDS)
+        // logging in and out, the reference site's words (HEADER_WORDS)
         for key in ["logIn", "loggingIn", "signUp", "logOut", "loggingOut", "backToLogIn"] { #expect(!(shared.words.header[key] ?? "").isEmpty, "\(key)") }
         #expect(shared.words.header["logIn"] == "Log in")
     }

@@ -8,7 +8,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Standard listing text (migration 86), DealerBase's standard vehicle text and default subtitle: a business sets a
+/// Standard listing text (migration 86), the dealer tool's standard vehicle text and default subtitle: a business sets a
 /// subtitle and a text for every listing on its dealer dashboard; each listing without a subtitle of its own shows the
 /// standard one (on its page and its cards), and every listing's description ends with the text. Checked by a listing's
 /// own rules; signed out, or without a store, there's nothing to set.

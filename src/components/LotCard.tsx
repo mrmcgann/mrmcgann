@@ -38,7 +38,7 @@ export function LotCard({ lot, watched, cover, fees }: { lot: Lot; watched?: boo
     lot.status !== "sold" ? coolingOffAd(lot.state) : null].filter(Boolean).join(" · ");
   // what the seller paid for (migration 47): a highlighted card, a subtitle, and Premium labelled as featured
   const look = lot.status === "live" ? cardLook(lot) : { featured: false, highlighted: false, subtitle: false };
-  // a marketplace listing (migrations 44 to 52): the price the buyer pays, Buy Now and the reserve, the Trade Me way
+  // a marketplace listing (migrations 44 to 52): the price the buyer pays, Buy Now and the reserve, the reference site's way
   const market = isMarketLot(lot);
   const parts = isPartsCategory(lot.category);
   if (market) {

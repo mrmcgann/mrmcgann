@@ -1,4 +1,4 @@
-// Each state's districts (migration 127; register section 74): its local council areas, as Trade Me's Refine has a
+// Each state's districts (migration 127; register section 74): its local council areas, as the reference site's Refine has a
 // district inside each region, A to Z, as GeoNames gives each place its council (Creative Commons Attribution 4.0; the
 // state in brackets that tells councils of one name apart across states is left off). Written by scripts/districts-sql.mjs
 // from the same file as the database's (places.district): never edit it by hand. Refine's District, on the website and

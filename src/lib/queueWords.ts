@@ -33,11 +33,11 @@ export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: 
   { key: "store", label: "Store to check", tab: "Stores to check", colour: "sun", basis: "We tell businesses we check a store within two business days." },
   { key: "licence", label: "Dealer licence to check", tab: "Dealer licences", colour: "sun", basis: "Checked on the state's register within two business days, as a new store's licence is." },
   { key: "make", label: "Make to check", tab: "Makes to check", colour: "sun", basis: "Checked on the maker's own dealer list within two business days, as a new store is, and each one shown again a year after its last check." },
-  { key: "campaign", label: "Ad campaign to look at", tab: "Ad campaigns", colour: "mint", basis: "One with no banner showing two days before it starts, by its start; one bought by the thousand views that's fallen behind, the next business day and before it ends, as Trade Me talks to its advertisers before the end date; and one that finished short of its views, the next business day, as its report says we'll be in touch." },
+  { key: "campaign", label: "Ad campaign to look at", tab: "Ad campaigns", colour: "mint", basis: "One with no banner showing two days before it starts, by its start; one bought by the thousand views that's fallen behind, the next business day and before it ends; and one that finished short of its views, the next business day, as its report says we'll be in touch." },
   { key: "adcomplaint", label: "Ad reported", tab: "Ads reported", colour: "mint", basis: "Someone reported an ad in the apps or on the website (Apple asks that an app with ads lets people report one): we look the next business day, and every report about one ad is one item." },
   { key: "invoicing", label: "Monthly invoicing to decide", tab: "Monthly invoicing", colour: "lilac", basis: "We tell businesses we check it within a business day." },
   { key: "cashout", label: "Cash-out to pay", tab: "Cash-outs", colour: "lilac", basis: "We tell members we usually pay it the next business day." },
-  { key: "apiapp", label: "API application", tab: "API applications", colour: "sky", basis: "We tell businesses we check each application within two business days, as Trade Me approves its API applications." },
+  { key: "apiapp", label: "API application", tab: "API applications", colour: "sky", basis: "We tell businesses we check each application within two business days." },
 ];
 
 export const QUEUE_PAGE = {

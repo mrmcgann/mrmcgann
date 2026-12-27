@@ -12,7 +12,7 @@ const lot = {
 } as never;
 
 describe('LotCard', () => {
-  it("lays out a search result as Trade Me's: who's selling, the facts with their icons, the prices", async () => {
+  it("lays out a search result as the reference site's: who's selling, the facts with their icons, the prices", async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const f = TestBed.createComponent(LotCard);
     f.componentRef.setInput('lot', { ...(lot as object), fuel: 'Diesel', transmission: 'Auto', seller_type: 'business' });
@@ -43,7 +43,7 @@ describe('LotCard', () => {
     expect(el.querySelector('[data-testid="card-away"]')).toBeNull();
   });
 
-  it('gives a live Premium listing the larger card with three photos, as Trade Me does', async () => {
+  it('gives a live Premium listing the larger card with three photos, as the reference site does', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const f = TestBed.createComponent(LotCard);
     const premium = { ...(lot as object), package: 'premium', cover_url: '/p/1.jpg', more: ['/p/2.jpg', '/p/3.jpg'] };
@@ -75,7 +75,7 @@ describe('LotCard', () => {
     await f.whenStable();
     expect(el.querySelector('[data-testid="card-spin"]')).toBeNull();
   });
-  it("shows a business's logo and name under its listing while its store is on show, as Trade Me's dealer logo, on both cards", async () => {
+  it("shows a business's logo and name under its listing while its store is on show, as the reference site's dealer logo, on both cards", async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const f = TestBed.createComponent(LotCard);
     f.componentRef.setInput('lot', { ...(lot as object), seller_type: 'business', store: { name: 'Westside Trucks', logo_url: '/media/store-images/w/logo.png' } });
@@ -175,7 +175,7 @@ describe('LotCard', () => {
     expect(el.querySelector('[data-testid="card-sale"]')).toBeNull();
     expect(el.querySelector('[data-testid="card-was"]')).toBeNull();
   });
-  it("shows a part's shipping for where the buyer's delivering to, as Trade Me's cards do (migration 94)", async () => {
+  it("shows a part's shipping for where the buyer's delivering to, as the reference site's cards do (migration 94)", async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const f = TestBed.createComponent(LotCard);
     const part = { ...(lot as object), category: 'car-parts', kind: 'engine', method: 'buynow', buy_now_price: 35, start_price: 35, quantity: 5, quantity_sold: 0, pickup: 'allowed',

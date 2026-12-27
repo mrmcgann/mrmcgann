@@ -6,7 +6,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
- * Search by photo (register section 82; src/lib/photoSearch.ts), the way Trade Me's app's "Shop with camera" works: the app
+ * Search by photo (register section 82; src/lib/photoSearch.ts), the way the reference site's app's search by photo works: the app
  * redraws the photo as a JPEG (where and when it was taken stays on the phone; the API takes anything left off too), sends
  * it once to POST /api/lots/search/photo, and opens the search it became; the API reads it with Claude and keeps nothing.
  * The words are the website's (shared.json's words.photo).

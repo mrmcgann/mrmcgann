@@ -1,7 +1,7 @@
 import SwiftUI
 import TyrebiterKit
 
-// Ads in the apps (migration 121; register section 69): the website's ad spots where they fit on a phone, as Trade Me
+// Ads in the apps (migration 121; register section 69): the website's ad spots where they fit on a phone, as the reference site
 // runs ads in its own app (its media kit: a 300x250 in search, listings, the watchlist and the home screen, and its
 // native ads in search results). What a spot shows is the website's pick (AdLines.pick = adFor()), aimed only at what the
 // page is about. Each ad says it's an ad and carries its options ("About this ad": why it's there, and reporting it), as
@@ -148,7 +148,7 @@ struct BannerAd: View {
     }
 }
 
-/// A native ad among the listings, laid out like a listing's card (Trade Me's: "Styled messaging to match our
+/// A native ad among the listings, laid out like a listing's card (the reference site's: "Styled messaging to match our
 /// listings"): its picture where a listing's photo is, cropped from the middle, "Advertisement" on it where a listing's
 /// time left is, then the advertiser's logo and name, its headline, its line and its button. No price, bids, time left,
 /// watch or compare: nothing that would pass it off as a listing.

@@ -8,7 +8,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Team log-ins (migration 80; Trade Me's DealerBase users, eBay's Team access): a business's staff work on its dealer
+/// Team log-ins (migration 80; the reference site's dealer tool users, eBay's Team access): a business's staff work on its dealer
 /// dashboard with log-ins of their own, each with a role (manager, sales or stock; the owner has everything). The
 /// database decides everything, as the member asking:
 ///  - GET /api/dealer/access: who they are to a business (its owner, or on its team), its name, and what their role

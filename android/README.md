@@ -1,6 +1,6 @@
 # Tyrebiter for Android
 
-Native, in Kotlin with Jetpack Compose, the way Trade Me builds its Android app. It reads the same API as the website
+Native, in Kotlin with Jetpack Compose, the way the reference site builds its Android app. It reads the same API as the website
 and the iPhone app (`/api/...` on tyrebiter.com.au). Application id `au.com.tyrebiter.app`, the same store listing as
 the first (Expo) app.
 
@@ -67,13 +67,13 @@ set up in the app: the API gives it Stripe's publishable key (`/api/me`'s `confi
 `Stripe:PublishableKey`) once card payments are set up, and records the top-up when Stripe says it's paid (its webhook
 records it too).
 
-Saved cards (migration 132; `ui/SavedCards.kt`, `data/Cards.kt`), the way Trade Me keeps a member's Payment methods: My
+Saved cards (migration 132; `ui/SavedCards.kt`, `data/Cards.kt`), the way the reference site keeps a member's Payment methods: My
 Tyrebiter's Saved cards lists each card by its brand, last four digits and expiry, adds one in Stripe's card sheet (a
 SetupIntent from `POST /api/cards` `{ op: "add", app: true }`, `StripeCards.save`, then `{ op: "added", setupIntent }`)
 and removes one, asked on the screen (screenshot "Saved cards", from `tests/fixtures/api/cards.json`). The top-up offers
 each card in date first: paying with one asks the phone to check it's them first (`StripeCards.confirm`: Android's
 BiometricPrompt, `androidx.biometric`, with its fingerprint, face or the phone's lock from Android 9; the lock screen's
-own check before that; a phone with no lock has nothing to ask), as Trade Me's app asks, so `MainActivity` is a
+own check before that; a phone with no lock has nothing to ask), as the reference site's app asks, so `MainActivity` is a
 `FragmentActivity`. When the bank wants to check it's them (3D Secure), Stripe's own screen does it
 (`StripeCards.authenticate`, payments-core's `PaymentLauncher`, made in `onCreate`), then the top-up is confirmed. Google
 Pay shows beside a new card once the API says it's set up (`config.googlePay`, from `Stripe:GooglePay`: "production" or
@@ -81,8 +81,8 @@ Pay shows beside a new card once the API says it's set up (`config.googlePay`, f
 info, Payment info (a saved card's brand, last four digits and expiry: collected, not shared, for app functionality;
 Stripe keeps the card).
 
-Make an offer (migration 150; `docs/legal-basis.md` section 100; `ui/MakeOffer.kt`, `data/MakeOffer.kt`), the way Trade
-Me's private sellers take offers: a listing that takes them has the offer box under its price (`OfferBox`): making one
+Make an offer (migration 150; `docs/legal-basis.md` section 100; `ui/MakeOffer.kt`, `data/MakeOffer.kt`), the way the reference
+site's private sellers take offers: a listing that takes them has the offer box under its price (`OfferBox`): making one
 (`MakeOfferForm`: how much, how many from a listing of several, how they'd get it, the total, and "If the seller accepts
 my offer, I've bought it at this price" ticked), where it's up to, taking it back until it's answered (asked in place),
 and the seller's counter-offer to accept or decline (`CounterOfferForm` shows the total first). The same steps as a
@@ -134,7 +134,7 @@ A build older than the API's minimum (`/api/app/config`'s `minVersion.android`, 
 only "Time for an update." and a button to Google Play (`stores.android`, else the app's own page), and the site's
 notice (`notice`) shows on Discover.
 
-Pick-up near me (migration 125; register section 73: Trade Me's "Pickup near me", in its apps): in the filter panel's
+Pick-up near me (migration 125; register section 73: the reference site's "Pickup near me", in its apps): in the filter panel's
 Location, above the suburb or postcode (`NearField`). Tapped, `NearMe` (`ui/NearMe.kt`, made by `rememberNearMe` on the
 results screen, so the screenshots draw the button without it) asks for approximate location the first time
 (`ACCESS_COARSE_LOCATION` only; the manifest removes `ACCESS_FINE_LOCATION`, should a library ask for it: Google Play's
@@ -148,7 +148,7 @@ isn't collected: it leaves the phone only to answer that one request and is proc
 guidance doesn't count as collected; declared anyway, it's Approximate location, processed ephemerally, not shared, for
 app functionality, optional.
 
-Search by photo (register section 82: Trade Me's "Shop with camera", the camera beside its app's search bar): the camera
+Search by photo (register section 82: the reference site's search by photo, the camera beside its app's search bar): the camera
 beside the search bar, on Discover and Search (`PhotoButton`, only while `/api/app/config`'s `photoSearch` says it's set
 up), opens `PhotoSearchDialog` (`ui/PhotoSearch.kt`): what it does and that the photo goes to Anthropic's Claude and isn't
 kept, then Take a photo (the camera app writes it into the app's own cache, `camera/search.jpg` through the
@@ -162,7 +162,7 @@ from a photo". In the Play Console's Data safety, declare Photos and videos, Pho
 to 30 days, so it isn't only processed ephemerally), not shared (Anthropic is our service provider), for app
 functionality, optional.
 
-Help writing a listing (migration 143; register section 92: Trade Me Motors' AI description tool and its Price
+Help writing a listing (migration 143; register section 92: the reference site's AI description tool and its Price
 Suggester): on List an item's details step, "Write it for me" under the description while `/api/app/config`'s `describe`
 is on (`DescribeBox`, `ui/ListingHelp.kt`): the seller picks what's true about it (`DescribeWords.groups()`, the condition
 one at most, 8 in all) and adds notes, the API has Claude write a description from that and the form (`describe()`,
@@ -174,7 +174,7 @@ Screenshots "List an item, write my description" and "List an item, price guide"
 what's typed into the notes is App activity, Other user-generated content: collected (Anthropic may keep it up to 30
 days), not shared (Anthropic is our service provider), for app functionality, optional.
 
-Listings you might like (migration 134; register section 83: Trade Me's home page stripe "Recommended for You"): a
+Listings you might like (migration 134; register section 83: the reference site's home page stripe "Recommended for You"): a
 member's own on Discover, after the featured listings (`rememberSuggestions`, `suggestions()`, `GET /api/suggestions`;
 screenshot "Discover, for a member"), worked out by the API from the listings they've looked at (Recently viewed),
 watched and bid on, and their saved searches; "About these" opens Recently viewed, where their switch is
@@ -183,7 +183,7 @@ the same make and model first. In the Play Console's Data safety, declare App ac
 looked at while logged in) and In-app search history (saved searches): collected, not shared, for App functionality and
 Personalization.
 
-By email each week (migration 135; register section 84: Trade Me's vehicle recommendation emails), only for members who
+By email each week (migration 135; register section 84: the reference site's vehicle recommendation emails), only for members who
 turn it on: "Email me new ones each week" under the switch on Recently viewed (`RecentlyViewed.suggestEmail`,
 `suggestEmails()`; screenshot "Recently viewed") or the "Listings you might like" row of the alert settings (email
 only, off until chosen: `MemberWords.OFF_BY_DEFAULT`). The API sends them. In the Play Console's Data safety, declare
@@ -231,7 +231,7 @@ listing opened from the page and back keeps them), the partners come from `GET /
 ## Ads
 
 `ui/Ads.kt`: the website's ad spots where they fit on a phone (migration 121; `docs/legal-basis.md` section 69), as
-Trade Me runs ads in its own app: the home spot under the categories on Discover, the search spot's banner after the
+the reference site runs ads in its own app: the home spot under the categories on Discover, the search spot's banner after the
 4th and the 10th result and a native ad after the 7th (`ResultsContent`, `AdLines.feedSlots`; on whole rows on a
 tablet), the listing spot under a listing's questions (never on a dealer's branded listing) and the watchlist spot
 under the watchlist. `AdSpots` (given to the screens as `LocalAds`; none in the screenshots unless one gives its own)

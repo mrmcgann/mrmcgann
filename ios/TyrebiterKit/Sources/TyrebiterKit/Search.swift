@@ -55,7 +55,7 @@ public struct SearchWords: Decodable, Sendable, Hashable {
     /// Categories with no gearbox to choose, and with no write-off history.
     public var noTrans: [String]
     public var noWriteOff: [String]
-    /// Categories whose Refine has Shipping (Trade Me's Free shipping filter), and a search across every category (migration 93).
+    /// Categories whose Refine has Shipping (the reference site's Free shipping filter), and a search across every category (migration 93).
     public var shipFilter: [String]
     /// Refine's Listing type (auctions or classifieds), and the orders only a vehicle has.
     public var listingTypes: [FilterOption]
@@ -132,7 +132,7 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         return categories[cat]
     }
 
-    /// The groups of filters a category shows, in the order Trade Me's Refine lists them (filterGroups()).
+    /// The groups of filters a category shows, in the order the reference site's Refine lists them (filterGroups()).
     public func groups(_ cat: String?) -> [String] {
         let c = rule(cat)
         let usage = c?.usage ?? "km"
@@ -168,7 +168,7 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         cat == "cars" ? self["bodyStyle"] : cat == "motorbikes" ? self["style"] : self["type"]
     }
 
-    /// Trade Me's words for saving: "Save this category" while only a category (and its order) is chosen, else "Save this
+    /// the reference site's words for saving: "Save this category" while only a category (and its order) is chosen, else "Save this
     /// search" (saveLabel()).
     public func saveLabel(_ f: [String: String]) -> String {
         f["cat"].map { !$0.isEmpty } == true && f.keys.allSatisfy { ["cat", "sort", "view"].contains($0) } ? (save["category"] ?? "") : (save["save"] ?? "")
@@ -222,7 +222,7 @@ public struct SearchWords: Decodable, Sendable, Hashable {
     /// Years to pick from: next year, then back the span.
     public func years(_ year: Int) -> [String] { (0..<yearSpan).map { String(year + 1 - $0) } }
 
-    /// "View 1,234 results" (or "View results" before the count is in), as Trade Me's Refine says it.
+    /// "View 1,234 results" (or "View results" before the count is in), as the reference site's Refine says it.
     public func show(_ n: Int?) -> String {
         guard let n else { return "View results" }
         return "View \(Words.count(n)) \(n == 1 ? "result" : "results")"

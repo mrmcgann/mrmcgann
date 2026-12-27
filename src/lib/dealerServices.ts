@@ -1,4 +1,4 @@
-// Dealer services (migration 107; register section 60): Trade Me Motors' Dealer Services, the services a business offers
+// Dealer services (migration 107; register section 60): the reference site's Dealer Services, the services a business offers
 // beside what it sells (its workshop, parts, trade-ins, finance, warranties and insurance), on its store's page and every
 // one of its listings, while its store is on show with an Enhanced, Premium or Ultimate dealer package. Each is a tile:
 // "View" opens the business's own page about it; without one, a buyer on an asking-price listing asks about it in their
@@ -10,7 +10,7 @@ export type DealerServiceKey = "workshop" | "parts" | "trade_ins" | "finance" | 
 /** A service as a business keeps it (stores.services): which, and its own page about it, or none. */
 export interface DealerService { kind: string; link: string | null }
 
-/** The services, in Trade Me's order (dealer_service_kinds()): each one's name on its tile, and what it's about in a
+/** The services, in the reference site's order (dealer_service_kinds()): each one's name on its tile, and what it's about in a
  *  sentence ("Ask about servicing"). */
 export const DEALER_SERVICES: { key: DealerServiceKey; name: string; about: string }[] = [
   { key: "workshop", name: "Workshop & servicing", about: "servicing" },
@@ -71,7 +71,7 @@ export const SERVICE_WORDS = {
 };
 
 export interface ServiceTile { key: DealerServiceKey; name: string; about: string; link: string | null }
-/** A business's services as its tiles show them: Trade Me's order, each one's name and words, and its link while it's
+/** A business's services as its tiles show them: the reference site's order, each one's name and words, and its link while it's
  *  one the database would keep (anything else shows as a tile to ask about). */
 export function serviceTiles(list: DealerService[] | null | undefined): ServiceTile[] {
   const links = new Map((Array.isArray(list) ? list : []).filter((s) => s && typeof s.kind === "string").map((s) => [s.kind, s.link]));

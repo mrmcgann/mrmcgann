@@ -190,7 +190,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
             await Guard("sending reminders", async () => s["sendReminders"] = await CountAsync("ship_send_reminders", "p_now => $1", now.ToUniversalTime()));
 
         // 4b. a sale the seller told us isn't going ahead (migration 142): cancelled once the buyer's 3 days to answer are up
-        //     without an answer (Trade Me's), at once when we've closed the buyer's account
+        //     without an answer (the reference site's), at once when we've closed the buyer's account
         await Guard("sales that fell through", async () => s["fellThrough"] = await CountAsync("failed_sales_due", "p_now => $1", now.ToUniversalTime()));
         // and refunds of our fees back to a card (migration 142): one whose call to Stripe never got an answer, asked again
         // with the same refund, and each hour one Stripe said is on its way
@@ -287,7 +287,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (minute % 5 == 0 && Left() > 120_000)
             await Guard("listings you might like emails", async () =>
                 s["suggestEmails"] = await suggestEmails.RunAsync(now, TimeSpan.FromMilliseconds(Math.Min(20_000, Left() - 100_000))));
-        // Discover More (migration 148), every five minutes: the emails about a business with a Premium or Ultimate package
+        // Emails about a dealer (migration 148), every five minutes: the emails about a business with a Premium or Ultimate package
         // to members who watched one of its listings or kept looking at it, an hour on, from 9 am to 8 pm on their own clock
         if (minute % 5 == 3 && Left() > 120_000)
             await Guard("emails about a business", async () =>
@@ -468,7 +468,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             if (await Step("dealerNumbers", async () => JsonNode.Parse(await CallAsync("dealer_numbers_fill") ?? "null")?["benchmarks"]?.DeepClone())) await Done("dealer_numbers");
         }
-        // market insights (migration 141, Trade Me Motors' Delve): the month's figures for the market, worked out each night
+        // market insights (migration 141, the reference site's market insights): the month's figures for the market, worked out each night
         // for the night before (this month's are the latest night's; 25 months kept)
         if (Due("market_insights", 1, 35) && Left() > 60_000)
         {
@@ -573,7 +573,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             if (await Step("shopsPrune", async () => JsonNode.Parse(await CallAsync("shops_prune") ?? "null"))) await Done("shops_prune");
         }
-        // the API for businesses (migration 140): codes and tokens that ran out, access unused for six months (Trade Me's),
+        // the API for businesses (migration 140): codes and tokens that ran out, access unused for six months (the reference site's),
         // and a deleted application's record two years on
         if (Due("api_prune", 5, 15) && Left() > 60_000)
         {

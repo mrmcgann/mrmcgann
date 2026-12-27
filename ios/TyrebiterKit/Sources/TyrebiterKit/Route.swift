@@ -1,6 +1,6 @@
 import Foundation
 
-/// Where you are in the app. Each tab keeps its own stack of these, so going back works the Trade Me way.
+/// Where you are in the app. Each tab keeps its own stack of these, so going back works the reference site's way.
 public enum Route: Hashable, Codable, Sendable {
     case discover, categories, search, notifications, watchlists, account
     /// The member's saved searches on their own (the website's /watchlist#searches: migration 153), on Watchlists.
@@ -128,7 +128,7 @@ public enum Route: Hashable, Codable, Sendable {
     }
 }
 
-/// The four tabs, as Trade Me's app has them.
+/// The four tabs, as the reference site's app has them.
 public enum AppTab: String, CaseIterable, Sendable {
     case discover, notifications, watchlists, account
 

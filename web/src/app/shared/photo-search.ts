@@ -30,7 +30,7 @@ async function thumbOf(blob: Blob): Promise<string> {
 }
 
 /**
- * Search with a photo (register section 82), the way Trade Me's app's "Shop with camera" works: the photo becomes an
+ * Search with a photo (register section 82), the way the reference site's app's search by photo works: the photo becomes an
  * ordinary search. Opened from the camera in the search box: what it does and that the photo goes to Claude and isn't
  * kept (before anything is chosen), "Take a photo" on a phone or "Choose a photo"; the photo is redrawn here first
  * (cleanPhoto: only the picture, never where or when it was taken, at most PHOTO_LIMITS.side), sent once, and the results

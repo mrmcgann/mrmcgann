@@ -5,7 +5,7 @@ import { pageMeta } from '../core/meta';
 import { Site } from '../core/site';
 
 /**
- * The Tyrebiter API's reference (/developers/api; migration 140, register section 89), as Trade Me publishes its
+ * The Tyrebiter API's reference (/developers/api; migration 140, register section 89), as the reference site publishes its
  * developer documentation: who it's for (businesses' own listings, never buyer tools), registering an application,
  * members allowing it (OAuth 2.0 with PKCE), tokens, calling it, its methods, a listing's fields, an example, the errors
  * and the rules. Every word and list is src/lib/publicApi.ts', the API's own.

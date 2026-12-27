@@ -53,7 +53,7 @@ export default async function Home() {
   const T_KINDS: [string, string][] = [["prime-mover", "Prime movers"], ["tipper", "Tippers"], ["curtainsider", "Curtainsiders"], ["tray", "Tray trucks"], ["pantech", "Pantechs"], ["refrigerated", "Refrigerated"], ["tilt-tray", "Tilt trays"], ["crane", "Crane trucks"], ["cab-chassis", "Cab chassis"], ["light", "Light trucks"]];
   const kindHref = (k: string) => `/auctions?cat=trucks${k ? `&type=${k}` : ""}`;
 
-  // the marketplace, the Trade Me way: search, every category with its count, featured, closing soon, just listed
+  // the marketplace, the reference site's way: search, every category with its count, featured, closing soon, just listed
   if (market) {
     const facets = await facetsCached({}).catch(() => ({ cats: {}, total: 0 } as unknown as Awaited<ReturnType<typeof facetsCached>>));
     return (
@@ -123,7 +123,7 @@ export default async function Home() {
         </div>
       </div>
 
-      {/* the home page billboard, under the search and the truck types (Trade Me's homepage spot) */}
+      {/* the home page billboard, under the search and the truck types (the reference site's homepage spot) */}
       <div className="wrap"><AdSlot spot="home" className="ad-band" /></div>
 
       <section className="wrap">

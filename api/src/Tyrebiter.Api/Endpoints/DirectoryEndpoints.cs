@@ -7,7 +7,7 @@ using Tyrebiter.Api.Services;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// The dealer directory (migration 110; src/lib/dealerDirectory.ts): Trade Me Motors' Dealer Directory. Every store on show,
+/// The dealer directory (migration 110; src/lib/dealerDirectory.ts): the reference site's Dealer Directory. Every store on show,
 /// A to Z (nobody pays to be higher), by state, suburb and kind of dealer, and (migration 111) by make, among the dealers
 /// our team has checked are authorised for it; each with its address, phone, logo and how many listings it has live; and
 /// the whole of it in one, for its "All dealer categories" page. Read as the public, a minute here (a search isn't kept)

@@ -1,4 +1,4 @@
-// Fixed Price Offers, the Trade Me way (migration 131; register section 79): within 45 days of an auction or a Buy Now
+// Fixed Price Offers, the reference site's way (migration 131; register section 79): within 45 days of an auction or a Buy Now
 // listing closing without selling, its seller sends one offer, at a price they choose, to the members who bid on it or
 // watched it, for 1, 3 or 7 days. Whoever accepts first buys it, as Buy Now does (each of several chooses how many, while
 // there are some left). A member who bid on it or watched it can ask the seller for one, without the seller learning who.

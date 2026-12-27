@@ -14,7 +14,7 @@ import kotlinx.serialization.json.put
 import java.time.Instant
 
 /**
- * Ads in the apps (migration 121; register section 69): the website's ad spots where they fit on a phone, as Trade Me
+ * Ads in the apps (migration 121; register section 69): the website's ad spots where they fit on a phone, as the reference site
  * runs ads in its own apps (a 300x250 in search, listings, the watchlist and the home screen, and its native ads in
  * search results). Each ad carries its options ("About this ad": why it's there, and reporting it), as Apple's App
  * Review Guideline 2.5.18 asks of an app with ads, and Google Play's ads policy expects them to be plainly ads. The words
@@ -93,7 +93,7 @@ data class AdAim(
     }
 }
 
-/** A native ad's own words: Trade Me's headline, line, button and the advertiser's name. */
+/** A native ad's own words: the reference site's headline, line, button and the advertiser's name. */
 data class NativeCopy(val headline: String, val body: String, val cta: String, val name: String)
 
 /** A banner as /api/ads gives it: never its link, its advertiser or its price. */

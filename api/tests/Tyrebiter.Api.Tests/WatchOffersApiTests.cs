@@ -6,7 +6,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Watchlist offers (migration 84; Trade Me Motors' Watchlist Activator): a business with a Premium or Ultimate dealer
+/// Watchlist offers (migration 84; the reference site's watchlist offers): a business with a Premium or Ultimate dealer
 /// package checks, then sends, an offer on one of its live asking-price listings to the members watching it, by email
 /// only. A member who got it sees it on the listing (its /me); anyone else doesn't. One offer a listing every 7 days;
 /// every refusal in words, and a role without the inbox's right gets a 403.

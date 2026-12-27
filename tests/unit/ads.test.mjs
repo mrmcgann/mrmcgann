@@ -39,7 +39,7 @@ ok('database: counting is for the server only', /revoke execute on function publ
 ok('database: staff changes are logged', /'ad_banners', 'id'\), \('ad_banner_private', 'banner_id'\)/.test(sql) && /zz_audit_admin/.test(sql));
 
 // ---- spots and sizes ----
-ok('sizes: Trade Me\'s display sizes (with its in-search banner and skyscraper), then its native ad\'s picture and logo',
+ok('sizes: the reference site\'s display sizes (with its in-search banner and skyscraper), then its native ad\'s picture and logo',
   JSON.stringify(Object.keys(AD_SIZES)) === '["970x250","728x90","640x360","300x250","300x600","160x600","702x367","200x200"]'
   && AD_SIZES['300x600'].h === 600 && AD_SIZES['160x600'].w === 160 && AD_SIZES['640x360'].h === 360 && AD_SIZES['702x367'].w === 702 && AD_SIZES['702x367'].h === 367 && AD_SIZES['200x200'].w === 200);
 ok('sizes: what a banner for the home page and the rail needs, biggest first', JSON.stringify(sizesFor(['rail', 'home'])) === '["970x250","728x90","300x250","300x600","160x600"]');
@@ -166,9 +166,9 @@ const want = bytes(Array.from(gifHead), Array.from(loop), Array.from(gce), Array
 ok('gif: comments and XMP go; colours, looping, timing and the frame stay', clean && clean.length === want.length && clean.every((b, i) => b === want[i]), clean ? clean.length + ' vs ' + want.length : 'null');
 ok('gif: a cut-off file is refused rather than published', stripGif(gif.subarray(0, gif.length - 1)) === null && stripGif(gif.subarray(0, 20)) === null && stripGif(png) === null);
 
-// ---- native ads among the listings (migration 120; register section 68), the way Trade Me's are ----
-ok('native: Trade Me\'s limits on its words (headline 30, line 90, button 25, name 25)', NATIVE_MAX.headline === 30 && NATIVE_MAX.body === 90 && NATIVE_MAX.cta === 25 && NATIVE_MAX.name === 25);
-ok('native: its picture and logo are Trade Me\'s sizes, its views counted at the picture\'s', NATIVE_SIZE === '702x367' && NATIVE_LOGO === '200x200'
+// ---- native ads among the listings (migration 120; register section 68), the way the reference site's are ----
+ok('native: the reference site\'s limits on its words (headline 30, line 90, button 25, name 25)', NATIVE_MAX.headline === 30 && NATIVE_MAX.body === 90 && NATIVE_MAX.cta === 25 && NATIVE_MAX.name === 25);
+ok('native: its picture and logo are the reference site\'s sizes, its views counted at the picture\'s', NATIVE_SIZE === '702x367' && NATIVE_LOGO === '200x200'
   && JSON.stringify(sizesFor(['native'])) === '["702x367","200x200"]' && boxFor('native', 300) === '702x367' && boxFor('native', 2000) === '702x367'
   && fitsSize('702x367', 1404, 734) && !fitsSize('702x367', 1200, 627));
 ok('native: a sixth spot, among the listings, labelled', AD_SPOTS.native.label === 'Native ad in search results' && /\u201cAdvertisement\u201d/.test(AD_SPOTS.native.where)
@@ -210,7 +210,7 @@ ok('native: the database\'s limits, check and words are the same', /char_length\
   && NATIVE_MIN.headline === 3 && NATIVE_MIN.body === 3 && NATIVE_MIN.cta === 2 && NATIVE_MIN.name === 2
   && m120.includes(`select array['${AD_NATIVE_CHECK_KEYS.join("', '")}']`) && m146.includes(`select array['${AIM_SPOTS.join("', '")}']`)
   && m120.includes(`when 'native' then '${AD_SPOT_WHERE.native}'`) && m120.includes(`when '702x367' then '${sizeName('702x367')}'`) && m120.includes(`when '200x200' then '${sizeName('200x200')}'`));
-ok('native: bought by the thousand views, as Trade Me sells its own', /if v_spot = 'native' and v_buy <> 'views' then raise exception 'ad_campaign:a native ad is bought by the thousand views'/.test(m120)
+ok('native: bought by the thousand views, as the reference site sells its own', /if v_spot = 'native' and v_buy <> 'views' then raise exception 'ad_campaign:a native ad is bought by the thousand views'/.test(m120)
   && /check \(spot <> 'native' or buy = 'views'\)/.test(m120) && /A native ad, and a large banner or video, among the listings are always bought this way/.test(ADVERTISE_PAGE.buys[2][1]));
 ok('native: the advertise page says seven spots and what a native ad needs', ADVERTISE_PAGE.spots === 'Seven spots.' && ADVERTISE_PAGE.need.some(([h, t]) => h === 'For a native ad:' && /702 × 367/.test(t) && /200 × 200/.test(t)));
 ok('placed: one native ad a page, after the 7th listing in search results and the 12th on category pages', (() => { const f = read('web/src/app/shared/feed-ad.ts');

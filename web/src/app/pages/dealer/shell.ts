@@ -9,7 +9,7 @@ import { privatePage } from '../../core/page';
 import { DealerData } from './data';
 
 /**
- * The dealer dashboard (/dealer, migration 76; Trade Me's DealerBase), around each of its pages: the period (the last 7,
+ * The dealer dashboard (/dealer, migration 76; the reference site's dealer tool), around each of its pages: the period (the last 7,
  * 14, 30 or 90 days, in the address as ?days=), the spreadsheet of the stock, and the menu (the dashboard, the stock and
  * the reports, the inbox with how many emails and questions are waiting, the team). For a member with a store, and
  * everyone on its team (migration 80): the menu shows the pages their role has, and a page it doesn't says so. Signed

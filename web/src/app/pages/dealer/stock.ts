@@ -13,7 +13,7 @@ const SORTS: [Sort, string][] = [['newest', 'Newest first'], ['views', 'Most vie
 const TABS: StockTab[] = ['live', 'drafts', 'ended'];
 
 /**
- * The stock (DealerBase's current stock): every listing of the business, live, drafts and ended in the last 90 days
+ * The stock (the dealer tool's current stock): every listing of the business, live, drafts and ended in the last 90 days
  * (?tab=), found by title or number, in the order chosen, each with its price, how long it's been up, its views and
  * leads in the period, how it's doing against similar listings, and its market (MyListings, migration 141: how its price
  * sits with similar listings for sale, how many and the days supply, how quickly similar ones sold; for one that came

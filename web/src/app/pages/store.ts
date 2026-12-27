@@ -29,7 +29,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
  * A business's store (the first website's /stores/[slug]): its banner, logo and colours, what it says about itself, how
  * to reach it, its own pages (migration 65) and its record, its dealer services (migration 107, with an Enhanced, Premium
  * or Ultimate dealer package), then its banners taking turns (migration 66), its top picks (migration 108: the listings
- * it chose to show first, in its order, side by side), its other locations (migration 109: Trade Me's "Explore our
+ * it chose to show first, in its order, side by side), its other locations (migration 109: the reference site's "Explore our
  * ranges at other locations", each a store of the business's own, in its colours) and every listing it has live, with a
  * search box and its categories once it has more than 6 (or a banner's search, from ?cat= or ?q=).
  * What the store says is the business's own; buying works as it does everywhere else.
@@ -96,7 +96,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
             </div>
           </div>
           @if (s.services?.length) {
-            <!-- Trade Me's Dealer Services (migration 107): what else the business offers, with its package -->
+            <!-- the reference site's Dealer Services (migration 107): what else the business offers, with its package -->
             <div class="soft" style="gap:14px" data-testid="store-services">
               <b>{{ sw.title }}</b>
               <tb-dealer-services [services]="s.services" />

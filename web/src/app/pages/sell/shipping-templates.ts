@@ -16,7 +16,7 @@ interface TemplatesView { max: number; templates: ShippingTemplate[]; listings?:
 type Mode = 'free' | 'costs' | 'later' | 'none';
 
 /**
- * Shipping templates (/sell/shipping-templates; migration 92), Trade Me's Shipping Templates: the seller's pick-up and
+ * Shipping templates (/sell/shipping-templates; migration 92), the reference site's Shipping Templates: the seller's pick-up and
  * shipping under a name, with combined shipping, each with how many of their listings are on it. Made and changed with
  * List an item's own controls and checks (templateProblem(), then the API's and the database's in the same words), put on
  * many listings at once (those with a bid or a sale keep their own), and deleted (asked on the page). Read and changed

@@ -5,7 +5,7 @@ import { STORE_PROMO_SECONDS, storePromoHref, type StorePromo } from "@/lib/stor
 import { storeImageUrl } from "@/lib/photos";
 
 /**
- * A store's banners (migration 66; Trade Me Stores' carousel of up to five): one at a time, each taking its turn for
+ * A store's banners (migration 66; the reference site's carousel of up to five): one at a time, each taking its turn for
  * STORE_PROMO_SECONDS, held while the pointer or keyboard is on it, stopped by the pause button and never moving for
  * anyone whose device asks for less motion. A banner with a link narrows the store's listings to its category or search
  * (onPick), and its address works on its own too.

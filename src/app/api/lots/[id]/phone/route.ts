@@ -3,7 +3,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { json, fail, friendly } from "@/lib/api";
 import { phoneShown, phoneTel } from "@/lib/buyWords";
 
-// An asking-price listing's seller's number (migration 64), the Trade Me Motors way: only to a signed-in member, only if
+// An asking-price listing's seller's number (migration 64), the reference site's way: only to a signed-in member, only if
 // the seller chose to show it, and never in the listing itself (so it's never cached or crawled). The database checks
 // the listing and limits how many numbers a member looks up.
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {

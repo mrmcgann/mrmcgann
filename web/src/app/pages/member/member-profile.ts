@@ -86,7 +86,7 @@ export class MemberPage {
   readonly ratings = RATINGS;
   readonly keys = RATING_KEYS;
   readonly since = sinceLine;
-  /** a business membership (migration 87): Trade Me's in-trade label */
+  /** a business membership (migration 87): the reference site's in-trade label */
   readonly businessLabel = MEMBERSHIP_WORDS.label;
   readonly summary = summaryLine;
   readonly dateLong = dateLong;

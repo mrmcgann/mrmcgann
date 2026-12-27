@@ -23,9 +23,9 @@ import { openPhotoSearch, type PhotoNote } from '../shared/photo-search';
 import { SAVED_PARAM, SAVED_SEARCHES, isNew, newLine, savedId } from '@/lib/savedSearches';
 
 /**
- * Search results (/auctions), the way Trade Me's are laid out: the heading ("Cars for sale"), "Search within Cars",
+ * Search results (/auctions), the way the reference site's are laid out: the heading ("Cars for sale"), "Search within Cars",
  * then Refine with the main filters beside it as chips ("Make: All", "Year: Any") and the category's kinds with their
- * counts; Refine opens every filter folded shut in Trade Me's order, a chip opens just its own. Then "Showing N
+ * counts; Refine opens every filter folded shut in the reference site's order, a chip opens just its own. Then "Showing N
  * results", saving the category or search for alerts, the sort, one column of listings with our ad spots after the 4th
  * and the 10th and a native ad between them (after the 7th, migration 120), and beside them a tall ad that stays in view
  * on wide screens. Each exact search is cached at the edge for 15 seconds.
@@ -211,7 +211,7 @@ export class SearchPage {
     });
   }
   readonly heading = computed(() => this.headingFor(this.filters()));
-  /** the orders this category offers (Trade Me Motors' list; no vehicle's year or kilometres for parts; nearest first only
+  /** the orders this category offers (the reference site's list; no vehicle's year or kilometres for parts; nearest first only
    *  while the search is near a place) */
   readonly sorts = computed(() => sortsFor(this.filters().cat, !!this.filters().near));
   /** the filters beside Refine as chips, and the category's kinds with their counts */
@@ -222,7 +222,7 @@ export class SearchPage {
   });
   /** how many filters are chosen (beside Refine), never the category, the order or what's shown */
   readonly setCount = computed(() => Object.keys(this.filters()).filter((k) => !['cat', 'sort', 'view', 'q'].includes(k)).length);
-  /** the search box's hint: "Search within Cars" on a category, as Trade Me's */
+  /** the search box's hint: "Search within Cars" on a category, as the reference site's */
   readonly within = computed(() => { const c = this.filters().cat; return c && c !== 'cheap' && CAT[c as CategoryKey] ? this.w.searchWithin(CAT[c as CategoryKey].label) : ''; });
   readonly saveText = computed(() => saveLabel(this.filters()));
   readonly countLine = computed(() => {
@@ -234,7 +234,7 @@ export class SearchPage {
   toggle(p: FilterGroup | 'all') { this.panel.set(this.panel() === p ? null : p); }
   groupName(g: FilterGroup) { return groupTitle(g, this.filters().cat); }
   isSet(g: FilterGroup) { return GROUP_KEYS[g].some((k) => !!this.filters()[k]); }
-  /** a chip's words, as Trade Me's: "All locations", "Category: Cars", "Make: All", "Year: Any" */
+  /** a chip's words, as the reference site's: "All locations", "Category: Cars", "Make: All", "Year: Any" */
   chipText(g: FilterGroup) { return g === 'state' ? groupValue(g, this.filters()) : `${groupTitle(g, this.filters().cat)}: ${groupValue(g, this.filters())}`; }
   /** "Clear all refinements": back to the category alone (and the words searched for) */
   cleared() { const f = this.filters(); return { cat: f.cat || null, q: f.q || null }; }
@@ -242,7 +242,7 @@ export class SearchPage {
   expired() { return { ...this.without(), view: 'closed' }; }
   withType(type: string) { return { ...this.without('type'), type: this.filters().type === type ? null : type }; }
 
-  /** The heading, the way Trade Me words it (both websites and both apps: searchHeading() in src/lib/search.ts). */
+  /** The heading, the way the reference site words it (both websites and both apps: searchHeading() in src/lib/search.ts). */
   headingFor(f: SearchFilters): string { return searchHeading(f); }
 
   /** Save this search for an alert when something new matches (signed out: sign in first, then back here). */

@@ -78,7 +78,7 @@ export function appConfig(raw: Settings, env: AppEnv) {
     // unregistered, so there's no registration filter
     sell: { categories: sellCategories(settings.selling as { categories?: unknown }), states: sellStates(settings.selling as { states?: unknown }),
       unregisteredOnly: unregisteredOnly(settings.selling as { unregistered_only?: unknown }) },
-    // Tyrebiter the Trade Me way: members list their own, buyers pay sellers directly, and the balance (its top-up
+    // Tyrebiter the reference site's way: members list their own, buyers pay sellers directly, and the balance (its top-up
     // minimum and fees) authenticates them
     marketplace: isMarketplace(settings.selling as Parameters<typeof isMarketplace>[0]),
     balance: balanceRules(settings.balance as Parameters<typeof balanceRules>[0]),

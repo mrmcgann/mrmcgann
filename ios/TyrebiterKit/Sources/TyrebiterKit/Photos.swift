@@ -1,6 +1,6 @@
 import Foundation
 
-/// Photos at the size they're shown, the way Trade Me serves its photos (src/lib/photoSizes.ts; Fastly's Image Optimizer,
+/// Photos at the size they're shown, the way the reference site serves its photos (src/lib/photoSizes.ts; Fastly's Image Optimizer,
 /// infra/fastly.tf): a listing photo or a store's picture on our media route is asked for at the width that covers the space
 /// it's drawn in, so the phone never downloads the photo as it was uploaded. The widths and which addresses come from
 /// shared.json "photos"; held to the website's by app.json's sizedPhoto and photoPixels cases.

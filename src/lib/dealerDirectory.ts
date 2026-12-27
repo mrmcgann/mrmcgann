@@ -1,4 +1,4 @@
-// The dealer directory (migration 110; register section 63): Trade Me Motors' Dealer Directory, the Tyrebiter way. Every
+// The dealer directory (migration 110; register section 63): the reference site's Dealer Directory, the Tyrebiter way. Every
 // business with a store on show, A to Z (nobody pays to be higher), under its state and its suburb, and among a kind of
 // dealer while it has that kind for sale; and (migration 111, register section 64) among a make's dealers once our team
 // has checked it's an authorised dealer for that make. Its addresses, titles and words, pure: the website, its server and
@@ -9,7 +9,7 @@ import { DISCOVER_ORDER, MARKET_CATEGORIES } from "./marketplace.ts";
 import { STATE_PLACES } from "./stores.ts";
 import { STORE_PAGE } from "./pageWords.ts";
 
-/** How many dealers a page shows (Trade Me's 24; dealer_directory_per()). */
+/** How many dealers a page shows (the reference site's 24; dealer_directory_per()). */
 export const DIRECTORY_PER = 24;
 /** The states, A to Z by name (as the directory's lists and its "Where" box have them). */
 export const DIRECTORY_STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"];
@@ -17,7 +17,7 @@ export const DIRECTORY_STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", 
 export const DIRECTORY_STATE_NAMES: Record<string, string> = { ACT: "Australian Capital Territory", NSW: "New South Wales", NT: "Northern Territory",
   QLD: "Queensland", SA: "South Australia", TAS: "Tasmania", VIC: "Victoria", WA: "Western Australia" };
 
-/** Each kind of dealer, by what it has for sale (Trade Me's "Dealer Types": "Boat Dealers", "Motorcycle Dealers"). */
+/** Each kind of dealer, by what it has for sale (the reference site's "Dealer Types": "Boat Dealers", "Motorcycle Dealers"). */
 export const DEALER_TYPES: Record<string, string> = {
   cars: "Car dealers", motorbikes: "Motorbike dealers", boats: "Boat dealers", "car-parts": "Car parts dealers", aircraft: "Aircraft dealers",
   buses: "Bus dealers", "car-stereos": "Car stereo dealers", caravans: "Caravan & motorhome dealers", "horse-floats": "Horse float dealers",
@@ -115,7 +115,7 @@ export function directoryDescription(p: DirectoryPlace, townName?: string | null
   return "Find dealers all over Australia on Tyrebiter: each business's address, phone number and what it has for sale, A to Z by state and suburb.";
 }
 
-/** "1 dealer found", "18 dealers found" (Trade Me's "18 Dealers found"). */
+/** "1 dealer found", "18 dealers found" (the reference site's "18 Dealers found"). */
 export const foundLine = (n: number): string => (n === 0 ? "No dealers found" : n === 1 ? "1 dealer found" : `${n.toLocaleString("en-AU")} dealers found`);
 /** How many listings a dealer has live: the store page's own words ("12 listings"). */
 export const listingsLine = (n: number): string => STORE_PAGE.locationCount(n);

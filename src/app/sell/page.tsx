@@ -49,7 +49,7 @@ export default async function Sell() {
   const clauses = market ? marketLegal(MARKET_SELLER_TERMS, settings) : fillLegal(SELLER_AGREEMENT, settings);
   const cats = sellCategories(settings.selling as { categories?: unknown } | undefined);
   const what = cats.map((c) => (CAT[c]?.label || c).toLowerCase()).join(", ");
-  // the marketplace, the Trade Me way: list it yourself (/sell/new)
+  // the marketplace, the reference site's way: list it yourself (/sell/new)
   if (market) return <MarketSell selling={settings.selling as Parameters<typeof MarketSell>[0]["selling"]} balance={settings.balance as BalanceSettings} faq={sellFaq as [string, string][]} />;
   return (
     <div className="wrap">
@@ -57,7 +57,7 @@ export default async function Sell() {
         <span className="eyebrow" style={{ color: "var(--grape)" }}>Sell your {what}</span>
         <h1 className="d1" style={{ fontSize: "clamp(56px,10vw,124px)" }}>Sold properly.<br /><span className="serif" style={{ color: "var(--grape)" }}>From your yard.</span></h1>
         {market
-          ? <p className="lede">Your own online auction, Trade Me style. Send your phone photos and a short video; we check them and the papers. You choose how long it runs (2 to 30 days), your reserve and any Buy Now price. Every buyer is ID-verified and pays you directly, and nothing comes off the price.</p>
+          ? <p className="lede">Your own online auction. Send your phone photos and a short video; we check them and the papers. You choose how long it runs (2 to 30 days), your reserve and any Buy Now price. Every buyer is ID-verified and pays you directly, and nothing comes off the price.</p>
           : <p className="lede">Send us your phone photos and a short video. We check them and the papers, write the listing and put it in our next weekly auction. Verified buyers view it at your place by appointment, and the buyer collects it from you once they&apos;ve paid us in full. We sell {what} kept in {v.SELL_STATES}.</p>}
       </div>
       <div className="sf-wrap" id="appraisal">

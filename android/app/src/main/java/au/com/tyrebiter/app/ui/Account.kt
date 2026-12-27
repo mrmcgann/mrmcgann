@@ -59,7 +59,7 @@ private fun stepRows(shared: Shared, p: Profile, min: Double): List<StepRow> {
 }
 
 /**
- * My Tyrebiter, the Trade Me way: what's left to do to bid and sell, the joining steps (each a "Finish" back into
+ * My Tyrebiter, the reference site's way: what's left to do to bid and sell, the joining steps (each a "Finish" back into
  * joining), the balance, buying and selling, alerts, the account's settings, signing out.
  */
 @Composable

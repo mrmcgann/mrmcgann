@@ -9,7 +9,7 @@ import { Screen, T } from "~/ui/kit";
 import { CarArt, Icon } from "~/ui/art";
 import { C, F, backdrop } from "~/ui/theme";
 
-/** Every category, in Trade Me Motors' order, with how many are live in each (the list the Trade Me app shows). */
+/** Every category, in the reference site's order, with how many are live in each (the list the reference site's app shows). */
 export default function Categories() {
   const [facets, setFacets] = useState<Facets | null>(null);
   const [refreshing, setRefreshing] = useState(false);

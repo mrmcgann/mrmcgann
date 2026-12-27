@@ -25,7 +25,7 @@ final class SavedCardsModel {
     }
 }
 
-/// Saved cards (migration 132), the way Trade Me's app keeps a member's Payment methods: each card by its brand, last four
+/// Saved cards (migration 132), the way the reference site's app keeps a member's Payment methods: each card by its brand, last four
 /// digits and expiry (Stripe keeps the card itself), adding one in Stripe's own card sheet, and removing one, asked on
 /// the screen. Paying with one is the balance's top-up, Face ID, Touch ID or the phone's lock asked first.
 struct SavedCardsView: View {

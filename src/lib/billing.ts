@@ -1,4 +1,4 @@
-// Monthly invoicing for businesses (migration 82; register section 36), the way Trade Me invoices its dealers and
+// Monthly invoicing for businesses (migration 82; register section 36), the way the reference site invoices its dealers and
 // business sellers: one invoice a month, due on the 20th, taken by direct debit. The words for the business's own page
 // (Monthly invoicing), each charge on its account (on the page, and as a line of the invoice), putting something on the
 // account from the plan picker, List an item and Your store, staff's page (Invoicing), and the monthly invoice itself
@@ -107,7 +107,7 @@ export const PAYMENT_STATUS: Record<string, string> = { processing: "On its way"
 /** The business's own page (/account/invoicing). */
 export const INVOICING_PAGE = {
   title: "Monthly invoicing",
-  lede: "One invoice a month for what your business buys on Tyrebiter, the way Trade Me invoices its dealers: due on the 20th, and taken by direct debit or from your card.",
+  lede: "One invoice a month for what your business buys on Tyrebiter: due on the 20th, and taken by direct debit or from your card.",
   how: [
     "Your store's months, the success fee on parts you sell and any higher price band go on your account. Listing fees and promotions can go on it too: choose it when you pay.",
     "On the 1st we email you a tax invoice for the month before, due on the 20th.",

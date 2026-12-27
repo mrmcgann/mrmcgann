@@ -272,7 +272,7 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                             items(page.picks, key = { it.id }) { MiniCard(it, shared, open) }
                         }
                     }
-                    // its other locations (migration 109: Trade Me's "Explore our ranges at other locations"), each opening its page
+                    // its other locations (migration 109: the reference site's "Explore our ranges at other locations"), each opening its page
                     if (page.locations.isNotEmpty()) Column(pad, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(w["locations"], style = T.d3, modifier = Modifier.semantics { heading() })
                         page.locations.forEach { l -> LocationTile(l, w.locationLine(l)) { nav.go(Route.Store(l.slug)) } }
@@ -326,7 +326,7 @@ private fun InfoPageRow(p: StorePage.InfoPage) {
 }
 
 /**
- * The store's banners taking turns (Trade Me Stores' carousel, the website's StorePromos): each for its few seconds, held
+ * The store's banners taking turns (the reference site's carousel, the website's StorePromos): each for its few seconds, held
  * while it's touched, still when asked (`still`: the screenshots, and anyone who's turned animations off); a banner with
  * a category or a search narrows the store's listings to it.
  */

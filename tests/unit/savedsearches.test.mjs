@@ -1,5 +1,5 @@
 // Saved searches that say how many listings are new (migration 153; register section 102; src/lib/savedSearches.ts), as
-// Trade Me's app counts them: the limits held to the database's, a count worked out by the search's own rules (the
+// the reference site's app counts them: the limits held to the database's, a count worked out by the search's own rules (the
 // database's and the search engine's), a visit that lasts through a reload, the words ("New listing", never "New" alone:
 // the listing's new, not what's for sale), what opens one, both apps and the API with the same, the pages they're on, and
 // Help and Privacy saying so.

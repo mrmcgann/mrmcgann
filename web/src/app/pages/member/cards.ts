@@ -13,7 +13,7 @@ import { AccountNav } from '../../shared/account-nav';
 export interface CardsView extends SavedCards { adding: boolean; /** the card Autobiller charges, while it's on (migration 133) */ autobiller?: number | null }
 
 /**
- * Saved cards (/account/cards; migration 132), the way Trade Me keeps a member's Payment methods: each card by its brand,
+ * Saved cards (/account/cards; migration 132), the way the reference site keeps a member's Payment methods: each card by its brand,
  * last four digits and expiry (Stripe keeps the card itself), adding one on Stripe's own page (it comes back here with
  * ?saved=, checked by the API: Stripe's message keeps it too), and removing one, asked on the page.
  */

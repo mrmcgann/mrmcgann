@@ -58,9 +58,9 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     /// Buy Now only, one or several the same (migration 89): how many, and how many have sold (one, none otherwise).
     public var quantity: Int
     public var quantitySold: Int
-    /// Free shipping Australia-wide (migration 90): the tag on its card, as Trade Me's search shows it.
+    /// Free shipping Australia-wide (migration 90): the tag on its card, as the reference site's search shows it.
     public var shipFree: Bool
-    /// Its pick-up and shipping, for a part's card (migration 94: Words.cardShipping(), Trade Me's "$9.99 shipping
+    /// Its pick-up and shipping, for a part's card (migration 94: Words.cardShipping(), the reference site's "$9.99 shipping
     /// nationwide" and "Expected delivery in 3-5 business days"): each cost with where it delivers to, shipping priced
     /// after the sale, and a template's handling time and delivery times (migration 93).
     public var pickup: String?
@@ -68,7 +68,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     public var shipArrange: Bool
     public var shipHandling: Double?
     public var shipTimes: [String?]
-    /// Its business's store while it's on show: its name and logo, under the listing on its card, as Trade Me's dealer
+    /// Its business's store while it's on show: its name and logo, under the listing on its card, as the reference site's dealer
     /// logo appears under a dealer's vehicles on its search cards (nil otherwise).
     public var store: CardStore?
     /// On a search near a place (migration 123), how far it is in whole kilometres: after where it is on its card.
@@ -324,7 +324,7 @@ public struct SellerCard: Decodable, Sendable, Hashable {
 
 /// A store as a listing names its seller's: its name and page, its colour and logo, a dealer's licence, and its enquiry forms
 /// on an asking-price listing (migration 79). With an Enhanced, Premium or Ultimate dealer package its listings carry its
-/// branding (migration 85, Trade Me's Premium Listing Page): its store page's tagline, words (450 characters at most),
+/// branding (migration 85, the reference site's branded listing page): its store page's tagline, words (450 characters at most),
 /// banner, website, place and opening hours, its own banners in place of the website's ad spot, and how many it has live.
 public struct SellerStore: Decodable, Sendable, Hashable {
     public var slug: String
@@ -347,7 +347,7 @@ public struct SellerStore: Decodable, Sendable, Hashable {
     public var listings: Int
     /// Its standard text, at the end of every one of its listings' descriptions (migration 86).
     public var standardText: String?
-    /// What else it offers, while it's branded (migration 107; Trade Me's Dealer Services), as it keeps them.
+    /// What else it offers, while it's branded (migration 107; the reference site's Dealer Services), as it keeps them.
     public var services: [DealerService]
     /// Live chat on a live listing while it's on (migration 137): its greeting, and whether anyone on its team is answering now.
     public var chat: StoreChat?
@@ -452,7 +452,7 @@ public struct Listing: Sendable {
     public var seller: SellerCard?
     public var similar: [CardLot]
     public var watchers: Int
-    /// The seller's other live listings while they have a store on show (migration 85: Trade Me's dealer's other listings).
+    /// The seller's other live listings while they have a store on show (migration 85: the reference site's dealer's other listings).
     public var more: [CardLot] = []
     /// What bidding and buying need beyond the card (who leads, the seller's kind, delivery and payment).
     public var trade = ListingTrade()

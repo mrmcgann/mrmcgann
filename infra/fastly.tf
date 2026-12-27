@@ -1,4 +1,4 @@
-# Fastly in front of everything, as Trade Me runs it: the site's address points here; Fastly serves cached pages and
+# Fastly in front of everything, as the reference site runs it: the site's address points here; Fastly serves cached pages and
 # answers from its Australian POPs, filters attacks (Next-Gen WAF, DDoS protection) and passes the rest to Cloud Run.
 # The services say what may be cached and for how long (Surrogate-Control), so a rush of buyers on one listing is
 # served from the edge and never reaches the database.
@@ -9,7 +9,7 @@ locals {
   # The widths a photo can be asked for (src/lib/photoSizes.ts PHOTO_WIDTHS, held together by tests/unit/photosizes.test.mjs)
   photo_widths = [160, 320, 480, 640, 960, 1280, 1920]
 
-  # /media/ is the photo bucket. With the Image Optimizer (as Trade Me serves its photos), a listing's photo or a store's
+  # /media/ is the photo bucket. With the Image Optimizer (as the reference site serves its photos), a listing's photo or a store's
   # picture asked for at one of those widths is made at that width at the shield and kept at the edge; never a 360°
   # spin's pictures or the inside (drawn at their own size), nor an advert. Any other query is dropped, so each address is
   # one picture in the cache and nobody can fill it with sizes of their own. Runs at the edge and again at the shield, so

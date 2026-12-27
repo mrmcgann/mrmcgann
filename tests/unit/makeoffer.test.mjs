@@ -1,4 +1,4 @@
-// Make an offer, with counter-offers (migration 150; register section 100): Trade Me's way, between a private seller and a
+// Make an offer, with counter-offers (migration 150; register section 100): the reference site's way, between a private seller and a
 // buyer on a listing that's still open. The limits, the range and the words are the database's; the functions migration 150
 // copies are the ones they replace with only offers added; and migration 151's two fixes (what a paid marketplace sale says,
 // and the steps bidding goes up by).
@@ -175,7 +175,7 @@ for (const [name, edits] of Object.entries(COPIES)) {
   ok('sale notices: a marketplace sale never starts the agent model\'s handover; the function is otherwise as it was', t === before('start_ownership_transfer', file(151)) && /if new\.pay_method = 'direct' then return null; end if;/.test(m151));
 }
 
-// ---- the steps bidding goes up by: Trade Me's
+// ---- the steps bidding goes up by: the reference site's
 ok('bid steps: $1 to $200, $5 to $1,000, $10 to $5,000, $50 to $25,000, then $100', [0, 199, 200, 999, 1000, 4999, 5000, 24999, 25000, 90000].map(bidIncrement).join() === '1,1,5,5,10,10,50,50,100,100');
 ok('bid steps: as bid_increment() has them', fnText(m151, 'bid_increment').includes(`case ${BID_STEPS.map(([u, x]) => `when p_amount < ${u} then ${x}`).join(' ')} else ${BID_STEP_TOP} end`)
   && fnText(m151, 'bid_increment').includes('else case when p_amount < 5000 then 100 when p_amount < 20000 then 250 else 500 end end'), fnText(m151, 'bid_increment'));

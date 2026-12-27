@@ -203,7 +203,7 @@ insert into public.partners (kind, slug, name, licence, blurb, features, pds_url
 insert into public.partner_private (partner_id, lead_email) select id, 'partners@tyrebiter.com.au' from public.partners where sample and kind in ('transport', 'warranty');
 
 -- The sample listings. In the marketplace (migrations 44 and 47, the default) each owner's sample vehicle is its own
--- timed auction, Trade Me style: closing when its owner chose (1 to 13 days from now, at 7pm on the vehicle's own
+-- timed auction, the reference site's style: closing when its owner chose (1 to 13 days from now, at 7pm on the vehicle's own
 -- clock), no auctioneer, no estimates (owners set their own prices), a Buy Now price where the owner gave one, and a
 -- few on Standard or Premium (or with an extra) so search shows how the packages look. In the agent model every
 -- vehicle is sold at auction: in the weekly format
@@ -229,7 +229,7 @@ begin
     update public.lots set roadworthy_issued_on = v_today - 3
      where id in (10432, 10611, 10633, 10620, 10599, 10660, 10661, 10662, 10588, 10590, 10701, 10702, 10703, 10704) and registration = 'registered'
        and public.roadworthy_needed(coalesce(rego_state, state), year, category, gvm_kg) is not null;
-    -- Trade Me Motors' categories (migration 50): utes are a kind of car, and one sample in each new category
+    -- the reference site's categories (migration 50): utes are a kind of car, and one sample in each new category
     update public.lots set category = 'cars', kind = 'ute' where id = 10599 and category = 'utes';
     insert into public.lots (id, status, title, short_title, subtitle, vehicle_type, category, kind, year, make, model, body, engine, odometer, hours,
         colour, suburb, state, postcode, backdrop, take, owner_note, start_price, current_bid, buy_now_price, registration, write_off_status, runs,

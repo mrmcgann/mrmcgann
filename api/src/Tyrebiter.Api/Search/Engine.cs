@@ -7,7 +7,7 @@ using System.Text.Json.Nodes;
 namespace Tyrebiter.Api.Search;
 
 /// <summary>
-/// The search engine's settings (Search:*), the way Trade Me's Search team runs search: Elasticsearch or OpenSearch,
+/// The search engine's settings (Search:*), the way the reference site's Search team runs search: Elasticsearch or OpenSearch,
 /// fed from the database (migration 69). No address (or the word "none") means no engine: search is the database's own.
 /// </summary>
 public sealed class SearchEngineOptions

@@ -6,18 +6,18 @@ import { LATE_BID_MINUTES, money } from "./format.ts";
 
 export type SellingSettings = { model?: string; listing_fee?: number | string; private_limit?: number | string } | null | undefined;
 
-// Trade Me Motors' categories, A to Z (word for word with selling_categories() in the marketplace, migration 50)
+// the reference site's categories, A to Z (word for word with selling_categories() in the marketplace, migration 50)
 export const MARKET_CATEGORIES = ["aircraft", "boats", "buses", "car-parts", "car-stereos", "caravans", "cars", "horse-floats", "motorbikes", "specialist-cars", "trailers", "trucks", "wrecked-cars"];
 export const MARKET_STATES = ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"];
-/** The categories in Trade Me Motors' own order, as its "All categories" lists them (Cars, Motorbikes, Boats & marine,
+/** The categories in the reference site's own order, as its "All categories" lists them (Cars, Motorbikes, Boats & marine,
  *  Car parts & accessories, then the rest A to Z): every list of them on the website and in both apps. */
 export const DISCOVER_ORDER = ["cars", "motorbikes", "boats", "car-parts", "aircraft", "buses", "car-stereos", "caravans", "horse-floats", "specialist-cars", "trailers", "trucks", "wrecked-cars"];
-/** Trade Me Motors' six home tiles, in its order, then "All categories" (the home page and the apps' Discover). */
+/** the reference site's six home tiles, in its order, then "All categories" (the home page and the apps' Discover). */
 export const HOME_TILES = ["cars", "motorbikes", "caravans", "boats", "trucks", "car-parts"];
 export const ALL_CATEGORIES = "All categories";
-/** The tiles' and tabs' names, Trade Me's ("Boats", "Car parts"; "Caravans & motorhomes" in full). */
+/** The tiles' and tabs' names, the reference site's ("Boats", "Car parts"; "Caravans & motorhomes" in full). */
 export const HOME_TILE_NAMES: Record<string, string> = { cars: "Cars", motorbikes: "Motorbikes", caravans: "Caravans & motorhomes", boats: "Boats", trucks: "Trucks", "car-parts": "Car parts" };
-/** The home page's structured search, Trade Me's "Find your next car": a tab for each home tile and All categories,
+/** The home page's structured search, the reference site's "Find your next car": a tab for each home tile and All categories,
  *  then the category's make and model, kind, where, year and price, and keywords. */
 export const FINDER_WORDS = {
   heading: (one: string | null | undefined) => (one ? `Find your next ${one}` : "Find anything with tyres"),
@@ -38,7 +38,7 @@ export function marketplaceSettings<T extends SettingsMap>(s: T): T {
     ...s,
     fees: { ...(s.fees || {}), ...MARKET_FEES },
     // each listing is its own timed auction, closing when its seller chose (migration 47): no weekly or live auctions;
-    // a late bid adds Trade Me's 2 minutes (migration 152)
+    // a late bid adds the reference site's 2 minutes (migration 152)
     auction: { ...(s.auction || {}), live_only: false, format: "own", extend_minutes: LATE_BID_MINUTES },
     selling: { ...(s.selling || {}), categories: MARKET_CATEGORIES, states: MARKET_STATES, unregistered_only: false, after_auction_states: [] },
   };
@@ -60,7 +60,7 @@ export const NO_BUYER_FEES_SHORT = "No buyer fees";
 export const listingFeeLine = (fee: number) =>
   `From ${money(fee)} to list, including GST, depending on the package and the price. It covers the auction (2 to 30 days, closing when you choose), with Buy Now and offers if you like, and listing it again free within 90 days if it doesn't sell. Nothing comes off the price when it sells.`;
 
-/** Beside the bid box on a marketplace listing (web and app): buying safely, the Trade Me way. */
+/** Beside the bid box on a marketplace listing (web and app): buying safely, the reference site's way. */
 export const MARKET_SAFE_LINE =
   "Ask the seller anything before you bid, on the listing. See it before you pay if you can, and pay only into the account on your purchase page: if the details come by email or text, or change, don't pay. Tyrebiter never asks you to pay us for someone's item.";
 
@@ -147,7 +147,7 @@ export const MARKET_SELLER_ACKS: [key: string, text: string][] = [
 ];
 
 /** Why a sale fell through, as the seller reports it (sale_problems.reason). */
-/** Why a sale isn't going ahead, as the seller tells us (migration 142): Trade Me's three (no answer for two business
+/** Why a sale isn't going ahead, as the seller tells us (migration 142): the reference site's three (no answer for two business
  *  days, not paid on time, agreed to cancel) and ours. failed_sale_reason_label() says the same (unit refunds). */
 export const FAILED_SALE_REASONS: [key: "no_contact" | "no_pay" | "pulled_out" | "agreed" | "other", label: string][] = [
   ["no_contact", "The buyer hasn't answered me"],
@@ -177,11 +177,11 @@ export function marketplaceError(code: string): string | null {
   }
 }
 
-/** The first thing a keyboard reaches on every page, as on Trade Me's: straight past the header to the page itself
+/** The first thing a keyboard reaches on every page, as on the reference site's: straight past the header to the page itself
  *  (here beside the header's own lists, so the page shell loads nothing more for it). */
 export const SKIP_TO_CONTENT = "Skip to main content";
 
-/** The header's words, Trade Me's: a search box on every page, then Categories, Watchlist, Favourites, Start a listing,
+/** The header's words, the reference site's: a search box on every page, then Categories, Watchlist, Favourites, Start a listing,
  *  Sign up and Log in (signed in: Notifications and My Tyrebiter, and Log out in its menu). The apps' signing in and out
  *  use the same words (shared.json "header"). */
 export const HEADER_WORDS = {

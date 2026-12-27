@@ -86,7 +86,7 @@ fun SpinPage(spin: ListingSpin, title: String, shared: Shared, modifier: Modifie
  * The spin over everything: turned by dragging, by TalkBack (it's a slider saying how far round), or "Spin it" (never on
  * its own). The pictures load once it's open, six at a time, with how far along, each drawn at most 960 pixels on its
  * longer side (720 for a spin of more than 40), so even 72 of them fit in memory. A spin with a 360° photo of the inside
- * (migration 136) has Outside and Inside under its bar, as Trade Me's Dealer 360° puts its interior spin with its
+ * (migration 136) has Outside and Inside under its bar, as the reference site's 360° spins puts its interior spin with its
  * exterior one: the inside is looked round there (InsidePane). Its hotspots (migration 144) are dots on the pictures
  * they're on and a list under it (the list turns it to one and opens its card); Hide hotspots takes the dots away.
  */

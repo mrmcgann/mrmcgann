@@ -33,7 +33,7 @@ async function open(f: DealerFacts, answer: (b: Record<string, unknown>) => Obse
 }
 
 describe('DealerPackage', () => {
-  it("shows Trade Me's five levels in Australian dollars, and saves the one chosen for the next payment", async () => {
+  it("shows the reference site's five levels in Australian dollars, and saves the one chosen for the next payment", async () => {
     const { el, q, sent, click, type, saved } = await open(facts());
     expect(el.textContent).toContain('Lite');
     expect(q('dealer-premium')!.closest('label')!.textContent).toContain('$148 + GST each listing a month');

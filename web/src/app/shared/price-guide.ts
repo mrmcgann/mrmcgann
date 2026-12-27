@@ -7,7 +7,7 @@ import type { ListingForm, SaleKind } from '@/lib/listItem';
 import { Api } from '../core/api';
 
 /**
- * The price guide in List an item's price step (register section 92), the way Trade Me's Price Suggester and its Motors
+ * The price guide in List an item's price step (register section 92), the way the reference site's price suggestions and its Motors
  * price guide work: what similar listings sold for on Tyrebiter in the last 12 months, how similar auctions went and
  * what those that sold started at, and what similar listings are for sale for now (POST /api/listings/price-guide:
  * price_guide(), migration 143), worded for the way it's being sold by priceGuideView(), with a button to use the price

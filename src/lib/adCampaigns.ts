@@ -1,6 +1,6 @@
 // Campaigns, the staff side (migration 118; register section 66): how a spot is bought, what a campaign costs, what
 // it's aimed at, how it's going, and the database's refusals word for word (admin_ad_campaign_save and friends). The
-// way Trade Me sells its display ads: by the Daily Buy, the Weekly Buy or the CPM Buy, booked for an advertiser by our
+// way the reference site sells its display ads: by the Daily Buy, the Weekly Buy or the CPM Buy, booked for an advertiser by our
 // team (an insertion order), with up to three banners. What a spot shows is ads.ts; staff's page words are ADS_PAGE in
 // staffWords.ts. A Deal Booster (migration 149; register section 98) is a campaign for a business with its store on show,
 // aimed at its audience too. Pure: the website and the tests share it.
@@ -27,12 +27,12 @@ export const PACE = { behind: 0.9, onTrack: 0.95, settleDays: 2 };
 /** The spots a campaign can be aimed in: those on pages about one kind of listing (ad_aim_spots()). */
 export const AIM_SPOTS: AdSpot[] = ["search", "rail", "lot", "native", "large"];
 /** The spots bought only by the thousand views (ad_views_spots()): a native ad among the listings (migration 120), and a
- *  large banner or video there (migration 146), as Trade Me sells its own. */
+ *  large banner or video there (migration 146), as the reference site sells its own. */
 export const VIEWS_ONLY_SPOTS: AdSpot[] = ["native", "large"];
 export { BOOSTER_LIMITS, BOOSTER_SPOTS };
 /** The states and territories a campaign can be aimed at, by their codes, A to Z. */
 export const AIM_STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"];
-/** The categories a campaign can be aimed at: the marketplace's, in Trade Me Motors' order. */
+/** The categories a campaign can be aimed at: the marketplace's, in the reference site's order. */
 export const AIM_CATEGORIES = DISCOVER_ORDER;
 export const categoryLabel = (key: string) => CATEGORIES.find((c) => c.key === key)?.label ?? key;
 
@@ -45,7 +45,7 @@ export const CAMPAIGN_ERRORS = {
   contact: "check the advertiser's email address",
   spot: "choose one of our spots",
   buy: "choose how it's bought: by the day, the week or the thousand views",
-  // migration 120: a native ad, as Trade Me sells its own; migration 146: a large banner or video
+  // migration 120: a native ad, as the reference site sells its own; migration 146: a large banner or video
   native: "a native ad is bought by the thousand views",
   large: "a large banner or video in search results is bought by the thousand views",
   locked: "a campaign's spot and how it's bought stay the same once it has a banner: book a new campaign instead",
@@ -243,7 +243,7 @@ export function campaignProblem(f: CampaignFields, today: string, was?: Pick<Cam
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The advertiser's own (migration 119; register section 67): their campaigns and each one's report, found by the email
-// they log in with (the campaign's contact), the way Trade Me reports to its advertisers: the views shown (of those
+// they log in with (the campaign's contact), the way the reference site reports to its advertisers: the views shown (of those
 // booked), the clicks and the click-through rate, by banner size and by what each page was about, and the report when it
 // ends. Totals only, never who.
 // ---------------------------------------------------------------------------------------------------------------------

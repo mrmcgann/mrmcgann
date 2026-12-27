@@ -21,7 +21,7 @@ import { SavedSearchesRow } from '../shared/saved-searches';
 import { YouMightLike } from '../shared/you-might-like';
 
 /**
- * The home page, laid out like Trade Me Motors: search first, then every category with how many are listed now, the
+ * The home page, laid out like the reference site: search first, then every category with how many are listed now, the
  * home page's ad spot, a member's own saved searches with what's new on each (migration 153) and Look again (the latest
  * they've looked at, still for sale), the featured listings
  * sellers paid for, a member's Listings you might like (migration 134: after what sellers paid for, never above it),
@@ -112,7 +112,7 @@ export class HomePage {
   readonly count = count;
   readonly featuredNote = FEATURED_NOTE;
   readonly words = HOME_WORDS;
-  /** Trade Me Motors' six home tiles, then (under "All categories") the rest in its order */
+  /** the reference site's six home tiles, then (under "All categories") the rest in its order */
   readonly cats = [...HOME_TILES, ...DISCOVER_ORDER.filter((k) => !HOME_TILES.includes(k))].map((k) => CAT[k as CategoryKey]).filter(Boolean);
   readonly tiles = HOME_TILES.length;
   readonly allCategories = ALL_CATEGORIES;

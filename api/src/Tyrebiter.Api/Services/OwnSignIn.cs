@@ -14,7 +14,7 @@ public static class SecondSteps
     public const string Passkey = "passkey", Totp = "totp", Sms = "sms", Email = "email", Recovery = "recovery";
 
     /// <summary>
-    /// A member's own second steps, the one they asked for first (Trade Me's default method) and then the strongest
+    /// A member's own second steps, the one they asked for first (the reference site's default method) and then the strongest
     /// first, then their recovery codes.
     /// </summary>
     public static List<string> Of(IEnumerable<string> factors, bool recovery, string? first = null)
@@ -34,7 +34,7 @@ public static class SecondSteps
 }
 
 /// <summary>
-/// Our own sign-in, Trade Me's way (Rory, 20 December 2026; docs/ecosystem-plan.md, stage 1). Passwords are bcrypt, as
+/// Our own sign-in, the reference site's way (Rory, 20 December 2026; docs/ecosystem-plan.md, stage 1). Passwords are bcrypt, as
 /// Supabase's were, so members keep theirs. A member can add a second step (a passkey, an authenticator app, a code to
 /// their mobile by WhatsApp or text message (migration 138), with recovery codes for a lost phone), and logging in asks
 /// for one: the one they chose to be asked first, else the strongest. Without one, a device the member hasn't
@@ -639,7 +639,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         return await AddedAsync(user, email, SecondSteps.Sms, ct, by);
     }
 
-    /// <summary>The step asked for first when they log in: one of theirs (Trade Me's "Set as default authentication method").</summary>
+    /// <summary>The step asked for first when they log in: one of theirs (the reference site's "Set as default authentication method").</summary>
     public async Task<JsonObject> FirstStepAsync(string accessToken, string kind, CancellationToken ct = default)
     {
         var (user, _) = await ManagingAsync(accessToken, ct);

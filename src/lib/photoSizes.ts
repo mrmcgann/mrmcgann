@@ -1,4 +1,4 @@
-// Photos at the size they're shown, the way Trade Me's are served: Fastly's Image Optimizer (infra/fastly.tf) makes a
+// Photos at the size they're shown, the way the reference site's are served: Fastly's Image Optimizer (infra/fastly.tf) makes a
 // listing's photo or a store's picture at the width a page, an app or an email asks for, and keeps each one at the edge,
 // so a phone never downloads a 2,400-pixel photo for a 300-pixel card. Only our own media route is resized
 // (/media/lot-photos/… and /media/store-images/…; never a 360° spin's pictures or the inside, which are drawn at their own

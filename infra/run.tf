@@ -119,7 +119,7 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "Supabase__Url"
         value = var.supabase_url
       }
-      # then our own sign-in, Trade Me's way (signin_provider "own"): its signing key, its code key, and the Android
+      # then our own sign-in, the reference site's way (signin_provider "own"): its signing key, its code key, and the Android
       # app's signing fingerprints, so a passkey made in the app works there
       env {
         name  = "Auth__Provider"

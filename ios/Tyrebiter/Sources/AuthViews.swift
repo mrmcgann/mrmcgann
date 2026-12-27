@@ -168,9 +168,9 @@ struct SignInForm: View {
     }
 }
 
-/// Joining, the Trade Me way: an account (and the code we email), the member's details, their mobile (a code by SMS),
+/// Joining, the reference site's way: an account (and the code we email), the member's details, their mobile (a code by SMS),
 /// then authentication by a top-up, which can wait. Each step is the API's; My Tyrebiter's "Finish" comes back to one.
-/// Personal or business is chosen first, as Trade Me's Register asks; a business gives its name, ABN and GST with the
+/// Personal or business is chosen first, as the reference site's Register asks; a business gives its name, ABN and GST with the
 /// details, which makes its membership a business one for good (migration 87).
 struct JoinFlow: View {
     @Environment(AppModel.self) private var app
@@ -545,7 +545,7 @@ struct TickStyle: ToggleStyle {
     }
 }
 
-/// Personal or business, as Trade Me's Register asks (migration 87): a card for each, the chosen one filled.
+/// Personal or business, as the reference site's Register asks (migration 87): a card for each, the chosen one filled.
 struct MembershipChoice: View {
     let kinds: [MembershipWords.Kind]
     @Binding var business: Bool

@@ -132,7 +132,7 @@ describe('StorePage', () => {
     const el = f.nativeElement as HTMLElement;
     const box = el.querySelector('[data-testid="store-services"]') as HTMLElement;
     expect(box.querySelector('b')!.textContent).toBe('Dealer services');
-    // Trade Me's order, whatever order they came in
+    // the reference site's order, whatever order they came in
     expect([...box.querySelectorAll('.dsv-tile b')].map((b) => b.textContent)).toEqual(['Workshop & servicing', 'Parts & accessories', 'Insurance']);
     const view = box.querySelector('[data-testid="service-view-parts"]') as HTMLAnchorElement;
     expect([view.getAttribute('href'), view.getAttribute('rel')]).toEqual(['https://beatrucks.example/parts', 'noopener noreferrer nofollow']);

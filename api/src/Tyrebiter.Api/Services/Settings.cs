@@ -32,6 +32,6 @@ public sealed class Settings(Db db, PublicCache cache)
         cache.Forget("fees");
     }
 
-    /// <summary>Tyrebiter the Trade Me way: the marketplace (selling.model 'platform', platform_mode() in the database).</summary>
+    /// <summary>Tyrebiter the reference site's way: the marketplace (selling.model 'platform', platform_mode() in the database).</summary>
     public async Task<bool> MarketplaceAsync() => (string?)(await GetAsync("selling"))?["model"] == "platform";
 }

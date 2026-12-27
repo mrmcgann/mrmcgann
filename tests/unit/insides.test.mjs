@@ -91,7 +91,7 @@ const all = JSON.stringify([I.INSIDES_PAGE, I.INSIDE_VIEW, I.INSIDE_WORDS], (_, 
 ok('words: never "vehicle", never a promise of views or a sale', !/\bvehicles?\b/i.test(all) && !/guarantee|will sell|more buyers|more views/i.test(all));
 ok('words: nobody in it, and nothing personal', I.INSIDES_PAGE.how.some((h) => h.includes("so nobody's in it")) && I.INSIDES_PAGE.how.some((h) => h.includes('anything personal'))
   && I.INSIDES_PAGE.how.some((h) => h.includes('number plate')));
-ok('words: it shows once there\'s a spin of the outside, as Trade Me\'s does', I.INSIDES_PAGE.needsSpin.includes('360° spin of the outside')
+ok('words: it shows once there\'s a spin of the outside, as the reference site\'s does', I.INSIDES_PAGE.needsSpin.includes('360° spin of the outside')
   && I.INSIDES_PAGE.savedNoSpin.includes('once the listing has a 360° spin of the outside') && SPINS_PAGE.rules.some((r) => r.includes('one 360° photo of its inside')));
 ok('words: a line on the page', I.insideLine({ made_at: '2026-12-25T02:00:00Z', by: 'Sam Spinner' }) === 'A 360° photo, added on 25 December 2026 by Sam Spinner'
   && I.insideLine({ made_at: '2026-12-25T02:00:00Z', by: null }) === 'A 360° photo, added on 25 December 2026');

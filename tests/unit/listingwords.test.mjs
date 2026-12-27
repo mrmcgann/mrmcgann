@@ -1,4 +1,4 @@
-// What a seller writes in their own listing (migration 112; src/lib/listingWords.ts), checked the way Trade Me checks it:
+// What a seller writes in their own listing (migration 112; src/lib/listingWords.ts), checked the way the reference site checks it:
 // no word over 20 characters in a title or subtitle, a subtitle up to 50 characters with no angle brackets, and a business
 // never saying its buyers have no refunds, returns, warranty or guarantees, or that it's sold as is ("no refunds for
 // change of mind" is fine; a private seller may sell as is). The rules on phrases a seller writes; the database's
@@ -51,7 +51,7 @@ ok('the order: the subtitle\'s length, a long word in the title then the subtitl
   && L.listingWordsProblem('Toyota', 'no returns', 'Sold as is', true) === L.LISTING_WORDS.rights('subtitle')
   && L.listingWordsProblem('Toyota', 'Logbooks', 'Sold as is', true) === L.LISTING_WORDS.rights('description')
   && L.listingWordsProblem('Toyota', 'Logbooks', 'Sold as is', false) === null && L.listingWordsProblem(null, null, null, true) === null);
-ok('limits: Trade Me\'s 50 and 20, and the plan picker\'s and the listing text\'s are the same', L.SUBTITLE_MAX === 50 && L.WORD_MAX === 20 && SUBTITLE_MAX === 50
+ok('limits: the reference site\'s 50 and 20, and the plan picker\'s and the listing text\'s are the same', L.SUBTITLE_MAX === 50 && L.WORD_MAX === 20 && SUBTITLE_MAX === 50
   && LISTING_TEXT_MAX.subtitle === 50 && L.LONG_WORD.endsWith('{21}') && EXTRAS.subtitle.does.includes('up to 50 characters')
   && STOCK_COLUMNS.find((c) => c.key === 'subtitle')?.what?.startsWith('Up to 50 characters, each word up to 20')
   && STOCK_COLUMNS.find((c) => c.key === 'description')?.what?.includes("or that it's sold as is"));
@@ -96,7 +96,7 @@ ok('database: the rules are anyone\'s, the trigger\'s nobody else\'s', m112.incl
 const car = { ...BLANK_LISTING, category: 'cars', kind: 'sedan', title: '2018 Toyota Camry Ascent', description: 'One owner, full service history, new tyres last year.',
   make: 'Toyota', model: 'Camry', year: '2018', odometer: '120000', registration: 'unregistered', suburb: 'Penrith', state: 'NSW', postcode: '2750', start_price: '9000' };
 ok('List an item: as it was for a car that follows the rules', stepProblem('details', car) === null && stepProblem('details', car, { business: true }) === null);
-ok('List an item: Trade Me\'s word rules for everyone', stepProblem('details', { ...car, subtitle: 'x'.repeat(51) }) === L.LISTING_WORDS.subtitleLong
+ok('List an item: the reference site\'s word rules for everyone', stepProblem('details', { ...car, subtitle: 'x'.repeat(51) }) === L.LISTING_WORDS.subtitleLong
   && stepProblem('details', { ...car, title: 'Toyota Camry Ascent-Sport-Hybrid-SL' }) === L.LISTING_WORDS.titleWord
   && stepProblem('details', { ...car, title: 'Toyota Camry Ascent-Sport-Hybrid' }) === null
   && stepProblem('details', { ...car, subtitle: 'Logbooks <full>' }) === L.LISTING_WORDS.subtitleMarks

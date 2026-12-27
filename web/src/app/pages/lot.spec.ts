@@ -71,7 +71,7 @@ async function page(bundle: LotBundle) {
 }
 
 describe('LotPage: a business listing (migration 85)', () => {
-  it("with a Premium dealer package: Trade Me's 'about the dealer' section, its own banners in place of the ad spot, and more of its listings", async () => {
+  it("with a Premium dealer package: the reference site's 'about the dealer' section, its own banners in place of the ad spot, and more of its listings", async () => {
     const { el, q } = await page(branded);
     expect(q('lot-seller')!.querySelector('h2')!.textContent).toBe('About the dealer');
     const box = q('lot-dealer')!;

@@ -245,7 +245,7 @@ PGPORT=55432 node tests/load/storm.mjs     # sale day, last-second snipe, 2,000 
 The `mobile/` folder is the Tyrebiter app for the App Store and Google Play. It uses this website's database and API, so deploy the website first. Step-by-step store setup, costs and the listing copy are in [`mobile/README.md`](mobile/README.md) and [`mobile/store/LISTING.md`](mobile/store/LISTING.md).
 
 ## Finance, insurance and inspections (partner income)
-Like carsales and Trade Me, the site earns from finance, insurance and inspection partners: a fee per enquiry, per funded loan or per policy, agreed with each partner. Buyers see the partners on `/finance`, `/insurance` and every listing.
+The site earns from finance, insurance and inspection partners: a fee per enquiry, per funded loan or per policy, agreed with each partner. Buyers see the partners on `/finance`, `/insurance` and every listing.
 1. **Get the agreements signed first.** Each partner pays you under a written referral agreement that says what they pay and when.
 2. **Credit (finance)**: you can't give credit assistance without an Australian Credit Licence. The site is set up as a *referrer* only (it passes on details with permission, says it doesn't hold a licence, and shows the commission), which is how most car marketplaces work. Ask each lender or broker to confirm you're registered with them as a referrer, and have a lawyer check the pages before you switch lenders on.
 3. **Insurance**: comparing policies is a financial service. Either become an authorised representative of a licensed insurer or broker, or send buyers to a licensed comparison partner. Each insurer listed needs its PDS and TMD link.

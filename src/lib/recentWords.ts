@@ -1,5 +1,5 @@
-// Recently viewed, the Trade Me way (migration 122; register section 70). Trade Me keeps the listings a member has looked
-// at in My Trade Me (Buying, Recently viewed), with a switch, "Remember my recent listings", that forgets them all when
+// Recently viewed, the reference site's way (migration 122; register section 70). The reference site keeps the listings a member has looked
+// at in its account pages (Buying, Recently viewed), with a switch, "Remember my recent listings", that forgets them all when
 // it's turned off, and shows the latest on its home page under "Look again". Ours are kept for the member by the API
 // (POST /api/lots/{id}/view keeps a logged-in member's look; GET and POST /api/recently-viewed), so they're the same on
 // the website and in both apps. Never their own listings, a draft or one that's gone.
@@ -34,7 +34,7 @@ export const RECENT_PAGE = {
   saveFailed: "That didn't work. Try again.",
 } as const;
 
-/** The home page's row (and the apps' Discover): the latest still for sale, as Trade Me's home page has them. */
+/** The home page's row (and the apps' Discover): the latest still for sale, as the reference site's home page has them. */
 export const LOOK_AGAIN = {
   title: "Look again",
   all: "Everything you've looked at",

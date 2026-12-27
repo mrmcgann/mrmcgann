@@ -34,7 +34,7 @@ class NearMeOff : Exception("location off")
 class NearMeFailed : Exception("no location")
 
 /**
- * Pick-up near me (migration 125; docs/legal-basis.md section 73: Trade Me's "Pickup near me", in its apps): where the
+ * Pick-up near me (migration 125; docs/legal-basis.md section 73: the reference site's "Pickup near me", in its apps): where the
  * phone is, roughly and just once, to its nearest suburb (POST /api/places/nearest). Android's approximate location only
  * (ACCESS_COARSE_LOCATION, asked the first time it's tapped), one fix from the fused or network provider, never followed
  * or kept; the data layer rounds it to two decimal places before it leaves the phone. Made by [rememberNearMe] where an

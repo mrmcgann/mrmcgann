@@ -1,4 +1,4 @@
-// Buy Now only listings, with a quantity (migration 89; Trade Me's multiple-quantity listings): List an item's rules for
+// Buy Now only listings, with a quantity (migration 89; the reference site's multiple-quantity listings): List an item's rules for
 // it, the words a buyer and seller see, and the database sending the same words.
 import fs from 'fs';
 import { BLANK_LISTING, EDIT_WORDS, QUANTITY_MAX, SALE_KINDS, editLocks, editState, formFromRow, listingRow, saleKindsFor, stepProblem } from '../../src/lib/listItem.ts';
@@ -16,7 +16,7 @@ const sql = (s) => s.split(/'\s*\|\|\s*'/).join('').replace(/''/g, "'");
 ok('kinds: parts and accessories sell by auction or Buy Now only', JSON.stringify(saleKindsFor('car-parts')) === '["auction","buynow"]' && JSON.stringify(saleKindsFor('car-stereos')) === '["auction","buynow"]');
 ok('kinds: everything else by auction or an asking price', JSON.stringify(saleKindsFor('cars')) === '["auction","classified"]' && JSON.stringify(saleKindsFor('')) === '["auction","classified"]');
 ok('kinds: Buy Now only says what it is, never "vehicle"', SALE_KINDS.some(([k, label, detail]) => k === 'buynow' && label === 'Buy Now only' && /each buyer chooses how many/.test(detail) && !/vehicle/i.test(detail)));
-ok('kinds: a quantity is 1,000 at most, as Trade Me\'s', QUANTITY_MAX === 1000 && m89.includes('quantity between 1 and 1000'));
+ok('kinds: a quantity is 1,000 at most, as the reference site\'s', QUANTITY_MAX === 1000 && m89.includes('quantity between 1 and 1000'));
 
 // the price step
 const part = { ...BLANK_LISTING, category: 'car-parts', kind: 'electrical', title: 'Bosch alternator 12V 90A', description: 'Tested and working, off a 2019 HiLux.', condition: 'used',
@@ -37,7 +37,7 @@ ok('row: an auction is one thing, whatever the form says', auction.method === 'a
 const back = formFromRow({ ...row, take: row.take }, null);
 ok('row: back into the form', back.sale === 'buynow' && back.quantity === '12' && back.buy_now === '35' && back.start_price === '', JSON.stringify([back.sale, back.quantity, back.buy_now, back.start_price]));
 
-// editing: until the first sale (Trade Me: "MQLs can't be edited after a sale has been made")
+// editing: until the first sale (the reference site: "MQLs can't be edited after a sale has been made")
 const live = { status: 'live', category: 'car-parts', bid_count: 0, ends_at: '2099-01-01T00:00:00Z', live_state: null, method: 'buynow', buy_now_price: 35, quantity_sold: 0 };
 ok('edit: open until the first sale', editState(live) === 'open' && editState({ ...live, quantity_sold: 2 }) === 'sold' && editState({ ...live, ends_at: '2000-01-01T00:00:00Z' }) === 'closed');
 ok('edit: its Buy Now price is never locked', !editLocks(live).includes('buy_now') && editLocks(live).includes('sale'));

@@ -27,13 +27,13 @@ namespace Tyrebiter.Api.Endpoints;
 ///    (store_forms(), store_forms_save()). Its store page and listings show them straight away here. The owner's and
 ///    managers'.
 ///  - GET /api/dealer/listing-text and POST /api/dealer/listing-text { subtitle, text }: the business's standard subtitle
-///    and text for every listing (migration 86, DealerBase's standard vehicle text): store_listing_text(),
+///    and text for every listing (migration 86, the dealer tool's standard vehicle text): store_listing_text(),
 ///    store_listing_text_save(). The owner's and managers'.
 ///  - GET /api/dealer/services and POST /api/dealer/services { services: [{ kind, link }] }: the business's dealer services
-///    (migration 107, Trade Me's Dealer Services): store_services(), store_services_save(). Its store page and listings show
+///    (migration 107, the reference site's Dealer Services): store_services(), store_services_save(). Its store page and listings show
 ///    them while it's on show with an Enhanced, Premium or Ultimate package. The owner's and managers'.
 ///  - GET /api/dealer/top-picks and POST /api/dealer/top-picks { picks: [listing numbers] }: the business's top picks
-///    (migration 108, the "Top picks" on a Trade Me Motors dealer's Micro-Site): store_top_picks(), store_top_picks_save(),
+///    (migration 108, the "Top picks" on a reference-site dealer's store page): store_top_picks(), store_top_picks_save(),
 ///    each listing to choose from with its cover photo's address. Its store's page shows them first. The owner's, and
 ///    anyone on its team with the stock (a manager or its stock person).
 ///  - GET /api/dealer/questions and POST /api/dealer/questions { id, answer }: the questions on the business's listings,
@@ -211,8 +211,8 @@ public static class InboxEndpoints
     internal static Task<IResult> Services(HttpContext ctx, Db db) => Read(ctx, db, "select store_services()::text", []);
 
     /// <summary>
-    /// POST { services: [{ kind, link }] }: store_services_save(), which keeps Trade Me's six, each once, each link its own
-    /// page on the business's website (https), in Trade Me's order, and refuses anything else in its words (anything that
+    /// POST { services: [{ kind, link }] }: store_services_save(), which keeps the reference site's six, each once, each link its own
+    /// page on the business's website (https), in the reference site's order, and refuses anything else in its words (anything that
     /// isn't a list of services is refused as one that didn't come through). Its store page shows them, so this server's
     /// copy of it forgets what it had (its listings catch up within their few seconds).
     /// </summary>

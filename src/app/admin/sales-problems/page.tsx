@@ -12,7 +12,7 @@ type P = { id: number; invoice_id: string; lot_id: number; reported_by: string; 
   paid?: boolean; auto_at?: string | null; answer?: string | null; answer_note?: string | null; how?: string | null;
   invoices: { ref: string; price: number; due_at: string | null; buyer_id: string; buyer_says_paid_at: string | null; status: string } | null; lots: { title: string } | null };
 
-// Marketplace sales that fell through (Trade Me's way, migration 142): the seller tells us, the buyer is asked to
+// Marketplace sales that fell through (the reference site's way, migration 142): the seller tells us, the buyer is asked to
 // confirm, and before it's paid it's cancelled by itself if they agree or don't answer within 3 days. Cancel one that's
 // left to us (a free relist for the seller, and a ban for a buyer who didn't pay or pulled out) or say the sale stands.
 // It decides Tyrebiter's record only, never their rights against each other.

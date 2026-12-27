@@ -6,14 +6,14 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Recently viewed (migration 122; src/lib/recentWords.ts), the way Trade Me keeps them in My Trade Me: the listings a
+ * Recently viewed (migration 122; src/lib/recentWords.ts), the way the reference site keeps them in its account pages: the listings a
  * member looked at while logged in, newest first, the same on the website and in this app (GET and POST
- * /api/recently-viewed), with Trade Me's switch, "Remember my recent listings", that forgets them all when it's off.
+ * /api/recently-viewed), with the reference site's switch, "Remember my recent listings", that forgets them all when it's off.
  * Never their own listings.
  */
 @Serializable
 data class RecentlyViewed(
-    /** Trade Me's switch: off, nothing's kept. */
+    /** the reference site's switch: off, nothing's kept. */
     val remember: Boolean = true,
     /** The switch for Listings you might like (migration 134), which are made from them: off, none are worked out. */
     val suggest: Boolean = true,
@@ -61,7 +61,7 @@ suspend fun TyrebiterApi.recentlyViewed(open: Boolean = false, limit: Int? = nul
 suspend fun TyrebiterApi.clearRecentlyViewed(): RecentlyViewed =
     decode(RecentlyViewed.serializer(), call("POST", "/api/recently-viewed", buildJsonObject { put("op", "clear") }))
 
-/** Trade Me's switch: off forgets them all at once and keeps no more until it's on again. */
+/** the reference site's switch: off forgets them all at once and keeps no more until it's on again. */
 suspend fun TyrebiterApi.rememberViewed(on: Boolean): RecentlyViewed =
     decode(RecentlyViewed.serializer(), call("POST", "/api/recently-viewed", buildJsonObject { put("op", "remember"); put("on", on) }))
 

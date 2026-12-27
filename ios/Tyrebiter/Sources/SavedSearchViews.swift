@@ -1,8 +1,8 @@
 import SwiftUI
 import TyrebiterKit
 
-/// The member's saved searches with how many listings are new on each since they last opened it (migration 153), as Trade
-/// Me's app counts them: asked each time Discover's shown and each time they come back to the app (they may have opened one,
+/// The member's saved searches with how many listings are new on each since they last opened it (migration 153), as the reference
+/// site's app counts them: asked each time Discover's shown and each time they come back to the app (they may have opened one,
 /// and more may have been listed); nothing for someone not logged in.
 @MainActor
 @Observable

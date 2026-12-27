@@ -9,10 +9,10 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Promotions for dealers (migration 148; register section 97), what Trade Me's Premium and Ultimate dealer packages
-/// include beside its Watchlist Activator: Discover More Buyers (a member who watches one of the business's listings, or
+/// Promotions for dealers (migration 148; register section 97), what the reference site's Premium and Ultimate dealer packages
+/// include beside its watchlist offers: emails about a dealer (a member who watches one of the business's listings, or
 /// looks at it a 4th time, gets an email about the business an hour on: its other listings, its words, who it's sent
-/// for and its store page, once a business every 30 days) and Recommendation Advantage (the business's listing first in
+/// for and its store page, once a business every 30 days) and paid first place (the business's listing first in
 /// our weekly email of listings you might like, when it's one of the member's own matches, marked Sponsored). The
 /// business sees how many of each went out on its Offers page, never to whom.
 /// </summary>

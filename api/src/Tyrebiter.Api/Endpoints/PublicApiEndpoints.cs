@@ -12,7 +12,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// The API for businesses (migration 140; register section 89), the way Trade Me's API is for in-trade sellers to list and
+/// The API for businesses (migration 140; register section 89), the way the reference site's API is for in-trade sellers to list and
 /// manage their own listings and get updates on them. An application a business member allowed (OAuthEndpoints) calls
 /// /api/v1 with its access token (tbx_…, RFC 6750) and acts as that member, with its name as "via": each method reads its
 /// own request, then hands the website's own route (List an item, My listings, the sale, questions, shipping templates,

@@ -123,7 +123,7 @@ extension Words {
 
     // ---- the next bid (the database's rule: place_bid() refuses less)
 
-    /// The step between bids, Trade Me's in whole dollars: $1 up to $200, $5 to $1,000, $10 to $5,000, $50 to $25,000, then
+    /// The step between bids, the reference site's in whole dollars: $1 up to $200, $5 to $1,000, $10 to $5,000, $50 to $25,000, then
     /// $100 (bid_increment(), migration 151).
     public static func bidIncrement(_ n: Double) -> Double { n < 200 ? 1 : n < 1000 ? 5 : n < 5000 ? 10 : n < 25000 ? 50 : 100 }
 

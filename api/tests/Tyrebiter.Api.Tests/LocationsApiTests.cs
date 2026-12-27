@@ -7,7 +7,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Other locations (migration 109), "Explore our ranges at other locations" on a Trade Me Motors dealer's Micro-Site: a
+/// Other locations (migration 109), "Explore our ranges at other locations" on a reference-site dealer's store page: a
 /// business's stores link up as a group by agreement, asked by the other store's page address and accepted by its owner
 /// or a manager, and each store's page lists the group's others on show, by name, with their logo's address. Refused in
 /// the database's words; each page in the group shows the change at once here (this server's copy forgets it); its sales

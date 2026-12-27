@@ -11,10 +11,10 @@ using Tyrebiter.Api.Services;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// 360° spins of the inside (migration 136), the interior spin of Trade Me Motors' Dealer 360°: a business that makes
+/// 360° spins of the inside (migration 136), the interior spin of the reference site's 360° spins: a business that makes
 /// spins sends a listing's 360° photo of the inside as two pictures (4,096 by 2,048, and half that), each checked (a JPEG
 /// of exactly its size), stripped of everything but the picture and kept under a new key, with where it starts facing.
-/// The listing shows it inside its spin, so only once it has a spin of the outside, as Trade Me's does. Taken again,
+/// The listing shows it inside its spin, so only once it has a spin of the outside, as the reference site's does. Taken again,
 /// turned or taken off, the pictures no listing has any more are taken away, and the clock tidies it away 90 days after
 /// its listing ends.
 /// </summary>
@@ -177,7 +177,7 @@ public sealed class SpinInsidesApiTests(ApiFactory api)
         Assert.Equal(("Sid Inside", 90), ((string?)row["inside"]!["by"], (int)row["inside"]!["heading"]!));
         Assert.Equal($"https://photos.example/storage/lot-photos/insides/{key}/large.jpg", (string?)row["inside"]!["urls"]!["large"]);
 
-        // the listing shows it only inside a spin of the outside, as Trade Me's does
+        // the listing shows it only inside a spin of the outside, as the reference site's does
         Assert.Null((await BundleAsync(anon, host.Services, lot))["spin"]);
         Assert.Equal(HttpStatusCode.OK, (await owner.PostAsync(At("/api/dealer/spins"), SpinForm(lot))).StatusCode);
         var bundle = await BundleAsync(anon, host.Services, lot);

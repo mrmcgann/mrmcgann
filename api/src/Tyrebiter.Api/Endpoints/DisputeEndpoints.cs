@@ -8,7 +8,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Dispute reports (migration 96), the Trade Me way: the buyer of a purchase files one when they and the seller can't
+/// Dispute reports (migration 96), the reference site's way: the buyer of a purchase files one when they and the seller can't
 /// sort a problem out (GET /api/purchases/{id}/dispute: dispute_reasons(), each reason with why it can't be chosen yet;
 /// POST /api/disputes: dispute_open(), with up to 5 pictures); both of them see it and add to it, the buyer closes it
 /// once it's sorted out (GET and POST /api/disputes/{id}: dispute_view(), dispute_add(), dispute_sorted()); and a picture

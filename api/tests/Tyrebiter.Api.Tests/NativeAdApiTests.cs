@@ -12,9 +12,9 @@ using Tyrebiter.Api.Services;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Native ads in search results (migration 120), the way Trade Me's are: a sixth spot among the listings, its words built
-/// in to Trade Me's limits (a headline of 30, a line of 90, a button of 25, the name it shows of 25), its picture and logo
-/// in Trade Me's sizes (702 x 367 and 200 x 200), bought by the thousand views only. Staff book it and add it through the
+/// Native ads in search results (migration 120), the way the reference site's are: a sixth spot among the listings, its words built
+/// in to the reference site's limits (a headline of 30, a line of 90, a button of 25, the name it shows of 25), its picture and logo
+/// in the reference site's sizes (702 x 367 and 200 x 200), bought by the thousand views only. Staff book it and add it through the
 /// same actions as a banner, refused in words; the site's list (/api/ads) carries its words and never the advertiser, the
 /// link or the price; a click goes on tagged utm_medium=native, and views and clicks are counted at its picture's size.
 /// </summary>
@@ -81,7 +81,7 @@ public sealed class NativeAdApiTests(ApiFactory api)
             var last = DateOnly.ParseExact(today, "yyyy-MM-dd", CultureInfo.InvariantCulture).AddDays(9).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var advertiser = $"Bayside Boats {tag}";
 
-            // bought by the thousand views, as Trade Me sells its own
+            // bought by the thousand views, as the reference site sells its own
             var booking = new { name = "Boats native", advertiser, spot = "native", buy = "day", starts = today, ends = last, rate = "$30", categories = None, states = None };
             var res = await staff.PostAsJsonAsync(At("/api/admin/ad-campaign-save"), booking);
             Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
@@ -91,7 +91,7 @@ public sealed class NativeAdApiTests(ApiFactory api)
             Assert.Equal(HttpStatusCode.OK, res.StatusCode);
             var campaign = (long)(await Json(res))["id"]!;
 
-            // its picture and logo: Trade Me's sizes, exactly or twice
+            // its picture and logo: the reference site's sizes, exactly or twice
             var (status, body) = await Upload(staff, "702x367", Png(702, 368));
             Assert.Equal(HttpStatusCode.BadRequest, status);
             Assert.Equal("That image is 702 × 368. This one needs exactly 702 × 367 (or 1404 × 734 for sharper screens).", (string?)body["error"]);

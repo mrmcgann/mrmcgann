@@ -1,4 +1,4 @@
-// 360° spins (migration 88; register section 42): Trade Me Motors' Dealer 360°. A business with a dealer package makes
+// 360° spins (migration 88; register section 42): the reference site's 360° spins. A business with a dealer package makes
 // a spin of a listing from a walk-around: a video (turned into still pictures on the device, so the video itself is
 // never sent) or photos taken around it. The spin shows second in the listing's photos, with a 360° tag on its card.
 // The limits are word for word with the database's spin_limits() (tests/unit/spins.test.mjs); the sums are the spin
@@ -77,7 +77,7 @@ export const SPIN_WORDS = {
   noReverse: "Say which way round it goes.",
 } as const;
 
-/** The tag on a card (and its photo) when the listing has a spin: Trade Me's "360° tag on your listings". */
+/** The tag on a card (and its photo) when the listing has a spin: the reference site's "360° tag on your listings". */
 export const SPIN_TAG = "360°";
 
 /** The viewer's words: on a listing, its card and both apps (shared.json words.spins). */

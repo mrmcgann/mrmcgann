@@ -35,7 +35,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Shipping, the Trade Me way (migration 90): the lines held to the website's (app.json's shipTotal, shippingCell, shipTo,
+ * Shipping, the reference site's way (migration 90): the lines held to the website's (app.json's shipTotal, shippingCell, shipTo,
  * deliverySent and delivery cases), the shared words, the choice as the buyer makes it, and the listing, the buyer's
  * purchase and the seller's sale as the API sends them (tests/fixtures/api/lot-shipping.json, lot-me-shipping.json,
  * purchase-shipping.json, purchase-shipping-later.json and seller-shipping.json). The iPhone kit's tests read the same.

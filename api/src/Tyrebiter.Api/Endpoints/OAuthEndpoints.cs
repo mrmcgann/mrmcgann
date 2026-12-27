@@ -12,7 +12,7 @@ namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
 /// Applications for the API for businesses (migration 140; register section 89), and members allowing them, the way
-/// Trade Me registers API applications and members allow them in My Trade Me. OAuth 2.0's authorisation code with PKCE
+/// the reference site registers API applications and members allow them in its account pages. OAuth 2.0's authorisation code with PKCE
 /// (RFC 6749 section 4.1, RFC 7636: S256 only), access tokens for an hour and refresh tokens traded each time (RFC 9700),
 /// revoking (RFC 7009). Only hashes are kept (StockImport.KeyHash), and a code or a token is never shown twice.
 ///  - GET /api/account/api: the member's own page (my_api(): the applications their business registered, and those they

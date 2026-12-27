@@ -8,7 +8,7 @@ import { errorText } from '../../core/errors';
 import { Session } from '../../core/session';
 
 /**
- * The business's team (/dealer/team; migration 80, as Trade Me's DealerBase users and eBay's Team access work): who's on
+ * The business's team (/dealer/team; migration 80, as the reference site's dealer tool users and eBay's Team access work): who's on
  * it and their roles, for everyone on it. Its owner and managers invite people by email with a role, change roles,
  * remove people, send an invitation again or cancel it, and see the activity list (what each person did here). Anyone on
  * it can leave. What each role can use is shown at the foot. Removing someone and leaving are asked on the page, never in

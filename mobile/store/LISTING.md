@@ -9,7 +9,7 @@ Images in this folder:
 - `play-icon-512.png`: 512 × 512, the Google Play app icon. (The App Store takes the icon from the app itself.)
 
 The seven, in order (to remake for the marketplace: see below): Discover (the categories and featured listings), a
-listing the Trade Me way, search, Watchlists, Notifications, My Tyrebiter with the balance, and List an item.
+listing (its price, bidding, details and seller), search, Watchlists, Notifications, My Tyrebiter with the balance, and List an item.
 
 The ones in this folder were made for the earlier truck-auction app, so they're out of date. Before you submit, remake them from real listings
 with their owners' photos: ask Claude Code to "recapture the store screenshots". The tools are `tools/capture.mjs` (the
@@ -85,7 +85,7 @@ You must be 18 or over to bid or list.
 | Price | Free |
 | Availability | Australia only (App Store Connect > Pricing and Availability) |
 
-Don't put other companies' names (Trade Me, carsales, Gumtree, Pickles, Grays) or makers' brand names in the keywords:
+Don't put other companies' names or makers' brand names in the keywords:
 Apple rejects names that aren't yours.
 
 ### Age rating questionnaire
@@ -142,7 +142,7 @@ passed to data brokers.
 - **Notes** (paste and fill in the blanks):
 
 ```
-Tyrebiter is a marketplace where members in Australia buy and sell motors (cars, boats, motorbikes, caravans, trucks, trailers, car parts and more) from each other, like eBay or Trade Me. Buyers pay sellers directly, outside the app, for physical goods, so in-app purchase doesn't apply to purchases (guideline 3.1.3(e)).
+Tyrebiter is a marketplace where members in Australia buy and sell motors (cars, boats, motorbikes, caravans, trucks, trailers, car parts and more) from each other, like eBay. Buyers pay sellers directly, outside the app, for physical goods, so in-app purchase doesn't apply to purchases (guideline 3.1.3(e)).
 
 Sellers pay Tyrebiter's own fees for listing a physical item for sale (a listing fee and optional promotions) from a Tyrebiter balance they top up. The balance pays only for listing physical goods; it can't buy digital content or anything in the app, and it can't pay another member. Top-ups are taken in Stripe's card sheet.
 

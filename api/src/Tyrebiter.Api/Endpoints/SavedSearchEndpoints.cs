@@ -11,7 +11,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Saved searches that say how many listings are new (migration 153; register section 102), as Trade Me's app counts the
+/// Saved searches that say how many listings are new (migration 153; register section 102), as the reference site's app counts the
 /// new ones on each since a member's last visit. As the member asking (saving and deleting one are MemberEndpoints'):
 ///  - GET /api/saved-searches: theirs, the newest saved first, each with its name, its filters and <c>new_count</c>: how many
 ///    live listings match that went live since they last opened it (one past the most a page shows says there are more;

@@ -1,6 +1,6 @@
 import Foundation
 
-// Buying on the marketplace, the Trade Me way (the website's bid panel, purchase page and member pages): the answers the
+// Buying on the marketplace, the reference site's way (the website's bid panel, purchase page and member pages): the answers the
 // apps read and the calls they make. Every rule is the database's; the words are the website's (BuyLines.swift).
 
 /// A bid in a listing's history: the amount, when, and the bidder's made-up name (never who they are).
@@ -85,7 +85,7 @@ public struct ListingTrade: Decodable, Sendable, Hashable {
     public var shipping: [ShipOption]
     public var shipArrange: Bool
     /// Free shipping Australia-wide, and on a Buy Now only listing of several each item's shipping or the order's
-    /// (migration 90: Trade Me's shipping).
+    /// (migration 90: the reference site's shipping).
     public var shipFree: Bool
     public var shipPer: String?
     /// Combined shipping, a shipping template's (migration 92): for an item sent with another bought from the seller.
@@ -317,7 +317,7 @@ public struct LotMe: Decodable, Sendable, Hashable {
     }
 }
 
-/// A business's offer to the members watching its asking-price listing (migration 84, Trade Me Motors' Watchlist
+/// A business's offer to the members watching its asking-price listing (migration 84, the reference site's Watchlist
 /// Activator), as `lot_watch_offer()` gives it to a member who got it: a lower price (`discount`) or something included
 /// at the asking price (`extra`), until the end of its last day on the listing's clock. Never anyone else's.
 public struct WatchOffer: Decodable, Sendable, Hashable {
@@ -673,7 +673,7 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
         problem = c.maybe(.problem)
     }
 
-    /// A dispute report can be filed while none is open, until its last moment (Trade Me's 30 days).
+    /// A dispute report can be filed while none is open, until its last moment (the reference site's 30 days).
     public func canFileDispute(now: Date = Date()) -> Bool {
         guard dispute?.open != true, let until = Words.instant(disputeUntil) else { return false }
         return until > now
@@ -697,7 +697,7 @@ public struct MemberProfile: Decodable, Sendable, Hashable {
     public var idVerified: Bool
     public var mobileVerified: Bool
     public var suspended: Bool
-    /// A business membership (migration 87): Trade Me's in-trade label on the profile.
+    /// A business membership (migration 87): the reference site's in-trade label on the profile.
     public var business: Bool
     public var summary: FeedbackSummary
     public var feedback: [FeedbackRow]

@@ -48,7 +48,7 @@ public sealed class TradeApiTests(ApiFactory api)
     private static string Words(string code) => ErrorWords.Friendly(code).Text;
 
     /// <summary>
-    /// Trade Me's rules (migration 152): a bid in the last 2 minutes adds 2 minutes to the close, a maximum at or below a
+    /// the reference site's rules (migration 152): a bid in the last 2 minutes adds 2 minutes to the close, a maximum at or below a
     /// reserve that isn't met goes in in full, and Buy Now goes from the live price once bidding meets it.
     /// </summary>
     [Fact]
@@ -241,7 +241,7 @@ public sealed class TradeApiTests(ApiFactory api)
         var due = (DateTime?)(await api.Database.RunAsync("select due_at from invoices where id = $1::uuid", invoice));
         var told = (string?)(await api.Database.RunAsync("select body from notifications where user_id = $1 and kind = 'won' and title = 'You won the Test Piper Cub'", bea));
         // and no tax invoice of ours attached: nothing of the price passes through us. The email (only) carries the seller's
-        // name, mobile and email, and a reply goes straight to them (migration 64: Trade Me's sale emails)
+        // name, mobile and email, and a reply goes straight to them (migration 64: the reference site's sale emails)
         var wonMeta = JsonNode.Parse((string?)(await api.Database.RunAsync("select meta::text from outbox where user_id = $1 and kind = 'won' and channel = 'email'", bea)) ?? "{}")!.AsObject();
         Assert.Null(wonMeta["invoice_id"]);
         Assert.Equal("sam.sells@example.com", (string?)wonMeta["reply_to"]);

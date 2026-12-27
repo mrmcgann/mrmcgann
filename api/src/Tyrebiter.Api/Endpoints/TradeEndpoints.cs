@@ -33,7 +33,7 @@ public static partial class TradeEndpoints
     }
 
     /// <summary>
-    /// GET /api/lots/{id}/phone: an asking-price listing's seller's number (migration 64), the Trade Me Motors way: only
+    /// GET /api/lots/{id}/phone: an asking-price listing's seller's number (migration 64), the reference site's way: only
     /// to a signed-in member, only if the seller chose to show it, and never in the listing itself (so it's never cached
     /// or crawled). { phone: "0477 000 013", tel: "+61477000013" }.
     /// </summary>
@@ -198,7 +198,7 @@ public static partial class TradeEndpoints
     /// account and confirm it); { action: "delivery", invoiceId, delivery, shipTo? } chooses how they'll get it, once,
     /// when they didn't as they bought (an auction's winner, migration 90), answering the purchase as it is now;
     /// { action: "cancel", invoiceId } cancels one that isn't marked as sent a week after the seller confirmed the payment
-    /// (migration 96: Trade Me's rule), and the seller is told to refund it; { action: "answer", problemId, agree, note? }
+    /// (migration 96: the reference site's rule), and the seller is told to refund it; { action: "answer", problemId, agree, note? }
     /// answers the seller who told us the sale isn't going ahead (migration 142: agreed, it's cancelled at once; or it's
     /// going ahead, in a few words, for our team), answering where it's up to (failed_sale_view()).
     /// </summary>
@@ -241,7 +241,7 @@ public static partial class TradeEndpoints
     }
 
     /// <summary>
-    /// A question for the seller (the Trade Me way): authenticated members ask, the seller answers, the answer is public.
+    /// A question for the seller (the reference site's way): authenticated members ask, the seller answers, the answer is public.
     /// The database checks the rest (no contact details, ten an hour).
     /// </summary>
     internal static async Task<IResult> Ask(HttpContext ctx, Db db, Limits limits, Settings settings, Outbox outbox)

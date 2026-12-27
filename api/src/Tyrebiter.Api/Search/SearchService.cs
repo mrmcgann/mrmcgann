@@ -8,7 +8,7 @@ using Tyrebiter.Api.Services;
 namespace Tyrebiter.Api.Search;
 
 /// <summary>
-/// Search, the way Trade Me runs it: with a search engine set up (Search:Url), the engine finds which listings match and
+/// Search, the way the reference site runs it: with a search engine set up (Search:Url), the engine finds which listings match and
 /// in what order, and counts them (EngineQuery), and the listings themselves are read back from the database through
 /// search_lots_by_ids(), which applies the database's own rules again, so nothing the database wouldn't show is shown
 /// and every price is the one in the database now. Without an engine, or when it's slow or down, the database answers

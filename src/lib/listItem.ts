@@ -1,4 +1,4 @@
-// List an item, the Trade Me way (migration 52; register section 27): the steps, the checks and the words. Pure: the
+// List an item, the reference site's way (migration 52; register section 27): the steps, the checks and the words. Pure: the
 // website's form, the server's route and the app all use it, so a draft is checked the same everywhere.
 
 import { CAT, type CategoryKey } from "./vehicles.ts";
@@ -9,8 +9,8 @@ import { moneyAuto } from "./format.ts";
 import { SHIP_DESTS, SHIP_MAX, SHIP_WORDS, combineLine, destOnly, dispatchLine, pickupFrom, shipTimeLabel, type ShipPer } from "./shipping.ts";
 
 export type Pickup = "allowed" | "must" | "none";
-/** How it's sold, the Trade Me Motors way (migration 64): by auction, or with an asking price (a classified); and parts
- *  and accessories Buy Now only, one or several the same (migration 89: Trade Me's multiple-quantity listings). */
+/** How it's sold, the reference site's way (migration 64): by auction, or with an asking price (a classified); and parts
+ *  and accessories Buy Now only, one or several the same (migration 89: the reference site's multiple-quantity listings). */
 export type SaleKind = "auction" | "classified" | "buynow";
 export type PayMethod = "bank" | "payid" | "cash" | "other";
 /** A shipping cost: its words, its price, and where it delivers to when its template says (migration 94: "AU" for
@@ -39,7 +39,7 @@ export interface ListingForm {
   run_days: string; end_hour: string;
   pickup: Pickup; shipping: ShipOption[]; ship_arrange: boolean;
   /** free shipping Australia-wide, and on a Buy Now only listing of more than one whether a shipping cost is each item's
-   *  or the order's (migration 90: Trade Me's shipping) */
+   *  or the order's (migration 90: the reference site's shipping) */
   ship_free: boolean; ship_per: ShipPer;
   pay_methods: PayMethod[]; pay_note: string;
 }
@@ -67,13 +67,13 @@ export const SALE_KINDS: [SaleKind, string, string][] = [
   ["classified", "Asking price", "Buyers ring or email you, and you sell it between you: the price, the payment and the pick-up. It runs up to 90 days, and you take it down once it's sold."],
   ["buynow", "Buy Now only", "Buyers buy it straight away at your price, with no bidding. Sell one, or several the same: each buyer chooses how many, and it closes once they've all sold."],
 ];
-/** Whether a category can have an asking price: anything but parts and accessories (Trade Me's general items are auctions). */
+/** Whether a category can have an asking price: anything but parts and accessories (the reference site's general items are auctions). */
 export const canAsk = (category: string) => !!category && !isPartsCategory(category);
-/** Whether a category can be Buy Now only, with a quantity: parts and accessories, as Trade Me's general items. */
+/** Whether a category can be Buy Now only, with a quantity: parts and accessories, as the reference site's general items. */
 export const canBuyOnly = (category: string) => isPartsCategory(category);
 /** The ways a category sells, in the order the price step shows them. */
 export const saleKindsFor = (category: string): SaleKind[] => (canBuyOnly(category) ? ["auction", "buynow"] : ["auction", "classified"]);
-/** The most of one thing a Buy Now only listing holds (Trade Me's 1,000). */
+/** The most of one thing a Buy Now only listing holds (the reference site's 1,000). */
 export const QUANTITY_MAX = 1000;
 
 export const PICKUP: [Pickup, string][] = [["allowed", "The buyer can pick it up"], ["must", "The buyer must pick it up"], ["none", "No pick-ups: I'll send it"]];
@@ -110,13 +110,13 @@ const num = (v: string) => { const n = Number(String(v ?? "").replace(/[^0-9.]/g
 const whole = (v: string) => { const n = num(v); return n == null ? null : Math.round(n); };
 const thisYear = () => new Date().getFullYear();
 
-/** A title from the details, the way Trade Me Motors titles a vehicle ("2018 Toyota HiLux SR5"). */
+/** A title from the details, the way the reference site titles a vehicle ("2018 Toyota HiLux SR5"). */
 export function suggestTitle(f: Pick<ListingForm, "category" | "year" | "make" | "model" | "variant" | "kind">): string {
   if (isPartsCategory(f.category)) return "";
   return [f.year, f.make, f.model, f.variant].map((x) => String(x || "").trim()).filter(Boolean).join(" ").slice(0, 80);
 }
 
-/** Shipping options, tidied: up to ten (Trade Me's; migration 90), each with a label and a price (0 is free). */
+/** Shipping options, tidied: up to ten (the reference site's; migration 90), each with a label and a price (0 is free). */
 export function cleanShipping(list: unknown): ShipOption[] {
   if (!Array.isArray(list)) return [];
   return list.slice(0, SHIP_MAX).map((o): ShipOption => {
@@ -145,7 +145,7 @@ export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm
     const title = f.title.trim();
     if (title.length < 5 || title.length > 80) return "The title is 5 to 80 characters.";
     if (hasContact(title) || hasContact(f.subtitle)) return "Leave phone numbers, emails and websites out of the title and subtitle: buyers contact you through Tyrebiter.";
-    // Trade Me's word rules (migration 112): the subtitle's length, no word over 20 characters, no "<" or ">" in a subtitle
+    // the reference site's word rules (migration 112): the subtitle's length, no word over 20 characters, no "<" or ">" in a subtitle
     const words = listingWordsProblem(title, f.subtitle, null, false);
     if (words) return words;
     if (f.description.trim().length < 20) return "Describe it in a sentence or two at least: its condition, what's included and anything a buyer should know.";
@@ -256,7 +256,7 @@ export function listingRow(f: ListingForm) {
     quantity: buyOnly ? whole(f.quantity) ?? 1 : 1,
     run_days: asking ? null : whole(f.run_days), end_hour: asking ? null : whole(f.end_hour),
     pickup: f.pickup,
-    // shipping, as one of Trade Me's: free, the seller's costs, or arranged after the sale; none when the buyer must pick it up
+    // shipping, as one of the reference site's: free, the seller's costs, or arranged after the sale; none when the buyer must pick it up
     shipping: f.pickup === "must" || f.ship_free ? [] : cleanShipping(f.shipping),
     ship_arrange: f.pickup !== "must" && !f.ship_free && !!f.ship_arrange, ship_free: f.pickup !== "must" && !!f.ship_free,
     ship_per: f.ship_per === "order" ? "order" : "item",
@@ -327,21 +327,21 @@ export function paymentLines(l: { pay_methods?: string[] | null; pay_note?: stri
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Editing a live listing, the Trade Me way (migration 57; register section 27)
+// Editing a live listing, the reference site's way (migration 57; register section 27)
 // ---------------------------------------------------------------------------------------------------------------------
 // Until the first bid the seller changes their own live listing. What it was listed under stays (its category, its
 // state, how long it runs and when it closes), a Buy Now price can be changed or taken off but not added, and after 7
 // days live a vehicle's make, model, year and kind stay too. seller_edit_listing() in the database refuses the same,
 // with the codes below; Words/ListItem.cs and Words/ErrorWords.cs say the same in the API.
 
-/** How long after going live a vehicle's make, model, year and kind can still change (Trade Me's rule for a car). */
+/** How long after going live a vehicle's make, model, year and kind can still change (the reference site's rule for a car). */
 export const EDIT_LOCK_DAYS = 7;
 
 /** What the seller is told at the top of the form when they edit a live listing. */
 export const EDIT_NOTE = "You can change it until the first bid. Changes to its details are shown on the listing and sent to everyone watching it, and with less than a day to go it stays open 24 hours after a change.";
 /** The same for an asking-price listing: there are no bids, so it changes while it's listed. */
 export const EDIT_NOTE_ASKING = "You can change it while it's listed. Changes to its details are shown on the listing and sent to everyone watching it, and a lower asking price tells them too.";
-/** The same for Buy Now only (migration 89): until the first sale, as Trade Me's ("MQLs can't be edited after a sale has been made"). */
+/** The same for Buy Now only (migration 89): until the first sale, as the reference site's ("MQLs can't be edited after a sale has been made"). */
 export const EDIT_NOTE_BUY = "You can change it until the first sale: the price, how many and the rest. Changes to its details are shown on the listing and sent to everyone watching it.";
 
 /** The words for each refusal (the database's codes), the same from the form's own checks. */

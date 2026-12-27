@@ -10,7 +10,7 @@ import {
 import { Api } from '../core/api';
 
 /**
- * The home page's structured search, Trade Me's "Find your next car" in our design: a tab for each of the six home tiles
+ * The home page's structured search, the reference site's "Find your next car" in our design: a tab for each of the six home tiles
  * and All categories, then what the category is searched by (make and model, its kinds, where, year and price) and
  * keywords. It's a plain form to /auctions, so it works before the page's script loads; in the browser the button
  * counts what matches ("View 1,234 results") and the search opens without a reload.

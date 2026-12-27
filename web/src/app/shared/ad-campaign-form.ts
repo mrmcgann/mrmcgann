@@ -12,7 +12,7 @@ import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 
 /**
- * A campaign booked for an advertiser, or changed (migration 118; Trade Me's insertion order): who it's for, the spot,
+ * A campaign booked for an advertiser, or changed (migration 118; the reference site's insertion order): who it's for, the spot,
  * how it's bought (by the day, the week or the thousand views), its first and last day, the views booked, the price
  * agreed before GST and, for one bought by the thousand views in a spot that can be aimed, the categories, states and
  * price range it's aimed at. Checked here first in the database's own words (campaignProblem()), then by the server

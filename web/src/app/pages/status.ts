@@ -8,7 +8,7 @@ import { Api } from '../core/api';
 import { pageMeta } from '../core/meta';
 
 /**
- * The status page (/status = GET /api/status: status_page(), migration 101), as Trade Me's Site status announcements
+ * The status page (/status = GET /api/status: status_page(), migration 101), as the reference site's Site status announcements
  * tell members: whether Tyrebiter is working, each part of it, what's being fixed (each update, newest first), the
  * maintenance planned for the next 14 days, and the last 30 days. Staff write it (Admin → Site status). If it can't be
  * loaded, it says we're on it. Once it's also kept apart from the site (status.<domain>, which stays up when the site

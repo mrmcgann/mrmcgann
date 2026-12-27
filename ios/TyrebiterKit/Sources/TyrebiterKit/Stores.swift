@@ -71,7 +71,7 @@ public struct StorePage: Decodable, Sendable {
         public var hours: [String: [String]]
         /// Whether it takes trade-ins (its listings' trade-in form, migration 79).
         public var tradeIns: Bool
-        /// What else it offers (migration 107; Trade Me's Dealer Services), while its package includes them: none otherwise.
+        /// What else it offers (migration 107; the reference site's Dealer Services), while its package includes them: none otherwise.
         public var services: [DealerService]
 
         enum CodingKeys: String, CodingKey {
@@ -104,8 +104,8 @@ public struct StorePage: Decodable, Sendable {
         }
     }
 
-    /// One of its other locations (migration 109; "Explore our ranges at other locations" on a Trade Me Motors dealer's
-    /// Micro-Site): another store on show that the business has linked with its own, by name, in its own colours, with
+    /// One of its other locations (migration 109; "Explore our ranges at other locations" on a reference-site dealer's
+    /// store page): another store on show that the business has linked with its own, by name, in its own colours, with
     /// where it is and how many listings it has live.
     public struct Location: Decodable, Sendable, Hashable, Identifiable {
         public var slug: String
@@ -131,7 +131,7 @@ public struct StorePage: Decodable, Sendable {
         }
     }
 
-    /// A make it's an authorised dealer for (migration 111; Trade Me Motors' "Dealers by Make"), checked by our team on
+    /// A make it's an authorised dealer for (migration 111; the reference site's "Dealers by Make"), checked by our team on
     /// the maker's own dealer list: the make, its address, and what for, in the marketplace's order.
     public struct Make: Decodable, Sendable, Hashable, Identifiable {
         public var make: String
@@ -161,7 +161,7 @@ public struct StorePage: Decodable, Sendable {
     public var since: String?
     public var summary: FeedbackSummary
     public var lots: [CardLot]
-    /// Its top picks (migration 108; the "Top picks" on a Trade Me Motors dealer's Micro-Site): the listings it chose to
+    /// Its top picks (migration 108; the "Top picks" on a reference-site dealer's store page): the listings it chose to
     /// show first, still live, in its own order. Each is in `lots` too.
     public var picks: [CardLot]
     /// Its other locations (migration 109), by name: none when it isn't linked with any on show.

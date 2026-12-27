@@ -78,7 +78,7 @@ private enum class OfferAsk { TakeBack, Decline }
 private const val LOOK_EVERY = 30_000L
 
 /**
- * Making an offer on a private seller's open listing that takes them (migration 150), the Trade Me way, as the website's
+ * Making an offer on a private seller's open listing that takes them (migration 150), the reference site's way, as the website's
  * OfferBox: how much (each, and how many, from a Buy Now only listing), how they'd get it, as Buy Now asks, and sent once
  * they've ticked that it's a purchase if the seller accepts. Then where their latest is up to: with the seller (they can
  * take it back), a counter-offer to accept or say no to, or how it ended, with another offer while they've some left. An

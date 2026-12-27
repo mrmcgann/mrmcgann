@@ -33,7 +33,7 @@ function open(get: () => Observable<unknown>, role = 'owner', post: (body: { ser
 }
 
 describe('dealer services', () => {
-  it('ticks what the business offers, each with its own page if it likes, previewed as buyers see them, saved in Trade Me\'s order', async () => {
+  it('ticks what the business offers, each with its own page if it likes, previewed as buyers see them, saved in the reference site\'s order', async () => {
     const { el, q, sent, settle, tick, type, submit } = open(() => of(fresh));
     await settle();
     expect(q('sv-not-live')).toBeNull();
@@ -42,7 +42,7 @@ describe('dealer services', () => {
     expect((q('sv-link-workshop') as HTMLInputElement).value).toBe('https://stella.example.com.au/service');
     expect(q('sv-link-finance')).toBeNull();
     expect(q('sv-rules')!.textContent).toContain('need a licence');
-    // the six, in Trade Me's order
+    // the six, in the reference site's order
     expect([...el.querySelectorAll('.sv-row .checkrow')].map((x) => x.textContent!.trim())).toEqual(
       ['Workshop & servicing', 'Parts & accessories', 'Trade-ins', 'Finance', 'Warranties', 'Insurance']);
     tick('insurance');

@@ -71,7 +71,7 @@ import java.time.Duration
 import java.time.Instant
 import kotlin.random.Random
 
-// Ads in the app (migration 121; register section 69): the website's ad spots where they fit on a phone, as Trade Me runs
+// Ads in the app (migration 121; register section 69): the website's ad spots where they fit on a phone, as the reference site runs
 // ads in its own app (its media kit: a 300x250 in search, listings, the watchlist and the home screen, and its native ads
 // in search results). What a spot shows is the website's pick (AdLines.pick = adFor()), aimed at what the page is about,
 // and a business's Deal Booster (migration 149) only at its own audience. Each ad says it's an ad and carries its options
@@ -277,7 +277,7 @@ fun BannerAd(banner: AdBanner, spot: String, ctx: AdContext, words: AdWords, nav
 }
 
 /**
- * A native ad among the listings, laid out like a listing's card (Trade Me's: "Styled messaging to match our listings"):
+ * A native ad among the listings, laid out like a listing's card (the reference site's: "Styled messaging to match our listings"):
  * its picture where a listing's photo is, cropped from the middle, "Advertisement" on it where a listing's time left is,
  * then the advertiser's logo and name, its headline, its line and its button. No price, bids, time left, watch or
  * compare: nothing that would pass it off as a listing.

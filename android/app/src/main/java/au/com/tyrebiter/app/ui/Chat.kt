@@ -100,7 +100,7 @@ private fun Online(online: Boolean, w: ChatWords) {
 }
 
 /**
- * A live chat with a business about its listing (migration 137), the way Trade Me Motors' dealers offer live chat on
+ * A live chat with a business about its listing (migration 137), the way the reference site's dealers offer live chat on
  * their listings: whether anyone on its team is answering now, its greeting, the messages (the team's under the first
  * name of whoever wrote each, never a bot), when each was sent on this phone's clock, "Seen" under their last once the
  * business has read it, and writing in it. They share their mobile and email once, end it, or report it to our team,

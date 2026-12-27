@@ -1,6 +1,6 @@
 // node --experimental-strip-types --no-warnings api/tools/export-shared.mjs [--check]
 // The shared lists, taken from the rules in src/lib so the website, the API and both native apps never disagree:
-// the API's filter checks (api/src/Tyrebiter.Api/Search/shared.json) and the apps' categories, in Trade Me's order
+// the API's filter checks (api/src/Tyrebiter.Api/Search/shared.json) and the apps' categories, in the reference site's order
 // (android/app/src/main/assets/shared.json, ios/Tyrebiter/Resources/shared.json). CI fails if any is out of date.
 import fs from 'node:fs';
 import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, ENDINGS, LISTING_TYPES, VEHICLE_SORTS, NO_TRANS_CATEGORIES, NO_WRITE_OFF_CATEGORIES, SHIP_FILTER_CATEGORIES, sortsFor, saveLabel } from '../../src/lib/search.ts';
@@ -174,7 +174,7 @@ const metricsOf = (font) => ({
   kern: Object.fromEntries(chars.flatMap((a) => chars.map((b) => [a + b, font.font.getXAxisKerningForPair(glyphOf(font, a).name, glyphOf(font, b).name) || 0])).filter(([, k]) => k !== 0)),
 });
 
-// what the native apps share with the website: the categories in Trade Me Motors' order, each state's clock, and the
+// what the native apps share with the website: the categories in the reference site's order, each state's clock, and the
 // words the listing pages use (the apps never retype them)
 // a set of words as the apps read them: the strings, lists and records (the sentences with a number in them are the apps'
 // own, held to these by the cases below)
@@ -215,14 +215,14 @@ const apps = {
     parts: isPartsCategory(k), kinds: Object.fromEntries(CAT[k].kinds),
   })),
   zones: Object.fromEntries(Object.keys(TZ).map((s) => [s, { tz: TZ[s], name: ZONE[s] }])),
-  // Trade Me Motors' six home tiles, in its order: Discover's row, then "All categories"
+  // the reference site's six home tiles, in its order: Discover's row, then "All categories"
   homeTiles: HOME_TILES,
   // photos at the size they're shown (src/lib/photoSizes.ts, Fastly's Image Optimizer): the widths a listing photo or a
   // store's picture comes in, and which addresses can be asked for one (case-insensitive: app.json's sizedPhoto cases)
   photos: { widths: [...PHOTO_WIDTHS], resizable: PHOTO_RESIZABLE.source },
   words: {
     pickup: PICKUP_LINE, pay: PAY_LABEL, authFree: AUTH_FREE, featured: FEATURED_LABEL,
-    // the header's words (src/lib/marketplace.ts), Trade Me's: the apps log in, sign up and log out in them too
+    // the header's words (src/lib/marketplace.ts), the reference site's: the apps log in, sign up and log out in them too
     header: HEADER_WORDS, allCategories: ALL_CATEGORIES,
     // signing in and joining (src/lib/authWords.ts, memberWords.ts): the API answers in these words too
     auth: AUTH_WORDS, authLabels: AUTH_LABELS, loginSecurity: LOGIN_SECURITY, passwordMin: PASSWORD_MIN, emailPattern: EMAIL_RE.source,
@@ -340,7 +340,7 @@ const apps = {
       // the kinds each sells by (saleKindsFor()): parts and accessories by auction or Buy Now only, the rest by auction or
       // with an asking price; and the most a Buy Now only listing holds (migration 89)
       kindsFor: { parts: saleKindsFor('car-parts'), other: saleKindsFor('cars') }, quantityMax: QUANTITY_MAX,
-      // shipping, one of Trade Me's ways (migration 90), up to ten costs, and each item's or the order's
+      // shipping, one of the reference site's ways (migration 90), up to ten costs, and each item's or the order's
       shipModes: LIST_WORDS.shipModes.map(([key, label]) => ({ key, label })), shipPers: LIST_WORDS.shipPers.map(([key, label]) => ({ key, label })), shipMax: SHIP_MAX,
       pickups: PICKUP.map(([key, label]) => ({ key, label })), payMethods: PAY_METHODS.map(([key, label]) => ({ key, label })), states: LIST_STATES,
       kinds: Object.fromEntries(DISCOVER_ORDER.map((c) => [c, CAT[c].kinds.map(([key, label]) => ({ key, label }))])),
@@ -412,7 +412,7 @@ const apps = {
     stores: { list: statics(STORES_PAGE), page: statics(STORE_PAGE), searchFrom: STORE_SEARCH_FROM, promoSeconds: STORE_PROMO_SECONDS,
       // a store's opening hours, a day a line (migration 79; enquiries.ts HOURS_DAYS, hoursLine() held by app.json)
       days: HOURS_DAYS.map(([key, label]) => ({ key, label })),
-      // its dealer services (migration 107; dealerServices.ts): the six in Trade Me's order, the tiles' words (each
+      // its dealer services (migration 107; dealerServices.ts): the six in the reference site's order, the tiles' words (each
       // sentence with its blank, {about}), and the rule a link is kept by (the database's), held by app.json's serviceTiles
       services: {
         kinds: DEALER_SERVICES.map(({ key, name, about }) => ({ key, name, about })),
@@ -481,8 +481,8 @@ const apps = {
     // saved cards (src/lib/savedCards.ts, migration 132): the Saved cards screen, paying with one (Face ID's or the phone's
     // own question first), the brands' names; sentences with blanks ({card}, {exp}, {max}, {amount}) as fillCard() fills them
     cards: { limits: SAVED_CARD_LIMITS, brands: CARD_BRANDS, page: SAVED_CARDS_PAGE, pay: PAY_CARD },
-    // Autobiller (src/lib/autobiller.ts, migration 133): the balance's line and where it's managed (the website, as Trade
-    // Me's), and the plan picker's note while it can take the balance below zero; sentences with blanks ({card}, {total},
+    // Autobiller (src/lib/autobiller.ts, migration 133): the balance's line and where it's managed (the website, as the reference
+    // site's), and the plan picker's note while it can take the balance below zero; sentences with blanks ({card}, {total},
     // {day}) as fillCard() fills them
     autobiller: { limits: AUTOBILLER_LIMITS, balance: AUTOBILLER_BALANCE, pay: PAY_AUTOBILLER },
     // search by photo (src/lib/photoSearchWords.ts, register section 82): the button, the sheet, the results' line (its
@@ -739,7 +739,7 @@ const appCases = {
   // a store's opening hours, a day at a time (hoursLine(); migration 79): "8:30 am to 5:30 pm", or "Closed"
   hoursLine: [[{ mon: ['08:30', '17:30'], sun: null }, 'mon'], [{ mon: ['08:30', '17:30'], sun: null }, 'sun'], [{ sat: ['00:00', '12:00'] }, 'sat'],
     [{ fri: ['12:30', '23:30'] }, 'fri'], [{}, 'tue'], [null, 'wed']].map(([hours, day]) => ({ hours, day, out: hoursLine(hours, day) })),
-  // a business's dealer services as its tiles show them (serviceTiles(); migration 107): Trade Me's order, unknown ones
+  // a business's dealer services as its tiles show them (serviceTiles(); migration 107): the reference site's order, unknown ones
   // left out, a link only while it's one the database would keep
   serviceTiles: [
     [{ kind: 'insurance', link: null }, { kind: 'workshop', link: ' https://westside.example.com.au/service ' }, { kind: 'parts', link: 'https://westside.example.com.au/parts?b=isuzu&o=1#top' }],
@@ -996,7 +996,7 @@ const appCases = {
     cancelled: PURCHASE.cancelled(inc), pickup: PURCHASE.pickup('1 Test Street, Fortitude Valley QLD 4006', inc ? 'Ring the bell at the back gate' : null),
   })),
   delivery: [
-    // shipping, the Trade Me way (migration 90): free, each item's or the order's, none to pick up, arranged after the sale
+    // shipping, the reference site's way (migration 90): free, each item's or the order's, none to pick up, arranged after the sale
     { pickup: 'none', ship_free: true }, { pickup: 'must', ship_free: true, shipping: [{ label: 'Courier', cost: 5 }], ship_arrange: true, suburb: 'Ipswich', state: 'QLD' },
     { pickup: 'allowed', suburb: 'Eagle Farm', state: 'QLD', method: 'buynow', quantity: 12, shipping: [{ label: 'Courier Australia-wide', cost: 25 }, { label: 'Local', cost: 0 }], ship_arrange: true },
     { pickup: 'none', method: 'buynow', quantity: '3', ship_per: 'order', shipping: [{ label: 'Courier Australia-wide', cost: 12.5 }] },
@@ -1020,7 +1020,7 @@ const appCases = {
     { pickup: 'none', state: 'QLD', shipping: [{ label: 'Courier', cost: 18, to: 'AU' }, { label: 'Brisbane metro', cost: 8, to: 'QLD' }, { label: 'Darwin', cost: 30, to: 'nt' },
       { label: 'Post', cost: 9, to: 'Perth' }], ship_handling: 1, ship_cutoff: '15:00', ship_times: ['3-7', '1', '5-10', '2-5'] },
   ].map((l) => ({ lot: l, zone: ZONE[String(l.state || '').toUpperCase()] || ZONE.QLD, out: deliveryLines(l) })),
-  // a search result's shipping lines for where the buyer's delivering to (shipping.ts, migration 94), as Trade Me's cards
+  // a search result's shipping lines for where the buyer's delivering to (shipping.ts, migration 94), as the reference site's cards
   cardShipping: (() => {
     const COSTS = [{ label: 'Courier', cost: 15, to: 'AU' }, { label: 'Brisbane metro', cost: 8, to: 'QLD' }];
     const L = (o = {}) => ({ status: 'live', pickup: 'allowed', ship_free: false, shipping: COSTS, ship_arrange: false, ship_handling: 2, ship_times: ['2-5', '1-2'], ...o });
@@ -1227,7 +1227,7 @@ const appCases = {
     .map(([kind, name, phone, channel]) => ({ kind, name, phone, channel, out: stepName(kind, name, phone, channel) })),
   stepLine: [['2026-12-19T01:00:00Z', null], ['2026-12-19T15:30:00.123456+00:00', '2027-02-03T02:00:00+10:00'], ['2027-01-01T00:00:00Z', '2027-01-01T13:59:59Z']]
     .map(([created, used]) => ({ created, used, out: stepLine(created, used), date: securityDate(created) })),
-  // "Seller located in Dandenong, VIC · 40 views" (locatedLine()), Trade Me's line above a listing
+  // "Seller located in Dandenong, VIC · 40 views" (locatedLine()), the reference site's line above a listing
   locatedLine: [['Dandenong, VIC', 40], ['Perth, WA', 1], ['Hobart, TAS', 0], ['', 7], ['Cairns, QLD', null]].map(([where, views]) => ({ where, views, out: locatedLine(where, views) })),
   // a viewing's day and time in words (enquiryDay(), enquiryTime(); migration 79): "Saturday 2 January", "9:30 am"
   enquiryDay: ['2027-01-02', '2026-12-25', '2028-02-29', '2027-07-04', '2027-02-29', '2027-13-01', 'not a day', '', '2027-1-2'].map((day) => ({ day, out: enquiryDay(day) })),
@@ -1527,7 +1527,7 @@ const out = {
       kinds: c.kinds.map(([kind]) => kind), road: isRoadVehicle(k) }])),
     blank: BLANK_LISTING, steps: LIST_STEPS.map(([k]) => k), states: LIST_STATES, payMethods: PAY_METHODS.map(([k]) => k), pickups: PICKUP.map(([k]) => k),
     sellerAcks: MARKET_SELLER_ACKS.map(([k]) => k), termsVersion: MARKET_TERMS_VERSION,
-    // what a seller writes, checked the way Trade Me checks it (src/lib/listingWords.ts; migration 112): the subtitle's
+    // what a seller writes, checked the way the reference site checks it (src/lib/listingWords.ts; migration 112): the subtitle's
     // length, a word's, a subtitle's marks, and a business's buyers' rights, each refusal with "{where}" for its place
     subtitleMax: SUBTITLE_MAX, wordMax: WORD_MAX,
     listingWords: { ...Object.fromEntries(Object.entries(LISTING_WORDS).filter(([, v]) => typeof v === 'string')), rights: LISTING_WORDS.rights('{where}'),
@@ -1549,7 +1549,7 @@ const out = {
     sizes: Object.fromEntries(Object.entries(AD_SIZES).map(([k, v]) => [k, { w: v.w, h: v.h }])),
     spotSizes: Object.fromEntries(AD_SPOT_KEYS.map((k) => [k, [...AD_SPOTS[k].boxes.map(([size]) => size), ...(AD_SPOTS[k].also ?? [])]])),
     checks: AD_CHECK_KEYS, errors: Object.fromEntries(AD_ERRORS), imageNeeded: AD_IMAGE_NEEDED, imagePath: rx(AD_IMAGE_PATH), imageMax: AD_IMAGE_MAX,
-    // a native ad (migration 120): its own checks, and Trade Me's limits on its words (nativeProblem())
+    // a native ad (migration 120): its own checks, and the reference site's limits on its words (nativeProblem())
     nativeChecks: AD_NATIVE_CHECK_KEYS, nativeMax: NATIVE_MAX, nativeMin: NATIVE_MIN,
     // ads in the apps (migration 121; adOptions.ts): what someone reporting an ad can say, and the API's own refusals
     report: { reasons: AD_REPORT_KEYS, noteMax: AD_REPORT_NOTE_MAX, errors: AD_REPORT_ERRORS },
@@ -1606,7 +1606,7 @@ const out = {
   // Listings you might like by email (src/lib/suggestEmails.ts; Words/SuggestEmails.cs, migration 135): its limits and words
   suggestEmail: { limits: { ...SUGGEST_EMAIL_LIMITS }, words: SUGGEST_EMAIL },
   // promotions for dealers (src/lib/promotions.ts; Words/Promotions.cs, migration 148): the packages that include them,
-  // their limits, and the Discover More email's words
+  // their limits, and the words of the email about a business
   promotions: { levels: [...PROMOTION_LEVELS], limits: { ...PROMOTION_LIMITS }, words: DISCOVER_EMAIL },
   // search by photo (src/lib/photoSearch.ts; Search/PhotoSearch.cs, register section 82): what Claude is told and the tool
   // it answers with, the categories it can answer with and each one's kinds (the marketplace's, utes and vans kinds of

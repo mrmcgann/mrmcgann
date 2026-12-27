@@ -8,7 +8,7 @@ import { errorText } from '../../core/errors';
 type PlanLike = { package?: unknown; extras?: unknown };
 
 /**
- * A free promotion (migration 83), the way Trade Me gives promotional credit: staff give a listing a package or extras
+ * A free promotion (migration 83), the way the reference site gives promotional credit: staff give a listing a package or extras
  * on top of what it has and shows, never less, saying why (POST /api/admin/listing-give). The seller is told it's free,
  * has no cash value and lasts as long as the listing; a draft given one lists free, and a later upgrade pays only the
  * difference. It's a credit on the listing's fees, so nothing moves in the books.

@@ -44,13 +44,13 @@ export const routes: Routes = [
   { path: 'stores', loadComponent: () => import('./pages/stores').then((m) => m.StoresPage) },
   { path: 'stores/:slug', loadComponent: () => import('./pages/store').then((m) => m.StorePage) },
   { path: 'account/store', loadComponent: () => import('./pages/member/store').then((m) => m.YourStorePage) },
-  // the dealer dashboard (migration 76): a business's stock and numbers, the way Trade Me's DealerBase shows them
+  // the dealer dashboard (migration 76): a business's stock and numbers, the way the reference site's dealer tool shows them
   {
     path: 'dealer',
     loadComponent: () => import('./pages/dealer/shell').then((m) => m.DealerShell),
     loadChildren: () => import('./pages/dealer/routes').then((m) => m.DEALER_ROUTES),
   },
-  // the dealer directory (migration 110): every store on show by state, suburb and kind, the way Trade Me Motors' is
+  // the dealer directory (migration 110): every store on show by state, suburb and kind, the way the reference site's is
   { path: 'dealers', loadComponent: () => import('./pages/dealers').then((m) => m.DealersPage) },
   { path: 'dealers/all-categories', loadComponent: () => import('./pages/dealer-categories').then((m) => m.DealerCategoriesPage) },
   // a make's dealers (migration 111), each checked on the maker's own dealer list: before /dealers/:a/:b, which would take them

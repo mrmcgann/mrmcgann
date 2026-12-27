@@ -1,4 +1,4 @@
-// Market insights (migration 141; src/lib/marketInsights.ts; register section 90), the way Trade Me Motors' Delve shows
+// Market insights (migration 141; src/lib/marketInsights.ts; register section 90), the way the reference site's market insights shows
 // its Ultimate dealers the market and MyListings shows every dealer how each listing sits: the limits, levels and age
 // groups word for word with the database's, every figure from sums over listings on Tyrebiter (never who listed or bought
 // what, an average only from 5), the words for each figure, a listing's market and what changed, the functions migration
@@ -32,7 +32,7 @@ const lim = m141.match(/insight_limits\(\) returns jsonb[^$]*\$\$\s*select '([^'
 ok("the limits are the database's", lim && JSON.stringify(JSON.parse(lim[1].replace(/\s+/g, ' '))) === JSON.stringify(M.INSIGHT_LIMITS), lim?.[1]);
 ok('an average from 5, days supply from 60 days of sales, 12 or 24 months, 25 kept, 10 a table', M.INSIGHT_LIMITS.least === 5 && M.INSIGHT_LIMITS.supplyDays === 60
   && M.INSIGHT_LIMITS.months.join() === '12,24' && M.INSIGHT_LIMITS.monthsKept === 25 && M.INSIGHT_LIMITS.top === 10);
-ok("the levels are the database's: Ultimate, as Delve is Trade Me's Ultimate dealers'", /insight_levels\(\) returns text\[\] language sql immutable as \$\$ select array\['ultimate'\] \$\$/.test(m141)
+ok("the levels are the database's: Ultimate, as market insights is the reference site's Ultimate dealers'", /insight_levels\(\) returns text\[\] language sql immutable as \$\$ select array\['ultimate'\] \$\$/.test(m141)
   && M.INSIGHT_LEVELS.join() === 'ultimate');
 const ageWords = fnText(m141, 'market_age_words');
 ok("the age groups' words are the database's", M.AGE_GROUPS.every(([k, w]) => ageWords.includes(`when ${k} then '${w}'`)) && ageWords.includes("else 'No year'"), ageWords);
@@ -153,7 +153,7 @@ ok('a filter changed: a category starts afresh, a kind clears the make and model
   && JSON.stringify(M.changeFilter(base, 'kind', 'van')) === JSON.stringify({ ...base, kind: 'van', make: '', model: '' })
   && JSON.stringify(M.changeFilter(base, 'make', 'ford')) === JSON.stringify({ ...base, make: 'ford', model: '' })
   && M.changeFilter(base, 'age', '').age === null && M.changeFilter(base, 'months', '24').months === 24 && M.changeFilter(base, 'state', '').state === '');
-ok("the categories in Trade Me Motors' order, the business's own marked", JSON.stringify(M.insightCategories(['boats', 'cars', 'trucks'], ['trucks']))
+ok("the categories in the reference site's order, the business's own marked", JSON.stringify(M.insightCategories(['boats', 'cars', 'trucks'], ['trucks']))
   === JSON.stringify([['cars', 'Cars'], ['boats', 'Boats & marine'], ['trucks', 'Trucks (you sell these)']]), JSON.stringify(M.insightCategories(['boats', 'cars', 'trucks'], ['trucks'])));
 ok('the charts: by the month, and a level (a month\'s stock, an average price) captioned by its latest', chartMonth('2026-11-01') === 'Nov 2026'
   && trendCaption([{ day: '2026-11-01', value: 10 }, { day: '2026-12-01', value: 12 }], 'count', false) === 'Latest 12'
@@ -161,7 +161,7 @@ ok('the charts: by the month, and a level (a month\'s stock, an average price) c
 const words = JSON.stringify(M.MARKET_PAGE);
 ok("the words: never \"vehicle\" (it's every category), never \"recommend\", never a promise of a sale or a valuation", !/vehicle|recommend|guarantee|will sell/i.test(words)
   && words.includes('not a valuation'), words.match(/vehicle|recommend|guarantee|will sell/i));
-ok("the words: what each figure is, AutoGrab's and Trade Me's definitions", M.MARKET_PAGE.how.map(([k]) => k).join() === 'Only Tyrebiter,For sale,Sold,Days to sell,Days supply,Days online,Average price,Similar,Age,Averages');
+ok("the words: what each figure is, AutoGrab's and the reference site's definitions", M.MARKET_PAGE.how.map(([k]) => k).join() === 'Only Tyrebiter,For sale,Sold,Days to sell,Days supply,Days online,Average price,Similar,Age,Averages');
 
 // ---- the places that carry it
 ok("the menu: market insights before the reports, for every role (the reports' right)", DEALER_NAV.findIndex(([h]) => h === '/dealer/insights') === DEALER_NAV.findIndex(([h]) => h === '/dealer/leads') - 1

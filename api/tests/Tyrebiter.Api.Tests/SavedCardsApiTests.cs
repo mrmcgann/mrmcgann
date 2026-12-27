@@ -13,7 +13,7 @@ using Tyrebiter.Api.Services;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Saved cards, the Trade Me way (migration 132), through the API: a card saved on Stripe's page or in the app's card
+/// Saved cards, the reference site's way (migration 132), through the API: a card saved on Stripe's page or in the app's card
 /// sheet (kept once, whether the member's return or Stripe's message gets there first; the same card again keeps one row and
 /// its old payment method comes off Stripe; never past five), a top-up and a listing fee paid with one (at once, or after the
 /// bank's check: by Stripe's page on the website, by the app's own SDK), a declined card (in Stripe's words, the top-up not

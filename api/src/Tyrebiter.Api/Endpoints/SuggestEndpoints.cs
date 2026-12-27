@@ -7,7 +7,7 @@ using Tyrebiter.Api.Services;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Listings you might like (migration 134; register section 83), the way Trade Me's home page has its "Recommended for
+/// Listings you might like (migration 134; register section 83), the way the reference site's home page has its "Recommended for
 /// You": live listings like the ones a member looked at (newer counts more), watched and bid on in the last 90 days, and
 /// those their saved searches ask for, never one they've looked at, watch, bid on or are selling. Worked out each time
 /// from what's already kept (my_suggestions()), only for the member asking, and never paid for. As the member:

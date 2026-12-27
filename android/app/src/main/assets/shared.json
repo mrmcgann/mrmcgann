@@ -1271,7 +1271,7 @@
         "authenticate": "Get authenticated to ask questions."
       },
       "report": {
-        "link": "Community Watch: Report this listing ›",
+        "link": "Report this listing ›",
         "title": "Report a concern.",
         "line": "We review every report. Sellers, and people they know, aren't allowed to bid on their own listings.",
         "kinds": [

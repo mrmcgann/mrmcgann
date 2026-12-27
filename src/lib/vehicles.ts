@@ -1,4 +1,4 @@
-// Everything Tyrebiter can list: the categories Trade Me Motors sells (migration 50, Rory 11 December 2026): Aircraft,
+// Everything Tyrebiter can list: the categories the reference site sells (migration 50, Rory 11 December 2026): Aircraft,
 // Boats & marine, Buses, Car parts & accessories, Car stereos, Caravans & motorhomes, Cars (utes and vans are kinds of
 // car), Horse floats, Motorbikes, Specialist cars, Trailers, Trucks and Wrecked cars. Utes, vans and machinery stay for
 // the agent model and old listings.
@@ -110,7 +110,7 @@ export function sellPlace(states: string[]): string {
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-/** A category from a lookup or an import, as one we sell: utes and vans are kinds of car on the marketplace (the Trade Me
+/** A category from a lookup or an import, as one we sell: utes and vans are kinds of car on the marketplace (the reference site
  *  Motors list has no ute or van category), so they become cars when utes or vans aren't sold. Null when it isn't sold. */
 export function sellingCategory(cat: string | null | undefined, selling: readonly string[]): CategoryKey | null {
   const c = String(cat || "");
@@ -308,7 +308,7 @@ export function canonicalMake(s: string | null | undefined) {
 export type CardFactIcon = "place" | "kind" | "condition" | "odometer" | "hours" | "fuel" | "gearbox" | "engine" | "lams" | "berths" | "length" | "weight" | "plates";
 export type CardFact = { icon: CardFactIcon; text: string };
 /**
- * The facts under a search result's title, the row Trade Me shows ("New Plymouth, Taranaki · 127,287 km · Petrol ·
+ * The facts under a search result's title, the row the reference site shows ("New Plymouth, Taranaki · 127,287 km · Petrol ·
  * Automatic · 1,798 cc"): where it is, what it is (a car's body only on the listing's own page, where these are its
  * chips under the photos), then what the category measures and the listing has: kilometres or hours, fuel, gearbox,
  * engine size, berths, length and weight, and "Unregistered".

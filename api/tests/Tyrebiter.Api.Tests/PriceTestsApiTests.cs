@@ -8,7 +8,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Price tests (migration 145), the Trade Me way: staff try a listing's package or promotion at another price with some
+/// Price tests (migration 145), the reference site's way: staff try a listing's package or promotion at another price with some
 /// members chosen at random (checked first, then planned), the test group sees and pays its own price in the plan picker
 /// with the usual one beside it, everyone else the usual price, staff see what came of it side by side, and stopping it
 /// puts everyone back on the usual prices.

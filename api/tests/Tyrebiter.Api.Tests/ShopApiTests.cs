@@ -226,7 +226,7 @@ internal sealed class FakeShops : IShopWeb
 }
 
 /// <summary>
-/// A business's own online shop (migration 139), the way Trade Me's Trade Runner connects one: connecting a Shopify shop
+/// A business's own online shop (migration 139), the way the reference site's shop connector connects one: connecting a Shopify shop
 /// (Tyrebiter's app approved in it, its signed callback, its tokens refreshed) and a WooCommerce shop (found where its
 /// WordPress is, its keys sent to us), its products read and chosen, their listings made with a stock file's own rules,
 /// stock kept in step both ways (its webhooks; each sale sent to it as an order, and cancelled there when it's cancelled

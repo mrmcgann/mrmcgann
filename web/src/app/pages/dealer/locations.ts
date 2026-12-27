@@ -8,8 +8,8 @@ import { errorText } from '../../core/errors';
 import { Site } from '../../core/site';
 
 /**
- * Other locations (/dealer/locations; migration 109, "Explore our ranges at other locations" on a Trade Me Motors dealer's
- * Micro-Site): a business with more than one location, each a store of its own, links them as a group. Its locations
+ * Other locations (/dealer/locations; migration 109, "Explore our ranges at other locations" on a reference-site dealer's
+ * store page): a business with more than one location, each a store of its own, links them as a group. Its locations
  * (unlinking this store asked on the page), the asks waiting for it (accepted or declined, with the stores the asking one
  * is linked with already), asking another store by its page's address, and the asks it sent (taken back while they're
  * open). Each store's page then lists the group's others on show. Its owner's and managers' (its settings).

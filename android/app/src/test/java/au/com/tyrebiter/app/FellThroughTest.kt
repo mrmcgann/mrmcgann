@@ -30,7 +30,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * A sale that falls through, Trade Me's way (migration 142), and refunds of our fees: the lines word for word with the
+ * A sale that falls through, the reference site's way (migration 142), and refunds of our fees: the lines word for word with the
  * website's (tests/fixtures/words/app.json's brisbaneWhen, fellThroughSellerLine, fellThroughBuyerLines,
  * fellThroughCancelledLine, fellThroughChoices, fellThroughNoteProblem and refundLines cases), the limits shared.json
  * gives, and the seller's sale and the buyer's purchase as the API sends them. The iPhone kit's FellThroughTests read the

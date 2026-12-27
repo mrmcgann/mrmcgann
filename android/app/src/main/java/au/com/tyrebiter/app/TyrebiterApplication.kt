@@ -46,7 +46,7 @@ class TyrebiterApplication : Application(), SingletonImageLoader.Factory {
     }
 
     /** The app's image loader: each listing photo and store's picture asked for at the size it's drawn (SizedPhotoMapper),
-     *  the way Trade Me serves its photos, never as it was uploaded. */
+     *  the way the reference site serves its photos, never as it was uploaded. */
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context).components { add(SizedPhotoMapper(shared.photos ?: PhotoSizes())) }.build()
 }

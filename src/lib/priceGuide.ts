@@ -1,4 +1,4 @@
-// A price guide in Start a listing (register section 92; docs/ecosystem-plan.md, stage 6), the way Trade Me's Price
+// A price guide in Start a listing (register section 92; docs/ecosystem-plan.md, stage 6), the way the reference site's Price
 // Suggester (it looks at similar auctions and suggests the start price that worked) and its Motors price guide (the
 // range similar listings are at, "not designed to give a direct recommendation") work: what similar listings sold for
 // on Tyrebiter in the last 12 months, how many similar auctions sold and what those that sold started at, and what

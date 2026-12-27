@@ -125,7 +125,7 @@ export const LIST_WORDS = {
   photosPrivacy: "We redraw each photo before it's stored, which leaves out where and when it was taken. Don't include people's faces or number plates you don't want shown.",
   price: "Set your price.",
   priceLive: "Your price.",
-  // how it's sold (migration 64): by auction, or with an asking price, the Trade Me Motors way
+  // how it's sold (migration 64): by auction, or with an asking price, the reference site's way
   saleHow: "How do you want to sell it?",
   saleStays: "How it's sold can't change once it's live.",
   partsAuction: "Parts and accessories sell by auction (add Buy Now if you like).",
@@ -143,7 +143,7 @@ export const LIST_WORDS = {
   buyNow: "Buy Now price (optional)",
   buyNowHint: "A price someone can pay to buy it straight away, until bidding meets your reserve (or, with no reserve, until the first bid).",
   buyNowHintLive: "Change it, or clear it to take Buy Now off.",
-  // Buy Now only, one or several the same (migration 89: Trade Me's multiple-quantity listings, for parts and accessories)
+  // Buy Now only, one or several the same (migration 89: the reference site's multiple-quantity listings, for parts and accessories)
   buyOnlyPrice: "Buy Now price",
   buyOnlyHint: "The price for one. Buyers buy at this price straight away: there's no bidding.",
   quantity: "How many have you got?",
@@ -158,7 +158,7 @@ export const LIST_WORDS = {
   delivery: "Shipping, pick-up and payment.",
   pickup: "Pick-up",
   shipping: "Shipping",
-  // how it's shipped, one of Trade Me's (migration 90): free, your costs, arranged after the sale, or none
+  // how it's shipped, one of the reference site's (migration 90): free, your costs, arranged after the sale, or none
   shipModes: [["free", "Free shipping Australia-wide"], ["costs", "Specify shipping costs"], ["later", "I'll arrange shipping later"], ["none", "No shipping: pick-up only"]] as [string, string][],
   shipFreeHint: "Buyers see free shipping on your listing and in search. You pay to send it.",
   shipLaterHint: "Once it sells, you work out the cost to the buyer's address and send it to them from My listings.",
@@ -298,14 +298,14 @@ export const MY_STATUS_ASKING: Record<string, [label: string, colour: string]> =
   passed: ["Ended", "var(--panel)"], cancelled: ["Taken down", "var(--panel)"],
 };
 /**
- * A store's sale price on My listings (migration 67; Trade Me Stores' was/now prices): an asking-price listing goes on sale
+ * A store's sale price on My listings (migration 67; the reference site's was/now prices): an asking-price listing goes on sale
  * once its price has been the same for SALE_HOLD_DAYS, for up to SALE_MAX_DAYS, showing the price it was; going lower
  * keeps that price and the end, and when the sale ends it goes back to its price. The database decides
  * (seller_sale_price(), lot_sale_from()).
  */
 export const SALE_HOLD_DAYS = 28;
 export const SALE_MAX_DAYS = 28;
-/** A sale is at least this much off the price before it (Trade Me: "as a minimum reductions should be greater than 5%"). */
+/** A sale is at least this much off the price before it (the reference site: "as a minimum reductions should be greater than 5%"). */
 export const SALE_MIN_OFF = 5;
 /** The most a sale price can be (seller_sale_price()): 5% off the asking price, in whole dollars, or during a sale, a
  *  dollar under the sale price. */
@@ -420,7 +420,7 @@ export const MY_WORDS = {
   saleCancelled: "Cancelled: they count as unsold.",
   noneBought: "Nobody bought it this time.",
   relistLeft: (left: number) => (left === 1 ? "Relist the 1 left" : `Relist the ${left} left`),
-  // sending it on time (migration 95): what's paid for and still to send, late first (Trade Me's sold items by status)
+  // sending it on time (migration 95): what's paid for and still to send, late first (the reference site's sold items by status)
   toSend: "To send",
   toSendLead: "Your buyers have paid for these. Send each by its day, then mark it as sent.",
   showIt: "Show it",

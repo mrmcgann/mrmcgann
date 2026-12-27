@@ -1,6 +1,6 @@
 // Help writing a listing (migration 143; register section 92): a description written by Claude from what the seller
-// picks, the way Trade Me Motors' AI description tool works, and a price guide from what similar listings sold for, the
-// way Trade Me's Price Suggester and Motors price guide work. The limits are the database's; the prompt never asks for
+// picks, the way the reference site's AI description tool works, and a price guide from what similar listings sold for, the
+// way the reference site's price suggestions and Motors price guide work. The limits are the database's; the prompt never asks for
 // anything the seller didn't give; the guide only says what it has 5 or more listings to go on.
 import fs from 'fs';
 import {
@@ -31,7 +31,7 @@ ok('price guide: totals only, from sales anyone could see (market_sold\'s three 
   && /pr\.withdrawn_reason = 'Sold' and pr\.withdrawn_by = l\.seller_id/.test(m143) && /coalesce\(i\.status, ''\) <> 'cancelled'/.test(m143)
   && !/seller_id\s*,\s*'|buyer_id/.test(m143.slice(m143.indexOf('create or replace function public.price_guide(p jsonb)'))), 'sold');
 
-// the things a seller can pick, Trade Me's tags, by category
+// the things a seller can pick, the reference site's tags, by category
 const keysOf = (cat) => describeTagsFor(cat).flatMap((g) => g.tags.map((t) => t.key));
 ok('describe: a car\'s seller picks its condition, history and what it\'s good for', keysOf('cars').join() === 'excellent,good,wear,work,repair,owner,service,serviced,tyres,covered,smoke,family,first,daily,towing,offroad,worker,project',
   keysOf('cars').join());

@@ -8,7 +8,7 @@ using Tyrebiter.Api.Endpoints;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Personal and business memberships (migration 87), Trade Me's two kinds: chosen as someone joins (the details step
+/// Personal and business memberships (migration 87), the reference site's two kinds: chosen as someone joins (the details step
 /// takes a business's name, ABN and GST), switched to from personal on the account page (for good, with the member's
 /// word), kept up to date by a business; and our team's change, with the member told why.
 /// </summary>

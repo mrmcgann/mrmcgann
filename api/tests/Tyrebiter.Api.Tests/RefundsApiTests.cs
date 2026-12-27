@@ -10,7 +10,7 @@ using Tyrebiter.Api.Services;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Refunds, the Trade Me way (migration 142), through the API: a sale that falls through (the seller tells us, the buyer
+/// Refunds, the reference site's way (migration 142), through the API: a sale that falls through (the seller tells us, the buyer
 /// sees it on their purchase and agrees or says it's going ahead, our team decides only then, the seller can withdraw it,
 /// and the clock cancels one the buyer doesn't answer), and one refund flow for every fee of ours (checked first, back to
 /// the card through Stripe: made, on its way, refused, or asked again by the clock when Stripe didn't answer; onto the
@@ -72,7 +72,7 @@ public sealed class RefundsApiTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task ASaleThatFallsThroughIsCancelledTheTradeMeWay()
+    public async Task ASaleThatFallsThroughIsCancelledOnceItsAgreedOrUnanswered()
     {
         var (seller, sellerEmail) = await PersonAsync("rhys.fell");
         var (buyer, buyerEmail) = await PersonAsync("bea.fell");

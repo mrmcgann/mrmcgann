@@ -21,7 +21,7 @@ public struct SpotPoint: Decodable, Sendable, Hashable {
     }
 }
 
-/// A hotspot as a listing shows it (migration 144; Trade Me Motors' Dealer 360° feature hotspots): a feature, or wear or
+/// A hotspot as a listing shows it (migration 144; the reference site's 360° spins feature hotspots): a feature, or wear or
 /// damage, what it shows, more about it, its photo's address, its YouTube video's id (only one written as YouTube's ids
 /// are), and where it is: on the outside a picture of the spin and its places as it turns, inside degrees round from the
 /// photo's middle and up. GET /api/lots/{id}'s `spin.spots` and `spin.inside.spots`.

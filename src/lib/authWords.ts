@@ -48,7 +48,7 @@ export const AUTH_WORDS = {
   tooMany: "Too many tries. Wait a few minutes, then try again.",
   down: "Logging in isn't working right now. Try again in a minute.",
   crossSite: CROSS_SITE,
-  // our own log-in (Services/OwnSignIn.cs; docs/ecosystem-plan.md, stage 1), Trade Me's way: a second step a member
+  // our own log-in (Services/OwnSignIn.cs; docs/ecosystem-plan.md, stage 1), the reference site's way: a second step a member
   // can add (a passkey, an authenticator app, a code to their mobile by WhatsApp or text message), a code we email when
   // a device is new, recovery codes
   locked: "Too many wrong passwords. Wait 15 minutes, or reset your password.",
@@ -102,7 +102,7 @@ export const AUTH_LABELS = {
 } as const;
 
 /**
- * The security page (the website's /account/security and the apps' own): how a member logs in, Trade Me's way. A second
+ * The security page (the website's /account/security and the apps' own): how a member logs in, the reference site's way. A second
  * step they add, after a code we email them; recovery codes for a lost phone. Blanks: {date}, {to}, {n}.
  */
 export const LOGIN_SECURITY = {
@@ -139,7 +139,7 @@ export const LOGIN_SECURITY = {
   toWhatsApp: "Get codes by WhatsApp instead",
   notCurrent: "This isn't the mobile on your account now.",
   useNewMobile: "Send codes to my new mobile",
-  // the step asked for first when they log in (Trade Me's "Set as default authentication method")
+  // the step asked for first when they log in (the reference site's "Set as default authentication method")
   first: "Asked for first when you log in",
   makeFirst: "Ask for this first",
   recoveryHeading: "Recovery codes",

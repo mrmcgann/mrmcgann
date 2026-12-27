@@ -15,7 +15,7 @@ import { Session } from '../core/session';
 
 export type AccountPage = 'account' | 'advertising' | 'api' | 'autobiller' | 'balance' | 'cards' | 'chats' | 'invoicing' | 'notifications' | 'recent' | 'security' | 'store' | 'teams' | 'watchlist';
 
-/** My Tyrebiter's side menu, the way Trade Me's is: buying, selling, and the account with its balance. */
+/** My Tyrebiter's side menu, the way the reference site's is: buying, selling, and the account with its balance. */
 @Component({
   selector: 'tb-account-nav',
   imports: [RouterLink],
@@ -69,11 +69,11 @@ export class AccountNav {
   readonly security = LOGIN_SECURITY.title;
   /** their live chats with businesses about their listings (migration 137) */
   readonly chats = CHAT_WORDS.chats;
-  /** the listings they've looked at while logged in (migration 122), as Trade Me's Buying menu has them */
+  /** the listings they've looked at while logged in (migration 122), as the reference site's Buying menu has them */
   readonly recent = RECENT_PAGE.title;
-  /** the cards they've saved to pay Tyrebiter's fees with (migration 132), Trade Me's Payment methods */
+  /** the cards they've saved to pay Tyrebiter's fees with (migration 132), the reference site's Payment methods */
   readonly cards = SAVED_CARDS_PAGE.menu;
-  /** fees charged to a saved card each Thursday (migration 133), Trade Me's Autobiller */
+  /** fees charged to a saved card each Thursday (migration 133), the reference site's Autobiller */
   readonly autobiller = AUTOBILLER_PAGE.menu;
   /** a business's numbers and stock (migration 76), for a member with a store or on its team (migration 80) */
   readonly dealer = DEALER_HOME.menu;
@@ -85,7 +85,7 @@ export class AccountNav {
   readonly business = computed(() => { const p = this.profile(); return !!p && (!!p.invoicing || (!!p.company_name && !!p.abn)); });
   /** an advertiser's campaigns and reports (migration 119): booked with the email they log in with */
   readonly advertising = ADVERTISING_PAGE.title;
-  /** the applications a business member has allowed, and those their business registered (migration 140, Trade Me's API) */
+  /** the applications a business member has allowed, and those their business registered (migration 140, the reference site's API) */
   readonly apiApps = API_MENU;
   /** how many listings are on the watchlist, shown beside it there */
   readonly count = input<number | null>(null);

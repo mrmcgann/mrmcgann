@@ -19,7 +19,7 @@ import { C, F } from "./theme";
 const web = (p: string) => () => WebBrowser.openBrowserAsync(`${SITE}${p}`);
 const SELLING = ["live", "scheduled", "referred", "offers"];
 
-/** The My Tyrebiter tab (Trade Me's My Trade Me): who you are and your feedback, your balance and authentication, List
+/** The My Tyrebiter tab (the reference site's account pages): who you are and your feedback, your balance and authentication, List
  *  an item, and what you're buying and selling. */
 export function MyTyrebiter() {
   const insets = useSafeAreaInsets();

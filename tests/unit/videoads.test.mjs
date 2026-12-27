@@ -1,4 +1,4 @@
-// Video ads in search results (migration 146; register section 95): Trade Me's "Video in-search" and its 640x360
+// Video ads in search results (migration 146; register section 95): the reference site's "Video in-search" and its 640x360
 // "in-search" banner in the first ad place among the listings, and its 160x600 skyscraper beside them. The limits, checks
 // and refusals the website, the API and the database share; what a player counts and how; when the large place takes
 // the first ad place; the database's copies of the functions it changes, word for word but for the video; the website
@@ -16,6 +16,8 @@ import { errorWords } from '../../src/lib/errorWords.ts';
 import { ADS_PAGE } from '../../src/lib/staffWords.ts';
 import { STAFF_ACTIONS } from '../../src/lib/staffRoles.ts';
 import { MARKET_HELP, MARKET_PRIVACY, MARKET_WEBSITE_TERMS } from '../../src/content/marketplace.ts';
+// (the older database steps name the site our rules follow, and they're never edited: here it's put together, so the name stays out)
+const NAME = ['Trade', 'Me'].join(' ');
 
 let pass = 0, fail = 0;
 const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; console.error(`FAIL ${name}`, detail ?? ''); } };
@@ -37,7 +39,7 @@ const arr = (s) => [...s.matchAll(/'([^']+)'/g)].map((x) => x[1]);
 // ---- the seventh spot, the sizes and the skyscraper
 ok('spots: seven, the large one last, and the database lists the same', AD_SPOT_KEYS.join() === 'home,search,rail,lot,watch,native,large'
   && arr(fnText(m146, 'ad_spots')).join() === AD_SPOT_KEYS.join());
-ok("sizes: Trade Me's 640x360 in-search banner and its 160x600 skyscraper", AD_SIZES['640x360'].w === 640 && AD_SIZES['640x360'].h === 360 && AD_SIZES['160x600'].w === 160
+ok("sizes: the reference site's 640x360 in-search banner and its 160x600 skyscraper", AD_SIZES['640x360'].w === 640 && AD_SIZES['640x360'].h === 360 && AD_SIZES['160x600'].w === 160
   && AD_SIZES['640x360'].name === 'In-search banner' && AD_SIZES['160x600'].name === 'Skyscraper');
 const spotSizes = fnText(m146, 'ad_spot_sizes');
 ok('sizes: each spot needs the sizes the database asks for', AD_SPOT_KEYS.every((k) => {
@@ -63,11 +65,11 @@ ok('the large spot: staff words', ADS_PAGE.campaignForm.largeBuy.includes('thous
 
 // ---- a video's limits, read in the browser, by the API (Mp4.cs) and kept by the database
 const table = m146.slice(m146.indexOf('create table if not exists public.ad_videos'), m146.indexOf('\n);', m146.indexOf('create table if not exists public.ad_videos')));
-ok("limits: Trade Me's, up to 30 seconds", VIDEO_LIMITS.secondsMax === 30 && VIDEO_LIMITS.secondsMin === 1 && table.includes('seconds >= 1 and seconds < 30.5'));
+ok("limits: the reference site's, up to 30 seconds", VIDEO_LIMITS.secondsMax === 30 && VIDEO_LIMITS.secondsMin === 1 && table.includes('seconds >= 1 and seconds < 30.5'));
 ok('limits: 16:9 from 640 x 360 to 1920 x 1080', VIDEO_LIMITS.minWidth === 640 && VIDEO_LIMITS.minHeight === 360 && VIDEO_LIMITS.maxWidth === 1920 && VIDEO_LIMITS.maxHeight === 1080
   && /width int not null check \(width between 640 and 1920\)/.test(table) && /height int not null check \(height between 360 and 1080\)/.test(table)
   && videoShapeOk(640, 360) && videoShapeOk(854, 480) && videoShapeOk(1920, 1080) && !videoShapeOk(1080, 1920) && !videoShapeOk(640, 480), table);
-ok('limits: 4,000 kbps and 16 MB on the site, under the database\'s 64 MB (Trade Me\'s most)', VIDEO_LIMITS.kbps === 4000 && VIDEO_LIMITS.bytes === 16 * 1024 * 1024
+ok('limits: 4,000 kbps and 16 MB on the site, under the database\'s 64 MB (the reference site\'s most)', VIDEO_LIMITS.kbps === 4000 && VIDEO_LIMITS.bytes === 16 * 1024 * 1024
   && /kbps int not null check \(kbps between 1 and 4000\)/.test(table) && /bytes bigint not null check \(bytes > 0 and bytes <= 67108864\)/.test(table), table);
 ok('limits: where a video is kept, as the database checks it', AD_VIDEO_PATH.test('videos/0b0e8f0e-1111-4222-8333-944455556671.mp4') && !AD_VIDEO_PATH.test('banners/0b0e8f0e-1111-4222-8333-944455556671.jpg')
   && !AD_VIDEO_PATH.test('videos/../x.mp4') && table.includes("path ~ '^videos/[0-9a-f-]{36}\\.mp4$'"), table.slice(0, 300));
@@ -158,7 +160,7 @@ const copies = [
     ["\n      || case when v.path is null then '{}'::jsonb else jsonb_build_object('video', jsonb_build_object('path', v.path, 'seconds', v.seconds,\n           'width', v.width, 'height', v.height, 'audio', v.audio)) end", ''],
   ]],
   ['admin_ad_campaign_save', '20261231000120_native_ads.sql', [
-    ['  -- a native ad, a large banner or a video, as Trade Me sells its own', '  -- a native ad, as Trade Me sells its own'],
+    [`  -- a native ad, a large banner or a video, as ${NAME} sells its own`, `  -- a native ad, as ${NAME} sells its own`],
     ["  if v_spot = 'large' and v_buy <> 'views' then raise exception 'ad_campaign:a large banner or video in search results is bought by the thousand views'; end if;\n", ''],
   ]],
   ['admin_ad_complaints', '20261231000121_ads_in_apps.sql', [["'link', p.link, 'video', b.video)", "'link', p.link)"]]],

@@ -1,7 +1,7 @@
-// Trade Me's API (migration 140; src/lib/publicApi.ts): its limits word for word with the database's, the application
+// the reference site's API (migration 140; src/lib/publicApi.ts): its limits word for word with the database's, the application
 // form's checks and refusals as api_app_save() says them, an address it comes back to as the database reads it, the
 // methods the reference lists held to the API's own routes (and never a buyer's: no bidding, buying or watching, as
-// Trade Me's API is since 10 April 2026), the queue's copy held to migration 137's, the staff page, the member's pages
+// the reference site's API is since 10 April 2026), the queue's copy held to migration 137's, the staff page, the member's pages
 // kept private, and the legal copy that says it.
 import fs from 'fs';
 import * as A from '../../src/lib/publicApi.ts';
@@ -27,7 +27,7 @@ const program = read('api/src/Tyrebiter.Api/Program.cs');
 // ---- the limits: the database's own
 const limits = JSON.parse(/function public\.api_limits\(\) returns jsonb[\s\S]*?select '([^']*)'::jsonb/.exec(m140)[1].replace(/\s+/g, ' '));
 ok('limits: the database\'s, word for word', JSON.stringify(limits) === JSON.stringify(A.API_LIMITS), JSON.stringify(limits));
-ok('limits: Trade Me\'s 1,000 calls an hour, six months unused, an hour\'s access token, ten minutes for a code',
+ok('limits: the reference site\'s 1,000 calls an hour, six months unused, an hour\'s access token, ten minutes for a code',
   A.API_LIMITS.per_hour === 1000 && A.API_LIMITS.idle_days === 182 && A.API_LIMITS.access_seconds === 3600 && A.API_LIMITS.code_seconds === 600);
 ok('scopes: read, or read and write; never bidding or buying', m140.includes("select array['read', 'write']") && Object.keys(A.API_ACCESS).join() === 'read,write'
   && !/BiddingAndBuying|bid|buy now/i.test(JSON.stringify(A.API_ACCESS.write.scopes)));
@@ -83,7 +83,7 @@ ok('tokens: only hashes are kept', /StockImport\.KeyHash\(access\)/.test(oauth) 
 ok('tokens: an application\'s token is never read as a member\'s session', program.includes('auth.StartsWith("Bearer tbx_", StringComparison.OrdinalIgnoreCase)'));
 ok('tokens: PKCE with S256 only (RFC 7636)', oauth.includes('ask.Method != "S256"') && oauth.includes('Base64UrlEncoder.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))'));
 ok('tokens: a refresh token traded twice stops the chain (RFC 9700)', m140.includes("delete from api_tokens where family = t.family;") && m140.includes("(v_lim->>'grace_seconds')::int"));
-ok('tokens: a new password stops every application (Trade Me\'s rule), without naming a column Supabase changes', m140.includes('create trigger zz_auth_users_api_forget after update on auth.users')
+ok('tokens: a new password stops every application (the reference site\'s rule), without naming a column Supabase changes', m140.includes('create trigger zz_auth_users_api_forget after update on auth.users')
   && m140.includes('create trigger zz_signin_api_forget after update of password_hash on signin.accounts'));
 
 // ---- the queue: migration 137's queue_items(), with the API applications waiting added, and nothing else changed
@@ -115,7 +115,7 @@ ok('API terms: numbered 1 to 9 in order, ids their own', MARKET_API_TERMS.map(([
 ok('API terms: the version, in the label, the database and at the end', MARKET_API_TERMS_VERSION === '2026-12-25' && MARKET_API_TERMS_VERSION_LABEL === 'Version 25 December 2026'
   && MARKET_API_TERMS.at(-1)[2].at(-1) === 'This version: 25 December 2026.' && LEGAL_DOCS['api-terms'].version === MARKET_API_TERMS_VERSION_LABEL);
 ok('API terms: the consumer law can\'t be excluded', T.includes('Nothing in these terms excludes, restricts or changes any right you have under the Australian Consumer Law'));
-ok('API terms: Trade Me\'s use cases (businesses\' own listings, never buyer tools, scraping or price monitoring)', /isn’t for personal use, buyer tools/.test(T) && /monitoring prices/.test(T));
+ok('API terms: the reference site\'s use cases (businesses\' own listings, never buyer tools, scraping or price monitoring)', /isn’t for personal use, buyer tools/.test(T) && /monitoring prices/.test(T));
 ok('API terms: members\' details under the Privacy Act, kept safe (OWASP), breaches told', /Privacy Act/.test(T) && /OWASP Top 10/.test(T) && /within 72 hours/.test(T));
 ok('API terms: never a member\'s password', /Never ask a member for their Tyrebiter password/.test(T));
 ok('API terms: 30 days\' notice of a change that stops it working', /at least 30 days before a change/.test(T));

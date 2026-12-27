@@ -37,7 +37,7 @@ export interface AppConfig {
   /** what we sell and where it's kept (settings selling.categories / selling.states); unregisteredOnly: every truck is
    *  sold unregistered (selling.unregistered_only) */
   sell?: { categories: string[]; states: string[]; unregisteredOnly?: boolean };
-  /** Tyrebiter the Trade Me way (migrations 44 to 53): members list their own and buyers pay sellers directly */
+  /** Tyrebiter the reference site's way (migrations 44 to 53): members list their own and buyers pay sellers directly */
   marketplace?: boolean;
   /** the balance (migration 50): the top-up minimum and fees, the withdrawal fee */
   balance?: { minTopup: number; maxTopup: number; feeRate: number; feeMin: number; withdrawalFee: number; minWithdrawal: number };

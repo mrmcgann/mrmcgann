@@ -26,7 +26,7 @@ internal sealed class FakeVideoCheck : IVideoCheck
 }
 
 /// <summary>
-/// A listing's video, the Trade Me way (migration 124; register section 72): the seller pastes a YouTube link in List an
+/// A listing's video, the reference site's way (migration 124; register section 72): the seller pastes a YouTube link in List an
 /// item's photos (POST /api/listings/video), read as the website reads it, YouTube asked whether it plays on other sites,
 /// and the database's rules kept (theirs and open, room beside its photos, a car part's from a business with a store).
 /// The listing carries its id; our team takes one off, saying why.

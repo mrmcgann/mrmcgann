@@ -9,8 +9,8 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Live chat, the Trade Me way (migration 137; register section 86): a buyer on a live listing of a business whose store is
-/// on show chats with the people on its team who answer its inbox (Trade Me Motors' dealers offer it on their listings
+/// Live chat, the reference site's way (migration 137; register section 86): a buyer on a live listing of a business whose store is
+/// on show chats with the people on its team who answer its inbox (the reference site's dealers offer it on their listings
 /// through its Drive Chat integration). Every rule is the database's, run as the member, and its refusals come back in its
 /// words; who someone is to a chat (its buyer, or someone on the business's team whose role has the inbox) the database
 /// decides on each call. A chat that's open asks what's new every few seconds (GET, kept to 300 a minute a member: "poll").

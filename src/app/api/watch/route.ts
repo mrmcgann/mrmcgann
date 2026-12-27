@@ -4,7 +4,7 @@ import { json, fail } from "@/lib/api";
 import { isRemindHours, watchNote } from "@/lib/reminders";
 
 // Watch or stop watching a listing, and its reminder: `remindHours` 1, 12 or 24 hours before it closes, or null for none
-// (migration 54). `always` keeps that choice for the next listing they watch (Trade Me's "Always use this option"). A
+// (migration 54). `always` keeps that choice for the next listing they watch (the reference site's "Always use this option"). A
 // watch that doesn't say takes the member's own choice (trigger watchlist_remind_default). `remind` is the older on/off.
 // `note`: a private note on it (only they see it; null or nothing clears it), with a watch or on its own.
 export async function POST(req: Request) {

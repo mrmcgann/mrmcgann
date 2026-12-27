@@ -4,7 +4,7 @@ using System.Text;
 namespace Tyrebiter.Api.Services;
 
 /// <summary>
-/// A video ad's MP4 (migration 146; register section 95), read from its bytes and never its name, the way Trade Me asks
+/// A video ad's MP4 (migration 146; register section 95), read from its bytes and never its name, the way the reference site asks
 /// for its own ("Video in-search": 640 x 360, 16:9, 30 seconds or less): one H.264 picture, with AAC sound or none, 16:9
 /// from 640 x 360 to 1920 x 1080, 1 to 30 seconds (to the nearest second), and 4,000 kbps at most (we play it as it was
 /// sent). What comes back is made to start playing at once (its index, moov, before the picture, mdat: "fast start", with

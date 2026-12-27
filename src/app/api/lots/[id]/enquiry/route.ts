@@ -3,7 +3,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { json, fail, friendly } from "@/lib/api";
 import { kickOutbox } from "@/lib/notify";
 
-// "Email the seller" on an asking-price listing (migration 64), the Trade Me Motors way: the database sends the seller
+// "Email the seller" on an asking-price listing (migration 64), the reference site's way: the database sends the seller
 // the message with the member's name and email address, and the seller replies to them direct. POST { message, kind?,
 // viewing?: { day, time }, trade?: { year, make, model, km, rego }, phone?, copy? }: since migration 79 a viewing
 // request or a trade-in to a business, the member's mobile if they choose, and a copy to them. { ok, watched, replied }.

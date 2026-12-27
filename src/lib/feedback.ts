@@ -1,4 +1,4 @@
-// Feedback on every account, Trade Me style (migration 48; register section 26): after a marketplace sale the buyer
+// Feedback on every account, the reference site's style (migration 48; register section 26): after a marketplace sale the buyer
 // and the seller rate each other once (positive, neutral or negative, with a comment), the other replies once, and the
 // person it's about can report it to our team. Words and checks, pure: website, server and app.
 
@@ -10,7 +10,7 @@ export interface FeedbackRow {
 }
 export interface MemberProfile {
   name: string; since: string; id_verified: boolean; mobile_verified: boolean; suspended: boolean; summary: FeedbackSummary; feedback: FeedbackRow[]; listings: number[];
-  /** a business membership (migration 87): Trade Me's in-trade label on the profile */
+  /** a business membership (migration 87): the reference site's in-trade label on the profile */
   business?: boolean;
 }
 export interface SellerCard { name: string | null; since: string; id_verified: boolean; business: boolean; summary: FeedbackSummary;
@@ -28,7 +28,7 @@ export const COMMENT_MAX = 280;
 export const FEEDBACK_DAYS = 60;      // left up to 60 days after the sale
 export const CHANGE_DAYS = 30;        // changed within 30 days of leaving it
 
-/** "98% positive feedback (52)", as Trade Me's seller box says it; "No feedback yet". */
+/** "98% positive feedback (52)", as the reference site's seller box says it; "No feedback yet". */
 export function summaryLine(s: FeedbackSummary | null | undefined): string {
   if (!s || !s.total) return "No feedback yet";
   return `${s.percent == null ? "No positive or negative feedback" : `${s.percent}% positive feedback`} (${s.total})`;
@@ -96,7 +96,7 @@ export function feedbackError(message: string | null | undefined): string {
 /** "Member since December 2026". */
 const WEEKDAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTH_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-/** "Member since Friday, 1 August 2008" (Brisbane's day), as Trade Me's seller box says it. Fixed names, never the system's. */
+/** "Member since Friday, 1 August 2008" (Brisbane's day), as the reference site's seller box says it. Fixed names, never the system's. */
 export const sinceLine = (iso: string | null | undefined) => {
   if (!iso) return "";
   const p = new Intl.DateTimeFormat("en-US", { timeZone: "Australia/Brisbane", year: "numeric", month: "numeric", day: "numeric" })

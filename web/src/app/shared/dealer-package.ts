@@ -18,7 +18,7 @@ export interface DealerFacts {
 interface Preview { when: 'now' | 'next' | 'kept' | 'set'; price: number; from_price?: number; until?: string | null; over?: number }
 
 /**
- * A store's dealer package (migration 75), on Your store: the store on its own or one of Trade Me's five levels, and how
+ * A store's dealer package (migration 75), on Your store: the store on its own or one of the reference site's five levels, and how
  * many listings it covers at once. While no month is running the choice is saved for the next payment; while one is,
  * a change is checked first (what it costs, and when it starts), then made: dearer straight away (the rest of the month
  * charged to the card), cheaper with the next month. Every write goes through the API.

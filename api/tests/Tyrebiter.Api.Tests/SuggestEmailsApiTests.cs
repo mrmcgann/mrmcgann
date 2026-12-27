@@ -12,7 +12,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Listings you might like by email (migration 135; register section 84), the way Trade Me sends its active buyers vehicle
+/// Listings you might like by email (migration 135; register section 84), the way the reference site sends its active buyers vehicle
 /// recommendation emails, similar listings in the same locations: only to members who tick for it (on Recently viewed, or
 /// the 'suggestions' row of their alert settings), each yes and no recorded with how it was said; Saturday from 9 am on
 /// their own clock, at most once a week, while they're active; up to 6 listings new this week like what they looked at,

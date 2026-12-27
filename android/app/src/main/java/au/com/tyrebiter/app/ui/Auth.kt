@@ -234,7 +234,7 @@ fun SignInForm(shared: Shared, email: String, setEmail: (String) -> Unit, go: (R
 }
 
 /**
- * Joining, the Trade Me way: an account (and the code we email), the member's details, their mobile (a code by SMS),
+ * Joining, the reference site's way: an account (and the code we email), the member's details, their mobile (a code by SMS),
  * then authentication by a top-up, which can wait. Each step is the API's; My Tyrebiter's "Finish" comes back to one.
  */
 @Composable
@@ -506,7 +506,7 @@ fun TickBox(on: Boolean, set: (Boolean) -> Unit, label: @Composable () -> Unit) 
     }
 }
 
-/** Personal or business, as Trade Me's Register asks (migration 87): a card for each, the chosen one filled. */
+/** Personal or business, as the reference site's Register asks (migration 87): a card for each, the chosen one filled. */
 @Composable
 fun MembershipChoice(kinds: List<MembershipKind>, business: Boolean, choose: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

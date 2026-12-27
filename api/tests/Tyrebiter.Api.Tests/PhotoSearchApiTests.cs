@@ -40,7 +40,7 @@ internal sealed class PhotoChat : IClaudeChat
 }
 
 /// <summary>
-/// Search by photo (register section 82), the way Trade Me's "Shop with camera" works: a photo in, an ordinary search
+/// Search by photo (register section 82), the way the reference site's search by photo works: a photo in, an ordinary search
 /// out. Claude is sent the photo once, its location taken off, with the rules and categories, and made to answer with
 /// the tool; its answer is read as typed words are and becomes a search in the site's own filters, with how many it
 /// finds; when that finds nothing, a wider search says so. A photo it can't place, a refusal or an answer without the

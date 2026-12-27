@@ -24,7 +24,7 @@ function gallery(s: Spin | null, list = photos, video: string | null = null) {
 }
 
 describe("a listing's photos", () => {
-  it('put its 360° spin second, pushing the second photo to third, as Trade Me does (migration 88)', () => {
+  it('put its 360° spin second, pushing the second photo to third, as the reference site does (migration 88)', () => {
     const { el } = gallery(spin);
     const tiles = Array.from(el.querySelectorAll('.mosaic .tile'));
     expect(tiles.map((t) => t.querySelector('img')!.getAttribute('src'))).toEqual([photos[0].url, spin.urls[0], photos[1].url, photos[2].url, photos[3].url]);

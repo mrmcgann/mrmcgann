@@ -74,6 +74,6 @@ export function credentialJson(c: MadeCredential): Json {
 
 /**
  * Whether a refusal from the browser means the member closed the prompt (or it timed out): nothing to say then, as
- * Trade Me says nothing. Anything else did go wrong.
+ * the reference site says nothing. Anything else did go wrong.
  */
 export const passkeyCancelled = (e: unknown) => !!e && typeof e === "object" && ["NotAllowedError", "AbortError"].includes(String((e as { name?: unknown }).name));

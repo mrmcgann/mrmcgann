@@ -13,7 +13,7 @@ export type SpinTap = { frame: number; x: number; y: number };
  * along, and it turns once they're in. Dragging sideways never scrolls the page, up and down still does. Read as a
  * slider (how far round, in degrees), so the arrow keys and a screen reader can turn it too.
  *
- * Its hotspots (migration 144), Trade Me Dealer 360°'s: a dot on each picture a hotspot is on, coloured by its kind, and
+ * Its hotspots (migration 144), the reference site's: a dot on each picture a hotspot is on, coloured by its kind, and
  * the list of them under it. A dot or the list opens what it shows (with its photo); the list turns the spin to it first.
  * The dots sit beside the slider, never in it (a slider's insides aren't read out), and the list is how a keyboard or a
  * screen reader reaches them. "Hide hotspots" takes the dots away. In the dealer's editor (`editing`) a tap on the

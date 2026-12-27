@@ -134,7 +134,7 @@ final class AppModel {
     }
 }
 
-/// Signing in, joining and a forgotten password: shown over whatever's on screen, the way Trade Me's app does.
+/// Signing in, joining and a forgotten password: shown over whatever's on screen, the way the reference site's app does.
 enum AuthSheet: Identifiable, Hashable {
     case signIn, join(step: Int), forgot
 
@@ -147,7 +147,7 @@ enum AuthSheet: Identifiable, Hashable {
     }
 }
 
-/// Where you are: the tab, and each tab's own stack of screens (so going back works the Trade Me way).
+/// Where you are: the tab, and each tab's own stack of screens (so going back works the reference site's way).
 @MainActor
 @Observable
 final class Navigator {

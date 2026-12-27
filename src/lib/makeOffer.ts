@@ -1,4 +1,4 @@
-// Make an offer, with counter-offers, the Trade Me way (migration 150; register section 100): a private seller lets buyers
+// Make an offer, with counter-offers, the reference site's way (migration 150; register section 100): a private seller lets buyers
 // offer less than the price on a listing that's still open (an auction until bidding meets its reserve, a Buy Now only
 // listing, or an asking price). The seller accepts it, declines it or sends one counter-offer back; each runs 24 hours, or
 // until the listing closes. A buyer makes up to seven on a listing, one at a time. Accepting is a sale like any other, and

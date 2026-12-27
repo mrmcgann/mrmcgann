@@ -12,7 +12,7 @@ import { DealerRating, DealerTile, StockCell } from './parts';
 
 const count = (v: number | null | undefined) => fmtValue(v ?? 0, 'count');
 
-/** Leads (DealerBase's lead tracking): each kind against the days before, each day's, and each listing's. */
+/** Leads (the dealer tool's lead tracking): each kind against the days before, each day's, and each listing's. */
 @Component({
   selector: 'tb-dealer-leads',
   imports: [TrendChart, BarList, DealerTile, StockCell],
@@ -55,7 +55,7 @@ export class DealerLeadsPage {
   readonly rows = computed(() => (this.data.stock() ?? []).filter((r) => leadsOf(r) + r.watchers > 0).sort((a, b) => leadsOf(b) - leadsOf(a) || b.watchers - a.watchers || a.id - b.id).slice(0, 50));
 }
 
-/** Aged stock (DealerBase's aged stock): listings up 60 days or more, and those nearly there (the database's lines). */
+/** Aged stock (the dealer tool's aged stock): listings up 60 days or more, and those nearly there (the database's lines). */
 @Component({
   selector: 'tb-dealer-aged',
   imports: [RouterLink, StockCell, DealerRating],
@@ -96,7 +96,7 @@ export class DealerAgedPage {
   });
 }
 
-/** Popular listings (DealerBase's popular listings): the most viewed a day, and those that need a hand. */
+/** Popular listings (the dealer tool's popular listings): the most viewed a day, and those that need a hand. */
 @Component({
   selector: 'tb-dealer-popular',
   imports: [StockCell, DealerRating],
@@ -134,7 +134,7 @@ export class DealerPopularPage {
   perDay(r: StockRow): number { return viewsPerDay(r, this.data.days()); }
 }
 
-/** Time to sell (DealerBase's time to sell): the business's days to sell against similar listings', by category and price band. */
+/** Time to sell (the dealer tool's time to sell): the business's days to sell against similar listings', by category and price band. */
 @Component({
   selector: 'tb-dealer-time-to-sell',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -165,7 +165,7 @@ export class DealerTimeToSellPage {
   readonly band = bandWords;
 }
 
-/** Audience (DealerBase's audience): who looked at the listings, from which states, on what and from where; never who. */
+/** Audience (the dealer tool's audience): who looked at the listings, from which states, on what and from where; never who. */
 @Component({
   selector: 'tb-dealer-audience',
   imports: [BarList, DealerTile],
@@ -196,7 +196,7 @@ export class DealerAudiencePage {
   readonly sources = computed(() => audienceRows('sources', this.data.dash()?.audience.sources));
 }
 
-/** What buyers want (DealerBase's popular searches): what they searched for, and the makes, models and price bands they looked at. */
+/** What buyers want (the dealer tool's popular searches): what they searched for, and the makes, models and price bands they looked at. */
 @Component({
   selector: 'tb-dealer-want',
   imports: [BarList],

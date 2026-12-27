@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import TyrebiterKit
 
-/// Where the buyer's delivering to, for search results' shipping (migration 94; Trade Me's "delivery location"): the
-/// state chosen under Refine on this phone, else the state of the member's address (Trade Me's "most recent account
+/// Where the buyer's delivering to, for search results' shipping (migration 94; the reference site's "delivery location"): the
+/// state chosen under Refine on this phone, else the state of the member's address (the reference site's "most recent account
 /// address"). Kept on this phone only, as the website keeps it in the browser: nothing about where someone is reaches
 /// the API.
 @MainActor

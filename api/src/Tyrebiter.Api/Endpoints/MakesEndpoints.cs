@@ -8,7 +8,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Authorised makes (migration 111; Trade Me Motors' "Dealers by Make"): a business asks us to show a make it's an
+/// Authorised makes (migration 111; the reference site's "Dealers by Make"): a business asks us to show a make it's an
 /// authorised dealer for, and what for; our team checks the maker's own dealer list before it shows on the store's page
 /// and in the dealer directory. The database decides everything, as the member asking (the business's owner and its
 /// managers); the make is written as our makes list has it (DealerMakes.For) before it's sent.

@@ -17,7 +17,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Dealer services (migration 107; Trade Me Motors' Dealer Services), word for word with the website: the six in Trade Me's
+ * Dealer services (migration 107; the reference site's Dealer Services), word for word with the website: the six in the reference site's
  * order, the tiles as serviceTiles() makes them (tests/fixtures/words/app.json), and a branded listing's and a store page's
  * services as the API sends them (tests/fixtures/api). The iPhone app's tests read the same cases.
  */

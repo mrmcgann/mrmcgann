@@ -109,7 +109,7 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
             PriceRow(label, price)
             sale?.let { Text(it.was, style = T.small, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End) }
             lot.buyNow?.let { PriceRow("Buy Now", Words.money(it)) }
-            // a part's shipping to where the buyer is, and when it's expected (migration 94: Trade Me's "$9.99 shipping
+            // a part's shipping to where the buyer is, and when it's expected (migration 94: the reference site's "$9.99 shipping
             // nationwide", "Expected delivery in 3-5 business days"); other kinds keep "Free shipping" (migration 90)
             if (part) {
                 ship?.let {
@@ -119,7 +119,7 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
             } else if (lot.shipFree) {
                 shared.words.buy.ship["freeTag"].takeIf { it.isNotEmpty() }?.let { Text(it, style = T.label) }
             }
-            // its business's store: its logo and name under the listing, as Trade Me's dealer logo appears under a
+            // its business's store: its logo and name under the listing, as the reference site's dealer logo appears under a
             // dealer's vehicles on its search cards
             store?.let { StoreTag(it) }
         }

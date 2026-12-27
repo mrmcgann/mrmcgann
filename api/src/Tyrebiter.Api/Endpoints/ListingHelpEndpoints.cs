@@ -15,15 +15,15 @@ public sealed class DescribeOptions
 }
 
 /// <summary>
-/// Help writing a listing (register section 92), the way Trade Me does it in Start a listing. POST
-/// /api/listings/describe { form, tags, notes }: Trade Me Motors' AI description tool. The seller picks what's true about
+/// Help writing a listing (register section 92), the way the reference site does it in Start a listing. POST
+/// /api/listings/describe { form, tags, notes }: the reference site's AI description tool. The seller picks what's true about
 /// it (Describe.TagsFor, the panel's tags), adds notes if they like, and Claude writes a description from that and the
 /// listing's details as their form has them (Describe.Ask: never who they are, where it is or what it costs), forced to
 /// answer with its tool; it's tidied (Describe.Clean) and checked as List an item checks a description (too short,
 /// contact details, a business's buyers' rights), written once more when it isn't right, and handed back for them to
 /// check and change: nothing is kept or saved. Signed in only: a member 10 times an hour and 30 a day, the whole site
 /// 3,000 a day (each is a call to Claude). Off without Claude's key, or with the settings' describe.on false (none: on).
-/// POST /api/listings/price-guide { id, form }: Trade Me's Price Suggester and Motors price guide: price_guide() (migration
+/// POST /api/listings/price-guide { id, form }: the reference site's price suggestions and Motors price guide: price_guide() (migration
 /// 143) for the form's details, with the searches to look at similar listings for sale and closed; 120 an hour.
 /// </summary>
 public static class ListingHelpEndpoints

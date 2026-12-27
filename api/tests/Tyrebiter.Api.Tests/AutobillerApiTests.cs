@@ -12,7 +12,7 @@ using Tyrebiter.Api.Services;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Autobiller, the Trade Me way (migration 133), through the API: turned on with a saved card once the bank has checked it
+/// Autobiller, the reference site's way (migration 133), through the API: turned on with a saved card once the bank has checked it
 /// for later charges (at once, or after the bank's own page, finished by the member's return or Stripe's message, once),
 /// never while something's owed; fees taking the balance below zero by up to $500 while it's on (the plan picker says so,
 /// and a fee past it is refused); Wednesday's email of exactly what Thursday's charge will be, from 9 am Brisbane; Thursday's
@@ -101,7 +101,7 @@ public sealed class AutobillerApiTests(ApiFactory api)
     private async Task<decimal> BalanceAsync(Guid user) => (decimal)(await api.Database.RunAsync("select balance_of($1)", user))!;
 
     [Fact]
-    public async Task AutobillerChargesTheWeeksFeesToASavedCardTheWayTradeMesDoes()
+    public async Task AutobillerChargesTheWeeksFeesToASavedCard()
     {
         var stripe = new FakeStripe();
         using var host = api.WithWebHostBuilder((b) => b.UseSetting("Stripe:WebhookSecret", WebhookSecret)

@@ -5,7 +5,7 @@ using Tyrebiter.Api.Search;
 namespace Tyrebiter.Api.Services;
 
 /// <summary>
-/// Keeps the search engine's index in step with the database (migration 69), the way Trade Me feeds its search from
+/// Keeps the search engine's index in step with the database (migration 69), the way the reference site feeds its search from
 /// events: every listing that changes is queued by the database (search_queue), and this sends what's queued to the
 /// engine. It runs on the clock every minute, and straight after a change the API itself made (a bid, a listing saved
 /// or paid for), so a change shows in search within a second or two. With no engine set up it only empties the queue.

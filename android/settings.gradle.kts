@@ -1,4 +1,4 @@
-// Tyrebiter for Android: native, in Kotlin with Jetpack Compose (the way Trade Me builds its Android app).
+// Tyrebiter for Android: native, in Kotlin with Jetpack Compose (the way the reference site builds its Android app).
 pluginManagement {
     repositories {
         google()

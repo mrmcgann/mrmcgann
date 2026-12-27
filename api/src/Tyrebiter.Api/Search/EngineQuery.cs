@@ -190,7 +190,7 @@ public static partial class EngineQuery
     private static JsonObject Asc(string field) => By(field, "asc", "_last");
     private static JsonObject Desc(string field, bool nullsLast = false) => By(field, "desc", nullsLast ? "_last" : "_first");
 
-    /// <summary>search_lots()' orders (Trade Me Motors' list), each with the listing number last so a page never shifts.</summary>
+    /// <summary>search_lots()' orders (the reference site's list), each with the listing number last so a page never shifts.</summary>
     public static JsonArray Sort(JsonObject g)
     {
         var price = PriceField(g);

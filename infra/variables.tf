@@ -70,7 +70,7 @@ variable "fastly_shield" {
 }
 
 variable "fastly_image_optimizer" {
-  description = "Fastly's Image Optimizer: listing photos and stores' pictures made at the width each page, app or email asks for (src/lib/photoSizes.ts), the way Trade Me serves its photos. A paid add-on: Fastly adds it to the account. Needs fastly_shield. False serves every photo as it was uploaded."
+  description = "Fastly's Image Optimizer: listing photos and stores' pictures made at the width each page, app or email asks for (src/lib/photoSizes.ts). A paid add-on: Fastly adds it to the account. Needs fastly_shield. False serves every photo as it was uploaded."
   type        = bool
   default     = true
 }
@@ -120,7 +120,7 @@ variable "android_cert_sha256" {
 }
 
 variable "signin_provider" {
-  description = "Who signs members in: \"supabase\" (Supabase Auth) until the data move (docs/rebuild-plan.md, phase 4), then \"own\" (our own sign-in, Trade Me's way: passwords, second steps, passkeys and sessions in our own database; README.md, step 4)."
+  description = "Who signs members in: \"supabase\" (Supabase Auth) until the data move (docs/rebuild-plan.md, phase 4), then \"own\" (our own sign-in: passwords, second steps, passkeys and sessions in our own database; README.md, step 4)."
   type        = string
   default     = "supabase"
 

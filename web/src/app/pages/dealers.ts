@@ -30,7 +30,7 @@ interface Pick { label: string; href: { path: string; query: Record<string, stri
 
 /**
  * The dealer directory (migration 110: /dealers, /dealers/qld, /dealers/qld/yatala, /dealers/boats, /dealers/qld/boats),
- * Trade Me Motors' Dealer Directory in Tyrebiter's design: every business with a store on show, A to Z, 24 a page, each
+ * the reference site's Dealer Directory in Tyrebiter's design: every business with a store on show, A to Z, 24 a page, each
  * with its logo, address, phone and how many listings it has live; searched by state and by name (a plain form, so it
  * works before the page's script has loaded); the places, kinds and makes to narrow it. A make's dealers (migration 111:
  * /dealers/make/toyota, /dealers/make/toyota/qld) are those our team has checked on the maker's own dealer list, each

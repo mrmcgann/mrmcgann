@@ -180,7 +180,7 @@ struct PurchaseView: View {
                 .padding(22)
                 .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(Palette.line, lineWidth: 1))
 
-                // the seller says it isn't going ahead (migration 142, Trade Me's way): what they say, and the buyer's answer
+                // the seller says it isn't going ahead (migration 142, the reference site's way): what they say, and the buyer's answer
                 if let problem = d.problem { FellThroughBox(problem: problem, total: d.toPay) { await model.load(app.api, id) } }
 
                 // how they're getting it (migration 90): chosen as they bought, or chosen here once

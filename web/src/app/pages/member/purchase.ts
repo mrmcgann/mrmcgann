@@ -75,7 +75,7 @@ type Purchase = {
             <span class="hint">{{ w.gst(d.lot.gst_status === 'inc') }} Listing #{{ p.lot_id }}. <a class="blue" [routerLink]="['/lot', p.lot_id]">See the listing</a>.</span>
           </div>
 
-          <!-- the seller says it isn't going ahead (migration 142, Trade Me's way): what they say, and the buyer's answer -->
+          <!-- the seller says it isn't going ahead (migration 142, the reference site's way): what they say, and the buyer's answer -->
           @if (fellThrough(); as ft) {
             <div class="soft" [style.background]="ft.ask ? 'var(--sun)' : null" style="gap:10px" role="status" data-testid="purchase-fell-through">
               <b style="font-size:20px">{{ ft.title }}</b>
@@ -125,7 +125,7 @@ type Purchase = {
                 @if (c.sent_at) {
                   <span data-testid="delivery-sent"><b>{{ dw.sentBuyer }}</b>@if (tracking(c); as tl) { {{ tl }}}</span>
                 } @else if (sendBy(c.send_by, c.send_state); as sb) {
-                  <!-- late (migration 95): ask the seller first; a week on, cancel it (migration 96: Trade Me's rule) -->
+                  <!-- late (migration 95): ask the seller first; a week on, cancel it (migration 96: the reference site's rule) -->
                   @if (c.send_state === 'late') {
                     <span class="notice bad" style="margin:0" role="status" data-testid="delivery-send-by">{{ sb }}</span>
                   } @else {

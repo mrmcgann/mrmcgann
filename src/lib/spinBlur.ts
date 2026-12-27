@@ -1,4 +1,4 @@
-// The background blur for 360° spins (migration 144; register section 93): Trade Me Motors' Dealer 360° add-on that
+// The background blur for 360° spins (migration 144; register section 93): the reference site's 360° spins add-on that
 // "automatically applies a blur to the background of all your exterior 360° Spins" (its guide), to keep all eyes on what's
 // for sale. Ours is made on the dealer's device: small copies of some of the spin's pictures go through the API to Google
 // Cloud Vision's object localization, which says where things are in each (boxes, nothing kept); here, the box round what's

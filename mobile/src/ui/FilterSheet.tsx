@@ -17,7 +17,7 @@ export const CAT_KEYS: (keyof SearchFilters)[] = ["type", "lams", "lic", "berths
 const n = (v?: number) => (v == null ? "" : ` (${v.toLocaleString("en-AU")})`);
 const $ = (v: number) => "$" + v.toLocaleString("en-AU");
 
-/** Every filter, Trade Me Motors-style, with live counts (the website's SearchFilterPanel). */
+/** Every filter, reference-style, with live counts (the website's SearchFilterPanel). */
 export function FilterSheet({ visible, onClose, f, facets, set, total, onClear }: {
   visible: boolean; onClose: () => void; f: SearchFilters; facets: Facets | null; set: (patch: SearchFilters) => void; total: number | null; onClear: () => void;
 }) {

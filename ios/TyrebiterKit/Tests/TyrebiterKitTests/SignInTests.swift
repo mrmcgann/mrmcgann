@@ -75,7 +75,7 @@ struct SignInTests {
         ]])
     }
 
-    /// Codes to their mobile by WhatsApp or text message (migration 138), the Trade Me way: the way they went, and the other.
+    /// Codes to their mobile by WhatsApp or text message (migration 138), the reference site's way: the way they went, and the other.
     @Test func codesByWhatsAppOrTextMessage() async throws {
         let check = try JSONDecoder().decode(SecondStepCheck.self, from: Data(#"{"ticket":"t9","methods":["sms","recovery"],"to":"•••• ••• 678","channel":"whatsapp","channels":["whatsapp","sms"]}"#.utf8))
         #expect(check.channel == "whatsapp" && check.mine == "whatsapp" && check.other(than: "whatsapp") == "sms" && check.other(than: nil) == "sms" && check.other(than: "sms") == "whatsapp")

@@ -15,7 +15,7 @@ export const BID_GATE = {
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
-// An asking price (migration 64; register section 28), the Trade Me Motors way: no bidding here. Buyers ring the seller
+// An asking price (migration 64; register section 28), the reference site's way: no bidding here. Buyers ring the seller
 // (signed-in members only, if the seller shows their number) or email them through Tyrebiter, and sort out the price,
 // the payment and the pick-up between them, off the site.
 // ---------------------------------------------------------------------------------------------------------------------
@@ -86,8 +86,8 @@ export const ASKING_WORDS = {
 export const askingLine = (price: number, near: boolean) => `${money(price)}${near ? ` ${ASKING_WORDS.nearOffer}` : ""}`;
 
 /**
- * A store's sale price on an asking-price listing (migration 67; Trade Me Stores' was/now prices): the price it was
- * (its asking price for the 28 days before the sale), how much off, rounded down and only from 5% (Trade Me's), and when
+ * A store's sale price on an asking-price listing (migration 67; the reference site's was/now prices): the price it was
+ * (its asking price for the 28 days before the sale), how much off, rounded down and only from 5% (the reference site's), and when
  * the sale ends. Null while there's no sale on.
  */
 export function saleOn(lot: { method?: string | null; asking_price?: number | string | null; was_price?: number | string | null; sale_ends_at?: string | null }, now = Date.now()): { was: number; off: number | null; ends: string } | null {
@@ -105,7 +105,7 @@ export function saleLines(lot: Parameters<typeof saleOn>[0], now = Date.now()): 
 /** The card's mark for a listing on sale. */
 export const ON_SALE = "On sale";
 
-/** When an asking-price listing went up, as a card says it (Trade Me: "Listed more than a month ago"), on Brisbane days. */
+/** When an asking-price listing went up, as a card says it (the reference site: "Listed more than a month ago"), on Brisbane days. */
 export function listedAgo(iso: string | null | undefined, now = Date.now()): string {
   const t = new Date(String(iso || "")).getTime();
   if (!Number.isFinite(t)) return "";
@@ -146,7 +146,7 @@ export const BID_WORDS = {
   noFees: "No buyer fees.",
   history: "Bidder names are hidden for privacy. Times are in your time zone.",
   noBids: "No bids yet. Be the first.",
-  // the bid box's labels, the same on the website, the cards and both apps (Trade Me's)
+  // the bid box's labels, the same on the website, the cards and both apps (the reference site's)
   start: "Starting price",
   current: "Current bid",
   soldFor: "Sold for",
@@ -199,7 +199,7 @@ export const BUY_NOW = {
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Buy Now only, with a quantity (migration 89; register section 43): Trade Me's multiple-quantity listings, for parts and
+// Buy Now only, with a quantity (migration 89; register section 43): the reference site's multiple-quantity listings, for parts and
 // accessories. No bidding: the buyer chooses how many (as many as are left) and buys them at the Buy Now price. Each
 // purchase is a sale of its own, paid to the seller directly; the listing closes once they've all sold.
 // ---------------------------------------------------------------------------------------------------------------------
@@ -229,7 +229,7 @@ export const BUY_ONLY = {
   type: "Buy Now only",
   ranTime: "Its listing ran its time",
 } as const;
-/** "12 available", as Trade Me says beside the quantity. */
+/** "12 available", as the reference site says beside the quantity. */
 export const availableLine = (left: number) => `${count(left)} available`;
 /** "7 sold" from a listing. */
 export const soldCountLine = (sold: number) => `${count(sold)} sold`;
@@ -394,7 +394,7 @@ export const LOT_WORDS = {
   noFees: "No buyer fees. If you win, you pay the seller directly, and their details are on your purchase page.",
   noFeesAsking: "No buyer fees. You pay the seller directly, the way you agree with them.",
   gstInc: "The seller is registered for GST: the price includes it, and they give you a tax invoice.",
-  // the page's headings and links, Trade Me's (the audit's wording table, 19 December 2026)
+  // the page's headings and links, the reference site's (the audit's wording table, 19 December 2026)
   located: "Seller located in",
   view: "view",
   views: "views",
@@ -415,7 +415,7 @@ export const LOT_WORDS = {
   favouriteOn: "In your Favourite Sellers",
   safe: "Read our safe buying advice ›",
   similar: "Other listings you might like",
-  // a business's listing (migration 85): Trade Me's "about the dealer" section on a dealer's Premium Listing Page, and
+  // a business's listing (migration 85): the reference site's "about the dealer" section on a dealer's branded listing page, and
   // more of a store's listings under each of its listings
   dealer: "About the dealer",
   dealerOther: "View dealer's other listings ›",
@@ -430,7 +430,7 @@ export const LOT_WORDS = {
   from: "From",
 };
 
-/** "18 others watchlisted" (Trade Me's): everyone watching it but the member looking, none when nobody else is. */
+/** "18 others watchlisted" (the reference site's): everyone watching it but the member looking, none when nobody else is. */
 export const watchedLine = (watchers: number | null | undefined, mine: boolean) => {
   const n = Math.max(0, (Number(watchers) || 0) - (mine ? 1 : 0));
   return n ? `${n} ${n === 1 ? LOT_WORDS.other : LOT_WORDS.others} ${LOT_WORDS.watchlisted}` : "";
@@ -454,13 +454,13 @@ export function todayLine(hours: StoreHours, state: string | null | undefined, n
   return Array.isArray(h) && h.length === 2 ? `${LOT_WORDS.openToday} ${hoursLine(hours, day)} (${zoneCity(state)} time)` : LOT_WORDS.closedToday;
 }
 
-/** "Seller located in Dandenong, VIC · 40 views", Trade Me's line above a listing. */
+/** "Seller located in Dandenong, VIC · 40 views", the reference site's line above a listing. */
 export const locatedLine = (where: string, views: number | null | undefined) =>
   [where ? `${LOT_WORDS.located} ${where}` : "", `${Number(views) || 0} ${Number(views) === 1 ? LOT_WORDS.view : LOT_WORDS.views}`].filter(Boolean).join(" · ");
 
 /** Reporting a concern about a listing to our team (/api/reports). */
 export const REPORT = {
-  link: "Community Watch: Report this listing ›",
+  link: "Report this listing ›",
   title: "Report a concern.",
   line: "We review every report. Sellers, and people they know, aren't allowed to bid on their own listings.",
   kinds: ["Suspicious bidding", "Listing is inaccurate", "Seller contacted me off the site", "Something else"],

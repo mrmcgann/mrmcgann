@@ -1,4 +1,4 @@
-// Watchlist reminders and favourite sellers, the Trade Me way (migration 54; register section 27). Pure: the website,
+// Watchlist reminders and favourite sellers, the reference site's way (migration 54; register section 27). Pure: the website,
 // the server and the app. The reminder's title is word for word with reminder_title() in the database, and a favourite
 // seller's alert with notify_favourite_followers() (tests/unit/reminders.test.mjs holds them together).
 
@@ -25,7 +25,7 @@ export function reminderTitle(hours: number, title: string): string {
 /** A reminder choice as the watchlist's picker says it: "Remind 12 hrs before", "No reminder". */
 export const remindOption = (hours: RemindHours | null, label: string) =>
   hours ? `Remind ${label.replace(/hours?/, (w) => (w === "hour" ? "hr" : "hrs"))}` : label;
-/** The picker's "Always use this" (Trade Me's "Always use this option") and what it says after. */
+/** The picker's "Always use this" (the reference site's "Always use this option") and what it says after. */
 export const REMIND_WORDS = {
   always: "Always use this",
   alwaysSaved: "Saved for everything you watch from now on.",

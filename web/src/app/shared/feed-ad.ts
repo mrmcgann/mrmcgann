@@ -6,8 +6,8 @@ import { NativeAd } from './native-ad';
 
 /**
  * The "search" spot between listings, a native ad among them (migration 120), and the large banner or video in the
- * first ad place (migration 146). In search results, one column of listings as Trade Me's are, the ads come where Trade
- * Me's do: after the 4th listing (the large banner or video on a screen wide enough for it, else the banner between
+ * first ad place (migration 146). In search results, one column of listings as the reference site's are, the ads come where the reference
+ * site's do: after the 4th listing (the large banner or video on a screen wide enough for it, else the banner between
  * results) and again after the 10th (`list`), with the native ad between them, after the 7th. In a grid of cards (the
  * category pages, the first website's withFeedAds) they keep to whole rows: a banner after the 3rd listing on a phone,
  * after the 6th on anything wider (the large one, on a screen wide enough for it), and again after the 18th, and the
@@ -35,7 +35,7 @@ import { NativeAd } from './native-ad';
 export class FeedAd {
   readonly i = input.required<number>();
   readonly count = input.required<number>();
-  /** one column of listings (search results): after the 4th and the 10th, as Trade Me's */
+  /** one column of listings (search results): after the 4th and the 10th, as the reference site's */
   readonly list = input(false);
   /** what the page is about (the search, the category page), as a campaign can be aimed at it */
   readonly ctx = input<AdContext | null>(null);

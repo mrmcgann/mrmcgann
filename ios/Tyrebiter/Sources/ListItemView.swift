@@ -3,7 +3,7 @@ import SwiftUI
 import TyrebiterKit
 import UIKit
 
-/// List an item, the Trade Me way, in the app (migration 52; phase 3, part 3): a category and its kind, the details,
+/// List an item, the reference site's way, in the app (migration 52; phase 3, part 3): a category and its kind, the details,
 /// photos, the price (an auction, an asking price (migration 64) or, for parts, Buy Now only with a quantity (migration
 /// 89)), pick-up and payment, then the seller's promises and
 /// how it's shown, paid from the balance; it goes live straight away. Each step is saved as a draft as it's done and the
@@ -282,7 +282,7 @@ struct ListItemView: View {
                 Text(Words.listShowPhoneHint(Words.phoneShown(member.profile?.mobile ?? ""))).font(Txt.small).foregroundStyle(Palette.muted)
                 if !editing { Text(Words.listAskingRuns(askingDays)).font(Txt.small).foregroundStyle(Palette.muted) }
             } else if buyOnly {
-                // Buy Now only (migration 89): its price each, and how many (Trade Me's "Add a quantity to the listing")
+                // Buy Now only (migration 89): its price each, and how many (the reference site's "Add a quantity to the listing")
                 FieldBox(label: w?.list["buyOnlyPrice"] ?? "", text: text("buy_now"), hint: w?.list["buyOnlyHint"], kind: .number)
                 FieldBox(label: w?.list["quantity"] ?? "", text: text("quantity"), hint: w?.list[editing ? "quantityHintLive" : "quantityHint"], kind: .number)
                 if editing {
@@ -335,7 +335,7 @@ struct ListItemView: View {
             ForEach(w?.pickups ?? [], id: \.value) { p in
                 RadioRow(label: p.label, on: form.text("pickup") == p.value) { form.set("pickup", p.value) }
             }
-            // shipping, one of Trade Me's ways (migration 90): free, the seller's costs, arranged after the sale, or none
+            // shipping, one of the reference site's ways (migration 90): free, the seller's costs, arranged after the sale, or none
             if form.text("pickup") == "must" {
                 Text(w?.list["shipMust"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             } else {
@@ -359,7 +359,7 @@ struct ListItemView: View {
                         Button(w?.list["addShip"] ?? "") { form.shipping = form.shipping + [(label: "", cost: "")] }.font(Txt.strong).foregroundStyle(Palette.blue)
                     }
                     Text(w?.list["shipHint"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
-                    // a Buy Now only listing of several: each item's shipping, or the order's (Trade Me's per item or per order)
+                    // a Buy Now only listing of several: each item's shipping, or the order's (the reference site's per item or per order)
                     if buyOnly && (Int(form.text("quantity")) ?? 1) > 1 {
                         Text(w?.list["shipPer"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
                         ForEach(w?.shipPers ?? [], id: \.value) { p in
@@ -600,7 +600,7 @@ struct ListItemView: View {
     /// The website's blank form, with where they live as where it is.
     private func blank() -> ListingForm {
         var f = ListingForm(w?.blank ?? [:])
-        // a private seller's new listing takes offers unless they say otherwise (migration 150), as Trade Me's does
+        // a private seller's new listing takes offers unless they say otherwise (migration 150), as the reference site's does
         if member.profile?.isBusiness != true { f.set("takes_offers", flag: true) }
         if let p = member.profile {
             if let s = p.suburb, !s.isEmpty { f.set("suburb", s) }
@@ -803,7 +803,7 @@ struct PhotosStep<Nav: View>: View {
         }
     }
 
-    /// Its YouTube video (migration 124), Trade Me's Photos & video: a link pasted and checked (the API asks YouTube), the
+    /// Its YouTube video (migration 124), the reference site's Photos & video: a link pasted and checked (the API asks YouTube), the
     /// video then opened on YouTube or taken off. It counts as one of its photos and videos; a car part's is a store's.
     private func videoPart(_ vw: VideoWords) -> some View {
         VStack(alignment: .leading, spacing: 10) {

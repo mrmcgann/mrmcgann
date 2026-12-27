@@ -88,7 +88,7 @@ data class SellWords(
     val partsBand: Int = 3,
     val dayChips: List<Int> = listOf(3, 5, 7, 10, 14, 21, 30),
     val hourChips: List<Int> = listOf(9, 12, 17, 18, 19, 20, 21),
-    /** Shipping, one of Trade Me's ways (migration 90): free, the seller's costs, arranged after the sale, or none; each
+    /** Shipping, one of the reference site's ways (migration 90): free, the seller's costs, arranged after the sale, or none; each
      *  item's or the order's on a Buy Now only listing of several; and how many costs at most. */
     val shipModes: List<Choice> = emptyList(),
     val shipPers: List<Choice> = emptyList(),
@@ -303,7 +303,7 @@ object SellLines {
     fun takeTitle(t: String) = "Use “$t”"
     fun titleExample(parts: Boolean, suggestion: String?) = if (parts) "Steel bull bar to suit HiLux N80" else suggestion?.takeIf { it.isNotEmpty() } ?: "2018 Toyota HiLux SR5"
 
-    /** A title from the details, the way Trade Me Motors titles a vehicle ("2018 Toyota HiLux SR5"); none for parts. */
+    /** A title from the details, the way the reference site titles a vehicle ("2018 Toyota HiLux SR5"); none for parts. */
     fun suggestTitle(year: String, make: String, model: String, variant: String, parts: Boolean): String {
         if (parts) return ""
         val joined = listOf(year, make, model, variant).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")

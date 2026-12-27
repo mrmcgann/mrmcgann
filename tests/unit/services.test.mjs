@@ -1,4 +1,4 @@
-// Dealer services (migration 107; src/lib/dealerServices.ts): Trade Me Motors' Dealer Services, the six it shows in its
+// Dealer services (migration 107; src/lib/dealerServices.ts): the reference site's Dealer Services, the six it shows in its
 // order, each one's own page on the business's website (the database's rule, word for word) or "Ask about …", where they
 // show (a branded store's listings and page), and the words, never "vehicle", saying who may show finance or insurance.
 import fs from 'fs';
@@ -18,9 +18,9 @@ const fnOf = (sql, name) => new RegExp(`create or replace function public\\.${na
 const fnAll = (sql, name) => { const i = sql.indexOf(`create or replace function public.${name}(`); return i < 0 ? '' : sql.slice(i, sql.indexOf('end $$;', i) + 7); };
 const text = (o) => JSON.stringify(o, (_, v) => (typeof v === 'function' ? v.toString() : v));
 
-// the six, in Trade Me's order: Workshop & Servicing, Parts and Accessories, Trade ins, Finance, Warranties, Insurance
+// the six, in the reference site's order: Workshop & Servicing, Parts and Accessories, Trade ins, Finance, Warranties, Insurance
 const kinds = /select array\[([^\]]*)\]/.exec(fnOf(m107, 'dealer_service_kinds'))?.[1] || '';
-ok("kinds: Trade Me's six, in its order, as dealer_service_kinds() says", kinds.replace(/[\s']/g, '') === S.DEALER_SERVICES.map((s) => s.key).join()
+ok("kinds: the reference site's six, in its order, as dealer_service_kinds() says", kinds.replace(/[\s']/g, '') === S.DEALER_SERVICES.map((s) => s.key).join()
   && S.DEALER_SERVICES.map((s) => s.name).join('|') === 'Workshop & servicing|Parts & accessories|Trade-ins|Finance|Warranties|Insurance', kinds);
 
 // a link: the same rule in both places, and the same limit
@@ -46,15 +46,15 @@ ok('problems: none, or a list of them, is fine; links tidied as the database tid
   && P([{ kind: 'workshop', link: ' https://westside.example.com.au/service\n' }, { kind: 'finance', link: '' }, { kind: 'parts', link: null }, { kind: 'insurance' }]) === null);
 ok('problems: anything but a list of services', P({ workshop: true }) === S.SERVICE_ERRORS.shape && P(['finance']) === S.SERVICE_ERRORS.shape
   && P([null]) === S.SERVICE_ERRORS.shape && P([[{ kind: 'finance' }]]) === S.SERVICE_ERRORS.shape);
-ok('problems: Trade Me\'s six only, each once', P([{ kind: 'detailing' }]) === S.SERVICE_ERRORS.kind && P([{ kind: 5 }]) === S.SERVICE_ERRORS.kind
+ok('problems: the reference site\'s six only, each once', P([{ kind: 'detailing' }]) === S.SERVICE_ERRORS.kind && P([{ kind: 5 }]) === S.SERVICE_ERRORS.kind
   && P([{}]) === S.SERVICE_ERRORS.kind && P([{ kind: 'finance' }, { kind: 'finance', link: '' }]) === S.SERVICE_ERRORS.once);
 ok('problems: each link its own page, starting https://, up to 200 characters', P([{ kind: 'parts', link: 'http://x.example.com' }]) === S.SERVICE_ERRORS.link
   && P([{ kind: 'parts', link: `https://x.example.com/${'y'.repeat(200)}` }]) === S.SERVICE_ERRORS.long && P([{ kind: 'parts', link: 5 }]) === S.SERVICE_ERRORS.link);
 
-// the tiles: Trade Me's order whatever order they come in, unknown ones left out, a link only while it's one we'd keep
+// the tiles: the reference site's order whatever order they come in, unknown ones left out, a link only while it's one we'd keep
 const tiles = S.serviceTiles([{ kind: 'insurance', link: null }, { kind: 'detailing', link: 'https://x.example.com' }, { kind: 'parts', link: 'javascript:alert(1)' },
   { kind: 'workshop', link: ' https://westside.example.com.au/service ' }]);
-ok('tiles: in Trade Me\'s order, each with its name and words, a link only if it\'s one we\'d keep', JSON.stringify(tiles.map((t) => [t.key, t.name, t.about, t.link])) === JSON.stringify([
+ok('tiles: in the reference site\'s order, each with its name and words, a link only if it\'s one we\'d keep', JSON.stringify(tiles.map((t) => [t.key, t.name, t.about, t.link])) === JSON.stringify([
   ['workshop', 'Workshop & servicing', 'servicing', 'https://westside.example.com.au/service'], ['parts', 'Parts & accessories', 'parts and accessories', null],
   ['insurance', 'Insurance', 'insurance', null]]) && S.serviceTiles(null).length === 0 && S.serviceTiles(undefined).length === 0, tiles);
 ok('words: "Ask about finance", the email it fills in, and asking them anywhere else', S.SERVICE_WORDS.ask('finance') === 'Ask about finance'

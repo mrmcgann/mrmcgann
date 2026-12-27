@@ -97,7 +97,7 @@ describe('Your purchase: cancelling one that isn\'t sent, and dispute reports (m
   });
 });
 
-describe('Your purchase: the seller says it isn\'t going ahead (migration 142, Trade Me\'s way)', () => {
+describe('Your purchase: the seller says it isn\'t going ahead (migration 142, the reference site\'s way)', () => {
   /** what the seller told us, as failed_sale_view() gives it to the buyer */
   const told = (o: Record<string, unknown> = {}) => ({ id: 7, reason: 'no_pay', note: 'Nothing in my account', status: 'open', how: null, at: '2026-12-26T00:00:00Z', paid: false,
     auto_at: '2026-12-28T15:27:00Z', answer: null, answered_at: null, answer_note: null, staff_at: null, decided_at: null, decision_note: null, relist: null, ...o });

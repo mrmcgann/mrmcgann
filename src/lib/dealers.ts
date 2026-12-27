@@ -1,6 +1,6 @@
 /**
- * Dealer packages (migration 75), the Trade Me way: a level and how many listings it covers at once, by the month on a
- * business's store. Trade Me's rates for each listing, in Australian dollars; each level's listings shown its own way and
+ * Dealer packages (migration 75), the reference site's way: a level and how many listings it covers at once, by the month on a
+ * business's store. The reference site's rates for each listing, in Australian dollars; each level's listings shown its own way and
  * placed in search by it; no listing fee up to the package's number. Both websites' words, and the API's through
  * shared.json "dealers". Never a number of views or enquiries (ACL s 4): what each level does, nothing it might bring.
  */
@@ -22,7 +22,7 @@ export const DEALER_PLAN: Record<DealerTier, { package: "basic" | "standard" | "
   ultimate: { package: "premium", extras: [] },
 };
 
-/** Each listing a month, GST included (settings selling.dealer_packages): Trade Me's rates in Australian dollars. */
+/** Each listing a month, GST included (settings selling.dealer_packages): the reference site's rates in Australian dollars. */
 export const DEALER_DEFAULT_PRICES: Record<DealerTier, number> = { lite: 47.3, standard: 81.4, enhanced: 95.7, premium: 162.8, ultimate: 234.3 };
 export const DEALER_DEFAULT_LIMITS = { min: 10, max: 500 };
 const DEFAULT_PRICES = DEALER_DEFAULT_PRICES;
@@ -64,13 +64,13 @@ export function dealerPricesText(selling: Selling): string {
 const DEALER_LEVEL_NAMES: Record<DealerTier, string> = { lite: "Lite", standard: "Standard", enhanced: "Enhanced", premium: "Premium", ultimate: "Ultimate" };
 
 /** Each level: its name, where its listings are placed and how they're shown. In order, Lite to Ultimate. */
-/** Each level: its name, where its listings are placed, how they're shown, and what else it includes (Trade Me's: the
- *  Premium Listing Page's branding and ad-free spots from Enhanced (migration 85), with its Dealer Services (migration
- *  107), the Watchlist Activator from Premium (migration 84), and from Premium its promotions: Recommendation Advantage
- *  and Discover More Buyers (migration 148, PROMOTION_LEVELS in src/lib/promotions.ts)). */
+/** Each level: its name, where its listings are placed, how they're shown, and what else it includes (the reference site's: the
+ *  branded listing page's branding and ad-free spots from Enhanced (migration 85), with its Dealer Services (migration
+ *  107), the watchlist offers from Premium (migration 84), and from Premium its promotions: paid first place
+ *  and emails about a dealer (migration 148, PROMOTION_LEVELS in src/lib/promotions.ts)). */
 const BRANDED = "Branded listing pages: your store's banner, logo and words on each listing, your dealer services, and your own banners in place of ads";
 const BRANDED_OFFERS = "Branded listing pages with your dealer services, offers to the members watching your listings, your listings first in our weekly email of listings members might like, and emails about your business to members who watch or keep looking at your listings";
-/** Ultimate's: Trade Me's Ultimate dealers have Delve too (migration 141, INSIGHT_LEVELS in src/lib/marketInsights.ts). */
+/** Ultimate's: the reference site's Ultimate dealers have market insights too (migration 141, INSIGHT_LEVELS in src/lib/marketInsights.ts). */
 const BRANDED_OFFERS_INSIGHTS = "Branded listing pages with your dealer services, offers to the members watching your listings, your listings first in our weekly email of listings members might like, emails about your business to members who watch or keep looking at your listings, and market insights: what's selling, what's sitting and where the gaps are";
 export const DEALER_LEVELS: Record<DealerTier, { name: string; place: string; shown: string; extras: string }> = {
   lite: { name: DEALER_LEVEL_NAMES.lite, place: "Placed above private sellers' Basic listings in the default search order", shown: "Each listing on Basic", extras: "" },
@@ -94,7 +94,7 @@ export const DEALER_PERKS: string[] = [
 /** Your store's dealer package (/account/store) and the sell page, both websites' words. */
 export const DEALER_WORDS = {
   title: "Dealer packages",
-  lede: "For dealers listing more than 10 at a time, the way Trade Me's dealer packages work: one price by the month for how many listings you have up at once, each of them listed with no listing fee and shown your package's way.",
+  lede: "For dealers listing more than 10 at a time: one price by the month for how many listings you have up at once, each of them listed with no listing fee and shown your package's way.",
   // the sell page's table of the levels
   levelHead: "Package",
   priceHead: "Each listing, a month",

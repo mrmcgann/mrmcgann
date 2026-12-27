@@ -1,4 +1,4 @@
-// Saved cards (migration 132; src/lib/savedCards.ts), the Trade Me way: the limits and the brands' names held to the
+// Saved cards (migration 132; src/lib/savedCards.ts), the reference site's way: the limits and the brands' names held to the
 // database's, when a card is in date, expiring or expired, the words (sentences with blanks the apps fill the same way),
 // the database's refusals as members read them, the API's routes and Stripe calls, the website's page and choices, both
 // apps' calls, screens and the phone's own check before paying, and the legal copy saying so.
@@ -119,7 +119,7 @@ ok('the Android app: the bank\'s check in Stripe\'s screen, Google Pay beside a 
 ok('both apps open Saved cards from a link', /"\/account\/cards"/.test(read('src/lib/appLinks.ts')) && /case \["account", "cards"\]: return \.savedCards/.test(read('ios/TyrebiterKit/Sources/TyrebiterKit/Route.swift'))
   && /parts == listOf\("account", "cards"\) -> SavedCards/.test(read('android/app/src/main/java/au/com/tyrebiter/app/ui/Routes.kt')));
 
-// the legal copy says so, as Trade Me's help does
+// the legal copy says so, as the reference site's help does
 const legal = read('src/content/marketplace.ts');
 ok('the terms: saved cards in section 3, only when they choose to pay with it, never another member', /<b>Saved cards\.<\/b> You can save up to 5 credit or debit cards in your own name/.test(legal)
   && /We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while Autobiller is on with it \(below\), and never to pay another member/.test(legal));

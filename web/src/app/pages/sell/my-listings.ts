@@ -48,7 +48,7 @@ type Ask = { lot: number; action: string; offerId?: string; text: string };
 type Prices = Parameters<typeof classifiedDays>[0];
 
 /**
- * My listings, the Trade Me way (the first website's seller dashboard, marketplace branch): questions to answer, then the
+ * My listings, the reference site's way (the first website's seller dashboard, marketplace branch): questions to answer, then the
  * seller's listings by where they're at (pending, active, a decision needed, sold, unsold), each with what it needs next:
  * finishing or paying to list, editing until the first bid, promoting, the reserve, the bids, a decision below the
  * reserve, the sale and the buyer's details, feedback, listing it again. An asking price (migration 64) shows its price,
@@ -82,7 +82,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
             }
           </div>
         }
-        <!-- sending it on time (migration 95): what's paid for and still to send, late first (Trade Me's sold items by status) -->
+        <!-- sending it on time (migration 95): what's paid for and still to send, late first (the reference site's sold items by status) -->
         @if (toSend().length) {
           <div class="soft" style="gap:10px" role="region" [attr.aria-label]="w.toSend" data-testid="my-to-send">
             <b style="font-size:20px;letter-spacing:-0.01em">{{ w.toSend }} ({{ toSend().length }})</b>

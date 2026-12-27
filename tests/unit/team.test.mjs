@@ -47,7 +47,7 @@ ok('pages: each needing a right is in the dealer menu, with the team', T.DEALER_
   && DEALER_NAV.some(([h, w]) => h === '/dealer/team' && w === T.TEAM_PAGE.menu));
 ok('pages: the routes the database checks are the ones the menu hides', m80.includes("perform dealer_need('leads')") && m80.includes("perform dealer_need('settings')")
   && m88.includes("dealer_need('spins')") && fn('dealer_need').includes("when 'spins' then"));
-// 360° spins (migration 88): every role, as each of Trade Me's roles with its Dealer 360° app
+// 360° spins (migration 88): every role, as each of the reference site's roles with its 360° spins app
 ok('roles: every role takes 360° spins', T.TEAM_ROLES.every((r) => r.rights.includes('spins')));
 
 // the activity list in words

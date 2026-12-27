@@ -101,13 +101,13 @@ fun PayBox(shared: Shared, amount: Double, reference: String, bank: Bank, note: 
  * Topping up the balance (migration 50): how much, how to pay, and the fee before paying. PayID or a bank transfer shows
  * our details and the reference that matches it; a card is paid in Stripe's own card sheet (we never see the card), or
  * at once in test mode without Stripe; or (migration 132) a saved card in a tap, the phone's fingerprint, face or lock
- * asked first, as Trade Me's app asks. Joining's last step and the balance screen (`manage`: Saved cards, from there).
+ * asked first, as the reference site's app asks. Joining's last step and the balance screen (`manage`: Saved cards, from there).
  * `done(paid)`: on the balance now, or waiting for the transfer.
  */
 @Composable
 fun TopUpBox(
     shared: Shared, compact: Boolean = false, settings: Map<String, kotlinx.serialization.json.JsonElement>? = null, manage: (() -> Unit)? = null,
-    // the balance now: in debt, what's owed can be paid exactly, below the usual least (migration 133, as Trade Me's)
+    // the balance now: in debt, what's owed can be paid exactly, below the usual least (migration 133, as the reference site's)
     balance: Double? = null,
     done: (Boolean) -> Unit,
 ) {
@@ -305,7 +305,7 @@ fun Part(title: String, content: @Composable () -> Unit) {
 }
 
 /**
- * The member's Tyrebiter balance, the Trade Me way: authentication by a top-up, what it's paid for, the top-ups waiting
+ * The member's Tyrebiter balance, the reference site's way: authentication by a top-up, what it's paid for, the top-ups waiting
  * for a transfer, and taking it back to their bank.
  */
 @Composable
@@ -420,7 +420,7 @@ fun BalanceContent(
         Part(if (authed) "Top up." else "Top up ${MemberWords.moneyAuto(rules.minTopup)} or more.") {
             TopUpBox(shared, settings = b.settings, manage = { nav.go(Route.SavedCards) }, balance = b.balance, done = toppedUp)
         }
-        // Autobiller (migration 133): what it does or which card it charges; it's managed on the website, as Trade Me's is
+        // Autobiller (migration 133): what it does or which card it charges; it's managed on the website, as the reference site's is
         val ab = shared.words.autobiller
         Part("${ab.word("manage")}.") {
             Text(AutobillerLines.balanceLine(b.autobiller, ab), style = T.muted)

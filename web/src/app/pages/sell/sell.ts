@@ -18,7 +18,7 @@ interface SellConfig {
 }
 
 /**
- * Selling on the marketplace, the Trade Me way (the first website's /sell, MarketSell): how it works, every fee in one
+ * Selling on the marketplace, the reference site's way (the first website's /sell, MarketSell): how it works, every fee in one
  * place from the public settings, selling safely, and stores. The same for everyone, so rendered on the server and
  * kept at the edge; the fees come from /api/app/config.
  */

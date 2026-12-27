@@ -13,7 +13,7 @@ import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.pow
 
-// Buying on the marketplace, the Trade Me way (the website's bid panel, purchase page and member pages): the answers the
+// Buying on the marketplace, the reference site's way (the website's bid panel, purchase page and member pages): the answers the
 // app reads, and the words with a number or a name in them (BuyLines), held to the website's word for word by
 // tests/fixtures/words/app.json, which the iPhone app's tests read too.
 
@@ -148,7 +148,7 @@ data class LotMe(
 }
 
 /**
- * A business's offer to the members watching its asking-price listing (migration 84, Trade Me Motors' Watchlist
+ * A business's offer to the members watching its asking-price listing (migration 84, the reference site's Watchlist
  * Activator), as `lot_watch_offer()` gives it to a member who got it: a lower price (`discount`) or something included at
  * the asking price (`extra`), until the end of its last day on the listing's clock. Never anyone else's.
  */
@@ -372,7 +372,7 @@ data class PurchaseDetail(
     val choices: List<DeliveryChoice> get() = contacts?.choices ?: emptyList()
     /** Who they bought it from, as the purchase names them: the business, else the seller's name. */
     val who: String get() = contacts?.seller?.let { s -> s.company?.takeIf { it.isNotEmpty() } ?: s.name } ?: "the seller"
-    /** A dispute report can be filed while none is open, until its last moment (Trade Me's 30 days). */
+    /** A dispute report can be filed while none is open, until its last moment (the reference site's 30 days). */
     fun canFileDispute(now: java.time.Instant = java.time.Instant.now()): Boolean {
         val c = contacts ?: return false
         if (c.dispute?.open == true) return false
@@ -389,7 +389,7 @@ data class MemberProfile(
     @SerialName("id_verified") val idVerified: Boolean = false,
     @SerialName("mobile_verified") val mobileVerified: Boolean = false,
     val suspended: Boolean = false,
-    /** A business membership (migration 87): Trade Me's in-trade label on the profile. */
+    /** A business membership (migration 87): the reference site's in-trade label on the profile. */
     val business: Boolean = false,
     val summary: FeedbackSummary = FeedbackSummary(),
     val feedback: List<FeedbackRow> = emptyList(),
@@ -474,7 +474,7 @@ object BuyLines {
 
     // ---- the next bid (the database's rule: place_bid() refuses less)
 
-    /** The step between bids, Trade Me's in whole dollars: $1 up to $200, $5 to $1,000, $10 to $5,000, $50 to $25,000, then
+    /** The step between bids, the reference site's in whole dollars: $1 up to $200, $5 to $1,000, $10 to $5,000, $50 to $25,000, then
      *  $100 (bid_increment(), migration 151). */
     fun bidIncrement(n: Double): Double = if (n < 200) 1.0 else if (n < 1000) 5.0 else if (n < 5000) 10.0 else if (n < 25000) 50.0 else 100.0
 
@@ -580,7 +580,7 @@ object BuyLines {
 
     // ---- Buy Now only, with a quantity (migration 89; BUY_ONLY, availableLine(), boughtLine(), saleWhat() in buyWords.ts)
 
-    /** availableLine(): "12 available", as Trade Me says beside the quantity. */
+    /** availableLine(): "12 available", as the reference site says beside the quantity. */
     fun availableLine(left: Int) = "${Words.count(left)} available"
     /** soldCountLine(): "7 sold". */
     fun soldCountLine(sold: Int) = "${Words.count(sold)} sold"
@@ -631,7 +631,7 @@ object BuyLines {
         return digits.toDoubleOrNull()?.takeIf { it.isFinite() }
     }
 
-    /** The shipping the seller offers, cleaned the website's way: up to ten (Trade Me's), each named and between free and $20,000. */
+    /** The shipping the seller offers, cleaned the website's way: up to ten (the reference site's), each named and between free and $20,000. */
     fun cleanShipping(list: List<ShipOption>): List<Pair<String, Double>> = cleanShippingTo(list).map { it.first to it.second }
 
     /** The same, each with where it delivers to (migration 94: a template's destination, or null). */

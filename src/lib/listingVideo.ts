@@ -1,6 +1,6 @@
-// A listing's video, the Trade Me way (migration 124; register section 72). Trade Me takes a YouTube video's link, never
-// the video itself ("You can't upload a video directly to your Trade Me listing"): any seller on a car listing (Trade Me
-// Motors, in the listing's Photos & video), and in Marketplace only Top Sellers and Stores, so here a car part or car
+// A listing's video, the reference site's way (migration 124; register section 72). The reference site takes a YouTube video's link, never
+// the video itself (it can't be uploaded there): any seller on a car listing (in the listing's Photos & video), and for
+// everything else only its top sellers and stores, so here a car part or car
 // stereo's video is a business's with a store. One a listing, and it counts as one of its photos and videos (the seller
 // terms' "up to 10 photos and videos"). It plays on the listing from YouTube, in its privacy-enhanced player, only once
 // a buyer presses Play; the apps open it in YouTube. Pure: the website, the API (shared.json "video", the patterns run
@@ -11,7 +11,7 @@
 export const VIDEO_RX = {
   /** a YouTube video's own id: 11 letters, numbers, "-" and "_" */
   id: "^[A-Za-z0-9_-]{11}$",
-  /** Trade Me's My Products writes a video's key code as "v=6rPHrjJ1Hyo" */
+  /** the reference site's bulk listing tool writes a video's key code as "v=6rPHrjJ1Hyo" */
   key: "^v=([A-Za-z0-9_-]{11})$",
   /** a link with the video in its path: /embed/, /shorts/, /live/, /v/ or /e/ and the id */
   path: "^/(?:embed|shorts|live|v|e)/([A-Za-z0-9_-]{11})/?$",
@@ -35,7 +35,7 @@ const SHORT = new RegExp(VIDEO_RX.short);
 /**
  * The YouTube video a seller pasted: its link from YouTube's Share button (youtu.be/…), the page's own address
  * (youtube.com/watch?v=…, with or without https:// and www.), a Short, a live stream or the player's address, or the id
- * itself (Trade Me's key code, with or without "v="). Null for anything else: only the id is ever kept, and every link
+ * itself (the reference site's key code, with or without "v="). Null for anything else: only the id is ever kept, and every link
  * to it is written from that.
  */
 export function youtubeId(text: unknown): string | null {
@@ -68,7 +68,7 @@ export const youtubeWatch = (id: string) => `https://www.youtube.com/watch?v=${i
  *  straight away (they've just asked it to), and only the same channel's videos at the end. */
 export const youtubeEmbed = (id: string) => `${VIDEO_ORIGIN}/embed/${id}?autoplay=1&rel=0&playsinline=1`;
 
-/** Who can add one (Trade Me's rule): any seller of a vehicle; a car part or car stereo only a business with a store on
+/** Who can add one (the reference site's rule): any seller of a vehicle; a car part or car stereo only a business with a store on
  *  show. The database's lot_youtube_rules() says the same. */
 export const videoOpen = (parts: boolean, store: boolean) => !parts || store;
 

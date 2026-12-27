@@ -9,7 +9,7 @@ import { kickOutbox } from "@/lib/notify";
 import { getSettingsCached } from "@/lib/cache";
 import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
 
-// "Ask a question". On the marketplace (migration 51) it goes to the seller, the Trade Me way: authenticated members
+// "Ask a question". On the marketplace (migration 51) it goes to the seller, the reference site's way: authenticated members
 // ask, the seller answers, the answer is public. In the agent model it goes to Tyrebiter, who checks with the seller.
 export async function POST(req: Request) {
   const { lotId, question } = await req.json().catch(() => ({}));

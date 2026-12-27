@@ -1,7 +1,7 @@
 // The Tyrebiter balance and authentication (migration 50, register section 27): words and sums shared by the website
 // and the app. Plain TypeScript with relative imports only, so tests can run it directly.
 //
-// Like a Trade Me account balance: members top it up, Tyrebiter takes its own fees from it (listing fees, promotions,
+// Like a reference-site account balance: members top it up, Tyrebiter takes its own fees from it (listing fees, promotions,
 // success fees), and it never pays another member (buyers pay sellers directly). A member is authenticated by their first
 // top-up of at least the minimum; bidding, buying, offers, questions and listing need it. The top-up fee is the same
 // however they pay (card surcharges are banned from 1 October 2026).
@@ -36,8 +36,8 @@ export function topUpFee(amount: number, s?: BalanceSettings | null): number {
 /** What a withdrawal pays into the member's bank. */
 export const withdrawalPayout = (amount: number, s?: BalanceSettings | null) => round2((Number(amount) || 0) - balanceRules(s).withdrawalFee);
 
-/** The least a top-up can be: the minimum, or what's owed when that's less (migration 133; Trade Me: "when your Trade Me
- *  account balance is in debt there is no minimum top up"), so it can be paid exactly (topup_start()). */
+/** The least a top-up can be: the minimum, or what's owed when that's less (migration 133; the reference site
+ *  has no minimum either while a balance is in debt), so it can be paid exactly (topup_start()). */
 export function leastTopUp(balance: number | null | undefined, s?: BalanceSettings | null): number {
   const min = balanceRules(s).minTopup, b = Number(balance) || 0;
   return b < 0 ? Math.min(min, round2(-b)) : min;
@@ -49,7 +49,7 @@ export const minWithdrawal = (s?: BalanceSettings | null) => { const r = balance
 const cents = (n: number) => money(n, Math.round(n * 100) % 100 !== 0);
 const pct = (r: number) => `${Math.round(r * 1000) / 10}%`;
 
-/** What authentication unlocks (Trade Me's authenticated members). */
+/** What authentication unlocks (the reference site's authenticated members). */
 export const AUTH_UNLOCKS = ["Bid on auctions", "Buy Now and make offers", "Ask sellers questions", "List anything for sale"];
 
 /** Browsing, the watchlist and saved searches need only an account. */
@@ -74,7 +74,7 @@ export const ENTRY_LABEL: Record<string, string> = {
   withdrawal_reversed: "Withdrawal cancelled", refund: "Refund", adjustment: "Adjustment",
 };
 
-// Monthly GST receipts (migration 56, the Trade Me way): a tax invoice for each month's fees that have no tax invoice of
+// Monthly GST receipts (migration 56, the reference site's way): a tax invoice for each month's fees that have no tax invoice of
 // their own (my_gst_receipts(), my_gst_receipt()); the receipt itself is drawn by gstReceipt() in src/lib/paper.ts.
 export const GST_RECEIPTS_LINE =
   "A tax invoice for each month's top-up, cash-out and success fees, ready once the month has ended. Listing fees, promotions and store payments have their own.";

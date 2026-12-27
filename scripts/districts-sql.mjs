@@ -6,7 +6,7 @@
 //   node scripts/districts-sql.mjs AU.txt sql > districts.sql
 //   node scripts/districts-sql.mjs AU.txt ts > src/lib/districts.ts
 //
-// Trade Me's Location is a region, then a district inside it; here a state, then one of its local council areas: GeoNames
+// the reference site's Location is a region, then a district inside it; here a state, then one of its local council areas: GeoNames
 // gives each place the council it's in (its "admin name 2", with the ABS's council code), under the Creative Commons
 // Attribution 4.0 licence. What we change: the state in brackets that tells councils of one name apart across states
 // ("Bayside (Vic.)") is left off, since a district is always chosen inside its state; a place in another state's council
@@ -95,7 +95,7 @@ export function districtsSql(rows, batch = 500) {
 export function districtsTs(rows) {
   const lists = districtLists(rows);
   const body = Object.entries(lists).map(([st, names]) => `  ${st}: ${JSON.stringify(names)},`).join("\n");
-  return `// Each state's districts (migration 127; register section 74): its local council areas, as Trade Me's Refine has a
+  return `// Each state's districts (migration 127; register section 74): its local council areas, as the reference site's Refine has a
 // district inside each region, A to Z, as GeoNames gives each place its council (Creative Commons Attribution 4.0; the
 // state in brackets that tells councils of one name apart across states is left off). Written by scripts/districts-sql.mjs
 // from the same file as the database's (places.district): never edit it by hand. Refine's District, on the website and

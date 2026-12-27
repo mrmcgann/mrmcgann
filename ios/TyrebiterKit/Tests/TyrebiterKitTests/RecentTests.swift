@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import TyrebiterKit
 
-/// Recently viewed (migration 122), the way Trade Me keeps them: the API's answer as it's saved, the words the website
+/// Recently viewed (migration 122), the way the reference site keeps them: the API's answer as it's saved, the words the website
 /// has, the calls, the website's link, and a look counted as the member (a pass that's run out refreshed first), so it's
 /// kept for them.
 struct RecentTests {

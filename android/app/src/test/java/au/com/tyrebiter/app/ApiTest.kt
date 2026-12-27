@@ -54,10 +54,10 @@ class ApiTest {
 
     @Test fun sharedLists() {
         val shared = TyrebiterApi.json.decodeFromString(Shared.serializer(), File("src/main/assets/shared.json").readText())
-        // the 13 categories of Trade Me Motors, cars first
+        // the 13 categories of the reference site, cars first
         assertEquals(13, shared.categories.size)
         assertEquals("cars", shared.categories.first().key)
-        // one order everywhere, Trade Me Motors' own, and its six home tiles
+        // one order everywhere, the reference site's own, and its six home tiles
         assertEquals(listOf("cars", "motorbikes", "boats", "car-parts"), shared.categories.take(4).map { it.key })
         assertEquals(listOf("cars", "motorbikes", "caravans", "boats", "trucks", "car-parts"), shared.tiles.map { it.key })
         assertEquals("All categories", shared.words.allCategories)
@@ -65,7 +65,7 @@ class ApiTest {
         assertEquals("Brisbane", shared.zone(null).name)
         assertEquals("PayID", shared.words.pay["payid"])
         assertFalse(shared.words.authFree.isBlank())
-        // logging in and out, Trade Me's words (HEADER_WORDS)
+        // logging in and out, the reference site's words (HEADER_WORDS)
         for (key in listOf("logIn", "loggingIn", "signUp", "logOut", "loggingOut", "backToLogIn")) assertFalse(key, shared.words.header[key].isNullOrBlank())
         assertEquals("Log in", shared.words.header["logIn"])
     }

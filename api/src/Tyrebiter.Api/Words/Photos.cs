@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 namespace Tyrebiter.Api.Wording;
 
 /// <summary>
-/// Photos at the size they're shown, the way Trade Me serves its photos (src/lib/photoSizes.ts; Fastly's Image Optimizer,
+/// Photos at the size they're shown, the way the reference site serves its photos (src/lib/photoSizes.ts; Fastly's Image Optimizer,
 /// infra/fastly.tf): a listing photo or a store's picture on our media route asked for at the width that covers its space
 /// (<see cref="Sized"/> = <c>sizedPhoto()</c>), so an email's card loads a small photo and never the one uploaded. The
 /// widths and the pattern come from shared.json "photos" (api/tools/export-shared.mjs) and run with JavaScript's meaning;

@@ -257,7 +257,7 @@ public sealed class ExpoPush(HttpClient http, MessageOptions options) : IPushSer
 }
 
 /// <summary>
-/// Apple's push service (APNs), the iPhone app's alerts, the way Trade Me's iPhone app gets its own: HTTP/2, one request
+/// Apple's push service (APNs), the iPhone app's alerts, the way the reference site's iPhone app gets its own: HTTP/2, one request
 /// a device, with a provider token signed with our key from developer.apple.com (ES256), made again every 50 minutes (Apple
 /// takes one up to an hour old, and a new one at most every 20 minutes). A development build's device goes to Apple's
 /// sandbox. The number on the app's icon is the member's unread notifications.
@@ -354,7 +354,7 @@ public sealed class ApplePush(HttpClient http, MessageOptions options, TimeProvi
 }
 
 /// <summary>
-/// Google's push service (Firebase Cloud Messaging, its HTTP v1 API), the Android app's alerts, the way Trade Me's
+/// Google's push service (Firebase Cloud Messaging, its HTTP v1 API), the Android app's alerts, the way the reference site's
 /// Android app gets its own: one request a device, signed in as the API's own service account (or the key given) with the
 /// messaging scope. The alert shows in the app's own channel, with the member's unread count.
 /// </summary>

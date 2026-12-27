@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AdSlot } from "@/components/ads/AdSlot";
 
-/** Search results and catalogue grids with the "search" spot between the trucks, the way Trade Me puts an ad in its
+/** Search results and catalogue grids with the "search" spot between the trucks, the way the reference site puts an ad in its
  *  results: after the 3rd truck on a phone (one column), after the 6th on anything wider (two or three full rows), and
  *  again after the 18th. Each spans the grid's whole row (`.grid > .ad`). Only between trucks, never after the last. */
 export function withFeedAds(items: ReactNode[]): ReactNode[] {

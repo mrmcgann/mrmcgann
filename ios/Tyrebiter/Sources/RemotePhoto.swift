@@ -1,7 +1,7 @@
 import SwiftUI
 import TyrebiterKit
 
-/// A listing photo or a store's picture at the size it's drawn, the way Trade Me serves its photos (src/lib/photoSizes.ts;
+/// A listing photo or a store's picture at the size it's drawn, the way the reference site serves its photos (src/lib/photoSizes.ts;
 /// Fastly's Image Optimizer): it measures the space it fills and asks for the width that covers it on this screen, so the
 /// phone never downloads the photo as it was uploaded. Cropped to fill its space, or fitted inside it (`fit`, a logo).
 /// Anything that can't be resized (a photo in development, an advert) loads as it is.

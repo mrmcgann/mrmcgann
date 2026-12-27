@@ -44,9 +44,9 @@ export interface SecurityPage {
 type Adding = { kind: 'totp'; factorId: string; qr: string; secret: string } | { kind: 'sms'; to: string; channel: string } | null;
 
 /**
- * Log-in and security (/account/security), Trade Me's way: the second steps a member has (a passkey, an authenticator
- * app, codes to their mobile by WhatsApp or text message) and their recovery codes, which one is asked for first (Trade
- * Me's default method), and moving their codes to the other way or a new mobile. Changing them needs a code we email
+ * Log-in and security (/account/security), the reference site's way: the second steps a member has (a passkey, an authenticator
+ * app, codes to their mobile by WhatsApp or text message) and their recovery codes, which one is asked for first (the reference
+ * site's default method), and moving their codes to the other way or a new mobile. Changing them needs a code we email
  * first (15 minutes to make changes); the first step added comes with ten recovery codes, shown once; every change to
  * how they log in is emailed to them. Our own sign-in only (the API answers 404 while Supabase signs members in, and the
  * page goes back to My Tyrebiter).
@@ -307,7 +307,7 @@ export class LoginSecurityPage {
     });
   }
 
-  /** The step asked for first when they log in (Trade Me's "Set as default authentication method"). */
+  /** The step asked for first when they log in (the reference site's "Set as default authentication method"). */
   makeFirst(f: Factor) {
     return this.run(async () => {
       await firstValueFrom(this.api.post('/api/auth/security', { op: 'first', kind: f.kind }));

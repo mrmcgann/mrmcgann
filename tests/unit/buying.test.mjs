@@ -126,7 +126,7 @@ ok("branded: today's hours on the business's clock: Monday morning in Brisbane i
   && buy.todayLine(hrs, 'VIC', new Date('2026-12-19T12:59:00Z')) === 'Open today 9:00 am to 12:00 pm (Melbourne time)'
   && buy.todayLine(hrs, 'VIC', new Date('2026-12-19T13:00:00Z')) === 'Closed today');
 ok('branded: no hours set, nothing said', buy.todayLine(null, 'QLD') === '' && buy.todayLine({}, 'QLD') === '' && buy.todayLine({ mon: null }, 'QLD') === '');
-ok('branded: the words a dealer\'s listing uses, Trade Me\'s "about the dealer"', buy.LOT_WORDS.dealer === 'About the dealer' && buy.LOT_WORDS.from === 'From'
+ok('branded: the words a dealer\'s listing uses, the reference site\'s "about the dealer"', buy.LOT_WORDS.dealer === 'About the dealer' && buy.LOT_WORDS.from === 'From'
   && !/\bvehicles?\b/i.test(JSON.stringify(buy.LOT_WORDS)));
 
 console.log(`${pass} passed, ${fail} failed`);

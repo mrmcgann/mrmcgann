@@ -38,7 +38,7 @@ const carsLike = (c: string) => ["cars", "specialist-cars", "wrecked-cars"].incl
 const makesOf = (c: string) => (carsLike(c) ? [...new Set([...makesFor("cars"), ...makesFor("utes"), ...makesFor("vans")])].sort() : isPartsCategory(c) ? makesFor("cars") : makesFor(c));
 const modelsOf = (make: string, c: string) => (carsLike(c) || isPartsCategory(c) ? [...new Set([...modelsFor(make, "cars"), ...modelsFor(make, "utes"), ...modelsFor(make, "vans")])] : modelsFor(make, c));
 
-// List an item, the Trade Me way (migration 52): a category, the details, photos, the price and how long it runs,
+// List an item, the reference site's way (migration 52): a category, the details, photos, the price and how long it runs,
 // pick-up and payment, then the seller terms, and (on the page, once confirmed) how it's shown and paying to list.
 export function ListItem(p: ListItemProps) {
   const router = useRouter();

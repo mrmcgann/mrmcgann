@@ -13,7 +13,7 @@ import { privatePage } from '../../core/page';
 const ASKED = ['response_type', 'client_id', 'redirect_uri', 'scope', 'state', 'code_challenge', 'code_challenge_method'] as const;
 
 /**
- * Allowing an application (/oauth/authorise; migration 140), the page Trade Me's API sends a member to: who made it, what
+ * Allowing an application (/oauth/authorise; migration 140), the page the reference site's API sends a member to: who made it, what
  * it does, what it will be able to do, and, for one that writes, the seller terms and the declarations for the listings
  * it makes, ticked here once (as a member ticks them listing by hand). Allow, or don't, and back to the application with
  * its code or access_denied. A link that's wrong (an application we don't know, an address it didn't register) stops

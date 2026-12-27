@@ -24,8 +24,8 @@ export function ShareButton({ title }: { title: string }) {
 
 type Q = { question: string; answer: string | null; status: string };
 
-// Questions: on the marketplace (migration 51) they go to the seller, who answers on the listing for everyone, the Trade
-// Me way (authenticated members ask). In the agent model they go to Tyrebiter, never straight to the seller.
+// Questions: on the marketplace (migration 51) they go to the seller, who answers on the listing for everyone, the
+// reference site's way (authenticated members ask). In the agent model they go to Tyrebiter, never straight to the seller.
 export function QuestionBox({ lotId, signedIn, mine, open, market = false }: { lotId: number; signedIn: boolean; mine: Q[]; open: boolean; market?: boolean }) {
   const router = useRouter();
   const [text, setText] = useState("");

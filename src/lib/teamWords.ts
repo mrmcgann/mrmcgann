@@ -1,5 +1,5 @@
 // Team log-ins (migration 80): a business's staff on its dealer dashboard with log-ins of their own, each with a role,
-// the way Trade Me's DealerBase users (and eBay's Team access) work. The roles and what each can use are word for word
+// the way the reference site's dealer tool users (and eBay's Team access) work. The roles and what each can use are word for word
 // with the database's (dealer_rights(), dealer_role_name(), dealer_role_can(): tests/unit/team.test.mjs). Pure: the
 // website's pages read them.
 import { securityDate } from "./authWords.ts";
@@ -7,7 +7,7 @@ import { leadStatusName } from "./dealerWords.ts";
 
 export type TeamRole = "owner" | "manager" | "sales" | "stock";
 /** What a part of the dealer dashboard needs: its numbers (every role), the inbox, stock uploads, 360° spins (every
- *  role, as each of Trade Me's roles with its Dealer 360° app: migration 88), the business's settings (the enquiry
+ *  role, as each of the reference site's roles with its 360° spins app: migration 88), the business's settings (the enquiry
  *  forms, the stock settings, the feed's key), the team, and the store itself (the owner's). */
 export type TeamRight = "reports" | "leads" | "stock" | "spins" | "settings" | "team" | "store";
 

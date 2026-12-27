@@ -1,4 +1,4 @@
-// The dealer dashboard's words and sums (migration 76; Trade Me's DealerBase): the new website's /dealer pages. The
+// The dealer dashboard's words and sums (migration 76; the reference site's dealer tool): the new website's /dealer pages. The
 // numbers are the database's (dealer_dashboard(), dealer_stock(), dealer_market(), each read as the business's owner
 // through /api/dealer/*); this says them and lays them out. Pure: no Next, Node or Angular imports.
 import { change, DEVICE_LABELS, SOURCE_LABELS } from "./metrics.ts";
@@ -63,7 +63,7 @@ export interface DealerMarket {
   bands: { category: string; band: number; range: BandRange; views: number; watches: number }[];
 }
 
-/** The menu, in DealerBase's order: the dashboard, the stock, then the reports. */
+/** The menu, in the dealer tool's order: the dashboard, the stock, then the reports. */
 export const DEALER_NAV: [string, string][] = [
   ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/chat", "Live chat"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/services", "Dealer services"], ["/dealer/locations", "Other locations"], ["/dealer/makes", "Authorised makes"], ["/dealer/stock", "Stock"], ["/dealer/top-picks", "Top picks"], ["/dealer/upload", "Stock upload"], ["/dealer/shop", "Online shop"], ["/dealer/spins", "360° spins"], ["/dealer/insights", "Market insights"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
   ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
@@ -189,7 +189,7 @@ export function ratingWords(r: Rating | null | undefined): { label: string; tone
 }
 
 /** What might help a listing with fewer views: how its photos, words and price compare with similar listings', in fact
- *  only (Trade Me's tips: more detail, more photos and video, priced in line with the market). */
+ *  only (the reference site's tips: more detail, more photos and video, priced in line with the market). */
 export function ratingTips(row: Pick<StockRow, "photos" | "words" | "rating"> & Partial<Pick<StockRow, "price" | "market">>): string[] {
   const r = row.rating;
   if (!r || !r.is) return [];
@@ -452,7 +452,7 @@ export interface StoreForms {
   sender: string | null;
 }
 
-/** Watchlist offers (migration 84), Trade Me Motors' Watchlist Activator: the dealer packages that include them
+/** Watchlist offers (migration 84), the reference site's watchlist offers: the dealer packages that include them
  *  (watch_offer_levels()), how long one runs and how often. */
 export const OFFER_LEVELS: readonly string[] = ["premium", "ultimate"];
 export const OFFER_LIMITS = { daysMin: 1, daysMax: 7, gapDays: 7, extraMin: 3, extraMax: 50, defaultDays: 3 } as const;
@@ -591,11 +591,11 @@ export interface ServicesData {
   services: import("./dealerServices").DealerService[];
 }
 
-/** The dealer dashboard's Dealer services page (/dealer/services, migration 107): Trade Me's Dealer Services, the services
+/** The dealer dashboard's Dealer services page (/dealer/services, migration 107): the reference site's Dealer Services, the services
  *  the business offers, on its store's page and every one of its listings. */
 export const SERVICES_PAGE = {
   title: "Dealer services",
-  lede: "Show buyers what else your business does, the way Trade Me's Dealer Services do: your workshop, parts, trade-ins, finance, warranties and insurance, on your store's page and every one of your listings.",
+  lede: "Show buyers what else your business does: your workshop, parts, trade-ins, finance, warranties and insurance, on your store's page and every one of your listings.",
   pick: "What your business offers",
   pickHint: "Tick each one you offer. They show in this order on every listing.",
   link: "Its page on your website (optional)",
@@ -616,7 +616,7 @@ export const SERVICES_PAGE = {
 };
 
 /**
- * Top picks (migration 108, the "Top picks" on a Trade Me Motors dealer's Micro-Site): up to TOP_PICKS_MAX of the
+ * Top picks (migration 108, the "Top picks" on a reference-site dealer's store page): up to TOP_PICKS_MAX of the
  * business's own live listings, in its own order, shown first on its store's page, every listing still under "Selling
  * now". Word for word with store_top_picks_save()'s refusals and top_picks_max() (tests/unit/toppicks.test.mjs).
  */
@@ -651,7 +651,7 @@ export interface TopPicksData {
 export const TOP_PICKS_SHOWN = 30;
 export const TOP_PICKS_PAGE = {
   title: "Top picks",
-  lede: `Choose up to ${TOP_PICKS_MAX} of your live listings to show first on your store's page, in the order you put them, the way Trade Me dealers choose their top picks. Every listing still shows under Selling now.`,
+  lede: `Choose up to ${TOP_PICKS_MAX} of your live listings to show first on your store's page, in the order you put them. Every listing still shows under Selling now.`,
   picks: (n: number, max: number) => `Your top picks (${n} of ${max})`,
   none: "None yet. Add them from your live listings below.",
   up: "Move up",
@@ -672,7 +672,7 @@ export const TOP_PICKS_PAGE = {
   more: (shown: number, n: number) => `Showing ${shown} of ${n}. Search to find the rest.`,
   listing: (id: number, ref: string | null, price: string | null) => [`Listing ${id}`, ref ? `stock number ${ref}` : null].filter(Boolean).join(", ") + (price ? ` · ${price}` : ""),
   ended: "A listing that ends comes off your top picks by itself.",
-  // dealer software chooses them too, by their stock numbers (the partner API's top-picks: as dealer software does for Trade Me)
+  // dealer software chooses them too, by their stock numbers (the partner API's top-picks: as dealer software does for the reference site)
   software: "Connected dealer software can choose them for you too, by their stock numbers.",
   save: "Save top picks",
   saving: "Saving…",
@@ -692,7 +692,7 @@ export function topPickMatches(l: Pick<TopPickListing, "id" | "title" | "stock_r
 }
 
 /**
- * Other locations (migration 109, "Explore our ranges at other locations" on a Trade Me Motors dealer's Micro-Site): a
+ * Other locations (migration 109, "Explore our ranges at other locations" on a reference-site dealer's store page): a
  * business with more than one location, each a store of its own, links them as a group by agreement (one store asks
  * another by its page's address, and that store's owner or a manager accepts), and each store's page lists the group's
  * others on show. Word for word with store_locations_*()'s refusals and store_group_max() (tests/unit/locations.test.mjs).
@@ -749,7 +749,7 @@ export function nameList(names: readonly string[]): string {
 }
 export const LOCATIONS_PAGE = {
   title: "Other locations",
-  lede: "If your business has more than one location, each with a store of its own on Tyrebiter, link them, the way Trade Me shows a dealer group's other locations. Each store's page then lists the others, with a link to each.",
+  lede: "If your business has more than one location, each with a store of its own on Tyrebiter, link them. Each store's page then lists the others, with a link to each.",
   notLive: "Your store isn't on show yet. Once it is, you can link it with your other locations.",
   removed: (day: string, why: string | null) => `Tyrebiter took your store out of its group on ${day}${why ? `: ${why.replace(/[.!?\s]+$/, "")}` : ""}.`,
   contact: "Contact us",
@@ -802,11 +802,11 @@ export interface ListingText {
 /** Their limits (store_listing_text_save(): a listing's own subtitle's, SUBTITLE_MAX, 50 since migration 112; the text's). */
 export const LISTING_TEXT_MAX = { subtitle: SUBTITLE_MAX, text: 1000 };
 
-/** The dealer dashboard's Listing text page (/dealer/listing-text, migration 86): DealerBase's standard vehicle text and
+/** The dealer dashboard's Listing text page (/dealer/listing-text, migration 86): the dealer tool's standard vehicle text and
  *  default subtitle, the business's own words for every listing at once. */
 export const LISTING_TEXT_PAGE = {
   title: "Listing text",
-  lede: "Words for all your listings at once, the way Trade Me's DealerBase does it: a standard subtitle for listings that don't have their own, and standard text at the end of every listing's description.",
+  lede: "Words for all your listings at once: a standard subtitle for listings that don't have their own, and standard text at the end of every listing's description.",
   subtitle: "Standard subtitle",
   subtitleHint: "Shown under the title of each listing that doesn't have its own subtitle, and on its search card when its package includes a subtitle (every dealer package from Standard up). A listing's own subtitle always comes first.",
   text: "Standard text",

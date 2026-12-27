@@ -9,7 +9,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Ad campaigns (migration 118), the way Trade Me sells its display ads: staff book a spot for an advertiser by the day,
+/// Ad campaigns (migration 118), the way the reference site sells its display ads: staff book a spot for an advertiser by the day,
 /// the week or the thousand views (a spot is never two advertisers' on one day); a banner goes in its campaign, in its
 /// spot and on its dates; the site's list (/api/ads) carries how each was bought, and a views campaign's weight and aim,
 /// never the advertiser, the link or the price; a paused campaign leaves the site and its clicks go home; its report

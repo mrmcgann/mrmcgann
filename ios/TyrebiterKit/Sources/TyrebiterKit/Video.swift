@@ -1,6 +1,6 @@
 import Foundation
 
-/// A listing's YouTube video (migration 124; register section 72), Trade Me's way: a link to a video on YouTube, never an
+/// A listing's YouTube video (migration 124; register section 72), the reference site's way: a link to a video on YouTube, never an
 /// upload. The words, the patterns and YouTube's hosts are shared.json's `words.video` (src/lib/listingVideo.ts); a
 /// link is read here as the website reads it (`id(_:)` = youtubeId(), held by app.json's youtubeId cases), and the API
 /// reads it again and asks YouTube before the database keeps its id.
@@ -48,7 +48,7 @@ public struct VideoWords: Decodable, Sendable, Hashable {
 
     /// youtubeId(): the video a seller pasted, from YouTube's Share link (youtu.be/…), the page's own address
     /// (youtube.com/watch?v=…, with or without https:// and www.), a Short, a live stream or the player's address, or the
-    /// id itself (Trade Me's key code, with or without "v="). Nil for anything else.
+    /// id itself (the reference site's key code, with or without "v="). Nil for anything else.
     public func id(_ text: String?) -> String? {
         let t = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if t.isEmpty || t.count > 300 { return nil }

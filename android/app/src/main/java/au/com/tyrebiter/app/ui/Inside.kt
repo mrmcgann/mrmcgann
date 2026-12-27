@@ -182,7 +182,7 @@ class InsideRenderer(private val most: (Int) -> Unit) : GLSurfaceView.Renderer {
 }
 
 /**
- * A listing's 360° photo of the inside (migration 136), Dealer 360°'s interior spin, in its spin's viewer: looked round by
+ * A listing's 360° photo of the inside (migration 136), the interior spin, in its spin's viewer: looked round by
  * dragging, pinched to zoom (or the zoom buttons), by TalkBack (a slider saying where it's facing), or "Look round"
  * (never on its own). It starts facing the business's front. The larger picture loads where the graphics card takes it,
  * else the smaller. The screenshots draw it without a graphics card (LocalInspectionMode), so none of it is called there.

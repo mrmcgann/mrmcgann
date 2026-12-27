@@ -186,7 +186,7 @@ public static partial class MemberEndpoints
     /// <summary>
     /// The member's alerts (every kind in ALERT_KINDS) and the reminder a new watch takes (1, 12, 24 or none), signed in
     /// or from the "manage alerts" link in an email (?t=, no sign-in needed). The marketplace never texts a member
-    /// (email and push, the way Trade Me sends alerts), and the app's push choices stay as they are unless it sends them.
+    /// (email and push, the way the reference site sends alerts), and the app's push choices stay as they are unless it sends them.
     /// </summary>
     internal static async Task<IResult> NotifySettings(HttpContext ctx, Db db, Settings settings, SignedLinks links)
     {

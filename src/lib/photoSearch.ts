@@ -1,6 +1,6 @@
-// Search by photo (register section 82; docs/ecosystem-plan.md, stage 6), the way Trade Me's app's "Shop with camera"
+// Search by photo (register section 82; docs/ecosystem-plan.md, stage 6), the way the reference site's app's search by photo
 // works: the photo becomes an ordinary search (its category and kind, and the make and model, or what a part is), so the
-// results are the search's own and Refine changes it like any other. Trade Me's API does the same: a photo in, the
+// results are the search's own and Refine changes it like any other. The reference site's API does the same: a photo in, the
 // search to run out. Claude reads the photo (the API sends it once, with its location and other details taken off, and
 // keeps nothing): this is what it's told, the tool it answers with, and photoSearch(): what its answer becomes, read
 // through the plain-English search reader so its words mean what they'd mean typed. The API runs the same rules

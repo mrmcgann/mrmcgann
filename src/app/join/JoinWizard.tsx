@@ -273,7 +273,7 @@ export function JoinWizard() {
       </form>
     );
   } else if (step === 4 && p?.pay_mode === "direct") {
-    // the marketplace (migration 50): authenticated by a top-up of at least $10, the way Trade Me authenticates
+    // the marketplace (migration 50): authenticated by a top-up of at least $10, the way the reference site authenticates
     form = (
       <div style={{ display: "flex", flexDirection: "column", gap: 16, width: "min(560px,100%)" }} data-testid="join-topup">
         <H t={JOIN_WORDS.topupTitle} sub={fillAuth(JOIN_WORDS.topupSub, { min: money(10) })} />

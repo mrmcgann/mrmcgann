@@ -1,4 +1,4 @@
-// Fixed Price Offers (migration 131; src/lib/fixedOffers.ts), the Trade Me way: the limits held to the database's, the
+// Fixed Price Offers (migration 131; src/lib/fixedOffers.ts), the reference site's way: the limits held to the database's, the
 // words (sentences with blanks the apps fill the same way), the member's and the seller's lines, when one ends on the
 // listing's own clock, its alert kind (with an unsubscribe), the relist line, the API's routes, the website's parts, both
 // apps' calls and screens, and the legal copy saying so.
@@ -17,7 +17,7 @@ const m131 = read('supabase/migrations/20261231000131_fixed_price_offers.sql');
 
 // the limits: within 45 days, 1, 3 or 7 days, up to 1,000, whole dollars to $10,000,000
 ok('the limits are the database\'s', m131.includes(`'{"within_days": ${F.FIXED_OFFER_LIMITS.withinDays}, "days": [${F.FIXED_OFFER_LIMITS.days.join(', ')}], "quantity_max": ${F.FIXED_OFFER_LIMITS.quantityMax}, "price_max": ${F.FIXED_OFFER_LIMITS.priceMax}}'`));
-ok('Trade Me\'s: within 45 days, 1, 3 or 7 days, a Buy Now listing\'s up to 1,000', F.FIXED_OFFER_LIMITS.withinDays === 45 && F.FIXED_OFFER_LIMITS.days.join() === '1,3,7'
+ok('the reference site\'s: within 45 days, 1, 3 or 7 days, a Buy Now listing\'s up to 1,000', F.FIXED_OFFER_LIMITS.withinDays === 45 && F.FIXED_OFFER_LIMITS.days.join() === '1,3,7'
   && F.FIXED_OFFER_LIMITS.quantityMax === 1000);
 ok('the database refuses the same days and prices', /p_days = any \(array\[1, 3, 7\]\)/.test(m131) && /p_price < 1 or p_price > 10000000 or p_price <> round\(p_price\)/.test(m131)
   && /check \(days in \(1, 3, 7\)\)/.test(m131) && /check \(quantity between 1 and 1000\)/.test(m131));

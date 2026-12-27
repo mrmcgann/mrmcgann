@@ -1,5 +1,5 @@
-// A business's own online shop, connected the Trade Me way (migration 139; register section 88): Trade Me's Trade Runner,
-// the free app that connects a seller's e-commerce store to Trade Me. Its products are read; the business chooses which to
+// A business's own online shop, connected the reference site's way (migration 139; register section 88): the reference site's shop connector,
+// the free app that connects a seller's e-commerce store to the reference site. Its products are read; the business chooses which to
 // sell on Tyrebiter (new ones can list themselves), and changes their title, description, price and category here without
 // changing its shop; their stock stays in step both ways (a sale on Tyrebiter goes to the shop as an order for it to send,
 // and one that sells out in the shop comes off Tyrebiter). Shopify and WooCommerce, the two most used in Australia. These
@@ -147,7 +147,7 @@ export const SHOP_CANT_LINK = "Your stock settings";
 export const SHOP_PAGE = {
   title: "Your online shop",
   menu: "Online shop",
-  lede: "Connect your Shopify or WooCommerce shop and sell its car parts and car stereos on Tyrebiter, the way Trade Me's Trade Runner connects a shop to Trade Me. Choose which products to list, and change their title, description, price and category here without changing your shop. Their stock stays in step both ways: a sale on Tyrebiter goes to your shop as an order for you to send, and a product that sells out in your shop comes off Tyrebiter.",
+  lede: "Connect your Shopify or WooCommerce shop and sell its car parts and car stereos on Tyrebiter. Choose which products to list, and change their title, description, price and category here without changing your shop. Their stock stays in step both ways: a sale on Tyrebiter goes to your shop as an order for you to send, and a product that sells out in your shop comes off Tyrebiter.",
   loading: "Loading…",
   failed: "Your shop didn't load.",
   again: "Try again",

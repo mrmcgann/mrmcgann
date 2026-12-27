@@ -153,7 +153,7 @@ public static partial class Words
     }
 
     /// <summary>
-    /// searchHeading() in src/lib/search.ts: the results page's heading, the Trade Me way ("Toyota Hilux for sale",
+    /// searchHeading() in src/lib/search.ts: the results page's heading, the reference site's way ("Toyota Hilux for sale",
     /// "Trucks for sale"): the make and model, else the words searched for, else the category, else what the order shows.
     /// </summary>
     public static string SearchHeading(IReadOnlyDictionary<string, string> f)

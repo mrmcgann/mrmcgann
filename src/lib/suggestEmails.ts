@@ -1,8 +1,8 @@
-// Listings you might like by email (migration 135; register section 84), the way Trade Me sends its active buyers
+// Listings you might like by email (migration 135; register section 84), the way the reference site sends its active buyers
 // vehicle recommendation emails: similar listings in the same locations as what they've been looking at. Ours goes only
 // to members who tick for it (the Spam Act's express consent), at most once a week (Saturday from 9 am on their own
 // clock), with up to 6 listings new since the last one. Nobody pays to be in it, but for its first place: a business whose
-// dealer package includes Trade Me's Recommendation Advantage (Premium and Ultimate, migration 148) has its most alike
+// dealer package includes the reference site's paid first place (Premium and Ultimate, migration 148) has its most alike
 // listing among the member's own matches shown first, marked Sponsored, and the email says so. The API's clock sends it
 // (Services/SuggestEmails.cs; its words are Words/SuggestEmails.cs, held to these by exported cases), and the outbox's
 // sender adds the cards, our name, ABN and address, and the one-click unsubscribe (src/lib/outboxWords.ts: OPTIONAL).
@@ -24,7 +24,7 @@ export const SUGGEST_EMAIL = {
   titleOne: "A listing you might like: {first}",
   lede: "New on Tyrebiter this week, picked for you from the listings you've looked at, watched and bid on, and your saved searches.",
   paid: "Nobody paid to be in this email.",
-  /** with a business's listing first (Recommendation Advantage, migration 148) */
+  /** with a business's listing first (paid first place, migration 148) */
   sponsored: "The first listing is from a business that pays to be shown first when one of its listings matches what you've been looking at, and it's marked Sponsored. Nobody paid for the rest.",
   /** that listing's mark on its card */
   tag: "Sponsored",

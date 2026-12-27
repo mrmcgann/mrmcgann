@@ -1,4 +1,4 @@
-// A sale that falls through, Trade Me's way (migration 142; register section 91). The seller tells us the sale isn't
+// A sale that falls through, the reference site's way (migration 142; register section 91). The seller tells us the sale isn't
 // going ahead (their buyer hasn't answered for two business days, hasn't paid by the day it was due, pulled out, or they
 // both agreed to cancel), we ask the buyer to confirm, and before it's paid it's cancelled if they don't answer within
 // 3 days. Once it's paid, only a sale they both agreed to cancel, and only with the buyer's yes. Our team steps in only

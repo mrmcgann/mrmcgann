@@ -10,7 +10,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Saved cards, the Trade Me way (migration 132; register section 80): a member's cards kept with Stripe (Trade Me's
+/// Saved cards, the reference site's way (migration 132; register section 80): a member's cards kept with Stripe (the reference site's
 /// Payment methods), each shown by its brand, last four digits and expiry, never the number.
 ///  - GET /api/cards: my_saved_cards() (the one used last first, and how many they can save) and whether a card can be
 ///    added here now (adding).

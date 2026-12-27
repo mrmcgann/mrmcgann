@@ -1,4 +1,4 @@
-// Bidding, the last of Trade Me's rules (migration 152; register section 101): a bid in the last 2 minutes adds 2 minutes,
+// Bidding, the last of the reference site's rules (migration 152; register section 101): a bid in the last 2 minutes adds 2 minutes,
 // a maximum at or below a reserve that isn't met goes in in full, the same maximum set first stays in front, and an
 // auction's Buy Now goes once bidding meets the reserve (or, with none, at the first bid). The numbers and the words are the
 // database's, and the functions migration 152 copies are the ones they replace with only these changes.

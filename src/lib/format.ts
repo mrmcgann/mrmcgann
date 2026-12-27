@@ -17,7 +17,7 @@ export function countdown(ms: number) {
   return `${m}m ${pad(sec)}s`;
 }
 
-/** Time left in words, the way Trade Me's listing counts down to its close: "13 days, 23 hours, 56 minutes";
+/** Time left in words, the way the reference site's listing counts down to its close: "13 days, 23 hours, 56 minutes";
  *  under a day "5 hours, 3 minutes, 9 seconds"; under an hour "3 minutes, 9 seconds". */
 export function timeLeft(ms: number) {
   if (ms <= 0) return "Closed";
@@ -51,7 +51,7 @@ export const toE164 = (au: string) => {
   return "+" + d;
 };
 
-/** The steps bidding goes up by, as Trade Me's, in whole dollars as our bids are: $1 up to $200, $5 to $1,000, $10 to
+/** The steps bidding goes up by, as the reference site's, in whole dollars as our bids are: $1 up to $200, $5 to $1,000, $10 to
  *  $5,000, $50 to $25,000, then $100 (bid_increment() in the database, migration 151). */
 export const BID_STEPS: readonly (readonly [under: number, step: number])[] = [[200, 1], [1000, 5], [5000, 10], [25000, 50]];
 export const BID_STEP_TOP = 100;
@@ -61,7 +61,7 @@ export const bidIncrement = (n: number) => BID_STEPS.find(([under]) => n < under
  *  takes (bid_limit() in the database, migration 154). */
 export const BID_LIMIT = { times: 10, least: 1000 } as const;
 export const bidLimit = (price: number) => Math.max(BID_LIMIT.times * price, BID_LIMIT.least);
-/** A bid (or a withdrawal) in an auction's last 2 minutes closes it 2 minutes later, every time, as Trade Me's do
+/** A bid (or a withdrawal) in an auction's last 2 minutes closes it 2 minutes later, every time, as the reference site's do
  *  (late_bid_minutes() in the database, migration 152). */
 export const LATE_BID_MINUTES = 2;
 /** The agent model's (selling.model 'agent', switched off): a truck auction's steps. */

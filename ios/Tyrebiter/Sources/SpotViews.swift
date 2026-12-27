@@ -1,7 +1,7 @@
 import SwiftUI
 import TyrebiterKit
 
-/// A hotspot's colour by its kind (migration 144; Trade Me's are set by their type): blue for a feature, urgent for wear
+/// A hotspot's colour by its kind (migration 144; the reference site's are set by their type): blue for a feature, urgent for wear
 /// or damage, as on the website.
 func spotColour(_ s: ListingSpot) -> Color { s.isDamage ? Palette.urgent : Palette.blue }
 

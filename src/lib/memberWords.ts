@@ -1,4 +1,4 @@
-// The marketplace's words for joining, signing in and My Tyrebiter (the Trade Me way: migrations 44 to 58). One place for
+// The marketplace's words for joining, signing in and My Tyrebiter (the reference site's way: migrations 44 to 58). One place for
 // both websites (the first website's marketplace pages and the new one's), so the two never say different things. Pure:
 // no Next or Node imports.
 import { money } from "./format.ts";
@@ -99,7 +99,7 @@ export function purchaseTag(p: { status: string; buyer_says_paid_at?: string | n
 
 export const SELLING_LINE = "Your listings, questions from buyers and what you've sold are in My listings.";
 
-/** Personal and business memberships (migration 87), Trade Me's two kinds, chosen as someone signs up: [value, label,
+/** Personal and business memberships (migration 87), the reference site's two kinds, chosen as someone signs up: [value, label,
  *  what it's for]. A business membership is for good (profiles.membership). */
 export const MEMBERSHIPS: [value: "personal" | "business", label: string, line: string][] = [
   ["personal", "Personal", "For buying, and selling your own things."],

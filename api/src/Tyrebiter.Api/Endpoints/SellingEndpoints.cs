@@ -411,7 +411,7 @@ public static class SellingEndpoints
     /// { action: "report", invoiceId, reason, note } (the sale fell through), { action: "relist", lotId } (list it again),
     /// { action: "end", lotId, reason } (take it down, migration 64: an asking price any time, an auction before a bid),
     /// { action: "shipping", invoiceId, amount, note? } (the shipping cost for shipping they arrange after the sale, migration
-    /// 90: Trade Me's "Send shipping costs", answering the sale as it is now), { action: "sent", invoiceId, courier?, number? }
+    /// 90: the reference site's "Send shipping costs", answering the sale as it is now), { action: "sent", invoiceId, courier?, number? }
     /// (it's sent, with its tracking if it has one, migration 93: the buyer is told), { action: "refunded", invoiceId } (a
     /// cancelled sale's refund is sent back, migration 96: the buyer is told to check), { action: "withdraw", problemId } (the
     /// sale's going ahead after all, migration 142: the buyer is told it stands).

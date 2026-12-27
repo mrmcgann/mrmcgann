@@ -12,7 +12,7 @@ type Selling = Parameters<typeof packagePrice>[2] & { parts?: { success_rate?: u
 
 
 
-// Selling on the marketplace, the Trade Me way: how it works, every fee in one place, selling safely, and stores.
+// Selling on the marketplace, the reference site's way: how it works, every fee in one place, selling safely, and stores.
 export function MarketSell({ selling, balance, faq }: { selling: Selling; balance?: BalanceSettings | null; faq: [string, string][] }) {
   const parts = selling?.parts || {};
   const rate = Number(parts.success_rate) > 0 ? Number(parts.success_rate) : 0.099;

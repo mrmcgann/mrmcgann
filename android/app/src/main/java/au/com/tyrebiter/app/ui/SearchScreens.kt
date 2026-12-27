@@ -597,13 +597,13 @@ private fun FilterGroup(
                 }
             }
             NearField(words.near, f["near"], f["within"], places, nearMe = nearMe, change = change)
-            // only what can be picked up (migration 125: Trade Me's; Pick-up near me turns it on)
+            // only what can be picked up (migration 125: the reference site's; Pick-up near me turns it on)
             FilterTick(f, change, words["pickup"], "pickup")
         }
         "seller" -> FilterSection(words["seller"]) { FilterChips(f, change, words["any"], words.sellers, "seller", null) }
         "rego" -> FilterSection(words["rego"]) { FilterChips(f, change, words["any"], words.regos, "rego", null) }
         "wo" -> FilterSection(words["writeOff"]) { FilterChips(f, change, words["any"], words.writeOffs, "wo", null) }
-        // Trade Me's Free shipping filter (migration 93), and where you're delivering to (migration 94: Trade Me's shipping
+        // the reference site's Free shipping filter (migration 93), and where you're delivering to (migration 94: the reference site's shipping
         // location), kept on this phone: not a filter, so the results are the same
         "shipping" -> FilterSection(words["shipping"]) {
             FilterTick(f, change, words["free"], "free")

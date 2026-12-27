@@ -1,8 +1,8 @@
-// Autobiller, the Trade Me way (migration 133; register section 81): "a post-paid option for your Trade Me account". With
+// Autobiller, the reference site's way (migration 133; register section 81): fees charged after the event, not topped up first. With
 // it on, a fee can take the member's balance into debt (by up to $500 between charges), and each Thursday what's owed is
 // charged to the saved card they chose, as a top-up with the usual top-up fee; we email the day before with the amount,
 // and never charge more than that. It's turned on (the balance at $0.00 or more, and the card checked with the member's
-// bank), changed and turned off on the website (/account/autobiller), as Trade Me's is; the balance shows it everywhere,
+// bank), changed and turned off on the website (/account/autobiller), as the reference site's is; the balance shows it everywhere,
 // the apps included. A charge that fails turns it off. The words are sentences with blanks ({card}, {day}, {total}...),
 // filled here and by both apps the same way (shared.json "autobiller", held by app.json's cases), and the API's
 // (Words/Autobiller.cs).
@@ -154,7 +154,7 @@ export const AUTOBILLER_BALANCE = {
   off: "Have what you owe in Tyrebiter fees charged to a saved card each Thursday, with an email the day before.",
   manage: "Autobiller",
   setUp: "Set up Autobiller",
-  /** the apps: it's managed on the website, as Trade Me's is */
+  /** the apps: it's managed on the website, as the reference site's is */
   onWebsite: "Manage it on the website",
   /** in debt, under the balance */
   owesCharge: "Autobiller charges {total} on {day}.",

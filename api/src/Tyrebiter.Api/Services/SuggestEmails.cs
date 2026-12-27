@@ -8,7 +8,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Services;
 
 /// <summary>
-/// Listings you might like by email (migration 135; register section 84), the way Trade Me sends its active buyers vehicle
+/// Listings you might like by email (migration 135; register section 84), the way the reference site sends its active buyers vehicle
 /// recommendation emails: similar listings in the same locations as what they've been looking at. The database decides
 /// who's due and what goes in each (suggest_emails_due(), suggest_email_pick(): only members who ticked for it, the Spam
 /// Act's express consent; Saturday from 9 am on their own clock, at most once a week, while they're active; up to 6

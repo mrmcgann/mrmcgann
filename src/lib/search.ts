@@ -16,7 +16,7 @@ export type SearchFilters = Partial<Record<FilterKey, string>>;
 export const SORTS: [string, string][] = [["featured", "Featured first"], ["price", "Lowest price"], ["price_desc", "Highest price"],
   ["buynow", "Lowest Buy Now"], ["buynow_desc", "Highest Buy Now"], ["year_asc", "Oldest vehicles"], ["year", "Newest vehicles"],
   ["km", "Lowest kms"], ["km_desc", "Highest kms"], ["newest", "Latest listings"], ["ending", "Closing soon"], NEAR_SORT];
-/** The orders only a vehicle has (its year, and its kilometres or hours): Trade Me Motors' list, as its Sort shows it. */
+/** The orders only a vehicle has (its year, and its kilometres or hours): the reference site's list, as its Sort shows it. */
 export const VEHICLE_SORTS = ["year_asc", "year", "km", "km_desc"];
 /** The orders a category offers: every one for vehicles, none of a vehicle's own for parts, stereos, caravans and trailers;
  *  "Nearest first" only while the search is near a place (migration 123). */
@@ -29,7 +29,7 @@ export function sortsFor(cat?: string | null, near = false): [string, string][] 
 export const WRITE_OFFS: [string, string][] = [["clear", "Never written off"], ["writeoff", "Write-offs and salvage"]];
 /** How it's sold: a timed online auction, a live auction event (one vehicle at a time with an auctioneer), or a tender. */
 export const HOW_SOLD: [string, string][] = [["auction", "Auctions"], ["classified", "Classifieds"], ["timed", "Timed online auction"], ["live", "Live auction"], ["tender", "Tender"]];
-/** Listing type, as Trade Me's Refine has it: an auction, or a classified with an asking price (the marketplace's two). */
+/** Listing type, as the reference site's Refine has it: an auction, or a classified with an asking price (the marketplace's two). */
 export const LISTING_TYPES: [string, string][] = HOW_SOLD.slice(0, 2);
 export const ENDINGS: [string, string][] = [["1h", "Within the hour"], ["today", "Within 24 hours"], ["3d", "Within 3 days"]];
 
@@ -385,7 +385,7 @@ export function parseQuery(input: string): Parsed {
   }
   if (make) f.make = make;
   if (model) f.model = model;
-  // utes and vans are kinds of car on the marketplace (Trade Me Motors lists a HiLux under Cars)
+  // utes and vans are kinds of car on the marketplace (the reference site lists a HiLux under Cars)
   // (not with the write-off filter: a written-off HiLux may be listed in Cars or in Wrecked cars)
   if (!f.cat && make && f.wo !== "writeoff") { const c = categoryOf(make, model); if (c) f.cat = c === "utes" || c === "vans" ? "cars" : c; }
   if (!f.cat && catHint) f.cat = catHint;
@@ -456,7 +456,7 @@ export const describe = (f: SearchFilters) => describeParts(f).join(" · ");
 // The results page's heading and its filters as chips (the new website's, and both apps' from the API's answer: each
 // page of results carries its `heading` and `chips`)
 // ---------------------------------------------------------------------------
-/** The heading, the way Trade Me words it ("Toyota Hilux for sale", "Trucks for sale"): the make and model, else the
+/** The heading, the way the reference site words it ("Toyota Hilux for sale", "Trucks for sale"): the make and model, else the
  *  words searched for, else the category, else what the order shows. */
 export function searchHeading(f: SearchFilters): string {
   const c = f.cat ? CAT[f.cat as CategoryKey] : null;
@@ -510,9 +510,9 @@ export const FILTER_WORDS = {
   sleeps: "Berths", any: "Any", length: "Length",
   trans: "Transmission", fuel: "Fuel type", drive: "Drive",
   location: "Location", allAustralia: "All locations",
-  /** a state's council areas, as Trade Me's Refine has its districts (migration 127) */
+  /** a state's council areas, as the reference site's Refine has its districts (migration 127) */
   district: "District", allDistricts: "All districts",
-  /** Trade Me's filter (migration 125): only listings the seller lets you pick up; the apps' Pick-up near me turns it on */
+  /** the reference site's filter (migration 125): only listings the seller lets you pick up; the apps' Pick-up near me turns it on */
   pickup: "Pick-up available",
   seller: "Seller type", listingType: "Listing type", rego: "Registration", writeOff: "Write-off history",
   auction: "Buy Now and reserve", nores: "No reserve, or reserve met", buynow: "Buy Now", anyClose: "Closing any time", closing: "Closing",
@@ -520,7 +520,7 @@ export const FILTER_WORDS = {
   sort: "Sort", clear: "Clear all refinements", remove: "Remove", all: "All", searchAll: "Search expired listings",
   show: (n: number | null) => (n == null ? "View results" : `View ${en(n)} ${n === 1 ? "result" : "results"}`),
   count: (n: number) => `Showing ${en(n)} ${n === 1 ? "result" : "results"}`,
-  /** the search box on a category's results, as Trade Me words it */
+  /** the search box on a category's results, as the reference site words it */
   searchWithin: (label: string) => `Search within ${label}`,
   searching: "Searching…",
   none: "Nothing matches that yet.", noneLine: "Remove a filter, or try different words.",
@@ -532,14 +532,14 @@ export const CATEGORY_CLEARS: FilterKey[] = ["type", "lams", "lic", "berths", "c
 export const CHIP_TAKES: Partial<Record<FilterKey, FilterKey[]>> = { make: ["make", "model"], state: ["state", "district"], near: ["near", "within"] };
 export const chipTakes = (k: string): string[] => CHIP_TAKES[k as FilterKey] || [k];
 
-/** The groups of filters a category shows, in the order Trade Me's Refine lists them: where it is, then a car's make,
+/** The groups of filters a category shows, in the order the reference site's Refine lists them: where it is, then a car's make,
  *  year, price and body style, or another category's type first; the rest, then who sells it and how; then ours that
- *  Trade Me hasn't (registration, write-off history) and the Buy Now and reserve switches. */
+ *  the reference site hasn't (registration, write-off history) and the Buy Now and reserve switches. */
 export type FilterGroup = "category" | "state" | "type" | "make" | "cc" | "year" | "length" | "berths" | "price" | "kms" | "hours" | "fuel" | "trans"
   | "lic" | "drive" | "seller" | "how" | "rego" | "wo" | "shipping" | "auction";
 /** Categories without a gearbox to choose (boats, aircraft and what's towed). */
 export const NO_TRANS_CATEGORIES = ["boats", "aircraft", "caravans", "trailers", "horse-floats"];
-/** Categories whose listings are sent more than picked up: Refine has their Shipping (Trade Me's Free shipping filter), and so
+/** Categories whose listings are sent more than picked up: Refine has their Shipping (the reference site's Free shipping filter), and so
  *  does a search across every category. */
 export const SHIP_FILTER_CATEGORIES = ["car-parts", "car-stereos"];
 /** Categories with no write-off history (it's a road vehicle's record). */
@@ -567,7 +567,7 @@ export const GROUP_KEYS: Record<FilterGroup, FilterKey[]> = {
   lic: ["lic"], drive: ["drive"], seller: ["seller"], how: ["how"], rego: ["rego"], wo: ["wo"], shipping: ["free"], auction: ["nores", "buynow", "ending"],
 };
 const RANGES: FilterGroup[] = ["year", "price", "kms", "hours", "length", "cc", "berths"];
-/** What a group's line says: what's chosen there, else Trade Me's "All" (or "Any" for a range, "All locations"). */
+/** What a group's line says: what's chosen there, else the reference site's "All" (or "Any" for a range, "All locations"). */
 export function groupValue(g: FilterGroup, f: SearchFilters): string {
   if (g === "category") return f.cat === "cheap" ? "Under $5,000" : (f.cat && CAT[f.cat as CategoryKey]?.label) || FILTER_WORDS.all;
   if (g === "type") return f.type ? kindLabel(f.cat, f.type) || f.type : FILTER_WORDS.all;
@@ -587,7 +587,7 @@ const GROUP_TITLES: Record<Exclude<FilterGroup, "type">, keyof typeof FILTER_WOR
 /** A group's name in Refine and on its chip. */
 export const groupTitle = (g: FilterGroup, cat?: string | null): string =>
   g === "type" ? filterTypeTitle(cat) : String(FILTER_WORDS[GROUP_TITLES[g]]);
-/** The filters Trade Me puts beside Refine as chips ("Make: All", "Year: Any"), for each kind of category. */
+/** The filters the reference site puts beside Refine as chips ("Make: All", "Year: Any"), for each kind of category. */
 export function quickGroups(cat?: string | null): FilterGroup[] {
   const shown = filterGroups(cat);
   const c = cat || "";
@@ -599,7 +599,7 @@ export function quickGroups(cat?: string | null): FilterGroup[] {
     : ["category", "state"];
   return want.filter((g) => shown.includes(g));
 }
-/** What the type group is called: a car's "Body style", a motorbike's "Style", anything else's "Type" (Trade Me's words). */
+/** What the type group is called: a car's "Body style", a motorbike's "Style", anything else's "Type" (the reference site's words). */
 export const filterTypeTitle = (cat?: string | null): string =>
   cat === "cars" ? FILTER_WORDS.bodyStyle : cat === "motorbikes" ? FILTER_WORDS.style : FILTER_WORDS.type;
 const byCount = (counts: Record<string, number> | null | undefined) =>
@@ -638,7 +638,7 @@ export const filterCount = (n: number | null | undefined) => (n == null ? "" : `
 
 /** Saving a search, for an alert when something new matches (the first website's words). */
 export const SAVE_SEARCH = { save: "Save this search", category: "Save this category", saving: "Saving…", saved: "Saved. We’ll alert you to new matches" };
-/** Trade Me's words for saving: "Save this category" while only a category (and its order) is chosen, else "Save this search". */
+/** the reference site's words for saving: "Save this category" while only a category (and its order) is chosen, else "Save this search". */
 export const saveLabel = (f: SearchFilters): string =>
   Object.keys(f).every((k) => ["cat", "sort", "view"].includes(k)) && !!f.cat ? SAVE_SEARCH.category : SAVE_SEARCH.save;
 
@@ -666,12 +666,12 @@ export interface Facets {
   stores?: { slug: string; name: string; n: number }[];
 }
 export interface Suggestion { kind: "smart" | "model" | "make" | "category" | "type" | "state" | "store" | "lot" | "keyword"; label: string; sub?: string; f: SearchFilters; count?: number; href: string }
-/** At most this many stores among the suggestions (Trade Me: "your Store name appears in autosuggest"). */
+/** At most this many stores among the suggestions (the reference site: "your Store name appears in autosuggest"). */
 export const STORE_SUGGESTIONS = 2;
 
 interface Candidate { label: string; sub: string; keys: string[]; f: SearchFilters; kind: Suggestion["kind"]; count?: number; weight: number }
 let CANDIDATES: Candidate[] | null = null;
-// only what the marketplace sells is suggested (Trade Me Motors' categories): utes and vans are kinds of car, as the
+// only what the marketplace sells is suggested (the reference site's categories): utes and vans are kinds of car, as the
 // reader reads them, and a make with nothing for sale here isn't suggested at all
 const SOLD = new Set<string>(MARKET_CATEGORIES);
 const soldAs = (cat: string) => (cat === "utes" || cat === "vans" ? "cars" : cat);

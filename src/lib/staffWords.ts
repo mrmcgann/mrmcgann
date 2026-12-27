@@ -199,7 +199,7 @@ export const LISTING_PAGE = {
     `It shows ${shows}, but ${has ?? "nothing"} was paid for or given. Give it what it shows (saying why), or put it back as it was paid for.`,
   give: "Give a promotion",
   giveHeading: "Give it a promotion, free",
-  giveNote: "The way Trade Me gives promotional credit: a package or extras on top of what it has, never less. The seller is told it's free, has no cash value and lasts as long as the listing. A draft given one lists free.",
+  giveNote: "A package or extras on top of what it has, never less. The seller is told it's free, has no cash value and lasts as long as the listing. A draft given one lists free.",
   givePackage: "Package",
   giveExtras: "Extras",
   giveIncluded: "included",
@@ -632,7 +632,7 @@ export const STORES_ADMIN = {
   title: "Stores",
   heading: "Stores.",
   lede: "Business store pages, paid by the month. Approve a store before it goes live, and show a dealer's licence only once you've found it current on the state's public register, in the business's name.",
-  // approving a store before it goes live (migration 66): Trade Me's Stores team reviews each one within two business days
+  // approving a store before it goes live (migration 66): the reference site's Stores team reviews each one within two business days
   toApprove: (n: number) => `Stores to approve (${n})`,
   approveLede: "Decide within two business days: the store's owner is told so when they ask. Check the ABN is active on ABN Lookup (abr.business.gov.au) in the business's name, and that the store's name, words and pictures are the business's own and don't mislead. Approve it, or decline it saying what to change: they see what you write.",
   noneToApprove: "None waiting.",
@@ -881,11 +881,11 @@ export const NEWSLETTER_PAGE = {
 export const ADS_PAGE = {
   title: "Ads",
   heading: "Ads.",
-  lede: ["Banners we place ourselves, in the spots Trade Me uses: the home page, between and beside search results, listing pages and watchlists, native ads among the listings in search results, and a large banner or video in the first ad place there. A spot shows a campaign that has it to itself first (booked by the day or week), then campaigns booked by the thousand views that are aimed at the page, then one of our own promotions, then (if you tick it) an \u201cAd space\u201d card that sends businesses to ",
+  lede: ["Banners we place ourselves, in our own spots: the home page, between and beside search results, listing pages and watchlists, native ads among the listings in search results, and a large banner or video in the first ad place there. A spot shows a campaign that has it to itself first (booked by the day or week), then campaigns booked by the thousand views that are aimed at the page, then one of our own promotions, then (if you tick it) an \u201cAd space\u201d card that sends businesses to ",
     "Advertise with us", ". No ad networks and no cookies: every ad is ours to check."] as [string, string, string],
   campaigns: {
     title: "Campaigns",
-    note: "Each booking with an advertiser, the way Trade Me sells its ads. By the day or the week, the spot is theirs alone on those days. By the thousand views, it\u2019s shared with other campaigns bought that way, spread evenly over its dates, and it can be aimed at the kind of page it\u2019s on. Up to three banners each.",
+    note: "Each booking with an advertiser. By the day or the week, the spot is theirs alone on those days. By the thousand views, it\u2019s shared with other campaigns bought that way, spread evenly over its dates, and it can be aimed at the kind of page it\u2019s on. Up to three banners each.",
     columns: ["Booking", "Bought", "Dates", "Status", "So far", "Price", ""],
     book: "Book a campaign",
     none: "No campaigns yet. Book one when an advertiser confirms.",
@@ -992,18 +992,18 @@ export const ADS_PAGE = {
     rateHint: { day: "For each day.", week: "For each week.", views: "For each thousand views." } as Record<string, string>,
     aim: "Aim it (optional)",
     aimNote: "Only in, between and beside search results, and on listing pages. It shows only on pages that match every part chosen: leave them all empty to show it everywhere the spot is.",
-    nativeBuy: "A native ad is bought by the thousand views, as Trade Me sells its own.",
-    largeBuy: "A large banner or video in search results is bought by the thousand views, as Trade Me sells its own.",
+    nativeBuy: "A native ad is bought by the thousand views.",
+    largeBuy: "A large banner or video in search results is bought by the thousand views.",
     aimOff: "The home page and watchlists show every kind of listing, so a campaign there isn\u2019t aimed.",
     categories: "Categories",
     states: "States and territories",
     priceMin: "Price from ($)",
     priceMax: "Price to ($)",
     total: (price: string, gst: string, total: string) => `${price} + GST ${gst} = ${total}`,
-    // migration 149: a Deal Booster, a business's own ads (Trade Me's), for a store on show
+    // migration 149: a Deal Booster, a business's own ads (the reference site's), for a store on show
     store: "Business (a Deal Booster)",
     storeNone: "None: another advertiser",
-    storeHint: (least: string, monthly: string) => `A Deal Booster is a business\u2019s own ads, as Trade Me sells them: for its store on show, on the home page or in search results, by the thousand views, at least ${least} before GST and ${monthly} a month. Leave the advertiser and email empty for the business\u2019s name and its owner\u2019s email.`,
+    storeHint: (least: string, monthly: string) => `A Deal Booster is a business\u2019s own ads: for its store on show, on the home page or in search results, by the thousand views, at least ${least} before GST and ${monthly} a month. Leave the advertiser and email empty for the business\u2019s name and its owner\u2019s email.`,
     advertiserFromStore: "The business\u2019s name, if left empty",
     contactFromStore: "Its owner\u2019s email, if left empty",
     audience: "Who it\u2019s for (a Deal Booster)",
@@ -1068,7 +1068,7 @@ export const ADS_PAGE = {
     linkPlaceholder: "https://their-site.com.au/offer, or /sell",
     alt: "What it says (for screen readers)",
     altPlaceholder: "New and used boats, finance through the dealer",
-    // a native ad (migration 120): Trade Me's limits, its words built in rather than on its picture
+    // a native ad (migration 120): the reference site's limits, its words built in rather than on its picture
     nativeTitle: "The native ad",
     nativeHint: "It sits among the listings in search results, laid out like a listing and marked \u201cAdvertisement\u201d (\u201cFrom Tyrebiter\u201d for ours). Its words go here, never on its picture: they say what it says, for screen readers too.",
     headline: "Headline",
@@ -1082,7 +1082,7 @@ export const ADS_PAGE = {
     count: (n: number, max: number) => `${n} of ${max}`,
     preview: "How it looks among the listings",
     nativeImagesHint: "Its picture: 702 \u00d7 367, or twice it, with no words on it (phones show a square from its middle, so keep what matters there). Its logo: a square, 200 \u00d7 200 or twice it. JPEG, PNG, WebP or GIF, up to 300 KB.",
-    // a large banner's video (migration 146): Trade Me's "Video in-search"
+    // a large banner's video (migration 146): the reference site's "Video in-search"
     videoTitle: "Its video (optional)",
     videoHint: "It plays in the banner\u2019s place on desktops and tablets, with the sound off until someone turns it on, and stops at the end. Its 640 \u00d7 360 banner shows before it plays, and instead of it whenever it can\u2019t. An MP4 (H.264, with AAC sound or none), 16:9 from 640 \u00d7 360 to 1920 \u00d7 1080, up to 30 seconds and 16 MB.",
     videoUpload: "Upload a video",
@@ -1522,7 +1522,7 @@ export const HEALTH_PAGE = {
 export const INVOICING_ADMIN = {
   title: "Invoicing",
   heading: "Invoicing.",
-  lede: "Businesses invoiced monthly, the way Trade Me invoices its dealers. Approve each one with a limit, and keep an eye on what's owing. Each is invoiced on the 1st and debited on the 20th; a bank transfer that names its invoice is matched from the bank statement on Money.",
+  lede: "Businesses invoiced monthly. Approve each one with a limit, and keep an eye on what's owing. Each is invoiced on the 1st and debited on the 20th; a bank transfer that names its invoice is matched from the bank statement on Money.",
   none: "No business has asked yet.",
   columns: ["Business", "Where it's up to", "Pays with", "Limit", "Owing", "This month", ""],
   status: { asked: "To decide", open: "On", declined: "Declined", closed: "Off", new: "Not asked" } as Record<string, string>,

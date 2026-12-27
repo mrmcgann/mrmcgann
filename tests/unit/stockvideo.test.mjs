@@ -1,5 +1,5 @@
 // A listing's video from stock files and dealer software (migration 126; src/lib/stockFile.ts, src/lib/partnerApi.ts):
-// the Video column by Trade Me's and dealer software's names, the words for what only partly went in, the partner API's
+// the Video column by the reference site's and dealer software's names, the words for what only partly went in, the partner API's
 // field, the database's copies held to the functions they replace, and the API checking with YouTube before it's kept.
 import fs from 'fs';
 import * as S from '../../src/lib/stockFile.ts';
@@ -18,11 +18,11 @@ const fn = (src, name) => {
 };
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-// the column: after the photos, by the names Trade Me's My Products and dealer software give it
+// the column: after the photos, by the names the reference site's bulk listing tool and dealer software give it
 const keys = S.STOCK_COLUMNS.map((c) => c.key);
 const col = S.STOCK_COLUMNS.find((c) => c.key === 'video');
 ok('column: Video, after the photos', col?.head === 'Video' && keys.indexOf('video') === keys.indexOf('photos') + 1 && col.example === '' && !col.need, col);
-ok("column: Trade Me's youtube_video_key and Motorcentral's YouTube Video Id are its names", [col.head, ...col.names].map(norm).includes(norm('youtube_video_key'))
+ok("column: the reference site's youtube_video_key and Motorcentral's YouTube Video Id are its names", [col.head, ...col.names].map(norm).includes(norm('youtube_video_key'))
   && [col.head, ...col.names].map(norm).includes(norm('YouTube Video Id')), col.names);
 ok('column: it says what an empty cell does, and that it counts as one of the photos and videos',
   /empty to take off a video your file put on \(one you added on Tyrebiter stays\)/.test(col.what) && /one of its photos and videos/.test(col.what), col.what);

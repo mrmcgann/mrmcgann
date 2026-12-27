@@ -21,12 +21,12 @@ import { Photo } from '../../shared/photo';
 interface Blurring { listing: SpinListing; sources: BlurSource[]; width: number; height: number; reverse: boolean; fromMaker: boolean }
 
 /**
- * 360° spins (/dealer/spins; migration 88, Trade Me Motors' Dealer 360°): the business's open listings (drafts, and
+ * 360° spins (/dealer/spins; migration 88, the reference site's 360° spins): the business's open listings (drafts, and
  * those live or about to be, but not parts), each with its spin or none. A spin is made from a walk-around video or
  * photos (SpinMaker), looked at, turned the other way round, made again or taken off (asked on the page). Each can also
- * have a 360° photo of the inside (migration 136, Dealer 360°'s interior spin: InsideMaker), shown in its spin once it
+ * have a 360° photo of the inside (migration 136, the interior spin: InsideMaker), shown in its spin once it
  * has one: looked round, turned to start facing the front, taken again or off. With a dealer package while the store is
- * on show; for everyone on its team, as each of Trade Me's roles with the app can. Hotspots (migration 144) mark its
+ * on show; for everyone on its team, as each of the reference site's roles with the app can. Hotspots (migration 144) mark its
  * features and its wear or damage on the spin and the inside (SpinSpotsEditor); where the background blur can be made
  * here, a spin's background is blurred (SpinBlurPanel) or the blur taken off, and the owner or a manager chooses whether
  * the business's new spins are blurred.

@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Make an offer, with counter-offers (migration 150; Trade Me's): through the API, a buyer offers less than the price on a
+/// Make an offer, with counter-offers (migration 150; the reference site's): through the API, a buyer offers less than the price on a
 /// private seller's open listing; the seller sees who by member name and feedback, sends one counter-offer, declines or
 /// accepts; the sale is finished at once and both are told; the listing says it sold, never for how much. And the choice
 /// itself, from Start a listing, a change to a live listing and My listings.

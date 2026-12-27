@@ -1,4 +1,4 @@
-// Recently viewed (migration 122; src/lib/recentWords.ts), the way Trade Me keeps them in My Trade Me: the limits held to
+// Recently viewed (migration 122; src/lib/recentWords.ts), the way the reference site keeps them in its account pages: the limits held to
 // the database's and the API's, the words, the switch that forgets them all, the member's look kept as the view is
 // counted (never their own listing), the website's page, menus and Look again, both apps' calls and screens, and the
 // legal copy saying so.
@@ -32,7 +32,7 @@ ok('anyone not logged in can call nothing but the limits', /revoke all on functi
 // the words
 ok('the keep line', R.recentKeepLine() === 'We keep the last 50 you looked at, for 90 days.' && R.recentKeepLine(10, 30) === 'We keep the last 10 you looked at, for 30 days.');
 ok('how many', R.recentCountLine(1) === '1 listing' && R.recentCountLine(12) === '12 listings' && R.recentCountLine(0) === '0 listings');
-ok("Trade Me's names: Recently viewed and Look again", R.RECENT_PAGE.title === 'Recently viewed' && R.LOOK_AGAIN.title === 'Look again');
+ok("the reference site's names: Recently viewed and Look again", R.RECENT_PAGE.title === 'Recently viewed' && R.LOOK_AGAIN.title === 'Look again');
 ok('the words: never "vehicle", "Sign in" or a pop-up\'s', !/\bvehicles?\b|sign in|\bOK\b|cancel/i.test(words), words);
 ok('turning it off and clearing say they can\'t be undone, and the switch says it forgets them', /can't undo/.test(R.RECENT_PAGE.offAsk)
   && /can't undo/.test(R.RECENT_PAGE.clearAsk) && /forget them all/.test(R.RECENT_PAGE.rememberHint));

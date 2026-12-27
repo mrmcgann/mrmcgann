@@ -6,7 +6,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Fixed Price Offers, the Trade Me way (migration 131): within 45 days of an auction or a Buy Now listing closing without
+/// Fixed Price Offers, the reference site's way (migration 131): within 45 days of an auction or a Buy Now listing closing without
 /// selling, its seller sends one offer, at a price they choose, to the members who bid on it or watched it, for 1, 3 or 7
 /// days; whoever accepts first buys it, as Buy Now does. The seller's side is <c>/api/seller/fixed-offer</c>, the
 /// member's <c>/api/fixed-offer</c>; every rule is the database's (fixed_offer_send(), fixed_offer_answer() and the rest),

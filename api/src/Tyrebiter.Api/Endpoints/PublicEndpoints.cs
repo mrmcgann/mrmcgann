@@ -29,7 +29,7 @@ public static class PublicEndpoints
     /// A listing for a card: the listing, its cover photo's address, its subtitle as buyers see it (its own, else its
     /// business's standard one while its store is on show: <c>lot_subtitle()</c>, migration 86), whether it shows a
     /// 360° spin (the 360° tag: <c>lot_spin_shown()</c>, migration 88), and its business's store while it's on show: its
-    /// name and logo, under the listing on its card, as Trade Me's dealer logo "appears under your vehicles on the search
+    /// name and logo, under the listing on its card, as the reference site's dealer logo "appears under your vehicles on the search
     /// cards" (<c>store</c>, null otherwise).
     /// </summary>
     internal static string Card(string alias) =>
@@ -47,7 +47,7 @@ public static class PublicEndpoints
 
     /// <summary>
     /// A search result's card: a card, and on a live Premium listing its next two photos (<c>more</c>), for the larger card
-    /// with three photos that Trade Me gives Premium in search. Other cards carry no <c>more</c>.
+    /// with three photos that the reference site gives Premium in search. Other cards carry no <c>more</c>.
     /// </summary>
     internal static string SearchCard(string alias) =>
         $"({Card(alias)} || case when {alias}.status = 'live' and {alias}.package = 'premium' then jsonb_build_object('more', " +
@@ -159,7 +159,7 @@ public static class PublicEndpoints
         var filters = SearchFilters.Clean(FromAddress(q));
         var page = Math.Clamp(int.TryParse(q["page"], NumberStyles.None, CultureInfo.InvariantCulture, out var p) ? p : 1, 1, 100);
         var f = System.Text.Json.JsonSerializer.Serialize(filters);
-        // the search engine when there is one (Trade Me's way: SearchService), else the database
+        // the search engine when there is one (the reference site's way: SearchService), else the database
         var pageJson = await cache.GetAsync($"search:{f}:{page}", TimeSpan.FromSeconds(15), async () => await search.PageAsync(site.Value.PhotoBase, f, page, PageSize));
         var found = JsonNode.Parse(pageJson ?? """{"lots":[],"more":false}""")!.AsObject();
         var lots = found["lots"]!.AsArray();

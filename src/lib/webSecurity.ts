@@ -1,7 +1,7 @@
 // The new website's security headers (web/src/server.ts): the first website's rules (next.config.ts) for the stack
 // behind Fastly, where everything comes from our own address. Nothing else may load; each page's few inline scripts
 // (the signed-in marker, Angular's event replay, the critical-CSS loader) are allowed by their fingerprint, worked
-// out from the page as it's sent, so an injected script never runs. Trade Me does the same with script hashes.
+// out from the page as it's sent, so an injected script never runs. The reference site does the same with script hashes.
 
 import { VIDEO_ORIGIN } from "./listingVideo.ts";
 

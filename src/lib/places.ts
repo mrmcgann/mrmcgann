@@ -1,6 +1,6 @@
 // Searching near a place (migration 123; docs/legal-basis.md section 71): within a distance of a suburb or postcode, the
 // way Australian sites search (eBay's "within 50 km" of your postcode, with "Distance: nearest first" and how far away each
-// item is; carsales' postcode and radius), beside Trade Me's Location (the state). Every listing has its suburb, state and
+// item is; carsales' postcode and radius), beside the reference site's Location (the state). Every listing has its suburb, state and
 // postcode, so the database gives it a point; a search's place is in its address only. The words and rules here are both
 // websites' and, through shared.json (search.near), both apps'; the API's are Search/SearchFilters.cs and Words.cs.
 
@@ -19,7 +19,7 @@ export function cleanNear(v: string): string | null {
   if (!m) return null;
   return m[1] ? `${m[1].trim()}, ${m[2].toUpperCase()} ${m[3]}` : m[3];
 }
-// Districts (migration 127; docs/legal-basis.md section 74): a state's local council areas, as Trade Me's Refine has its
+// Districts (migration 127; docs/legal-basis.md section 74): a state's local council areas, as the reference site's Refine has its
 // districts inside a region. The list itself is districts.ts (only Refine carries it); the address has a district's name,
 // written as the list writes it ("Toowoomba", "Norwood, Payneham & St Peters"), and only with its state.
 const DISTRICT_RX = /^[A-Za-z][A-Za-z ',&-]{0,58}[A-Za-z]$/;
@@ -48,8 +48,8 @@ export interface Place { name: string | null; state: string; postcode: string; l
 /** What a suggestion says: the suburb as it's written, or "Postcode 4350" for a postcode on its own. */
 export const placeLine = (p: Place): string => (p.name ? p.label : NEAR_WORDS.postcode.replace("{pc}", p.postcode));
 
-// Pick-up near me (migration 125; docs/legal-basis.md section 73): the apps' (never the website's, as Trade Me's isn't),
-// from where the phone is. The phone's place is rounded to two decimal places (about a kilometre: Trade Me limits its own to
+// Pick-up near me (migration 125; docs/legal-basis.md section 73): the apps' (never the website's, as the reference site's isn't),
+// from where the phone is. The phone's place is rounded to two decimal places (about a kilometre: the reference site limits its own to
 // "±1000m") and sent once, with nobody's name on it, to find the nearest suburb (POST /api/places/nearest); that suburb is
 // then searched near as if it had been typed, with only listings that can be picked up (pickup=1, "Pick-up available").
 // Where the phone was is kept nowhere: not by the API, not by the database, not on the phone.

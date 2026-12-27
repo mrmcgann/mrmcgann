@@ -27,7 +27,7 @@ import java.io.File
 import java.time.Instant
 
 /**
- * Buy Now only listings with a quantity (migration 89; Trade Me's multiple-quantity listings, for parts and accessories):
+ * Buy Now only listings with a quantity (migration 89; the reference site's multiple-quantity listings, for parts and accessories):
  * the lines held to the website's (app.json's buyOnly cases, and the selling ones in MineTest and SellingTest), the shared
  * words, and the listing, the buyer's side and the seller's sales as the API sends them (tests/fixtures/api/
  * lot-buynow.json, live-buynow.json, lot-me-buynow.json and seller-buynow.json). The iPhone kit's tests read the same.

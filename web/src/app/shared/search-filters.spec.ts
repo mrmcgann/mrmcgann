@@ -65,15 +65,15 @@ describe('SearchFilterPanel', () => {
     expect(on.el.querySelector('tb-near-place')).not.toBeNull();
   });
 
-  it("shows a part's filters in Trade Me's order: no make, year or kilometres", async () => {
+  it("shows a part's filters in the reference site's order: no make, year or kilometres", async () => {
     const { el, groups } = await panel({ cat: 'car-parts' });
     expect(groups).toEqual(['Category', 'Location', 'Type', 'Price', 'Seller type', 'Listing type']);
-    // each folded group says what's chosen there, Trade Me's "All" or "Any" when nothing is
+    // each folded group says what's chosen there, the reference site's "All" or "Any" when nothing is
     expect(Array.from(el.querySelectorAll('details.rf .rf-val')).map((v) => v.textContent?.trim())).toEqual(['Car parts & accessories', 'All locations', 'All', 'Any', 'All', 'All']);
     expect(Array.from(el.querySelectorAll('.rf-switches .rf-switch span')).map((v) => v.textContent?.trim())).toEqual(['Buy Now', 'No reserve, or reserve met', 'Free shipping']);
   });
 
-  it("Location has Trade Me's Pick-up available, for every category (migration 125)", async () => {
+  it("Location has the reference site's Pick-up available, for every category (migration 125)", async () => {
     const { el, changed } = await panel({ cat: 'cars' });
     const pickup = el.querySelector('[data-testid="filter-pickup"]') as HTMLInputElement;
     expect(pickup.closest('.rf-body')).not.toBeNull();
@@ -89,7 +89,7 @@ describe('SearchFilterPanel', () => {
     expect(on.changed.at(-1)).toEqual({ pickup: '' });
   });
 
-  it("has Trade Me's Free shipping switch for parts and every category, not a car's (migration 93)", async () => {
+  it("has the reference site's Free shipping switch for parts and every category, not a car's (migration 93)", async () => {
     const { el, changed } = await panel({ cat: 'car-parts' });
     (el.querySelector('[data-testid="filter-free"]') as HTMLInputElement).click();
     expect(changed.at(-1)).toEqual({ free: '1' });

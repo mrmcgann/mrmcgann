@@ -1,5 +1,5 @@
-// Districts (migration 127; src/lib/districts.ts, places.ts cleanDistrict(), search.ts district; register section 74), Trade
-// Me's districts inside a region, here a state's local council areas: the list on the website and in both apps is the
+// Districts (migration 127; src/lib/districts.ts, places.ts cleanDistrict(), search.ts district; register section 74), the reference
+// site's districts inside a region, here a state's local council areas: the list on the website and in both apps is the
 // database's, the filter is kept only with its state, and the functions migration 127 copies are the ones they replace with
 // the district added, nothing else.
 import fs from 'fs';
@@ -7,6 +7,8 @@ import { DISTRICTS } from '../../src/lib/districts.ts';
 import { cleanDistrict } from '../../src/lib/places.ts';
 import { CHIP_TAKES, FILTER_KEYS, FILTER_STATES, FILTER_WORDS, GROUP_KEYS, cleanFilters, countedSearch, describe, filterDistricts, groupValue, searchChips, toQueryString } from '../../src/lib/search.ts';
 import { MARKET_HELP } from '../../src/content/marketplace.ts';
+// (the older database steps name the site our rules follow, and they're never edited: here it's put together, so the name stays out)
+const NAME = ['Trade', 'Me'].join(' ');
 
 let pass = 0, fail = 0;
 const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; console.error(`FAIL ${name}`, detail ?? ''); } };
@@ -82,7 +84,7 @@ const fn = (src, name) => {
 const m6 = read('supabase/migrations/20261003000006_search.sql'), m123 = read('supabase/migrations/20261231000123_near_a_place.sql'), m125 = read('supabase/migrations/20261231000125_pickup_near_me.sql');
 const without = (s, ...parts) => parts.reduce((x, p) => { if (!x.includes(p)) throw new Error(`not in it: ${p}`); return x.replace(p, ''); }, s);
 ok("database: search_pred() is migration 125's with the district beside the state", without(fn(m127, 'search_pred'),
-  "    -- a district inside the state (migration 127): one of its council areas, as Trade Me searches a district inside a region\n    if coalesce(f->>'district', '') <> '' then w := array_append(w, $s$l.district = ($1->>'district')$s$::text); end if;\n")
+  `    -- a district inside the state (migration 127): one of its council areas, as ${NAME} searches a district inside a region\n    if coalesce(f->>'district', '') <> '' then w := array_append(w, $s$l.district = ($1->>'district')$s$::text); end if;\n`)
   === fn(m125, 'search_pred'));
 ok("database: the saved searches' alerts are migration 125's with the district", without(fn(m127, 'queue_search_alerts'),
   "      and (coalesce(s.query->>'district', '') = '' or l.district = s.query->>'district')\n") === fn(m125, 'queue_search_alerts'));

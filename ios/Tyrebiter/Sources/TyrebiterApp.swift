@@ -1,7 +1,7 @@
 import SwiftUI
 import TyrebiterKit
 
-/// Tyrebiter for iPhone and iPad: native, in Swift with SwiftUI (the way Trade Me builds its iOS app).
+/// Tyrebiter for iPhone and iPad: native, in Swift with SwiftUI (the way the reference site builds its iOS app).
 @main
 struct TyrebiterApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate

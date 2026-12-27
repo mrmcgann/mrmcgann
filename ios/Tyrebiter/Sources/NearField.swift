@@ -7,7 +7,7 @@ import UIKit
 /// picked from the list, or typed as it's written and searched. Picking one clears the state (the sheet's Location is
 /// one or the other); the distance is 50 km until another is chosen.
 ///
-/// Above it, Pick-up near me (migration 125: Trade Me's, in its apps): where the phone is, roughly and just once
+/// Above it, Pick-up near me (migration 125: the reference site's, in its apps): where the phone is, roughly and just once
 /// (`Locator`), to the nearest suburb (POST /api/places/nearest), searched near with only what can be picked up.
 struct NearField: View {
     @Environment(AppModel.self) private var app

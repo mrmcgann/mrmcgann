@@ -1,5 +1,5 @@
 // Searching near a place (migration 123; src/lib/places.ts; register section 71): a suburb or postcode and a distance, the
-// way Australian sites search, beside Trade Me's Location. The rules held to the database's and the API's, the words, the
+// way Australian sites search, beside the reference site's Location. The rules held to the database's and the API's, the words, the
 // chips and saved names, "Nearest first" only with a place, the distance on a card, the places list's source and credit,
 // and the legal copy saying so.
 import fs from 'fs';

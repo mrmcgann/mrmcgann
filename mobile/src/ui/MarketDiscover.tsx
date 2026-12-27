@@ -17,7 +17,7 @@ import { LotCard, shownPrice } from "./LotCard";
 import { useWatch } from "./useWatch";
 import { C, F, backdrop, darkBackdrop } from "./theme";
 
-// The Discover tab's category row, the most searched first (the Categories screen lists all 13 in Trade Me's order).
+// The Discover tab's category row, the most searched first (the Categories screen lists all 13 in the reference site's order).
 export { DISCOVER_ORDER };
 const TRY: [string, string][] = [["HiLux under 30k", "q=hilux+under+30k"], ["LAMS bikes", "cat=motorbikes&lams=1"], ["Tinnies", "cat=boats&q=tinny"],
   ["Caravans that sleep 4", "cat=caravans&berths=4"], ["Bull bars", "cat=car-parts&q=bull+bar"], ["No reserve", "nores=1"], ["Closing today", "ending=today"]];
@@ -44,7 +44,7 @@ export function MiniCard({ lot, featured }: { lot: AppLot; featured?: boolean })
   );
 }
 
-/** The Discover tab, the Trade Me way: search, the 13 categories with what's live in each, featured listings, closing
+/** The Discover tab, the reference site's way: search, the 13 categories with what's live in each, featured listings, closing
  *  soon and just listed, and List an item. */
 export function MarketDiscover() {
   const insets = useSafeAreaInsets();

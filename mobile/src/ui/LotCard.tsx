@@ -34,7 +34,7 @@ function TimeChip({ lot }: { lot: AppLot }) {
 }
 
 /** A marketplace listing in a list (the website's .mcard): the price the buyer pays and nothing added to it, Buy Now, the
- *  reserve the Trade Me way ("No reserve", "Reserve met"), and what the seller paid for (Featured, a highlighted card, a
+ *  reserve the reference site's way ("No reserve", "Reserve met"), and what the seller paid for (Featured, a highlighted card, a
  *  subtitle). */
 function MarketCard({ lot, watched, onWatch, compact }: { lot: AppLot; watched?: boolean; onWatch?: (id: number) => void; compact?: boolean }) {
   const cover = lot.cover_url || photoUrl(lot.cover_path);

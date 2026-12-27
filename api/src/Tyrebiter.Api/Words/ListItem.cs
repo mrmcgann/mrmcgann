@@ -41,7 +41,7 @@ public static partial class ListItem
         return JsonNode.Parse(stream)!["appConfig"]!["marketCategories"]!.AsArray().Select((x) => (string)x!).ToArray();
     }
 
-    // what a seller writes, checked the way Trade Me checks it (migration 112; src/lib/listingWords.ts)
+    // what a seller writes, checked the way the reference site checks it (migration 112; src/lib/listingWords.ts)
     private static readonly Regex LongWordRx = JsRegex.Create(Shared.ListingRx.LongWord);
     private static readonly Regex MarksRx = JsRegex.Create(Shared.ListingRx.Marks);
     private static readonly Regex SplitRx = JsRegex.Create(Shared.ListingRx.Split);
@@ -49,7 +49,7 @@ public static partial class ListItem
     private static readonly Regex ExcludedRx = JsRegex.Create(Shared.ListingRx.Excluded);
 
     public static IReadOnlyList<string> Steps => Shared.Steps;
-    /// <summary>A subtitle's most characters (Trade Me's 50).</summary>
+    /// <summary>A subtitle's most characters (the reference site's 50).</summary>
     public static int SubtitleMax => Shared.SubtitleMax;
 
     /// <summary>LISTING_WORDS: a refusal in the seller's words (rights with its place: title, subtitle or description).</summary>
@@ -127,7 +127,7 @@ public static partial class ListItem
         public bool Asking => Values["sale"] is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>() == "classified";
     }
 
-    /// <summary>QUANTITY_MAX: the most of one thing a Buy Now only listing holds (migration 89, Trade Me's 1,000).</summary>
+    /// <summary>QUANTITY_MAX: the most of one thing a Buy Now only listing holds (migration 89, the reference site's 1,000).</summary>
     public const int QuantityMax = 1000;
 
     public static bool IsParts(string c) => c is "car-parts" or "car-stereos";
@@ -162,7 +162,7 @@ public static partial class ListItem
 
     public static double? Whole(string v) => Num(v) is { } n ? Js.Round(n) : null;
 
-    /// <summary>SHIP_MAX: up to ten shipping costs on a listing, as Trade Me takes them (migration 90; it was six).</summary>
+    /// <summary>SHIP_MAX: up to ten shipping costs on a listing, as the reference site takes them (migration 90; it was six).</summary>
     public const int ShipMax = 10;
 
     /// <summary>
@@ -213,7 +213,7 @@ public static partial class ListItem
                 var title = Js.Trim(f.S("title"));
                 if (title.Length is < 5 or > 80) return "The title is 5 to 80 characters.";
                 if (Words.HasContactDetails(title) || Words.HasContactDetails(f.S("subtitle"))) return "Leave phone numbers, emails and websites out of the title and subtitle: buyers contact you through Tyrebiter.";
-                // Trade Me's word rules (migration 112): the subtitle's length, no word over 20 characters, no "<" or ">" in a subtitle
+                // the reference site's word rules (migration 112): the subtitle's length, no word over 20 characters, no "<" or ">" in a subtitle
                 if (ListingWordsProblem(title, f.S("subtitle"), null, false) is { } words) return words;
                 var description = f.S("description");
                 if (Js.Trim(description).Length < 20) return "Describe it in a sentence or two at least: its condition, what's included and anything a buyer should know.";
@@ -356,7 +356,7 @@ public static partial class ListItem
             ["quantity"] = buyOnly ? Number(Whole(f.S("quantity")) ?? 1) : 1,
             ["run_days"] = asking ? null : Number(Whole(f.S("run_days"))), ["end_hour"] = asking ? null : Number(Whole(f.S("end_hour"))),
             ["pickup"] = f["pickup"]?.DeepClone(),
-            // shipping, as one of Trade Me's (migration 90): free, the seller's costs, or arranged after the sale; none when
+            // shipping, as one of the reference site's (migration 90): free, the seller's costs, or arranged after the sale; none when
             // the buyer must pick it up
             ["shipping"] = must || shipFree ? new JsonArray() : CleanShipping(f["shipping"]),
             ["ship_arrange"] = !must && !shipFree && Js.Truthy(f["ship_arrange"]), ["ship_free"] = !must && shipFree,

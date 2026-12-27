@@ -26,9 +26,9 @@ const WAYS: Record<string, string> = {
 };
 
 /**
- * Our own sign-in's second step (Trade Me's way): after the password (or a forgotten password's code), the member's
+ * Our own sign-in's second step (the reference site's way): after the password (or a forgotten password's code), the member's
  * passkey, their authenticator app's code, a code to their mobile (by WhatsApp or text message, the way they chose, with
- * the other way a tap away, as Trade Me's "Send an SMS instead"), a code we email, or one of their recovery codes. The
+ * the other way a tap away, as the reference site's "Send an SMS instead"), a code we email, or one of their recovery codes. The
  * first way the API offers that this browser can do is asked for (a passkey only where the browser has them); "Use
  * another way" lists the rest, and picking one starts it (a passkey's prompt, a code sent). Right, and `done` says so
  * (the API has set the cookies); a step that's run out sends them back to start again (`restart`, with the words to show).

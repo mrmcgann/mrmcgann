@@ -6,7 +6,7 @@ import { Site } from '../core/site';
 
 /**
  * The partner API's reference (/developers; migration 81, register section 35), for dealer software providers, as
- * Trade Me publishes its developer documentation: how a business connects their software, getting a token (OAuth 2.0's
+ * the reference site publishes its developer documentation: how a business connects their software, getting a token (OAuth 2.0's
  * client credentials), the calls, a listing's fields (the stock file's own columns), where a listing is up to, leads and
  * questions, the errors and the rules. Every word and list is src/lib/partnerApi.ts', the API's own.
  */

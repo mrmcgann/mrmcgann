@@ -42,7 +42,7 @@ import { Photo } from '../shared/photo';
 
 const shortDate = (s: string) => new Date(s).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 
-/** The details table, by what it is (Trade Me Motors shows the same few facts for each kind). */
+/** The details table, by what it is (the reference site shows the same few facts for each kind). */
 function details(lot: Lot): [string, string][] {
   const rows: [string, unknown][] = isPartsCategory(lot.category)
     ? [['Condition', lot.condition === 'new' ? 'New' : lot.condition === 'used' ? 'Used' : null], ['Type', kindLabel(lot.category, lot.kind)],
@@ -67,7 +67,7 @@ function details(lot: Lot): [string, string][] {
 }
 
 /**
- * A listing, laid out the way Trade Me lays out a listing: the photos and the price box, then the details, the seller's
+ * A listing, laid out the way the reference site lays out a listing: the photos and the price box, then the details, the seller's
  * description, pick-up and shipping, payment, the seller and their feedback, and the questions the seller has answered.
  * The same for every visitor (cached at the edge); bidding, watching and asking arrive with sign-in.
  */
@@ -189,7 +189,7 @@ function details(lot: Lot): [string, string][] {
               <tb-question-box [lotId]="lot.id" [open]="open()" [mine]="me()?.questions || []" (asked)="loadMe()" />
             </div>
             @if (b.seller?.store?.branded && b.seller?.store; as st) {
-              <!-- Trade Me's Premium Listing Page, ad-free: the dealer's own banners in the site's ad spot (migration 85) -->
+              <!-- the reference site's branded listing page, ad-free: the dealer's own banners in the site's ad spot (migration 85) -->
               @if (st.promos?.length) {
                 <div class="mlot-own" data-testid="dealer-promos">
                   <span class="ad-tag">{{ lotWords.from }} {{ st.name }}</span>
@@ -335,11 +335,11 @@ export class LotPage {
   readonly open = computed(() => ['live', 'scheduled', 'referred', 'offers'].includes(this.lot()?.status));
   readonly where = computed(() => [this.lot()?.suburb, this.lot()?.state].filter(Boolean).join(', '));
   readonly closes = computed(() => (this.lot()?.ends_at ? closesLine(this.lot().ends_at!, this.lot().state) : ''));
-  /** "Seller located in Dandenong, VIC · 40 views", Trade Me's line above a listing */
+  /** "Seller located in Dandenong, VIC · 40 views", the reference site's line above a listing */
   readonly located = computed(() => locatedLine(this.where(), this.lot()?.views));
   /** "18 others watchlisted": everyone watching it but this member */
   readonly watched = computed(() => watchedLine(this.bundle()?.watchers, !!this.me()?.watched));
-  /** Trade Me's key facts as chips under the photos: what it is, its kilometres, fuel, gearbox and the rest (not where: that's above) */
+  /** the reference site's key facts as chips under the photos: what it is, its kilometres, fuel, gearbox and the rest (not where: that's above) */
   readonly keyFacts = computed(() => (this.lot() ? cardFacts(this.lot(), true).filter((f) => f.icon !== 'place') : []));
   readonly parts = computed(() => isPartsCategory(this.lot()?.category));
   /** an asking price (migration 64): contacted, not bid on; it runs its days and its seller takes it down once it's sold */

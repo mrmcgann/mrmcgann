@@ -4,7 +4,7 @@ import { useMarket, useSession } from "~/lib/session";
 import { Icon } from "~/ui/art";
 import { C, F } from "~/ui/theme";
 
-// The four tabs of the Trade Me app, in our design: Discover, Notifications, Watchlists and My Tyrebiter. Search, the
+// The four tabs of the reference site's app, in our design: Discover, Notifications, Watchlists and My Tyrebiter. Search, the
 // listing, List an item and the rest open on top of them.
 export default function TabsLayout() {
   const { me } = useSession();

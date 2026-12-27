@@ -65,7 +65,7 @@ private val MaybeRouteSaver = androidx.compose.runtime.saveable.Saver<Route?, St
 
 /**
  * The app: four tabs (Discover, Notifications, Watchlists, My Tyrebiter), each with its own back stack, and signing in
- * or joining over the top. Tapping the tab you're on takes it back to its start, as Trade Me's app does.
+ * or joining over the top. Tapping the tab you're on takes it back to its start, as the reference site's app does.
  */
 /** What the API says at start-up (/api/app/config): the oldest version that may still be used, where to update, a notice. */
 val LocalAppConfig = compositionLocalOf<AppConfig?> { null }

@@ -89,7 +89,7 @@ export default function LotScreen() {
   );
   if (err && !b) return <>{header}<Screen><Empty title={err.missing ? `This ${noun} isn't available.` : `Can't load this ${noun}.`} sub={err.missing ? "It may have been withdrawn, or it closed a while ago." : err.text}><Button title={err.missing ? "Search" : "Try again"} onPress={err.missing ? () => router.replace("/search") : load} /></Empty></Screen></>;
   if (!b) return <>{header}<Loading /></>;
-  // a marketplace listing (migrations 44 to 52): the Trade Me layout
+  // a marketplace listing (migrations 44 to 52): the reference site's layout
   if (isMarketLot(b.lot)) {
     return <>{header}<MarketLot b={b} mine={mine} refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await Promise.all([load(), loadMine()]); setRefreshing(false); }}
       onStatusChange={() => { void load(); void loadMine(); }} onMineChange={loadMine} /></>;

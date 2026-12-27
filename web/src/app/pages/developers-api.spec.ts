@@ -17,7 +17,7 @@ describe('the Tyrebiter API reference', () => {
     const q = (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
     expect(el.querySelector('h1')!.textContent).toBe(API_DOCS.title);
     expect(TestBed.inject(Title).getTitle()).toBe(`${API_DOCS.title} · Tyrebiter`);
-    // for businesses' own listings, never buyer tools (Trade Me's API since 10 April 2026)
+    // for businesses' own listings, never buyer tools (the reference site's API since 10 April 2026)
     expect(el.textContent).toContain(API_DOCS.forWhom[1]);
     expect(q('dva-authorise')!.textContent).toBe('https://tyrebiter.example/oauth/authorise');
     expect(q('dva-methods')!.querySelectorAll('tbody tr').length).toBe(API_ENDPOINTS.length);

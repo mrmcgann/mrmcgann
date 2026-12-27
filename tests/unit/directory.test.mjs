@@ -1,4 +1,4 @@
-// The dealer directory (migration 110; src/lib/dealerDirectory.ts): Trade Me Motors' Dealer Directory. Every store on show,
+// The dealer directory (migration 110; src/lib/dealerDirectory.ts): the reference site's Dealer Directory. Every store on show,
 // A to Z, by state, suburb and kind of dealer, with its address, phone and how many listings it has live. A store's street
 // address and postcode, checked as the database checks them; the suburbs' and postcodes' rules, held to the migration's;
 // the pages' addresses and words (70 to 160 characters for search engines, never "vehicle"); the sitemap and robots.txt
@@ -65,7 +65,7 @@ for (const [p, want] of [[{}, '/dealers'], [{ state: 'QLD' }, '/dealers/qld'], [
   ok(`addresses: ${JSON.stringify(p)}`, D.directoryHref(p) === want, D.directoryHref(p));
 }
 
-// its words: Trade Me's headings in ours, every description 70 to 160 characters for search engines, never "vehicle"
+// its words: the reference site's headings in ours, every description 70 to 160 characters for search engines, never "vehicle"
 const P = (state, town, type) => ({ state, town, type });
 ok('headings', D.directoryTitle(P(null, null, null)) === 'Dealer directory' && D.directoryTitle(P('QLD', null, null)) === 'Dealers in Queensland'
   && D.directoryTitle(P('NT', null, null)) === 'Dealers in the Northern Territory' && D.directoryTitle(P('QLD', 'yatala', null), 'Yatala') === 'Dealers in Yatala, Queensland'

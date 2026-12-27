@@ -254,7 +254,7 @@ public sealed class StoreApiTests(ApiFactory api)
         Assert.Equal($"https://photos.example/storage/store-images/{logo}", (string?)page["store"]!["logo_url"]);
         Assert.Equal(new[] { lots[1], lots[0] }, page["lots"]!.AsArray().Select((l) => (long)l!["id"]!));
         Assert.StartsWith("Store Test", (string?)page["lots"]![0]!["title"], StringComparison.Ordinal);
-        // each of its listings' cards carries its name and logo, as Trade Me's dealer logo appears under a dealer's vehicles
+        // each of its listings' cards carries its name and logo, as the reference site's dealer logo appears under a dealer's vehicles
         // on its search cards; a listing whose seller has no store on show carries none
         Assert.All(page["lots"]!.AsArray(), (l) => Assert.Equal($"Tia Trades|https://photos.example/storage/store-images/{logo}", $"{l!["store"]!["name"]}|{l["store"]!["logo_url"]}"));
         var other = (long)(await api.Database.RunAsync("""

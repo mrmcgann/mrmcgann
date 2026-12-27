@@ -8,7 +8,7 @@ import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
 
 /**
- * Authorised makes (/dealer/makes; migration 111, Trade Me Motors' "Dealers by Make"): a business asks us to show a make
+ * Authorised makes (/dealer/makes; migration 111, the reference site's "Dealers by Make"): a business asks us to show a make
  * it's an authorised dealer for, and what for, with the page on the maker's website that lists it if it likes. Our team
  * checks the maker's own dealer list before it shows (on its store page, and in the dealer directory among that make's
  * dealers), and again every year. Its makes (shown, waiting, or declined or taken off with our team's why), taking one

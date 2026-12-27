@@ -19,7 +19,7 @@ import { BarList, TrendChart } from '../../shared/charts';
 const THUMB: AdSize[] = ['300x250', '728x90', '300x600', '160x600', '970x250', '640x360', '702x367'];
 
 /**
- * An advertiser's own (/account/advertising; migration 119), the way Trade Me reports to its advertisers: their ad
+ * An advertiser's own (/account/advertising; migration 119), the way the reference site reports to its advertisers: their ad
  * campaigns (booked with the email address they log in with) and, at ?c=<id>, one campaign's report: what they booked,
  * how it's going, each day's views, each banner, and the views and clicks by size and by what the page was about, with
  * the report to download. A large banner's video (migration 146) adds its plays, how many were watched to the end, the

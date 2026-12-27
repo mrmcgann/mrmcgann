@@ -8,7 +8,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Other locations (migration 109; "Explore our ranges at other locations" on a Trade Me Motors dealer's Micro-Site): a
+/// Other locations (migration 109; "Explore our ranges at other locations" on a reference-site dealer's store page): a
 /// business with more than one location, each a store of its own, links them as a group by agreement, and each store's
 /// page lists the group's others that are on show. The database decides everything, as the member asking (the business's
 /// owner and its managers):

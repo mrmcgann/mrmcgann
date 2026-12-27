@@ -148,7 +148,7 @@ describe('My listings: a sale the buyer cancelled because it wasn\'t sent (migra
   });
 });
 
-describe('My listings: the sale has fallen through (migration 142, Trade Me\'s way)', () => {
+describe('My listings: the sale has fallen through (migration 142, the reference site\'s way)', () => {
   /** an auction's sale waiting for payment, as seller_lot_sale() gives it: what can be told now (no answer from when) */
   const auction = (sale: Record<string, unknown>) => ({
     ...(live([]) as object), status: 'sold', ends_at: '2026-12-20T09:00:00Z',

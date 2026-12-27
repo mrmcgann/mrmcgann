@@ -5,7 +5,7 @@ import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
 
 /**
- * Listing text (/dealer/listing-text; migration 86, as Trade Me Motors' dealers set theirs in DealerBase): the business's
+ * Listing text (/dealer/listing-text; migration 86, as the reference site's dealers set theirs in the dealer tool): the business's
  * standard subtitle, shown on each of its listings that doesn't have its own, and its standard text, at the end of every
  * listing's description, with a preview of how a listing shows them. Saved together; store_listing_text_save() checks both
  * by a listing's own rules, in its words. Its owner's and managers' (the settings).

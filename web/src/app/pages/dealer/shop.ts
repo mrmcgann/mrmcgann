@@ -17,7 +17,7 @@ const KINDS = (['car-parts', 'car-stereos'] as const).map((c) => ({
 }));
 
 /**
- * Your online shop (/dealer/shop; migration 139, Trade Me's Trade Runner): a business connects its Shopify or WooCommerce
+ * Your online shop (/dealer/shop; migration 139, the reference site's shop connector): a business connects its Shopify or WooCommerce
  * shop (its owner and managers: it goes to the shop to approve Tyrebiter, and comes back), then chooses how its products
  * list (their category and kind, new or used, a shipping template, its prices' rule, a category for each product type),
  * which of its products list, and each one's own title, description, price and category for Tyrebiter, without changing

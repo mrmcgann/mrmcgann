@@ -8,7 +8,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Services;
 
 /// <summary>
-/// Discover More Buyers (migration 148; register section 97), Trade Me's email to buyers who watch a dealer's vehicle or
+/// Emails about a dealer (migration 148; register section 97), the reference site's email to buyers who watch a dealer's vehicle or
 /// view it more than three times, in its Premium and Ultimate packages. The database decides who's due and what goes in
 /// each (discover_due(): an hour after the watch or the 4th look, from 9 am to 8 pm on the member's own clock, at most
 /// one a day and three a week; discover_pick(): the business, the listing, who it's sent for and up to 4 of its other
@@ -61,7 +61,7 @@ public sealed class DiscoverEmails(Db db, IOptions<SiteOptions> site, ILogger<Di
                 catch (PostgresException e)
                 {
                     // never stuck on one: dropped, so it isn't tried again
-                    log.LogError(e, "Couldn't work out a Discover More email");
+                    log.LogError(e, "Couldn't work out an email about a business");
                     failed++;
                     try
                     {

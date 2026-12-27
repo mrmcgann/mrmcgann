@@ -18,7 +18,7 @@ const KINDS: [string, string, string][] = [
   ["won", "Wins, payments and collection", "Always sent: they're about money you owe or are owed."],
   ["marketing", "News and offers", "Occasional. Off unless you turn it on."],
 ];
-// the marketplace (migrations 44 to 52): the Trade Me alerts, with questions on listings (migration 51)
+// the marketplace (migrations 44 to 52): the reference site's alerts, with questions on listings (migration 51)
 const MARKET_KINDS: [string, string, string][] = [
   ["outbid", "Outbid", "The moment someone outbids your maximum."],
   ["ending", "Watchlist reminders", "Something on your watchlist closes soon."],

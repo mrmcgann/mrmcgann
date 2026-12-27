@@ -1,4 +1,4 @@
-# The database: AlloyDB for PostgreSQL (what Trade Me moved to), running the same schema, rules and tests as today
+# The database: AlloyDB for PostgreSQL (what the reference site moved to), running the same schema, rules and tests as today
 # (supabase/migrations). High availability across zones, continuous backup with point-in-time recovery for 14 days,
 # daily backups kept 30 days, and read-only copies for browsing.
 resource "random_password" "database" {

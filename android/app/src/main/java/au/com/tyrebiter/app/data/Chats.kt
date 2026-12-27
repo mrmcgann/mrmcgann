@@ -11,8 +11,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /*
- * Live chat, the Trade Me way (migration 137; register section 86): a member on a live listing of a business whose store
- * is on show chats with the people on its team who answer its inbox, the way Trade Me Motors' dealers offer live chat on
+ * Live chat, the reference site's way (migration 137; register section 86): a member on a live listing of a business whose store
+ * is on show chats with the people on its team who answer its inbox, the way the reference site's dealers offer live chat on
  * their listings. Nobody's a bot, and each answer says who on the team wrote it. The app has the buyer's side (the team
  * answers from the dealer dashboard on the website). The words are shared.json's words.chat (src/lib/chatWords.ts), and
  * ChatLines is chatClean(), chatProblem(), chatWhen(), chatFrom(), chatEndedLine() and chatLastLine() on the buyer's side,

@@ -27,7 +27,7 @@ public struct PriceTestSaw: Decodable, Sendable, Equatable {
     }
 }
 
-/// Price tests, the Trade Me way: from time to time some members, chosen at random, are offered a different price for a
+/// Price tests, the reference site's way: from time to time some members, chosen at random, are offered a different price for a
 /// listing's package or promotion. The plan picker shows a member their own price, with the usual one beside it, and a
 /// line saying why (src/lib/priceTests.ts; the words are shared.json's sell.priceTest, held to the website's by
 /// app.json's priceTestLine and usualLine cases).

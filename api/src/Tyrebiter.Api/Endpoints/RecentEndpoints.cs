@@ -6,10 +6,10 @@ using Tyrebiter.Api.Services;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Recently viewed (migration 122; register section 70), the way Trade Me keeps them in My Trade Me: the listings a member
+/// Recently viewed (migration 122; register section 70), the way the reference site keeps them in its account pages: the listings a member
 /// looked at while logged in, newest first, the same on the website and in both apps (kept as POST /api/lots/{id}/view
 /// counts a look). As the member asking:
-///  - GET /api/recently-viewed?open=1&amp;limit=4: Trade Me's switch (<c>remember</c>), the limits (<c>max</c> listings,
+///  - GET /api/recently-viewed?open=1&amp;limit=4: the reference site's switch (<c>remember</c>), the limits (<c>max</c> listings,
 ///    for <c>days</c>) and what's kept as listings' cards, each with when they last looked (<c>viewed_at</c>); <c>open</c>
 ///    only those still for sale (the home page's Look again), <c>limit</c> at most that many.
 ///  - POST /api/recently-viewed { op: "clear" } or { op: "remember", on }: clear them all, or the switch (off forgets

@@ -1,6 +1,6 @@
 # Tyrebiter for iPhone and iPad
 
-Native, in Swift with SwiftUI, the way Trade Me builds its iOS app. It reads the same API as the website and the
+Native, in Swift with SwiftUI, the way the reference site builds its iOS app. It reads the same API as the website and the
 Android app (`/api/...` on tyrebiter.com.au).
 
 - `TyrebiterKit/`: everything that isn't drawing (the API's answers, the shared lists and words). Plain Swift, so it
@@ -42,12 +42,12 @@ the app never sees the card. Nothing to set up in the app: the API gives it Stri
 (`/api/me`'s `config.stripeKey`, from the API's `Stripe:PublishableKey`) once card payments are set up, and records the
 top-up when Stripe says it's paid (its webhook records it too).
 
-Saved cards (migration 132; `SavedCardsView.swift`, the kit's `Cards.swift`), the way Trade Me keeps a member's Payment
+Saved cards (migration 132; `SavedCardsView.swift`, the kit's `Cards.swift`), the way the reference site keeps a member's Payment
 methods: My Tyrebiter's Saved cards lists each card by its brand, last four digits and expiry, adds one in Stripe's
 card sheet (a SetupIntent from `POST /api/cards` `{ op: "add", app: true }`, then `{ op: "added", setupIntent }`) and
 removes one, asked on the screen. The top-up offers each card in date first: paying with one asks for Face ID, Touch
 ID or the phone's passcode first (`PhoneCheck`, `LAContext`'s `.deviceOwnerAuthentication`; `NSFaceIDUsageDescription`
-in `project.yml`; a phone with no passcode has nothing to ask), as Trade Me's app does, and when the bank wants to check
+in `project.yml`; a phone with no passcode has nothing to ask), as the reference site's app does, and when the bank wants to check
 it's them (3D Secure) Stripe's own screen does it (`CardSheet.authenticate`, `STPPaymentHandler`), then the top-up is
 confirmed. Apple Pay shows beside a new card in the sheet once the API names its merchant id (`config.applePay`, from
 `Stripe:ApplePayMerchant`): the app's `com.apple.developer.in-app-payments` entitlement carries
@@ -55,7 +55,7 @@ confirmed. Apple Pay shows beside a new card in the sheet once the API names its
 Payment methods, Apple Pay, iOS certificates; `infra/README.md`).
 
 Make an offer (migration 150; `docs/legal-basis.md` section 100; `MakeOfferViews.swift`, the kit's `MakeOffer.swift`),
-the way Trade Me's private sellers take offers: a listing that takes them has the offer box under its price
+the way the reference site's private sellers take offers: a listing that takes them has the offer box under its price
 (`OfferBox`): making one (`MakeOfferSheet`: how much, how many from a listing of several, how they'd get it, the total,
 and "If the seller accepts my offer, I've bought it at this price" ticked), where it's up to, taking it back until it's
 answered (asked in place), and the seller's counter-offer to accept or decline (`CounterOfferSheet` shows the total
@@ -102,7 +102,7 @@ A build older than the API's minimum (`/api/app/config`'s `minVersion.ios`, the 
 "Time for an update." and a button to the App Store (`stores.ios`, else a search for Tyrebiter), and the site's
 notice (`notice`) shows on Discover.
 
-Pick-up near me (migration 125; register section 73: Trade Me's "Pickup near me", in its apps): in the filter sheet's
+Pick-up near me (migration 125; register section 73: the reference site's "Pickup near me", in its apps): in the filter sheet's
 Location, above the suburb or postcode (`NearField`). Tapped, `Locator` (`NearMe.swift`) asks for location "While Using
 the App" the first time (`NSLocationWhenInUseUsageDescription` in `project.yml`), takes one location to about a
 kilometre (`requestLocation()`, `kCLLocationAccuracyKilometer`), the kit rounds it to two decimal places and asks the
@@ -112,7 +112,7 @@ button to the app's Settings. Nothing about where the phone was is kept, here or
 Privacy, location isn't collected: it's sent only to answer that one request, in real time, and never kept (Apple's
 definition of collecting); the purpose string says so.
 
-Search by photo (register section 82: Trade Me's "Shop with camera", the camera beside its app's search bar): the camera
+Search by photo (register section 82: the reference site's search by photo, the camera beside its app's search bar): the camera
 beside the search bar, on Discover and Search (`PhotoSearchButton`, only while `/api/app/config`'s `photoSearch` says it's
 set up), opens `PhotoSearchSheet` (`PhotoSearchViews.swift`): what it does and that the photo goes to Anthropic's Claude
 and isn't kept, then Take a photo (`CameraPicker`, `NSCameraUsageDescription`, which says so) or Choose a photo (the
@@ -123,7 +123,7 @@ search does, by its link, and its results say "From your photo:" while they're t
 `AppModel.photoNote`), with "Try another photo". In App Store Connect's App Privacy, declare User Content, Photos or
 Videos: not linked to the person, for app functionality (Tyrebiter keeps nothing; Anthropic deletes it within 30 days).
 
-Help writing a listing (migration 143; register section 92: Trade Me Motors' AI description tool and its Price
+Help writing a listing (migration 143; register section 92: the reference site's AI description tool and its Price
 Suggester): on List an item's details step, "Write it for me" under the description while `/api/app/config`'s `describe`
 is on (`DescribeButton`, `ListingHelpViews.swift`), opening `DescribeSheet`: the seller picks what's true about it
 (`DescribeWords.groups(for:sold:)`, the condition one at most, 8 in all, in a `FlowLayout`) and adds notes, the API has
@@ -135,7 +135,7 @@ shared.json's `words.listHelp`, held by app.json's `describeTags` and `priceGuid
 `ListingHelpTests`). In App Store Connect's App Privacy, what's typed into the notes is User Content, Other User Content:
 linked to the person, for app functionality (Tyrebiter keeps nothing; Anthropic deletes it within 30 days).
 
-Listings you might like (migration 134; register section 83: Trade Me's home page stripe "Recommended for You"): a
+Listings you might like (migration 134; register section 83: the reference site's home page stripe "Recommended for You"): a
 member's own on Discover, after the featured listings (`SuggestModel`, the kit's `suggestions(limit:)`, `GET
 /api/suggestions`), worked out by the API from the listings they've looked at (Recently viewed), watched and bid on, and
 their saved searches; "About these" opens Recently viewed, where their switch is (`RecentlyViewed.suggest`,
@@ -143,7 +143,7 @@ their saved searches; "About these" opens Recently viewed, where their switch is
 first. In App Store Connect's App Privacy, declare Usage Data, Product Interaction (the listings looked at while logged
 in) and Search History (saved searches): linked to the person, for App Functionality and Product Personalization.
 
-By email each week (migration 135; register section 84: Trade Me's vehicle recommendation emails), only for members who
+By email each week (migration 135; register section 84: the reference site's vehicle recommendation emails), only for members who
 turn it on: "Email me new ones each week" under the switch on Recently viewed (`RecentlyViewed.suggestEmail`,
 `suggestEmails(_:)`) or the "Listings you might like" row of the alert settings (email only, off until chosen:
 `Words.offByDefault`). The API sends them. In App Store Connect's App Privacy, declare Contact Info, Email Address for
@@ -188,7 +188,7 @@ shared.json's `words.finance` (the comparison rate warning and the referrer note
 ## Ads
 
 `AdViews.swift`: the website's ad spots where they fit on a phone (migration 121; `docs/legal-basis.md` section 69), as
-Trade Me runs ads in its own app: the home spot under the categories on Discover, the search spot's banner after the
+the reference site runs ads in its own app: the home spot under the categories on Discover, the search spot's banner after the
 4th and the 10th result and a native ad after the 7th (`ResultsView`, `AdLines.feedSlots`; on whole rows on an iPad),
 the listing spot under a listing's questions (never on a dealer's branded listing) and the watchlist spot under the
 watchlist. `AppModel.loadAds()` reads `GET /api/ads` at most once a minute, and each spot shows the website's pick

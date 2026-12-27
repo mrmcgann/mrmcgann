@@ -1,8 +1,8 @@
-// 360° spins of the inside (migration 136; register section 85): the interior spin of Trade Me Motors' Dealer 360°. A
+// 360° spins of the inside (migration 136; register section 85): the interior spin of the reference site's 360° spins. A
 // business that makes spins adds one 360° photo of a listing's inside, from a 360° camera (the photo its own app saves,
 // twice as wide as it is tall). The device draws it afresh at 4,096 by 2,048 pixels and at half that, so only the
 // picture is sent; buyers look all the way round it inside the listing's 360° spin (Outside and Inside), so it shows only
-// once the listing has a spin of the outside, as Trade Me's does. The sizes are word for word with the database's
+// once the listing has a spin of the outside, as the reference site's does. The sizes are word for word with the database's
 // inside_limits() (tests/unit/insides.test.mjs); the sums are the viewer's on the website and in both apps (app.json's
 // inside cases). Pure.
 import { securityDate } from "./authWords.ts";

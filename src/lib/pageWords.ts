@@ -167,7 +167,7 @@ export const STORE_PAGE = {
   selling: (n: number) => `Selling now${n ? ` (${n})` : ""}.`,
   // the business's top picks (migration 108), shown first
   topPicks: "Top picks.",
-  // its other locations (migration 109): Trade Me's "Explore our ranges at other locations", each with how many it has live
+  // its other locations (migration 109): the reference site's "Explore our ranges at other locations", each with how many it has live
   locations: "Explore our ranges at other locations.",
   locationCount: (n: number) => (n === 0 ? "Nothing live right now" : n === 1 ? "1 listing" : `${n} listings`),
   // the makes it's an authorised dealer for (migration 111), each checked on the maker's own dealer list

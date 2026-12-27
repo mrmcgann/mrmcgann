@@ -42,7 +42,7 @@ function open(get: () => Observable<unknown>, post: (body: Record<string, unknow
 }
 
 describe('recently viewed', () => {
-  it("shows what they've looked at, newest first, with Trade Me's switch on", async () => {
+  it("shows what they've looked at, newest first, with the reference site's switch on", async () => {
     const { el, q, settle } = open(() => of(kept()));
     await settle();
     expect(el.querySelector('h1')!.textContent).toBe('Recently viewed.');

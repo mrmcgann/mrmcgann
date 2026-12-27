@@ -53,7 +53,7 @@ public sealed record TwoStepSetUp(string FactorId, string Qr, string Secret);
 
 /// <summary>
 /// Signing in, joining, the codes we email, forgotten passwords and the admins' two-step sign-in: Supabase Auth now,
-/// our own (OwnSignIn, Trade Me's way: docs/ecosystem-plan.md) from the data move. /api/auth is the only door to it, so
+/// our own (OwnSignIn, the reference site's way: docs/ecosystem-plan.md) from the data move. /api/auth is the only door to it, so
 /// neither the website nor the apps ever talk to the provider, and changing provider changes this alone.
 /// </summary>
 public interface ISignIn

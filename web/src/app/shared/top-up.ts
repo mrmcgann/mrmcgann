@@ -16,7 +16,7 @@ const cents = (n: number) => money(n, Math.round(n * 100) % 100 !== 0);
 
 /**
  * Top up the Tyrebiter balance (migration 50): an amount, how to pay, the fee shown before paying. A card goes to
- * Stripe's own page and comes back to `back`, or (migration 132) a saved card pays in a tap, Trade Me's "select your
+ * Stripe's own page and comes back to `back`, or (migration 132) a saved card pays in a tap, the reference site's "select your
  * payment method", the bank's check (when it wants one) on Stripe's page, back to `back`; PayID or a bank transfer shows
  * our details and the reference that matches it. The balance page and joining's last step.
  */
@@ -89,7 +89,7 @@ export class TopUp implements OnInit {
   /** where Stripe's page comes back to */
   readonly back = input.required<string>();
   readonly suggested = input<number | null>(null);
-  /** the balance now: in debt, what's owed can be paid exactly, below the usual least (migration 133, as Trade Me's) */
+  /** the balance now: in debt, what's owed can be paid exactly, below the usual least (migration 133, as the reference site's) */
   readonly balance = input<number | null>(null);
   readonly compact = input(false);
   /** paid: on the balance now (test mode); otherwise waiting for a transfer */

@@ -8,7 +8,7 @@ import { errorText } from '../../core/errors';
 import { Photo } from '../../shared/photo';
 
 /**
- * Top picks (/dealer/top-picks; migration 108, the "Top picks" on a Trade Me Motors dealer's Micro-Site): up to 10 of
+ * Top picks (/dealer/top-picks; migration 108, the "Top picks" on a reference-site dealer's store page): up to 10 of
  * the business's own live listings, in the order it puts them, shown first on its store's page (every listing still under
  * Selling now). Added from its live listings (found by title, stock number or listing number), moved up and down, taken
  * off, checked here and by store_top_picks_save() in the same words, and saved together. Its owner's, its managers' and its

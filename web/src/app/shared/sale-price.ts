@@ -13,7 +13,7 @@ export type SaleLot = {
 };
 
 /**
- * A store's sale price on its own asking-price listing (migration 67; the first website's SalePrice), the Trade Me
+ * A store's sale price on its own asking-price listing (migration 67; the first website's SalePrice), the reference site
  * Stores way: once its price has been the same for 28 days, a lower price for up to 28 days, shown beside the price it
  * was; lower again during the sale, or end it. The API and the database decide; this only asks. The words are both
  * websites' (SALE_PRICE in src/lib/sellWords.ts).

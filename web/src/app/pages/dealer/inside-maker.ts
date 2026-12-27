@@ -11,7 +11,7 @@ import { InsideError, insidePictures, type InsidePictures } from './inside-frame
 type Step = 'choose' | 'reading' | 'preview' | 'saving';
 
 /**
- * Adding a listing's 360° photo of the inside (migration 136), Dealer 360°'s interior spin: the photo a 360° camera's app
+ * Adding a listing's 360° photo of the inside (migration 136), the interior spin: the photo a 360° camera's app
  * saved, got ready on the device (InsidePictures), looked round and turned to face the front ("Start facing this way"),
  * then sent, with how far the sending has got.
  */

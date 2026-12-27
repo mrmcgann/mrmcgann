@@ -6,7 +6,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// What only our own sign-in has (Services/OwnSignIn.cs; Trade Me's way): a login's second step, logging in with a
+/// What only our own sign-in has (Services/OwnSignIn.cs; the reference site's way): a login's second step, logging in with a
 /// passkey, the code that confirms a new email, the security page where a member adds or removes their second steps,
 /// and the keys our tokens are signed with. With Supabase in charge these answer 404.
 /// </summary>
@@ -169,7 +169,7 @@ public static partial class AuthEndpoints
     }
 
     /// <summary>
-    /// POST { op }: changing how the member logs in, Trade Me's way: "code" emails a code and "confirm" { code } takes it
+    /// POST { op }: changing how the member logs in, the reference site's way: "code" emails a code and "confirm" { code } takes it
     /// (15 minutes to make changes); then "totp-start" (the QR code and key) and "totp-verify" { factorId, code };
     /// "sms-start" { channel } and "sms-verify" { code, channel } (codes to their checked mobile, by WhatsApp or text
     /// message: again to change the way or the mobile); "passkey-start" ({ ticket, options }) and "passkey-finish"

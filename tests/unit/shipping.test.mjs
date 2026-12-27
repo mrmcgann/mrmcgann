@@ -1,4 +1,4 @@
-// Shipping, the Trade Me way (migration 90): the listing's shipping, the buyer's choice and address, what a purchase and
+// Shipping, the reference site's way (migration 90): the listing's shipping, the buyer's choice and address, what a purchase and
 // a sale show, and the words the database sends (the database test checks the same sentences from sale_seller_text()).
 import fs from 'fs';
 import { SHIP_MAX, SHIP_WORDS, SHIP_STATES, DELIVERY_WORDS, pickupFrom, shipTotal, shippingCell, shipToProblem, cleanShipTo, shipToLine,
@@ -12,7 +12,7 @@ const m90 = fs.readFileSync(new URL('../../supabase/migrations/20261231000090_sh
 
 // the listing: up to ten costs, free shipping on its own, each item's or the order's
 const ten = Array.from({ length: 11 }, (_, i) => ({ label: `Zone ${i}`, cost: 10 }));
-ok('listing: ten costs at most, as Trade Me takes', SHIP_MAX === 10 && cleanShipping(ten).length === 10 && m90.includes('jsonb_array_length(shipping) <= 10'));
+ok('listing: ten costs at most, as the reference site takes', SHIP_MAX === 10 && cleanShipping(ten).length === 10 && m90.includes('jsonb_array_length(shipping) <= 10'));
 const parts = { ...BLANK_LISTING, category: 'car-parts', kind: 'other', sale: 'buynow', buy_now: '289', quantity: '12', pay_methods: ['bank'] };
 ok('listing: eleven is too many', stepProblem('delivery', { ...parts, shipping: ten }) === 'Offer up to 10 shipping options.');
 ok('listing: free shipping is one way on its own', stepProblem('delivery', { ...parts, ship_free: true, ship_arrange: true }) === "Choose one: free shipping, your shipping costs, or shipping you'll arrange later.");

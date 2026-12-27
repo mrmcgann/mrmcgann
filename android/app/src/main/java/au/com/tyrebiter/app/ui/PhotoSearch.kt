@@ -146,7 +146,7 @@ class PhotoSearchModel(private val api: TyrebiterApi) : ViewModel() {
 }
 
 /**
- * Search with a photo over the whole screen, the way Trade Me's app's "Shop with camera" works: "Take a photo" (the
+ * Search with a photo over the whole screen, the way the reference site's app's search by photo works: "Take a photo" (the
  * camera writes it into the app's own cache, where it's read once and deleted) or "Choose a photo" (the system's photo
  * picker: no permission), redrawn here as a JPEG at most 1,568 pixels across and sent once; found, its search opens and
  * its results say they're from the photo.

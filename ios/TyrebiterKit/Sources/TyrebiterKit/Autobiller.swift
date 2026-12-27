@@ -1,8 +1,8 @@
 import Foundation
 
-/// Autobiller (migration 133; src/lib/autobiller.ts), Trade Me's "post-paid option" for the balance: what a member owes in
+/// Autobiller (migration 133; src/lib/autobiller.ts), the reference site's "post-paid option" for the balance: what a member owes in
 /// Tyrebiter fees charged each Thursday to a saved card they chose, emailed the day before. It's turned on, changed and
-/// turned off on the website, as Trade Me's is; the app shows it on the balance (my_balance()'s autobiller) and opens the
+/// turned off on the website, as the reference site's is; the app shows it on the balance (my_balance()'s autobiller) and opens the
 /// website's page to manage it. The lines are the website's, held by app.json's autobiller and autobillerDays cases.
 public struct AutobillerCharge: Decodable, Sendable, Equatable {
     public var id: Int64

@@ -1,6 +1,6 @@
-// Writing a listing's description with Claude (register section 92; docs/ecosystem-plan.md, stage 6), the way Trade Me
+// Writing a listing's description with Claude (register section 92; docs/ecosystem-plan.md, stage 6), the way the reference site
 // Motors' AI description tool and its "Smart description writer" work: once the listing's details are in, the seller
-// picks what's true about it (Trade Me's tags, "Family car" and "Excellent condition"), adds anything else if they like,
+// picks what's true about it (the reference site's tags, "Family car" and "Excellent condition"), adds anything else if they like,
 // and a description is written from that for them to check and change before they use it: what the listing says stays
 // theirs (the seller terms, section 3). Claude (by Anthropic) writes it through the API (POST /api/listings/describe),
 // which sends only the listing's details, what's picked, the seller's notes and what they've written so far (never who
@@ -34,7 +34,7 @@ const NOT_PARTS = MARKET_CATEGORIES.filter((c) => !isPartsCategory(c));
 const ENGINES = NOT_PARTS.filter((c) => c !== "trailers" && c !== "horse-floats");
 const TYRES = NOT_PARTS.filter((c) => c !== "aircraft" && c !== "boats");
 
-/** What the seller can pick, by group, in the order the panel shows them (Trade Me's tags, for every category). */
+/** What the seller can pick, by group, in the order the panel shows them (the reference site's tags, for every category). */
 export const DESCRIBE_GROUPS: DescribeGroup[] = [
   { key: "condition", label: "Its condition", one: true, tags: [
     { key: "excellent", label: "Excellent condition" },

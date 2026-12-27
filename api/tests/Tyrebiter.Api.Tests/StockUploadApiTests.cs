@@ -334,7 +334,7 @@ public sealed class StockUploadApiTests(ApiFactory api)
     }
 
     // -----------------------------------------------------------------------------------------------------------------
-    // Car parts and car stereos (migration 91): Buy Now only, the way Trade Me's My Products takes a seller's products
+    // Car parts and car stereos (migration 91): Buy Now only, the way the reference site's bulk listing tool takes a seller's products
     // -----------------------------------------------------------------------------------------------------------------
 
     private const string PartsHead = "Stock number,Category,Part type,Title,Description,Brand,Model,Condition,Buy now price,Qty,Pick up,Shipping,Shipping per item,Year,Kilometres\n";
@@ -344,7 +344,7 @@ public sealed class StockUploadApiTests(ApiFactory api)
         $"{stock},{category},{type},{title},\"Tested and working, with a three month warranty from us. Fits a HiLux from 2005 to 2015.\",Toyota,HiLux,{condition},\"{price}\",{qty},{pickup},\"{shipping}\",{perItem},,\n";
 
     [Fact]
-    public void APartsRowIsReadTheWayTradeMesMyProductsWritesIt()
+    public void APartsRowIsReadTheWayABulkListingFileWritesIt()
     {
         // shipping: each cost and what it is, either way round, up to 10; Free, None, or empty (or Later) for after the sale
         var s = Stock.Shipping("15=Courier Australia-wide; Brisbane metro=8.50|Pick-up point: $0")!;
@@ -486,7 +486,7 @@ public sealed class StockUploadApiTests(ApiFactory api)
         await PackageAsync(client);
         await Act(client, new { op = "settings", gst = true, suburb = "Eagle Farm", state = "QLD", postcode = "4009", removeMissing = false, acks = AllAcks });
 
-        // Trade Me's My Products column (youtube_video_key) with its key code; one that isn't YouTube's; one YouTube won't
+        // the reference site's bulk listing tool column (youtube_video_key) with its key code; one that isn't YouTube's; one YouTube won't
         // play on other sites; none
         const string VideoHead = "Stock No,Make,Model,Variant,Year,Body Type,Drive Away Price,Comments,Registered,youtube_video_key\n";
         static string Car(string stock, string model, string video) =>

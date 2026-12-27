@@ -39,7 +39,7 @@ final class WatchlistModel {
     }
 }
 
-/// Watchlists, the Trade Me way: the watchlist (what they watch and everything they've bid on, with each listing's state,
+/// Watchlists, the reference site's way: the watchlist (what they watch and everything they've bid on, with each listing's state,
 /// its reminder and a private note), their saved searches (how many listings are new on each) and their favourite sellers.
 struct WatchlistsView: View {
     @Environment(AppModel.self) private var app

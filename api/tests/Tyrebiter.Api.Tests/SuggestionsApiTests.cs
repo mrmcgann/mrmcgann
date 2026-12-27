@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Listings you might like (migration 134; register section 83), the way Trade Me's home page has "Recommended for You"
+/// Listings you might like (migration 134; register section 83), the way the reference site's home page has "Recommended for You"
 /// and compares a car with similar cars by make, model, age, body type and price: a listing's page carries the live
 /// listings most like it (the same make and model first, never its seller's own), and a logged-in member gets listings
 /// like the ones they looked at, watched and bid on, and their saved searches asked for (GET /api/suggestions), never one

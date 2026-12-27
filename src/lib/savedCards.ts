@@ -1,7 +1,7 @@
-// Saved cards, the Trade Me way (migration 132; register section 80): a member saves a credit or debit card (Trade Me's
+// Saved cards, the reference site's way (migration 132; register section 80): a member saves a credit or debit card (the reference site's
 // Payment methods: add a card, delete a card, on the website and both apps) and pays Tyrebiter's own fees with it in a tap
 // (a top-up, a listing fee or a promotion: "enter an amount and select your payment method"), the apps asking for Face ID,
-// Touch ID or the phone's own lock first (Trade Me's "Use Face ID or Touch ID to pay"). The card stays with Stripe: we keep
+// Touch ID or the phone's own lock first (the reference site's "Use Face ID or Touch ID to pay"). The card stays with Stripe: we keep
 // only what shows it (its brand, last four digits and expiry). A new card is paid on Stripe's own page or card sheet, with
 // Apple Pay and Google Pay there too. The words are sentences with blanks ({card}, {exp}...), filled here and by both apps
 // the same way (shared.json "cards", held by app.json's cases), and the API's (Words/SavedCards.cs). Pure: no imports.

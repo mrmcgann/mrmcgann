@@ -7,7 +7,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// An advertiser's own (migration 119; register section 67), the way Trade Me reports to its advertisers: the views shown
+/// An advertiser's own (migration 119; register section 67), the way the reference site reports to its advertisers: the views shown
 /// (of those booked), the clicks and the click-through rate, by banner size and by what each page was about. Their
 /// campaigns are the ones booked with the email address they log in with (the campaign's contact), so nothing is linked
 /// by hand; the database decides, as the member asking:

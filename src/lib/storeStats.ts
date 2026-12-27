@@ -1,4 +1,4 @@
-// The monthly stats email to a store (migration 67; register section 26; Trade Me Stores: "an email every month featuring
+// The monthly stats email to a store (migration 67; register section 26; the reference site: "an email every month featuring
 // key demographics on your buyers and information on your top-selling products"): last month's numbers for its listings,
 // in words. Counts and shares only, never anything about one person. Pure: both clocks (the API's Words/StoreStats.cs,
 // held to these by exported cases).

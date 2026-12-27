@@ -12,7 +12,7 @@ sealed interface CardOutcome {
 /**
  * Stripe's card sheet (we never see the card), and (migration 132) what paying with a saved card needs: saving one in
  * the sheet, the bank's own check (3D Secure) in Stripe's screen, and the phone's own check first, its fingerprint, face
- * or lock, as Trade Me's app asks before it pays.
+ * or lock, as the reference site's app asks before it pays.
  */
 interface CardPayer {
     /** A payment in the sheet: the payment's secret and Stripe's publishable key in (Google Pay beside a new card when it's set up: "production" or "test"). */

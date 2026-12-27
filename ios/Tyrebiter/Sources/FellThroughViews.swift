@@ -1,7 +1,7 @@
 import SwiftUI
 import TyrebiterKit
 
-/// The seller says the sale isn't going ahead (migration 142, Trade Me's way), on the buyer's purchase: what the seller
+/// The seller says the sale isn't going ahead (migration 142, the reference site's way), on the buyer's purchase: what the seller
 /// says and what happens next, and the buyer's answer: "That's right, cancel it" (asked here first: it's cancelled
 /// straight away) or "I still want it" ("I haven't agreed" for a sale the seller says they both agreed to cancel), in a
 /// few words for our team. Once it's settled, how it ended. The website's purchase page does the same.

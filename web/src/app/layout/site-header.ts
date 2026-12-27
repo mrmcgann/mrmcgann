@@ -10,9 +10,9 @@ import { routeOf } from '../shared/links';
 import { Session } from '../core/session';
 
 /**
- * The header, the Trade Me way: the logo, a search box on every page ("Search all of Tyrebiter"), then Categories,
+ * The header, the reference site's way: the logo, a search box on every page ("Search all of Tyrebiter"), then Categories,
  * Watchlist, Favourites, Start a listing, and Sign up and Log in (signed in: Notifications and My Tyrebiter), each an
- * icon over its name; under it, the category menus, Stores and Closing soon, as Trade Me's Motors pages have their own
+ * icon over its name; under it, the category menus, Stores and Closing soon, as the reference site's Motors pages have their own
  * row. The menus open on hover and keyboard focus with no script (CSS), so the header is the same for everyone and
  * cached: both sets of the member's links are there, and the page shows one (signed in or not: the tb_in cookie, read
  * before it paints). Their name, balance and counts arrive once the browser has asked who they are. On a phone: the
@@ -149,7 +149,7 @@ export class SiteHeader {
     items: g.items.map(([label, href]) => ({ label, href, route: routeOf(href) })),
   }));
   readonly words = HEADER_WORDS;
-  /** Categories: every category, in Trade Me Motors' order (busiest first). */
+  /** Categories: every category, in the reference site's order (busiest first). */
   readonly cats = DISCOVER_ORDER.filter((k) => (MARKET_CATEGORIES as readonly string[]).includes(k)).map((k) => CAT[k as CategoryKey]).filter(Boolean);
   readonly searchOpen = signal(false);
   readonly menuOpen = signal(false);

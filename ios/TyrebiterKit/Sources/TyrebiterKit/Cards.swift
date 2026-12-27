@@ -1,8 +1,8 @@
 import Foundation
 
-/// Saved cards (migration 132; src/lib/savedCards.ts), the way Trade Me keeps a member's Payment methods: a credit or
+/// Saved cards (migration 132; src/lib/savedCards.ts), the way the reference site keeps a member's Payment methods: a credit or
 /// debit card saved in Stripe's own card sheet, then Tyrebiter's own fees paid with it in a tap (a top-up), Face ID,
-/// Touch ID or the phone's own lock asked first, as Trade Me's app asks. Stripe keeps the card: the API gives only its
+/// Touch ID or the phone's own lock asked first, as the reference site's app asks. Stripe keeps the card: the API gives only its
 /// brand, last four digits and expiry, never Stripe's ids or its code for the card.
 public struct SavedCard: Decodable, Sendable, Hashable, Identifiable {
     public var id: Int64

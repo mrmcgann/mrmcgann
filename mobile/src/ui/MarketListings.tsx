@@ -64,7 +64,7 @@ export function AnswerBox({ q, onDone }: { q: SellerQuestion; onDone: () => void
   );
 }
 
-/** My listings (Trade Me's Selling, Sold and Unsold), the marketplace's seller screen: each opens its own page with what
+/** My listings (the reference site's Selling, Sold and Unsold), the marketplace's seller screen: each opens its own page with what
  *  to do next. */
 export function MarketListings() {
   const { me, signedIn } = useSession();

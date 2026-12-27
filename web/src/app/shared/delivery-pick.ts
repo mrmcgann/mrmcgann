@@ -6,7 +6,7 @@ import { DELIVERY_WORDS, SHIP_STATES, arriveLine, cleanShipTo, destOnly, reachPr
 export const BLANK_SHIP_TO: ShipTo = { name: '', line1: '', line2: '', suburb: '', state: '', postcode: '' };
 
 /**
- * How the buyer will get it (migration 90; Trade Me asks as you buy): the listing's ways, from the API (pick-up, free
+ * How the buyer will get it (migration 90; the reference site asks as you buy): the listing's ways, from the API (pick-up, free
  * shipping, each of the seller's shipping costs with what it comes to for how many, or shipping the seller prices after
  * the sale), and the address to send it to unless it's picked up. Combined shipping (migration 92) can be chosen only with
  * another purchase from the seller on its way (`combine`, the member's own: my_lot_state() or sale_contacts()), and goes to

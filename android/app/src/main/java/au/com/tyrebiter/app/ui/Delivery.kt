@@ -37,7 +37,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * How the buyer will get it (migration 90; Trade Me asks as you buy): the listing's ways from the API (pick-up, free
+ * How the buyer will get it (migration 90; the reference site asks as you buy): the listing's ways from the API (pick-up, free
  * shipping, each of the seller's shipping costs with what it comes to for how many, or shipping the seller prices after
  * the sale), and the address to send it to unless it's picked up. Only the seller sees the address. The website's
  * DeliveryPick; the database checks both (lot_delivery_pick(), ship_to_clean()).
@@ -155,7 +155,7 @@ fun PurchaseDelivery(
                 Text(words["sentBuyer"] + (ShipLines.trackingLine(c.sentCourier, c.sentNumber)?.let { " $it" } ?: ""), style = T.body)
             } else {
                 ShipLines.sendByLine(c.sendBy, seller = false, state = c.sendState)?.let {
-                    // late (migration 95): ask the seller first; a week on, cancel it (migration 96: Trade Me's rule)
+                    // late (migration 95): ask the seller first; a week on, cancel it (migration 96: the reference site's rule)
                     if (c.sendState == "late") Notice(it) else Text(it, style = if (c.sendState == "today") T.strong else T.body)
                 }
                 val line = if (c.sendState == "late" || c.canCancel) TradeLines.cancelLine(c.cancelFrom, c.canCancel, seller = false) else null

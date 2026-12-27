@@ -60,7 +60,7 @@ const digits = (s: string) => Number(String(s).replace(/[^0-9]/g, '')) || 0;
 export interface BidAnswer extends BidDone { live?: Partial<Live> }
 
 /**
- * A listing's price, bidding, Buy Now and offers, the Trade Me way: the price and time left stay current (the edge's
+ * A listing's price, bidding, Buy Now and offers, the reference site's way: the price and time left stay current (the edge's
  * one-second copy of the listing, asked every few seconds, faster near the close), a bid or an auto-bid (migration 154) is
  * reviewed before it's placed, and it can be withdrawn until the close. The rules are the database's; the words both websites'
  * (src/lib/buyWords.ts). No buyer fees: the buyer pays the seller directly.

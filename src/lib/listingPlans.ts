@@ -1,4 +1,4 @@
-// How a marketplace listing runs and how it's shown (migration 47; register section 26), the way Trade Me Motors
+// How a marketplace listing runs and how it's shown (migration 47; register section 26), the way the reference site
 // prices its listings: three packages priced by the vehicle's price band, extras paid for one by one, and the seller
 // choosing when their auction closes. An asking-price listing (migration 64; register section 28) is priced by its
 // asking price in bands 4 to 6, $10 less than an auction's, runs 90 days and is renewed free on Basic for 30. The
@@ -10,7 +10,7 @@
 import { money, moneyAuto } from "./format.ts";
 import { LISTING_WORDS, SUBTITLE_MAX, hasLongWord, hasSubtitleMarks } from "./listingWords.ts";
 
-// a subtitle's most characters (Trade Me's 50: migration 112), with List an item's other word rules in listingWords.ts
+// a subtitle's most characters (the reference site's 50: migration 112), with List an item's other word rules in listingWords.ts
 export { SUBTITLE_MAX };
 
 export type PackageKey = "basic" | "standard" | "premium";
@@ -42,14 +42,14 @@ export const INCLUDED: Record<PackageKey, ExtraKey[]> = { basic: [], standard: [
 
 export const DEFAULT_BANDS = [5000, 20000];
 const DEFAULT_PRICES: Record<PackageKey, number[]> = { basic: [19, 39, 49], standard: [39, 69, 89], premium: [69, 109, 149] };
-// An asking price (migration 64): $10 less than an auction in each band, as Trade Me prices its car classifieds below its
+// An asking price (migration 64): $10 less than an auction in each band, as the reference site prices its car classifieds below its
 // auctions; bands 4 to 6 are the same price bands, on the asking price
 export const CLASSIFIED_BAND = 4;
 const DEFAULT_CLASSIFIED_PRICES: Record<PackageKey, number[]> = { basic: [9, 29, 39], standard: [29, 59, 79], premium: [59, 99, 139] };
 /** Is this band an asking price's (4 to 6)? */
 export const isClassifiedBand = (band: number) => band >= CLASSIFIED_BAND && band <= CLASSIFIED_BAND + 2;
 const DEFAULT_EXTRAS: Record<ExtraKey, number> = { subtitle: 5, highlight: 9, feature: 29 };
-// Car parts and car stereos (migration 50): free to list, promotions at Trade Me's general-item prices in Australian
+// Car parts and car stereos (migration 50): free to list, promotions at the reference site's general-item prices in Australian
 // dollars (Gallery NZ$0.99, Feature Combo NZ$3.95, Subtitle NZ$0.55, Feature NZ$3.45 at about A$0.82 each)
 export const PARTS_BAND = 3;
 const DEFAULT_PARTS_CATEGORIES = ["car-parts", "car-stereos"];
@@ -239,7 +239,7 @@ const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const ordinal = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 
-/** A moment on the listing's own clock, the way Trade Me's listing says its close: "Fri 18th Dec, 7:00pm Brisbane time".
+/** A moment on the listing's own clock, the way the reference site's listing says its close: "Fri 18th Dec, 7:00pm Brisbane time".
  *  The names are fixed, never the system's (no "Sept"). A Fixed Price Offer's end is said the same way (migration 131:
  *  fixed_offer_when() in the database). */
 export function onClock(when: Date | string, state: string | null | undefined): string {
@@ -251,7 +251,7 @@ export function onClock(when: Date | string, state: string | null | undefined): 
   return `${weekday} ${p.day}${ordinal(p.day)} ${MONTH_SHORT[p.month - 1]}, ${((h + 11) % 12) + 1}:${String(p.minute).padStart(2, "0")}${h < 12 ? "am" : "pm"} ${zoneOf(state)} time`;
 }
 
-/** When it closes, the way Trade Me's listing says it ("Closes: Sat 2nd Jan, 9:19pm"), on the listing's own clock:
+/** When it closes, the way the reference site's listing says it ("Closes: Sat 2nd Jan, 9:19pm"), on the listing's own clock:
  *  "Closes: Fri 18th Dec, 7:00pm Brisbane time". */
 export const closesLine = (when: Date | string, state: string | null | undefined): string => `Closes: ${onClock(when, state)}`;
 
@@ -286,7 +286,7 @@ export function optionsProblem(o: { run_days?: unknown; end_hour?: unknown; subt
   if (/(@|https?:\/\/|www\.|\.com\b|\.au\b)/i.test(sub) || /\d{8,}/.test(sub.replace(/[\s().+-]/g, ""))) {
     return "A subtitle can't include a phone number, email or website. Buyers contact you through Tyrebiter.";
   }
-  // Trade Me's word rules (migration 112): no word over 20 characters, no "<" or ">"
+  // the reference site's word rules (migration 112): no word over 20 characters, no "<" or ">"
   if (hasLongWord(sub)) return LISTING_WORDS.subtitleWord;
   if (hasSubtitleMarks(sub)) return LISTING_WORDS.subtitleMarks;
   return null;

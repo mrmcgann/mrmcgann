@@ -6,9 +6,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Saved cards (migration 132; src/lib/savedCards.ts), the way Trade Me keeps a member's Payment methods: a credit or
+ * Saved cards (migration 132; src/lib/savedCards.ts), the way the reference site keeps a member's Payment methods: a credit or
  * debit card saved in Stripe's own card sheet, then Tyrebiter's own fees paid with it in a tap (a top-up), the phone's
- * fingerprint, face or lock asked first, as Trade Me's app asks. Stripe keeps the card: the API gives only its brand,
+ * fingerprint, face or lock asked first, as the reference site's app asks. Stripe keeps the card: the API gives only its brand,
  * last four digits and expiry, never Stripe's ids or its code for the card.
  */
 @Serializable

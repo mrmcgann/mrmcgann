@@ -8,10 +8,10 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Recently viewed (migration 122; register section 70), the way Trade Me keeps them in My Trade Me: a logged-in member's
+/// Recently viewed (migration 122; register section 70), the way the reference site keeps them in its account pages: a logged-in member's
 /// look at a listing, counted as every look is (POST /api/lots/{id}/view), is kept for them, newest first, the same on the
 /// website and in both apps (GET /api/recently-viewed, as listings' cards; ?open=1 only those still for sale, for the home
-/// page's Look again). Trade Me's switch turns it off and forgets them all, and they can clear them (POST). Someone not
+/// page's Look again). The reference site's switch turns it off and forgets them all, and they can clear them (POST). Someone not
 /// logged in has nothing kept.
 /// </summary>
 [Collection("api")]
@@ -34,7 +34,7 @@ public sealed class RecentlyViewedApiTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task AMembersLooksAreKeptForThemNewestFirstWithTradeMesSwitch()
+    public async Task AMembersLooksAreKeptForThemNewestFirstWithASwitch()
     {
         var tag = Guid.NewGuid().ToString("N")[..8];
         var (amy, amyId) = await MemberAsync(tag);
@@ -74,7 +74,7 @@ public sealed class RecentlyViewedApiTests(ApiFactory api)
         Assert.Equal([a, b], Ids(await Json(await amy.GetAsync(At("/api/recently-viewed")))));
         Assert.Equal([a], Ids(await Json(await amy.GetAsync(At("/api/recently-viewed?open=1&limit=1")))));
 
-        // Trade Me's switch: off forgets them all and keeps nothing more
+        // the reference site's switch: off forgets them all and keeps nothing more
         res = await amy.PostAsJsonAsync(At("/api/recently-viewed"), new { op = "remember", on = false });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         mine = await Json(res);

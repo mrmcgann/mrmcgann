@@ -155,7 +155,7 @@ export const MARKET_PAGE_META = {
   sell: { title: "Sell", description: "Sell anything with tyres yourself: cars, trucks, bikes, boats, caravans and parts. By auction or with an asking price, and buyers pay you directly.", path: "/sell" },
 } as const;
 
-/** The home page's own words, both websites' (Trade Me Motors' layout): what's on Tyrebiter, and selling (beside its
+/** The home page's own words, both websites' (the reference site's layout): what's on Tyrebiter, and selling (beside its
  *  title and description above, so the page and what search engines show say the same). */
 export const HOME_WORDS = {
   lede: "Cars, trucks, bikes, boats, caravans, parts and more, listed by their owners all over Australia. Bid, Buy Now or make an offer, or ring the seller about an asking price, then pay them directly. No buyer fees.",

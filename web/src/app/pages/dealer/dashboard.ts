@@ -8,7 +8,7 @@ import { DealerData } from './data';
 import { DealerTile, StockCell } from './parts';
 
 /**
- * The dealer dashboard's first page (DealerBase's dashboard): the period's numbers against the same days before, views
+ * The dealer dashboard's first page (the dealer tool's dashboard): the period's numbers against the same days before, views
  * and leads each day, the package and how much of it is in use, the stock (live, drafts, aged and nearly aged) and the
  * most viewed listings.
  */

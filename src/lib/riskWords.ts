@@ -1,6 +1,6 @@
 // Risk scores (migration 100): each member's risk, worked out from what's on their account, with the reasons behind it,
 // so our team looks at the riskiest first. Stripe Radar scores each card payment the same way (a risk level of normal,
-// elevated or highest, with the insights behind it), and Trade Me's Trust & Safety team watches card payments and
+// elevated or highest, with the insights behind it), and the reference site's Trust & Safety team watches card payments and
 // members who don't pay. Nothing is decided by it: it puts who to look at first at the top, and a person decides (the
 // queue, a member's history, the members list and Balances). Members never see it. Staff words: "listing" and
 // "auction", never the agent model's.

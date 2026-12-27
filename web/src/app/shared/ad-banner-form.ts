@@ -71,7 +71,7 @@ function videoMeta(file: File): Promise<{ seconds: number | null; width: number 
  * (POST /api/admin/ad-image: exactly that size or twice it, cleaned of everything but the picture), the link, what it
  * says for screen readers, its dates, the deal, and the checks staff make before it runs. Saved through the server
  * (ad-save), which checks it all again; a new picture is a new ad, so its checks are made again. A native ad (migration
- * 120) is one in the native spot alone: its words (Trade Me's limits, counted as they're typed), its picture and logo,
+ * 120) is one in the native spot alone: its words (the reference site's limits, counted as they're typed), its picture and logo,
  * and a preview of it among the listings; its own check is made too. A large banner in search results (migration 146)
  * in that spot alone can have a video (POST /api/admin/ad-video: an MP4 the API reads and cleans), checked here first
  * for what the browser can tell, watched before it's saved, with its own checks.

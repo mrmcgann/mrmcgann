@@ -6,7 +6,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
-/// Ad campaigns (migration 118; register section 66), the way Trade Me sells its display ads: a spot bought by the day or
+/// Ad campaigns (migration 118; register section 66), the way the reference site sells its display ads: a spot bought by the day or
 /// the week, or by the thousand views. GET /api/admin/ads/campaigns/{id} (admin_ad_campaign_view(): it, its banners with
 /// their views and clicks, each day it's run, and for one bought by the thousand views the days another booking had its
 /// spot to itself) and GET /api/admin-export/ad-campaign?id= (admin_ad_campaign_csv(): its report by day and banner, to

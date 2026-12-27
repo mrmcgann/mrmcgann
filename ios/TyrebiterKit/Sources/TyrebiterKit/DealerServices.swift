@@ -1,6 +1,6 @@
 import Foundation
 
-/// A service a business offers beside what it sells (stores.services, migration 107; Trade Me Motors' Dealer Services):
+/// A service a business offers beside what it sells (stores.services, migration 107; the reference site's Dealer Services):
 /// which, and its own page about it, or none.
 public struct DealerService: Decodable, Sendable, Hashable {
     public var kind: String
@@ -30,7 +30,7 @@ public struct ServiceTile: Sendable, Hashable, Identifiable {
     public var id: String { key }
 }
 
-/// The tiles' words and rule (shared.json "words.stores.services", from src/lib/dealerServices.ts): the six in Trade Me's
+/// The tiles' words and rule (shared.json "words.stores.services", from src/lib/dealerServices.ts): the six in the reference site's
 /// order, each with its name and what it's about, the sentences with their blank ({about}), and the rule a link is kept
 /// by (dealer_service_link_ok()). tiles() is the website's serviceTiles(), held by app.json.
 public struct ServiceWords: Decodable, Sendable, Hashable {
@@ -74,7 +74,7 @@ public struct ServiceWords: Decodable, Sendable, Hashable {
     /// "Hi, I'd like to ask about finance.": the email it fills in.
     public func askText(_ about: String) -> String { askTextLine.replacingOccurrences(of: "{about}", with: about) }
 
-    /// A business's services as its tiles show them (serviceTiles()): Trade Me's order whatever order they came in,
+    /// A business's services as its tiles show them (serviceTiles()): the reference site's order whatever order they came in,
     /// unknown ones left out, each link with spaces either side taken off and kept only while the database would keep it.
     public func tiles(_ list: [DealerService]) -> [ServiceTile] {
         var links: [String: String?] = [:]

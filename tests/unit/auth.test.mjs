@@ -94,7 +94,7 @@ ok('security: a step\'s line, and when it was last used', stepLine('2026-12-19T0
 ok('security: each step named, a passkey by its device', stepName('passkey', 'Chrome on Mac') === 'A passkey: Chrome on Mac' && stepName('passkey', 'A passkey') === 'A passkey'
   && stepName('passkey', '') === 'A passkey' && stepName('totp', 'Authenticator app') === 'An authenticator app' && stepName('sms', null, '•••• ••• 678') === 'A code by text message: •••• ••• 678');
 
-// log-in codes by WhatsApp or text message (migration 138; register section 87), the Trade Me way
+// log-in codes by WhatsApp or text message (migration 138; register section 87), the reference site's way
 ok('codes: by WhatsApp or text message, named by the way they go', stepName('sms', 'WhatsApp', '•••• ••• 678', 'whatsapp') === 'A code by WhatsApp: •••• ••• 678'
   && stepName('sms', null, '•••• ••• 678', 'sms') === 'A code by text message: •••• ••• 678' && stepName('sms', null, null, 'whatsapp') === 'A code by WhatsApp'
   && JSON.stringify(CODE_CHANNELS) === '["whatsapp","sms"]');
@@ -109,7 +109,7 @@ ok('codes: the words say which way the code went, and where to look for a WhatsA
 // WhatsApp's own rule (Meta's business messaging policy): a person says yes to the business, named, messaging them there
 ok('codes: choosing WhatsApp says Tyrebiter will message them there, and only with codes', /Tyrebiter/.test(LOGIN_SECURITY.whatsAppOptIn) && /WhatsApp/.test(LOGIN_SECURITY.whatsAppOptIn)
   && /nothing else/.test(LOGIN_SECURITY.whatsAppOptIn) && LOGIN_SECURITY.addWhatsApp !== LOGIN_SECURITY.addText);
-ok('codes: Trade Me\'s words for the backup and the default, in ours', /backup/.test(LOGIN_SECURITY.smsNote) && /backup/.test(LOGIN_SECURITY.phoneNote) && /most secure/i.test(LOGIN_SECURITY.passkeyNote)
+ok('codes: the reference site\'s words for the backup and the default, in ours', /backup/.test(LOGIN_SECURITY.smsNote) && /backup/.test(LOGIN_SECURITY.phoneNote) && /most secure/i.test(LOGIN_SECURITY.passkeyNote)
   && /first/.test(LOGIN_SECURITY.first) && /first/.test(LOGIN_SECURITY.makeFirst));
 
 // Help and Privacy say how our own sign-in works only while it signs members in, and WhatsApp's only while it's on

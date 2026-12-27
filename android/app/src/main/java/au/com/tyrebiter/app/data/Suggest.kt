@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Listings you might like (migration 134; src/lib/suggestWords.ts), the way Trade Me's home page has "Recommended for
+ * Listings you might like (migration 134; src/lib/suggestWords.ts), the way the reference site's home page has "Recommended for
  * You": live listings like the ones the member looked at, watched and bid on, and their saved searches asked for, worked
  * out by the API for them alone (GET /api/suggestions), never one they've looked at, watch or are selling, and never paid
  * for. Their switch is on Recently viewed (RecentlyViewed.suggest, suggestListings()).

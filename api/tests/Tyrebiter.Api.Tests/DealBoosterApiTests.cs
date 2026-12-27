@@ -10,7 +10,7 @@ using Tyrebiter.Api.Data;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Deal Booster (migration 149; register section 98), the way Trade Me sells it to its dealers: our team books a business
+/// Deal Booster (migration 149; register section 98), the way the reference site sells it to its dealers: our team books a business
 /// its own ads, by the thousand views on the home page or in search results, from $1,230 and at least $410 a month before
 /// GST, aimed at the postcodes it chooses and at the members who looked at its listings or listings like them. The site's
 /// list (/api/ads) says which campaign each banner is and that it has an audience; only a member's own browser or app is

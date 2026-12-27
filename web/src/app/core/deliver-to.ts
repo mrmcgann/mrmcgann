@@ -13,8 +13,8 @@ const stateOf = (v: unknown): string | null => {
 };
 
 /**
- * Where the buyer's delivering to, for search results' shipping (migration 94; Trade Me's "delivery location"): the state
- * chosen under Refine in this browser, else the state of the member's address (Trade Me's "most recent account address");
+ * Where the buyer's delivering to, for search results' shipping (migration 94; the reference site's "delivery location"): the state
+ * chosen under Refine in this browser, else the state of the member's address (the reference site's "most recent account address");
  * null while we don't know, and always on the server, so a page hydrates as the server drew it. Kept only in this
  * browser: nothing about where someone is reaches the server or the edge's cache. It starts itself after the first render
  * once a card or Refine first asks for it, so the site's first download never carries it.

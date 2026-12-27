@@ -16,7 +16,7 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
 3. **Apply**: with a Fastly API token in `FASTLY_API_KEY`,
    `terraform init -backend-config="bucket=PROJECT-terraform"` then `terraform plan` and `terraform apply`.
    Fastly shields everything from Sydney (`fastly_shield`, "sydney-au") and resizes photos with its Image Optimizer
-   (`fastly_image_optimizer`; docs/legal-basis.md section 99), the way Trade Me serves its photos: ask Fastly to add the
+   (`fastly_image_optimizer`; docs/legal-basis.md section 99), the way the reference site serves its photos: ask Fastly to add the
    Image Optimizer to the account first (it's a paid add-on), or set `fastly_image_optimizer = false` to serve every photo
    as it was uploaded. Try it once the site's live: a listing photo's address with `?width=320` added comes back 320 pixels
    wide (as WebP in a browser), and with `?width=321` as it was uploaded.
@@ -40,7 +40,7 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
    publishes. And add the code to **Authentication → Emails → Templates → Reset Password** (the website's README, step
    4), so a forgotten password can be reset in the apps and the new website with the code.
 
-   **Our own sign-in** (from the data move, phase 4; Trade Me's way: passwords, a second step members can add, passkeys
+   **Our own sign-in** (from the data move, phase 4; the reference site's way: passwords, a second step members can add, passkeys
    and sessions in our own database, migration 70): make the key members' tokens are signed with, straight into Secret
    Manager, `openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt | gcloud secrets versions
    add auth-signing-key --data-file=-`, then set `signin_provider = "own"` in `terraform.tfvars` and apply. The public
@@ -68,7 +68,7 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
 9. **Google Search Console** (optional): add the API's service account (`terraform output api_service_account`) to
    the property as a user, then set `search_console_site`. The nightly job copies in what people searched to find us
    and resubmits the sitemap on Mondays; IndexNow (Bing and others) needs nothing set up.
-10. **The apps' alerts** (push, the way Trade Me's apps get theirs, straight from Apple and Google):
+10. **The apps' alerts** (push, the way the reference site's apps get theirs, straight from Apple and Google):
     - **iPhone**: at developer.apple.com → Certificates, IDs & Profiles → Keys, make a key with **Apple Push
       Notifications service (APNs)** ticked and download its `.p8` file (it can be downloaded once). Put the file's
       text in `apns-private-key` (`gcloud secrets versions add apns-private-key --data-file=AuthKey_XXXXXXXXXX.p8`),
@@ -84,7 +84,7 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
     and `/.well-known/assetlinks.json` from `android_cert_sha256` (Play Console → App integrity → App signing: the app
     signing key's and the upload key's SHA-256 fingerprints, comma separated). Until each is set the file isn't
     served, so a link opens the website instead of the app.
-12. **The search engine** (Elasticsearch or OpenSearch, the way Trade Me's Search team runs search): make one in
+12. **The search engine** (Elasticsearch or OpenSearch, the way the reference site's Search team runs search): make one in
     Sydney (`australia-southeast1`), either Elastic Cloud from the Google Cloud Marketplace (billed with the project;
     put an API key in `search-api-key`) or OpenSearch from a host such as Aiven (put its address with the user name and
     password in `search-url`). For Elastic Cloud, `search-url` is the deployment's Elasticsearch address. The API makes
@@ -173,7 +173,7 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       Wallet Console has the app approved for it.
     - **The reminder before a saved card expires** is the clock's (step 8): nothing to set up.
 
-18. **Log-in codes by WhatsApp** (docs/legal-basis.md section 87; Trade Me sends its log-in codes by WhatsApp, with "Send
+18. **Log-in codes by WhatsApp** (docs/legal-basis.md section 87; the reference site sends its log-in codes by WhatsApp, with "Send
     an SMS instead"): Meta lets a business send one-time codes on WhatsApp only from its own WhatsApp sender, with
     WhatsApp's authentication templates, so Twilio Verify needs ours before any code goes that way.
     - **The sender**: in Twilio, Messaging → Senders → WhatsApp senders, register Tyrebiter's (WhatsApp Self Sign-up: a
@@ -189,8 +189,8 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       member whose WhatsApp code doesn't come uses "Send it by text instead").
     - **Test it**: with your own account, add codes by WhatsApp on Log-in and security, log out, and log in.
 
-19. **A business's own online shop** (docs/legal-basis.md section 88; Trade Me's Trade Runner connects a seller's own
-    shop to Trade Me): a business connects its Shopify or WooCommerce shop on the dealer dashboard's Online shop page.
+19. **A business's own online shop** (docs/legal-basis.md section 88; the reference site's shop connector connects a seller's own
+    shop to the reference site): a business connects its Shopify or WooCommerce shop on the dealer dashboard's Online shop page.
     WooCommerce needs nothing here (each shop approves Tyrebiter in its own WordPress, which gives us a key). Shopify
     shops connect through our own Shopify app:
     - **The app**: in Shopify's Dev Dashboard (under the Partner organisation), create the app "Tyrebiter". Its App URL is
@@ -209,7 +209,7 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       reviews a public app before any shop but a development store can install it, so submit it in good time before
       launch. Until then, test it on a development store: connect it, list a product, buy it with another account, and
       see the order arrive in the store, waiting for payment.
-20. **The background blur of 360° spins** (docs/legal-basis.md section 93; Trade Me's Dealer 360° offers it as an
+20. **The background blur of 360° spins** (docs/legal-basis.md section 93; the reference site's 360° spins offers it as an
     add-on): `apis.tf` turns on Cloud Vision (`vision.googleapis.com`) and `spin_blur` (true) gives the API `Vision__On`.
     The API asks Cloud Vision's object localization where what's listed is in small copies of a spin's pictures, signed
     in as its own service account: that needs no role, as Cloud Vision bills the project the account belongs to. Set

@@ -4,7 +4,7 @@ import { MobileMenu, SearchButton } from "@/components/HeaderClient";
 import { HeaderUser } from "@/components/HeaderUser";
 import { navMenus, type NavMenu } from "@/lib/vehicles";
 
-// Static header (cached with the page); the signed-in parts render in the browser. The Trade Me way: the categories,
+// Static header (cached with the page); the signed-in parts render in the browser. The reference site's way: the categories,
 // stores, search, "List an item", the watchlist and My Tyrebiter. The menus are only what we sell (settings
 // selling.categories, read by the layout).
 export function Header({ menus = navMenus(["trucks"]) }: { menus?: NavMenu[] }) {

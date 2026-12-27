@@ -50,8 +50,8 @@ import kotlinx.coroutines.launch
 enum class RecentAsk { Off, Clear }
 
 /**
- * Recently viewed (migration 122), the way Trade Me's app has it in My Trade Me: the listings the member looked at while
- * logged in (on the website or in an app), newest first, with Trade Me's switch, "Remember my recent listings", and
+ * Recently viewed (migration 122), the way the reference site's app has it in its account pages: the listings the member looked at while
+ * logged in (on the website or in an app), newest first, with the reference site's switch, "Remember my recent listings", and
  * clearing them all. Turning it off forgets them, so both are asked on the screen first. Below it, the switch for
  * Listings you might like (migration 134), which changes at once: nothing's kept for them either way; and (migration 149)
  * the switch for ads based on what they look at.
@@ -168,7 +168,7 @@ fun RecentlyViewedContent(
     }
 }
 
-/** Trade Me's switch, with what it keeps (or that it's keeping nothing). */
+/** the reference site's switch, with what it keeps (or that it's keeping nothing). */
 @Composable
 private fun RememberBox(kept: RecentlyViewed, w: RecentWords, busy: Boolean, setRemember: (Boolean) -> Unit) {
     Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -246,7 +246,7 @@ private fun AskBox(question: String, yes: String, no: String, busy: Boolean, go:
 }
 
 /**
- * Discover's Look again (migration 122), as Trade Me's home page has it: the latest a member's looked at that are still
+ * Discover's Look again (migration 122), as the reference site's home page has it: the latest a member's looked at that are still
  * for sale, asked each time Discover's shown (they may have looked at more since); nothing for someone not logged in.
  */
 @Composable
@@ -265,7 +265,7 @@ fun rememberLookAgain(api: TyrebiterApi, signedIn: Boolean, limit: Int): List<Ca
 }
 
 /**
- * Discover's Listings you might like (migration 134), as Trade Me's home page has "Recommended for You": the API works
+ * Discover's Listings you might like (migration 134), as the reference site's home page has "Recommended for You": the API works
  * them out for the member alone, asked each time Discover's shown; nothing for someone not logged in, or with them off.
  */
 @Composable

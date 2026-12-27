@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 
 export type SellerQuestion = { id: string; lot_id: number; title: string; question: string; answer: string | null; status: string; at: string; answered_at: string | null };
 
-// Questions buyers asked on the seller's listings (migration 51), answered here for everyone to see, the Trade Me way.
+// Questions buyers asked on the seller's listings (migration 51), answered here for everyone to see, the reference site's way.
 export function SellerQuestions({ questions }: { questions: SellerQuestion[] }) {
   const open = questions.filter((q) => q.status === "open");
   const done = questions.filter((q) => q.status === "answered");

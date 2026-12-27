@@ -1,7 +1,7 @@
 import SwiftUI
 import TyrebiterKit
 
-/// Trade Me Motors' Dealer Services (migration 107): a business's services as tiles, in Trade Me's order (the website's
+/// the reference site's Dealer Services (migration 107): a business's services as tiles, in the reference site's order (the website's
 /// DealerServices). A tile with a link opens the business's own page about it in the phone's browser ("View"); one
 /// without, on a listing whose email it can fill in, asks about it there ("Ask about finance"), and anywhere else says to
 /// ask them. Beside its warranties, what a buyer has without one. The words are the website's (SERVICE_WORDS).

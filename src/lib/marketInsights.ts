@@ -1,8 +1,8 @@
-// Market insights, the Delve way (migration 141; register section 90; Rory, 26 December 2026): Trade Me Motors' Delve,
+// Market insights, the reference site's way (migration 141; register section 90; Rory, 26 December 2026): the reference site's market insights,
 // AutoGrab's market module in its Ultimate dealer package (the market's supply, demand, competition and days to sell,
 // tailored to the dealer's own stock: what's selling, what's sitting and where the gaps are; "Average Days Online",
 // "Sales and TTS", "For Sale and Days Supply"), and MyListings (each listing against similar makes and models on the
-// site), in our words. Every figure is from listings on Tyrebiter alone, by the definitions Trade Me and AutoGrab publish
+// site), in our words. Every figure is from listings on Tyrebiter alone, by the definitions the reference site and AutoGrab publish
 // with their Automotive Insights Report, and an average only from 5 listings or more. Pure: the dealer dashboard's pages
 // draw what this works out (web/src/app/pages/dealer/insights.ts, and the stock page's market for each listing).
 import { money } from "./format.ts";
@@ -17,7 +17,7 @@ export const INSIGHT_LIMITS = {
   highlights: 6, moveCount: 10, moveShare: 0.25, moveDays: 5, moveDaysShare: 0.15, movePrice: 0.05, paceDays: 90,
 } as const;
 
-/** insight_levels(): the dealer packages with market insights (Delve is Trade Me's Ultimate dealers'). */
+/** insight_levels(): the dealer packages with market insights (market insights is the reference site's Ultimate dealers'). */
 export const INSIGHT_LEVELS = ["ultimate"];
 
 /** market_age() and market_age_words(): each age group, by the year against the year now. */
@@ -120,7 +120,7 @@ export const shareText = (x: number | null | undefined) => (x == null || !Number
 export const priceText = (p: number | null | undefined) => (p == null || !Number.isFinite(p) ? "–" : money(p));
 export const countText = (c: number | null | undefined) => (c == null || !Number.isFinite(c) ? "–" : n(c));
 
-/** A category's name (the API's key), and the categories in Trade Me Motors' order, the business's own marked. */
+/** A category's name (the API's key), and the categories in the reference site's order, the business's own marked. */
 export const insightCategory = (c: string) => CAT[c]?.label ?? c;
 export function insightCategories(cats: string[], mine: string[] = []): [string, string][] {
   return DISCOVER_ORDER.filter((c) => cats.includes(c)).map((c) => [c, mine.includes(c) ? `${insightCategory(c)} ${MARKET_PAGE.yoursMark}` : insightCategory(c)]);
@@ -211,7 +211,7 @@ export const pointLabel = (m: InsightMonth) => (m.partial ? MARKET_PAGE.soFar(mo
 
 export const MARKET_PAGE = {
   title: "Market insights",
-  lede: "What's selling, what's sitting and where the gaps are, from every listing on Tyrebiter: how many are for sale, how many sold and how quickly, and how your stock compares, the way Trade Me Motors' Delve shows its dealers.",
+  lede: "What's selling, what's sitting and where the gaps are, from every listing on Tyrebiter: how many are for sale, how many sold and how quickly, and how your stock compares.",
   gate: "Market insights come with the Ultimate dealer package, while your store's on show.",
   gateOff: "Market insights come with your Ultimate dealer package while your store's on show, and it isn't at the moment.",
   gatePoints: [

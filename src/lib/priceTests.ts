@@ -1,5 +1,5 @@
 /**
- * Price tests, the Trade Me way (migration 145; register section 94). Trade Me's fees pages say that from time to time
+ * Price tests, the reference site's way (migration 145; register section 94). The reference site's fees pages say that from time to time
  * it tests new pricing on its fees, by raising a price or offering a discount, for a limited time, so some members are
  * offered a different price than others. Ours are for a listing's packages and promotions only: staff try a price with
  * some members chosen at random (Admin → Prices), everyone else pays the usual price, and the two groups are compared.

@@ -12,7 +12,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-// Make an offer, with counter-offers, the Trade Me way (migration 150): a private seller lets buyers offer less than the
+// Make an offer, with counter-offers, the reference site's way (migration 150): a private seller lets buyers offer less than the
 // price on a listing that's still open. The seller accepts it, declines it or sends one counter-offer back; each runs 24
 // hours, or until the listing closes. Accepting is a sale, and what it sold for stays between the two of them. The words
 // are shared.json's ("buy" → "makeOffer" and "mine" → "offers"), their blanks filled as src/lib/makeOffer.ts fills them,

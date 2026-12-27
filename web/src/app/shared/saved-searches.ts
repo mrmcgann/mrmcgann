@@ -7,7 +7,7 @@ import { Session } from '../core/session';
 
 /**
  * The home page's "Your saved searches" (migration 153; register section 102): a member's saved searches with how many
- * listings are new on each since they last opened it, as Trade Me's app counts them, those with something new first. One
+ * listings are new on each since they last opened it, as the reference site's app counts them, those with something new first. One
  * opens newest first with the new ones marked. The home page is the same for everyone (and kept at the edge), so it's
  * asked for in the browser, only when someone's logged in, and shows nothing until they've saved one.
  */

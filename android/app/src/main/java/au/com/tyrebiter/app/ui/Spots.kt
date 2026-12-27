@@ -43,7 +43,7 @@ import au.com.tyrebiter.app.data.SpotWords
 import au.com.tyrebiter.app.data.VideoWords
 import coil3.compose.AsyncImage
 
-/** A hotspot's colour by its kind (migration 144; Trade Me's are set by their type): blue for a feature, urgent for wear or
+/** A hotspot's colour by its kind (migration 144; the reference site's are set by their type): blue for a feature, urgent for wear or
  *  damage, as on the website. */
 fun spotColour(s: ListingSpot): Color = if (s.isDamage) C.urgent else C.blue
 

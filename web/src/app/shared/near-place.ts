@@ -8,7 +8,7 @@ let next = 0;
 
 /**
  * Near a suburb or postcode, in Refine's Location (migration 123): the way Australian sites search (eBay's "within 50 km"
- * of your postcode, carsales' postcode and radius) beside Trade Me's Location. The suburbs and postcodes to pick come from
+ * of your postcode, carsales' postcode and radius) beside the reference site's Location. The suburbs and postcodes to pick come from
  * GET /api/places as someone types (a postcode typed in full first, as itself); a place is chosen from the list, or a
  * postcode typed in full and Enter. Choosing one clears the state; the distance is 50 km until another is chosen.
  */

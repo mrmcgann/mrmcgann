@@ -41,7 +41,7 @@ export interface StockImportView {
 const SHOWN = 30;
 
 /**
- * Stock upload (/dealer/upload; migration 77, Trade Me's DealerBase): a business with a dealer package loads its stock
+ * Stock upload (/dealer/upload; migration 77, the reference site's dealer tool): a business with a dealer package loads its stock
  * from a spreadsheet, or has its dealer software send the same file (or keep it at an address read each hour). First its
  * stock settings: where its stock is, GST, and the declarations each listing a file makes carries. Then a file: read
  * here as text, checked by the API (nothing changes), then brought in, its progress followed until its photos are in.

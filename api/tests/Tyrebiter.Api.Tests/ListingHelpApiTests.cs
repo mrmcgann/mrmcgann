@@ -40,7 +40,7 @@ internal sealed class DescribeChat : IClaudeChat
 }
 
 /// <summary>
-/// Help writing a listing (migration 143; register section 92), the way Trade Me does it in Start a listing: a description
+/// Help writing a listing (migration 143; register section 92), the way the reference site does it in Start a listing: a description
 /// Claude writes from what the seller picks and the listing's details (never where it is or what it costs), checked as
 /// List an item checks a description and written once more when it isn't right, for the seller to check: nothing kept;
 /// and a price guide from what similar listings sold for, with the searches to look at them.

@@ -12,7 +12,7 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Services;
 
 /// <summary>
-/// Stock uploads and dealer feeds (migration 77; register section 31), the way Trade Me's DealerBase takes a dealer's
+/// Stock uploads and dealer feeds (migration 77; register section 31), the way the reference site's dealer tool takes a dealer's
 /// stock. A file (uploaded, sent by the dealer's software with its key, or read from the address the software keeps it
 /// at) is read and checked (Words/Stock.cs, with List an item's own rules), compared with the business's listings from
 /// its files, and the result decided: the listings to take down, then to change, then to add. That's started as a
@@ -87,7 +87,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoC
                 else skipped++;
                 continue;
             }
-            // a car part or car stereo with none left comes down, as Trade Me's stock level of 0 (a file can list it again)
+            // a car part or car stereo with none left comes down, as the reference site's stock level of 0 (a file can list it again)
             var parts = ListItem.IsParts(form.S("category"));
             if (parts && key.Length > 0 && r.Cells.TryGetValue("quantity", out var qty) && Stock.Quantity(qty) == 0)
             {
@@ -98,7 +98,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoC
             var problem = Stock.Problem(r, form, byName, shop);
             // the template a part's row puts its listing on (its id), to link once it's added or changed
             var template = parts && Stock.TemplateOf(r, byName) is { } tpl ? (long?)(long)Js.Number(tpl["id"]) : null;
-            // a Buy Now only listing that has sold some: only how many are left changes (Trade Me's rule; migration 89)
+            // a Buy Now only listing that has sold some: only how many are left changes (the reference site's rule; migration 89)
             if (lot is not null && Js.String(lot["method"]) == "buynow" && Js.Number(lot["quantity_sold"]) > 0)
             {
                 if (problem is not null)

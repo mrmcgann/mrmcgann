@@ -61,8 +61,8 @@ ok('page: what was saved, changed and kept', TEMPLATES_PAGE.saved(0, 0) === 'Sav
 ok('page: put on listings, and deleted', TEMPLATES_PAGE.used(3, 0) === '3 listings put on it.' && TEMPLATES_PAGE.used(0, 1) === 'No listings changed. 1 listing with a bid or a sale keeps its own shipping.'
   && TEMPLATES_PAGE.deleted(0) === 'Deleted.' && TEMPLATES_PAGE.deleted(2) === 'Deleted. Its 2 listings keep their shipping as it was.' && TEMPLATES_PAGE.on(0) === 'Not on any listings yet'
   && TEMPLATES_PAGE.on(1) === 'On 1 listing' && TEMPLATES_PAGE.removeAsk(1) === 'Delete it? Its listing keeps its shipping as it is now.');
-ok('page: never "vehicle", always Trade Me\'s name for it', !/vehicle/i.test(JSON.stringify(TEMPLATES_PAGE, (k, v) => (typeof v === 'function' ? v(2, 1) : v)))
-  && TEMPLATES_PAGE.lede.includes("Trade Me's Shipping Templates"));
+ok('page: never "vehicle", and what a template is for', !/vehicle/i.test(JSON.stringify(TEMPLATES_PAGE, (k, v) => (typeof v === 'function' ? v(2, 1) : v)))
+  && TEMPLATES_PAGE.lede.includes("use it on as many listings as you like."));
 
 // combined shipping: the choice's label is the database's, its line on a listing, what it comes to
 ok('combined: the choice\'s words are the database\'s', m92.includes(`'Combine with another item you''ve bought from this seller'`) && SHIP_WORDS.combine === "Combine with another item you've bought from this seller");
@@ -91,13 +91,13 @@ ok('combined: the database refuses it with nothing to send it with', m92.include
   && errorWords("delivery_pick:combined shipping is only for an item sent with another you've bought from this seller and haven't paid for yet").text
     === "Combined shipping is only for an item sent with another you've bought from this seller and haven't paid for yet.");
 
-// a stock file names one: its own column, or by name in its shipping (Trade Me's My Products)
+// a stock file names one: its own column, or by name in its shipping (the reference site's bulk listing tool)
 const col = STOCK_COLUMNS.find((c) => c.key === 'ship_template');
 ok('stock: a Shipping template column, for car parts and car stereos', col?.head === 'Shipping template' && col.what.startsWith('For a car part or car stereo')
   && STOCK_COLUMNS.find((c) => c.key === 'shipping')?.what.includes('the name of one of your shipping templates') && STOCK_WORDS.badShipping.includes('the name of one of your shipping templates'));
 ok('stock: a name it hasn\'t got, in words', STOCK_WORDS.noTemplate.replace('{name}', 'Pallet') === "There's no shipping template called Pallet. Check its name on your Shipping templates page.");
 
-// the success fee: a business's on the price and the shipping, the way Trade Me charges its in-trade sellers
+// the success fee: a business's on the price and the shipping, the way the reference site charges its in-trade sellers
 ok('fee: a business\'s on the price and the shipping chosen with it', m92.includes("l.seller_type = 'business' and i.delivery->>'kind' in ('ship', 'combine')")
   && m92.includes('success_fee_for(i.price + v_ship)') && m92.includes(" (on the price and the shipping)"));
 ok('fee: the sell page says so', SELL_PAGE.partsFee(0.099, 409) === 'A success fee of 9.9% of the price when it sells (for a business, of the price and the shipping), at most $409, taken from your balance.');
@@ -138,7 +138,7 @@ ok('fee: the sell page says so', SELL_PAGE.partsFee(0.099, 409) === 'A success f
     && sentProblem(null, 'A'.repeat(41)) === DELIVERY_WORDS.numberProblem && m93.includes("'ship_sent:give the courier''s name in up to 40 letters and numbers'")
     && errorWords("ship_sent:give the courier's name in up to 40 letters and numbers").text === DELIVERY_WORDS.courierProblem
     && errorWords('ship_sent:give the tracking number in up to 40 letters and numbers').text === DELIVERY_WORDS.numberProblem);
-  ok('search: free=1, Trade Me\'s Free shipping filter', FILTER_KEYS.includes('free') && cleanFilters({ free: '1' }).free === '1' && !cleanFilters({ free: 'yes' }).free
+  ok('search: free=1, the reference site\'s Free shipping filter', FILTER_KEYS.includes('free') && cleanFilters({ free: '1' }).free === '1' && !cleanFilters({ free: 'yes' }).free
     && describeParts({ free: '1' }).join() === 'Free shipping' && GROUP_KEYS.shipping.join() === 'free' && m93.includes("if f->>'free' = '1' then w := array_append(w, 'l.ship_free'::text); end if;")
     && m93.includes("and ((s.query->>'free') is distinct from '1' or l.ship_free)") && m93.includes("'ship_free', l.ship_free"));
   ok('search: Shipping in Refine for parts and everything, not a car', filterGroups('car-parts').includes('shipping') && filterGroups(null).includes('shipping')
@@ -188,7 +188,7 @@ ok('fee: the sell page says so', SELL_PAGE.partsFee(0.099, 409) === 'A success f
   ]) {
     const got = say(l, st); ok(`cards: ${what}`, JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got));
   }
-  ok('cards: Trade Me\'s words', CARD_SHIP.free === 'Free shipping' && CARD_SHIP.available === 'Shipping available' && CARD_SHIP.eta(3, 5) === 'Expected delivery in 3–5 business days'
+  ok('cards: the reference site\'s words', CARD_SHIP.free === 'Free shipping' && CARD_SHIP.available === 'Shipping available' && CARD_SHIP.eta(3, 5) === 'Expected delivery in 3–5 business days'
     && DELIVER_TO.label === 'Delivering to');
   ok('lines: a cost for one state says so', JSON.stringify(deliveryLines({ pickup: 'none', shipping: COSTS })) === JSON.stringify(['Courier Australia-wide: $15', 'Brisbane metro (Queensland only): $8']));
 }

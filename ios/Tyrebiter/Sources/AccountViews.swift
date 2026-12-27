@@ -1,7 +1,7 @@
 import SwiftUI
 import TyrebiterKit
 
-/// My Tyrebiter, the Trade Me way: what's left to do to bid and sell, the joining steps (each a "Finish" back into
+/// My Tyrebiter, the reference site's way: what's left to do to bid and sell, the joining steps (each a "Finish" back into
 /// joining), the balance, buying and selling, alerts, the account's settings, signing out.
 struct MyTyrebiterView: View {
     @Environment(AppModel.self) private var app

@@ -124,7 +124,7 @@ describe('SecondStep', () => {
     expect(s.restart).toEqual([expired]);
   });
 
-  it('a code by WhatsApp goes at login, and can come by text message instead (Trade Me\'s "Send an SMS instead")', async () => {
+  it('a code by WhatsApp goes at login, and can come by text message instead (the reference site\'s "Send an SMS instead")', async () => {
     const s = step({ ticket: 't6', methods: ['sms', 'recovery'], to: '•••• ••• 678', channel: 'whatsapp', channels: ['whatsapp', 'sms'] }, {
       '/api/auth/check/send': (b) => of({ ok: true, to: '•••• ••• 678', channel: b['channel'] ?? 'whatsapp' }),
       '/api/auth/check': () => of({ ok: true }),

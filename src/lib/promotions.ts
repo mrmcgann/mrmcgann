@@ -1,8 +1,8 @@
-// Promotions for dealers (migration 148; register section 97): what Trade Me's Premium and Ultimate dealer packages
-// include beside its Watchlist Activator (our watchlist offers, migration 84):
-//  - Recommendation Advantage: a business's listing first in our weekly email of listings you might like, when it's one
+// Promotions for dealers (migration 148; register section 97): what the reference site's Premium and Ultimate dealer packages
+// include beside its watchlist offers (our watchlist offers, migration 84):
+//  - paid first place: a business's listing first in our weekly email of listings you might like, when it's one
 //    of the member's own matches, marked Sponsored (the email's words are src/lib/suggestEmails.ts);
-//  - Discover More Buyers: an email about the business to members who watch one of its listings or look at it more than
+//  - emails about a dealer: an email about the business to members who watch one of its listings or look at it more than
 //    three times, with its other listings, its own words and a link to its store page (these words).
 // The business sees how many of each went out on its Offers page (PROMOTIONS_PAGE). Pure, so the API reads these through
 // shared.json ("promotions"): its clock sends the emails (Services/DiscoverEmails.cs; its words Words/Promotions.cs, held
@@ -94,7 +94,7 @@ export const PROMOTIONS_PAGE = {
 } as const;
 
 /** A business's Deal Booster on its Offers page (migration 149; register section 98): what one is, booking it with our
- *  team (Trade Me's are booked through its account managers), and the ones booked for it in the last year, from
+ *  team (the reference site's are booked through its account managers), and the ones booked for it in the last year, from
  *  dealer_promotions()' `boosters`. Any business with its store on show can have one: no package needed. */
 export type DealerBooster = { id: number; ref: string; spot: string; status: "booked" | "paused" | "cancelled"; starts_on: string; ends_on: string;
   views: number | null; shown: number; postcodes: number; remarket: boolean };

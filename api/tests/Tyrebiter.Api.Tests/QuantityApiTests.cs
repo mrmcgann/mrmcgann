@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// Buy Now only listings with a quantity (migration 89; Trade Me's multiple-quantity listings), through the API: buying
+/// Buy Now only listings with a quantity (migration 89; the reference site's multiple-quantity listings), through the API: buying
 /// how many, each purchase its own sale with the buyer told how to pay, the listing kept current, the seller's list of
 /// every purchase, and the buyer's purchases saying how many.
 /// </summary>

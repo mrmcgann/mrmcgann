@@ -220,7 +220,7 @@ public static partial class AdminEndpoints
                 }
 
                 // ---- Personal and business memberships (migration 87): a business one where it's clear someone sells in trade
-                // (Trade Me's discretion), back to personal only when nothing was sold as a business; the member is told why ----
+                // (the reference site's discretion), back to personal only when nothing was sold as a business; the member is told why ----
                 case "membership":
                     await db.ScalarAsync(who, "select admin_membership($1::uuid, $2::text, $3::text)::text", [IdText(b, "userId"), Or(b, "to"), AskWords.CutText(Or(b, "why"), 300)], cancel);
                     return Done();
@@ -481,7 +481,7 @@ public static partial class AdminEndpoints
 
     /// <summary>
     /// POST /api/admin/ad-video (form data: file): a large banner's video (migration 146; register section 95), the way
-    /// Trade Me asks for its own: an MP4 of one H.264 picture with AAC sound or none, 16:9 from 640 x 360 to 1920 x 1080,
+    /// the reference site asks for its own: an MP4 of one H.264 picture with AAC sound or none, 16:9 from 640 x 360 to 1920 x 1080,
     /// 1 to 30 seconds and 4,000 kbps at most, 16 MB at most, read from its bytes (Mp4.Check), never its name. It's kept
     /// made to start playing at once, with everything but its picture and sound taken out (where a phone recorded it, the
     /// camera, the software), under a new name beside the banners' images, and what was read is recorded (ad_video_record)

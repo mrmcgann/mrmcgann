@@ -12,7 +12,7 @@ namespace Tyrebiter.Api.Endpoints;
 /// The list is GeoNames' Australian postcodes (Creative Commons Attribution 4.0), changed only by a migration, so each
 /// answer is kept a day here and at the edge. Nothing about who asked is kept.
 ///
-/// And the suburb nearest a phone, for the apps' Pick-up near me (migration 125; register section 73: Trade Me's "Pickup
+/// And the suburb nearest a phone, for the apps' Pick-up near me (migration 125; register section 73: the reference site's "Pickup
 /// near me", in its apps only): <c>POST /api/places/nearest { lat, lng }</c> gives the same <c>{ name, state, postcode,
 /// label }</c>, or 404 in words when the phone's further than 500 km from any suburb (overseas). The point is rounded to two
 /// decimal places before anything else (about a kilometre), sent in the body so it's never in an address or a log, with no

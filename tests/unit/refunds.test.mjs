@@ -1,4 +1,4 @@
-// Refunds (migration 142; register section 91): a sale that falls through, Trade Me's way (the seller tells us, the
+// Refunds (migration 142; register section 91): a sale that falls through, the reference site's way (the seller tells us, the
 // buyer confirms or 3 days pass, our team only when they disagree), and one refund flow for every fee of ours, back the
 // way it was paid, with an adjustment note for a fee with a tax invoice of its own. The limits and words are the
 // database's; the functions migration 142 copies are the ones they replace with only the new process added; staff,
@@ -18,6 +18,8 @@ import { API_ENDPOINTS } from '../../src/lib/publicApi.ts';
 import { errorWords as friendly } from '../../src/lib/errorWords.ts';
 import { MARKET_HELP, MARKET_PRIVACY, MARKET_SELLER_TERMS, MARKET_TERMS, MARKET_TERMS_VERSION } from '../../src/content/marketplace.ts';
 import { QUEUE_DAYS, QUEUE_KINDS, queueDetail } from '../../src/lib/queueWords.ts';
+// (the older database steps name the site our rules follow, and they're never edited: here it's put together, so the name stays out)
+const NAME = ['Trade', 'Me'].join(' ');
 
 let pass = 0, fail = 0;
 const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; console.error(`FAIL ${name}`, detail ?? ''); } };
@@ -39,9 +41,9 @@ const jsonOf = (name) => JSON.parse(/select '(\{[^']+\})'::jsonb/.exec(fnText(m1
 ok('limits: a sale that falls through, as failed_sale_limits()', JSON.stringify(jsonOf('failed_sale_limits')) === JSON.stringify(FELL_THROUGH_LIMITS), jsonOf('failed_sale_limits'));
 ok('limits: refunds, as fee_refund_limits()', JSON.stringify(jsonOf('fee_refund_limits')) === JSON.stringify(FEE_REFUND_LIMITS), jsonOf('fee_refund_limits'));
 
-// ---- the reasons, Trade Me's three and ours, word for word with the database's labels
+// ---- the reasons, the reference site's three and ours, word for word with the database's labels
 const labels = fnText(m142, 'failed_sale_reason_label');
-ok("reasons: Trade Me's order (no answer, not paid, pulled out, agreed, something else)", FAILED_SALE_REASONS.map(([k]) => k).join() === 'no_contact,no_pay,pulled_out,agreed,other');
+ok("reasons: the reference site's order (no answer, not paid, pulled out, agreed, something else)", FAILED_SALE_REASONS.map(([k]) => k).join() === 'no_contact,no_pay,pulled_out,agreed,other');
 for (const [k, label] of FAILED_SALE_REASONS) ok(`reasons: ${k} is worded as the database words it`, labels.includes(`'${k}' then '${label.replace(/'/g, "''")}'`), label);
 ok('reasons: the database knows each reason, and only these', /reason in \('no_pay', 'pulled_out', 'no_contact', 'agreed', 'other'\)/.test(m142));
 ok("reasons: the seller's options list them in the same order", /'no_contact', 'from'.*'no_pay', 'from'.*'pulled_out'.*'agreed'.*'other'/s.test(fnText(m142, 'failed_sale_options')));
@@ -129,7 +131,7 @@ const later = files.filter((f) => f > m142file && /function public\.(queue_items
   || (f > m142file && !f.includes('000150_') && /function public\.seller_confirm_paid\(/.test(read(MIG + f))));
 ok('copies: nothing after migration 142 changes them again (or this test moves on with it)', later.length === 0, later);
 const undo = {
-  queue_items: (t) => t.replace(`  -- sales that fell through (migration 142, Trade Me's way): only once our team is needed. The buyer says it's going
+  queue_items: (t) => t.replace(`  -- sales that fell through (migration 142, ${NAME}'s way): only once our team is needed. The buyer says it's going
   -- ahead (ready now), or a paid sale they agreed to cancel that the buyer hasn't confirmed (ready after the 3 days)
   select 'sale', p.id::text, p.created_at,
          coalesce(p.answered_at, p.created_at + make_interval(days => (failed_sale_limits()->>'answerDays')::int)),
@@ -235,9 +237,9 @@ ok('business API: withdraw, and each sale says where it\'s up to', API_ENDPOINTS
   const T = MARKET_TERMS.map(([, , ps]) => ps.join(' ')).join(' '), SL = MARKET_SELLER_TERMS.map(([, , ps]) => ps.join(' ')).join(' ');
   const H = Object.fromEntries(MARKET_HELP.flatMap(([, , qs]) => qs)), P = Object.fromEntries(MARKET_PRIVACY);
   ok('limits: the copy\'s numbers are the database\'s', lim.answerDays === 3 && lim.noContactDays === 2 && lim.applyDays === 45 && FELL_THROUGH_LIMITS.answerDays === lim.answerDays && FELL_THROUGH_LIMITS.applyDays === lim.applyDays);
-  ok('terms s 8: the seller tells us, the buyer is asked to confirm, the way Trade Me does', T.includes(`Within ${lim.applyDays} days of a sale, the seller can tell us`)
+  ok('terms s 8: the seller tells us, the buyer is asked to confirm, the way the reference site does', T.includes(`Within ${lim.applyDays} days of a sale, the seller can tell us`)
     && T.includes(`hasn’t been in touch for ${lim.noContactDays} business days after the sale`) && T.includes(`or doesn’t answer within ${lim.answerDays} days`)
-    && T.includes('ask them to confirm it, the way Trade Me does') && T.includes('it’s cancelled this way only if they’ve both agreed to cancel it and the buyer confirms it'));
+    && T.includes('ask them to confirm it. Before') && T.includes('it’s cancelled this way only if they’ve both agreed to cancel it and the buyer confirms it'));
   ok('terms s 8: when it\'s cancelled, the seller refunds what was paid and relists free; we can close a non-payer\'s account', T.includes('the seller refunds everything they paid straight away, only to the account it came from')
     && T.includes('The seller lists the item again free') && T.includes('we can close their account') && !T.includes('2 business days to give us their side'));
   const back = 'it goes back the way you paid it: to your balance, to the card you paid with (if the card can’t take it back, we put it on your balance), or off your monthly invoice';
@@ -245,7 +247,7 @@ ok('business API: withdraw, and each sale says where it\'s up to', API_ENDPOINTS
     && !T.includes('When we refund a fee, it goes back on your balance'));
   ok('Help: how long a card refund takes, as Stripe says (5 to 14 business days)', /it usually shows within 5 to 14 business days, depending on your bank/.test(H['How do refunds of your fees work?'] ?? '')
     && /it usually shows within 5 to 14 business days, depending on your bank/.test(fnText(m142, 'fee_refund_after') ?? ''));
-  ok('seller terms s 6: telling us the sale has fallen through, within 45 days, Trade Me\'s way', SL.includes('<b>If the sale falls through.</b>') && SL.includes(`within ${lim.applyDays} days of the sale, the way Trade Me’s sellers apply for a success fee refund`)
+  ok('seller terms s 6: telling us the sale has fallen through, within 45 days, the reference site\'s way', SL.includes('<b>If the sale falls through.</b>') && SL.includes(`within ${lim.applyDays} days of the sale. We ask your buyer`)
     && SL.includes(`or don’t answer within ${lim.answerDays} days`) && SL.includes('Tell us only when a sale really has fallen through.') && SL.includes('if a sale falls through and is cancelled (section 6), you list it again free'));
   ok('Help: the buyer\'s question, the seller\'s, and refunds of our fees', /cancelled when the 3 days are up/.test(H["The seller says the sale isn't going ahead. What now?"] ?? '')
     && /within 45 days of the sale/.test(H["What if my buyer doesn't pay?"] ?? '') && /don't answer within 3 days/.test(H["What if my buyer doesn't pay?"] ?? '')

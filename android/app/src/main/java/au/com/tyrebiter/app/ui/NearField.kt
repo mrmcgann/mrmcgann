@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
  * picked from the list. Picking one clears the state (the sheet's Location is one or the other); the distance is 50 km
  * until another is chosen. Without `places` (the screenshots) nothing is looked up.
  *
- * Above it, Pick-up near me (migration 125: Trade Me's, in its apps): where the phone is, roughly and just once
+ * Above it, Pick-up near me (migration 125: the reference site's, in its apps): where the phone is, roughly and just once
  * ([NearMe]), to the nearest suburb, searched near with only what can be picked up. Without `nearMe` (the screenshots)
  * the button does nothing.
  */

@@ -1,6 +1,6 @@
 import Foundation
 
-/// One way a buyer can get it (migration 90; Trade Me's shipping), as the API gives a listing's (its `delivery`:
+/// One way a buyer can get it (migration 90; the reference site's shipping), as the API gives a listing's (its `delivery`:
 /// lot_delivery_choices()) and as a purchase keeps the one chosen: pick-up, free shipping, one of the seller's shipping
 /// costs (each item's or the order's, on a Buy Now only listing of several), or shipping the seller prices after the sale.
 public struct DeliveryChoice: Decodable, Sendable, Hashable, Identifiable {
@@ -237,7 +237,7 @@ extension Words {
 
     // ---- shipping by destination, and delivery estimates in search (migration 94; shipping.ts' words, held by app.json's
     // cases): each shipping option on a template delivers Australia-wide or to one state or territory, and a search
-    // result's card shows the shipping and expected delivery to where the buyer is (Trade Me's "delivery location")
+    // result's card shows the shipping and expected delivery to where the buyer is (the reference site's "delivery location")
 
     /// The states an address can be in, and their names (shipPlace(), held for every one by app.json's shipPlace cases).
     static let shipStateNames = ["ACT": "Australian Capital Territory", "NSW": "New South Wales", "NT": "Northern Territory", "QLD": "Queensland",
@@ -337,7 +337,7 @@ extension TyrebiterAPI {
         _ = try await call("POST", "/api/purchase", body: .object(b))
     }
 
-    /// The seller sends the shipping cost for shipping they arrange after the sale (Trade Me's "Send shipping costs").
+    /// The seller sends the shipping cost for shipping they arrange after the sale (the reference site's "Send shipping costs").
     public func sendShipping(_ invoiceId: String, amount: Double, note: String) async throws {
         _ = try await call("POST", "/api/seller/sale", body: ["action": "shipping", "invoiceId": .string(invoiceId), "amount": .number(amount), "note": .string(note)])
     }
@@ -348,7 +348,7 @@ extension TyrebiterAPI {
     }
 }
 
-/// A search result's shipping (migration 94; Trade Me's cards): the cost line, and the expected delivery when it's known
+/// A search result's shipping (migration 94; the reference site's cards): the cost line, and the expected delivery when it's known
 /// for where the buyer is.
 public struct CardShipping: Sendable, Hashable {
     public var line: String

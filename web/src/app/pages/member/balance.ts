@@ -35,7 +35,7 @@ const signed = (n: number) => (n < 0 ? `−${cents(-n)}` : cents(n));
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Australia/Brisbane' });
 
 /**
- * The member's Tyrebiter balance (migration 50), the Trade Me way: authentication by a top-up, what it's paid for, the
+ * The member's Tyrebiter balance (migration 50), the reference site's way: authentication by a top-up, what it's paid for, the
  * top-ups waiting for a transfer, taking it back to their bank, and each month's GST receipt (migration 56).
  */
 @Component({

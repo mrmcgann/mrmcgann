@@ -150,7 +150,7 @@ fun ListingBody(
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         // photos, or the silhouette on its colour
         Box(pad.fillMaxWidth().aspectRatio(4f / 3f).background(backdrop(lot.backdrop), RoundedCornerShape(Shape.card)), contentAlignment = Alignment.BottomCenter) {
-            // its 360° spin second, pushing the second photo to third, as Trade Me places it (migration 88), and its YouTube
+            // its 360° spin second, pushing the second photo to third, as the reference site places it (migration 88), and its YouTube
             // video after it (migration 124)
             val spin = listing.bundle.spin
             val video = listing.video
@@ -177,7 +177,7 @@ fun ListingBody(
         }
 
         Column(pad, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            // Trade Me's line above a listing: "Seller located in Dandenong, VIC · 40 views"
+            // the reference site's line above a listing: "Seller located in Dandenong, VIC · 40 views"
             Text(BuyLines.locatedLine(lot.place, facts.views, buy.lot), style = T.small)
             BuyLines.watchedLine(listing.bundle.watchers, lot.id in member.watched, buy.lot).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small) }
             Text(lot.title, style = T.d3, modifier = Modifier.semantics { heading() })
@@ -283,7 +283,7 @@ fun ListingBody(
             }
         }
 
-        // more of a business's listings (migration 85), as Trade Me's dealer's other listings
+        // more of a business's listings (migration 85), as the reference site's dealer's other listings
         val store = listing.bundle.seller?.store
         if (store != null && listing.bundle.more.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -306,7 +306,7 @@ fun ListingBody(
 }
 
 /** About the seller: their store (its page), or their member name (their page), feedback and favourite; a dealer's
- *  branded listing (migration 85) has Trade Me's "about the dealer" section instead of the store's band. */
+ *  branded listing (migration 85) has the reference site's "about the dealer" section instead of the store's band. */
 @Composable
 private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, modifier: Modifier, onAsk: ((ServiceTile) -> Unit)?) {
     val buy = shared.words.buy
@@ -353,7 +353,7 @@ private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, 
 }
 
 /**
- * Trade Me's "about the dealer" section on a dealer's listing (migration 85): with an Enhanced, Premium or Ultimate dealer
+ * the reference site's "about the dealer" section on a dealer's listing (migration 85): with an Enhanced, Premium or Ultimate dealer
  * package, its store's banner, logo, name and tagline, its words, where it is, its hours today on its own clock, its
  * licence and feedback, its dealer services (migration 107; "Ask about …" fills in the asking box's email where there's
  * one), and links to its store and its own website. Its phone stays in the asking box (calls counted).
@@ -381,7 +381,7 @@ private fun DealerBox(store: SellerStore, summary: String, shared: Shared, nav: 
                 listOfNotNull(store.place.takeIf { it.isNotEmpty() }, today.takeIf { it.isNotEmpty() }, store.licence?.takeIf { it.isNotEmpty() }, summary)
                     .forEach { Text(it, style = T.muted.copy(color = C.ink2)) }
             }
-            // its dealer services (migration 107): Trade Me's Dealer Services
+            // its dealer services (migration 107): the reference site's Dealer Services
             val services = shared.words.stores.services
             val tiles = services.tiles(store.services)
             if (tiles.isNotEmpty()) Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

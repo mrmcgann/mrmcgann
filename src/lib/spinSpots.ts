@@ -1,4 +1,4 @@
-// Hotspots on 360° spins (migration 144; register section 93): Trade Me Motors' Dealer 360° "feature hotspots" (its
+// Hotspots on 360° spins (migration 144; register section 93): the reference site's 360° spins "feature hotspots" (its
 // guide: "Highlight key selling points with feature hotspots"; hotspot colours are set by the hotspot's type). A business
 // that makes spins puts labelled spots on a listing's spin of the outside and on its 360° photo of the inside: each a
 // feature, or wear or damage, with what it shows, a little more about it, and one of the listing's own photos of it if it
@@ -25,7 +25,7 @@ export type SpotKind = "feature" | "damage";
 export type SpotPlace = "outside" | "inside";
 
 /** Each kind's name and colour (the design's own tokens: --blue and --urgent; the apps' palettes have the same), set by
- *  its kind as Trade Me's are. */
+ *  its kind as the reference site's are. */
 export const SPOT_KINDS: Record<SpotKind, { name: string; colour: "blue" | "urgent" }> = {
   feature: { name: "Feature", colour: "blue" },
   damage: { name: "Wear or damage", colour: "urgent" },

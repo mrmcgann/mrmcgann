@@ -18,7 +18,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Listings you might like (migration 134), the way Trade Me's home page has "Recommended for You": the API's answer as
+ * Listings you might like (migration 134), the way the reference site's home page has "Recommended for You": the API's answer as
  * it's saved, the words the website has, the calls, and the switch on Recently viewed. The iPhone app's tests are the same.
  */
 class SuggestTest {

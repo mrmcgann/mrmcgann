@@ -1222,3 +1222,13 @@ and in both apps, on a listing and in the watchlist's quick bid, and in the term
 
 Found and fixed on the way: the amount being confirmed could change if someone else bid meanwhile (it's held as they read
 it now), and an Android switch that was off had no knob you could see.
+
+## Stage 6, part 27: in our own words (built)
+
+Rory (27 December 2026 in Auckland, "remove Trademe wording from everywhere"): Trade Me's name is out of everything people
+see (52 places in the terms, seller terms and Help, and more on the dealer, staff and developer pages) and out of the
+code, its tests and its guides, which say "the reference site". The rules are the same. Our own records keep it, because
+they say what each rule is based on: `docs/`, `CLAUDE.md`, and the comments of the database's older steps, which are never
+edited. `tests/unit/names.test.mjs` reads every file and fails if it comes back. Register section 104. For Rory: the
+repository is public, so those records and the code's history can be read by anyone until he makes it private; and
+Autobiller and Deal Booster are names Trade Me uses too.

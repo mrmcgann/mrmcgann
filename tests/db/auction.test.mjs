@@ -492,7 +492,7 @@ r = await as('service', `select status from lots where id=10902`); ok('an unansw
 for (let i = 0; i < 5; i++) await as('service', `select complete_handover('${tok}', 'x', 1, 1, '')`);
 r = await as('anon', `select me()`); ok('anon cannot call me()', !!r.error);
 
-// ---------- search: every category, Trade Me-style filters, counts, alerts ----------
+// ---------- search: every category, the reference site-style filters, counts, alerts ----------
 await c.query(`insert into lots (id,status,title,category,vehicle_type,kind,make,model,year,odometer,hours,transmission,fuel,drive,engine_cc,lams,licence_class,berths,length_m,state,suburb,start_price,current_bid,has_reserve,reserve_met,buy_now_price,gst_status,visual_grade,published_at,ends_at) values
  (10950,'live','Searchtest 2018 Toyota HiLux SR5','utes','ute','dual-cab','Toyota','HiLux',2018,98000,null,'Automatic','Diesel','4WD',null,null,null,null,null,'QLD','Mackay',20000,24500,true,false,36000,'private','B', now(), now()+interval '2 hours'),
  (10951,'live','Searchtest 2012 Toyota HiLux Workmate','utes','ute','single-cab','Toyota','HiLux',2012,240000,null,'5-speed manual','Diesel','2WD',null,null,null,null,null,'NSW','Dubbo',8000,9000,false,true,null,'inc','C', now(), now()+interval '20 hours'),
@@ -1435,7 +1435,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `select signin.move_from_supabase() n`);
   ok('sign-in: and moves nothing twice', r.rows?.[0]?.n === 0, JSON.stringify(r));
 
-  // log-in codes by WhatsApp or text message, and the step asked for first (migration 138), the Trade Me way
+  // log-in codes by WhatsApp or text message, and the step asked for first (migration 138), the reference site's way
   r = await as('service', `select signin.join('codes-test@x.au', '$2a$10$abcdefghijklmnopqrstuuJ4RkqXBnF0mWbsl4Y4lD5uPTIhkJ5cS', '{}', decode(repeat('ef', 32), 'hex'), 60) j`);
   const codesUser = r.rows?.[0]?.j?.user;
   await as('service', `select signin.use_code('codes-test@x.au', 'join', decode(repeat('ef', 32), 'hex'), 5)`);
@@ -3234,7 +3234,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
   const M0 = r.rows?.[0] || {};
-  ok('marketplace: sold by auction, Buy Now or offer, registered or not, every state and the 13 categories Trade Me Motors sells, $49 to list (whatever the agent settings say)',
+  ok('marketplace: sold by auction, Buy Now or offer, registered or not, every state and the 13 categories the reference site sells, $49 to list (whatever the agent settings say)',
     M0.p === true && M0.lo === false && M0.u === false && M0.s?.join() === 'QLD,NSW,VIC,WA,SA,TAS,ACT,NT'
     && M0.c?.join() === 'aircraft,boats,buses,car-parts,car-stereos,caravans,cars,horse-floats,motorbikes,specialist-cars,trailers,trucks,wrecked-cars' && M0.f === 49, JSON.stringify(r.rows || r.error));
   r = await as('anon', `select pay_mode() pm`); ok('marketplace: the buyer pays the seller directly', r.rows?.[0]?.pm === 'direct', JSON.stringify(r.rows || r.error));
@@ -3316,7 +3316,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `select seller_type from lots where id = ${Q[0]}`);
   ok('marketplace: a business selling vehicles from its own business is not capped', qs.every((x) => x === 'live') && r.rows?.[0]?.seller_type === 'business', JSON.stringify(qs));
 
-  // the seller chooses how long it runs and when it closes (Trade Me style: 2 to 30 days, any hour, the vehicle's own clock)
+  // the seller chooses how long it runs and when it closes (the reference site's style: 2 to 30 days, any hour, the vehicle's own clock)
   const P7 = await mkp(U.BS, { gst: 'inc', state: 'WA' });
   r = await as('B1', `select seller_listing_options(${P7}, 3, 20, null)`); ok('marketplace: only the seller sets how long their listing runs', r.error?.includes('not_found'), r.error);
   r = await as('BS', `select seller_listing_options(${P7}, 31, 20, null)`); ok('marketplace: 30 days at most', r.error?.includes('bad_days'), r.error);
@@ -3334,7 +3334,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('B1', `select place_bid(${Q[0]}, 3000) r`);
   r = await as('B1', `select withdraw_bid(${Q[0]}) j`); ok('marketplace: a bid can be withdrawn until the listing closes', !r.error, r.error);
 
-  // packages, Trade Me style: priced by the band (the reserve, else the Buy Now price), extras one by one, upgrades pay the difference
+  // packages, the reference site's style: priced by the band (the reserve, else the Buy Now price), extras one by one, upgrades pay the difference
   const P9 = await mkp(U.BS, { gst: 'inc', reserve: 25000 });
   r = await as('BS', `select listing_quote(${P9}, '{"package":"basic"}') q`); let q = r.rows?.[0]?.q || {};
   ok('marketplace: Basic in the top band is $49', Number(q.price) === 49 && q.band === 2 && Number(q.due) === 49 && q.has_paid === false, JSON.stringify(r.rows || r.error));
@@ -3379,7 +3379,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await as('service', `select queue_status_notices()`);
   r = await as('service', `select body from outbox where dedupe_key like 'seller-sold:${P1}%' limit 1`);
   ok('marketplace: the seller is told the buyer pays them directly, and to hand over only once the money is in their account', /pays you the \$/.test(r.rows?.[0]?.body || '') && /never on a screenshot/.test(r.rows[0].body), r.rows?.[0]?.body);
-  // Trade Me's sale emails (migration 64): the email (only) carries the other side's name, mobile and email, and a reply goes to them
+  // the reference site's sale emails (migration 64): the email (only) carries the other side's name, mobile and email, and a reply goes to them
   r = await as('service', `select o.meta, (select string_agg(body, ' ') from notifications where user_id = '${U.PS}') n, (select email from profiles where id = '${U.B2}') e
     from outbox o where o.dedupe_key like 'seller-sold:${P1}%' and o.channel = 'email' limit 1`);
   let SM = r.rows?.[0] || {};
@@ -3470,7 +3470,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('BS', `select store_save('{"slug":"bea-trucks","name":"Bea Trucks","tagline":"Call 0412 345 678"}'::jsonb)`); ok('stores: contact details in their own boxes', r.error?.includes('no_contact_details'), r.error);
   r = await as('BS', `select store_save('{"slug":"bea-trucks","name":"Bea Trucks","tagline":"Ex-fleet trucks, serviced","about":"Family business since 1998.","colour":"#0B6E4F","phone":"07 3000 0000","website":"https://beatrucks.com.au","suburb":"Rocklea","state":"qld","dealer_licence":"3401234","dealer_licence_state":"QLD"}'::jsonb) id`);
   const ST = Number(r.rows?.[0]?.id); ok('stores: the business sets up its store', ST > 0, JSON.stringify(r.rows || r.error));
-  // its own pages (migration 65; Trade Me Stores' help panel): up to five, each titled and saying something, no two alike
+  // its own pages (migration 65; the reference site's help panel): up to five, each titled and saying something, no two alike
   const storePages = (pages) => `select store_save('${JSON.stringify({ slug: 'bea-trucks', name: 'Bea Trucks', pages }).replace(/'/g, "''")}'::jsonb) id`;
   r = await as('BS', storePages(Array.from({ length: 6 }, (_, i) => ({ title: `Page ${i}`, body: 'Yes' })))); ok('stores: up to five pages', r.error?.includes('too_many_pages'), r.error);
   r = await as('BS', storePages([{ title: 'H', body: 'Open 8 to 5' }])); ok("stores: a page's title is 2 to 40 characters", r.error?.includes('bad_page_title'), r.error);
@@ -3484,7 +3484,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('BS', `select store_save('{"slug":"bea-trucks","name":"Bea Trucks","tagline":"Ex-fleet trucks, serviced","about":"Family business since 1998.","colour":"#0B6E4F","phone":"07 3000 0000","website":"https://beatrucks.com.au","suburb":"Rocklea","state":"qld","dealer_licence":"3401234","dealer_licence_state":"QLD"}'::jsonb) id`);
   r = await as('BS', `select jsonb_array_length(pages) n from stores where id = ${ST}`); ok('stores: saved without them, the pages stay', r.rows?.[0]?.n === 2, JSON.stringify(r.rows || r.error));
   r = await as('BS', `select store_pages_clean('[]'::jsonb)`); ok('stores: the page check is the server\'s', !!r.error, r.error);
-  // its banners (migration 66; Trade Me Stores' carousel of up to five): pictures from its own uploads, what each says, a category or a search
+  // its banners (migration 66; the reference site's carousel of up to five): pictures from its own uploads, what each says, a category or a search
   const promo = (n, who = U.BS) => `${who}/promo-${String(n).padStart(8, '0')}-1b2a-4c6d-8e9f-a1b2c3d4e5f6.jpg`;
   const storePromos = (promos) => `select store_save('${JSON.stringify({ slug: 'bea-trucks', name: 'Bea Trucks', promos }).replace(/'/g, "''")}'::jsonb) id`;
   r = await as('BS', storePromos(Array.from({ length: 6 }, (_, i) => ({ path: promo(i + 1), alt: 'Sale' })))); ok('stores: up to five banners', r.error?.includes('too_many_promos'), r.error);
@@ -3593,7 +3593,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('BS', `select seller_sale_price(${SA}, 9400, 28) x`); ok('sale price: and once more', Number(r.rows?.[0]?.x?.was) === 9900, JSON.stringify(r.rows || r.error));
   r = await as('service', `select relist_core(${SA}) id`).catch((e) => ({ error: e.message }));
   ok('sale price: a listing on sale is relisted only once it has come down', r.error?.includes('not_relistable'), r.error);
-  // a store's numbers for the month (Trade Me Stores' monthly email): counts only
+  // a store's numbers for the month (the reference site's monthly email): counts only
   const ev = (o) => c.query(`insert into web_events (at, kind, path, page, lot_id, visitor, source, device, region) values (now(), 'view', $1, $2, $3, $4, $5, $6, $7)`,
     [o.path ?? `/lot/${SA}`, o.page ?? 'lot', 'lot' in o ? o.lot : SA, o.v ?? 'v1', o.src ?? 'google', o.dev ?? 'mobile', o.region === undefined ? 'QLD' : o.region]);
   for (const [v, src, dev, region] of [['v1', 'google', 'mobile', 'QLD'], ['v1', 'google', 'mobile', 'QLD'], ['v2', 'direct', 'desktop', 'NSW'], ['v3', 'facebook', 'ios-app', null]]) await ev({ v, src, dev, region });
@@ -3711,7 +3711,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || '{"model": "platform"}' where key = 'selling'`);
 }
 
-// ---------- Tyrebiter the Trade Me way (migration 50): the balance, authentication by top-up, parts, listings live straight away ----------
+// ---------- Tyrebiter the reference site's way (migration 50): the balance, authentication by top-up, parts, listings live straight away ----------
 {
   Object.assign(U, { T1: 'e5e5e5e5-0000-4000-8000-0000000000e5', T2: 'f6f6f6f6-0000-4000-8000-0000000000f6', T3: 'a7a7a7a7-0000-4000-8000-0000000000a7' });
   await c.query(`insert into auth.users (id, email) values ('${U.T1}', 'tia@x.au'), ('${U.T2}', 'tom@x.au'), ('${U.T3}', 'tess@x.au')`);
@@ -3750,7 +3750,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('ADM', `select admin_record_topup('${TU2.reference}', 30, 'NAB 123') x`); ok('balance: a different amount: the fee comes off what arrived', Number(r.rows?.[0]?.x?.credited) === 28.75, JSON.stringify(r.rows || r.error));
   r = await as('service', `select balance_of('${U.T2}')::numeric b`); ok('balance: $38.75 now', Number(r.rows?.[0]?.b) === 38.75, JSON.stringify(r.rows));
 
-  // withdrawals: Trade Me's NZ$5 fee in Australian dollars
+  // withdrawals: the reference site's NZ$5 fee in Australian dollars
   r = await as('T2', `select request_withdrawal(5, 'Tom Trader', '062000', '12345678')`); ok('withdrawal: at least $10', r.error?.includes('withdrawal_min'), r.error);
   r = await as('T2', `select request_withdrawal(1000, 'Tom Trader', '062000', '12345678')`); ok('withdrawal: not more than the balance', r.error?.includes('withdrawal_over'), r.error);
   r = await as('T2', `select request_withdrawal(20, 'Tom Trader', '062-000', '1234 5678') w`); const W1 = r.rows?.[0]?.w || {};
@@ -3780,7 +3780,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('T1', `select listing_quote(${K1}, '{"package":"basic"}') q`); let q = r.rows?.[0]?.q || {};
   ok('parts: free to list (the parts band)', q.band === 3 && Number(q.price) === 0 && Number(q.due) === 0, JSON.stringify(q));
   r = await as('T1', `select listing_quote(${K1}, '{"package":"premium"}') q`); q = r.rows?.[0]?.q || {};
-  ok("parts: promotions at Trade Me's general-item prices in Australian dollars (Premium $3.24)", Number(q.price) === 3.24, JSON.stringify(q));
+  ok("parts: promotions at the reference site's general-item prices in Australian dollars (Premium $3.24)", Number(q.price) === 3.24, JSON.stringify(q));
   r = await as('T1', `select pay_listing_from_balance(${K1}, '{"package":"basic"}') q`); ok('parts: the seller authenticates first', r.error?.includes('not_authenticated'), r.error);
   r = await as('T1', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${r.rows?.[0]?.t?.id}, 'pi_t1')`);
   r = await as('T1', `select pay_listing_from_balance(${K1}, '{"package":"basic"}') q`); ok('parts: nothing to pay, the listing is ready', !r.error && r.rows?.[0]?.q?.has_paid === true, JSON.stringify(r.rows || r.error));
@@ -3918,7 +3918,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('anon', `select pickup, shipping, pay_methods, condition from lots where id = ${KL}`);
   ok('listing: pick-up, shipping, payment and condition are public', r.rows?.[0]?.pickup === 'none' && r.rows[0].shipping?.[0]?.cost === 19.95 && r.rows[0].condition === 'new', JSON.stringify(r.rows || r.error));
 
-  // ---------- editing a live listing, the Trade Me way (migration 57): until the first bid ----------
+  // ---------- editing a live listing, the reference site's way (migration 57): until the first bid ----------
   const KE = await mkt(U.T1, { title: '2012 Toyota Corolla Ascent', cat: 'cars', kind: 'hatch', vt: 'car', start: 3000, reserve: 4500, rego: 'unregistered', year: 2012 });
   await c.query(`update lots set model = 'Corolla', run_days = 7, end_hour = 19, odometer = 150000, take = 'A tidy Corolla, one owner, serviced every year.' where id = ${KE}`);
   r = await as('T1', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${r.rows?.[0]?.t?.id}, 'pi_t1e')`);
@@ -3953,7 +3953,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await edit({ end_hour: 20 }); ok('editing: and when it closes', r.error?.includes('edit_close'), r.error);
   r = await edit({ buy_now_price: 9000 }); ok("editing: a Buy Now price can't be added once it's live", r.error?.includes('edit_buy_now'), r.error);
   r = await edit({ start_price: 5000 }); ok('editing: the reserve stays at least the starting price', r.error?.includes('invalid_amount'), r.error);
-  // a higher price band costs the difference, from the balance, once the seller has seen it (Trade Me: a higher price may cost more)
+  // a higher price band costs the difference, from the balance, once the seller has seen it (the reference site: a higher price may cost more)
   r = await edit({}, 8000); ok('editing: a reserve in a higher band asks the seller to agree the difference first ($39 on Basic, less the $19 paid)', r.error?.includes('edit_fee:20'), r.error);
   r = await edit({}, 8000, 10); ok('editing: agreeing to less than that is no agreement', r.error?.includes('edit_fee:20'), r.error);
   r = await edit({}, 8000, 20); ok("editing: agreed, but the balance hasn't got it", r.error?.includes('balance_short:20:2'), r.error);
@@ -3974,7 +3974,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await edit({ odometer: 152500 }, 8000); const EX = r.rows?.[0]?.x || {};
   ok('editing: with less than a day to go, a change to a key fact keeps it open 24 hours after it', EX.extended === true && new Date(EX.ends_at).getTime() > Date.now() + 23.9 * 3600e3, JSON.stringify(r.rows || r.error));
   Object.assign(CUR, { odometer: 152500 });
-  // after 7 days live, a vehicle's make, model, year and kind stay (Trade Me's rule for a car)
+  // after 7 days live, a vehicle's make, model, year and kind stay (the reference site's rule for a car)
   await c.query(`update lots set published_at = now() - interval '8 days' where id = ${KE}`);
   r = await edit({ make: 'Mazda', model: '3' }, 8000); ok("editing: after 7 days live, a vehicle's make and model stay", r.error?.includes('edit_vehicle'), r.error);
   r = await edit({ year: 2013 }, 8000); ok('editing: and its year', r.error?.includes('edit_vehicle'), r.error);
@@ -4057,7 +4057,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('T3', `select favourite_seller('tia_trades', false) x`); ok('favourites: and forgotten', r.rows?.[0]?.x?.on === false, JSON.stringify(r.rows || r.error));
   r = await as('T3', `select my_favourite_sellers() f`); ok('favourites: gone from the list', (r.rows?.[0]?.f || []).length === 0, JSON.stringify(r.rows || r.error));
 
-  // ---------- email and push only, the way Trade Me sends alerts (Rory, 12 December 2026; migration 55) ----------
+  // ---------- email and push only, the way the reference site sends alerts (Rory, 12 December 2026; migration 55) ----------
   await c.query(`update profiles set mobile = '+61400000099', mobile_verified = true,
     notify = coalesce(notify, '{}'::jsonb) || '{"ending":{"sms":true,"email":true},"account":{"sms":true,"email":true}}'::jsonb where id = $1`, [U.T2]);
   r = await as('service', `select queue_notice_many(array['${U.T2}'::uuid], 'ending', 'Closing within the hour: Text check', 'It closes soon.', '/lot/1', 'sms-check-ending')`);
@@ -4078,7 +4078,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     ok('alerts: a new member gets watchlist reminders by email', n?.ending?.email === true && n?.outbid?.email === true, JSON.stringify(n));
   }
 
-  // ---------- asking-price listings, the Trade Me Motors way (migration 64): phone and email, sold off the site ----------
+  // ---------- asking-price listings, the reference site's way (migration 64): phone and email, sold off the site ----------
   {
     // the seller is T3 (T1 has listed its three vehicles for the year), the buyer T2
     r = await as('T3', `select topup_start(100, 'card') t`); await as('service', `select record_topup(${r.rows?.[0]?.t?.id}, 'pi_t3_ask')`);
@@ -4100,7 +4100,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     r = await as('T3', `select pay_listing_from_balance(${KA}, '{"package":"basic"}') q`);
     ok('asking price: paid from the balance', !r.error && Number(r.rows?.[0]?.q?.paid) === 29, JSON.stringify(r.rows || r.error));
     r = await live(KA); ok('asking price: it goes live', r.rows?.[0]?.status === 'live', r.error);
-    // Listing type and Sort, the way Trade Me's Refine has them (migration 68)
+    // Listing type and Sort, the way the reference site's Refine has them (migration 68)
     r = await as('anon', `select id from search_lots($1::jsonb, 100, 0)`, [JSON.stringify({ how: 'classified' })]);
     const CLS = (r.rows || []).map((x) => Number(x.id));
     r = await as('anon', `select id from search_lots($1::jsonb, 100, 0)`, [JSON.stringify({ how: 'auction' })]);
@@ -4232,7 +4232,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
       r.rows?.length === 1 && r.rows[0].title === 'Your listing has ended: 2015 Mazda 3 Maxx'
         && r.rows[0].body === "It's run its time. If it's still for sale, renew it from My listings within 45 days: it's free on Basic, and runs another 30 days. If it's sold, there's nothing more to do.",
       JSON.stringify(r.rows || r.error));
-    // renewed free on Basic for 30 days, within 45 days of ending (Trade Me's renewal)
+    // renewed free on Basic for 30 days, within 45 days of ending (the reference site's renewal)
     r = await as('T3', `select seller_relist(${KA}) id`); const KR = Number(r.rows?.[0]?.id);
     ok('renewal: the seller renews it', KR > KA, JSON.stringify(r.rows || r.error));
     r = await as('service', `select package, method, asking_price::numeric a, withdrawn_at, (select jsonb_agg(jsonb_build_object('kind', kind, 'amount', amount, 'plan', plan)) from listing_fees where lot_id = ${KR}) f from lots where id = ${KR}`);
@@ -4261,7 +4261,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     r = await as('T2', `select lot_phone(${KR})`); ok('ending: its number goes with it', r.error?.includes('phone_hidden'), r.error);
     r = await as('T3', `select seller_lot_ended(${KR}) e`); ok('ending: My listings says the seller sold it', r.rows?.[0]?.e === 'sold', JSON.stringify(r.rows || r.error));
     r = await as('T3', `select seller_end_listing(${KR}, 'sold')`); ok("ending: once only", r.error?.includes('end_closed'), r.error);
-    // parts are auctions, as Trade Me's general items are
+    // parts are auctions, as the reference site's general items are
     const KP = await mkt(U.T3, { title: 'Roof racks, pair', start: 1 });
     await c.query(`update lots set method = 'classified', asking_price = 150 where id = ${KP}`);
     await as('T3', `select pay_listing_from_balance(${KP}, '{"package":"basic"}')`);
@@ -4913,7 +4913,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     && (await c.query(`select count(*)::int n from outbox where dedupe_key like $1`, [`price-cancel:${AGAIN.id}:%`])).rows[0].n === 0, JSON.stringify(r.rows || r.error));
 }
 
-// ---------- dealer packages (migration 75): Trade Me's levels in Australian dollars, by the month on a store, listings up to its number with no listing fee ----------
+// ---------- dealer packages (migration 75): the reference site's levels in Australian dollars, by the month on a store, listings up to its number with no listing fee ----------
 {
   Object.assign(U, { DL: 'd5d5d5d5-0000-4000-8000-0000000000d5' });
   await c.query(`insert into auth.users (id, email) values ('${U.DL}', 'dee@x.example')`);
@@ -4935,9 +4935,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     ends_at from lots where id = $1`, [id])).rows[0];
   const worth = async (plan, band) => Number((await c.query(`select listing_price($1::jsonb, $2::int)::numeric p`, [JSON.stringify(plan), band])).rows[0].p);
 
-  // the prices: Trade Me's rates in Australian dollars, GST included, each listing a month; one catalogue
+  // the prices: the reference site's rates in Australian dollars, GST included, each listing a month; one catalogue
   let q = await c.query(`select value->'dealer_packages' p, value->'dealer_limits' l from settings where key = 'selling'`);
-  ok("dealers: Trade Me's five levels in Australian dollars, GST included, each listing a month ($43, 74, 87, 148 and 213 before GST), from 10 to 500 listings",
+  ok("dealers: the reference site's five levels in Australian dollars, GST included, each listing a month ($43, 74, 87, 148 and 213 before GST), from 10 to 500 listings",
     JSON.stringify(q.rows[0].p) === JSON.stringify({ lite: 47.3, premium: 162.8, enhanced: 95.7, standard: 81.4, ultimate: 234.3 }) && q.rows[0].l.min === 10 && q.rows[0].l.max === 500, JSON.stringify(q.rows));
   q = await c.query(`select store_plan_price('premium', 20)::numeric a, store_plan_price('lite', 10)::numeric b, store_plan_price('store', null)::numeric c, store_plan_price('nothing', 10) d,
     dealer_limits() l, catalogue_check() k, (select count(*)::int from catalogue_products where code like 'dealer.%' and not plannable and account = '4160' and notice_days = 30) n,
@@ -6359,7 +6359,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   e = await ent('EN', E1); ok("entitlements: an extra its package includes isn't (Standard has a subtitle)", e?.beyond === false, JSON.stringify(e));
   await c.query(`update lots set package = 'premium', extras = '{}' where id = ${E1}`);
 
-  // a free promotion, given by staff: Trade Me's promotional credit
+  // a free promotion, given by staff: the reference site's promotional credit
   r = await as('EN', `select admin_give_listing(${E1}, '{"package":"premium"}'::jsonb, 'Sorry about the outage') g`); ok('entitlements: only staff give a promotion', r.error?.includes('not_admin'), r.error);
   r = await as('ADM_PW', `select admin_give_listing(${E1}, '{"package":"premium"}'::jsonb, 'Sorry about the outage') g`); ok('entitlements: staff with two-step only', r.error?.includes('not_admin'), r.error);
   r = await as('ADM', `select admin_give_listing(${E1}, '{"package":"premium"}'::jsonb, 'no') g`); ok('entitlements: giving one says why', r.error?.includes('reason_needed'), r.error);
@@ -6424,7 +6424,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = jsonb_set(value, '{model}', '"platform"') where key = 'selling'`);
 }
 
-// ---------- watchlist offers (migration 84): Trade Me's Watchlist Activator, an offer to everyone watching a business's listing ----------
+// ---------- watchlist offers (migration 84): the reference site's watchlist offers, an offer to everyone watching a business's listing ----------
 {
   Object.assign(U, { W1: 'abababab-0000-4000-8000-0000000000a1', W2: 'abababab-0000-4000-8000-0000000000a2', W3: 'abababab-0000-4000-8000-0000000000a3',
     WS: 'abababab-0000-4000-8000-0000000000a4', WK: 'abababab-0000-4000-8000-0000000000a5', WX: 'abababab-0000-4000-8000-0000000000a6' });
@@ -6638,7 +6638,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set suspended = false where id = '${U.WX}'`);
 }
 
-// ---------- branded listing pages (migration 85): Trade Me's Premium Listing Page, with an Enhanced, Premium or Ultimate package ----------
+// ---------- branded listing pages (migration 85): the reference site's branded listing page, with an Enhanced, Premium or Ultimate package ----------
 {
   await c.query(`update profiles set deleted_at = null where id = '${U.DS}'`);
   const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
@@ -6693,7 +6693,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
 }
 
-// ---------- standard listing text (migration 86): DealerBase's standard vehicle text and default subtitle ----------
+// ---------- standard listing text (migration 86): the dealer tool's standard vehicle text and default subtitle ----------
 {
   await c.query(`update profiles set deleted_at = null where id = '${U.DS}'`);
   const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
@@ -6758,7 +6758,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
 }
 
-// ---------- dealer services (migration 107): Trade Me's Dealer Services, on a branded store's page and every one of its listings ----------
+// ---------- dealer services (migration 107): the reference site's Dealer Services, on a branded store's page and every one of its listings ----------
 {
   await c.query(`update profiles set deleted_at = null where id = '${U.DS}'`);
   const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
@@ -6777,7 +6777,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   let r = await as('DS', `select store_services() s`); let S = r.rows?.[0]?.s || {};
   ok('services: none to start with, and which packages show them', Array.isArray(S.services) && S.services.length === 0 && S.store?.live === true
     && JSON.stringify(S.levels) === '["enhanced","premium","ultimate"]' && typeof S.branded === 'boolean' && !!S.plan, JSON.stringify(r.error || S));
-  // refused in words: Trade Me's six only, each once, each link its own page on the business's website
+  // refused in words: the reference site's six only, each once, each link its own page on the business's website
   for (const [list, words] of [[{ x: 1 }, "didn't come through"], [['finance'], "didn't come through"], [[{ kind: 'detailing' }], 'choose from the services listed'],
     [[{ kind: 'finance' }, { kind: 'finance', link: '' }], 'each service is listed once'],
     [[{ kind: 'parts', link: 'http://parts.example.com.au' }], 'start each link with https://'],
@@ -6791,13 +6791,13 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     r = await as('DS', `select store_services_save($1::jsonb)`, [JSON.stringify({ services: list })]);
     ok(`services: refused (${words})`, !!r.error && r.error.includes('dealer_services:') && r.error.includes(words), r.error);
   }
-  // saved by its owner: Trade Me's order whatever order they came in, links tidied, an empty one none, in the team's activity
+  // saved by its owner: the reference site's order whatever order they came in, links tidied, an empty one none, in the team's activity
   const SAVED = [{ kind: 'workshop', link: 'https://westside.example.com.au/service' }, { kind: 'parts', link: "https://westside.example.com.au/parts?brand=isuzu&o=a,b;c=(1)#top" },
     { kind: 'finance', link: null }, { kind: 'insurance', link: null }];
   r = await as('DS', `select store_services_save($1::jsonb) s`, [JSON.stringify({ services: [{ kind: 'insurance' }, { kind: 'workshop', link: '  https://westside.example.com.au/service ' },
     { kind: 'finance', link: '' }, { kind: 'parts', link: SAVED[1].link }] })]);
   S = r.rows?.[0]?.s || {};
-  ok('services: saved in Trade Me\'s order, each with its own page or none', JSON.stringify(S.services) === JSON.stringify(SAVED), JSON.stringify(r.error || S));
+  ok('services: saved in the reference site\'s order, each with its own page or none', JSON.stringify(S.services) === JSON.stringify(SAVED), JSON.stringify(r.error || S));
   let q = await c.query(`select detail from store_activity where store_id = ${STD} and action = 'services' order by id desc limit 1`);
   ok('services: in the team\'s activity, with how many', (await count()) === 1 && Number(q.rows[0]?.detail?.count) === 4, JSON.stringify(q.rows));
   r = await as('DS', `select store_services_save($1::jsonb)`, [JSON.stringify({ services: SAVED })]);
@@ -6830,7 +6830,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('anon', `select store_services()`); ok('services: not signed out', !!r.error, r.error);
   r = await as('anon', `select dealer_service_kinds() k, dealer_service_link_ok('https://westside.example.com.au/service') a, dealer_service_link_ok('https://westside') b,
     dealer_service_link_ok(null) n`);
-  ok('services: the six, in Trade Me\'s order, and the link rule, anyone\'s to check', JSON.stringify(r.rows?.[0]?.k) === '["workshop","parts","trade_ins","finance","warranties","insurance"]'
+  ok('services: the six, in the reference site\'s order, and the link rule, anyone\'s to check', JSON.stringify(r.rows?.[0]?.k) === '["workshop","parts","trade_ins","finance","warranties","insurance"]'
     && r.rows[0].a === true && r.rows[0].b === false && r.rows[0].n === false, JSON.stringify(r.error || r.rows));
   r = await c.query(`update stores set services = '[1,2,3,4,5,6,7]'::jsonb where id = ${STD}`).then(() => ({}), (e) => ({ error: e.message }));
   ok('services: a store holds six at most', !!r.error && r.error.includes('stores_services'), r.error);
@@ -6844,7 +6844,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
 }
 
-// ---------- top picks (migration 108): the "Top picks" on a Trade Me Motors dealer's Micro-Site, chosen by the business ----------
+// ---------- top picks (migration 108): the "Top picks" on a reference-site dealer's store page, chosen by the business ----------
 {
   await c.query(`update profiles set deleted_at = null where id = '${U.DS}'`);
   const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
@@ -6925,7 +6925,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
 }
 
-// ---------- other locations (migration 109): "Explore our ranges at other locations" on a Trade Me Motors dealer's Micro-Site ----------
+// ---------- other locations (migration 109): "Explore our ranges at other locations" on a reference-site dealer's store page ----------
 {
   await c.query(`update profiles set deleted_at = null where id = '${U.DS}'`);
   const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
@@ -7113,7 +7113,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
 }
 
-// ---------- the dealer directory (migration 110): Trade Me Motors' Dealer Directory, every store on show by state, suburb and kind ----------
+// ---------- the dealer directory (migration 110): the reference site's Dealer Directory, every store on show by state, suburb and kind ----------
 {
   Object.assign(U, { DY1: 'dededede-0000-4000-8000-0000000000d1', DY2: 'dededede-0000-4000-8000-0000000000d2', DY3: 'dededede-0000-4000-8000-0000000000d3',
     DY4: 'dededede-0000-4000-8000-0000000000d4', DY5: 'dededede-0000-4000-8000-0000000000d5' });
@@ -7287,7 +7287,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`delete from auth.users where id = any($1::uuid[])`, [MANY]);
 }
 
-// ---------- dealers by make (migration 111): Trade Me Motors' "Dealers by Make", each make checked on the maker's own dealer list ----------
+// ---------- dealers by make (migration 111): the reference site's "Dealers by Make", each make checked on the maker's own dealer list ----------
 {
   Object.assign(U, { MK1: 'fafafafa-0000-4000-8000-0000000000f1', MK2: 'fafafafa-0000-4000-8000-0000000000f2', MK3: 'fafafafa-0000-4000-8000-0000000000f3',
     MKM: 'fafafafa-0000-4000-8000-0000000000f4', MKS: 'fafafafa-0000-4000-8000-0000000000f5' });
@@ -7499,7 +7499,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`delete from stores where id in (${Object.values(ST).join(', ')})`);
 }
 
-// ---------- listing words (migration 112): what a seller writes, checked the way Trade Me checks it ----------
+// ---------- listing words (migration 112): what a seller writes, checked the way the reference site checks it ----------
 {
   Object.assign(U, { LB: '6c6c6c6c-0000-4000-8000-00000000006c', LP: '6d6d6d6d-0000-4000-8000-00000000006d' });
   await c.query(`insert into auth.users (id, email) values ('${U.LB}', 'lee@x.example'), ('${U.LP}', 'pat@x.example')`);
@@ -7551,7 +7551,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('listing words: in the title too', r.error?.includes('out of the title'), r.error);
   r = await as('service', `update lots set subtitle = 'No warranty' where id = ${D1}`);
   ok('listing words: and the subtitle', r.error?.includes('out of the subtitle'), r.error);
-  // Trade Me's word rules, for everyone
+  // the reference site's word rules, for everyone
   for (const [who, set, words] of [['business', `subtitle = '${SUB60}'`, 'the subtitle is up to 50 characters'], ['private', `subtitle = '${SUB60}'`, 'the subtitle is up to 50 characters'],
     ['private', `title = 'Toyota HiLux-SR5-Dual-Cab-4x4'`, 'words in the title are up to 20'], ['private', `subtitle = 'Towbar, tub-liner-and-logbooks-too'`, 'words in the subtitle are up to 20'],
     ['private', `subtitle = 'Logbooks <full>'`, 'out of the subtitle']]) {
@@ -7850,7 +7850,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`set session_replication_role = origin`);
 }
 
-// ---------- personal and business memberships (migration 87): Trade Me's two kinds, chosen at sign-up; business for good ----------
+// ---------- personal and business memberships (migration 87): the reference site's two kinds, chosen at sign-up; business for good ----------
 {
   Object.assign(U, { MP: 'f1f1f1f1-0000-4000-8000-0000000000f1', MQ: 'f2f2f2f2-0000-4000-8000-0000000000f2' });
   await c.query(`insert into auth.users (id, email) values ('${U.MP}', 'mia@x.example'), ('${U.MQ}', 'max@x.example')`);
@@ -7925,7 +7925,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`delete from lots where id in (${L1}, ${L2})`);
 }
 
-// ---------- 360° spins (migration 88): Trade Me's Dealer 360°, made from a walk-around, second in a listing's photos ----------
+// ---------- 360° spins (migration 88): the reference site's 360° spins, made from a walk-around, second in a listing's photos ----------
 {
   await c.query(`update profiles set deleted_at = null where id = '${U.DS}'`);
   const STD = Number((await c.query(`select id from stores where owner_id = '${U.DS}'`)).rows[0]?.id);
@@ -7946,7 +7946,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const save = (who, lot, k, frames = 36, w = 1280, h = 720, rev = false, src = 'video') =>
     as(who, `select spin_save(${lot}, '${k}', ${frames}, ${w}, ${h}, ${rev}, '${src}') x`);
 
-  // every role on the team takes spins, as each of Trade Me's roles with the Dealer 360° app does
+  // every role on the team takes spins, as each of the reference site's roles with the 360° spins app does
   let r = await as('service', `select dealer_rights('owner') o, dealer_rights('manager') m, dealer_rights('sales') s, dealer_rights('stock') k, dealer_rights('boss') b`);
   ok('spins: a right of every role', ['o', 'm', 's', 'k'].every((x) => r.rows?.[0]?.[x]?.includes('spins')) && r.rows[0].b.length === 0, JSON.stringify(r.rows));
   r = await as('DS', `select dealer_spins() d`); let D = r.rows?.[0]?.d || {};
@@ -8046,7 +8046,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set deleted_at = now() where id = '${U.DS}'`);
 }
 
-// ---------- Buy Now only listings, with a quantity (migration 89): Trade Me's multiple-quantity listings for parts ----------
+// ---------- Buy Now only listings, with a quantity (migration 89): the reference site's multiple-quantity listings for parts ----------
 {
   Object.assign(U, { QS: 'a8a8a8a8-0000-4000-8000-0000000000a8', QB: 'a9a9a9a9-0000-4000-8000-0000000000a9', QC: 'aaaaaaa1-0000-4000-8000-0000000000aa' });
   await c.query(`insert into auth.users (id, email) values ('${U.QS}', 'quinn@x.example'), ('${U.QB}', 'bea@x.example'), ('${U.QC}', 'cal@x.example')`);
@@ -8193,7 +8193,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
 
 }
 
-// ---------- shipping, the Trade Me way (migration 90): free, ten costs, each item's or the order's, the buyer's choice ----------
+// ---------- shipping, the reference site's way (migration 90): free, ten costs, each item's or the order's, the buyer's choice ----------
 {
   Object.assign(U, { HS: 'c9c9c9c9-0000-4000-8000-0000000000c9', HB: 'caca1111-0000-4000-8000-0000000000ca', HC: 'cbcb2222-0000-4000-8000-0000000000cb' });
   await c.query(`insert into auth.users (id, email) values ('${U.HS}', 'hal@x.example'), ('${U.HB}', 'mel@x.example'), ('${U.HC}', 'kit@x.example')`);
@@ -8227,7 +8227,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   let r = await as('service', `update lots set shipping = '${JSON.stringify(Array.from({ length: 11 }, (_, i) => ({ label: 'Zone ' + i, cost: 10 })))}' where id = ${S1}`);
   ok('shipping: ten costs at most', !!r.error && r.error.includes('lots_shipping'), r.error);
   r = await as('service', `update lots set shipping = '${JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ label: 'Zone ' + i, cost: 10 })))}' where id = ${S1} returning jsonb_array_length(shipping) n`);
-  ok('shipping: ten costs, as Trade Me takes', r.rows?.[0]?.n === 10, JSON.stringify(r.error || r.rows));
+  ok('shipping: ten costs, as the reference site takes', r.rows?.[0]?.n === 10, JSON.stringify(r.error || r.rows));
   await c.query(`update lots set shipping = '${COSTS}' where id = ${S1}`);
   r = await as('service', `update lots set ship_free = true where id = ${S1}`); ok('shipping: free shipping is one way on its own', !!r.error && r.error.includes('lots_ship_free_alone'), r.error);
   r = await as('service', `update lots set ship_per = 'box' where id = ${S1}`); ok('shipping: each item\'s or the order\'s', !!r.error && r.error.includes('lots_ship_per_check'), r.error);
@@ -8319,7 +8319,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     && q.rows[0].body === "They want it shipped: send them the cost from your seller dashboard, where you'll find their address. They pay you $578.", JSON.stringify(q.rows));
   r = await as('HC', `select purchase_delivery('${I3}', 'pickup', null)`); ok('shipping: once chosen it stays', !!r.error && r.error.includes("you've already chosen how you'll get it"), r.error);
 
-  // the seller sends the shipping cost (Trade Me's "Send shipping costs"), and can change it until it's paid
+  // the seller sends the shipping cost (the reference site's "Send shipping costs"), and can change it until it's paid
   r = await as('HC', `select seller_send_shipping('${I3}', 35, 'Courier')`); ok('shipping: only the seller sends it', !!r.error && r.error.includes('not_found'), r.error);
   r = await as('HS', `select seller_send_shipping('${I3}', -1, null)`); ok('shipping: a real amount', !!r.error && r.error.includes('ship_cost:enter the shipping cost, from $0 to $20,000'), r.error);
   r = await as('HS', `select seller_send_shipping('${I3}', 35, 'Call 0412 345 678')`); ok('shipping: no contact details in the note', !!r.error && r.error.includes('ship_cost:keep the note'), r.error);
@@ -8384,7 +8384,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   }
 }
 
-// ---------- bulk listings for parts (migration 91): Trade Me's My Products, a business's parts from its file or its software ----------
+// ---------- bulk listings for parts (migration 91): the reference site's bulk listing tool, a business's parts from its file or its software ----------
 {
   Object.assign(U, { PK: 'cccc3333-0000-4000-8000-0000000000cc', PY: 'cdcd4444-0000-4000-8000-0000000000cd' });
   await c.query(`insert into auth.users (id, email) values ('${U.PK}', 'pia@x.example'), ('${U.PY}', 'ray@x.example')`);
@@ -8460,7 +8460,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('bulk parts: the latest files count the rows left out, never a note', r.rows?.[0]?.x?.[0]?.problems === 1, JSON.stringify(r.rows));
 }
 
-// ---------- shipping templates, combined shipping and the success fee on shipping (migration 92): Trade Me's Shipping Templates ----------
+// ---------- shipping templates, combined shipping and the success fee on shipping (migration 92): the reference site's Shipping Templates ----------
 {
   Object.assign(U, { TS: 'cece5555-0000-4000-8000-0000000000ce', TP: 'cfcf6666-0000-4000-8000-0000000000cf', TB: 'd0d07777-0000-4000-8000-0000000000d0',
     TX: 'd1d18888-0000-4000-8000-0000000000d1' });
@@ -8500,7 +8500,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('templates: saved, its name tidied, with how many listings are on it', !!T1 && r.rows[0].s.templates?.length === 1 && r.rows[0].s.templates[0].name === 'Courier parcel'
     && r.rows[0].s.templates[0].listings === 0 && Number(r.rows[0].s.templates[0].combine) === 2 && SH(r.rows[0].s.templates[0].shipping) === SH(COSTS), JSON.stringify(r.rows || r.error));
   for (const [what, t, words] of [
-    ['a name of letters, numbers and spaces (Trade Me: no special characters)', { name: 'Courier & parcel', shipping: COSTS }, 'ship_template:give it a name of 2 to 40 letters, numbers and spaces'],
+    ['a name of letters, numbers and spaces (the reference site: no special characters)', { name: 'Courier & parcel', shipping: COSTS }, 'ship_template:give it a name of 2 to 40 letters, numbers and spaces'],
     ['a name at least 2 long', { name: 'C', shipping: COSTS }, 'ship_template:give it a name of 2 to 40'],
     ['each name once', { name: 'COURIER PARCEL', shipping: COSTS }, 'ship_template:you already have a template called that'],
     ['ten shipping costs at most', { name: 'Zones', shipping: Array.from({ length: 11 }, (_, i) => ({ label: 'Zone ' + i, cost: 10 })) }, 'ship_template:offer up to 10 shipping options'],
@@ -8621,7 +8621,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   q = await c.query(`select body from notifications where user_id = $1 and title = 'How your buyer''s getting the Roof racks, pair'`, [U.TS]);
   ok('combined: the seller hears how', q.rows[0]?.body?.startsWith('They chose combined shipping: send it with their other purchase from you (TB-'), JSON.stringify(q.rows));
 
-  // the success fee: a business's on the price and the shipping it chose (Trade Me's in-trade sellers); a person's on the price
+  // the success fee: a business's on the price and the shipping it chose (the reference site's in-trade sellers); a person's on the price
   const fee = async (inv) => (await c.query(`select amount::numeric a from balance_entries where invoice_id = $1 and kind = 'success_fee'`, [inv])).rows.map((x) => Number(x.a));
   ok('fee: on the price and the shipping for a business: 9.9% of $218 (two at $100, $18 courier)', JSON.stringify(await fee(IA)) === JSON.stringify([-21.58]), JSON.stringify(await fee(IA)));
   q = await c.query(`select body from notifications where user_id = $1 and title = 'Success fee: Bosch alternator 12V 90A' and body like 'Your 2 × %'`, [U.TS]);
@@ -8653,7 +8653,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   // a person's fee is on the price, whatever the shipping, straight away
   await publish(P1, 'TP');
   r = await as('TB', `select buy_now(${P1}, 1, 'ship:0', $1::jsonb) x`, [JSON.stringify(ADDR)]);
-  ok('fee: a personal seller\'s is on the price alone (9.9% of $100), as Trade Me\'s casual sellers\' was', JSON.stringify(await fee(r.rows?.[0]?.x)) === JSON.stringify([-9.9]), JSON.stringify([r.error, await fee(r.rows?.[0]?.x)]));
+  ok('fee: a personal seller\'s is on the price alone (9.9% of $100), as the reference site\'s casual sellers\' was', JSON.stringify(await fee(r.rows?.[0]?.x)) === JSON.stringify([-9.9]), JSON.stringify([r.error, await fee(r.rows?.[0]?.x)]));
 
   // deleting a template leaves its listings' shipping as it is, off it
   r = await as('TX', `select shipping_template_delete(${T1})`); ok('templates: only the seller deletes theirs', !!r.error && r.error.includes("we couldn't find that template"), r.error);
@@ -8667,7 +8667,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   void T2;
 }
 
-// ---------- delivery times, sending it and the Free shipping filter (migration 93): Trade Me's handling time, order cut-off and delivery times ----------
+// ---------- delivery times, sending it and the Free shipping filter (migration 93): the reference site's handling time, order cut-off and delivery times ----------
 {
   Object.assign(U, { DS: 'd2d2aaaa-0000-4000-8000-0000000000d2', DB: 'd3d3bbbb-0000-4000-8000-0000000000d3', DX: 'd4d4cccc-0000-4000-8000-0000000000d4' });
   await c.query(`insert into auth.users (id, email) values ('${U.DS}', 'dee@x.example'), ('${U.DB}', 'dan@x.example'), ('${U.DX}', 'dot@x.example')`);
@@ -8837,7 +8837,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   q = await c.query(`select ship_tracking_line('Couriers Please', null) a, ship_tracking_line(null, 'CP123') b, ship_tracking_line(null, null) c`);
   ok('sending: the tracking line\'s words', q.rows[0].a === 'Sent with Couriers Please.' && q.rows[0].b === 'Tracking number: CP123.' && q.rows[0].c === null, JSON.stringify(q.rows));
 
-  // searching for free shipping (Trade Me's Free shipping filter), and saved searches alert only to those
+  // searching for free shipping (the reference site's Free shipping filter), and saved searches alert only to those
   r = await as('anon', `select id from search_lots($1::jsonb, 10, 0)`, [JSON.stringify({ q: 'freeshiptest', free: '1' })]);
   ok('free shipping: the filter finds only listings with free shipping', JSON.stringify((r.rows || []).map((x) => Number(x.id))) === JSON.stringify([F1]), JSON.stringify(r.rows || r.error));
   r = await as('anon', `select id from search_lots($1::jsonb, 10, 0)`, [JSON.stringify({ q: 'freeshiptest' })]);
@@ -8849,7 +8849,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('free shipping: a saved search alerts only to those with it', q.rows[0]?.body?.includes('wheel nuts') && !q.rows[0].body.includes('wheel studs'), JSON.stringify(q.rows));
 }
 
-// ---------- shipping by destination (migration 94): Trade Me's "Shipping costs by destination", and a delivery address that fits ----------
+// ---------- shipping by destination (migration 94): the reference site's "Shipping costs by destination", and a delivery address that fits ----------
 {
   Object.assign(U, { ES: 'e5e5aaaa-0000-4000-8000-0000000000e5', EB: 'e6e6bbbb-0000-4000-8000-0000000000e6' });
   await c.query(`insert into auth.users (id, email) values ('${U.ES}', 'erin@x.example'), ('${U.EB}', 'eli@x.example')`);
@@ -8870,7 +8870,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('destinations: their words', P.p1 === 'Australia-wide' && P.p2 === 'the Northern Territory' && P.p3 === 'the Australian Capital Territory' && P.p4 === 'Queensland'
     && P.p5 === null, JSON.stringify(P));
 
-  // a template with delivery times names a destination for every option (Trade Me's "Select the shipping destination")
+  // a template with delivery times names a destination for every option (the reference site's "Select the shipping destination")
   const COSTS = [{ label: 'Courier', cost: 18, to: 'AU' }, { label: 'Courier', cost: 12, to: 'QLD' }, { label: 'Brisbane metro', cost: 8, to: 'QLD' }];
   const TIMES = { handling: 1, cutoff: '15:00', times: ['3-7', '1-3', '1'] };
   const save = (t) => as('ES', `select shipping_template_save($1::jsonb) s`, [JSON.stringify(t)]);
@@ -11133,7 +11133,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('anon', `select value from settings where key = 'ads'`);
   ok("native: the spot is on, and never shows the \"Ad space\" card", r.rows?.[0]?.value?.spots?.native === true && r.rows[0].value.placeholder.native === false, JSON.stringify(r.rows));
 
-  // a native ad is bought by the thousand views, as Trade Me sells its own
+  // a native ad is bought by the thousand views, as the reference site sells its own
   const base = { name: 'Boats native', advertiser: 'Bayside Boats', contact: null, spot: 'native', buy: 'views', starts_on: today, ends_on: await dayPlus(9),
     views: 10000, rate: 30, categories: ['boats'], states: ['QLD'], price_min: null, price_max: null, note: null };
   r = await as('ADM', `select admin_ad_campaign_save($1::jsonb) id`, [JSON.stringify({ ...base, buy: 'day', views: null, categories: [], states: [] })]);
@@ -11274,7 +11274,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`delete from queue_claims where kind = 'adcomplaint'`);
 }
 
-// ---------- recently viewed (migration 122): the listings a member looked at, kept for them, with Trade Me's switch ----------
+// ---------- recently viewed (migration 122): the listings a member looked at, kept for them, with the reference site's switch ----------
 {
   U.RV = 'e0e0e0e0-0000-4000-8000-0000000000e1';
   await c.query(`insert into auth.users (id, email) values ($1, 'rv@x.au')`, [U.RV]);
@@ -11316,7 +11316,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('A', `select recently_viewed_prune() p`); ok("prune: the server's alone", r.error?.includes('permission denied'), r.error);
   r = await as('service', `select recently_viewed_prune() p`); ok('prune: past 90 days, gone', r.rows?.[0]?.p?.removed === 1, JSON.stringify(r.rows));
 
-  // clearing them, and Trade Me's switch
+  // clearing them, and the reference site's switch
   r = await as('A', `select recently_viewed_clear() c`); ok('recent: cleared, all of them', r.rows?.[0]?.c?.cleared === 49, JSON.stringify(r.rows));
   await view('A', 12200);
   r = await as('A', `select recently_viewed_remember(false) m`);
@@ -11477,7 +11477,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await set('B', 12401, V); ok('video: room for it on Standard (20)', r.rows?.[0]?.v?.youtube === V, JSON.stringify(r));
   r = await set('B', 12403, V); ok("video: never on a listing that's closed", r.error?.includes("listing_video:a video can only go on a listing that's still open"), r.error);
 
-  // a car part or car stereo's is a business's with a store on show (Trade Me's Marketplace: Top Sellers and Stores)
+  // a car part or car stereo's is a business's with a store on show (the reference site's Marketplace: Top Sellers and Stores)
   r = await set('B', 12402, V); ok("video: a car part's needs a store", r.error?.includes('listing_video:only a business with a store can add a video to a car part or car stereo listing'), r.error);
   r = await set('VS', 12405, V); ok("video: a store's car part", r.rows?.[0]?.v?.youtube === V, JSON.stringify(r));
   await set('B', 12400, V);
@@ -11645,7 +11645,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`alter table lots enable trigger user`);
 }
 
-// ---------- districts (migration 127): a state's council areas, as Trade Me searches a district inside a region ----------
+// ---------- districts (migration 127): a state's council areas, as the reference site searches a district inside a region ----------
 {
   // each place's district: its council, the state in brackets left off; across a border, its own state's council
   r = await as('anon', `select name || '|' || state || '|' || coalesce(district, '') x from places where (name, postcode, state) in (('Fortitude Valley','4006','QLD'),
@@ -12112,7 +12112,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set role = 'buyer' where id = $1`, [P.OWN]);
 }
 
-// ---------- Fixed Price Offers (migration 131): a seller's one offer to the members who bid or watched, the Trade Me way ----------
+// ---------- Fixed Price Offers (migration 131): a seller's one offer to the members who bid or watched, the reference site's way ----------
 {
   Object.assign(U, { FS: 'a1310000-0000-4000-8000-000000000001', FA: 'a1310000-0000-4000-8000-000000000002', FB: 'a1310000-0000-4000-8000-000000000003',
     FC: 'a1310000-0000-4000-8000-000000000004', FD: 'a1310000-0000-4000-8000-000000000005', FW: 'a1310000-0000-4000-8000-000000000006' });
@@ -12383,7 +12383,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     JSON.stringify([q.rows, left.rows]));
 }
 
-// ---------- saved cards (migration 132): a member's cards kept with Stripe, the Trade Me way; never the number ----------
+// ---------- saved cards (migration 132): a member's cards kept with Stripe, the reference site's way; never the number ----------
 {
   const P = { ONE: 'a1320000-0000-4000-8000-000000000021', TWO: 'a1320000-0000-4000-8000-000000000022', GONE: 'a1320000-0000-4000-8000-000000000023',
     OWN: 'a1320000-0000-4000-8000-000000000024', SUS: 'a1320000-0000-4000-8000-000000000025' };
@@ -12526,7 +12526,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update profiles set role = 'buyer', suspended = false where id = any($1)`, [[P.OWN, P.SUS]]);
 }
 
-// ---------- Autobiller (migration 133): what's owed in fees charged to a saved card each Thursday, the Trade Me way ----------
+// ---------- Autobiller (migration 133): what's owed in fees charged to a saved card each Thursday, the reference site's way ----------
 {
   const P = { ONE: 'a1330000-0000-4000-8000-000000000031', TWO: 'a1330000-0000-4000-8000-000000000032', NEW: 'a1330000-0000-4000-8000-000000000033',
     OWN: 'a1330000-0000-4000-8000-000000000034', SUS: 'a1330000-0000-4000-8000-000000000035', OWE: 'a1330000-0000-4000-8000-000000000036' };
@@ -12577,7 +12577,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('autobiller: the rules', q.l.day === 4 && q.l.hour === 9 && q.l.limit === 500 && q.l.least === 1 && q.l.tries === 6 && q.l.late === 2, JSON.stringify(q.l));
   ok('autobiller: its day is the next Thursday, never the day itself', q.wed === '2026-12-31' && q.thu === '2027-01-07' && q.fri === '2027-01-07' && q.sun === '2027-01-07', JSON.stringify(q));
 
-  // turning it on: the member's own card, in date, the terms agreed, nothing owed (Trade Me: "$0.00 or more")
+  // turning it on: the member's own card, in date, the terms agreed, nothing owed (the reference site: "$0.00 or more")
   await svc(`select saved_card_customer($1, 'cus_AB133one') x`, [P.ONE]);
   const C1 = await card(P.ONE, 'pm_ab133_one', 'fpAB133AAAAAA', 'visa', '4242');
   const C2 = await card(P.ONE, 'pm_ab133_two', 'fpAB133BBBBBB', 'mastercard', '4444');
@@ -12629,7 +12629,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', 600, 'test')`, [P.ONE]);
   ok('autobiller: without it, a fee still needs the balance', /balance_short/.test((await asWho(P.TWO, `select pay_listing_from_balance($1, '{"package":"basic"}') q`, [await mkt(P.TWO, '2017 Toyota HiLux')])).error ?? ''));
 
-  // in debt, a top-up of exactly what's owed (Trade Me: no minimum when in debt); else the minimum
+  // in debt, a top-up of exactly what's owed (the reference site: no minimum when in debt); else the minimum
   r = await asWho(P.TWO, `select topup_start(5.40, 'card') t`);
   ok('autobiller: in debt, exactly what\'s owed can be topped up', !r.error && Number(r.rows?.[0]?.t?.amount) === 5.4 && Number(r.rows[0].t.fee) === 1, JSON.stringify(r.rows || r.error));
   ok('autobiller: but not less', /topup_min:5\.4/.test((await asWho(P.TWO, `select topup_start(5, 'card') t`)).error ?? ''));
@@ -13022,7 +13022,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`alter table lots enable trigger user`);
 }
 
-// ---------- 360° spins of the inside (migration 136): one 360° photo of a listing's inside, shown in its spin, the Trade Me way ----------
+// ---------- 360° spins of the inside (migration 136): one 360° photo of a listing's inside, shown in its spin, the reference site's way ----------
 {
   // a business of its own (Iris Interiors), with a dealer package and its store on show, and Ian on its team in sales
   Object.assign(U, { IO: 'e0e0e0e0-0000-4000-8000-0000000001b1', IS: 'e0e0e0e0-0000-4000-8000-0000000001b2' });
@@ -13088,7 +13088,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('IO', `select inside_turn(${DRAFT}, 10)`); ok('insides: not one that isn\'t there', !!r.error && r.error.includes('no 360° photo of the inside'), r.error);
   r = await as('B1', `select inside_turn(${LIVE}, 10)`); ok('insides: not by someone outside the business', !!r.error && r.error.includes('no_store'), r.error);
 
-  // its spin of the outside comes and goes; the inside stays (it shows with a spin, as Trade Me's does)
+  // its spin of the outside comes and goes; the inside stays (it shows with a spin, as the reference site's does)
   r = await as('IO', `select spin_save(${LIVE}, '${key()}', 36, 1280, 720, false, 'video') x`); ok('insides: a spin of the outside too', r.rows?.[0]?.x?.ok === true, r.error);
   r = await as('IO', `select spin_remove(${LIVE}) x`);
   q = await c.query(`select key from lot_spin_insides where lot_id = ${LIVE}`);
@@ -13133,7 +13133,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`delete from lots where id in (${LIVE}, ${DRAFT}, ${PARTS}, ${ENDED}, ${RELIST})`);
 }
 
-// ---------- live chat (migration 137): a buyer chats with a business's team from its live listing, the Trade Me way ----------
+// ---------- live chat (migration 137): a buyer chats with a business's team from its live listing, the reference site's way ----------
 {
   // a business of its own (Chloe's Cars), its store on show; Sam on its team in sales, Kit in stock; Cal and Dee buying
   Object.assign(U, { CO: 'e0e0e0e0-0000-4000-8000-0000000001c1', CS: 'e0e0e0e0-0000-4000-8000-0000000001c2', CK: 'e0e0e0e0-0000-4000-8000-0000000001c3',
@@ -13364,7 +13364,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`delete from lots where id in (${LIVE}, ${LIVE2}, ${DONE})`);
 }
 
-// ---------- a business's own online shop (migration 139): Trade Me's Trade Runner, a Shopify or WooCommerce shop's products on Tyrebiter ----------
+// ---------- a business's own online shop (migration 139): the reference site's shop connector, a Shopify or WooCommerce shop's products on Tyrebiter ----------
 {
   // Kai's Car Bits, its store on show; Kit on its team for stock, Sue in sales; Bea buying
   Object.assign(U, { SO: 'e1e1e1e1-0000-4000-8000-0000000001e1', SK: 'e1e1e1e1-0000-4000-8000-0000000001e2', SS: 'e1e1e1e1-0000-4000-8000-0000000001e3',
@@ -13660,7 +13660,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   q = await c.query(`select count(*)::int n from lots where seller_id = '${U.SO}' and status in ('draft', 'scheduled', 'live')`); ok('online shop: none of its listings left up', q.rows[0].n === 0, q.rows[0].n);
 }
 
-// ---------- Trade Me's API (migration 140): applications businesses register, and business members allow, to list and manage their own listings ----------
+// ---------- the reference site's API (migration 140): applications businesses register, and business members allow, to list and manage their own listings ----------
 {
   // Ada builds software (a business); Sam sells (a business) and allows it; Pip is a personal member
   Object.assign(U, { AO: 'e2e2e2e2-0000-4000-8000-0000000002e1', AS: 'e2e2e2e2-0000-4000-8000-0000000002e2', AP: 'e2e2e2e2-0000-4000-8000-0000000002e3' });
@@ -13677,7 +13677,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     terms: '2026-12-25', client_id: ID, secret_hash: SECRET, secret_hint: 'wxyz', ...o });
 
   let { r, x } = await one('service', `select api_limits() x`);
-  ok('api: its limits (Trade Me\'s 1,000 calls an hour, six months unused)', x?.apps === 5 && x.callbacks === 5 && x.per_hour === 1000 && x.access_seconds === 3600
+  ok('api: its limits (the reference site\'s 1,000 calls an hour, six months unused)', x?.apps === 5 && x.callbacks === 5 && x.per_hour === 1000 && x.access_seconds === 3600
     && x.code_seconds === 600 && x.idle_days === 182 && x.grace_seconds === 10, JSON.stringify(x));
   ({ x } = await one('service', `select array[api_callback_ok('https://a.example/back'), api_callback_ok('https://a.example:8443/b?x=1'), api_callback_ok('http://a.example/b'),
       api_callback_ok('https://a.example/b#x'), api_callback_ok('https://localhost/b'), api_callback_ok('https://user@a.example/b')] x`));
@@ -13795,7 +13795,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('api: Sam sees what Sam allowed', x?.grants?.length === 1 && x.grants[0].app === 'Ada Lister Pro' && x.grants[0].access === 'read' && x.grants[0].working === true && x.apps.length === 0,
     JSON.stringify(x));
   await c.query(`update auth.users set encrypted_password = 'new' where id = '${U.AS}'`);
-  q = await c.query(`select count(*)::int n from api_grants where user_id = '${U.AS}'`); ok('api: a new password stops every application (Trade Me\'s rule)', q.rows[0].n === 0, q.rows[0].n);
+  q = await c.query(`select count(*)::int n from api_grants where user_id = '${U.AS}'`); ok('api: a new password stops every application (the reference site\'s rule)', q.rows[0].n === 0, q.rows[0].n);
   const C5 = '5'.repeat(64);
   await as('AS', `select api_authorise('${ID}', '${CB}', 'read', '${CH}', '${C5}', null, null, '203.0.113.10', 'test')`);
   q = await c.query(`select id from api_grants where user_id = '${U.AS}'`); const G = Number(q.rows[0]?.id || 0);
@@ -13823,7 +13823,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('AS', `select api_token_check('x')`); ok('api: its token checks are the server\'s', r.error?.includes('permission denied'), r.error);
 }
 
-// ---------- market insights (migration 141): Trade Me Motors' Delve for Ultimate dealers, and each listing against the market (MyListings) ----------
+// ---------- market insights (migration 141): the reference site's market insights for Ultimate dealers, and each listing against the market (MyListings) ----------
 {
   // Mia's business (an Ultimate package, its store on show in Queensland) and Tia on its team; Oz sells privately; Pete's business has Premium; Nat has none
   Object.assign(U, { MIO: 'e3e3e3e3-0000-4000-8000-0000000003e1', MIX: 'e3e3e3e3-0000-4000-8000-0000000003e2', MIT: 'e3e3e3e3-0000-4000-8000-0000000003e3',
@@ -13919,7 +13919,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('market insights: as of last night, in the business\'s own state, by model', P.can === true && P.as_of === D.today && P.month === D.m0 && P.filters?.cat === 'cars'
     && P.filters.state === 'QLD' && P.filters.make === 'delvemark' && P.by === 'model', JSON.stringify(r.error || P).slice(0, 800));
   const N = P.now || {};
-  ok("market insights: the market now (Delve's for sale, sold, days to sell and days supply)", N.for_sale === 17 && N.sold === 6 && Number(N.days) === 6.7 && Number(N.supply) === 170
+  ok("market insights: the market now (for sale, sold, days to sell and days supply)", N.for_sale === 17 && N.sold === 6 && Number(N.days) === 6.7 && Number(N.supply) === 170
     && Number(N.asking) === 40194 && Number(N.price) === 19667 && Number(N.online) === 16.5 && Number(N.business_for_sale) === 0.235 && Number(N.business_sold) === 0.167
     && N.views === 7 && N.watches === 1, JSON.stringify(N));
   ok("market insights: the business's own", P.you?.for_sale === 4 && Number(P.you.online) === 50 && P.you.sold === 1 && Number(P.you.days) === 15 && Number(P.you.price) === 43000,
@@ -14025,7 +14025,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('market insights: the limits, levels and age groups say nothing about anyone', JSON.stringify(x) === '["5","ultimate","2 to 4 years old"]', JSON.stringify(x));
 }
 
-// ---------- refunds (migration 142): a sale that falls through, Trade Me's way, and one refund flow for every fee of ours ----------
+// ---------- refunds (migration 142): a sale that falls through, the reference site's way, and one refund flow for every fee of ours ----------
 {
   // Rita sells privately; Ben, Cal and Dot buy; Zed's business is invoiced monthly and has a store
   Object.assign(U, { RS: 'f4f4f4f4-0000-4000-8000-0000000004a1', RB: 'f4f4f4f4-0000-4000-8000-0000000004a2', RC: 'f4f4f4f4-0000-4000-8000-0000000004a3',
@@ -14060,7 +14060,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const L1 = await mk({ title: 'Refund test ute', price: 9000 });
   const I1 = await sale(L1, 'RB', 9000);
   let { r, x } = await x0('RS', `select failed_sale_options($1) x`, [I1]);
-  ok('fell through: the seller sees what they can apply for now, and from when (Trade Me\'s reasons, and ours)', x?.late === false && x.paid === false
+  ok('fell through: the seller sees what they can apply for now, and from when (the reference site\'s reasons, and ours)', x?.late === false && x.paid === false
     && x.reasons?.map((y) => y.reason).join() === 'no_contact,no_pay,pulled_out,agreed,other' && x.reasons[0].from !== null && x.reasons[1].from !== null
     && x.reasons[2].from === null && x.reasons[3].from === null, JSON.stringify(r.rows || r.error));
   ({ x } = await x0('RB', `select failed_sale_options($1) x`, [I1])); ok("fell through: the buyer has nothing to apply for", x === null, JSON.stringify(x));
@@ -14187,7 +14187,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('fell through: the success fee came back by itself, through the refund flow', r.rows?.length === 1 && Number(r.rows[0].amount) === Number(SF5.a) && r.rows[0].by_staff === null
     && r.rows[0].why === 'The sale was cancelled' && r.rows[0].to_where === 'balance' && r.rows[0].status === 'done' && r.rows[0].e === 1, JSON.stringify(r.rows || r.error));
 
-  // ---- the buyer's account closed: cancelled at once (Trade Me's instant refund); and one who said they'd paid ----
+  // ---- the buyer's account closed: cancelled at once (the reference site's instant refund); and one who said they'd paid ----
   const L6 = await mk({ title: 'Refund test caravan', cat: 'caravans' });
   const I6 = await sale(L6, 'RD', 12000, { ago: 5, dueIn: -1 });
   await c.query(`update profiles set suspended = true, suspended_at = now() where id = $1`, [U.RD]);
@@ -14291,7 +14291,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('refunds: a live listing refunded in full keeps what it shows, as given free', x?.status === 'done' && r.rows?.[0]?.s === 'refunded'
     && r.rows[0].g === 'Given by Tyrebiter: The Standard spot never showed' && r.rows[0].b === 'false', JSON.stringify(r.rows));
 
-  // ---- a success fee: part of it (Trade Me's partial refund), then the rest when the sale's cancelled ----
+  // ---- a success fee: part of it (the reference site's partial refund), then the rest when the sale's cancelled ----
   const L9 = await mk({ title: 'Refund test headlights', cat: 'car-parts', price: 300 });
   const I9 = await sale(L9, 'RC', 300);
   r = await as('service', `select id, -amount a from balance_entries where invoice_id = $1 and kind = 'success_fee'`, [I9]); const SF9 = r.rows?.[0] || {};
@@ -14395,7 +14395,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok("refunds: each of them: the ledger is their balance, and what's owed on account", r.rows?.length === 4 && r.rows.every((y) => Number(y.l) === Number(y.b) && Number(y.a) === Number(y.c)), JSON.stringify(r.rows || r.error));
 }
 
-// ---------- the price guide (migration 143): what similar listings sold for, the way Trade Me's Price Suggester and Motors price guide work ----------
+// ---------- the price guide (migration 143): what similar listings sold for, the way the reference site's price suggestions and Motors price guide work ----------
 {
   Object.assign(U, { PGS: 'e3e3e3e3-0000-4000-8000-000000000431', PGM: 'e3e3e3e3-0000-4000-8000-000000000432', PGB: 'e3e3e3e3-0000-4000-8000-000000000433' });
   for (const [k, email] of [['PGS', 'sam.guide@x.example'], ['PGM', 'meg.guide@x.example'], ['PGB', 'bo.guide@x.example']]) {
@@ -14501,7 +14501,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   void SOLDASK;
 }
 
-// ---------- hotspots and the background blur (migration 144): the rest of Trade Me's Dealer 360° ----------
+// ---------- hotspots and the background blur (migration 144): the rest of the reference site's 360° spins ----------
 {
   // a business with a dealer package and its store on show (Hana's Hire), Hal on its team in sales
   Object.assign(U, { SPO: 'e3e3e3e3-0000-4000-8000-000000000441', SPS: 'e3e3e3e3-0000-4000-8000-000000000442' });
@@ -14728,7 +14728,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`delete from lots where id in (${LIVE}, ${DRAFT}, ${ENDED})`);
 }
 
-// ---------- price tests (migration 145): a listing's package or promotion at another price, for some members chosen at random, the Trade Me way ----------
+// ---------- price tests (migration 145): a listing's package or promotion at another price, for some members chosen at random, the reference site's way ----------
 {
   // Pat and Pip sell; Ned joins later. Their listings are put in without the publishing triggers
   Object.assign(U, { PTA: 'e3e3e3e3-0000-4000-8000-000000000451', PTB: 'e3e3e3e3-0000-4000-8000-000000000452', PTN: 'e3e3e3e3-0000-4000-8000-000000000453' });
@@ -15038,7 +15038,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   r = await rec('service', VID(4), 15, 854, 480, 5000000, 2600, true); ok('videos: 854 x 480 is 16:9 to within a hundredth', !r.error, r.error);
   r = await as('ADM', `select * from ad_videos`); ok("videos: the table is the server's (staff see a video through its banner)", !!r.error, r.error);
 
-  // a campaign in the large spot: by the thousand views, as Trade Me sells its video
+  // a campaign in the large spot: by the thousand views, as the reference site sells its video
   const base = { name: 'Utes video', advertiser: 'Coastal Utes', contact: null, spot: 'large', buy: 'views', starts_on: today, ends_on: await dayPlus(9),
     views: 20000, rate: 40, categories: ['cars'], states: ['QLD'], price_min: null, price_max: null, note: null };
   r = await as('ADM', `select admin_ad_campaign_save($1::jsonb) id`, [JSON.stringify({ ...base, buy: 'week', views: null, categories: [], states: [], ends_on: await dayPlus(6) })]);
@@ -15064,7 +15064,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   r = await c.query(`select b.spots, b.video, p.checks from ad_banners b join ad_banner_private p on p.banner_id = b.id where b.id = $1`, [LG]);
   ok("large: its video and its checks kept", r.rows[0]?.spots.join() === 'large' && r.rows[0].video === VID(1) && ['sound_off', 'flashing', 'loudness'].every((k) => r.rows[0].checks.includes(k)), JSON.stringify(r.rows));
   r = await large('ADM', { campaign: CAMP, video: null, checks: SIX }); const LG2 = Number(r.rows?.[0]?.id);
-  ok('large: a 640 x 360 banner without a video (Trade Me\'s in-search banner) needs only the usual checks', !r.error && LG2 > 0, JSON.stringify(r));
+  ok('large: a 640 x 360 banner without a video (the reference site\'s in-search banner) needs only the usual checks', !r.error && LG2 > 0, JSON.stringify(r));
   r = await large('ADM', { id: LG, campaign: CAMP, video: null });
   q = await c.query(`select video from ad_banners where id = $1`, [LG]); ok('large: a change that sends no video keeps it (the first website sends none)', !r.error && q.rows[0]?.video === VID(1), JSON.stringify([r, q.rows]));
   r = await large('ADM', { id: LG, campaign: CAMP, video: '', checks: SIX });
@@ -15271,7 +15271,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`update profiles set role = 'buyer' where id = $1`, [P.OWN]);
 }
 
-// ---------- promotions for dealers (migration 148): Recommendation Advantage and Discover More Buyers, in Premium and Ultimate ----------
+// ---------- promotions for dealers (migration 148): paid first place and emails about a dealer, in Premium and Ultimate ----------
 {
   const P = { BIZ: 'a1480000-0000-4000-8000-000000000001', LITE: 'a1480000-0000-4000-8000-000000000002', W: 'a1480000-0000-4000-8000-000000000003',
     V: 'a1480000-0000-4000-8000-000000000004', TEAM: 'a1480000-0000-4000-8000-000000000005', OFF: 'a1480000-0000-4000-8000-000000000006',
@@ -15321,14 +15321,14 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   const waiting = async (member) => (await c.query(`select * from discover_mores where member = $1 and status = 'waiting'`, [member])).rows;
 
   let q = await c.query(`select promotion_limits() l, promotion_levels() v`);
-  ok('promotions: in Premium and Ultimate, first place from the first 24 matches, and Discover More on the 4th look 30 minutes apart, once a business every 30 days, at most one a day and three a week',
+  ok('promotions: in Premium and Ultimate, first place from the first 24 matches, and emails about a dealer on the 4th look 30 minutes apart, once a business every 30 days, at most one a day and three a week',
     q.rows[0].v.join() === 'premium,ultimate' && q.rows[0].l.depth === 24 && q.rows[0].l.views === 4 && q.rows[0].l.gap === 30 && q.rows[0].l.storeDays === 30
     && q.rows[0].l.perDay === 1 && q.rows[0].l.perWeek === 3 && q.rows[0].l.wait === 60 && q.rows[0].l.from === 9 && q.rows[0].l.until === 20
     && q.rows[0].l.items === 4 && q.rows[0].l.keep === 90, JSON.stringify(q.rows));
   q = await as('service', `select store_promotions($1) a, store_promotions($2) b, seller_promotions($3) c, seller_promotions($4) d`, [BIZ_STORE, LITE_STORE, P.BIZ, P.LITE]);
   ok('promotions: a Premium business\'s store has them, a Lite one\'s doesn\'t', q.rows?.[0]?.a === true && q.rows[0].b === false && Number(q.rows[0].c) === BIZ_STORE && q.rows[0].d === null, JSON.stringify(q));
 
-  // Discover More: watching one of the business's listings
+  // emails about a dealer: watching one of the business's listings
   await c.query(`insert into watchlist (user_id, lot_id) values ($1, $2)`, [P.W, L1]);
   let Wd = await waiting(P.W);
   ok('discover: watching a Premium business\'s listing notes one', Wd.length === 1 && Number(Wd[0].store_id) === BIZ_STORE && Number(Wd[0].lot_id) === L1 && Wd[0].why === 'watch', JSON.stringify(Wd));
@@ -15411,7 +15411,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`insert into watchlist (user_id, lot_id) values ($1, $2)`, [P.W, L1]);
   ok('discover: once a business every 30 days', !(await waiting(P.W)).some((d) => Number(d.store_id) === BIZ_STORE));
 
-  // Recommendation Advantage: Sam asked for the weekly email and looked at a private Hilux
+  // paid first place: Sam asked for the weekly email and looked at a private Hilux
   await c.query(`update profiles set suggest_listings = true where id = $1`, [P.S]);
   await c.query(`insert into recently_viewed (member, lot_id, viewed_at) values ($1, $2, now())`, [P.S, X]);
   let pick = (await as('service', `select suggest_email_pick($1) x`, [P.S])).rows?.[0]?.x ?? [];
@@ -15430,7 +15430,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await as('service', `select promotion_counted($1, 'first', now())`, [BIZ_STORE]);
   await as('service', `select promotion_counted($1, 'nope', now())`, [BIZ_STORE]);
   let dp = (await asWho(P.BIZ, `select dealer_promotions(30) x`)).rows?.[0]?.x;
-  ok('promotions: the owner sees how many weekly emails had a listing first and how many Discover More emails went', dp?.on === true && dp.plan === 'premium'
+  ok('promotions: the owner sees how many weekly emails had a listing first and how many emails about it went', dp?.on === true && dp.plan === 'premium'
     && dp.first === 2 && dp.discover === 1 && dp.days === 30 && dp.levels.join() === 'premium,ultimate', JSON.stringify(dp));
   ok('promotions: so does the team with the inbox', (await asWho(P.TEAM, `select dealer_promotions(7) x`)).rows?.[0]?.x?.days === 7);
   ok('promotions: not a role without it, or a member without a business', /dealer_right/.test((await asWho(P.STK, `select dealer_promotions()`)).error ?? '')
@@ -15500,7 +15500,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
     categories: ['cars'], states: [], price_min: 20000, price_max: 60000, note: 'Booked by phone', store: STORE, postcodes: ['4350', '4352'], remarket: true };
 
   let q = await c.query(`select booster_limits() l, booster_spots() s`);
-  ok('booster: from $1,230 and $410 a month before GST (Trade Me\'s NZ$1,500 and NZ$500 at 0.82), up to 200 postcodes, 30 days of looks, on the home page or in search results',
+  ok('booster: from $1,230 and $410 a month before GST (the reference site\'s NZ$1,500 and NZ$500 at 0.82), up to 200 postcodes, 30 days of looks, on the home page or in search results',
     q.rows[0].l.least === 1230 && q.rows[0].l.monthly === 410 && q.rows[0].l.month === 30.4375 && q.rows[0].l.postcodes === 200 && q.rows[0].l.lookDays === 30
     && q.rows[0].s.join() === 'home,search,large,native', JSON.stringify(q.rows));
 
@@ -15622,7 +15622,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`update ad_banners set active = false where id = any($1)`, [[BAN, BAN_PLAIN, BAN_HOME]]);
 }
 
-// ---------- Make an offer, with counter-offers (migration 150): a private seller's open listing, the Trade Me way ----------
+// ---------- Make an offer, with counter-offers (migration 150): a private seller's open listing, the reference site's way ----------
 {
   Object.assign(U, { OFS: 'a1500000-0000-4000-8000-000000000001', OFA: 'a1500000-0000-4000-8000-000000000002', OFB: 'a1500000-0000-4000-8000-000000000003',
     OFC: 'a1500000-0000-4000-8000-000000000004', OFX: 'a1500000-0000-4000-8000-000000000005', OFZ: 'a1500000-0000-4000-8000-000000000006',
@@ -15933,7 +15933,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('offers: a Fixed Price Offer\'s brief is only its seller\'s, even asked with a made-up row', r.rows?.[0]?.b === null, JSON.stringify(r));
 }
 
-// ---------- the steps bidding goes up by (migration 151): Trade Me's, in whole dollars; the agent model's its own ----------
+// ---------- the steps bidding goes up by (migration 151): the reference site's, in whole dollars; the agent model's its own ----------
 {
   const steps = async () => (await c.query(`select string_agg(x || ':' || bid_increment(x), ' ' order by x) s from unnest(array[0, 19, 199, 200, 999, 1000, 4999, 5000, 24999, 25000, 90000]::numeric[]) x`)).rows[0].s;
   let s = await steps();
@@ -15945,7 +15945,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`update settings set value = $1 where key = 'selling'`, [was]);
 }
 
-// ---------- bidding, the last of Trade Me's rules (migration 152): late bids, maximums below the reserve, ties, and Buy Now going ----------
+// ---------- bidding, the last of the reference site's rules (migration 152): late bids, maximums below the reserve, ties, and Buy Now going ----------
 {
   Object.assign(U, { BRS: 'a1520000-0000-4000-8000-000000000001', BRA: 'a1520000-0000-4000-8000-000000000002', BRB: 'a1520000-0000-4000-8000-000000000003', BRC: 'a1520000-0000-4000-8000-000000000004' });
   await c.query(`insert into auth.users (id, email) values ($1, 'sal.152@x.example'), ($2, 'ann.152@x.example'), ($3, 'bob.152@x.example'), ($4, 'cam.152@x.example')`, [U.BRS, U.BRA, U.BRB, U.BRC]);
@@ -16322,7 +16322,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
     JSON.stringify(lots.map((x) => [x.id, x.package, x.extras])));
   ok('seed: no auction estimates: owners set their own prices', lots.every((x) => x.lo === null && x.hi === null && x.basis === 0), JSON.stringify(lots.map((x) => [x.id, x.lo, x.hi, x.basis])));
   ok("seed: the seller's certificate where the state needs one to transfer the registration", lots.every((x) => (x.registration === 'registered' && x.cert) ? !!x.roadworthy_issued_on : x.roadworthy_issued_on === null), JSON.stringify(lots));
-  ok("seed: something in every one of Trade Me Motors' categories except buses and trailers, from all over Australia",
+  ok("seed: something in every one of the reference site's categories except buses and trailers, from all over Australia",
     ['aircraft','boats','car-parts','car-stereos','caravans','cars','horse-floats','motorbikes','specialist-cars','trucks','wrecked-cars'].every((k) => lots.some((x) => x.category === k))
     && !lots.some((x) => ['utes','vans','machinery'].includes(x.category)) && new Set(lots.map((x) => x.state)).size >= 5,
     JSON.stringify(lots.map((x) => [x.id, x.category, x.state])));

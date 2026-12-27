@@ -38,7 +38,7 @@ struct FlowLayout: Layout {
     }
 }
 
-/// "Write it for me" under List an item's description (register section 92), the way Trade Me Motors' AI description tool
+/// "Write it for me" under List an item's description (register section 92), the way the reference site's AI description tool
 /// works: shown only while it's set up (`AppConfig.describe`); it opens `DescribeSheet`, and once a description's used
 /// it says to check it.
 struct DescribeButton: View {
@@ -170,7 +170,7 @@ struct DescribeSheet: View {
     }
 }
 
-/// The price guide in List an item's price step (register section 92), the way Trade Me's Price Suggester and Motors
+/// The price guide in List an item's price step (register section 92), the way the reference site's price suggestions and Motors
 /// price guide work: what similar listings sold for on Tyrebiter, how similar auctions went and what's for sale now,
 /// worded for the way it's being sold (`GuideLines.view`), with a button to use the price it suggests and the website's
 /// searches to look at them. Asked again when the details it goes on change, and shown once it answers.

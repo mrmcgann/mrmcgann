@@ -39,7 +39,7 @@ const days = JSON.parse(m140.match(/select '(\{"report[^']+\})'::jsonb/)[1]);
 ok('days: as queue_days() has them', JSON.stringify(days) === JSON.stringify(QUEUE_DAYS), JSON.stringify(days));
 ok('kinds: the same seventeen, in the database\'s claims too', QUEUE_KINDS.map((k) => k.key).join() === Object.keys(QUEUE_DAYS).join() && QUEUE_KINDS.length === 17
   && m140.includes(`check (kind in (${Object.keys(QUEUE_DAYS).map((k) => `'${k}'`).join(', ')}))`), QUEUE_KINDS.map((k) => k.key).join());
-ok('days: an ad campaign behind or short the next business day, as Trade Me talks to its advertisers before the end date', QUEUE_DAYS.campaign === 1
+ok('days: an ad campaign behind or short the next business day, as the reference site talks to its advertisers before the end date', QUEUE_DAYS.campaign === 1
   && /before it ends/.test(QUEUE_KINDS.find((k) => k.key === 'campaign').basis));
 ok('days: a member at high risk, as a pattern: the next business day', QUEUE_DAYS.risk === QUEUE_DAYS.pattern
   && /business_days_from\(case when r\.seen_at is null then r\.high_since else r\.rose_at end, \(d\.j->>'risk'\)::int\)/.test(m100));

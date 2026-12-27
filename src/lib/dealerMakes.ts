@@ -1,4 +1,4 @@
-// Dealers by make (migration 111; register section 64): Trade Me Motors' "Dealers by Make" ("Nissan Dealers in NZ"), the
+// Dealers by make (migration 111; register section 64): the reference site's "Dealers by Make" ("Nissan Dealers in NZ"), the
 // one part of its dealer directory that says something about a business: that the maker authorised it. So here a business
 // asks us to show a make it's an authorised dealer for, and for what (Isuzu's trucks and its utes are different dealer
 // networks); our team checks the maker's own dealer list before it shows, and again every year. Then its store page says
