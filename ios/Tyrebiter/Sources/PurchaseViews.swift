@@ -65,7 +65,7 @@ struct PurchasesView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Palette.bg, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.bg, radius: Metrics.soft)
         .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(Palette.tone(tag.tone), lineWidth: 2))
     }
 }
@@ -135,7 +135,7 @@ struct PurchaseView: View {
         .foregroundStyle(Palette.badInk)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Palette.badBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .filled(Palette.badBg, radius: 14)
     }
 
     /// Its dispute report (migration 96): where the latest is up to, and filing one while it can be. Both pages are the
@@ -150,7 +150,7 @@ struct PurchaseView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
-            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .filled(Palette.panel, radius: 14)
         }
         if d.canFileDispute() {
             VStack(alignment: .leading, spacing: 4) {
@@ -201,7 +201,7 @@ struct PurchaseView: View {
                     .foregroundStyle(Palette.okInk)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .background(Palette.okBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .filled(Palette.okBg, radius: 14)
                 }
                 if d.cancelled && d.cancelledBy == nil { NoticeBox(text: Words.purchaseCancelled(buyerDefault: p.cancelReason == "buyer_default")) }
                 disputeBox(d)
@@ -234,7 +234,7 @@ struct PurchaseView: View {
                     payRow("Reference", p.ref)
                 }
                 .padding(.horizontal, 14)
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .filled(Palette.card, radius: 16)
             } else {
                 Text(arrange["lead"]).font(Txt.body).foregroundStyle(Palette.ink).accessibilityIdentifier("pay-arrange")
             }
@@ -242,7 +242,7 @@ struct PurchaseView: View {
                 .font(Txt.small).foregroundStyle(Palette.badInk)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
-                .background(Palette.badBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .filled(Palette.badBg, radius: 14)
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(Array((d.pay != nil ? words?.paySteps ?? [] : arrange.list("steps")).enumerated()), id: \.offset) { n, step in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -290,7 +290,7 @@ struct PurchaseView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
     }
 
     private func saidPaid(_ invoiceId: String) async {
@@ -365,7 +365,7 @@ struct FeedbackBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
     }
 
     private func rated(_ key: String, _ text: String) -> some View {
@@ -387,7 +387,7 @@ struct FeedbackBox: View {
                 .frame(minHeight: 90)
                 .padding(8)
                 .scrollContentBackground(.hidden)
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .filled(Palette.card, radius: 14)
                 .onChange(of: comment) { _, now in if now.count > max { comment = String(now.prefix(max)) } }
                 .accessibilityLabel("A few words about the trade")
             Text("\(max - comment.count) characters left. Anyone can read it on \(other == "the seller" ? "their" : "the buyer's") profile. You can change it for \(words?.changeDays ?? 30) days.")
@@ -419,7 +419,7 @@ struct FeedbackBox: View {
                         TextField("Reply (once, and anyone can read it)", text: $reply)
                             .font(Txt.body)
                             .padding(.horizontal, 14).frame(minHeight: 46)
-                            .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .filled(Palette.card, radius: 12)
                             .onChange(of: reply) { _, now in if now.count > max { reply = String(now.prefix(max)) } }
                         PillButton(title: "Reply", kind: .white, height: 46) { Task { await sendReply(t.id) } }
                             .disabled(busy)
@@ -436,7 +436,7 @@ struct FeedbackBox: View {
                                 .frame(minHeight: 80)
                                 .padding(8)
                                 .scrollContentBackground(.hidden)
-                                .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .filled(Palette.card, radius: 14)
                                 .onChange(of: report) { _, now in if now.count > 1000 { report = String(now.prefix(1000)) } }
                                 .accessibilityLabel("Which rule it breaks, and why")
                             PillButton(title: "Send the report", kind: .white) { Task { await sendReport(t.id) } }

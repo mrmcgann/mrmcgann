@@ -1624,6 +1624,7 @@
       "lot": {
         "unregistered": "It's unregistered, so it can't be driven on the road until it's registered: bring a trailer or a carrier, or get a permit.",
         "noFees": "No buyer fees. If you win, you pay the seller directly, and their details are on your purchase page.",
+        "noFeesBuy": "No buyer fees. You pay the seller directly, and their details are on your purchase page.",
         "noFeesAsking": "No buyer fees. You pay the seller directly, the way you agree with them.",
         "gstInc": "The seller is registered for GST: the price includes it, and they give you a tax invoice.",
         "located": "Seller located in",

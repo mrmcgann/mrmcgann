@@ -65,7 +65,7 @@ struct CompareTick: View {
                 .foregroundStyle(on ? Palette.onInk : Palette.ink)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 40)
-                .background(on ? Palette.ink : Palette.panel, in: Capsule())
+                .soft(on ? Palette.ink : nil, in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(w?.tickLabel(title) ?? title)

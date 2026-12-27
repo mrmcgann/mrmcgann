@@ -180,7 +180,7 @@ struct ChatView: View {
                 Text(String(store.name.prefix(1)).uppercased())
                     .font(Txt.title).foregroundStyle(.white)
                     .frame(width: 44, height: 44)
-                    .background(Palette.night, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .filled(Palette.night, radius: 12)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(w?.word("title", ["store": store.name]) ?? store.name).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
@@ -222,7 +222,7 @@ struct ChatView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.bg, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .filled(Palette.bg, radius: 18)
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Palette.line))
         .accessibilityElement(children: .contain)
     }
@@ -248,7 +248,7 @@ struct ChatView: View {
                 .lineLimit(1...6)
                 .font(Txt.body)
                 .padding(12)
-                .background(Palette.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .filled(Palette.bg, radius: 14)
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.line))
                 .focused($writing)
             PillButton(title: (model.busy ? w?.word("sending") : w?.word("send")) ?? "", kind: .dark, height: 48) {
@@ -303,7 +303,7 @@ struct ChatView: View {
                 }
                 TextField(w?.word("reportNote") ?? "", text: $model.note, axis: .vertical)
                     .lineLimit(2...5).font(Txt.body).padding(12)
-                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .filled(Palette.card, radius: 14)
                 PillButton(title: w?.word("reportSend") ?? "", kind: .dark, wide: true) {
                     Task { await model.act(member, said: w?.word("reported")) { try await app.api.reportChat($0, reason: model.reason, note: model.note, after: $1) } }
                 }
@@ -313,7 +313,7 @@ struct ChatView: View {
         }
         .disabled(model.busy)
         .padding(16)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .filled(Palette.panel, radius: 16)
     }
 }
 
@@ -342,7 +342,7 @@ struct ChatCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
         .accessibilityElement(children: .contain)
     }
 }
@@ -395,7 +395,7 @@ struct ChatsView: View {
             Text(String(c.store.name.prefix(1)).uppercased())
                 .font(Txt.title).foregroundStyle(.white)
                 .frame(width: 44, height: 44)
-                .background(Palette.night, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .filled(Palette.night, radius: 12)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack {

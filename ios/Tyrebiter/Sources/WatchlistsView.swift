@@ -146,7 +146,7 @@ struct WatchlistsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(18)
-            .background(Palette.berry, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+            .filled(Palette.berry, radius: Metrics.soft)
         }
         ChipRow(choices: (words?.tabs ?? []).map { (value: $0.value, label: "\($0.label) \(counts[$0.value] ?? 0)") }, selected: tab) { tab = $0 }
         HStack {
@@ -226,7 +226,7 @@ struct WatchlistsView: View {
                 if undo != nil { Button("Undo") { putBack() }.font(Txt.strong).foregroundStyle(Palette.sun) }
             }
             .padding(16)
-            .background(Palette.night, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .filled(Palette.night, radius: 18)
             .padding(.horizontal, Metrics.gutter)
             .padding(.bottom, 12)
             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -395,11 +395,11 @@ struct WatchCard: View {
             if let text = item.note, item.watched {
                 Text(text).font(Txt.small).foregroundStyle(Palette.ink2)
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Palette.sunFaint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .filled(Palette.sunFaint, radius: 12)
             }
         }
         .padding(14)
-        .background(Palette.bg, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.bg, radius: Metrics.soft)
         .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(Palette.line, lineWidth: 1))
     }
 
@@ -511,7 +511,7 @@ struct NoteSheet: View {
                     .frame(minHeight: 140)
                     .padding(8)
                     .scrollContentBackground(.hidden)
-                    .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
                             Text(app.words.watch?.notePlaceholder ?? "").font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false)
@@ -531,6 +531,7 @@ struct NoteSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
             }
         }
+        .sheetPage()
         .presentationDetents([.medium, .large])
     }
 

@@ -17,9 +17,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -71,6 +71,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import au.com.tyrebiter.app.data.ApiFailure
+import au.com.tyrebiter.app.data.Category
 import au.com.tyrebiter.app.data.CategoryIdea
 import au.com.tyrebiter.app.data.ListField
 import au.com.tyrebiter.app.data.ListingConfirm
@@ -99,15 +100,15 @@ import au.com.tyrebiter.app.data.saveListing
 import au.com.tyrebiter.app.data.setVideo
 import au.com.tyrebiter.app.data.titleCategory
 import coil3.compose.AsyncImage
+import java.io.ByteArrayOutputStream
+import java.io.File
+import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.io.File
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 // List an item, the reference site's way, in the app (migration 52; phase 3, part 3), the iPhone app's in Kotlin: what it is
 // (its title, with the categories it could go in: register section 105) and its kind, the details, photos, the price (an auction, or an asking price: migration 64), pick-up and payment, then the
@@ -628,7 +629,7 @@ fun ListItemContent(model: ListItemModel, shared: Shared, nav: Nav, photos: Phot
                 done != null -> DoneView(model, done, nav)
                 else -> {
                     if (profile?.authenticated == false) {
-                        Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.field)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Filled(C.panel, Modifier.fillMaxWidth(), round = Shape.field, pad = PaddingValues(14.dp), gap = 6.dp) {
                             Text(w.gate["authNote"], style = T.muted.copy(color = C.ink))
                             TextLink(w.gate["authLink"], { nav.push(Route.Balance) })
                         }
@@ -727,11 +728,31 @@ private fun Ideas(model: ListItemModel, shared: Shared) {
     }
 }
 
+/** Every category, three across on a phone and more on a tablet, so all sixteen are nearly in sight. */
+@Composable
+private fun CategoryGrid(categories: List<Category>, chosen: String, pick: (Category) -> Unit) {
+    BoxWithConstraints {
+        val across = maxOf(3, ((maxWidth + 10.dp) / 110.dp).toInt())
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            categories.chunked(across).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { c ->
+                        val on = chosen == c.key
+                        Box(Modifier.weight(1f).border(3.dp, if (on) C.ink else Color.Transparent, RoundedCornerShape(22.dp)).semantics { selected = on }) {
+                            CategoryTile(c.short, c.backdrop, c.silhouette, null, fills = true) { pick(c) }
+                        }
+                    }
+                    repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
 /**
  * Its title first, and up to three categories it could go in (register section 105): they choose one, or pick from the
  * whole list. Nothing's picked for them: a category can't change once it's live.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CategoryStep(model: ListItemModel, shared: Shared, nav: Nav) {
     val w = model.w
@@ -741,14 +762,7 @@ private fun CategoryStep(model: ListItemModel, shared: Shared, nav: Nav) {
         Ideas(model, shared)
         if (!model.folded) {
             Text(w.list["orChoose"], style = T.label, modifier = Modifier.padding(top = 4.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                shared.categories.forEach { c ->
-                    val on = model.form.category == c.key
-                    Box(Modifier.border(3.dp, if (on) C.ink else Color.Transparent, RoundedCornerShape(22.dp)).semantics { selected = on }) {
-                        CategoryTile(c.short, c.backdrop, c.silhouette, null) { model.pickListed(c.key, c.parts) }
-                    }
-                }
-            }
+            CategoryGrid(shared.categories, model.form.category) { c -> model.pickListed(c.key, c.parts) }
         }
         val kinds = w.kinds[model.form.category].orEmpty()
         if (kinds.isNotEmpty()) {
@@ -1040,7 +1054,7 @@ private fun EditView(model: ListItemModel, id: Long, shared: Shared, nav: Nav, p
         }
         model.problem?.let { Notice(it) }
         model.fee?.let { fee ->
-            Column(Modifier.fillMaxWidth().background(C.sunSoft, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Filled(C.sunSoft, Modifier.fillMaxWidth(), round = 18.dp, pad = PaddingValues(16.dp)) {
                 Text(fee.text, style = T.body)
                 PillButton(if (model.busy) w.list["saving"] else SellLines.payAndSave(fee.due), { model.saveEdit(fee.due, closeLabel) }, Modifier.fillMaxWidth(), enabled = !model.busy)
                 PillButton(w.list["keepPrice"], { model.fee = null }, Modifier.fillMaxWidth(), kind = ButtonKind.White, enabled = !model.busy)
@@ -1201,9 +1215,9 @@ private fun DoneView(model: ListItemModel, done: ListDone, nav: Nav) {
     }
 }
 
-/** A box of longer text (a description), in the website's style: grey, or white on a grey panel ([fill]). */
+/** A box of longer text (a description), in the website's style. */
 @Composable
-fun LongField(label: String, value: String, onChange: (String) -> Unit, hint: String? = null, fill: Color = C.panel) {
+fun LongField(label: String, value: String, onChange: (String) -> Unit, hint: String? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = T.label)
         TextField(
@@ -1211,7 +1225,7 @@ fun LongField(label: String, value: String, onChange: (String) -> Unit, hint: St
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             shape = RoundedCornerShape(Shape.field),
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = fill, unfocusedContainerColor = fill,
+                focusedContainerColor = C.soft, unfocusedContainerColor = C.soft,
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
                 cursorColor = C.blue, focusedTextColor = C.ink, unfocusedTextColor = C.ink,
             ),
@@ -1225,7 +1239,7 @@ fun LongField(label: String, value: String, onChange: (String) -> Unit, hint: St
 @Composable
 fun RadioRow(label: String, on: Boolean, detail: String? = null, enabled: Boolean = true, pick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.6f).background(C.panel, RoundedCornerShape(Shape.field))
+        Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.6f).background(C.soft, RoundedCornerShape(Shape.field))
             .selectable(selected = on, enabled = enabled, role = Role.RadioButton, onClick = pick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

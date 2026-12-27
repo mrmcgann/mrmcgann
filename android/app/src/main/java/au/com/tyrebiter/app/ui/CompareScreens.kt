@@ -99,7 +99,7 @@ fun CompareTick(id: Long, title: String, shared: Shared, modifier: Modifier = Mo
     val on = comparing.has(id)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
-            Modifier.heightIn(min = 40.dp).background(if (on) C.ink else C.panel, RoundedCornerShape(50))
+            Modifier.heightIn(min = 40.dp).background(if (on) C.ink else C.soft, RoundedCornerShape(50))
                 .clickable(role = Role.Checkbox) { full = !comparing.flip(id, title) }
                 .semantics { contentDescription = w.tickLabel(title); stateDescription = if (on) "Ticked" else "Not ticked" }
                 .padding(horizontal = 16.dp),

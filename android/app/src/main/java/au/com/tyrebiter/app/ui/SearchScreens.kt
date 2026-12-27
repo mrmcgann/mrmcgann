@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -75,15 +76,15 @@ import au.com.tyrebiter.app.data.SearchWords
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Suggestion
 import au.com.tyrebiter.app.data.TyrebiterApi
-import au.com.tyrebiter.app.data.places
 import au.com.tyrebiter.app.data.Words
+import au.com.tyrebiter.app.data.places
 import au.com.tyrebiter.app.data.saveSearch
 import au.com.tyrebiter.app.data.savedSearchSeen
 import au.com.tyrebiter.app.data.suggest
+import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 /**
  * Search: type what you're after and pick from the suggestions as you go (the website's search bar: a search, a make or
@@ -393,15 +394,14 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
                             }
                         }
                         Row(Modifier.padding(horizontal = Shape.gutter), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(view.facets?.total?.let { words.count(it) } ?: words["searching"], style = T.strong, modifier = Modifier.weight(1f))
-                            SortMenu(words, f["cat"], f["near"] != null, f["sort"] ?: "featured") { v -> act.change(mapOf("sort" to if (v == "featured") "" else v)) }
                             Row(
                                 Modifier.heightIn(min = 40.dp).background(C.ink, RoundedCornerShape(50)).clickable(role = Role.Button, onClick = act.filter).padding(horizontal = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 Glyph(Ico.Filter, size = 18.dp, color = C.onInk)
-                                Text(words["title"] + if (view.chips.isEmpty()) "" else " (${view.chips.size})", style = T.label.copy(color = C.onInk))
+                                Text(words["title"] + if (view.chips.isEmpty()) "" else " (${view.chips.size})", style = T.label.copy(color = C.onInk), maxLines = 1)
                             }
+                            SortMenu(words, f["cat"], f["near"] != null, f["sort"] ?: "featured") { v -> act.change(mapOf("sort" to if (v == "featured") "" else v)) }
                         }
                         if (view.chips.isNotEmpty() || canSave) {
                             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -430,6 +430,7 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
                                 }
                             }
                         }
+                        Text(view.facets?.total?.let { words.count(it) } ?: words["searching"], style = T.strong, modifier = Modifier.padding(horizontal = Shape.gutter))
                         // what goes with the category (migration 155): a motorbike's parts and gear, a boat's parts, a car's parts
                         // and stereos
                         val also = words.alsoSee(f)
@@ -481,7 +482,7 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
 @Composable
 private fun CategoryPill(label: String, count: Int?, on: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.heightIn(min = 38.dp).background(if (on) C.ink else C.panel, RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick)
+        Modifier.heightIn(min = 38.dp).background(if (on) C.ink else C.soft, RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick)
             .semantics { selected = on }.padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -498,10 +499,10 @@ private fun SortMenu(words: SearchWords, cat: String?, near: Boolean, current: S
     var open by remember { mutableStateOf(false) }
     Box {
         Box(
-            Modifier.heightIn(min = 40.dp).background(C.panel, RoundedCornerShape(50)).clickable(role = Role.DropdownList) { open = true }
+            Modifier.heightIn(min = 40.dp).background(C.soft, RoundedCornerShape(50)).clickable(role = Role.DropdownList) { open = true }
                 .semantics { contentDescription = words["sort"] }.padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
-        ) { Text("${words["sort"]}: ${sorts.firstOrNull { it.id == current }?.label ?: ""}", style = T.label) }
+        ) { Text("${words["sort"]}: ${sorts.firstOrNull { it.id == current }?.label ?: ""}", style = T.label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         DropdownMenu(open, { open = false }) {
             sorts.forEach { s -> DropdownMenuItem({ Text(s.label, style = T.body) }, { open = false; pick(s.id) }) }
         }
@@ -694,7 +695,7 @@ fun SelectBox(label: String, options: List<FilterOption>, selected: String, modi
     val current = options.firstOrNull { it.value == selected }?.label ?: selected
     Box(modifier) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).background(C.panel, RoundedCornerShape(Shape.field))
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).background(C.soft, RoundedCornerShape(Shape.field))
                 .clickable(role = Role.DropdownList) { open = true }
                 .semantics { contentDescription = "$label, $current" }
                 .padding(horizontal = 16.dp),

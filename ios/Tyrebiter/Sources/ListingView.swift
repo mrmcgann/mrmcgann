@@ -172,7 +172,7 @@ struct ListingBody: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(18)
-                        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+                        .filled(Palette.panel, radius: Metrics.soft)
                     }
                     if let store = listing.seller?.store, !listing.more.isEmpty { more(store) }
                     if !listing.similar.isEmpty { similar }
@@ -271,7 +271,7 @@ struct ListingBody: View {
     /// How the buyer pays the seller, no buyer fees, and their rights for this kind of seller.
     private var payment: some View {
         let words = buy?.lot ?? WordSet()
-        let fees = words[lot.isAsking ? "noFeesAsking" : "noFees"]
+        let fees = words[lot.isAsking ? "noFeesAsking" : lot.isBuyOnly ? "noFeesBuy" : "noFees"]
         let pay = listing.trade.gstStatus == "inc" ? "\(fees) \(words["gstInc"])" : fees
         return section(words["payment"]) {
             Text(words["accepts"]).font(Txt.strong).foregroundStyle(Palette.ink)
@@ -308,7 +308,7 @@ struct ListingBody: View {
                     .foregroundStyle(storeInk(store.colour))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(18)
-                    .background(storeFill(store.colour), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .filled(storeFill(store.colour), radius: 22)
                     .nightEdge(radius: 22)
                 }
                 .buttonStyle(.plain)

@@ -11,6 +11,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import java.time.Instant
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import kotlin.math.pow
 
 // Buying on the marketplace, the reference site's way (the website's bid panel, purchase page and member pages): the answers the
@@ -714,13 +715,28 @@ object BuyLines {
         return if (1.05 / (lum + 0.05) >= (lum + 0.05) / 0.05) "#FFFFFF" else "#1D1D1F"
     }
 
-    // ---- a bid's time in the history ("6:16:17 pm"), on the phone's own clock
+    // ---- when something happened, on the reader's own clock
 
-    fun clockTime(iso: String?, zone: ZoneId = ZoneId.systemDefault()): String {
-        val at = Words.instant(iso)?.atZone(zone) ?: return ""
-        val h = at.hour
-        return "${if (h % 12 == 0) 12 else h % 12}:${at.minute.toString().padStart(2, '0')}:${at.second.toString().padStart(2, '0')} ${if (h < 12) "am" else "pm"}"
+    private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+    /** "3:04 pm" today ("3:04:17 pm" with [seconds]), "Yesterday, 3:04 pm", "22 Dec, 3:04 pm" this year, "22 Dec 2025, 3:04 pm"
+     *  before: whenOn() in src/lib/when.ts, for a chat's messages and a listing's bids. */
+    fun whenOn(iso: String?, zone: ZoneId, now: Instant, seconds: Boolean = false): String {
+        val a = Words.instant(iso)?.atZone(zone) ?: return ""
+        val n = now.atZone(zone)
+        fun two(x: Int) = x.toString().padStart(2, '0')
+        val back = ChronoUnit.DAYS.between(a.toLocalDate(), n.toLocalDate())
+        val time = "${if (a.hour % 12 == 0) 12 else a.hour % 12}:${two(a.minute)}${if (seconds && back == 0L) ":${two(a.second)}" else ""} ${if (a.hour < 12) "am" else "pm"}"
+        return when {
+            back == 0L -> time
+            back == 1L -> "Yesterday, $time"
+            a.year == n.year -> "${a.dayOfMonth} ${MONTHS[a.monthValue - 1]}, $time"
+            else -> "${a.dayOfMonth} ${MONTHS[a.monthValue - 1]} ${a.year}, $time"
+        }
     }
+
+    /** When a bid was made: to the second today (a close finish is seconds apart), else its day too (bidWhen()). */
+    fun bidWhen(iso: String?, zone: ZoneId = ZoneId.systemDefault(), now: Instant = Instant.now()): String = whenOn(iso, zone, now, seconds = true)
 }
 
 /**

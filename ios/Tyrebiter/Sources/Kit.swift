@@ -96,10 +96,11 @@ struct PillButton: View {
     var height: CGFloat = 52
     let action: () -> Void
 
-    private var bg: Color {
+    /// what's behind its words; none for the soft grey, which is white on a grey box
+    private var bg: Color? {
         switch kind {
         case .blue: Palette.blueFill
-        case .soft: Palette.panel
+        case .soft: nil
         case .white: Palette.card
         case .danger: Palette.badFill
         case .dark: Palette.ink
@@ -123,7 +124,7 @@ struct PillButton: View {
             .foregroundStyle(fg)
             .padding(.horizontal, 20)
             .frame(maxWidth: wide ? .infinity : nil, minHeight: height)
-            .background(bg, in: Capsule())
+            .soft(bg, in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -168,7 +169,7 @@ struct EmptyBox<Actions: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(24)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.card)
     }
 }
 
@@ -195,12 +196,29 @@ struct SectionHead: View {
     var to: Route?
 
     var body: some View {
-        HStack(alignment: .lastTextBaseline) {
-            Text(title).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-            Spacer()
-            if let more, let to {
-                NavigationLink(value: to) { Text(more).font(Txt.strong).foregroundStyle(Palette.blue) }
+        // a long link goes under its heading, rather than onto two lines beside it
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .lastTextBaseline) {
+                heading
+                Spacer(minLength: 12)
+                link
             }
+            VStack(alignment: .leading, spacing: 4) {
+                heading
+                link
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var heading: some View {
+        Text(title).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder
+    private var link: some View {
+        if let more, let to {
+            NavigationLink(value: to) { Text(more).font(Txt.strong).foregroundStyle(Palette.blue) }
         }
     }
 }

@@ -106,7 +106,7 @@ struct PlanPickerView: View {
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(on ? Palette.blueSoft : Palette.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .soft(on ? Palette.blueSoft : nil, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(on ? Palette.blue : .clear, lineWidth: 2))
                     .opacity(off ? 0.45 : 1)
                 }
@@ -153,7 +153,7 @@ struct PlanPickerView: View {
                 Text(w?.plan["gst"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             }
             .padding(16)
-            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .filled(Palette.panel, radius: 18)
             if !v.authenticated {
                 Text(w?.plan["authenticate"] ?? "").font(Txt.muted).foregroundStyle(Palette.ink)
                 PillButton(title: w?.plan["topUp"] ?? "", kind: .soft, wide: true) { nav.push(.balance) }

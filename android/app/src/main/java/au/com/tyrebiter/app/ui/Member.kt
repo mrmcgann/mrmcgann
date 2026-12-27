@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -130,14 +131,13 @@ fun NotificationsContent(list: List<Notice>?, failed: Boolean, shared: Shared, n
                 if (list.isEmpty()) Empty("Nothing yet.", shared.words.notifications["empty"].orEmpty())
                 list.forEach { n ->
                     val unread = n.readAt == null
-                    Column(
-                        Modifier.fillMaxWidth()
-                            .background(if (unread) C.bg else C.panel, RoundedCornerShape(Shape.soft))
+                    Filled(
+                        if (unread) C.bg else C.panel,
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(Shape.soft))
                             .then(if (unread) Modifier.border(1.dp, C.line, RoundedCornerShape(Shape.soft)) else Modifier)
                             .clickable(enabled = n.link != null, role = Role.Button) { n.link?.let(nav.open) }
-                            .semantics(mergeDescendants = true) {}
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                            .semantics(mergeDescendants = true) {},
+                        gap = 6.dp,
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(n.title, style = T.strong, modifier = Modifier.weight(1f))

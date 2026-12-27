@@ -2865,6 +2865,11 @@ stays light.
 Found and fixed on the way, in both looks and on the website: links and quiet words in our yellow and green boxes were too pale
 to read easily (about 3 to 1), and links in the pale yellow ones just missed. Both pass now.
 
+The iPhone app was seen running for the first time (on a simulator, 47 screens in both looks), and what that showed is fixed
+in both apps. Two matter here. The fields and buttons in some grey boxes couldn't be seen, a new password's and a new email's
+among them: they're white there now, and a check holds it. And a Buy Now only listing told buyers "If you win, you pay the
+seller directly": nothing's won there, so it says how they pay without it (the auction's line is unchanged).
+
 Still below 4.5 to 1, day and night, because it's the website's own look too: small white words on pink (the count beside a menu
 row, "Outbid"), at 3.2 to 1. That's for the accessibility check before launch, on the website and the apps together.
 

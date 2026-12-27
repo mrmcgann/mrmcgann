@@ -4,7 +4,9 @@
 // the business's team answers from the dealer dashboard's Live chat page; nobody's a bot, and each answer says who on
 // the team wrote it; it's never a pop-up. The rules are the database's (chat_start(), chat_send() and the rest); these
 // are its limits and words, word for word (tests/unit/chat.test.mjs holds them to the migration), shared with the API
-// (shared.json "chat") and both apps (shared.json words.chat, app.json's chat cases). Pure and import-free.
+// (shared.json "chat") and both apps (shared.json words.chat, app.json's chat cases). Pure.
+
+import { whenOn } from "./when.ts";
 
 /** chat_limits() in the database, word for word (its keys in snake_case there), and how often a chat that's open asks
  *  what's new: every 3 seconds, every 10 once nothing's happened for 2 minutes; the team's list every 5 seconds, and
@@ -234,28 +236,9 @@ export function chatFrom(m: { from: string; name?: string | null }, side: "buyer
   return "";
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** The date and time of a time on a clock, as numbers. */
-function onClock(t: Date, zone: string) {
-  const p = new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", hourCycle: "h23" })
-    .formatToParts(t).reduce<Record<string, string>>((a, x) => (x.type === "literal" ? a : { ...a, [x.type]: x.value }), {});
-  return { y: Number(p.year), m: Number(p.month), d: Number(p.day), h: Number(p.hour) % 24, min: p.minute };
-}
-
 /** When a message was sent, on the reader's own clock: "3:04 pm" today, "Yesterday, 3:04 pm", "22 Dec, 3:04 pm" this
  *  year, "22 Dec 2025, 3:04 pm" before. */
-export function chatWhen(iso: string | null | undefined, zone: string, now: number = Date.now()): string {
-  const t = new Date(iso ?? "");
-  if (!iso || Number.isNaN(t.getTime())) return "";
-  const a = onClock(t, zone), n = onClock(new Date(now), zone);
-  const time = `${a.h % 12 || 12}:${a.min} ${a.h < 12 ? "am" : "pm"}`;
-  const day = (x: { y: number; m: number; d: number }) => Date.UTC(x.y, x.m - 1, x.d) / 86_400_000;
-  const back = day(n) - day(a);
-  if (back === 0) return time;
-  if (back === 1) return `Yesterday, ${time}`;
-  return a.y === n.y ? `${a.d} ${MONTHS[a.m - 1]}, ${time}` : `${a.d} ${MONTHS[a.m - 1]} ${a.y}, ${time}`;
-}
+export const chatWhen = (iso: string | null | undefined, zone: string, now: number = Date.now()): string => whenOn(iso, zone, now);
 
 /** What the API says of its own (shared.json "chat"): the rest are the database's words. */
 export const CHAT_SAID = {

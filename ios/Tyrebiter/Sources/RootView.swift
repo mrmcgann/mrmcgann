@@ -37,8 +37,10 @@ struct RootView: View {
 
     private func stack(_ tab: AppTab, path: Binding<[Route]>) -> some View {
         NavigationStack(path: path) {
-            Screen(route: tab.root)
-                .navigationDestination(for: Route.self) { Screen(route: $0) }
+            page(tab.root)
+                // these four have no title bar, so the phone's clock and battery keep the page's colour behind them as it scrolls
+                .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 0).background(Palette.bg.opacity(0.94), ignoresSafeAreaEdges: .top) }
+                .navigationDestination(for: Route.self) { page($0) }
         }
         .safeAreaInset(edge: .bottom) {
             // the listings picked to compare, on every screen but Compare's own
@@ -48,6 +50,11 @@ struct RootView: View {
             Label { Text(tab.title) } icon: { Image(tab.icon.rawValue) }
         }
         .tag(tab)
+    }
+
+    /// A screen, on the page's colour all the way down (behind a keyboard too).
+    private func page(_ route: Route) -> some View {
+        Screen(route: route).background { Palette.bg.ignoresSafeArea() }
     }
 }
 

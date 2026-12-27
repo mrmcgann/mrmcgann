@@ -97,7 +97,7 @@ struct RecentlyViewedView: View {
                 .font(Txt.small).foregroundStyle(Palette.muted)
         }
         .padding(18)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
     }
 
     /// Listings you might like's switch (migration 134): either way at once. While it's on, getting them by email each week
@@ -126,7 +126,7 @@ struct RecentlyViewedView: View {
             }
         }
         .padding(18)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
     }
 
     /// "Show me ads based on what I look at" (migration 149): on until they turn it off, either way at once, and the ads in
@@ -149,7 +149,7 @@ struct RecentlyViewedView: View {
             Text((kept.ads ? s?["hint"] : s?["off"]) ?? "").font(Txt.small).foregroundStyle(Palette.muted)
         }
         .padding(18)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
     }
 
     @ViewBuilder
@@ -187,7 +187,7 @@ struct RecentlyViewedView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
         .accessibilityElement(children: .contain)
     }
 }

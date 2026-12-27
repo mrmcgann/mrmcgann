@@ -44,7 +44,7 @@ struct FellThroughBox: View {
                 PillButton(title: w["back"], kind: .white, wide: true) { answering = nil }
             }
             .padding(16)
-            .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .filled(Palette.card, radius: 16)
         case "ahead"?:
             LongText(label: w["noteLabel"], text: $note)
             PillButton(title: busy ? w["sending"] : w["send"], kind: .dark, wide: true) { Task { await send(agree: false) } }

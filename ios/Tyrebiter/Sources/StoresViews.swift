@@ -177,7 +177,7 @@ struct StoresView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
-        .background(storeFill(s.colour), in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(storeFill(s.colour), radius: Metrics.soft)
         .nightEdge(radius: Metrics.soft)
         .contentShape(Rectangle())
     }
@@ -307,7 +307,7 @@ struct StoreView: View {
                 Spacer(minLength: 0)
             }
             .padding(20)
-            .background(storeFill(s.colour), in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+            .filled(storeFill(s.colour), radius: Metrics.soft)
             .nightEdge(radius: Metrics.soft)
             .padding(.horizontal, Metrics.gutter)
             .padding(.top, 92)
@@ -432,7 +432,7 @@ struct StoreView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(storeFill(l.colour), in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(storeFill(l.colour), radius: Metrics.soft)
         .nightEdge(radius: Metrics.soft)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -463,7 +463,7 @@ struct StoreView: View {
                     }
                     .padding(.horizontal, 16)
                     .frame(minHeight: 52)
-                    .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     if cats.count > 1 {
                         ChipRow(choices: chips, selected: category) { k in category = k == category ? nil : k }
                     }
@@ -520,7 +520,7 @@ private struct InfoPageRow: View {
             if open { Text(page.body).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
         }
         .padding(14)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .filled(Palette.card, radius: 14)
     }
 }
 

@@ -44,7 +44,7 @@ struct DealerServicesView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 64, alignment: .topLeading)
         .padding(14)
-        .background(Palette.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .filled(Palette.bg, radius: 14)
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.line, lineWidth: 1))
     }
 }

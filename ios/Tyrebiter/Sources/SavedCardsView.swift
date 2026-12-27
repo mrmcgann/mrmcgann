@@ -105,7 +105,7 @@ struct SavedCardsView: View {
             }
         }
         .padding(16)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
     }
 
     @ViewBuilder

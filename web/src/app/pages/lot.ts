@@ -13,7 +13,7 @@ import { sinceLine, summaryLine } from '@/lib/feedback';
 import { MARKET_SAFE_LINE, isMarketLot } from '@/lib/marketplace';
 import { breadcrumbJsonLd, lotCrumbs, lotJsonLd, lotSeoDescription, lotSeoTitle } from '@/lib/seo';
 import { lotFees, priceBreakdown } from '@/lib/fees';
-import { ASKING_WORDS, BID_WORDS, LOT_WORDS, QUESTION, listedAgo, locatedLine, moreFromLine, seeAllLine, watchedLine } from '@/lib/buyWords';
+import { ASKING_WORDS, BID_WORDS, LOT_WORDS, QUESTION, listedAgo, locatedLine, moreFromLine, noFeesLine, seeAllLine, watchedLine } from '@/lib/buyWords';
 import { storePromoHref, textOn, type StorePromo } from '@/lib/stores';
 import { FINANCE_BOX } from '@/lib/finance';
 import { listingContext } from '@/lib/ads';
@@ -150,7 +150,7 @@ function details(lot: Lot): [string, string][] {
               <h2 class="mlot-h">{{ lotWords.payment }}</h2>
               <b style="font-size:15px">{{ lotWords.accepts }}</b>
               <ul class="mlot-list">@for (l of payment(); track l) { <li>{{ l }}</li> }</ul>
-              <span class="muted" style="font-size:15px">{{ payLine(lot.gst_status, asking()) }}</span>
+              <span class="muted" style="font-size:15px">{{ payLine(lot.gst_status, lot.method) }}</span>
               <span class="hint" style="margin:0" data-testid="lot-rights">{{ rights() }} <a class="blue" routerLink="/terms" fragment="m-rights" style="font-weight:700">Your rights ›</a></span>
             </div>
 
@@ -285,8 +285,8 @@ export class LotPage {
   readonly askingWords = ASKING_WORDS;
   readonly bidWords = BID_WORDS;
   /** No buyer fees, and the GST line for a GST-registered seller. */
-  payLine(gst: string | null | undefined, asking = false) {
-    const fees = asking ? LOT_WORDS.noFeesAsking : LOT_WORDS.noFees;
+  payLine(gst: string | null | undefined, method: string | null | undefined) {
+    const fees = noFeesLine(method);
     return gst === 'inc' ? `${fees} ${LOT_WORDS.gstInc}` : fees;
   }
   readonly textOn = textOn;

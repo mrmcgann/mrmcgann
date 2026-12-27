@@ -59,7 +59,7 @@ struct SavedSearchesRow: View {
                             .frame(width: 200, alignment: .leading)
                             .frame(minHeight: 84, maxHeight: .infinity, alignment: .topLeading)
                             .padding(16)
-                            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                            .filled(Palette.panel, radius: 20)
                             .accessibilityElement(children: .combine)
                         }
                         .buttonStyle(.plain)
@@ -180,7 +180,7 @@ struct SavedNoteBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .filled(Palette.panel, radius: 22)
         .padding(.horizontal, Metrics.gutter)
     }
 }

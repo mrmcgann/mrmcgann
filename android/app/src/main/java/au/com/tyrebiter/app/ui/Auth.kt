@@ -7,9 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -65,11 +67,11 @@ import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.SharedWords
 import au.com.tyrebiter.app.data.passkeyLogIn
 import au.com.tyrebiter.app.data.passkeyOptions
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /** A screen's heading beside its form: the plain words, then the words in the serif. */
 fun SharedWords.side(key: String): Pair<String, String> = join.side[key].orEmpty().let { (it.getOrNull(0) ?: "") to (it.getOrNull(1) ?: "") }
@@ -509,22 +511,18 @@ fun TickBox(on: Boolean, set: (Boolean) -> Unit, label: @Composable () -> Unit) 
 /** Personal or business, as the reference site's Register asks (migration 87): a card for each, the chosen one filled. */
 @Composable
 fun MembershipChoice(kinds: List<MembershipKind>, business: Boolean, choose: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    EqualRow(gap = 10.dp) {
         kinds.forEach { k ->
             val on = (k.value == "business") == business
-            Column(
-                Modifier.weight(1f)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(if (on) C.sun else C.panel)
+            Filled(
+                if (on) C.sun else C.panel,
+                Modifier.clip(RoundedCornerShape(18.dp))
                     .border(2.dp, if (on) C.ink else C.line, RoundedCornerShape(18.dp))
-                    .selectable(selected = on, role = Role.RadioButton, onClick = { choose(k.value == "business") })
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                    .selectable(selected = on, role = Role.RadioButton, onClick = { choose(k.value == "business") }),
+                round = 18.dp, pad = PaddingValues(14.dp), gap = 4.dp,
             ) {
-                OnBright(on) {
-                    Text(k.label, style = T.strong)
-                    Text(k.line, style = T.small.copy(color = C.ink2))
-                }
+                Text(k.label, style = T.strong)
+                Text(k.line, style = T.small.copy(color = C.ink2))
             }
         }
     }
@@ -533,10 +531,7 @@ fun MembershipChoice(kinds: List<MembershipKind>, business: Boolean, choose: (Bo
 /** A business's name, ABN and GST (migration 87), each field's problem from the API under it. */
 @Composable
 fun BusinessFields(words: MembershipWords, details: Details, set: (Details) -> Unit, errors: Map<String, String>) {
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.panel).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    Filled(C.panel, Modifier.fillMaxWidth(), round = 20.dp, pad = PaddingValues(16.dp), gap = 12.dp) {
         Text(words.businessTitle, style = T.title)
         Text(words.businessSub, style = T.small)
         Field(words.name, details.company, { set(details.copy(company = it)) }, error = errors["company"])
@@ -562,7 +557,7 @@ fun DetailsFields(details: Details, set: (Details) -> Unit, errors: Map<String, 
             Text("Date of birth", style = T.label)
             val chosen = runCatching { LocalDate.parse(details.dob.take(10)) }.getOrNull()
             Box(
-                Modifier.fillMaxWidth().heightIn(min = 52.dp).background(C.panel, RoundedCornerShape(Shape.field))
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).background(C.soft, RoundedCornerShape(Shape.field))
                     .then(if (errors["dob"] != null) Modifier.border(1.5.dp, C.badInk, RoundedCornerShape(Shape.field)) else Modifier)
                     .clickable(role = Role.Button) { choosing = true }
                     .semantics { stateDescription = chosen?.let { dobWords(it) } ?: "Not chosen" }
@@ -602,7 +597,7 @@ fun DetailsFields(details: Details, set: (Details) -> Unit, errors: Map<String, 
                 Text("State", style = T.label)
                 Box {
                     Box(
-                        Modifier.fillMaxWidth().heightIn(min = 52.dp).background(C.panel, RoundedCornerShape(Shape.field))
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp).background(C.soft, RoundedCornerShape(Shape.field))
                             .clickable(role = Role.DropdownList) { statesOpen = true }
                             .semantics { contentDescription = "State, ${details.state}" }
                             .padding(horizontal = 16.dp),

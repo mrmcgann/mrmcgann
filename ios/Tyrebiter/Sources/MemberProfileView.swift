@@ -85,7 +85,7 @@ struct MemberProfileView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+                .filled(Palette.panel, radius: Metrics.soft)
 
                 VStack(alignment: .leading, spacing: 12) {
                     if m.feedback.isEmpty {
@@ -138,7 +138,7 @@ struct MemberProfileView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Palette.bg, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.bg, radius: Metrics.soft)
         .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(Palette.line, lineWidth: 1))
     }
 }

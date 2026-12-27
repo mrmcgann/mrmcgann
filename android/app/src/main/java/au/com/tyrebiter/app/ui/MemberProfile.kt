@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -88,7 +89,7 @@ fun MemberProfileContent(m: MemberProfile, page: Int, favourite: FavouriteState?
             Text(facts.joinToString(" · "), style = T.muted)
             if (m.suspended) Notice("This member's account is suspended.") else FavouriteSellerButton(m.name, favourite, shared, nav, hint = true)
         }
-        Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Filled(C.panel, Modifier.fillMaxWidth(), pad = PaddingValues(20.dp), gap = 12.dp) {
             Text(Words.feedbackLine(m.summary), style = T.h)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 words.ratings.forEach { r -> Tag("${r.label} ${count(m.summary, r.key)}", Tone.of(r.tone), ink = Tone.on(r.tone)) }
@@ -127,10 +128,7 @@ private fun FeedbackCard(f: FeedbackRow, name: String, shared: Shared) {
     val tone = r?.tone ?: "var(--panel2)"
     val from = if (f.fromRole == "buyer") "their buyer" else "their seller"
     val parts = listOfNotNull("From $from ${f.fromName.orEmpty()}", f.lotTitle, MemberWords.dateLong(f.createdAt))
-    Column(
-        Modifier.fillMaxWidth().background(C.bg, RoundedCornerShape(Shape.soft)).border(1.dp, C.line, RoundedCornerShape(Shape.soft)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    Filled(C.bg, Modifier.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(Shape.soft)), pad = PaddingValues(16.dp), gap = 6.dp) {
         Tag(r?.label ?: f.rating, Tone.of(tone), ink = Tone.on(tone))
         Text(f.comment, style = T.body)
         Text(parts.joinToString(" · ") + if (f.editedAt != null) " (changed)" else "", style = T.small)

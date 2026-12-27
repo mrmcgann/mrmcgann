@@ -48,13 +48,13 @@ struct PayBox: View {
                     CopyButton(value: r.copy, label: r.k)
                 }
                 .padding(12)
-                .background(r.highlight ? Palette.sunSoft : Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .filled(r.highlight ? Palette.sunSoft : Palette.panel, radius: 14)
             }
             (Text(check.first ?? "").font(Txt.label) + Text(check.count > 1 ? check[1] : "").font(Txt.small))
                 .foregroundStyle(Palette.badInk)
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Palette.badBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .filled(Palette.badBg, radius: 14)
             if let note, !note.isEmpty { Text(note).font(Txt.small).foregroundStyle(Palette.muted) }
         }
     }
@@ -157,7 +157,7 @@ struct TopUpBox: View {
                 Text("\(rules.feeLine) Including GST.").font(Txt.small).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(16)
-            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .filled(Palette.panel, radius: 18)
             if let error { NoticeBox(text: error) }
             if let note { NoticeBox(text: note, ok: true) }
             if methods.isEmpty { NoticeBox(text: "Topping up isn't available right now. Try again soon.") }
@@ -311,7 +311,7 @@ struct CardChoiceRow: View {
                 Spacer(minLength: 0)
             }
             .padding(14)
-            .background(Palette.bg, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .filled(Palette.bg, radius: 16)
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(on ? Palette.ink : Palette.line, lineWidth: 1.5))
         }
         .buttonStyle(.plain)
@@ -466,7 +466,7 @@ struct BalanceView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(24)
-                .background(Palette.night, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
+                .filled(Palette.night, radius: Metrics.card)
                 VStack(alignment: .leading, spacing: 10) {
                     Text(authed ? "You're authenticated." : "Get authenticated to").font(Txt.title).foregroundStyle(Palette.ink)
                     Unlocks()

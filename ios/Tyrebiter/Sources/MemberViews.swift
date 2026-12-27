@@ -75,7 +75,7 @@ struct NotificationsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(18)
-            .background(unread ? Palette.bg : Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+            .soft(unread ? Palette.bg : nil, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(unread ? Palette.line : Color.clear, lineWidth: 1))
         }
         .buttonStyle(.plain)

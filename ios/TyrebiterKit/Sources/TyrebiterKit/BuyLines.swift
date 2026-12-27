@@ -310,16 +310,37 @@ extension Words {
         return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.05 ? "#FFFFFF" : "#1D1D1F"
     }
 
-    // ---- a bid's time in the history ("6:16:17 pm"), on the phone's own clock
+    // ---- when something happened, on the reader's own clock
 
-    public static func clockTime(_ iso: String?, zone: TimeZone = .current) -> String {
-        guard let at = instant(iso) else { return "" }
+    private static let threeLetterMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+    /// "3:04 pm" today ("3:04:17 pm" with `seconds`), "Yesterday, 3:04 pm", "22 Dec, 3:04 pm" this year, "22 Dec 2025, 3:04 pm"
+    /// before: whenOn() in src/lib/when.ts, for a chat's messages and a listing's bids.
+    static func whenOn(_ iso: String?, zone: TimeZone, now: Date, seconds: Bool = false) -> String {
+        guard let t = instant(iso) else { return "" }
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = zone
-        let c = cal.dateComponents([.hour, .minute, .second], from: at)
-        let h = c.hour ?? 0
-        func two(_ n: Int?) -> String { String(format: "%02d", n ?? 0) }
-        return "\(h % 12 == 0 ? 12 : h % 12):\(two(c.minute)):\(two(c.second)) \(h < 12 ? "am" : "pm")"
+        let a = cal.dateComponents([.year, .month, .day, .hour, .minute, .second], from: t)
+        let n = cal.dateComponents([.year, .month, .day], from: now)
+        guard let ay = a.year, let am = a.month, let ad = a.day, let ah = a.hour, let amin = a.minute, let asec = a.second,
+              let ny = n.year, let nm = n.month, let nd = n.day else { return "" }
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let dayOf = { (y: Int, m: Int, d: Int) -> Int in
+            Int((utc.date(from: DateComponents(year: y, month: m, day: d))?.timeIntervalSince1970 ?? 0) / 86_400)
+        }
+        let two = { (n: Int) -> String in n < 10 ? "0\(n)" : "\(n)" }
+        let back = dayOf(ny, nm, nd) - dayOf(ay, am, ad)
+        let time = "\(ah % 12 == 0 ? 12 : ah % 12):\(two(amin))\(seconds && back == 0 ? ":\(two(asec))" : "") \(ah < 12 ? "am" : "pm")"
+        if back == 0 { return time }
+        if back == 1 { return "Yesterday, \(time)" }
+        let month = threeLetterMonths[am - 1]
+        return ay == ny ? "\(ad) \(month), \(time)" : "\(ad) \(month) \(ay), \(time)"
+    }
+
+    /// When a bid was made: to the second today (a close finish is seconds apart), else its day too (bidWhen()).
+    public static func bidWhen(_ iso: String?, zone: TimeZone = .current, now: Date = Date()) -> String {
+        whenOn(iso, zone: zone, now: now, seconds: true)
     }
 }
 

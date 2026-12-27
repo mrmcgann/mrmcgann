@@ -186,7 +186,7 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
                     Text(w["emailOnly"], style = T.muted)
                 }
                 if (kinds.size > 1) {
-                    ChipRow(kinds.map { it.id to it.label }, kind, Modifier.testTag("enquiry-kinds")) { kind = it; msg = null }
+                    ChipWrap(kinds.map { it.id to it.label }, kind, Modifier.testTag("enquiry-kinds")) { kind = it; msg = null }
                 }
                 when (kind) {
                     "viewing" -> {
@@ -311,7 +311,7 @@ fun WatchOfferBox(o: WatchOfferLines, shared: Shared, ask: () -> Unit) {
 @Composable
 fun AskingSafe(lotId: Long, shared: Shared, nav: Nav, modifier: Modifier = Modifier) {
     val w = shared.words.buy.asking
-    Column(modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Filled(C.panel, modifier.fillMaxWidth(), gap = 6.dp) {
         Text(w["safeTitle"], style = T.title)
         Text(w["buying"], style = T.small)
         Bullets(w.list("safety"))

@@ -107,7 +107,7 @@ import {
   BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, LOT_WORDS, OFFER, PURCHASE, QUESTION, REPORT, SEE_PURCHASE,
   ASKING_WORDS, askingLine, listedAgo, locatedLine, watchedLine, phoneShown, ON_SALE, saleLines, moreFromLine, seeAllLine, todayLine,
   WATCH_OFFER, watchOfferLines,
-  bidUntilClose, payWays, referredLine, soldLine,
+  bidUntilClose, bidWhen, payWays, referredLine, soldLine,
   BUY_ONLY, SOLD_BY_OFFER, availableLine, boughtLine, saleWhat, soldCountLine,
 } from '../../src/lib/buyWords.ts';
 import { BIDDING, bidAuto, bidButton, bidCheck, bidDone, bidEither, bidFront, bidHint, bidLeast, bidMost, bidNext, bidProblem, bidStart, bidTag, bidYours } from '../../src/lib/bidding.ts';
@@ -1233,9 +1233,11 @@ const appCases = {
     { name: 'x'.repeat(90), line1: 'y'.repeat(130), suburb: 'z'.repeat(70), state: 'WA', postcode: '6000' }, {}]
     .map((a) => ({ address: a, problem: shipToProblem(a), clean: cleanShipTo(a), line: shipToLine(cleanShipTo(a)) })),
   deliverySent: [35, 35.5, 0, 1234.5].map((n) => ({ amount: n, out: DELIVERY_WORDS.sent(n) })),
-  // a bid's time in the history ("6:16:17 pm"), on a given clock (the website shows the browser's own)
-  clock: instants.map((iso) => ({ iso, zone: 'Australia/Brisbane', out: new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'Australia/Brisbane' }) }))
-    .concat(instants.slice(0, 6).map((iso) => ({ iso, zone: 'Australia/Perth', out: new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'Australia/Perth' }) }))),
+  // when a bid was made, on a given clock: to the second today, else its day too
+  bidWhen: [['2026-12-25T04:04:09Z', 'Australia/Brisbane'], ['2026-12-25T04:59:59Z', 'Australia/Perth'], ['2026-12-24T14:00:00Z', 'Australia/Brisbane'],
+    ['2026-12-24T13:59:59Z', 'Australia/Brisbane'], ['2026-12-24T05:00:00Z', 'Australia/Darwin'], ['2026-12-23T13:59:00Z', 'Australia/Brisbane'],
+    ['2026-12-08T22:30:45Z', 'Australia/Sydney'], ['2026-01-02T02:05:00Z', 'Australia/Brisbane'], ['2025-12-31T23:00:00Z', 'Australia/Perth'], ['', 'Australia/Brisbane'], ['soon', 'Australia/Brisbane']]
+    .map(([iso, zone]) => ({ iso, zone, now: '2026-12-25T05:00:00Z', out: bidWhen(iso, zone, Date.parse('2026-12-25T05:00:00Z')) })),
   // a purchase's state on the buyer's list: [colour, words]
   purchaseTag: [{ status: 'paid' }, { status: 'cancelled' }, { status: 'payment_failed' }, { status: 'deposit_paid', buyer_says_paid_at: '2026-12-18T07:00:00Z' },
     { status: 'deposit_paid', buyer_says_paid_at: null }, { status: 'pending' }].map((p) => ({ ...p, out: purchaseTag(p) })),

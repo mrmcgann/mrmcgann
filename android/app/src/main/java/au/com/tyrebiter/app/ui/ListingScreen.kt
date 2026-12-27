@@ -246,7 +246,7 @@ fun ListingBody(
         Section(buy.lot["payment"], pad) {
             Text(buy.lot["accepts"], style = T.strong)
             Bullets(BuyLines.paymentLines(listing.trade.payMethods, listing.trade.payNote, shared.words.pay))
-            val fees = buy.lot[if (lot.isAsking) "noFeesAsking" else "noFees"]
+            val fees = buy.lot[if (lot.isAsking) "noFeesAsking" else if (lot.isBuyOnly) "noFeesBuy" else "noFees"]
             Text(if (listing.trade.gstStatus == "inc") "$fees ${buy.lot["gstInc"]}" else fees, style = T.muted)
             Text(linked(listOf(buy.rightsFor(listing.trade.sellerType) + " ", "Your rights ›")) { nav.open("/terms#m-rights") }, style = T.small)
         }
@@ -277,7 +277,7 @@ fun ListingBody(
         if (lot.isAsking) {
             AskingSafe(lot.id, shared, nav, pad)
         } else {
-            Column(pad.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Filled(C.panel, pad.fillMaxWidth(), gap = 6.dp) {
                 Text(buy.safe, style = T.small)
                 TextLink(buy.lot["safe"], { nav.go(Route.Help("h-scams")) })
                 ReportButton(lot.id, shared, nav)
@@ -317,9 +317,11 @@ private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, 
             DealerBox(store, Words.feedbackLine(seller.summary), shared, nav, onAsk)
         } else if (store != null) {
             val ink = storeInk(store.colour)
-            Column(
-                Modifier.fillMaxWidth().background(storeFill(store.colour), RoundedCornerShape(22.dp)).nightEdge(RoundedCornerShape(22.dp)).clickable(role = Role.Button) { nav.go(Route.Store(store.slug)) }.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+            Filled(
+                storeFill(store.colour),
+                Modifier.fillMaxWidth().nightEdge(RoundedCornerShape(22.dp)).clip(RoundedCornerShape(22.dp))
+                    .clickable(role = Role.Button) { nav.go(Route.Store(store.slug)) },
+                round = 22.dp, gap = 4.dp,
             ) {
                 Text("Sold by ${store.name}", style = T.strong.copy(color = ink))
                 Text(Words.feedbackLine(seller.summary), style = T.muted.copy(color = ink))

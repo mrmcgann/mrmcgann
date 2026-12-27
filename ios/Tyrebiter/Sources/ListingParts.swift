@@ -30,7 +30,7 @@ struct QuestionBox: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(18)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+                .filled(Palette.panel, radius: Metrics.soft)
             }
             if open {
                 Text(w["label"]).font(Txt.label).foregroundStyle(Palette.ink)
@@ -39,7 +39,7 @@ struct QuestionBox: View {
                     .frame(minHeight: 96)
                     .padding(8)
                     .scrollContentBackground(.hidden)
-                    .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
                             Text(w["placeholder"]).font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false)
@@ -128,7 +128,7 @@ struct FavouriteSellerButton: View {
             .foregroundStyle(Palette.ink)
             .padding(.horizontal, 16)
             .frame(minHeight: 44)
-            .background(on ? Palette.berrySoft : Palette.panel, in: Capsule())
+            .soft(on ? Palette.berrySoft : nil, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -203,14 +203,14 @@ struct ReportSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 8)
             .frame(minHeight: 52)
-            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             Text("Details").font(Txt.label).foregroundStyle(Palette.ink)
             TextEditor(text: $details)
                 .font(Txt.body)
                 .frame(minHeight: 120)
                 .padding(8)
                 .scrollContentBackground(.hidden)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .accessibilityLabel("Details")
             if let error { NoticeBox(text: error) }
             PillButton(title: busy ? "Sending…" : "Send report", wide: true) { Task { await send(kinds) } }

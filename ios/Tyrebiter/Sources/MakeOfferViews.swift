@@ -107,7 +107,7 @@ struct OfferBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
     }
 
     private func offerBox(_ o: PriceOffer, _ v: MyOfferLines, can: Bool) -> some View {
@@ -167,7 +167,7 @@ struct OfferBox: View {
             PillButton(title: no, kind: .soft, wide: true) { asking = nil }
         }
         .padding(14)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .filled(Palette.card, radius: 16)
     }
 
     private func counter(_ o: PriceOffer) -> String { MakeOffer.money(o.counter ?? 0, o.quantity) }
@@ -397,7 +397,7 @@ struct HowMany: View {
     let label: String
     let most: Int
     @Binding var quantity: Int
-    var fill: Color = Palette.panel
+    var fill: Color?
 
     var body: some View {
         let w = app.words.buy?.buyOnly ?? WordSet()
@@ -415,7 +415,7 @@ struct HowMany: View {
     private func step(_ glyph: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(glyph).font(Txt.jakarta("Bold", 22, .title2)).foregroundStyle(Palette.ink).frame(width: 44, height: 44)
-                .background(fill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .soft(fill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
@@ -488,7 +488,7 @@ struct SellerOffersBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("seller-offers")
     }
@@ -533,7 +533,7 @@ struct SellerOffersBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .filled(Palette.card, radius: 18)
     }
 
     private func counterForm(_ o: PriceOffer) -> some View {
@@ -633,7 +633,7 @@ struct OffersToAnswerBox: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .filled(Palette.panel, radius: 22)
         .accessibilityIdentifier("offers-to-answer")
     }
 }

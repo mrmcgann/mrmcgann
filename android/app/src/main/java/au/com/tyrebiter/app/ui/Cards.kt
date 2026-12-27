@@ -197,18 +197,26 @@ fun MiniCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, featured: Boo
     }
 }
 
-/** A category on Discover: its colour, its silhouette, what's live in it. */
+/**
+ * A category on Discover: its colour, its silhouette, what's live in it. [fills], in List an item's own list, it's as wide as
+ * its column, with its whole name (on two lines when it needs them) and no count.
+ */
 @Composable
-fun CategoryTile(label: String, backdropKey: String, silhouette: String, live: Int?, onOpen: () -> Unit) {
+fun CategoryTile(label: String, backdropKey: String, silhouette: String, live: Int?, fills: Boolean = false, onOpen: () -> Unit) {
     val ink = onBackdrop(backdropKey)
     Column(
-        Modifier.width(136.dp).height(122.dp).clip(RoundedCornerShape(22.dp)).background(backdrop(backdropKey))
+        (if (fills) Modifier.fillMaxWidth() else Modifier.width(136.dp)).height(122.dp).clip(RoundedCornerShape(22.dp)).background(backdrop(backdropKey))
             .clickable(role = Role.Button, onClick = onOpen)
-            .semantics(mergeDescendants = true) { contentDescription = if (live == null) label else "$label, $live live" }.padding(12.dp),
+            .semantics(mergeDescendants = true) { contentDescription = if (live == null) label else "$label, $live live" }
+            .padding(horizontal = if (fills) 10.dp else 12.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.Bottom,
     ) {
         CarArt(silhouette, Modifier.fillMaxWidth().padding(horizontal = 2.dp).weight(1f))
-        Text(label, style = T.title.copy(fontSize = 15.sp, lineHeight = 19.sp, color = ink), maxLines = 1)
-        Text(if (live == null) " " else "${Words.count(live)} live", style = T.small.copy(fontSize = 12.sp, lineHeight = 15.sp, color = ink.copy(alpha = 0.75f)))
+        if (fills) {
+            Text(label, style = T.label.copy(color = ink), minLines = 2, maxLines = 2)
+        } else {
+            Text(label, style = T.title.copy(fontSize = 15.sp, lineHeight = 19.sp, color = ink), maxLines = 1)
+            Text(if (live == null) " " else "${Words.count(live)} live", style = T.small.copy(fontSize = 12.sp, lineHeight = 15.sp, color = ink.copy(alpha = 0.75f)))
+        }
     }
 }

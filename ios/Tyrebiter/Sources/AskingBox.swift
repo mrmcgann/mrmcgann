@@ -172,15 +172,14 @@ struct AskingBox: View {
                 Text(w["emailOnly"]).font(Txt.muted).foregroundStyle(Palette.muted)
             }
             if kinds.count > 1 {
-                Picker(e["about"], selection: $kind) {
-                    ForEach(kinds, id: \.value) { Text($0.label).tag($0.value) }
-                }
-                .pickerStyle(.segmented)
-                .onChange(of: kind) { _, next in
-                    msg = nil
-                    if next == "viewing", day.isEmpty, let first = forms?.days.first { pickDay(first.day) }
-                }
-                .accessibilityIdentifier("enquiry-kinds")
+                ChipWrap(choices: kinds.map { (value: $0.value, label: $0.label) }, selected: kind) { kind = $0 }
+                    .onChange(of: kind) { _, next in
+                        msg = nil
+                        if next == "viewing", day.isEmpty, let first = forms?.days.first { pickDay(first.day) }
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel(e["about"])
+                    .accessibilityIdentifier("enquiry-kinds")
             }
             if kind == "viewing" { viewing }
             if kind == "trade_in" { tradeIn }
@@ -190,7 +189,7 @@ struct AskingBox: View {
                 .frame(minHeight: kind == "general" ? 110 : 72)
                 .padding(8)
                 .scrollContentBackground(.hidden)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(alignment: .topLeading) {
                     if text.isEmpty && kind == "general" { Text(w["emailHint"]).font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false) }
                 }
@@ -264,7 +263,7 @@ struct AskingBox: View {
             Text(note).font(Txt.small).foregroundStyle(Palette.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         Text(e["viewingLead"]).font(Txt.small).foregroundStyle(Palette.muted)
         if let days = forms?.days, !days.isEmpty {
@@ -277,7 +276,7 @@ struct AskingBox: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 8)
             .frame(minHeight: 52)
-            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .accessibilityIdentifier("enquiry-day")
             Text(e["time"]).font(Txt.label).foregroundStyle(Palette.ink)
             Picker(e["time"], selection: $time) {
@@ -288,7 +287,7 @@ struct AskingBox: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 8)
             .frame(minHeight: 52)
-            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .accessibilityIdentifier("enquiry-time")
             Text(e["zone"].replacingOccurrences(of: "{city}", with: app.shared.zone(forms?.state).name))
                 .font(Txt.small).foregroundStyle(Palette.muted)
@@ -375,6 +374,6 @@ struct AskingSafe: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
     }
 }

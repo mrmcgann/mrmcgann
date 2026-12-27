@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -262,7 +262,7 @@ private fun WatchlistPart(data: Watchlist, userId: String?, shared: Shared, nav:
 
     Text(board.summary, style = T.muted)
     if (tab == "all" && board.outbid.isNotEmpty()) {
-        Column(Modifier.fillMaxWidth().background(C.berry, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Filled(C.berry, Modifier.fillMaxWidth()) {
             Text(MemberWords.outbidOn(board.outbid.size), style = T.title.copy(color = Color.White))
             board.outbid.take(3).forEach { i ->
                 Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { nav.go(Route.Listing(i.id)) }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -326,10 +326,7 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
     // bidding without leaving the watchlist: signed in, set up, the current Terms accepted, and not their own listing
     val me = member.me
     val canBid = me?.user != null && me.missing.isEmpty() && me.profile?.termsCurrent != false && !item.side.isSeller
-    Column(
-        Modifier.fillMaxWidth().background(C.bg, RoundedCornerShape(Shape.soft)).border(1.dp, C.line, RoundedCornerShape(Shape.soft)).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Filled(C.bg, Modifier.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(Shape.soft)), pad = PaddingValues(14.dp)) {
         Row(
             Modifier.fillMaxWidth().clickable(role = Role.Button) { nav.go(Route.Listing(item.id)) },
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -444,17 +441,14 @@ fun NoteDialog(item: WatchItem, shared: Shared, close: () -> Unit, saved: (Strin
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     RaisedDialog(close) {
-        Column(
-            Modifier.fillMaxWidth().background(C.bg, RoundedCornerShape(Shape.soft)).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        Filled(C.bg, Modifier.fillMaxWidth(), pad = PaddingValues(20.dp), gap = 12.dp) {
             Text(item.lot.title, style = T.title)
             TextField(
                 value = text, onValueChange = { text = it.take(max) }, minLines = 4,
                 placeholder = { Text(words.watch.notePlaceholder, style = T.body.copy(color = C.muted)) },
                 textStyle = T.body, shape = RoundedCornerShape(Shape.field),
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = C.panel, unfocusedContainerColor = C.panel,
+                    focusedContainerColor = C.soft, unfocusedContainerColor = C.soft,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue,
                 ),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Your note" },

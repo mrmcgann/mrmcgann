@@ -1,10 +1,10 @@
 package au.com.tyrebiter.app.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -27,12 +28,13 @@ import androidx.compose.ui.unit.dp
 import au.com.tyrebiter.app.data.ListingPlan
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.PlanView
-import au.com.tyrebiter.app.data.PriceTestLines
 import au.com.tyrebiter.app.data.Plans
+import au.com.tyrebiter.app.data.PriceTestLines
 import au.com.tyrebiter.app.data.SellLines
 import au.com.tyrebiter.app.data.SellWords
 import au.com.tyrebiter.app.data.payPlan
 import au.com.tyrebiter.app.data.planView
+import kotlin.math.max
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -42,7 +44,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlin.math.max
 
 /**
  * How a listing is shown and paying for it from the balance (migrations 47 and 50), the website's ListingPlanPicker in
@@ -192,14 +193,13 @@ private fun PlanBody(plan: PlanState, v: PlanView, nav: Nav, covers: String, onD
         w.packages.forEach { p ->
             val off = locked && rank(p.key) < rank(v.current.pkg)
             val on = chosen.pkg == p.key
-            Column(
-                Modifier.fillMaxWidth()
-                    .background(if (on) C.blueSoft else C.panel, RoundedCornerShape(18.dp))
+            Filled(
+                if (on) C.blueSoft else C.panel,
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                     .border(2.dp, if (on) C.blue else Color.Transparent, RoundedCornerShape(18.dp))
                     .clickable(enabled = !off, role = Role.RadioButton) { plan.pick(p.key) }
-                    .semantics { selected = on }
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                    .semantics { selected = on },
+                round = 18.dp, pad = PaddingValues(16.dp), gap = 6.dp,
             ) {
                 val alpha = if (off) 0.45f else 1f
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -240,7 +240,7 @@ private fun PlanBody(plan: PlanState, v: PlanView, nav: Nav, covers: String, onD
             )
         }
         Text(w.plan["noPromise"], style = T.small)
-        Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Filled(C.panel, Modifier.fillMaxWidth(), round = 18.dp, pad = PaddingValues(16.dp), gap = 6.dp) {
             if (v.paid > 0) {
                 Row {
                     Text(w.plan["paid"], style = T.body.copy(color = C.muted), modifier = Modifier.weight(1f))

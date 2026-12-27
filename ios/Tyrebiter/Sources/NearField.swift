@@ -44,7 +44,7 @@ struct NearField: View {
                 .onSubmit { Task { await enter() } }
                 .padding(.horizontal, 16)
                 .frame(minHeight: 52)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .accessibilityLabel(words["title"])
             if !places.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
@@ -59,7 +59,7 @@ struct NearField: View {
                         if p.id != places.last?.id { Divider().padding(.leading, 16) }
                     }
                 }
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             HStack(spacing: 12) {
                 SelectBox(label: words["distance"], options: words.within, selected: current) { v in
@@ -109,7 +109,7 @@ struct NearField: View {
                 .foregroundStyle(Palette.blue)
                 .padding(.horizontal, 16)
                 .frame(maxWidth: .infinity, minHeight: 52)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

@@ -17,7 +17,7 @@ import { env } from "@/lib/env";
 import { WRITE_OFF, consumerRights, isElectrified } from "@/lib/listing";
 import { closeLabel } from "@/lib/listingPlans";
 import { deliveryLines, isPartsCategory, partFacts, paymentLines } from "@/lib/listItem";
-import { ASKING_WORDS, LOT_WORDS, QUESTION, listedAgo } from "@/lib/buyWords";
+import { ASKING_WORDS, LOT_WORDS, QUESTION, listedAgo, noFeesLine } from "@/lib/buyWords";
 import { FINANCE_BOX, listingEstimate } from "@/lib/finance";
 import { AdSlot } from "@/components/ads/AdSlot";
 import { youtubeId, youtubeWatch } from "@/lib/listingVideo";
@@ -136,7 +136,7 @@ export function MarketLotView({ bundle, fees, similar, history, partners = [], f
             <div className="lotsec mlot-sec" id="payment" data-testid="lot-payment">
               <h2 className="mlot-h">Payment</h2>
               <ul className="mlot-list">{paymentLines(lot).map((l) => <li key={l}>{l}</li>)}</ul>
-              <span className="muted" style={{ fontSize: 15 }}>{asking ? LOT_WORDS.noFeesAsking : LOT_WORDS.noFees} {lot.gst_status === "inc" ? LOT_WORDS.gstInc : ""}</span>
+              <span className="muted" style={{ fontSize: 15 }}>{noFeesLine(lot.method)} {lot.gst_status === "inc" ? LOT_WORDS.gstInc : ""}</span>
               <span className="hint" style={{ margin: 0 }} data-testid="lot-rights">{consumerRights("market", lot.seller_type)} <Link className="blue" href="/terms#m-rights" style={{ fontWeight: 700 }}>Your rights ›</Link></span>
             </div>
 

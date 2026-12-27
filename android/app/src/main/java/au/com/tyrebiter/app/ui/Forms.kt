@@ -24,10 +24,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,8 +37,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -84,7 +85,7 @@ object Tone {
 }
 
 /**
- * A labelled text box with its problem under it, in the website's style (a soft grey box, a red line when it's wrong).
+ * A labelled text box with its problem under it, in the website's style (a soft box, a red line when it's wrong).
  * Not [enabled]: what stays as it is (a live listing's state, say), greyed.
  */
 @Composable
@@ -103,7 +104,7 @@ fun Field(
             keyboardOptions = KeyboardOptions(capitalization = capitals(kind), autoCorrectEnabled = kind == FieldKind.Text || kind == FieldKind.Street || kind == FieldKind.Suburb, keyboardType = keyboard(kind)),
             shape = RoundedCornerShape(Shape.field),
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = C.panel, unfocusedContainerColor = C.panel, errorContainerColor = C.panel, disabledContainerColor = C.panel,
+                focusedContainerColor = C.soft, unfocusedContainerColor = C.soft, errorContainerColor = C.soft, disabledContainerColor = C.soft,
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, errorIndicatorColor = Color.Transparent,
                 disabledIndicatorColor = Color.Transparent, cursorColor = C.blue, focusedTextColor = C.ink, unfocusedTextColor = C.ink, disabledTextColor = C.muted,
             ),
@@ -179,8 +180,8 @@ fun <V> ChipRow(
 /** The same choices on as many lines as they need, so every one is in sight (what kind of car it is). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun <V> ChipWrap(choices: List<Pair<V, String>>, selected: V, pick: (V) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+fun <V> ChipWrap(choices: List<Pair<V, String>>, selected: V, modifier: Modifier = Modifier, pick: (V) -> Unit) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         choices.forEach { (value, label) -> ChoiceChip(label, value == selected, C.ink, C.onInk, true) { pick(value) } }
     }
 }
@@ -188,7 +189,7 @@ fun <V> ChipWrap(choices: List<Pair<V, String>>, selected: V, pick: (V) -> Unit)
 @Composable
 private fun ChoiceChip(label: String, on: Boolean, colour: Color, onColour: Color, enabled: Boolean, pick: () -> Unit) {
     Box(
-        Modifier.heightIn(min = 40.dp).background(if (on) colour else C.panel, RoundedCornerShape(50))
+        Modifier.heightIn(min = 40.dp).background(if (on) colour else C.soft, RoundedCornerShape(50))
             .clickable(enabled = enabled, role = Role.Button, onClick = pick)
             .semantics { this.selected = on }
             .padding(horizontal = 16.dp),
@@ -218,15 +219,18 @@ fun Panel(modifier: Modifier = Modifier, fill: Color = C.bg, content: @Composabl
 
 /**
  * A column on a [fill] of its own: on one of the bright flavours (a notice on sun, a mint "Sold") everything in it is drawn
- * as it is by day ([OnBright]); on a grey, in the phone's look.
+ * as it is by day ([OnBright]); on a grey, in the phone's look. Its fields, chips and quiet buttons are white ([C.soft]).
  */
 @Composable
 fun Filled(
     fill: Color, modifier: Modifier = Modifier, round: Dp = Shape.soft, pad: PaddingValues = PaddingValues(18.dp), gap: Dp = 10.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val coloured = fill != C.bg && fill != C.card
     OnBright(fill in Flavour.all) {
-        Column(modifier.background(fill, RoundedCornerShape(round)).padding(pad), verticalArrangement = Arrangement.spacedBy(gap), content = content)
+        CompositionLocalProvider(LocalOnBox provides coloured) {
+            Column(modifier.background(fill, RoundedCornerShape(round)).padding(pad), verticalArrangement = Arrangement.spacedBy(gap), content = content)
+        }
     }
 }
 
@@ -262,7 +266,7 @@ fun CopyButton(value: String, label: String) {
     val scope = rememberCoroutineScope()
     var copied by remember { mutableStateOf(false) }
     Box(
-        Modifier.defaultMinSize(minHeight = 34.dp).background(if (copied) C.okBg else C.panel, RoundedCornerShape(50))
+        Modifier.defaultMinSize(minHeight = 34.dp).background(if (copied) C.okBg else C.soft, RoundedCornerShape(50))
             .clickable(role = Role.Button) {
                 scope.launch {
                     clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, value)))

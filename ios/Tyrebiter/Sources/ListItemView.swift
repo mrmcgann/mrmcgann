@@ -117,7 +117,7 @@ struct ListItemView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(14)
-                        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .filled(Palette.panel, radius: 14)
                     }
                     progress
                     stepBody
@@ -171,13 +171,14 @@ struct ListItemView: View {
             ideas
             if !folded {
                 Text(w?.list["orChoose"] ?? "").font(Txt.label).foregroundStyle(Palette.ink).padding(.top, 4)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 136), spacing: 10)], spacing: 10) {
+                // three across on a phone, so all sixteen are nearly in sight
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
                     ForEach(app.shared.categories) { c in
                         Button {
                             listOpen = true
                             choose(c)
                         } label: {
-                            CategoryTile(category: c, live: nil)
+                            CategoryTile(category: c, live: nil, fills: true)
                                 .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(form.category == c.key ? Palette.ink : .clear, lineWidth: 3))
                         }
                         .buttonStyle(.plain)
@@ -543,7 +544,7 @@ struct ListItemView: View {
                         PillButton(title: w?.list["keepPrice"] ?? "", kind: .white, wide: true) { self.fee = nil }
                     }
                     .padding(16)
-                    .background(Palette.sunSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .filled(Palette.sunSoft, radius: 18)
                 }
                 if let saved {
                     VStack(alignment: .leading, spacing: 6) {
@@ -569,7 +570,7 @@ struct ListItemView: View {
                 Text(mine?.edit[state == "bids" ? "edit_bids" : state == "sold" ? "edit_sold" : "edit_closed"] ?? "").font(Txt.body).foregroundStyle(Palette.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .background(Palette.sunSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .filled(Palette.sunSoft, radius: 18)
                 Button(w?.page["seeListing"] ?? "") { nav.push(.listing(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
                 Button(w?.page["mine"] ?? "") { nav.go(.myListings(tab: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue)
                 // its photos and video can still change once there's a bid or one has sold (the seller terms, section 3)
@@ -772,7 +773,7 @@ private struct IdeaRow: View {
             Spacer(minLength: 0)
         }
         .padding(8)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .filled(Palette.panel, radius: 22)
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(on ? Palette.ink : .clear, lineWidth: 3))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -794,7 +795,7 @@ struct LongText: View {
                 .scrollContentBackground(.hidden)
                 .padding(10)
                 .frame(minHeight: 170)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .accessibilityLabel(label)
             if !hint.isEmpty { Text(hint).font(Txt.small).foregroundStyle(Palette.muted) }
         }
@@ -817,7 +818,7 @@ struct RadioRow: View {
                 if let detail, !detail.isEmpty { Text(detail).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.trailing) }
             }
             .padding(14)
-            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -1,6 +1,5 @@
 package au.com.tyrebiter.app.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -134,7 +133,7 @@ fun BuyBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifier
 
         if (!ended) {
             Filled(C.lime, Modifier.fillMaxWidth(), round = 18.dp, pad = PaddingValues(horizontal = 18.dp, vertical = 16.dp), gap = 14.dp) {
-                if (left > 1) HowMany(w["quantity"], qty, left, w, fill = C.card) { qty = it }
+                if (left > 1) HowMany(w["quantity"], qty, left, w) { qty = it }
                 PillButton(w["buy"], ::open, Modifier.fillMaxWidth(), kind = ButtonKind.Dark, height = 52.dp)
             }
             msg?.let { Notice(it.text, ok = it.ok) }
@@ -155,10 +154,7 @@ fun BuyBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifier
                 )
             }
         } else {
-            Column(
-                Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+            Filled(C.panel, Modifier.fillMaxWidth()) {
                 val lines = when {
                     v.status == "cancelled" -> buy.closed.list("withdrawn")
                     left <= 0 -> listOf(w["soldOut"], w["soldOutLine"])

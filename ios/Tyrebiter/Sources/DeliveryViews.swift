@@ -167,7 +167,7 @@ struct PurchaseDelivery: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
         .onAppear { draft.start(detail.choices, last: detail.shipToLast) }
     }
 

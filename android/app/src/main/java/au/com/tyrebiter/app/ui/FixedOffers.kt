@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -106,10 +107,7 @@ fun FixedOfferBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, m
             if (v.open) {
                 Text(v.note, style = T.small.copy(color = C.ink2))
                 if (declining) {
-                    Column(
-                        Modifier.fillMaxWidth().background(C.card.copy(alpha = 0.6f), RoundedCornerShape(16.dp)).padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
+                    Filled(C.card.copy(alpha = 0.6f), Modifier.fillMaxWidth(), round = 16.dp, pad = PaddingValues(14.dp)) {
                         Text(w["declineAsk"], style = T.body)
                         PillButton(if (busy) "…" else w["declineYes"], {
                             act {
@@ -161,10 +159,7 @@ fun FixedOfferBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, m
 /** Asking the seller for one, or that they've asked (the seller's told someone asked, never who). */
 @Composable
 private fun AskBox(a: FixedAsk, w: WordSet, busy: Boolean, msg: Say?, modifier: Modifier, ask: () -> Unit) {
-    Column(
-        modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Filled(C.panel, modifier.fillMaxWidth()) {
         if (a.asked) {
             Text(w["asked"], style = T.body, modifier = Modifier.testTag("fixed-asked"))
         } else {
@@ -276,10 +271,7 @@ fun FixedOfferSendBox(l: MyListing, brief: FixedOfferBrief, shared: Shared, acti
             }
         }
     } else if (brief.shown) {
-        Column(
-            modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp).testTag("fixed-send"),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        Filled(C.panel, modifier.fillMaxWidth().testTag("fixed-send"), gap = 12.dp) {
             if (brief.asks > 0) {
                 Text(if (brief.asks == 1) w["askOne"] else MemberWords.fill(w["askMany"], mapOf("n" to "${brief.asks}")), style = T.strong)
             }
@@ -340,10 +332,7 @@ fun FixedOfferSendBox(l: MyListing, brief: FixedOfferBrief, shared: Shared, acti
                     }
                     val c = checked
                     if (c != null) {
-                        Column(
-                            Modifier.fillMaxWidth().background(C.card, RoundedCornerShape(Shape.field)).padding(14.dp).testTag("fixed-preview"),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
+                        Filled(C.card, Modifier.fillMaxWidth().testTag("fixed-preview"), round = Shape.field, pad = PaddingValues(14.dp), gap = 6.dp) {
                             Text(w["preview"], style = T.label.copy(color = C.muted))
                             Text(c.title, style = T.strong)
                             Text(c.body, style = T.body)
@@ -377,10 +366,7 @@ private fun SentBox(
     error: String?, modifier: Modifier, withdraw: (Boolean) -> Unit, confirm: () -> Unit,
 ) {
     val s = FixedOffers.sentLines(o, zone, l.buyOnly, w)
-    Column(
-        modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp).testTag("fixed-sent"),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Filled(C.panel, modifier.fillMaxWidth().testTag("fixed-sent")) {
         Text(w["title"], style = T.title, modifier = Modifier.semantics { heading() })
         Text(s.sent, style = T.body, modifier = Modifier.testTag("fixed-sent-line"))
         Text(s.progress, style = T.muted, modifier = Modifier.testTag("fixed-progress"))

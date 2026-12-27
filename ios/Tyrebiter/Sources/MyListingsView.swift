@@ -120,7 +120,7 @@ struct ToSendBox: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .filled(Palette.panel, radius: 22)
     }
 }
 
@@ -167,7 +167,7 @@ struct MyListingRow: View {
             Glyph(ico: .chevron, size: 16).foregroundStyle(Palette.muted)
         }
         .padding(12)
-        .background(Palette.bg, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .filled(Palette.bg, radius: 22)
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Palette.line, lineWidth: 1))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -226,7 +226,7 @@ struct SellerQuestionsBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
     }
 
     private func answerForm(_ q: SellerQuestion) -> some View {
@@ -240,7 +240,7 @@ struct SellerQuestionsBox: View {
                 .scrollContentBackground(.hidden)
                 .padding(8)
                 .frame(minHeight: 90)
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .filled(Palette.card, radius: 14)
                 .overlay(alignment: .topLeading) {
                     if typed.isEmpty {
                         Text(w["placeholder"]).font(Txt.body).foregroundStyle(Palette.muted).padding(.horizontal, 13).padding(.vertical, 16).allowsHitTesting(false)

@@ -305,7 +305,7 @@ struct BidPanel: View {
                     }
                 }
                 .padding(14)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .filled(Palette.panel, radius: 14)
             } else {
                 Button("Withdraw my bid") { model.withdrawing = true }
                     .font(Txt.strong).foregroundStyle(Palette.blue)
@@ -611,7 +611,7 @@ struct BidAmountView: View {
     }
 }
 
-/// The bids so far: made-up names, blurred (never who they are), the amount and the time on this phone's clock.
+/// The bids so far: made-up names, blurred (never who they are), the amount and when, on this phone's clock.
 struct BidHistoryView: View {
     @Environment(AppModel.self) private var app
     let rows: [BidRow]
@@ -631,7 +631,7 @@ struct BidHistoryView: View {
                     .accessibilityLabel(row.isAuto ? "Bidder (name hidden), auto" : "Bidder (name hidden)")
                     Spacer()
                     Text(Words.money(row.amount)).font(Txt.strong).foregroundStyle(Palette.ink)
-                    Text(Words.clockTime(row.createdAt)).font(Txt.small).foregroundStyle(Palette.muted).frame(minWidth: 90, alignment: .trailing)
+                    Text(Words.bidWhen(row.createdAt, now: app.now())).font(Txt.small).foregroundStyle(Palette.muted).frame(minWidth: 100, alignment: .trailing)
                 }
                 .padding(.vertical, 4)
                 .overlay(alignment: .bottom) { Divider() }
@@ -640,7 +640,7 @@ struct BidHistoryView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
     }
 }
 
@@ -664,7 +664,8 @@ struct MoneyField: View {
     let label: String
     @Binding var text: String
     var hint: String?
-    var fill: Color = Palette.panel
+    /// the box's own colour, when it isn't the soft grey for where it is
+    var fill: Color?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -679,7 +680,7 @@ struct MoneyField: View {
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 56)
-            .background(fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .soft(fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             if let hint, !hint.isEmpty { Text(hint).font(Txt.small).foregroundStyle(Palette.muted) }
         }
     }
@@ -689,7 +690,7 @@ struct MoneyField: View {
 struct TickRow: View {
     @Binding var on: Bool
     let text: AttributedString
-    var fill: Color = Palette.panel
+    var fill: Color?
     var ink: Color = Palette.ink
 
     var body: some View {
@@ -709,7 +710,7 @@ struct TickRow: View {
             Text(text).font(Txt.muted).foregroundStyle(ink).tint(Palette.blue).frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
-        .background(fill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .soft(fill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -774,7 +775,7 @@ struct ConfirmBidSheet: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .filled(Palette.panel, radius: 14)
             }
             if let line = c.sure {
                 TickRow(on: $sure, text: AttributedString(line), fill: Palette.badBg, ink: Palette.badInk)
@@ -932,6 +933,7 @@ struct SheetPage<Content: View>: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Close", action: close) }
             }
         }
+        .sheetPage()
         .presentationDetents([.large])
     }
 }

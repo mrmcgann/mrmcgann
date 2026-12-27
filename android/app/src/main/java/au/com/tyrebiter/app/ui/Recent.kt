@@ -3,13 +3,13 @@ package au.com.tyrebiter.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
@@ -28,17 +28,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import au.com.tyrebiter.app.data.AdWords
 import au.com.tyrebiter.app.data.CardLot
-import au.com.tyrebiter.app.data.RecentlyViewed
 import au.com.tyrebiter.app.data.RecentWords
+import au.com.tyrebiter.app.data.RecentlyViewed
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.SuggestWords
 import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.data.adsPersonal
 import au.com.tyrebiter.app.data.clearRecentlyViewed
 import au.com.tyrebiter.app.data.recentlyViewed
 import au.com.tyrebiter.app.data.rememberViewed
-import au.com.tyrebiter.app.data.AdWords
-import au.com.tyrebiter.app.data.adsPersonal
 import au.com.tyrebiter.app.data.suggestEmails
 import au.com.tyrebiter.app.data.suggestListings
 import au.com.tyrebiter.app.data.suggestions
@@ -170,7 +170,7 @@ fun RecentlyViewedContent(
 /** the reference site's switch, with what it keeps (or that it's keeping nothing). */
 @Composable
 private fun RememberBox(kept: RecentlyViewed, w: RecentWords, busy: Boolean, setRemember: (Boolean) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Filled(C.panel, Modifier.fillMaxWidth(), gap = 6.dp) {
         Row(
             Modifier.fillMaxWidth().toggleable(value = kept.remember, enabled = !busy, role = Role.Switch, onValueChange = setRemember),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -188,7 +188,7 @@ private fun RememberBox(kept: RecentlyViewed, w: RecentWords, busy: Boolean, set
  */
 @Composable
 private fun SuggestBox(kept: RecentlyViewed, w: SuggestWords, busy: Boolean, setSuggest: (Boolean) -> Unit, setSuggestEmail: (Boolean) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Filled(C.panel, Modifier.fillMaxWidth(), gap = 6.dp) {
         Row(
             Modifier.fillMaxWidth().toggleable(value = kept.suggest, enabled = !busy, role = Role.Switch, onValueChange = setSuggest),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -217,7 +217,7 @@ private fun SuggestBox(kept: RecentlyViewed, w: SuggestWords, busy: Boolean, set
  */
 @Composable
 private fun AdsBox(kept: RecentlyViewed, w: AdWords, busy: Boolean, setAds: (Boolean) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Filled(C.panel, Modifier.fillMaxWidth(), gap = 6.dp) {
         Row(
             Modifier.fillMaxWidth().toggleable(value = kept.ads, enabled = !busy, role = Role.Switch, onValueChange = setAds),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -232,10 +232,7 @@ private fun AdsBox(kept: RecentlyViewed, w: AdWords, busy: Boolean, setAds: (Boo
 /** Asked on the screen, never in a pop-up: what happens, then yes or keep things as they are. */
 @Composable
 private fun AskBox(question: String, yes: String, no: String, busy: Boolean, go: () -> Unit, keep: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    Filled(C.panel, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, pad = PaddingValues(16.dp), gap = 12.dp) {
         Text(question, style = T.strong)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PillButton(yes, go, kind = ButtonKind.Dark, enabled = !busy, height = 44.dp)

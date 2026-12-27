@@ -8,7 +8,7 @@ import { deliveryLines, paymentLines } from '@/lib/listItem';
 import { MARKET_RESERVE_NOTE } from '@/lib/marketplace';
 import { consumerRights } from '@/lib/listing';
 import {
-  BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, OFFER, SEE_PURCHASE, bidUntilClose, olderCopy, payWays, referredLine, reserveOpen, soldLine, type WatchOfferView,
+  BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, OFFER, SEE_PURCHASE, bidUntilClose, bidWhen, olderCopy, payWays, referredLine, reserveOpen, soldLine, type WatchOfferView,
 } from '@/lib/buyWords';
 import { BIDDING, bidDone, bidNext, bidTag, type BidDone, type BidSide } from '@/lib/bidding';
 import { Api, type CardLot } from '../core/api';
@@ -276,6 +276,7 @@ export class BidPanel {
   readonly hist = linkedSignal<HistoryRow[]>(() => this.history());
   private readonly skew = signal(0);
   private readonly now = signal(Date.now());
+  private readonly zone = signal('Australia/Brisbane');
   readonly offerAmount = signal('');
   readonly msg = signal<{ ok: boolean; text: string } | null>(null);
   readonly busy = signal(false);
@@ -351,6 +352,7 @@ export class BidPanel {
     });
     const destroyed = inject(DestroyRef);
     afterNextRender(() => {
+      this.zone.set(Intl.DateTimeFormat().resolvedOptions().timeZone || this.zone());
       let timer: ReturnType<typeof setTimeout> | undefined;
       const tick = async () => {
         if (document.visibilityState === 'visible') await this.sync();
@@ -385,8 +387,9 @@ export class BidPanel {
     try { this.hist.set(await firstValueFrom(this.api.get<HistoryRow[]>(`/api/lots/${this.lot().id}/history`))); } catch { /* next time */ }
   }
 
+  /** When a bid was made, on this browser's clock (Brisbane's until the page is in one). */
   time(iso: string) {
-    return new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+    return bidWhen(iso, this.zone(), this.now());
   }
 
   /** Signed out, not set up, suspended or the Terms have changed: say so (or send them to join) and stop. */

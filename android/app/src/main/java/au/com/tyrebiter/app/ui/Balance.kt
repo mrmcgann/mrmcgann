@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,11 +38,11 @@ import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.BalanceRules
 import au.com.tyrebiter.app.data.Bank
 import au.com.tyrebiter.app.data.FeeRefund
-import au.com.tyrebiter.app.data.refunds
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.SavedCard
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Topup
+import au.com.tyrebiter.app.data.refunds
 import au.com.tyrebiter.app.data.savedCardTopUp
 import au.com.tyrebiter.app.data.savedCards
 import kotlinx.coroutines.CancellationException
@@ -74,15 +75,14 @@ fun PayBox(shared: Shared, amount: Double, reference: String, bank: Bank, note: 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         rows.forEach { (k, v, copy) ->
             val highlight = k == "Reference"
-            Row(
-                Modifier.fillMaxWidth().background(if (highlight) C.sunSoft else C.panel, RoundedCornerShape(Shape.field)).padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(k, style = T.small)
-                    SelectionContainer { Text(v, style = if (highlight) T.h.copy(fontSize = 20.sp) else T.strong) }
+            Filled(if (highlight) C.sunSoft else C.panel, Modifier.fillMaxWidth(), round = Shape.field, pad = PaddingValues(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(k, style = T.small)
+                        SelectionContainer { Text(v, style = if (highlight) T.h.copy(fontSize = 20.sp) else T.strong) }
+                    }
+                    CopyButton(copy, k)
                 }
-                CopyButton(copy, k)
             }
         }
         Text(
@@ -200,7 +200,7 @@ fun TopUpBox(
             }
         }
         if (chosen == "card" && manage != null) TextLink((if (saved.isEmpty()) cw.payWord("save") else cw.payWord("manage")) + " ›", manage)
-        Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Filled(C.panel, Modifier.fillMaxWidth(), round = 18.dp, pad = PaddingValues(16.dp), gap = 8.dp) {
             SumRow("Onto your balance", if (ok) MemberWords.moneyAuto(n) else "–")
             SumRow("Top-up fee", if (ok) MemberWords.moneyAuto(fee) else "–")
             HorizontalDivider(color = C.line)
@@ -399,7 +399,7 @@ fun BalanceContent(
     ) {
         ScreenHead("Your balance.", words.pays)
         message?.let { (text, ok) -> Notice(text, ok = ok) }
-        Column(Modifier.fillMaxWidth().background(C.night, RoundedCornerShape(Shape.card)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Filled(C.night, Modifier.fillMaxWidth(), round = Shape.card, pad = PaddingValues(24.dp), gap = 8.dp) {
             Text(if (name.isEmpty()) "Your balance" else "$name's balance", style = T.label.copy(color = Color.White.copy(alpha = 0.8f)))
             Text(signed(b.balance), style = T.d2.copy(fontSize = 44.sp, lineHeight = 48.sp, letterSpacing = (-2).sp, color = Color.White))
             Text(

@@ -78,7 +78,7 @@ struct SpotCard: View {
         }
         .padding(14)
         .frame(maxWidth: 340, alignment: .leading)
-        .background(.white, in: RoundedRectangle(cornerRadius: 14))
+        .filled(.white, radius: 14)
         .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(words?.dot(spot) ?? spot.label)

@@ -86,6 +86,7 @@ import au.com.tyrebiter.app.ui.ChatContent
 import au.com.tyrebiter.app.ui.CompareContent
 import au.com.tyrebiter.app.ui.DescribeActions
 import au.com.tyrebiter.app.ui.DescribePanel
+import au.com.tyrebiter.app.ui.DetailsScreen
 import au.com.tyrebiter.app.ui.DiscoverContent
 import au.com.tyrebiter.app.ui.FeedAd
 import au.com.tyrebiter.app.ui.FilterPanel
@@ -537,6 +538,22 @@ fun VideoPreview() = Frame(Tab.Discover, members, me()) {
 
 /** The first step (register section 105): her title typed, the two things it could be, and the ute picked with the list folded away. */
 @PreviewTest
+@Preview(name = "List an item, every category", widthDp = 412, heightDp = 1300, showBackground = true)
+@Preview(name = "List an item, every category, at night", widthDp = 412, heightDp = 1300, showBackground = true, uiMode = NIGHT)
+@Composable
+fun CategoriesPreview() = Frame(Tab.Account, members, me()) {
+    val session = LocalMember.current
+    val words = shared.words.sell
+    val model = remember {
+        ListItemModel(session, words).apply {
+            loaded = true
+            form = ListingForm(words.blank).with("category", "motorbike-gear")
+        }
+    }
+    ListItemContent(model, shared, nav, PhotoActions({}, null))
+}
+
+@PreviewTest
 @Preview(name = "List an item, a category from the title", widthDp = 412, heightDp = 1100, showBackground = true)
 @Composable
 fun TitleIdeasPreview() = Frame(Tab.Account, members, me()) {
@@ -725,6 +742,14 @@ fun SignInPreview() = Frame(Tab.Account) {
 @Composable
 fun JoinPreview() = Frame(Tab.Account) {
     JoinFlow(1, shared, nav, "", {}, false, {}, {}, {})
+}
+
+@PreviewTest
+@Preview(name = "Your details", widthDp = 412, heightDp = 2600, showBackground = true)
+@Preview(name = "Your details, at night", widthDp = 412, heightDp = 2600, showBackground = true, uiMode = NIGHT)
+@Composable
+fun DetailsPreview() = Frame(Tab.Account, members, me()) {
+    DetailsScreen(shared, nav, fresh = false)
 }
 
 @PreviewTest

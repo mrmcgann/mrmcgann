@@ -70,7 +70,7 @@ fun NearField(
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).background(C.panel, RoundedCornerShape(Shape.field))
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).background(C.soft, RoundedCornerShape(Shape.field))
                 .clickable(enabled = !locating, role = Role.Button) {
                     val me = nearMe ?: return@clickable
                     scope.launch {
@@ -110,7 +110,7 @@ fun NearField(
         Text(words.me("note"), style = T.small)
         Field(words["title"], text, { text = it; typed = true }, placeholder = words["placeholder"], kind = FieldKind.Suburb)
         if (found.isNotEmpty()) {
-            Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.field))) {
+            Column(Modifier.fillMaxWidth().background(C.soft, RoundedCornerShape(Shape.field))) {
                 found.forEachIndexed { i, p ->
                     Text(
                         words.line(p), style = T.label,

@@ -61,7 +61,7 @@ private struct GroupedMoneyField: View {
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 52)
-            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
     }
 }
@@ -215,7 +215,7 @@ struct FinanceView: View {
                 GroupedMoneyField(label: w?.page["deposit"] ?? "", accessibility: w?.page["depositLabel"] ?? "", text: $deposit)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(w?.page["term"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
-                    ChipRow(choices: (w?.terms ?? []).map { (value: $0, label: FinanceLines.years($0)) }, selected: years) { years = $0 }
+                    ChipWrap(choices: (w?.terms ?? []).map { (value: $0, label: FinanceLines.years($0)) }, selected: years) { years = $0 }
                 }
                 FieldBox(label: w?.page["rate"] ?? "", text: $rate, hint: FinanceLines.rateHint(lowest != nil), kind: .decimal)
                 VStack(alignment: .leading, spacing: 6) {
@@ -253,7 +253,7 @@ struct FinanceView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(22)
-        .background(Palette.night, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.night, radius: Metrics.soft)
     }
 
     private func resultRow(_ label: String, _ value: String, last: Bool = false) -> some View {
@@ -296,18 +296,24 @@ struct FinanceView: View {
         ]
         return VStack(alignment: .leading, spacing: 14) {
             PartnerHead(partner: p, sponsored: w?.page["sponsored"] ?? "")
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                ForEach(cells.indices, id: \.self) { i in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(cells[i].0).font(Txt.jakarta("Bold", 12, .caption)).foregroundStyle(Palette.muted)
-                        Text(cells[i].1).font(Txt.price).foregroundStyle(Palette.ink)
+            // two by two, each row's pair the same height
+            Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                ForEach(Array(stride(from: 0, to: cells.count, by: 2)), id: \.self) { row in
+                    GridRow {
+                        ForEach(row..<min(row + 2, cells.count), id: \.self) { i in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(cells[i].0).font(Txt.jakarta("Bold", 12, .caption)).foregroundStyle(Palette.muted)
+                                Text(cells[i].1).font(Txt.price).foregroundStyle(Palette.ink)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 58, maxHeight: .infinity, alignment: .leading)
+                            .padding(.horizontal, 14).padding(.vertical, 10)
+                            .filled(Palette.panel, radius: 16)
+                            .accessibilityElement(children: .combine)
+                        }
                     }
-                    .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
-                    .padding(.horizontal, 14).padding(.vertical, 10)
-                    .background(Palette.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .accessibilityElement(children: .combine)
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             if !FinanceLines.fits(p, amount: amount, months: months) { hint(FinanceLines.outside(FinanceLines.range(p))) }
             actions(p, quote: w?.page["check"] ?? "") { FinanceLines.financeLink(p.slug, amount: amount, months: months, lot: model.lot.map { (id: $0.id, make: $0.make, model: $0.model, year: $0.year) }) }
             let small = (p.comparisonRate != nil ? FinanceLines.basis(p.comparisonBasis) : "") + (p.commissionNote ?? "")
@@ -665,6 +671,7 @@ struct FinanceBox: View {
                     figure(w?.box["repayments"] ?? "", Words.money(est.weekly) + " " + (w?.box["weekly"] ?? "") + "*")
                     figure(w?.box["comparisonFrom"] ?? "", Words.plain(est.comparisonRate) + "% p.a.*")
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 Text(FinanceLines.boxNote(est, buyNow: (lot.buyNowPrice ?? 0) != 0, asking: lot.isAsking, warning: w?.warning ?? ""))
                     .font(Txt.small).foregroundStyle(Palette.muted)
             } else {
@@ -675,17 +682,19 @@ struct FinanceBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
     }
 
     private func figure(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(label).font(Txt.jakarta("SemiBold", 13, .caption)).foregroundStyle(Palette.muted)
+            // as tall as the one beside it, whose label may take two lines: the two amounts side by side
+            Spacer(minLength: 2)
             Text(value).font(Txt.jakarta("ExtraBold", 22, .title3)).tracking(-0.6).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.7)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(.horizontal, 16).padding(.vertical, 14)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .filled(Palette.card, radius: 18)
         .accessibilityElement(children: .combine)
     }
 }

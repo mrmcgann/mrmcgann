@@ -9,10 +9,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,15 +53,13 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import au.com.tyrebiter.app.data.FellThrough
 import au.com.tyrebiter.app.data.FixedOfferCheck
 import au.com.tyrebiter.app.data.FixedOfferInput
 import au.com.tyrebiter.app.data.FixedOfferSendView
 import au.com.tyrebiter.app.data.MakeOffer
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.MineLines
-import au.com.tyrebiter.app.data.ToSend
-import au.com.tyrebiter.app.data.TradeLines
-import au.com.tyrebiter.app.data.markRefunded
 import au.com.tyrebiter.app.data.MineWords
 import au.com.tyrebiter.app.data.MyListing
 import au.com.tyrebiter.app.data.Relisted
@@ -70,39 +69,41 @@ import au.com.tyrebiter.app.data.SellerSale
 import au.com.tyrebiter.app.data.SellingDays
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.ShipLines
+import au.com.tyrebiter.app.data.ToSend
+import au.com.tyrebiter.app.data.TradeLines
 import au.com.tyrebiter.app.data.WordSet
 import au.com.tyrebiter.app.data.Words
-import au.com.tyrebiter.app.data.answerQuestion
 import au.com.tyrebiter.app.data.answerOffer
+import au.com.tyrebiter.app.data.answerQuestion
 import au.com.tyrebiter.app.data.checkFixedOffer
-import au.com.tyrebiter.app.data.fixedOffer
-import au.com.tyrebiter.app.data.sendFixedOffer
-import au.com.tyrebiter.app.data.takeOffers
-import au.com.tyrebiter.app.data.withdrawFixedOffer
 import au.com.tyrebiter.app.data.confirmPaid
 import au.com.tyrebiter.app.data.decide
 import au.com.tyrebiter.app.data.deleteListing
 import au.com.tyrebiter.app.data.endListing
+import au.com.tyrebiter.app.data.fixedOffer
 import au.com.tyrebiter.app.data.listingFeeInvoice
+import au.com.tyrebiter.app.data.markRefunded
+import au.com.tyrebiter.app.data.markSent
 import au.com.tyrebiter.app.data.relistListing
 import au.com.tyrebiter.app.data.reportFailedSale
-import au.com.tyrebiter.app.data.withdrawFellThrough
-import au.com.tyrebiter.app.data.FellThrough
-import au.com.tyrebiter.app.data.markSent
-import au.com.tyrebiter.app.data.sendShipping
 import au.com.tyrebiter.app.data.sellerListings
 import au.com.tyrebiter.app.data.sellerQuestions
 import au.com.tyrebiter.app.data.sellerReserve
 import au.com.tyrebiter.app.data.sellingDays
+import au.com.tyrebiter.app.data.sendFixedOffer
+import au.com.tyrebiter.app.data.sendShipping
 import au.com.tyrebiter.app.data.setReserve
+import au.com.tyrebiter.app.data.takeOffers
+import au.com.tyrebiter.app.data.withdrawFellThrough
+import au.com.tyrebiter.app.data.withdrawFixedOffer
 import coil3.compose.AsyncImage
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 // My listings in the app (phase 3, part 3b), the website's My listings: buyers' questions to answer, the seller's
 // listings by where they're at, and each one's page with what it needs next. Read and changed through the API; every
@@ -281,10 +282,7 @@ fun MyListingsContent(
 @Composable
 private fun ToSendBox(items: List<ToSend>, shared: Shared, open: (Long) -> Unit) {
     val w = shared.words.mine.words
-    Column(
-        Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(22.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Filled(C.panel, Modifier.fillMaxWidth(), round = 22.dp, pad = PaddingValues(16.dp)) {
         Text("${w["toSend"]} (${items.size})", style = T.title, modifier = Modifier.semantics { heading() })
         Text(w["toSendLead"], style = T.small)
         items.forEach { t ->
@@ -370,7 +368,7 @@ fun SellerQuestionsBox(questions: List<SellerQuestion>, showListing: Boolean, sh
     val errors = remember { mutableStateMapOf<String, String>() }
     var busy by remember { mutableStateOf<String?>(null) }
     var showDone by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Filled(C.panel, Modifier.fillMaxWidth(), gap = 14.dp) {
         Text(MineLines.questionsTitle(open.size), style = T.title, modifier = Modifier.semantics { heading() })
         if (questions.isEmpty()) Text(w["none"], style = T.muted)
         open.forEach { q ->
@@ -378,7 +376,7 @@ fun SellerQuestionsBox(questions: List<SellerQuestion>, showListing: Boolean, sh
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(listOfNotNull(q.title.takeIf { showListing }, MineLines.asked(MineLines.askedDay(q.at))).joinToString(" · "), style = T.small)
                 Text(q.question, style = T.strong)
-                WriteBox(typed, { text[q.id] = it.take(2000) }, w["placeholder"], placeholder = w["placeholder"], fill = C.card)
+                WriteBox(typed, { text[q.id] = it.take(2000) }, w["placeholder"], placeholder = w["placeholder"])
                 errors[q.id]?.let { Notice(it) }
                 PillButton(if (busy == q.id) w["sending"] else w["answer"], {
                     busy = q.id
@@ -663,7 +661,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
 /** A box of what to do next: the website's yellow notice, or grey. */
 @Composable
 private fun NextBox(fill: Color, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(fill, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+    Filled(fill, Modifier.fillMaxWidth(), round = 18.dp, pad = PaddingValues(16.dp)) { content() }
 }
 
 /** Grey words, then a blue link at the end ("Paid for: Basic. … Change ›"). */
@@ -716,18 +714,16 @@ private fun Facts(l: MyListing, words: WordSet) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            EqualRow(across = 2) {
                 pair.forEach { (k, v) ->
-                    Column(
-                        Modifier.weight(1f).heightIn(min = 58.dp).background(C.panel, RoundedCornerShape(16.dp)).padding(12.dp)
-                            .semantics(mergeDescendants = true) {},
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    Filled(
+                        C.panel, Modifier.heightIn(min = 58.dp).semantics(mergeDescendants = true) {},
+                        round = 16.dp, pad = PaddingValues(12.dp), gap = 2.dp,
                     ) {
                         Text(k, style = T.small)
                         Text(v, style = T.price, maxLines = 2)
                     }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -742,7 +738,7 @@ private fun Decide(amount: Double, offer: SellerOffer?, asking: Decision?, busy:
         PillButton(w.decide["decline"], { ask(Decision("decline_$kind", offer?.id, MineLines.declineAsk(amount))) }, kind = ButtonKind.White, height = 44.dp)
     }
     if (asking != null && asking.offerId == offer?.id) {
-        Column(Modifier.fillMaxWidth().background(C.card, RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Filled(C.card, Modifier.fillMaxWidth(), round = 14.dp, pad = PaddingValues(12.dp), gap = 8.dp) {
             Text(asking.text, style = T.body)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton(if (busy) "…" else w.decide["yes"], { yes(asking) }, enabled = !busy, height = 44.dp)
@@ -893,7 +889,7 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web:
     if (sale.cancelled) {
         // cancelled by the buyer (it wasn't sent) or our team (migration 96): the refund owed, and saying it's done
         val cw = shared.words.buy.cancel
-        Column(Modifier.fillMaxWidth().background(C.badBg, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Filled(C.badBg, Modifier.fillMaxWidth(), round = 18.dp, pad = PaddingValues(16.dp)) {
             Text(cw["cancelledTitle"], style = T.title)
             Text(FellThrough.cancelledLine(sale.problem, sale.cancelledDay, seller = true, w = ft)
                 ?: TradeLines.cancelledLine(sale.cancelledDay, sale.cancelledBy, seller = true, reason = sale.cancelReason), style = T.body)
@@ -917,7 +913,7 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web:
         }
         return
     }
-    Column(Modifier.fillMaxWidth().background(C.sunSoft, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Filled(C.sunSoft, Modifier.fillMaxWidth(), round = 18.dp, pad = PaddingValues(16.dp)) {
         Text(
             if (sale.paid) w[if (sale.delivery != null && sale.delivery.kind != "pickup") "paidShip" else "paid"]
             else if (sale.buyOnly) MineLines.soldSome(sale.quantity, sale.price, sale.dueAt) else MineLines.sold(sale.price, sale.dueAt),
@@ -1099,17 +1095,17 @@ private fun ReserveBox(l: MyListing, shared: Shared, actions: MineActions) {
         }
     }
 
-    Column(Modifier.fillMaxWidth().background(C.sunSoft, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Filled(C.sunSoft, Modifier.fillMaxWidth(), round = 18.dp, pad = PaddingValues(16.dp)) {
         Text(MineLines.reserveTitle(r, l.currentBid >= r), style = T.strong)
         Text(w["line"], style = T.muted.copy(color = C.ink))
-        MoneyField(w["placeholder"], amount, { amount = it }, fill = C.card)
+        MoneyField(w["placeholder"], amount, { amount = it })
         PillButton(w["lower"], { if (typed > 0 && typed < r) ask = typed to MineLines.lowerAsk(typed) }, Modifier.fillMaxWidth(), enabled = typed > 0 && typed < r)
         if (l.bidCount > 0 && l.currentBid > 0 && l.currentBid < r) {
             PillButton(MineLines.sellAt(l.currentBid), { ask = l.currentBid to MineLines.sellAsk(l.currentBid) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
         }
         PillButton(w["remove"], { ask = null to w["removeAsk"] }, Modifier.fillMaxWidth(), kind = ButtonKind.White)
         ask?.let { (to, text) ->
-            Column(Modifier.fillMaxWidth().background(C.card, RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Filled(C.card, Modifier.fillMaxWidth(), round = 14.dp, pad = PaddingValues(12.dp), gap = 8.dp) {
                 Text(text, style = T.body)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PillButton(if (busy) "…" else mine.decide["yes"], { change(to) }, enabled = !busy, height = 44.dp)

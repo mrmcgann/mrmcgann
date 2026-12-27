@@ -233,7 +233,7 @@ section{padding-block:clamp(64px,9vw,120px) 0}
 .errmsg{font-size:14px;font-weight:600;color:#B4123E}
 .hint{font-size:14px;color:var(--muted)}
 .soft{border-radius:28px;background:var(--panel);padding:26px;display:flex;flex-direction:column;gap:10px}
-.hist > div{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.hist > div{display:grid;grid-template-columns:minmax(0,1fr) auto 128px;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 .hist .you{font-weight:800;color:var(--blue)}
 .allin{display:flex;flex-direction:column;gap:9px;padding-top:18px;border-top:1px solid var(--line)}
 .allin > div,.allin .part{display:flex;justify-content:space-between;font-size:15px}

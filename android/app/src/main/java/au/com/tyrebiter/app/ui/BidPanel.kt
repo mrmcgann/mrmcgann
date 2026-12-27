@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -51,12 +52,14 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.BidAnswer
 import au.com.tyrebiter.app.data.BidBox
 import au.com.tyrebiter.app.data.BidDraft
@@ -76,12 +79,11 @@ import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.ShipTo
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
-import au.com.tyrebiter.app.data.ApiFailure
+import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
-import java.time.Instant
 
 /** A line under the bid box: done (green) or a problem (red). */
 data class Say(val ok: Boolean, val text: String)
@@ -440,10 +442,7 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
             PillButton(words.button(side, auto), ::review, Modifier.fillMaxWidth(), enabled = !model.busy, height = 60.dp)
             if (model.myMax != null) {
                 if (model.withdrawing) {
-                    Column(
-                        Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.field)).padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
+                    Filled(C.panel, Modifier.fillMaxWidth(), round = Shape.field, pad = PaddingValues(14.dp)) {
                         Text(buy.bid["withdrawAsk"], style = T.muted.copy(color = C.ink))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             PillButton("Withdraw it", ::withdraw, kind = ButtonKind.Danger, enabled = !model.busy, height = 42.dp)
@@ -555,7 +554,7 @@ private fun ClosedBox(listing: Listing, model: BidModel, buy: BuyWords, uid: Str
             Text(buy.offer["title"], style = T.strong)
             Text(BuyLines.offerLine(v.decisionBy), style = T.muted)
             model.me?.lastOffer?.let { Text(BuyLines.offerLast(it.amount, it.status), style = T.strong) }
-            MoneyField("Offer amount", model.offerAmount, { model.offerAmount = it }, hint = buy.rightsFor(listing.trade.sellerType), fill = C.card)
+            MoneyField("Offer amount", model.offerAmount, { model.offerAmount = it }, hint = buy.rightsFor(listing.trade.sellerType))
             if (model.offerAsk) {
                 Text(BuyLines.offerAsk(BidModel.digits(model.offerAmount)), style = T.muted.copy(color = C.ink))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -592,12 +591,13 @@ private fun SoftBox(fill: Color, content: @Composable () -> Unit) {
     Filled(fill, Modifier.fillMaxWidth()) { content() }
 }
 
-/** The bids so far: made-up names, blurred (never who they are), the amount and the time on this phone's clock. */
+/** The bids so far: made-up names, blurred (never who they are), the amount and when, on this phone's clock. */
 @Composable
 fun BidHistory(rows: List<BidRow>, shared: Shared, modifier: Modifier = Modifier) {
     val words = shared.words.buy.bid
     val zone = LocalZone.current
-    Column(modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val now = LocalNow.current()
+    Filled(C.panel, modifier.fillMaxWidth()) {
         Text("Bid history", style = T.title, modifier = Modifier.semantics { heading() })
         if (rows.isEmpty()) Text(words["noBids"], style = T.muted)
         rows.forEach { row ->
@@ -611,7 +611,7 @@ fun BidHistory(rows: List<BidRow>, shared: Shared, modifier: Modifier = Modifier
                         if (row.isAuto) Text("· auto", style = T.small)
                     }
                     Text(Words.money(row.amount), style = T.strong)
-                    Text(BuyLines.clockTime(row.createdAt, zone), style = T.small, modifier = Modifier.widthIn(min = 90.dp))
+                    Text(BuyLines.bidWhen(row.createdAt, zone, now), style = T.small, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 100.dp))
                 }
                 HorizontalDivider(color = C.line)
             }
@@ -637,7 +637,7 @@ fun rememberCountdownTo(end: Instant?): String {
 
 /** A dollar amount: whole dollars, with the number pad. */
 @Composable
-fun MoneyField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, hint: String? = null, fill: Color = C.panel) {
+fun MoneyField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, hint: String? = null) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = T.label)
         TextField(
@@ -647,7 +647,7 @@ fun MoneyField(label: String, value: String, onChange: (String) -> Unit, modifie
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             shape = RoundedCornerShape(Shape.field),
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = fill, unfocusedContainerColor = fill,
+                focusedContainerColor = C.soft, unfocusedContainerColor = C.soft,
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue,
             ),
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics { contentDescription = label },
@@ -658,7 +658,7 @@ fun MoneyField(label: String, value: String, onChange: (String) -> Unit, modifie
 
 /** A tick box with its words (a link in them opens the website's page in the browser). */
 @Composable
-fun TickRow(on: Boolean, onChange: (Boolean) -> Unit, text: androidx.compose.ui.text.AnnotatedString, fill: Color = C.panel, ink: Color = C.ink) {
+fun TickRow(on: Boolean, onChange: (Boolean) -> Unit, text: androidx.compose.ui.text.AnnotatedString, fill: Color = C.soft, ink: Color = C.ink) {
     Row(
         Modifier.fillMaxWidth().background(fill, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -801,7 +801,7 @@ fun ConfirmBidForm(
             Text(w["payNote"], style = T.small)
         }
         c.spare?.let {
-            Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(14.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Filled(C.panel, Modifier.fillMaxWidth(), round = 14.dp, pad = PaddingValues(14.dp), gap = 8.dp) {
                 Text(it, style = T.muted.copy(color = C.ink))
                 TextLink(buy.bidding["makeAuto"], makeAuto)
             }

@@ -5,7 +5,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,18 +31,19 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.data.Words
-import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.delay
 
 /** One of the shared line icons, tinted (a watched heart keeps its own colours). */
 @Composable
@@ -106,7 +108,7 @@ fun PillButton(
 ) {
     val (bg, fg) = when (kind) {
         ButtonKind.Blue -> C.blueFill to Color.White
-        ButtonKind.Soft -> C.panel to C.ink
+        ButtonKind.Soft -> C.soft to C.ink
         ButtonKind.White -> C.card to C.ink
         ButtonKind.Danger -> C.badFill to Color.White
         ButtonKind.Dark -> C.ink to C.onInk
@@ -150,10 +152,7 @@ fun Loading(modifier: Modifier = Modifier) {
 /** An empty or failed state: what happened, and what to do next. */
 @Composable
 fun Empty(title: String, sub: String, modifier: Modifier = Modifier, actions: @Composable () -> Unit = {}) {
-    Column(
-        modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.card)).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    Filled(C.panel, modifier.fillMaxWidth(), round = Shape.card, pad = PaddingValues(24.dp), gap = 12.dp) {
         Text(title, style = T.h)
         if (sub.isNotEmpty()) Text(sub, style = T.muted)
         actions()
@@ -167,14 +166,31 @@ fun CantReach(onRetry: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * Boxes side by side, each as wide as the next and as tall as the tallest, whichever has more to say. [across]: as wide as if
+ * there were that many (the last row of a grid). Each is measured at the very width it's drawn, so no word is ever cut.
+ */
+@Composable
+fun EqualRow(modifier: Modifier = Modifier, across: Int = 1, gap: Dp = 8.dp, content: @Composable () -> Unit) {
+    Layout(content, modifier.fillMaxWidth()) { boxes, limits ->
+        val n = maxOf(across, boxes.size)
+        val space = gap.roundToPx()
+        val wide = (limits.maxWidth - space * (n - 1)) / n
+        val tall = boxes.maxOfOrNull { it.maxIntrinsicHeight(wide) } ?: 0
+        val drawn = boxes.map { it.measure(Constraints.fixed(wide, tall)) }
+        layout(limits.maxWidth, tall) { drawn.forEachIndexed { i, box -> box.placeRelative(i * (wide + space), 0) } }
+    }
+}
+
 /** A section heading with its "See all ›" link. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SectionHead(title: String, more: String? = null, onMore: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(title, style = T.d3)
+    // a long link goes under its heading, rather than onto two lines beside it
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, style = T.d3, modifier = Modifier.padding(end = 12.dp).align(Alignment.Bottom))
         if (more != null && onMore != null) {
-            Text(more, style = T.strong.copy(color = C.blue), textAlign = TextAlign.End,
-                modifier = Modifier.padding(start = 12.dp).clickableNoRipple(onMore))
+            Text(more, style = T.strong.copy(color = C.blue), modifier = Modifier.align(Alignment.Bottom).clickableNoRipple(onMore))
         }
     }
 }

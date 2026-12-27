@@ -22,7 +22,7 @@ struct FieldBox: View {
                 .foregroundStyle(Palette.ink)
                 .padding(.horizontal, 16)
                 .frame(minHeight: kind == .code ? 60 : 52)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(error == nil ? Color.clear : Palette.badInk, lineWidth: 1.5))
             if let error, !error.isEmpty {
                 Text(error).font(Txt.small).foregroundStyle(Palette.badInk)
@@ -99,7 +99,7 @@ struct NoticeBox: View {
             .foregroundStyle(ok ? Palette.okInk : Palette.badInk)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .background(ok ? Palette.okBg : Palette.badBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .filled(ok ? Palette.okBg : Palette.badBg, radius: 14)
             .accessibilityAddTraits(.isStaticText)
     }
 }
@@ -152,7 +152,7 @@ private struct ChoiceChip: View {
                 .foregroundStyle(on ? onColour : Palette.ink)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 40)
-                .background(on ? colour : Palette.panel, in: Capsule())
+                .soft(on ? colour : nil, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -237,7 +237,7 @@ struct CopyButton: View {
         } label: {
             Text(copied ? "Copied" : "Copy").font(Txt.label).foregroundStyle(copied ? Palette.okInk : Palette.blue)
                 .padding(.horizontal, 12).frame(minHeight: 34)
-                .background(copied ? Palette.okBg : Palette.panel, in: Capsule())
+                .soft(copied ? Palette.okBg : nil, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(copied ? "Copied" : "Copy \(label.lowercased())")

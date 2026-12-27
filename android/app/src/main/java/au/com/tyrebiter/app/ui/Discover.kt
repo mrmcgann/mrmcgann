@@ -220,7 +220,7 @@ private fun SearchPill(modifier: Modifier, placeholder: String, photo: Pair<Stri
 private fun TryChip(label: String, onClick: () -> Unit) {
     Text(
         label, style = T.label.copy(fontSize = 14.sp),
-        modifier = Modifier.background(C.panel, RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
+        modifier = Modifier.background(C.soft, RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
     )
 }
 
@@ -243,7 +243,7 @@ private fun StoresBand(shared: Shared, modifier: Modifier, onOpen: () -> Unit) {
 /** The dark band at the foot of Discover: List an item. */
 @Composable
 private fun SellBand(shared: Shared, modifier: Modifier, onList: () -> Unit) {
-    Column(modifier.fillMaxWidth().background(C.night, RoundedCornerShape(Shape.card)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Filled(C.night, modifier.fillMaxWidth(), round = Shape.card, pad = PaddingValues(24.dp), gap = 12.dp) {
         Text(
             buildAnnotatedString {
                 append("Got something ")

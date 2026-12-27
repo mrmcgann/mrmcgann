@@ -1,9 +1,7 @@
 package au.com.tyrebiter.app.data
 
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -186,23 +184,8 @@ object ChatLines {
         return "$who: ${m.body}"
     }
 
-    private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-
     /** When a message was sent, on the reader's own clock: "3:04 pm", "Yesterday, 3:04 pm", "22 Dec, 3:04 pm", "22 Dec 2025, 3:04 pm". */
-    fun whenLine(iso: String, zone: ZoneId, now: Instant = Instant.now()): String {
-        val t = Words.instant(iso) ?: return ""
-        val a = t.atZone(zone)
-        val n = now.atZone(zone)
-        val h = a.hour
-        val time = "${if (h % 12 == 0) 12 else h % 12}:${a.minute.toString().padStart(2, '0')} ${if (h < 12) "am" else "pm"}"
-        val back = ChronoUnit.DAYS.between(LocalDate.of(a.year, a.monthValue, a.dayOfMonth), LocalDate.of(n.year, n.monthValue, n.dayOfMonth))
-        return when {
-            back == 0L -> time
-            back == 1L -> "Yesterday, $time"
-            a.year == n.year -> "${a.dayOfMonth} ${MONTHS[a.monthValue - 1]}, $time"
-            else -> "${a.dayOfMonth} ${MONTHS[a.monthValue - 1]} ${a.year}, $time"
-        }
-    }
+    fun whenLine(iso: String, zone: ZoneId, now: Instant = Instant.now()): String = BuyLines.whenOn(iso, zone, now)
 
     /** Their last message that the business has read, for "Seen" under it. */
     fun seenId(messages: List<ChatMessage>, teamRead: Int): Int? {

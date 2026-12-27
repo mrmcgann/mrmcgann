@@ -51,13 +51,13 @@ fun Bullets(lines: List<String>) {
 
 /** A soft grey box to write in (a question, a report, feedback). */
 @Composable
-fun WriteBox(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, placeholder: String = "", minLines: Int = 3, fill: Color = C.panel) {
+fun WriteBox(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, placeholder: String = "", minLines: Int = 3) {
     TextField(
         value = value, onValueChange = onChange, minLines = minLines,
         placeholder = if (placeholder.isEmpty()) null else ({ Text(placeholder, style = T.body.copy(color = C.muted)) }),
         textStyle = T.body, shape = RoundedCornerShape(Shape.field),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = fill, unfocusedContainerColor = fill,
+            focusedContainerColor = C.soft, unfocusedContainerColor = C.soft,
             focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue,
         ),
         modifier = modifier.fillMaxWidth().semantics { contentDescription = label },
@@ -75,7 +75,7 @@ fun QuestionBox(lotId: Long, open: Boolean, mine: List<MyQuestion>, shared: Shar
     var msg by remember { mutableStateOf<Say?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (mine.isNotEmpty()) {
-            Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Filled(C.panel, Modifier.fillMaxWidth(), gap = 8.dp) {
                 Text(w["mine"], style = T.strong)
                 mine.forEach { q ->
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -165,7 +165,7 @@ fun FavouriteSellerButton(name: String, state: FavouriteState?, shared: Shared, 
 @Composable
 private fun HeartButton(on: Boolean, shared: Shared, onClick: () -> Unit) {
     Row(
-        Modifier.heightIn(min = 44.dp).background(if (on) C.berrySoft else C.panel, RoundedCornerShape(50))
+        Modifier.heightIn(min = 44.dp).background(if (on) C.berrySoft else C.soft, RoundedCornerShape(50))
             .clickable(role = Role.Button, onClick = onClick).semantics { selected = on }.padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -211,7 +211,7 @@ private fun ReportDialog(lotId: Long, shared: Shared, close: () -> Unit, done: (
         Text("What's the concern?", style = T.label)
         Box {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 52.dp).background(C.panel, RoundedCornerShape(Shape.field))
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).background(C.soft, RoundedCornerShape(Shape.field))
                     .clickable(role = Role.DropdownList) { picking = true }.padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

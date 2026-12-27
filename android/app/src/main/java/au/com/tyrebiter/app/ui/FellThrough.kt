@@ -1,15 +1,12 @@
 package au.com.tyrebiter.app.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -71,10 +68,7 @@ fun FellThroughBox(problem: FellThroughView, total: Double, w: WordSet, answer: 
         lines.lines.forEach { Text(it, style = T.body) }
         if (lines.ask) {
             when (answering) {
-                "agree" -> Column(
-                    Modifier.fillMaxWidth().background(C.card, RoundedCornerShape(Shape.field)).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
+                "agree" -> Filled(C.card, Modifier.fillMaxWidth(), round = Shape.field, pad = PaddingValues(16.dp)) {
                     Text(w["agreeTitle"], style = T.strong)
                     Text(w["agreeLead"], style = T.body)
                     PillButton(if (busy) w["sending"] else w["agreeYes"], { send(true) }, Modifier.fillMaxWidth(), kind = ButtonKind.Dark, enabled = !busy)

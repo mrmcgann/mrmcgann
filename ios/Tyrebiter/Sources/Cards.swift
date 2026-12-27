@@ -226,6 +226,8 @@ struct MiniCardView: View {
 struct CategoryTile: View {
     let category: TyrebiterKit.Category
     let live: Int?
+    /// As wide as its column, its whole name (on two lines when it needs them) and no count: List an item's own list.
+    var fills = false
 
     var body: some View {
         let ink = Palette.onBackdrop(category.backdrop)
@@ -233,11 +235,16 @@ struct CategoryTile: View {
             CarArt(type: category.silhouette)
                 .padding(.horizontal, 2)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Text(category.short).font(Txt.jakarta("ExtraBold", 15, .subheadline)).foregroundStyle(ink).lineLimit(1)
-            Text(live.map { "\(Words.count($0)) live" } ?? " ").font(Txt.jakarta("Medium", 12, .caption)).foregroundStyle(ink.opacity(0.75))
+            if fills {
+                Text(category.short).font(Txt.label).foregroundStyle(ink).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+            } else {
+                Text(category.short).font(Txt.jakarta("ExtraBold", 15, .subheadline)).foregroundStyle(ink).lineLimit(1)
+                Text(live.map { "\(Words.count($0)) live" } ?? " ").font(Txt.jakarta("Medium", 12, .caption)).foregroundStyle(ink.opacity(0.75))
+            }
         }
-        .padding(12)
-        .frame(width: 136, height: 122)
+        .padding(.horizontal, fills ? 10 : 12).padding(.vertical, 12)
+        .frame(width: fills ? nil : 136, height: 122)
+        .frame(maxWidth: fills ? .infinity : nil)
         .background(Palette.backdrop(category.backdrop), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(category.label), \(live ?? 0) live")

@@ -161,7 +161,7 @@ struct MyListingView: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
                 .padding(12)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .filled(Palette.panel, radius: 16)
                 .accessibilityElement(children: .combine)
             }
         }
@@ -392,7 +392,7 @@ struct MyListingView: View {
                 }
             }
             .padding(12)
-            .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .filled(Palette.card, radius: 14)
         }
     }
 
@@ -437,7 +437,7 @@ struct MyListingView: View {
         VStack(alignment: .leading, spacing: 10) { content() }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
-            .background(fill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .filled(fill, radius: 18)
     }
 
     private func planName(_ l: MyListing) -> String {
@@ -593,7 +593,7 @@ struct SaleBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Palette.badBg, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .filled(Palette.badBg, radius: 18)
     }
 
     private var saleBox: some View {
@@ -697,7 +697,7 @@ struct SaleBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Palette.sunSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .filled(Palette.sunSoft, radius: 18)
     }
 
     /// How the buyer's getting it (migration 90): the way, its shipping, where it goes and the total they pay; or that
@@ -821,13 +821,13 @@ struct ReserveBox: View {
                             }
                         }
                         .padding(12)
-                        .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .filled(Palette.card, radius: 14)
                     }
                     if let said { NoticeBox(text: said.text, ok: said.ok) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
-                .background(Palette.sunSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .filled(Palette.sunSoft, radius: 18)
             }
         }
         .task(id: lotId) { reserve = try? await app.api.sellerReserve(lotId: lotId) }

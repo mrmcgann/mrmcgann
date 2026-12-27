@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -81,10 +82,11 @@ fun legalText(html: String, open: (String) -> Unit): AnnotatedString = buildAnno
 @Composable
 fun FaqRow(q: String, a: String, modifier: Modifier = Modifier, startOpen: Boolean = false) {
     var open by rememberSaveable(q, startOpen) { mutableStateOf(startOpen) }
-    Column(
-        modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(18.dp)).clickable(role = Role.Button) { open = !open }
-            .semantics { stateDescription = if (open) "Open" else "Closed" }.padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    Filled(
+        C.panel,
+        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button) { open = !open }
+            .semantics { stateDescription = if (open) "Open" else "Closed" },
+        round = 18.dp, pad = PaddingValues(16.dp),
     ) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(q, style = T.strong, modifier = Modifier.weight(1f))
@@ -147,7 +149,7 @@ fun LegalContent(doc: LegalDoc, page: LegalPageWords, anchor: String?, nav: Nav)
             itemsIndexed(doc.sections, key = { i, s -> "$i ${s.id}" }) { i, s ->
                 if (summary && i == 0) {
                     // the terms' first section, the short version, as points in a panel
-                    Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.card)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Filled(C.panel, Modifier.fillMaxWidth(), round = Shape.card, pad = PaddingValues(24.dp), gap = 14.dp) {
                         Text(s.title, style = T.d3, modifier = Modifier.semantics { heading() })
                         s.paras.forEach { p ->
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -177,7 +179,7 @@ fun LegalContent(doc: LegalDoc, page: LegalPageWords, anchor: String?, nav: Nav)
 /** The terms' sections, each a tap away (the website's side menu). */
 @Composable
 private fun Contents(doc: LegalDoc, go: (Int) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(horizontal = 18.dp, vertical = 8.dp)) {
+    Filled(C.panel, Modifier.fillMaxWidth(), pad = PaddingValues(horizontal = 18.dp, vertical = 8.dp), gap = 0.dp) {
         doc.sections.forEachIndexed { i, s ->
             Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable(role = Role.Button) { go(i) }, contentAlignment = Alignment.CenterStart) {
                 Text(s.title, style = T.label.copy(color = C.blue))

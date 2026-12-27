@@ -70,7 +70,7 @@ struct PhotoSearchSheet: View {
                                 Text(problem == nil ? (w?["choose"] ?? "") : (w?["another"] ?? ""))
                                     .font(Txt.strong).foregroundStyle(Palette.ink)
                                     .frame(maxWidth: .infinity, minHeight: 52)
-                                    .background(Palette.panel, in: Capsule())
+                                    .soft(in: Capsule())
                             }
                         }
                         Text(w?["tips"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
@@ -88,6 +88,7 @@ struct PhotoSearchSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(w?["close"] ?? "Close", action: close) } }
         }
+        .sheetPage()
         .onChange(of: picked) { _, item in
             guard let item else { return }
             picked = nil
@@ -186,7 +187,7 @@ struct PhotoNoteBox: View {
             Spacer(minLength: 0)
         }
         .padding(16)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .filled(Palette.panel, radius: 22)
         .padding(.horizontal, Metrics.gutter)
     }
 }

@@ -1287,4 +1287,13 @@ are drawn at night on every change. The website stays light. No migration; regis
 Found and fixed on the way: links and quiet words in the yellow and green boxes were too pale to read easily, on the website
 too; the edge of a box that isn't ticked was nearly invisible; and the numbered steps after a sale didn't line up.
 
+The iPhone app had only ever been compiled, never seen running, because this workspace has no Mac. GitHub's Macs open it now:
+a second app, never shipped, made from the app's own sources, opens 47 screens on a simulator on the API's saved answers and
+photographs each, by day and at night (`ios/Pictures`, the workflow "iPhone pictures", run only when it's asked). Every
+screen opened and none stopped the app. The pictures showed what compiling can't, most of it on Android too, all put right:
+fields and buttons in grey boxes that nobody could see ("Your details"), the results' buttons on three lines, categories with
+their names cut off, a loan term off the edge, boxes side by side at different heights, and what scrolls running under the
+iPhone's clock. Two words went with it, on the website as well: a bid says its day as well as its time, and a Buy Now only
+listing no longer says "If you win".
+
 Next: the comparison's sixth build, tablet and Chromebook layouts.

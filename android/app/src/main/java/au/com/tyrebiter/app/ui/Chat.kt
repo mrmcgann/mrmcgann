@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,7 +82,7 @@ fun ChatCard(listing: Listing, shared: Shared, nav: Nav, modifier: Modifier = Mo
     val w = shared.words.chat
     val member = LocalMember.current
     val lot = listing.bundle.lot.id
-    Column(modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Filled(C.panel, modifier.fillMaxWidth()) {
         Online(chat.online, w)
         Text(w.word("people", mapOf("store" to store.name)), style = T.small.copy(color = C.muted))
         PillButton(w.word("button", mapOf("store" to store.name)), {
@@ -294,10 +295,9 @@ private fun Head(store: ChatStore, doc: ChatDoc?, w: ChatWords, nav: Nav) {
 @Composable
 private fun Messages(store: ChatStore, messages: List<ChatMessage>, teamRead: Int, w: ChatWords, zone: java.time.ZoneId, now: java.time.Instant) {
     val seen = ChatLines.seenId(messages, teamRead)
-    Column(
-        Modifier.fillMaxWidth().background(C.bg, RoundedCornerShape(18.dp)).border(1.dp, C.line, RoundedCornerShape(18.dp)).padding(12.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite },
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    Filled(
+        C.bg, Modifier.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(18.dp)).semantics { liveRegion = LiveRegionMode.Polite },
+        round = 18.dp, pad = PaddingValues(12.dp), gap = 12.dp,
     ) {
         val hi = store.greeting
         if (!hi.isNullOrBlank()) Bubble(store.name, null, hi, mine = false)
@@ -345,10 +345,7 @@ private fun Ask(
 ) {
     var reason by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    Column(
-        Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(16.dp)).padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Filled(C.panel, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, round = 16.dp, pad = PaddingValues(16.dp)) {
         when (a) {
             ChatAsk.Share -> {
                 Text(w.word("shareAsk", mapOf("store" to store.name)), style = T.body)
@@ -371,7 +368,7 @@ private fun Ask(
                         Text(r.label, style = T.body, modifier = Modifier.padding(start = 8.dp))
                     }
                 }
-                WriteBox(note, { note = it.take(w.limits.note) }, w.word("reportNote"), placeholder = w.word("reportNote"), minLines = 2, fill = C.card)
+                WriteBox(note, { note = it.take(w.limits.note) }, w.word("reportNote"), placeholder = w.word("reportNote"), minLines = 2)
                 PillButton(w.word("reportSend"), { report(reason, note) }, kind = ButtonKind.Dark, enabled = !busy && reason.isNotEmpty(), modifier = Modifier.fillMaxWidth())
                 PillButton(w.word("notNow"), { ask(null) }, kind = ButtonKind.White, modifier = Modifier.fillMaxWidth())
             }

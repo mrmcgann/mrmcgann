@@ -97,7 +97,7 @@ struct DescribeSheet: View {
                             Text(draft).font(Txt.body).foregroundStyle(Palette.ink)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(14)
-                                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 .textSelection(.enabled)
                             Text(w["check"]).font(Txt.muted).foregroundStyle(Palette.ink)
                             if written { Text(w["replaceNote"]).font(Txt.small).foregroundStyle(Palette.muted) }
@@ -122,7 +122,7 @@ struct DescribeSheet: View {
                                                 .foregroundStyle(on ? Palette.onInk : Palette.ink)
                                                 .padding(.horizontal, 16)
                                                 .frame(minHeight: 40)
-                                                .background(on ? Palette.ink : Palette.panel, in: Capsule())
+                                                .soft(on ? Palette.ink : nil, in: Capsule())
                                         }
                                         .buttonStyle(.plain)
                                         .disabled(busy)
@@ -152,6 +152,7 @@ struct DescribeSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(w["close"], action: close) } }
         }
+        .sheetPage()
     }
 
     private func write() async {
@@ -216,7 +217,7 @@ struct PriceGuideBox: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
-                .background(Palette.panel, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .filled(Palette.panel, radius: 20)
             }
         }
         .task(id: key) {

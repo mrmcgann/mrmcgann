@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -176,7 +177,7 @@ private fun SavedCardRow(
     autopay: Boolean,
     ask: () -> Unit, remove: () -> Unit, keep: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Filled(C.panel, Modifier.fillMaxWidth(), pad = PaddingValues(16.dp), gap = 12.dp) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             CardFace(c.brand, c.last4, c.expired)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {

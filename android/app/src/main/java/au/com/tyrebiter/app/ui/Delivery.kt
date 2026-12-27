@@ -1,6 +1,5 @@
 package au.com.tyrebiter.app.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -136,10 +135,7 @@ fun PurchaseDelivery(
     var problem by remember { mutableStateOf<String?>(null) }
     var confirming by remember { mutableStateOf(false) }
     LaunchedEffect(d.purchase.id) { draft = draft.start(d.choices, c?.shipToLast) }
-    Column(
-        Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Filled(C.panel, Modifier.fillMaxWidth()) {
         Text(words["heading"], style = T.strong, modifier = Modifier.semantics { heading() })
         val chosen = c?.delivery
         if (chosen != null) {

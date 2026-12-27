@@ -80,5 +80,43 @@ for (const f of files("ios/Tyrebiter/Sources", ".swift").filter((x) => !x.endsWi
   if (n || ALLOWED[f]) ok(`${path.basename(f)}: no colour of its own`, n <= (ALLOWED[f] ?? 0), `${n}`);
 }
 
+// ---- a field, a chip or a quiet button is grey on the page and white on a box with a colour of its own, where grey can't be
+// told apart: a box is each app's one helper (Filled, .filled), which says it's there, and what's soft asks (C.soft, .soft)
+/** what's between the bracket at `i` and the one that closes it (strings passed over), and where that is */
+const between = (s, i) => {
+  const [open, shut] = [s[i], { "(": ")", "{": "}" }[s[i]]];
+  let deep = 0;
+  for (let k = i; k < s.length; k++) {
+    if (s[k] === '"') { do k += s[k] === "\\" ? 2 : 1; while (s[k] !== '"' && k < s.length); continue; }
+    if (s[k] === open) deep++;
+    else if (s[k] === shut && --deep === 0) return [s.slice(i + 1, k), k + 1];
+  }
+  return [s.slice(i + 1), s.length];
+};
+const SOFT = /\b(?:Field|LongField|WriteBox|MoneyField|ChipRow|ChipWrap|SelectBox|CopyButton|HowMany|TickRow|RadioRow|NearField|BusinessFields|DetailsFields|DeliveryPicker|WatchButton)\(|ButtonKind\.Soft|\bC\.soft\b/;
+let boxes = 0;
+for (const f of files("android/app/src/main/java/au/com/tyrebiter/app/ui", ".kt")) {
+  const s = fs.readFileSync(new URL(f, repo), "utf8");
+  ok(`${path.basename(f)}: a field is C.soft`, !/ContainerColor = C\.panel\b/.test(s));
+  for (const m of s.matchAll(/\b(?:Column|Row|Box|FlowRow)\(/g)) {
+    const [args, end] = between(s, m.index + m[0].length - 1);
+    const fill = args.match(/\.background\(\s*([^,)]+)/)?.[1];
+    const body = s.slice(end).match(/^\s*\{/);
+    if (!fill || !body || /^C\.(?:bg|soft)\b/.test(fill)) continue;
+    boxes++;
+    const what = between(s, end + body[0].length - 1)[0].match(SOFT)?.[0];
+    ok(`${path.basename(f)}:${s.slice(0, m.index).split("\n").length}: a box on ${fill} with ${what} in it is a Filled`, !what);
+  }
+}
+ok("the check still finds Android's boxes", boxes > 25, `${boxes}`);
+// the few that aren't boxes with things in them: a category's tile, a highlighted card, a message, a card's picture
+const PLAIN = { "BrowseViews.swift": 1, "Cards.swift": 2, "ChatViews.swift": 1, "LegalViews.swift": 1, "ListItemView.swift": 1, "SavedCardsView.swift": 1 };
+for (const f of files("ios/Tyrebiter/Sources", ".swift").filter((x) => !x.endsWith("Theme.swift"))) {
+  const s = fs.readFileSync(new URL(f, repo), "utf8"), name = path.basename(f);
+  const n = (s.match(/\.background\(.*, in: RoundedRectangle\(/g) ?? []).length;
+  if (n || PLAIN[name]) ok(`${name}: a box is .filled`, n === (PLAIN[name] ?? 0), `${n}`);
+  ok(`${name}: a chip or a quiet button is .soft`, !/\.background\(Palette\.panel, in: (?:Capsule|Circle)/.test(s));
+}
+
 console.log(failed ? `${failed} failed` : "the apps' two looks: all passed");
 process.exit(failed ? 1 : 0);

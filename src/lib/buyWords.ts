@@ -4,6 +4,7 @@
 // "vehicle". Pure: no Next or Node imports.
 import { LATE_BID_MINUTES, dateLong, money, moneyAuto } from "./format.ts";
 import { dayKeyIn, enquiryDay, hasHours, hoursLine, zoneCity, type StoreHours } from "./enquiries.ts";
+import { whenOn } from "./when.ts";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -159,6 +160,8 @@ export const reserveOpen = (l: { has_reserve?: boolean | null; reserve_met?: boo
 /** A copy of a listing from before the one on screen (the edge keeps one for a second or two): never shown over it, so
  *  neither the price nor who leads goes backwards. A listing's rev goes up by one each time it changes (migration 152). */
 export const olderCopy = (next: { rev?: number | null }, shown: { rev?: number | null }) => Number(next.rev ?? 0) < Number(shown.rev ?? 0);
+/** When a bid was made, on the reader's own clock: to the second today (a close finish is seconds apart), else its day too. */
+export const bidWhen = (iso: string | null | undefined, zone: string, now: number = Date.now()): string => whenOn(iso, zone, now, true);
 export const bidHelp = (min: number, reserve = false) =>
   `Minimum ${money(min)}. ${reserve ? RESERVE_BID : "We bid for you, one increment at a time, up to your max."} ${LATE_BID_LINE}`;
 export const bidUntilClose = (hasReserve: boolean) =>
@@ -392,6 +395,7 @@ export const PURCHASE = {
 export const LOT_WORDS = {
   unregistered: "It's unregistered, so it can't be driven on the road until it's registered: bring a trailer or a carrier, or get a permit.",
   noFees: "No buyer fees. If you win, you pay the seller directly, and their details are on your purchase page.",
+  noFeesBuy: "No buyer fees. You pay the seller directly, and their details are on your purchase page.",
   noFeesAsking: "No buyer fees. You pay the seller directly, the way you agree with them.",
   gstInc: "The seller is registered for GST: the price includes it, and they give you a tax invoice.",
   // the page's headings and links, the reference site's (the audit's wording table, 19 December 2026)
@@ -429,6 +433,9 @@ export const LOT_WORDS = {
   /** above a dealer's own banners on its listing, in the site's ad spot: "From Westside Trucks" */
   from: "From",
 };
+/** No buyer fees, by how it's sold: an auction is won, a Buy Now only listing is bought, an asking price is agreed. */
+export const noFeesLine = (method: string | null | undefined): string =>
+  method === "classified" ? LOT_WORDS.noFeesAsking : method === "buynow" ? LOT_WORDS.noFeesBuy : LOT_WORDS.noFees;
 
 /** "18 others watchlisted" (the reference site's): everyone watching it but the member looking, none when nobody else is. */
 export const watchedLine = (watchers: number | null | undefined, mine: boolean) => {

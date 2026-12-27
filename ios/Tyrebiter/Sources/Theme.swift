@@ -75,21 +75,45 @@ extension Color {
     }
 }
 
+/// These belong to no actor, as SwiftUI's own modifiers don't: the photo picker asks for its label off the main one.
 extension View {
     /// What's on one of the bright flavours (a notice, "You pay the seller", a mint "Sold"), or on the black of a viewer, drawn
     /// as it is by day in both looks: dark words, white boxes. `bright` false, for a box that's bright only sometimes, leaves
     /// the look as it is (the view stays the same one, so what's typed in it stays).
-    func onBright(_ bright: Bool = true) -> some View {
+    nonisolated func onBright(_ bright: Bool = true) -> some View {
         transformEnvironment(\.colorScheme) { look in if bright { look = .light } }
     }
 
-    /// A box on a page with `fill` behind what's on it, which is drawn as it is by day while the fill is a bright flavour.
-    func filled(_ fill: Color, radius: CGFloat) -> some View {
-        onBright(Palette.bright.contains(fill)).background(fill, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+    /// A box on a page with `fill` behind what's on it, which is drawn as it is by day while the fill is a bright flavour. Its
+    /// fields, chips and quiet buttons are white (`soft`).
+    nonisolated func filled(_ fill: Color, radius: CGFloat) -> some View {
+        onBright(Palette.bright.contains(fill))
+            .environment(\.onBox, fill != Palette.bg && fill != Palette.card)
+            .background(fill, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+
+    /// A sheet's own page, whatever it was opened from: never on that box.
+    nonisolated func sheetPage() -> some View { environment(\.onBox, false) }
+
+    /// Behind a field, a chip or a quiet button: a colour of its own, else our soft grey, which is white (a lighter grey at
+    /// night) on a box with a colour of its own, where grey is lost.
+    nonisolated func soft(_ own: Color? = nil, in shape: some InsettableShape) -> some View {
+        background(own.map { AnyShapeStyle($0) } ?? AnyShapeStyle(SoftFill()), in: shape)
     }
 
     /// The edge a night-coloured box needs once the page is dark too: a store in its own dark colour, a tray over the page.
     func nightEdge(radius: CGFloat) -> some View { modifier(NightEdge(shape: RoundedRectangle(cornerRadius: radius, style: .continuous))) }
+}
+
+extension EnvironmentValues {
+    /// Whether what's drawn is on a box with a colour of its own (`filled`: a grey, a bright flavour, a tint), not the page or
+    /// a white card.
+    @Entry var onBox = false
+}
+
+/// Our soft grey as `soft` draws it, by what it's on.
+private struct SoftFill: ShapeStyle {
+    func resolve(in environment: EnvironmentValues) -> Color { environment.onBox ? Palette.card : Palette.panel }
 }
 
 /// A hairline round a box at night (none by day, when the page is white).

@@ -64,7 +64,7 @@ struct FixedOfferBox: View {
                         PillButton(title: w["keep"], kind: .white, wide: true) { declining = false }
                     }
                     .padding(14)
-                    .background(Palette.card.opacity(0.6), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .filled(Palette.card.opacity(0.6), radius: 16)
                 } else {
                     PillButton(title: Words.fill(w["accept"], ["price": Words.money(o.price)]), wide: true) { open() }
                         .disabled(busy)
@@ -102,7 +102,7 @@ struct FixedOfferBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
     }
 
     // MARK: what the buttons do
@@ -264,7 +264,7 @@ struct FixedOfferSendBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
     }
 
     private var sendBox: some View {
@@ -284,7 +284,7 @@ struct FixedOfferSendBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
     }
 
     @ViewBuilder
@@ -338,7 +338,7 @@ struct FixedOfferSendBox: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .filled(Palette.card, radius: 14)
                 .accessibilityIdentifier("fixed-preview")
                 PillButton(title: busy ? w["sending"] : c.to == 1 ? w["sendOne"] : Words.fill(w["sendMany"], ["n": "\(c.to)"]), wide: true) {
                     Task { await send() }

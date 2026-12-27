@@ -140,7 +140,8 @@ class BuyingTest {
             assertEquals(c.str("out"), Words.feedbackLine(s))
         }
         for (c in list("since")) assertEquals(c.str("out"), Words.sinceLine(c.str("iso")))
-        for (c in list("clock")) assertEquals(c.str("iso"), c.str("out"), BuyLines.clockTime(c.str("iso"), ZoneId.of(c.str("zone")!!)))
+        assertTrue(list("bidWhen").size >= 10)
+        for (c in list("bidWhen")) assertEquals(c.str("iso"), c.str("out"), BuyLines.bidWhen(c.str("iso"), ZoneId.of(c.str("zone")!!), Instant.parse(c.str("now")!!)))
         assertTrue(list("textOn").size >= 10)
         for (c in list("textOn")) assertEquals("$c", c.str("out"), BuyLines.textOn(c.str("hex")))
     }

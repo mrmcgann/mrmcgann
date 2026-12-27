@@ -269,6 +269,7 @@ struct AdOptionsSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button(words["close"]) { dismiss() } }
             }
         }
+        .sheetPage()
         .presentationDetents([.medium, .large])
     }
 

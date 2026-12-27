@@ -108,6 +108,17 @@ ok('pages: the new website\'s pages never write to the database themselves', !/s
 const { ALERT_KINDS, EMAIL_ONLY_ALERTS, MARKET_ALERT_ROWS, alertOn } = await import('../../src/lib/alerts.ts');
 const { OPTIONAL } = await import('../../src/lib/outboxWords.ts');
 const m84 = read('supabase/migrations/20261231000084_watchlist_offers.sql');
+// a bid in the history: to the second today, when a close finish is seconds apart, else its day too, on the reader's clock
+const noon = Date.parse('2026-12-27T02:00:00Z');
+const when = (iso, zone = 'Australia/Brisbane') => buy.bidWhen(iso, zone, noon);
+ok('history: when each bid was made', when('2026-12-27T01:59:07Z') === '11:59:07 am' && when('2026-12-26T14:00:00Z') === '12:00:00 am'
+  && when('2026-12-26T13:59:59Z') === 'Yesterday, 11:59 pm' && when('2026-12-08T06:05:30Z') === '8 Dec, 4:05 pm' && when('2025-12-31T01:00:00Z') === '31 Dec 2025, 11:00 am'
+  && when('2026-12-27T01:59:07Z', 'Australia/Perth') === '9:59:07 am' && when('') === '' && when(null) === '' && when('soon') === '',
+  [when('2026-12-27T01:59:07Z'), when('2026-12-26T14:00:00Z'), when('2026-12-26T13:59:59Z'), when('2026-12-08T06:05:30Z'), when('2025-12-31T01:00:00Z')]);
+// how it's paid for, by how it's sold: only an auction is won
+ok('paying: no buyer fees, in the words of how it\'s sold', buy.noFeesLine('auction') === buy.LOT_WORDS.noFees && buy.noFeesLine(null) === buy.LOT_WORDS.noFees
+  && buy.noFeesLine('buynow') === buy.LOT_WORDS.noFeesBuy && buy.noFeesLine('classified') === buy.LOT_WORDS.noFeesAsking
+  && /If you win/.test(buy.LOT_WORDS.noFees) && !/win/.test(buy.LOT_WORDS.noFeesBuy + buy.LOT_WORDS.noFeesAsking));
 ok('offers: the listing\'s offer box in words', buy.WATCH_OFFER.title('Stella Motors') === 'Your offer from Stella Motors'
   && buy.WATCH_OFFER.off('$2,000') === '$2,000 off the asking price' && buy.WATCH_OFFER.ends('Wednesday 23 December', 'Brisbane') === 'Until the end of Wednesday 23 December (Brisbane time).'
   && buy.WATCH_OFFER.askText('$2,000 off') === "Hi, I'd like to take up your offer: $2,000 off. What's the next step?");

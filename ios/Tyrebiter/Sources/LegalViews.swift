@@ -52,7 +52,7 @@ struct FaqRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .filled(Palette.panel, radius: 18)
     }
 }
 
@@ -150,7 +150,7 @@ struct LegalView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 8)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.panel, radius: Metrics.soft)
     }
 
     @ViewBuilder
@@ -168,7 +168,7 @@ struct LegalView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)
-            .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
+            .filled(Palette.panel, radius: Metrics.card)
         } else {
             VStack(alignment: .leading, spacing: 12) {
                 Text(s.title).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
@@ -322,7 +322,7 @@ struct HelpView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(24)
-        .background(Palette.bg, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
+        .filled(Palette.bg, radius: Metrics.card)
         .overlay(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous).stroke(Palette.line, lineWidth: 1))
     }
 }

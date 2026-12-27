@@ -151,10 +151,11 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
 
 /**
  * The member's details and the account's settings: name and address, their member name, their membership (a business's
- * name, ABN and GST, or switching to one for good: migration 87), a new password and a new email.
+ * name, ABN and GST, or switching to one for good: migration 87), a new password and a new email. [fresh]: it asks for them
+ * again as it opens (the screenshots draw what's there).
  */
 @Composable
-fun DetailsScreen(shared: Shared, nav: Nav) {
+fun DetailsScreen(shared: Shared, nav: Nav, fresh: Boolean = true) {
     val member = LocalMember.current
     val api = member.api
     val w = shared.words
@@ -177,6 +178,7 @@ fun DetailsScreen(shared: Shared, nav: Nav) {
     var busy by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
+        if (!fresh) return@LaunchedEffect
         val me = member.load()
         details = Details.of(me?.profile)
         memberName = me?.memberName.orEmpty()

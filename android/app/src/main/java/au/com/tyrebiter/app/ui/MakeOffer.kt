@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -303,7 +304,7 @@ private fun OfferPanel(title: String, modifier: Modifier, fill: Color = C.panel,
 /** Asked in the box before it's done, never a pop-up. */
 @Composable
 private fun AskFirst(question: String, yes: String, no: String, busy: Boolean, cancel: () -> Unit, confirm: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(C.card, RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Filled(C.card, Modifier.fillMaxWidth(), round = 16.dp, pad = PaddingValues(14.dp)) {
         Text(question, style = T.body)
         PillButton(if (busy) "…" else yes, confirm, Modifier.fillMaxWidth().testTag("offer-reply-yes"), kind = ButtonKind.Dark, enabled = !busy)
         PillButton(no, cancel, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, enabled = !busy)
@@ -412,23 +413,23 @@ private fun CounterOfferForm(
 /** How many, from a listing with several: one fewer, how many now, and one more, up to as many as are left
  *  (`words`: BuyWords.buyOnly). */
 @Composable
-fun HowMany(label: String, quantity: Int, most: Int, words: WordSet, fill: Color = C.panel, change: (Int) -> Unit) {
+fun HowMany(label: String, quantity: Int, most: Int, words: WordSet, change: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(label, style = T.strong, modifier = Modifier.weight(1f))
-        Step("−", words["fewer"], quantity > 1, fill) { change(quantity - 1) }
+        Step("−", words["fewer"], quantity > 1) { change(quantity - 1) }
         Text(
             "$quantity", style = T.h.copy(fontSize = 22.sp, textAlign = TextAlign.Center),
             modifier = Modifier.widthIn(min = 44.dp).semantics { contentDescription = "$label $quantity" },
         )
-        Step("+", words["more"], quantity < most, fill) { change(quantity + 1) }
+        Step("+", words["more"], quantity < most) { change(quantity + 1) }
     }
 }
 
 /** One fewer, or one more: a square button with its words for TalkBack. */
 @Composable
-private fun Step(glyph: String, label: String, enabled: Boolean, fill: Color, onClick: () -> Unit) {
+private fun Step(glyph: String, label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(44.dp).alpha(if (enabled) 1f else 0.35f).background(fill, RoundedCornerShape(12.dp))
+        Modifier.size(44.dp).alpha(if (enabled) 1f else 0.35f).background(C.soft, RoundedCornerShape(12.dp))
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
@@ -501,7 +502,7 @@ fun SellerOffersBox(l: MyListing, offers: ListingOffers, shared: Shared, nav: Na
         offers.open.forEach { o ->
             val v = MakeOffer.seller(o, zone, w)
             val name = o.from?.takeIf { it.isNotEmpty() }
-            Column(Modifier.fillMaxWidth().background(C.card, RoundedCornerShape(18.dp)).padding(16.dp).testTag("offer-${o.id}"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Filled(C.card, Modifier.fillMaxWidth().testTag("offer-${o.id}"), round = 18.dp, pad = PaddingValues(16.dp), gap = 8.dp) {
                 Text(v.price, style = T.h.copy(fontSize = 22.sp, letterSpacing = (-0.5).sp))
                 Text(
                     buildAnnotatedString {
@@ -567,10 +568,7 @@ fun SellerOffersBox(l: MyListing, offers: ListingOffers, shared: Shared, nav: Na
 @Composable
 fun OffersToAnswerBox(items: List<OfferToAnswer>, shared: Shared, open: (Long) -> Unit) {
     val w = shared.words.mine.offers
-    Column(
-        Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(22.dp)).padding(16.dp).testTag("offers-to-answer"),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Filled(C.panel, Modifier.fillMaxWidth().testTag("offers-to-answer"), round = 22.dp, pad = PaddingValues(16.dp)) {
         Text("${w["toAnswer"]} (${items.size})", style = T.title, modifier = Modifier.semantics { heading() })
         Text(w["toAnswerLead"], style = T.small)
         items.forEach { t ->

@@ -16,18 +16,33 @@ Android app (`/api/...` on tyrebiter.com.au).
 
 The app follows the phone's own setting (Settings, Display & Brightness) and changes with it. Its two looks are
 `src/lib/appLooks.ts`, which says what each colour is for; `Palette.bg`, `Palette.card`, `Palette.ink` and the rest are
-colours that change by themselves, so a screen names what a colour is for and never `.white` or `.black`. Four things to
+colours that change by themselves, so a screen names what a colour is for and never `.white` or `.black`. Five things to
 know when building a screen:
 
-- A box on one of the bright flavours (sun, mint, lime) is `.filled(Palette.sun, radius: …)`: everything on it is drawn as
-  it is by day, dark words and white boxes, in both looks. `.onBright()` does that for anything else (a viewer's black).
-- In a sheet iOS asks for its lighter greys, and `Palette`'s give them: nothing to do.
+- Every box is `.filled(…, radius: …)`. On one of the bright flavours (`.filled(Palette.sun, radius: …)`) everything on it
+  is drawn as it is by day, dark words and white boxes, in both looks. `.onBright()` does that for anything else (a viewer's
+  black).
+- A field, a chip and a quiet button are `.soft(in: …)`: grey on the page, white (a lighter grey at night) on any box with a
+  colour of its own, where grey can't be seen. The box says so by itself; a plain `.background(…)` behind one doesn't.
+- In a sheet iOS asks for its lighter greys, and `Palette`'s give them. A sheet starts with `.sheetPage()` (`SheetPage` has
+  it), so it's on a page of its own whatever box it was opened from.
 - A link on a bright box is `Palette.brightLink`, and its quiet words are `Palette.ink2`: the ordinary ones are too pale
   there.
 - White words go only on `Palette.night`, `blueFill`, `badFill`, grape, blueberry and (as the website has it) berry. On a
   button or a chip filled with `Palette.ink` they're `Palette.onInk`; a tag picks its own (`Palette.on`).
 
-`tests/unit/applooks.test.mjs` holds every pair of words and what's behind them to WCAG's contrast.
+`tests/unit/applooks.test.mjs` holds every pair of words and what's behind them to WCAG's contrast, and every box to those
+rules.
+
+## Seeing it
+
+`Pictures/` is a second app, never shipped, made from the app's own sources: it opens the main screens (`ScreenPicture.all`)
+on the API's saved answers (`tests/fixtures/api`) with a fixed clock, and photographs each down its length, by day and at
+night. On a Mac, `Pictures/draw.sh out` draws them all into `out` on an iPhone 17's simulator (`DEVICE` for another). Without
+one, GitHub's draws them: run the workflow "iPhone pictures" (or push to a branch called `ios-pictures`) and fetch its
+`iphone-pictures`. It runs only when it's asked, because a Mac's minutes cost ten times a Linux machine's in a private
+repository. Look at them after changing a screen: compiling never says that a word is cut off or a box can't be seen. A
+screen that's new goes in the list.
 
 ## Signing
 

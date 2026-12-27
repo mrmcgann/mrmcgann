@@ -559,7 +559,7 @@ struct MembershipChoice: View {
                         Text(k.label).font(Txt.strong).foregroundStyle(Palette.ink)
                         Text(k.line).font(Txt.small).foregroundStyle(Palette.ink2).multilineTextAlignment(.leading)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(14)
                     .filled(on ? Palette.sun : Palette.panel, radius: 18)
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(on ? Palette.ink : Palette.line, lineWidth: 2))
@@ -568,6 +568,8 @@ struct MembershipChoice: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
+        // the two the same height, whichever has more to say
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -587,7 +589,7 @@ struct BusinessFields: View {
                 .toggleStyle(TickStyle())
         }
         .padding(16)
-        .background(Palette.panel, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .filled(Palette.panel, radius: 20)
     }
 }
 
@@ -621,7 +623,7 @@ struct DetailsFields: View {
                     } label: {
                         Text("Choose your date of birth").font(Txt.body).foregroundStyle(Palette.blue)
                             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 16)
-                            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
@@ -639,7 +641,7 @@ struct DetailsFields: View {
                     .pickerStyle(.menu)
                     .frame(minHeight: 52)
                     .padding(.horizontal, 6)
-                    .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     if let e = errors["state"] { Text(e).font(Txt.small).foregroundStyle(Palette.badInk) }
                 }
                 .frame(width: 104)

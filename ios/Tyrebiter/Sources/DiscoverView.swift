@@ -60,7 +60,7 @@ struct DiscoverView: View {
                     Text(notice).font(Txt.strong).foregroundStyle(Palette.ink)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(16)
-                        .background(Palette.sunSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .filled(Palette.sunSoft, radius: 18)
                         .accessibilityAddTraits(.isStaticText)
                         .padding(.horizontal, Metrics.gutter)
                 }
@@ -134,7 +134,7 @@ struct DiscoverView: View {
                         NavigationLink(value: item.route) {
                             Text(item.label).font(Txt.label).foregroundStyle(Palette.ink)
                                 .padding(.horizontal, 14).padding(.vertical, 9)
-                                .background(Palette.panel, in: Capsule())
+                                .soft(in: Capsule())
                         }
                         .buttonStyle(.plain)
                     }
@@ -242,7 +242,7 @@ struct DiscoverView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(22)
-            .background(Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
+            .filled(Palette.panel, radius: Metrics.card)
         }
         .buttonStyle(.plain)
     }
@@ -259,6 +259,6 @@ struct DiscoverView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(24)
-        .background(Palette.night, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
+        .filled(Palette.night, radius: Metrics.card)
     }
 }

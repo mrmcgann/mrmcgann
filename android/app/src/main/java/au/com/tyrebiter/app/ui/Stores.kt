@@ -37,7 +37,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -120,9 +119,10 @@ fun StoresContent(state: Load<List<StoreCard>>, shared: Shared, nav: Nav, retry:
 @Composable
 private fun StoreTile(s: StoreCard, onOpen: () -> Unit) {
     val ink = storeInk(s.colour)
-    Column(
-        Modifier.fillMaxWidth().background(storeFill(s.colour), RoundedCornerShape(Shape.soft)).nightEdge(RoundedCornerShape(Shape.soft)).clickable(role = Role.Button, onClick = onOpen).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    Filled(
+        storeFill(s.colour),
+        Modifier.fillMaxWidth().nightEdge(RoundedCornerShape(Shape.soft)).clip(RoundedCornerShape(Shape.soft)).clickable(role = Role.Button, onClick = onOpen),
+        pad = PaddingValues(20.dp),
     ) {
         s.logoUrl?.let { AsyncImage(it, null, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(Color.White), contentScale = ContentScale.Crop) }
         Text(s.name, style = T.h.copy(color = ink))
@@ -298,7 +298,7 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                             leadingIcon = { Glyph(Ico.Search, color = C.muted) },
                             textStyle = T.body, shape = RoundedCornerShape(Shape.field),
                             colors = TextFieldDefaults.colors(
-                                focusedContainerColor = C.panel, unfocusedContainerColor = C.panel,
+                                focusedContainerColor = C.soft, unfocusedContainerColor = C.soft,
                                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue,
                             ),
                             modifier = Modifier.fillMaxWidth().semantics { contentDescription = w["search"] },
@@ -324,8 +324,10 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
 @Composable
 private fun InfoPageRow(p: StorePage.InfoPage) {
     var open by rememberSaveable(p.title) { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().background(C.card, RoundedCornerShape(Shape.field)).clickable(role = Role.Button) { open = !open }.padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Filled(
+        C.card, Modifier.fillMaxWidth().clip(RoundedCornerShape(Shape.field)).clickable(role = Role.Button) { open = !open },
+        round = Shape.field, pad = PaddingValues(14.dp), gap = 8.dp,
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(p.title, style = T.strong, modifier = Modifier.weight(1f))
             Glyph(Ico.Chevron, Modifier.rotate(if (open) 270f else 90f), size = 14.dp, color = C.muted)

@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -39,6 +40,9 @@ private val DrawnLight = Drawn(LightLook)
 private val DrawnDark = Drawn(DarkLook)
 private val DrawnRaised = Drawn(RaisedLook)
 val LocalDrawn = staticCompositionLocalOf { DrawnLight }
+
+/** Whether the phone is dark, whatever's being drawn. */
+private val LocalNight = staticCompositionLocalOf { false }
 
 /**
  * Tyrebiter's colours, light or dark as the phone is set (Looks.kt has both, and src/lib/appLooks.ts says what each is
@@ -71,6 +75,12 @@ object C {
     val skySoft: Color @Composable @ReadOnlyComposable get() = look.skySoft
     val berrySoft: Color @Composable @ReadOnlyComposable get() = look.berrySoft
     val blueSoft: Color @Composable @ReadOnlyComposable get() = look.blueSoft
+
+    /**
+     * Behind a field, a chip or a quiet button: our soft grey on the page, white (a lighter grey at night) on a box with a
+     * colour of its own ([Filled] says which), where grey is lost.
+     */
+    val soft: Color @Composable @ReadOnlyComposable get() = if (LocalOnBox.current) look.card else look.panel
 
     val tangerine = Flavour.tangerine
     val sun = Flavour.sun
@@ -123,10 +133,16 @@ fun OnBright(bright: Boolean = true, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalDrawn provides (if (bright) DrawnLight else LocalDrawn.current), content = content)
 }
 
-/** A dialog: at night its greys are a step lighter than the page it's over, so it stands off it. */
+/** Whether what's drawn is on a box with a colour of its own ([Filled]: a grey, a bright flavour, a tint), not the page or a white card. */
+val LocalOnBox = compositionLocalOf { false }
+
+/**
+ * A dialog: at night its greys are a step lighter than the page it's over, so it stands off it. It starts from the phone's own
+ * look and the page, whatever box it was opened from.
+ */
 @Composable
 fun Raised(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalDrawn provides (if (C.look.dark) DrawnRaised else LocalDrawn.current), content = content)
+    CompositionLocalProvider(LocalDrawn provides (if (LocalNight.current) DrawnRaised else DrawnLight), LocalOnBox provides false, content = content)
 }
 
 /** Corner radii and the page gutter, as in the first app. */
@@ -179,7 +195,7 @@ fun TyrebiterTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable (
     val t = drawn.type
     // Material's own parts (menus, dialogs, bars, pickers) in the same greys, never its tinted ones
     val scheme = if (dark) darkColorScheme() else lightColorScheme()
-    CompositionLocalProvider(LocalDrawn provides drawn) {
+    CompositionLocalProvider(LocalDrawn provides drawn, LocalNight provides dark) {
         MaterialTheme(
             colorScheme = scheme.copy(
                 primary = l.blue, onPrimary = l.onInk, secondary = l.ink, onSecondary = l.onInk,

@@ -107,9 +107,11 @@ struct BuyingTests {
         for c in Self.list("since") { #expect(Words.sinceLine(c["iso"]?.string) == c["out"]?.string) }
         #expect(Self.list("textOn").count >= 10)
         for c in Self.list("textOn") { #expect(Words.textOn(c["hex"]?.string) == c["out"]?.string, "\(c["hex"] ?? .null)") }
-        for c in Self.list("clock") {
+        #expect(Self.list("bidWhen").count >= 10)
+        for c in Self.list("bidWhen") {
             let zone = try #require(TimeZone(identifier: c["zone"]?.string ?? ""))
-            #expect(Words.clockTime(c["iso"]?.string, zone: zone) == c["out"]?.string, "\(c["iso"]?.string ?? "")")
+            let now = try #require(Words.instant(c["now"]?.string))
+            #expect(Words.bidWhen(c["iso"]?.string, zone: zone, now: now) == c["out"]?.string, "\(c["iso"]?.string ?? "")")
         }
     }
 

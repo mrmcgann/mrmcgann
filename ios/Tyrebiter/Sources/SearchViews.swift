@@ -49,7 +49,7 @@ struct SearchView: View {
         .listStyle(.insetGrouped)
         // the list in our own greys, day and night
         .scrollContentBackground(.hidden)
-        .background(Palette.panel)
+        .background { Palette.panel.ignoresSafeArea() }
         .navigationTitle("Search")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { focused = true }
@@ -332,26 +332,27 @@ struct ResultsView: View {
         VStack(alignment: .leading, spacing: 12) {
             categories
             HStack(spacing: 10) {
-                Text(model.facets?.total.map { words?.count($0) ?? "" } ?? (words?["searching"] ?? ""))
-                    .font(Txt.strong).foregroundStyle(Palette.ink).monospacedDigit()
-                Spacer(minLength: 4)
-                sortMenu
                 Button { filtering = true } label: {
                     HStack(spacing: 6) {
                         Glyph(ico: .filter, size: 18)
-                        Text((words?["title"] ?? "Refine") + (model.chips.isEmpty ? "" : " (\(model.chips.count))")).font(Txt.label)
+                        Text((words?["title"] ?? "Refine") + (model.chips.isEmpty ? "" : " (\(model.chips.count))")).font(Txt.label).lineLimit(1)
                     }
                     .foregroundStyle(Palette.onInk)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 40)
                     .background(Palette.ink, in: Capsule())
+                    .fixedSize()
                 }
                 .buttonStyle(.plain)
+                sortMenu
             }
             .padding(.horizontal, Metrics.gutter)
             if !model.chips.isEmpty || canSave {
                 chipsRow
             }
+            Text(model.facets?.total.map { words?.count($0) ?? "" } ?? (words?["searching"] ?? ""))
+                .font(Txt.strong).foregroundStyle(Palette.ink).monospacedDigit()
+                .padding(.horizontal, Metrics.gutter)
             alsoRow
             if let error = model.saveError { NoticeBox(text: error).padding(.horizontal, Metrics.gutter) }
             if let note = photoNote { PhotoNoteBox(note: note) { photo = true } }
@@ -381,7 +382,7 @@ struct ResultsView: View {
             .foregroundStyle(on ? Palette.onInk : Palette.ink)
             .padding(.horizontal, 14)
             .frame(minHeight: 38)
-            .background(on ? Palette.ink : Palette.panel, in: Capsule())
+            .soft(on ? Palette.ink : nil, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -400,9 +401,9 @@ struct ResultsView: View {
                 ForEach(sorts) { Text($0.label).tag($0.value) }
             }
         } label: {
-            Text((words?["sort"] ?? "Sort") + ": " + (sorts.first(where: { $0.value == current })?.label ?? "")).font(Txt.label).foregroundStyle(Palette.ink)
+            Text((words?["sort"] ?? "Sort") + ": " + (sorts.first(where: { $0.value == current })?.label ?? "")).font(Txt.label).foregroundStyle(Palette.ink).lineLimit(1)
                 .padding(.horizontal, 14).frame(minHeight: 40)
-                .background(Palette.panel, in: Capsule())
+                .soft(in: Capsule())
         }
         .accessibilityLabel(words?["sort"] ?? "Order")
     }
@@ -524,6 +525,7 @@ struct FilterSheet: View {
                     .background(.bar)
             }
         }
+        .sheetPage()
         .presentationDetents([.large])
     }
 
@@ -707,7 +709,7 @@ struct SelectBox: View {
             }
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .accessibilityLabel(label)
     }

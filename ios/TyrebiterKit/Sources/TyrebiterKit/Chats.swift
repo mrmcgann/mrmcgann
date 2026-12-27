@@ -325,27 +325,10 @@ public enum ChatLines {
         return "\(who): \(m.body)"
     }
 
-    private static let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
     /// When a message was sent, on the reader's own clock: "3:04 pm" today, "Yesterday, 3:04 pm", "22 Dec, 3:04 pm" this
     /// year, "22 Dec 2025, 3:04 pm" before (chatWhen()).
     public static func when(_ iso: String, zone: TimeZone, now: Date = Date()) -> String {
-        guard let t = Words.instant(iso) else { return "" }
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = zone
-        let a = cal.dateComponents([.year, .month, .day, .hour, .minute], from: t)
-        let n = cal.dateComponents([.year, .month, .day], from: now)
-        guard let ay = a.year, let am = a.month, let ad = a.day, let ah = a.hour, let amin = a.minute, let ny = n.year, let nm = n.month, let nd = n.day else { return "" }
-        let time = "\(ah % 12 == 0 ? 12 : ah % 12):\(amin < 10 ? "0" : "")\(amin) \(ah < 12 ? "am" : "pm")"
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = TimeZone(identifier: "UTC")!
-        let dayOf = { (y: Int, m: Int, d: Int) -> Int in
-            Int((utc.date(from: DateComponents(year: y, month: m, day: d))?.timeIntervalSince1970 ?? 0) / 86_400)
-        }
-        let back = dayOf(ny, nm, nd) - dayOf(ay, am, ad)
-        if back == 0 { return time }
-        if back == 1 { return "Yesterday, \(time)" }
-        return ay == ny ? "\(ad) \(months[am - 1]), \(time)" : "\(ad) \(months[am - 1]) \(ay), \(time)"
+        Words.whenOn(iso, zone: zone, now: now)
     }
 
     /// The last message of their own that the business has read, for "Seen" under it.

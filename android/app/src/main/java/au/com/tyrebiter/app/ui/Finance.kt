@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -173,7 +175,7 @@ fun FinanceContent(lot: CardLot?, lenders: List<Partner>?, failed: Boolean, form
                     MoneyField(w.page("deposit"), w.page("depositLabel"), form.deposit) { form.deposit = it }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(w.page("term"), style = T.label)
-                        ChipRow(w.terms.map { it to FinanceLines.years(it) }, form.years) { form.years = it }
+                        ChipWrap(w.terms.map { it to FinanceLines.years(it) }, form.years) { form.years = it }
                     }
                     Field(w.page("rate"), form.rate, { form.rate = it }, hint = FinanceLines.rateHint(lenders?.let(::lowest) != null), kind = FieldKind.Decimal)
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -186,12 +188,12 @@ fun FinanceContent(lot: CardLot?, lenders: List<Partner>?, failed: Boolean, form
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(w.page("repayments"), style = T.label)
-                        ChipRow(w.freqs.map { it to it.replaceFirstChar { c -> c.uppercaseChar() } }, form.freq) { form.freq = it }
+                        ChipWrap(w.freqs.map { it to it.replaceFirstChar { c -> c.uppercaseChar() } }, form.freq) { form.freq = it }
                     }
                 }
             }
             // the estimate, on the dark box: the repayment big, then what's borrowed, the interest, any balloon and the total
-            Column(Modifier.fillMaxWidth().background(C.night, RoundedCornerShape(Shape.soft)).padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Filled(C.night, Modifier.fillMaxWidth(), pad = PaddingValues(22.dp), gap = 8.dp) {
                 Text(w.page("result"), style = T.label.copy(color = Color.White.copy(alpha = 0.7f)))
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(money(MemberWords.jsRound(r.perPeriod)), style = T.d2.copy(fontSize = 48.sp, lineHeight = 50.sp, letterSpacing = (-2).sp, color = Color.White))
@@ -261,7 +263,7 @@ private fun MoneyField(label: String, description: String, value: String, onChan
             textStyle = T.body, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             shape = RoundedCornerShape(Shape.field),
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = C.panel, unfocusedContainerColor = C.panel, focusedIndicatorColor = Color.Transparent,
+                focusedContainerColor = C.soft, unfocusedContainerColor = C.soft, focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue, focusedTextColor = C.ink, unfocusedTextColor = C.ink,
             ),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics { contentDescription = description },
@@ -328,12 +330,11 @@ private fun Lender(p: Partner, lot: CardLot?, form: PartnerForm, w: FinanceWords
         PartnerHead(p, w.page("sponsored"))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             cells.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                EqualRow(across = 2) {
                     pair.forEach { (label, value) ->
-                        Column(
-                            Modifier.weight(1f).heightIn(min = 58.dp).background(C.panel, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp)
-                                .semantics(mergeDescendants = true) {},
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        Filled(
+                            C.panel, Modifier.heightIn(min = 58.dp).semantics(mergeDescendants = true) {},
+                            round = 16.dp, pad = PaddingValues(horizontal = 14.dp, vertical = 10.dp), gap = 2.dp,
                         ) {
                             Text(label, style = T.label.copy(fontSize = 12.sp, color = C.muted))
                             Text(value, style = T.price)
@@ -608,13 +609,13 @@ private fun LeadRow(label: String, value: String, last: Boolean = false) {
 @Composable
 fun FinanceBox(listing: Listing, w: FinanceWords, nav: Nav, modifier: Modifier = Modifier) {
     val lot = listing.bundle.lot
-    Column(modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Filled(C.panel, modifier.fillMaxWidth(), gap = 12.dp) {
         Text(w.box["title"].orEmpty(), style = T.title, modifier = Modifier.semantics { heading() })
         val est = listing.bundle.finance
         if (est != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Figure(w.box["repayments"].orEmpty(), "${money(est.weekly)} ${w.box["weekly"].orEmpty()}*", Modifier.weight(1f))
-                Figure(w.box["comparisonFrom"].orEmpty(), "${MemberWords.plain(est.comparisonRate)}% p.a.*", Modifier.weight(1f))
+            EqualRow(gap = 10.dp) {
+                Figure(w.box["repayments"].orEmpty(), "${money(est.weekly)} ${w.box["weekly"].orEmpty()}*")
+                Figure(w.box["comparisonFrom"].orEmpty(), "${MemberWords.plain(est.comparisonRate)}% p.a.*")
             }
             Text(FinanceLines.boxNote(est, (lot.buyNowPrice ?: 0.0) != 0.0, lot.isAsking, w.warning), style = T.small)
         } else {
@@ -626,12 +627,10 @@ fun FinanceBox(listing: Listing, w: FinanceWords, nav: Nav, modifier: Modifier =
 }
 
 @Composable
-private fun Figure(label: String, value: String, modifier: Modifier) {
-    Column(
-        modifier.background(C.card, RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 14.dp).semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
+private fun Figure(label: String, value: String) {
+    Filled(C.card, Modifier.semantics(mergeDescendants = true) {}, round = 18.dp, pad = PaddingValues(horizontal = 16.dp, vertical = 14.dp), gap = 2.dp) {
         Text(label, style = T.small.copy(fontWeight = FontWeight.SemiBold))
+        Spacer(Modifier.weight(1f))
         Text(value, style = T.h.copy(fontSize = 22.sp, lineHeight = 26.sp, letterSpacing = (-0.6).sp), maxLines = 1)
     }
 }

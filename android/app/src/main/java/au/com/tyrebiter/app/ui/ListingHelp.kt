@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -122,10 +123,7 @@ fun DescribePanel(
     w: DescribeWords, groups: List<DescribeGroup>, picked: Set<String>, notes: String, written: Boolean, busy: Boolean, draft: String?, problem: String?,
     actions: DescribeActions,
 ) {
-    Column(
-        Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(20.dp)).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
+    Filled(C.panel, Modifier.fillMaxWidth(), round = 20.dp, gap = 14.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(w["title"], style = T.strong, modifier = Modifier.semantics { heading() })
             Text(w["lede"], style = T.muted)
@@ -161,7 +159,7 @@ fun DescribePanel(
                     }
                 }
             }
-            LongField(w["notes"], notes, actions.notes, hint = "${w["notesHint"]} ${notes.length}/${w.limits.notes}", fill = C.card)
+            LongField(w["notes"], notes, actions.notes, hint = "${w["notesHint"]} ${notes.length}/${w.limits.notes}")
             if (written) Text(w["usesYours"], style = T.small)
             PillButton(if (busy) w["writing"] else w["write"], actions.write, Modifier.fillMaxWidth(), enabled = !busy)
         }
@@ -209,14 +207,11 @@ fun PriceGuideBox(form: ListingForm, id: Long?, sale: String, shared: Shared, na
 /** The price guide as it's drawn: its lines (the note quieter), the price it suggests, and the searches. Only draws (the screenshot "List an item, price guide" shows it). */
 @Composable
 fun PriceGuidePanel(w: GuideWords, view: GuideView, guide: PriceGuide?, failed: String?, onUse: (GuideUse) -> Unit, onLink: (String) -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(20.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Filled(C.panel, Modifier.fillMaxWidth(), round = 20.dp, pad = PaddingValues(16.dp)) {
         Text(w["title"], style = T.title, modifier = Modifier.semantics { heading() })
         if (failed != null) {
             Text(failed, style = T.muted)
-            return@Column
+            return@Filled
         }
         view.lines.forEach { line -> Text(line, style = if (line == w["note"]) T.small else T.body) }
         view.use?.let { u -> PillButton(u.label, { onUse(u) }, Modifier.fillMaxWidth(), kind = ButtonKind.White, height = 44.dp) }

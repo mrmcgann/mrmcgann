@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -104,10 +105,11 @@ fun SavedSearchesRow(items: List<SavedSearch>, shared: Shared, nav: Nav) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             w.first(items).forEach { s ->
-                Column(
-                    Modifier.width(232.dp).fillMaxHeight().heightIn(min = 116.dp).clip(RoundedCornerShape(20.dp)).background(C.panel)
-                        .clickable(role = Role.Button) { nav.go(Route.Results(s.openQuery, s.label)) }.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                Filled(
+                    C.panel,
+                    Modifier.width(232.dp).fillMaxHeight().heightIn(min = 116.dp).clip(RoundedCornerShape(20.dp))
+                        .clickable(role = Role.Button) { nav.go(Route.Results(s.openQuery, s.label)) },
+                    round = 20.dp, pad = PaddingValues(16.dp),
                 ) {
                     Text(s.label, style = T.strong, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.weight(1f))
@@ -220,10 +222,7 @@ fun SavedSearchesContent(
 /** Over a saved search's results: how many are new since they last looked (each marked on its card), and the rest of them. */
 @Composable
 fun SavedNoteBox(seen: SavedSeen, w: SavedWords, nav: Nav, modifier: Modifier = Modifier) {
-    Column(
-        modifier.fillMaxWidth().background(C.panel, RoundedCornerShape(22.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    Filled(C.panel, modifier.fillMaxWidth(), round = 22.dp, pad = PaddingValues(16.dp), gap = 6.dp) {
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(w["results"]) }
