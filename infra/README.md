@@ -216,6 +216,21 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
     `spin_blur = false` and apply to stop offering it (the settings row `spin_blur` `{ "on": false }` stops it too,
     without a deploy). Try it once: on the dealer dashboard's 360° spins page, press Blur the
     background beside a spin, check the preview, and save it.
+21. **Making the code private** (Rory's decision, 27 December 2026: before launch). GitHub gives a public repository its
+    machines and its code scanning free, so a few things change the day it's private (Settings, General, Danger Zone):
+    - **Minutes.** A free account has 2,000 a month for private repositories, then a Linux machine is US$0.006 a minute and a
+      Mac US$0.062, each job rounded up to a whole minute. One set of checks on a pull request is about 36 Linux minutes
+      and 8 on a Mac (US$0.71); drawing the iPhone app's pictures is about 17 on a Mac (US$1.05). Set a budget for Actions
+      in the account's billing settings first: with none, everything stops when the free minutes run out.
+    - **The outside watcher** (step 14) is the big one: a check every 5 minutes is about 8,900 minutes a month, more than four
+      times the free ones (about US$54). Pay for it, or run its script somewhere else before the code is made private;
+      never leave it to stop when the free minutes do.
+    - **Code scanning** (`codeql.yml`) stops: on a private repository it needs GitHub Code Security (US$30 a month for each
+      person who commits), sold only to an organisation on the Team plan (US$4 a person a month), so the repository moves
+      from Rory's own account to one. `GitHub:Repo`, the status notice's and the watcher's settings then name the new one.
+      The secrets check (gitleaks), Dependabot and every other check go on as they are.
+    - **Who can open what.** The watcher's issue and Site health's links to a fix open only for people added to the
+      repository. Anyone on call can still say they're on it by replying to the text (step 15).
 
 ## What it costs to run
 
@@ -225,7 +240,8 @@ each service warm (`*_min_instances`) and adds more in a rush. The search engine
 small nodes (Elastic Cloud or OpenSearch), and only once it's set up. Fastly's Next-Gen WAF and DDoS protection are on
 Fastly's quote. The status page's load balancer is Google's minimum for forwarding rules (US$0.025 an hour, about US$18 a
 month; its two rules are within the first five), and its bucket and CDN a few cents more. The outside watcher runs on
-GitHub Actions, which is free for a public repository; its texts are Twilio's usual price, only when the site's down.
+GitHub Actions, which is free for a public repository (about US$54 a month once the code is private: step 21); its texts
+are Twilio's usual price, only when the site's down.
 The on-call number is Twilio's monthly price for an Australian mobile number, and each reply Twilio's price for a text
 received. The spin blur is Cloud Vision's price for object localization (the first 1,000 pictures a month free, then
 US$2.25 a thousand), up to 24 pictures a spin, and at most 600 spins a day across the site (`BLUR_LIMITS`). Fastly's Image
