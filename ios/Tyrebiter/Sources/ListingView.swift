@@ -298,8 +298,6 @@ struct ListingBody: View {
                 DealerBox(store: store, summary: Words.feedbackLine(seller.summary), now: app.now(), onAsk: askService)
             } else if let store = seller.store {
                 // a business that sells through its store: its page
-                let fill = Words.rgb(store.colour).map { Color(red: $0.0, green: $0.1, blue: $0.2) } ?? Palette.ink
-                let ink = Words.textOn(store.colour) == "#FFFFFF" ? Color.white : Palette.ink
                 NavigationLink(value: Route.store(slug: store.slug, cat: nil, q: nil)) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Sold by \(store.name)").font(Txt.strong)
@@ -307,10 +305,11 @@ struct ListingBody: View {
                         if let licence = store.licence, !licence.isEmpty { Text(licence).font(Txt.small) }
                         Text(buy?.lot["sellerOther"] ?? "").font(Txt.strong)
                     }
-                    .foregroundStyle(ink)
+                    .foregroundStyle(storeInk(store.colour))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(18)
-                    .background(fill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .background(storeFill(store.colour), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .nightEdge(radius: 22)
                 }
                 .buttonStyle(.plain)
             } else {

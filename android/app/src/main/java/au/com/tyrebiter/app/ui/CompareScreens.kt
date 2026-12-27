@@ -105,8 +105,8 @@ fun CompareTick(id: Long, title: String, shared: Shared, modifier: Modifier = Mo
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (on) Glyph(Ico.Check, size = 16.dp, color = Color.White)
-            Text(w.tick, style = T.label.copy(color = if (on) Color.White else C.ink))
+            if (on) Glyph(Ico.Check, size = 16.dp, color = C.onInk)
+            Text(w.tick, style = T.label.copy(color = if (on) C.onInk else C.ink))
         }
         if (full) Text(w.full, style = T.small.copy(color = C.badInk), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
@@ -120,7 +120,7 @@ fun CompareTray(shared: Shared, nav: Nav, modifier: Modifier = Modifier) {
     if (list.isEmpty()) return
     val w = shared.words.compare
     Row(
-        modifier.padding(12.dp).background(C.ink, RoundedCornerShape(50)).padding(start = 18.dp, end = 6.dp).heightIn(min = 52.dp)
+        modifier.padding(12.dp).background(C.night, RoundedCornerShape(50)).padding(start = 18.dp, end = 6.dp).heightIn(min = 52.dp)
             .semantics { contentDescription = w.trayLabel },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

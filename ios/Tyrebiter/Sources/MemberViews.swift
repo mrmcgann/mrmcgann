@@ -75,7 +75,7 @@ struct NotificationsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(18)
-            .background(unread ? Color.white : Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+            .background(unread ? Palette.bg : Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(unread ? Palette.line : Color.clear, lineWidth: 1))
         }
         .buttonStyle(.plain)
@@ -166,7 +166,7 @@ struct AlertsView: View {
     private var phone: some View {
         switch model.push {
         case .notDetermined:
-            Panel(fill: Palette.sky.opacity(0.25)) {
+            Panel(fill: Palette.skySoft) {
                 Text("Get alerts on this phone").font(Txt.title).foregroundStyle(Palette.ink)
                 Text("Outbid, closing soon, answers to your questions and new matches for your searches, the moment they happen.").font(Txt.small).foregroundStyle(Palette.ink2)
                 PillButton(title: "Turn on notifications") {
@@ -223,7 +223,7 @@ struct AlertsView: View {
                 Task { error = await model.save(app.api) }
             })) { EmptyView() }
             .labelsHidden()
-            .tint(Palette.blue)
+            .tint(Palette.blueFill)
             .accessibilityLabel("\(label): \(channel == "push" ? "push" : "email")")
     }
 

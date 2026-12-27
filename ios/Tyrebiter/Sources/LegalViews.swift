@@ -23,7 +23,7 @@ private struct SunNotice: View {
         Text(text).font(Txt.strong).foregroundStyle(Palette.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
-            .background(Palette.sun, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .filled(Palette.sun, radius: 16)
             .accessibilityAddTraits(.isStaticText)
     }
 }
@@ -131,7 +131,7 @@ struct LegalView: View {
 
     private func head(_ d: LegalDoc, _ page: LegalPageWords?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let eyebrow = page?.eyebrow { Text(eyebrow).font(Txt.eyebrow).foregroundStyle(Palette.grape) }
+            if let eyebrow = page?.eyebrow { Text(eyebrow).font(Txt.eyebrow).foregroundStyle(Palette.grapeInk) }
             Text(page?.heading ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if let lede = page?.lede(d.version), !lede.isEmpty { Text(lede).font(Txt.muted).foregroundStyle(Palette.muted) }
             if let notice = page?.notice?(d.version) { SunNotice(text: notice) }
@@ -258,7 +258,7 @@ struct HelpView: View {
                         }
                         .padding(.horizontal, 18)
                         .frame(minHeight: 56)
-                        .background(.white, in: Capsule())
+                        .background(Palette.card, in: Capsule())
                         .overlay(Capsule().stroke(Palette.line, lineWidth: 1))
                         .accessibilityLabel(w?["searchLabel"] ?? "")
                     }
@@ -322,7 +322,7 @@ struct HelpView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(24)
-        .background(.white, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
+        .background(Palette.bg, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous).stroke(Palette.line, lineWidth: 1))
     }
 }

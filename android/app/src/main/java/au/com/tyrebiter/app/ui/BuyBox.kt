@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,7 +21,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.data.ApiFailure
@@ -126,21 +126,15 @@ fun BuyBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifier
 
         val bought = model.me?.bought ?: 0
         if (bought > 0) {
-            Column(
-                Modifier.fillMaxWidth().background(C.mint, RoundedCornerShape(Shape.field)).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
+            Filled(C.mint, Modifier.fillMaxWidth(), round = Shape.field, pad = PaddingValues(14.dp), gap = 6.dp) {
                 Text(BuyLines.boughtLine(bought), style = T.body)
                 TextLink("${w["seeAll"]} ›", { nav.push(Route.Purchases) })
             }
         }
 
         if (!ended) {
-            Column(
-                Modifier.fillMaxWidth().background(C.lime, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                if (left > 1) HowMany(w["quantity"], qty, left, w, fill = Color.White) { qty = it }
+            Filled(C.lime, Modifier.fillMaxWidth(), round = 18.dp, pad = PaddingValues(horizontal = 18.dp, vertical = 16.dp), gap = 14.dp) {
+                if (left > 1) HowMany(w["quantity"], qty, left, w, fill = C.card) { qty = it }
                 PillButton(w["buy"], ::open, Modifier.fillMaxWidth(), kind = ButtonKind.Dark, height = 52.dp)
             }
             msg?.let { Notice(it.text, ok = it.ok) }

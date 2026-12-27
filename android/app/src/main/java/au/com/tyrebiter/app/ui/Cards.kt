@@ -74,7 +74,7 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
     val place = if (away.isEmpty()) lot.place else "${lot.place} · $away"
     Column(
         modifier
-            .then(if (highlighted) Modifier.background(C.sun.copy(alpha = 0.16f), RoundedCornerShape(Shape.card)).padding(8.dp) else Modifier)
+            .then(if (highlighted) Modifier.background(C.sunFaint, RoundedCornerShape(Shape.card)).padding(8.dp) else Modifier)
             .clickable(role = Role.Button) { onOpen(lot.id) }
             .semantics(mergeDescendants = true) {
                 contentDescription = "${lot.title}, ${label.lowercase()}${if (lot.soldByOffer) "" else " $price"}" + (sale?.let { ", ${it.was.lowercase()}" } ?: "") +
@@ -88,12 +88,12 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
         Box {
             Stage(lot, shared, Modifier.fillMaxWidth().height(if (compact) 170.dp else 220.dp).clip(RoundedCornerShape(Shape.card)))
             if (live) TimeChip(lot, Modifier.align(Alignment.TopStart).padding(12.dp))
-            mark?.let { Tag(it, C.blue, Modifier.align(Alignment.TopEnd).padding(12.dp), ink = Color.White) }
+            mark?.let { Tag(it, C.blueFill, Modifier.align(Alignment.TopEnd).padding(12.dp)) }
             Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (featured) Tag(shared.words.featured, C.ink, ink = Color.White)
+                    if (featured) Tag(shared.words.featured, C.ink)
                     // the 360° tag (migration 88)
-                    if (lot.spin) Tag(shared.words.spin("tag"), C.ink, ink = Color.White)
+                    if (lot.spin) Tag(shared.words.spin("tag"), C.ink)
                 }
                 lot.reserveLabel?.let { Tag(it, if (it == "No reserve") C.lime else C.mint) }
                 sale?.let { Tag(it.off ?: shared.words.buy.onSale, C.sun) }
@@ -155,14 +155,14 @@ fun TimeChip(lot: CardLot, modifier: Modifier = Modifier) {
     if (lot.isAsking) {
         Text(
             BuyLines.listedAgo(lot.startsAt, now()), style = T.label.copy(fontSize = 12.sp, lineHeight = 15.sp, color = C.ink),
-            modifier = modifier.background(Color.White, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
+            modifier = modifier.background(C.card, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
         )
         return
     }
     val left = rememberCountdown(lot.endsAt)
     val urgent = Words.instant(lot.endsAt)?.let { java.time.Duration.between(now(), it).toMinutes() < 60 } ?: false
     Row(
-        modifier.background(Color.White, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
+        modifier.background(C.card, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Glyph(Ico.Clock, size = 14.dp, color = if (urgent) C.urgent else C.ink)
@@ -187,8 +187,8 @@ fun MiniCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, featured: Boo
     ) {
         Box(Modifier.padding(bottom = 6.dp)) {
             Stage(lot, shared, Modifier.fillMaxWidth().height(148.dp).clip(RoundedCornerShape(22.dp)), artWidth = 0.8f)
-            if (featured) Tag(shared.words.featured, C.ink, Modifier.padding(10.dp), ink = Color.White)
-            if (lot.spin) Tag(shared.words.spin("tag"), C.ink, Modifier.align(Alignment.BottomStart).padding(10.dp), ink = Color.White)
+            if (featured) Tag(shared.words.featured, C.ink, Modifier.padding(10.dp))
+            if (lot.spin) Tag(shared.words.spin("tag"), C.ink, Modifier.align(Alignment.BottomStart).padding(10.dp))
         }
         Text(lot.title, style = T.strong.copy(fontSize = 15.sp, lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(price, style = T.price)

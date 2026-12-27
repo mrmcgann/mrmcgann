@@ -102,7 +102,7 @@ private struct ListingNotice: View {
         return Text(s).font(Txt.muted).foregroundStyle(Palette.ink).tint(Palette.blue)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 18).padding(.vertical, 14)
-            .background(Palette.sun, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .filled(Palette.sun, radius: 16)
             .environment(\.openURL, nav.opensInApp)
     }
 }
@@ -232,7 +232,7 @@ struct FinanceView: View {
         }
     }
 
-    /// The estimate, on ink: the repayment big, then what's borrowed, the interest, any balloon and the total.
+    /// The estimate, on the dark box: the repayment big, then what's borrowed, the interest, any balloon and the total.
     private var result: some View {
         let r = FinanceLines.loan(amount, rate: typedNumber(rate), months: months, freq: freq, balloon: balloon)
         return VStack(alignment: .leading, spacing: 8) {
@@ -253,7 +253,7 @@ struct FinanceView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(22)
-        .background(Palette.ink, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .background(Palette.night, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
     }
 
     private func resultRow(_ label: String, _ value: String, last: Bool = false) -> some View {
@@ -355,7 +355,7 @@ struct InsuranceView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(w?.insurance["eyebrow"] ?? "").font(Txt.eyebrow).foregroundStyle(Palette.grape)
+                    Text(w?.insurance["eyebrow"] ?? "").font(Txt.eyebrow).foregroundStyle(Palette.grapeInk)
                     Text(w?.insurance["heading"] ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     Text(w?.insurance["lede"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
                 }
@@ -590,7 +590,7 @@ struct LeadSheet: View {
                     .font(Txt.muted).foregroundStyle(Palette.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
-                    .background(Palette.sun, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .filled(Palette.sun, radius: 16)
             }
             VStack(spacing: 0) {
                 row(lead["name"] ?? "", name)
@@ -685,7 +685,7 @@ struct FinanceBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16).padding(.vertical, 14)
-        .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

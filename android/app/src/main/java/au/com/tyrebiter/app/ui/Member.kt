@@ -26,7 +26,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -133,7 +132,7 @@ fun NotificationsContent(list: List<Notice>?, failed: Boolean, shared: Shared, n
                     val unread = n.readAt == null
                     Column(
                         Modifier.fillMaxWidth()
-                            .background(if (unread) Color.White else C.panel, RoundedCornerShape(Shape.soft))
+                            .background(if (unread) C.bg else C.panel, RoundedCornerShape(Shape.soft))
                             .then(if (unread) Modifier.border(1.dp, C.line, RoundedCornerShape(Shape.soft)) else Modifier)
                             .clickable(enabled = n.link != null, role = Role.Button) { n.link?.let(nav.open) }
                             .semantics(mergeDescendants = true) {}
@@ -221,7 +220,7 @@ fun AlertsScreen(shared: Shared, nav: Nav) {
             ScreenHead("Alerts.", "Choose what we send, and how.")
             if (alerts.ready) {
                 when (phone) {
-                    AlertStatus.NotAsked -> Panel(fill = C.sky.copy(alpha = 0.25f)) {
+                    AlertStatus.NotAsked -> Panel(fill = C.skySoft) {
                         Text("Get alerts on this phone", style = T.title)
                         Text("Outbid, closing soon, answers to your questions and new matches for your searches, the moment they happen.", style = T.small.copy(color = C.ink2))
                         PillButton("Turn on notifications", {

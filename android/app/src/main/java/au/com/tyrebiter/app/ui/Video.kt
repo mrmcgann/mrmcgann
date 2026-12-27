@@ -36,13 +36,13 @@ fun VideoPage(id: String, title: String, shared: Shared, modifier: Modifier = Mo
     val context = LocalContext.current
     val label = v.playLabel(title)
     Box(
-        modifier.fillMaxSize().background(C.ink).clickable(role = Role.Button, onClickLabel = label) { openVideo(context, id) }.semantics { contentDescription = label },
+        modifier.fillMaxSize().background(C.night).clickable(role = Role.Button, onClickLabel = label) { openVideo(context, id) }.semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         Tag(v["tag"], Color.White, Modifier.align(Alignment.TopStart).padding(12.dp))
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(64.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
-                Text("▶", style = T.h.copy(color = C.ink, fontSize = 24.sp), modifier = Modifier.padding(start = 4.dp))
+                Text("▶", style = T.h.copy(color = C.on(Color.White), fontSize = 24.sp), modifier = Modifier.padding(start = 4.dp))
             }
             Text(v["play"], style = T.strong.copy(color = Color.White))
             Text(v["app"], style = T.small.copy(color = Color.White.copy(alpha = 0.78f)))

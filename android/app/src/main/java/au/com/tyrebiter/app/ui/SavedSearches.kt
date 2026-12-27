@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -81,7 +80,7 @@ fun rememberSavedSearches(api: TyrebiterApi, signedIn: Boolean, pulls: Int = 0):
 fun SavedCount(count: Int?, words: SavedWords, modifier: Modifier = Modifier) {
     val new = words.count(count)
     when {
-        new != null -> Tag(new, C.blue, modifier, ink = Color.White)
+        new != null -> Tag(new, C.blueFill, modifier)
         count == 0 -> Text(words["nothing"], style = T.small, modifier = modifier)
     }
 }

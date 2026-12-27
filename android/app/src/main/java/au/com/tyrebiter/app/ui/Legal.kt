@@ -22,6 +22,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +62,8 @@ import au.com.tyrebiter.app.data.legal
 import kotlinx.coroutines.launch
 
 /** A paragraph of the legal copy as Compose shows it: its bold and links the website's way (`LegalText.runs()`). */
+@Composable
+@ReadOnlyComposable
 fun legalText(html: String, open: (String) -> Unit): AnnotatedString = buildAnnotatedString {
     for (r in LegalText.runs(html)) {
         val href = r.href
@@ -94,7 +97,7 @@ fun FaqRow(q: String, a: String, modifier: Modifier = Modifier, startOpen: Boole
 /** The website's notice: a line on sun yellow. */
 @Composable
 private fun SunNotice(text: String) {
-    Text(text, style = T.strong, modifier = Modifier.fillMaxWidth().background(C.sun, RoundedCornerShape(16.dp)).padding(16.dp))
+    Filled(C.sun, Modifier.fillMaxWidth(), round = 16.dp, pad = PaddingValues(16.dp)) { Text(text, style = T.strong) }
 }
 
 /**
@@ -134,7 +137,7 @@ fun LegalContent(doc: LegalDoc, page: LegalPageWords, anchor: String?, nav: Nav)
         LazyColumn(state = list, contentPadding = PaddingValues(start = Shape.gutter, end = Shape.gutter, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    page.eyebrow?.let { Text(it, style = T.eyebrow.copy(color = C.grape)) }
+                    page.eyebrow?.let { Text(it, style = T.eyebrow.copy(color = C.grapeInk)) }
                     Text(page.heading, style = T.d2, modifier = Modifier.semantics { heading() })
                     page.lede(doc.version).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.muted) }
                     page.notice?.invoke(doc.version)?.let { SunNotice(it) }
@@ -236,7 +239,7 @@ fun HelpContent(help: HelpDoc, w: HelpWords, anchor: String?, phone: String?, em
                         leadingIcon = { Glyph(Ico.Search, color = C.muted) },
                         textStyle = T.body, shape = RoundedCornerShape(50),
                         colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                            focusedContainerColor = C.card, unfocusedContainerColor = C.card,
                             focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue,
                         ),
                         modifier = Modifier.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(50)).semantics { contentDescription = w.searchLabel },

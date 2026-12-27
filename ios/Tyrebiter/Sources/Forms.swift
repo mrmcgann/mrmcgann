@@ -109,7 +109,7 @@ struct ChipRow<Value: Hashable>: View {
     let choices: [(value: Value, label: String)]
     let selected: Value
     var colour: Color = Palette.ink
-    var onColour: Color = .white
+    var onColour: Color = Palette.onInk
     let pick: (Value) -> Void
 
     var body: some View {
@@ -142,7 +142,7 @@ private struct ChoiceChip: View {
     let label: String
     let on: Bool
     var colour: Color = Palette.ink
-    var onColour: Color = .white
+    var onColour: Color = Palette.onInk
     let pick: () -> Void
 
     var body: some View {
@@ -173,12 +173,13 @@ struct ScreenHead: View {
     }
 }
 
-/// A white box with a soft grey edge, around a part of a screen.
+/// A box around a part of a screen: the page's own colour with a soft grey edge, or a colour of its own.
 struct Panel<Content: View>: View {
-    var fill: Color = .white
+    /// none for the page's own colour
+    var fill: Color?
     let content: Content
 
-    init(fill: Color = .white, @ViewBuilder content: () -> Content) {
+    init(fill: Color? = nil, @ViewBuilder content: () -> Content) {
         self.fill = fill
         self.content = content()
     }
@@ -187,8 +188,8 @@ struct Panel<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
-            .background(fill, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(fill == .white ? Palette.line : Color.clear, lineWidth: 1))
+            .filled(fill ?? Palette.bg, radius: Metrics.soft)
+            .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(fill == nil ? Palette.line : Color.clear, lineWidth: 1))
     }
 }
 
@@ -244,11 +245,6 @@ struct CopyButton: View {
 }
 
 extension Palette {
-    static var okBg: Color { Color(hex: 0xDDF7EA) }
-    static var okInk: Color { Color(hex: 0x0B6B43) }
-    static var badBg: Color { Color(hex: 0xFFE3EA) }
-    static var badInk: Color { Color(hex: 0xB4123E) }
-
     /// The website's colour names in its words ("var(--mint)", "#FFFFFF"), as the watchlist's states say them.
     static func tone(_ css: String) -> Color {
         switch css {
@@ -258,11 +254,11 @@ extension Palette {
         case "var(--lilac)": lilac
         case "var(--sky)": sky
         case "var(--panel2)": panel2
-        case "#FFFFFF": .white
+        case "#FFFFFF": bg
         default: panel
         }
     }
 
     /// Words on that colour.
-    static func onTone(_ css: String) -> Color { css == "var(--berry)" ? .white : ink }
+    static func onTone(_ css: String) -> Color { css == "var(--berry)" ? .white : on(tone(css)) }
 }

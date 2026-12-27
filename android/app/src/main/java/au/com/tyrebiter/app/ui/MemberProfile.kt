@@ -24,7 +24,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -82,7 +81,7 @@ fun MemberProfileContent(m: MemberProfile, page: Int, favourite: FavouriteState?
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Member", style = T.eyebrow.copy(color = C.grape))
+            Text("Member", style = T.eyebrow.copy(color = C.grapeInk))
             Text(m.name, style = T.d2, modifier = Modifier.semantics { heading() })
             val facts = listOfNotNull(Words.sinceLine(m.since).ifEmpty { null }, shared.words.account.membership.label.takeIf { m.business },
                 "ID verified".takeIf { m.idVerified }, "Mobile verified".takeIf { m.mobileVerified })
@@ -129,7 +128,7 @@ private fun FeedbackCard(f: FeedbackRow, name: String, shared: Shared) {
     val from = if (f.fromRole == "buyer") "their buyer" else "their seller"
     val parts = listOfNotNull("From $from ${f.fromName.orEmpty()}", f.lotTitle, MemberWords.dateLong(f.createdAt))
     Column(
-        Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(Shape.soft)).border(1.dp, C.line, RoundedCornerShape(Shape.soft)).padding(16.dp),
+        Modifier.fillMaxWidth().background(C.bg, RoundedCornerShape(Shape.soft)).border(1.dp, C.line, RoundedCornerShape(Shape.soft)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Tag(r?.label ?: f.rating, Tone.of(tone), ink = Tone.on(tone))

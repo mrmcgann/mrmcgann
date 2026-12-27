@@ -119,7 +119,7 @@ struct DescribeSheet: View {
                                         Button { picked = w.pick(t.key, in: g, picked: picked); problem = nil } label: {
                                             Text(t.label)
                                                 .font(Txt.label)
-                                                .foregroundStyle(on ? .white : Palette.ink)
+                                                .foregroundStyle(on ? Palette.onInk : Palette.ink)
                                                 .padding(.horizontal, 16)
                                                 .frame(minHeight: 40)
                                                 .background(on ? Palette.ink : Palette.panel, in: Capsule())

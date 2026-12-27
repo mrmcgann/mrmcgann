@@ -66,7 +66,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val Online = Color(0xFF16A34A)
 
 /** What's asked on the screen first: sharing their details, ending it, or what's wrong. */
 enum class ChatAsk { Share, End, Report }
@@ -94,7 +93,7 @@ fun ChatCard(listing: Listing, shared: Shared, nav: Nav, modifier: Modifier = Mo
 @Composable
 private fun Online(online: Boolean, w: ChatWords) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(9.dp).background(if (online) Online else C.line, CircleShape))
+        Box(Modifier.size(9.dp).background(if (online) C.online else C.line, CircleShape))
         Text(w.word(if (online) "online" else "offline"), style = T.label.copy(color = C.ink2))
     }
 }
@@ -257,7 +256,7 @@ fun ChatContent(
                 if (open) {
                     if (!store.online) Text(w.word("away"), style = T.small.copy(color = C.muted))
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WriteBox(draft, setDraft, w.word("placeholder"), Modifier.weight(1f), placeholder = w.word("placeholder"), minLines = 1, fill = Color.White)
+                        WriteBox(draft, setDraft, w.word("placeholder"), Modifier.weight(1f), placeholder = w.word("placeholder"), minLines = 1)
                         PillButton(w.word(if (busy) "sending" else "send"), send, kind = ButtonKind.Dark, enabled = !busy && draft.isNotBlank(), height = 48.dp)
                     }
                 }
@@ -275,7 +274,7 @@ fun ChatContent(
 private fun Head(store: ChatStore, doc: ChatDoc?, w: ChatWords, nav: Nav) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(44.dp).background(C.ink, RoundedCornerShape(12.dp)).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(44.dp).background(C.night, RoundedCornerShape(12.dp)).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
                 Text(store.name.take(1).uppercase(), style = T.title.copy(color = Color.White))
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -296,7 +295,7 @@ private fun Head(store: ChatStore, doc: ChatDoc?, w: ChatWords, nav: Nav) {
 private fun Messages(store: ChatStore, messages: List<ChatMessage>, teamRead: Int, w: ChatWords, zone: java.time.ZoneId, now: java.time.Instant) {
     val seen = ChatLines.seenId(messages, teamRead)
     Column(
-        Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(18.dp)).border(1.dp, C.line, RoundedCornerShape(18.dp)).padding(12.dp)
+        Modifier.fillMaxWidth().background(C.bg, RoundedCornerShape(18.dp)).border(1.dp, C.line, RoundedCornerShape(18.dp)).padding(12.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -320,7 +319,7 @@ private fun Bubble(who: String, at: String?, body: String, mine: Boolean) {
         SelectionContainer {
             Text(
                 body, style = T.body.copy(color = if (mine) Color.White else C.ink),
-                modifier = Modifier.widthIn(max = 300.dp).background(if (mine) C.ink else C.panel, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+                modifier = Modifier.widthIn(max = 300.dp).background(if (mine) C.night else C.panel, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
             )
         }
     }
@@ -372,7 +371,7 @@ private fun Ask(
                         Text(r.label, style = T.body, modifier = Modifier.padding(start = 8.dp))
                     }
                 }
-                WriteBox(note, { note = it.take(w.limits.note) }, w.word("reportNote"), placeholder = w.word("reportNote"), minLines = 2, fill = Color.White)
+                WriteBox(note, { note = it.take(w.limits.note) }, w.word("reportNote"), placeholder = w.word("reportNote"), minLines = 2, fill = C.card)
                 PillButton(w.word("reportSend"), { report(reason, note) }, kind = ButtonKind.Dark, enabled = !busy && reason.isNotEmpty(), modifier = Modifier.fillMaxWidth())
                 PillButton(w.word("notNow"), { ask(null) }, kind = ButtonKind.White, modifier = Modifier.fillMaxWidth())
             }
@@ -439,7 +438,7 @@ private fun ChatRow(c: ChatLine, w: ChatWords, zone: java.time.ZoneId, now: java
             Modifier.fillMaxWidth().selectable(selected = false, role = Role.Button, onClick = open).padding(vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(Modifier.size(44.dp).background(C.ink, RoundedCornerShape(12.dp)).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(44.dp).background(C.night, RoundedCornerShape(12.dp)).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
                 Text(c.store.name.take(1).uppercase(), style = T.title.copy(color = Color.White))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -455,7 +454,7 @@ private fun ChatRow(c: ChatLine, w: ChatWords, zone: java.time.ZoneId, now: java
                     )
                     if (c.unread > 0) {
                         Box(
-                            Modifier.padding(start = 8.dp).background(C.blue, RoundedCornerShape(50)).padding(horizontal = 7.dp, vertical = 2.dp)
+                            Modifier.padding(start = 8.dp).background(C.blueFill, RoundedCornerShape(50)).padding(horizontal = 7.dp, vertical = 2.dp)
                                 .semantics { contentDescription = w.word("unread", mapOf("n" to "${c.unread}")) },
                         ) { Text("${c.unread}", style = T.label.copy(color = Color.White)) }
                     } else if (c.status == "closed") {

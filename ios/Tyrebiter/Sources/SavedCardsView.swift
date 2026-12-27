@@ -193,8 +193,8 @@ struct CardFace: View {
         if gone { return [Palette.line, Palette.line] }
         switch brand {
         case "mastercard": return [Palette.tangerine, Palette.coral]
-        case "amex": return [Palette.sky, Palette.blue]
-        default: return [Palette.blueberry, Palette.blue]
+        case "amex": return [Palette.sky, Palette.blueFill]
+        default: return [Palette.blueberry, Palette.blueFill]
         }
     }
 

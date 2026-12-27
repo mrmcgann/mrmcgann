@@ -231,7 +231,7 @@ struct BidPanel: View {
                 TagView(label: "Reserve not met", colour: Palette.sun)
             }
             if !model.ended, let tag = app.bidding.tag(side) {
-                TagView(label: tag, colour: side.leading ? Palette.mint : Palette.berry, ink: side.leading ? Palette.ink : .white)
+                TagView(label: tag, colour: side.leading ? Palette.mint : Palette.berry, ink: side.leading ? nil : .white)
             }
         }
     }
@@ -282,13 +282,13 @@ struct BidPanel: View {
                 .foregroundStyle(Palette.ink)
                 Spacer()
                 Button { openBuy() } label: {
-                    Text(buy?.bid["buyNow"] ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 48)
+                    Text(buy?.bid["buyNow"] ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).frame(height: 48)
                         .background(Palette.ink, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
             .padding(.horizontal, 18).padding(.vertical, 14)
-            .background(Palette.lime, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .filled(Palette.lime, radius: 18)
         }
         BidAmountView(draft: Bindable(model).draft, side: side)
         if let m = model.msg { NoticeBox(text: m.text, ok: m.ok) }
@@ -339,7 +339,7 @@ struct BidPanel: View {
                 Text(Words.soldLine(mine: mine, price: v.soldPrice)).font(Txt.strong).foregroundStyle(Palette.ink)
                 if mine, let invoice = model.me?.invoiceId {
                     NavigationLink(value: Route.purchase(id: invoice)) {
-                        Text(buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 48)
+                        Text(buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).frame(height: 48)
                             .background(Palette.ink, in: Capsule())
                     }
                     .buttonStyle(.plain)
@@ -360,7 +360,7 @@ struct BidPanel: View {
                 if let next = listing.relist {
                     Text(closed["relisted"]).font(Txt.strong).foregroundStyle(Palette.ink)
                     NavigationLink(value: Route.listing(id: next)) {
-                        Text(closed["seeNew"]).font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 48)
+                        Text(closed["seeNew"]).font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).frame(height: 48)
                             .background(Palette.ink, in: Capsule())
                     }
                     .buttonStyle(.plain)
@@ -389,7 +389,7 @@ struct BidPanel: View {
             if let last = model.me?.lastOffer {
                 Text(Words.offerLast(last.amount, status: last.status)).font(Txt.strong).foregroundStyle(Palette.ink)
             }
-            MoneyField(label: "Offer amount", text: Bindable(model).offerAmount, hint: buy?.rights(listing.trade.sellerType), fill: .white)
+            MoneyField(label: "Offer amount", text: Bindable(model).offerAmount, hint: buy?.rights(listing.trade.sellerType), fill: Palette.card)
             if model.offerAsk {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(Words.offerAsk(BidModel.digits(model.offerAmount))).font(Txt.muted).foregroundStyle(Palette.ink)
@@ -425,7 +425,7 @@ struct BidPanel: View {
         VStack(alignment: .leading, spacing: 10) { content() }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(18)
-            .background(fill, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+            .filled(fill, radius: Metrics.soft)
     }
 
     // MARK: words from the listing
@@ -598,7 +598,7 @@ struct BidAmountView: View {
                         Text(words["autoLine"]).font(Txt.small).foregroundStyle(Palette.muted)
                     }
                 }
-                .tint(Palette.blue)
+                .tint(Palette.blueFill)
                 .accessibilityIdentifier("bid-auto")
                 Divider()
             }
@@ -696,8 +696,8 @@ struct TickRow: View {
         HStack(alignment: .top, spacing: 12) {
             Button { on.toggle() } label: {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(on ? Palette.blue : Color.white)
-                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(on ? Palette.blue : Palette.muted, lineWidth: 1.5))
+                    .fill(on ? Palette.blueFill : Palette.card)
+                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(on ? Palette.blueFill : Palette.muted, lineWidth: 1.5))
                     .overlay { if on { Glyph(ico: .check, size: 14).foregroundStyle(.white) } }
                     .frame(width: 24, height: 24)
                     .frame(width: 44, height: 44, alignment: .topLeading)

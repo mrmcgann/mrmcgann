@@ -16,10 +16,10 @@ struct SpinPage: View {
             AsyncImage(url: spin.urls.first.flatMap(URL.init(string:))) { phase in
                 if let image = phase.image { image.resizable().scaledToFill() } else { Color.clear }
             }
-            .overlay(alignment: .topLeading) { TagView(label: app.shared.words.spin("tag"), colour: Palette.ink, ink: .white).padding(12) }
+            .overlay(alignment: .topLeading) { TagView(label: app.shared.words.spin("tag"), colour: Palette.ink, ink: Palette.onInk).padding(12) }
             .overlay(alignment: .bottom) {
                 Text(app.shared.words.spin("open")).font(Txt.jakarta("Bold", 14, .subheadline)).foregroundStyle(Palette.ink)
-                    .padding(.horizontal, 14).padding(.vertical, 8).background(.white.opacity(0.92), in: Capsule()).padding(.bottom, 34)
+                    .padding(.horizontal, 14).padding(.vertical, 8).background(Palette.card.opacity(0.92), in: Capsule()).padding(.bottom, 34)
             }
             .contentShape(Rectangle())
         }
@@ -166,6 +166,9 @@ struct SpinViewer: View {
                 }
             }
         }
+        // a viewer's black, with its buttons, cards and notes white on it: the same day and night
+        .onBright()
+        .statusBarHidden()
         .task { await load() }
         .task(id: playing) {
             // round and round, as if dragged slowly to the right, until stopped

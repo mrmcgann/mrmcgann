@@ -124,7 +124,7 @@ struct AskingBox: View {
             if let invoice = me?.invoiceId {
                 Text(Words.soldLine(mine: true, price: nil)).font(Txt.strong).foregroundStyle(Palette.ink)
                 NavigationLink(value: Route.purchase(id: invoice)) {
-                    Text(app.words.buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 48)
+                    Text(app.words.buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).frame(height: 48)
                         .background(Palette.ink, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -135,7 +135,7 @@ struct AskingBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(me?.invoiceId != nil ? Palette.mint : Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(me?.invoiceId != nil ? Palette.mint : Palette.panel, radius: Metrics.soft)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("asking-sold")
     }
@@ -200,11 +200,11 @@ struct AskingBox: View {
             Text(w["emailLead"]).font(Txt.small).foregroundStyle(Palette.muted)
             if member.signedIn, let mobile {
                 Toggle(isOn: $sendPhone) { Text(e["phone"].replacingOccurrences(of: "{mobile}", with: mobile)).font(Txt.small).foregroundStyle(Palette.ink) }
-                    .tint(Palette.blue)
+                    .tint(Palette.blueFill)
             }
             if member.signedIn {
                 Toggle(isOn: $copy) { Text(e["copy"]).font(Txt.small).foregroundStyle(Palette.ink) }
-                    .tint(Palette.blue)
+                    .tint(Palette.blueFill)
             }
             if let msg { NoticeBox(text: msg.text, ok: msg.ok) }
             let notReady = member.signedIn && !ready
@@ -236,7 +236,7 @@ struct AskingBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Palette.mint, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.mint, radius: Metrics.soft)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("watch-offer")
     }

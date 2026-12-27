@@ -914,14 +914,14 @@ private fun Thumb(model: ListItemModel, p: ListingPhoto, cover: Boolean, modifie
     Box(modifier.aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(C.panel)) {
         AsyncImage(model = api.address(p.url), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(
-            Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).background(C.ink.copy(alpha = 0.8f), CircleShape)
+            Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).background(C.night.copy(alpha = 0.8f), CircleShape)
                 .clickable(role = Role.Button) { model.removePhoto(p) }.semantics { contentDescription = w.photos["remove"] },
             contentAlignment = Alignment.Center,
         ) { Glyph(Ico.Close, size = 14.dp, color = Color.White) }
         val label = if (cover) w.list["cover"] else w.photos["makeCover"]
         Text(
-            label, style = T.small.copy(color = if (cover) Color.White else C.ink),
-            modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).background(if (cover) C.ink else Color.White, RoundedCornerShape(50))
+            label, style = T.small.copy(color = if (cover) C.onInk else C.ink),
+            modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).background(if (cover) C.ink else C.card, RoundedCornerShape(50))
                 .then(if (cover) Modifier else Modifier.clickable(role = Role.Button) { model.makeCover(p) })
                 .padding(horizontal = 8.dp, vertical = 3.dp),
         )
@@ -1040,7 +1040,7 @@ private fun EditView(model: ListItemModel, id: Long, shared: Shared, nav: Nav, p
         }
         model.problem?.let { Notice(it) }
         model.fee?.let { fee ->
-            Column(Modifier.fillMaxWidth().background(C.sun.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().background(C.sunSoft, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(fee.text, style = T.body)
                 PillButton(if (model.busy) w.list["saving"] else SellLines.payAndSave(fee.due), { model.saveEdit(fee.due, closeLabel) }, Modifier.fillMaxWidth(), enabled = !model.busy)
                 PillButton(w.list["keepPrice"], { model.fee = null }, Modifier.fillMaxWidth(), kind = ButtonKind.White, enabled = !model.busy)
@@ -1066,7 +1066,7 @@ private fun LockedView(model: ListItemModel, id: Long, state: String, shared: Sh
         Text(
             // a bid, one sold (Buy Now only: migration 89), or it's closed
             shared.words.mine.edit[when (state) { "bids" -> "edit_bids"; "sold" -> "edit_sold"; else -> "edit_closed" }].orEmpty(), style = T.body,
-            modifier = Modifier.fillMaxWidth().background(C.sun.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).padding(16.dp),
+            modifier = Modifier.fillMaxWidth().background(C.sunSoft, RoundedCornerShape(18.dp)).padding(16.dp),
         )
         TextLink(w.page["seeListing"], { nav.push(Route.Listing(id)) })
         TextLink(w.page["mine"], { nav.go(Route.MyListings()) })
@@ -1191,7 +1191,7 @@ private fun DoneView(model: ListItemModel, done: ListDone, nav: Nav) {
     val id = model.id
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Box(Modifier.size(72.dp).background(if (done.live) C.mint else C.sun, CircleShape), contentAlignment = Alignment.Center) {
-            Glyph(if (done.live) Ico.Check else Ico.Clock, size = 34.dp)
+            Glyph(if (done.live) Ico.Check else Ico.Clock, size = 34.dp, color = C.on(if (done.live) C.mint else C.sun))
         }
         Text(if (done.live) w.done["live"] else w.done["nearly"], style = T.d2, modifier = Modifier.semantics { heading() })
         Text(done.message, style = T.body.copy(color = C.muted))
@@ -1229,7 +1229,7 @@ fun RadioRow(label: String, on: Boolean, detail: String? = null, enabled: Boolea
             .selectable(selected = on, enabled = enabled, role = Role.RadioButton, onClick = pick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(22.dp).border(if (on) 7.dp else 2.dp, if (on) C.blue else C.line, CircleShape))
+        Box(Modifier.size(22.dp).border(if (on) 7.dp else 2.dp, if (on) C.blue else C.muted, CircleShape))
         Text(label, style = T.body, modifier = Modifier.weight(1f))
         if (!detail.isNullOrEmpty()) Text(detail, style = T.strong)
     }
@@ -1243,7 +1243,7 @@ fun CheckRow(label: String, on: Boolean, toggle: () -> Unit) {
         verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.size(22.dp).background(if (on) C.blue else Color.Transparent, RoundedCornerShape(6.dp)).border(2.dp, if (on) C.blue else C.line, RoundedCornerShape(6.dp)),
+            Modifier.size(22.dp).background(if (on) C.blueFill else Color.Transparent, RoundedCornerShape(6.dp)).border(2.dp, if (on) C.blueFill else C.muted, RoundedCornerShape(6.dp)),
             contentAlignment = Alignment.Center,
         ) { if (on) Glyph(Ico.Check, size = 14.dp, color = Color.White) }
         Text(label, style = T.body, modifier = Modifier.weight(1f))

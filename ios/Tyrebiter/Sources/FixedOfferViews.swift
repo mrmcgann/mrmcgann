@@ -64,7 +64,7 @@ struct FixedOfferBox: View {
                         PillButton(title: w["keep"], kind: .white, wide: true) { declining = false }
                     }
                     .padding(14)
-                    .background(Color.white.opacity(0.6), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(Palette.card.opacity(0.6), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 } else {
                     PillButton(title: Words.fill(w["accept"], ["price": Words.money(o.price)]), wide: true) { open() }
                         .disabled(busy)
@@ -83,7 +83,7 @@ struct FixedOfferBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(v.open ? Palette.sun : Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(v.open ? Palette.sun : Palette.panel, radius: Metrics.soft)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("fixed-offer")
     }
@@ -338,7 +338,7 @@ struct FixedOfferSendBox: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .accessibilityIdentifier("fixed-preview")
                 PillButton(title: busy ? w["sending"] : c.to == 1 ? w["sendOne"] : Words.fill(w["sendMany"], ["n": "\(c.to)"]), wide: true) {
                     Task { await send() }
@@ -437,8 +437,8 @@ private struct BidderTick: View {
         Button(action: toggle) {
             HStack(alignment: .top, spacing: 12) {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(on ? Palette.blue : .clear)
-                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(on ? Palette.blue : Palette.line, lineWidth: 2))
+                    .fill(on ? Palette.blueFill : .clear)
+                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(on ? Palette.blueFill : Palette.muted, lineWidth: 2))
                     .overlay { if on { Glyph(ico: .check, size: 14).foregroundStyle(.white) } }
                     .frame(width: 22, height: 22)
                 Text(name).font(Txt.body).foregroundStyle(Palette.ink).blur(radius: 4)

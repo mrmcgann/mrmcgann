@@ -1,9 +1,10 @@
 import SwiftUI
 import TyrebiterKit
 
-/// A store's colour as SwiftUI draws it, and the words that read on it (white or dark: the website's textOn()).
-private func storeFill(_ hex: String?) -> Color { Words.rgb(hex).map { Color(red: $0.0, green: $0.1, blue: $0.2) } ?? Palette.ink }
-private func storeInk(_ hex: String?) -> Color { Words.textOn(hex) == "#FFFFFF" ? .white : Palette.ink }
+/// A store's colour as SwiftUI draws it (the dark one when it hasn't chosen), and the words that read on it (white or dark:
+/// the website's textOn()): a business's own colours, the same day and night.
+func storeFill(_ hex: String?) -> Color { Words.rgb(hex).map { Color(red: $0.0, green: $0.1, blue: $0.2) } ?? Palette.night }
+func storeInk(_ hex: String?) -> Color { Words.textOn(hex) == "#FFFFFF" ? .white : Palette.brightInk }
 
 /// A store's picture at the size it's drawn (RemotePhoto), or its colour while it loads (or when there isn't one).
 private struct Picture: View {
@@ -177,6 +178,7 @@ struct StoresView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
         .background(storeFill(s.colour), in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .nightEdge(radius: Metrics.soft)
         .contentShape(Rectangle())
     }
 }
@@ -306,6 +308,7 @@ struct StoreView: View {
             }
             .padding(20)
             .background(storeFill(s.colour), in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+            .nightEdge(radius: Metrics.soft)
             .padding(.horizontal, Metrics.gutter)
             .padding(.top, 92)
         }
@@ -430,6 +433,7 @@ struct StoreView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(storeFill(l.colour), in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .nightEdge(radius: Metrics.soft)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -516,7 +520,7 @@ private struct InfoPageRow: View {
             if open { Text(page.body).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
         }
         .padding(14)
-        .background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
 

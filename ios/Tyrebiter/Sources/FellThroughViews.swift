@@ -30,7 +30,7 @@ struct FellThroughBox: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
-            .background(ft.ask ? Palette.sun : Palette.panel, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+            .filled(ft.ask ? Palette.sun : Palette.panel, radius: Metrics.soft)
         }
     }
 
@@ -44,7 +44,7 @@ struct FellThroughBox: View {
                 PillButton(title: w["back"], kind: .white, wide: true) { answering = nil }
             }
             .padding(16)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         case "ahead"?:
             LongText(label: w["noteLabel"], text: $note)
             PillButton(title: busy ? w["sending"] : w["send"], kind: .dark, wide: true) { Task { await send(agree: false) } }

@@ -1,0 +1,80 @@
+// The two looks both apps have (src/lib/appLooks.ts): the light one is the website's, every pair of words and what's behind
+// them can be read (WCAG 2.2's 4.5 to 1; 3 to 1 for big words, icons and edges that matter), and neither app keeps a colour
+// of its own. Run: npm run test:unit
+import fs from "node:fs";
+import path from "node:path";
+import { DEEP_FLAVOURS, FLAVOURS, LOOKS, RAISED } from "../../src/lib/appLooks.ts";
+
+let failed = 0;
+const ok = (name, cond, extra = "") => { console.log(`${cond ? "PASS" : "FAIL"}  ${name}${cond ? "" : ` ${extra}`}`); if (!cond) failed++; };
+
+const parts = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const alpha = (c) => (c.length === 9 ? parseInt(c.slice(7), 16) / 255 : 1);
+/** a colour laid over another */
+const over = (c, under) => { const a = alpha(c); const u = parts(under); return "#" + parts(c).map((v, i) => Math.round(v * a + u[i] * (1 - a)).toString(16).padStart(2, "0")).join(""); };
+const lum = (c) => { const [r, g, b] = parts(c).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+
+// ---- the light look is the website's own
+const css = fs.readFileSync(new URL("../../web/src/styles.css", import.meta.url), "utf8");
+const vars = Object.fromEntries([...css.matchAll(/--([a-z0-9]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2].toUpperCase()]));
+const same = { panel: "panel", panel2: "panel2", line: "line", ink: "ink", ink2: "ink2", muted: "muted", blue: "blue", blueFill: "blue" };
+for (const [key, name] of Object.entries(same)) ok(`the light look's ${key} is the website's --${name}`, vars[name] === LOOKS.light[key], `${vars[name]} ${LOOKS.light[key]}`);
+for (const [name, colour] of Object.entries(FLAVOURS)) ok(`${name} is the website's`, vars[name] === colour, `${vars[name]} ${colour}`);
+ok("the light page is white", LOOKS.light.bg === "#FFFFFF" && LOOKS.light.card === "#FFFFFF");
+ok("both looks have every colour", Object.keys(LOOKS.light).join() === Object.keys(LOOKS.dark).join());
+ok("a sheet at night changes only greys", Object.keys(RAISED).every((k) => ["bg", "card", "panel", "panel2", "line", "night"].includes(k)));
+
+// ---- words can be read on everything they're put on, in each look
+const looks = { light: LOOKS.light, dark: LOOKS.dark, "a sheet at night": { ...LOOKS.dark, ...RAISED } };
+for (const [name, l] of Object.entries(looks)) {
+  const pairs = [
+    // words, on the page and on each grey
+    ...["ink", "ink2", "muted", "blue", "badInk"].flatMap((w) => ["bg", "card", "panel", "panel2"].map((b) => [w, b])),
+    ["urgent", "bg"], ["urgent", "card"], ["urgent", "panel"], ["grapeInk", "bg"], ["okInk", "bg"], ["okInk", "panel"],
+    // words in a box of their own colour
+    ["badInk", "badBg"], ["okInk", "okBg"], ["onInk", "ink"],
+    // ordinary words on a thinned-out flavour
+    ...["sunSoft", "sunFaint", "skySoft", "berrySoft", "blueSoft"].flatMap((b) => ["ink", "ink2"].map((w) => [w, b])),
+    ["muted", "sunFaint"], ["muted", "blueSoft"], ["blue", "blueSoft"],
+  ];
+  for (const [w, b] of pairs) {
+    const behind = over(l[b], l.bg);
+    const c = contrast(l[w], behind);
+    // these two on the deepest grey by day are the website's own (4.4): a count or a link on a chip, never a sentence
+    const need = name === "light" && b === "panel2" && (w === "muted" || w === "blue") ? 4.3 : 4.5;
+    ok(`${name}: ${w} on ${b}`, c >= need, c.toFixed(2));
+  }
+  // a dot, and the edge of what's chosen
+  for (const [w, b] of [["online", "bg"], ["online", "panel"], ["blue", "blueSoft"]]) ok(`${name}: the ${w} dot or edge on ${b}`, contrast(l[w], over(l[b], l.bg)) >= 3);
+  for (const fill of ["blueFill", "badFill", "night"]) ok(`${name}: white words on ${fill}`, contrast("#FFFFFF", l[fill]) >= 4.5, contrast("#FFFFFF", l[fill]).toFixed(2));
+}
+// a page, a box and a deeper one can be told apart at night, and a sheet from the page it's over
+const step = (a, b) => contrast(a, b);
+ok("at night each grey is a step from the last", step(LOOKS.dark.bg, LOOKS.dark.panel) > 1.08 && step(LOOKS.dark.panel, LOOKS.dark.panel2) > 1.12 && step(LOOKS.dark.panel, LOOKS.dark.card) > 1.12);
+ok("a sheet's box is a step from the sheet", step(RAISED.bg, RAISED.panel) > 1.12 && step(RAISED.panel, RAISED.card) > 1.12);
+
+// ---- the flavours: dark words on the bright ones, white on the two deep ones, day and night
+for (const [name, colour] of Object.entries(FLAVOURS)) {
+  const words = DEEP_FLAVOURS.includes(name) ? "#FFFFFF" : LOOKS.light.ink;
+  ok(`${name}: its words can be read`, contrast(words, colour) >= 4.5, contrast(words, colour).toFixed(2));
+}
+
+// ---- neither app keeps a colour of its own: a colour in numbers is in the generated files, or in the few places here
+const repo = new URL("../../", import.meta.url);
+const files = (dir, ext) => fs.readdirSync(new URL(dir, repo), { recursive: true }).filter((f) => f.endsWith(ext)).map((f) => path.join(dir, f));
+const ALLOWED = {
+  // the spin and inside viewers are black day and night
+  "android/app/src/main/java/au/com/tyrebiter/app/ui/Spin.kt": 1, "android/app/src/main/java/au/com/tyrebiter/app/ui/Inside.kt": 1,
+};
+for (const f of files("android/app/src/main/java/au/com/tyrebiter/app/ui", ".kt").filter((x) => !x.endsWith("Looks.kt"))) {
+  const n = (fs.readFileSync(new URL(f, repo), "utf8").match(/Color\(0x/g) ?? []).length;
+  if (n || ALLOWED[f]) ok(`${path.basename(f)}: no colour of its own`, n <= (ALLOWED[f] ?? 0), `${n}`);
+}
+for (const f of files("ios/Tyrebiter/Sources", ".swift").filter((x) => !x.endsWith("Looks.swift") && !x.endsWith("Theme.swift"))) {
+  const n = (fs.readFileSync(new URL(f, repo), "utf8").match(/Color\(hex: 0x/g) ?? []).length;
+  if (n || ALLOWED[f]) ok(`${path.basename(f)}: no colour of its own`, n <= (ALLOWED[f] ?? 0), `${n}`);
+}
+
+console.log(failed ? `${failed} failed` : "the apps' two looks: all passed");
+process.exit(failed ? 1 : 0);

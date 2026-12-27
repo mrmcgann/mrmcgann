@@ -165,7 +165,7 @@ fun FavouriteSellerButton(name: String, state: FavouriteState?, shared: Shared, 
 @Composable
 private fun HeartButton(on: Boolean, shared: Shared, onClick: () -> Unit) {
     Row(
-        Modifier.heightIn(min = 44.dp).background(if (on) C.berry.copy(alpha = 0.18f) else C.panel, RoundedCornerShape(50))
+        Modifier.heightIn(min = 44.dp).background(if (on) C.berrySoft else C.panel, RoundedCornerShape(50))
             .clickable(role = Role.Button, onClick = onClick).semantics { selected = on }.padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -182,7 +182,7 @@ fun ReportButton(lotId: Long, shared: Shared, nav: Nav) {
     var open by remember { mutableStateOf(false) }
     var sent by remember { mutableStateOf(false) }
     if (sent) {
-        Text(w["sent"], style = T.small.copy(color = Tone.okInk))
+        Text(w["sent"], style = T.small.copy(color = C.okInk))
     } else {
         Text(
             w["link"], style = T.label.copy(color = C.muted),

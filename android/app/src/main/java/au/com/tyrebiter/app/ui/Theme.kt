@@ -1,9 +1,15 @@
 package au.com.tyrebiter.app.ui
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -14,30 +20,78 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.R
 
-/** Tyrebiter's colours: bright white with "flavour" colour backdrops (the website's globals.css, the first app's theme). */
+// the two faces come first: the looks' text styles below are made from them as this file's values are set, in order
+val Jakarta = FontFamily(
+    Font(R.font.jakarta_regular, FontWeight.Normal),
+    Font(R.font.jakarta_medium, FontWeight.Medium),
+    Font(R.font.jakarta_semibold, FontWeight.SemiBold),
+    Font(R.font.jakarta_bold, FontWeight.Bold),
+    Font(R.font.jakarta_extrabold, FontWeight.ExtraBold),
+)
+val Fraunces = FontFamily(Font(R.font.fraunces_semibold_italic, FontWeight.SemiBold, FontStyle.Italic))
+
+/** The look being drawn, with its text styles: the phone's, the light one on a bright box ([OnBright]), or a dialog's at night. */
+@Immutable
+class Drawn(val look: Look) {
+    val type = Type(look)
+}
+private val DrawnLight = Drawn(LightLook)
+private val DrawnDark = Drawn(DarkLook)
+private val DrawnRaised = Drawn(RaisedLook)
+val LocalDrawn = staticCompositionLocalOf { DrawnLight }
+
+/**
+ * Tyrebiter's colours, light or dark as the phone is set (Looks.kt has both, and src/lib/appLooks.ts says what each is
+ * for), and the "flavours", which are the same in both.
+ */
 object C {
-    val bg = Color(0xFFFFFFFF)
-    val panel = Color(0xFFF5F5F7)
-    val panel2 = Color(0xFFEDEDF0)
-    val line = Color(0xFFE3E3E8)
-    val ink = Color(0xFF1D1D1F)
-    val ink2 = Color(0xFF424245)
-    val muted = Color(0xFF6E6E73)
-    val blue = Color(0xFF2F5BFF)
-    val blueInk = Color(0xFF1D3FCC)
-    val urgent = Color(0xFFC2410C)
-    val tangerine = Color(0xFFFF7A2F)
-    val sun = Color(0xFFFFC93C)
-    val lime = Color(0xFFB8E62E)
-    val sky = Color(0xFF33C4F2)
-    val grape = Color(0xFF7A42E0)
-    val berry = Color(0xFFFF4F79)
-    val mint = Color(0xFF3DDC97)
-    val lilac = Color(0xFFA98BF5)
-    val coral = Color(0xFFFF9E80)
-    val blueberry = Color(0xFF3558F0)
-    val badBg = Color(0xFFFFE3EA)
-    val badInk = Color(0xFFB4123E)
+    val look: Look @Composable @ReadOnlyComposable get() = LocalDrawn.current.look
+    val bg: Color @Composable @ReadOnlyComposable get() = look.bg
+    val card: Color @Composable @ReadOnlyComposable get() = look.card
+    val panel: Color @Composable @ReadOnlyComposable get() = look.panel
+    val panel2: Color @Composable @ReadOnlyComposable get() = look.panel2
+    val line: Color @Composable @ReadOnlyComposable get() = look.line
+    val ink: Color @Composable @ReadOnlyComposable get() = look.ink
+    val ink2: Color @Composable @ReadOnlyComposable get() = look.ink2
+    val muted: Color @Composable @ReadOnlyComposable get() = look.muted
+    val onInk: Color @Composable @ReadOnlyComposable get() = look.onInk
+    val night: Color @Composable @ReadOnlyComposable get() = look.night
+    val blue: Color @Composable @ReadOnlyComposable get() = look.blue
+    val blueFill: Color @Composable @ReadOnlyComposable get() = look.blueFill
+    val grapeInk: Color @Composable @ReadOnlyComposable get() = look.grapeInk
+    val online: Color @Composable @ReadOnlyComposable get() = look.online
+    val urgent: Color @Composable @ReadOnlyComposable get() = look.urgent
+    val badBg: Color @Composable @ReadOnlyComposable get() = look.badBg
+    val badInk: Color @Composable @ReadOnlyComposable get() = look.badInk
+    val badFill: Color @Composable @ReadOnlyComposable get() = look.badFill
+    val okBg: Color @Composable @ReadOnlyComposable get() = look.okBg
+    val okInk: Color @Composable @ReadOnlyComposable get() = look.okInk
+    val sunSoft: Color @Composable @ReadOnlyComposable get() = look.sunSoft
+    val sunFaint: Color @Composable @ReadOnlyComposable get() = look.sunFaint
+    val skySoft: Color @Composable @ReadOnlyComposable get() = look.skySoft
+    val berrySoft: Color @Composable @ReadOnlyComposable get() = look.berrySoft
+    val blueSoft: Color @Composable @ReadOnlyComposable get() = look.blueSoft
+
+    val tangerine = Flavour.tangerine
+    val sun = Flavour.sun
+    val lime = Flavour.lime
+    val sky = Flavour.sky
+    val grape = Flavour.grape
+    val berry = Flavour.berry
+    val mint = Flavour.mint
+    val lilac = Flavour.lilac
+    val coral = Flavour.coral
+    val blueberry = Flavour.blueberry
+
+    /** Words on a [fill]: dark on the bright flavours in either look, white on the deep ones, and the look's own on its greys. */
+    @Composable
+    @ReadOnlyComposable
+    fun on(fill: Color): Color = when (fill) {
+        look.bg, look.card, look.panel, look.panel2 -> look.ink
+        look.ink -> look.onInk
+        look.night, look.blueFill -> Color.White
+        else -> if (fill in Flavour.deep) Color.White else LightLook.ink
+    }
 }
 
 /** A listing's or category's backdrop colour by its key (sun when unknown). */
@@ -54,17 +108,23 @@ fun backdrop(key: String?): Color = when (key) {
     else -> C.sun
 }
 
-/** White words go on the two dark backdrops; ink on the rest. */
-fun onBackdrop(key: String?): Color = if (key == "grape" || key == "blueberry") Color.White else C.ink
+/** White words go on the two deep backdrops; dark ones on the rest, day and night. */
+fun onBackdrop(key: String?): Color = if (backdrop(key) in Flavour.deep) Color.White else LightLook.ink
 
-val Jakarta = FontFamily(
-    Font(R.font.jakarta_regular, FontWeight.Normal),
-    Font(R.font.jakarta_medium, FontWeight.Medium),
-    Font(R.font.jakarta_semibold, FontWeight.SemiBold),
-    Font(R.font.jakarta_bold, FontWeight.Bold),
-    Font(R.font.jakarta_extrabold, FontWeight.ExtraBold),
-)
-val Fraunces = FontFamily(Font(R.font.fraunces_semibold_italic, FontWeight.SemiBold, FontStyle.Italic))
+/**
+ * What's on one of the bright flavours (a notice, "You pay the seller", a mint "Sold"), drawn as it is by day in both looks:
+ * dark words, white boxes. [bright] false, for a box that's bright only sometimes, leaves the look as it is.
+ */
+@Composable
+fun OnBright(bright: Boolean = true, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalDrawn provides (if (bright) DrawnLight else LocalDrawn.current), content = content)
+}
+
+/** A dialog: at night its greys are a step lighter than the page it's over, so it stands off it. */
+@Composable
+fun Raised(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalDrawn provides (if (C.look.dark) DrawnRaised else LocalDrawn.current), content = content)
+}
 
 /** Corner radii and the page gutter, as in the first app. */
 object Shape {
@@ -74,35 +134,62 @@ object Shape {
     val gutter = 20.dp
 }
 
-/** The text styles (the first app's T variants). */
-object T {
-    val d2 = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.ExtraBold, fontSize = 36.sp, lineHeight = 38.sp, letterSpacing = (-1.5).sp, color = C.ink)
-    val d3 = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 31.sp, letterSpacing = (-1).sp, color = C.ink)
-    val h = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, lineHeight = 25.sp, letterSpacing = (-0.5).sp, color = C.ink)
-    val title = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, lineHeight = 22.sp, letterSpacing = (-0.3).sp, color = C.ink)
-    val body = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 23.sp, color = C.ink)
-    val strong = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 22.sp, color = C.ink)
-    val muted = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 21.sp, color = C.muted)
-    val small = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 18.sp, color = C.muted)
-    val label = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp, color = C.ink)
-    val eyebrow = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = 0.4.sp, color = C.muted)
-    val serif = TextStyle(fontFamily = Fraunces, fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic, fontSize = 36.sp, lineHeight = 40.sp, color = C.blue)
-    val price = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, lineHeight = 21.sp, letterSpacing = (-0.3).sp, color = C.ink)
+/** The text styles (the first app's T variants), in a look's colours. */
+@Immutable
+class Type(look: Look) {
+    val d2 = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.ExtraBold, fontSize = 36.sp, lineHeight = 38.sp, letterSpacing = (-1.5).sp, color = look.ink)
+    val d3 = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 31.sp, letterSpacing = (-1).sp, color = look.ink)
+    val h = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, lineHeight = 25.sp, letterSpacing = (-0.5).sp, color = look.ink)
+    val title = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, lineHeight = 22.sp, letterSpacing = (-0.3).sp, color = look.ink)
+    val body = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 23.sp, color = look.ink)
+    val strong = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 22.sp, color = look.ink)
+    val muted = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 21.sp, color = look.muted)
+    val small = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 18.sp, color = look.muted)
+    val label = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp, color = look.ink)
+    val eyebrow = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = 0.4.sp, color = look.muted)
+    val serif = TextStyle(fontFamily = Fraunces, fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic, fontSize = 36.sp, lineHeight = 40.sp, color = look.blue)
+    val price = TextStyle(fontFamily = Jakarta, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, lineHeight = 21.sp, letterSpacing = (-0.3).sp, color = look.ink)
 }
 
+/** The text styles in the look being drawn. */
+object T {
+    private val type: Type @Composable @ReadOnlyComposable get() = LocalDrawn.current.type
+    val d2: TextStyle @Composable @ReadOnlyComposable get() = type.d2
+    val d3: TextStyle @Composable @ReadOnlyComposable get() = type.d3
+    val h: TextStyle @Composable @ReadOnlyComposable get() = type.h
+    val title: TextStyle @Composable @ReadOnlyComposable get() = type.title
+    val body: TextStyle @Composable @ReadOnlyComposable get() = type.body
+    val strong: TextStyle @Composable @ReadOnlyComposable get() = type.strong
+    val muted: TextStyle @Composable @ReadOnlyComposable get() = type.muted
+    val small: TextStyle @Composable @ReadOnlyComposable get() = type.small
+    val label: TextStyle @Composable @ReadOnlyComposable get() = type.label
+    val eyebrow: TextStyle @Composable @ReadOnlyComposable get() = type.eyebrow
+    val serif: TextStyle @Composable @ReadOnlyComposable get() = type.serif
+    val price: TextStyle @Composable @ReadOnlyComposable get() = type.price
+}
+
+/** The app in the phone's own look: light, or dark while the phone is set to it, changing with it. */
 @Composable
-fun TyrebiterTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = C.blue, onPrimary = Color.White, secondary = C.ink, onSecondary = Color.White,
-            background = C.bg, onBackground = C.ink, surface = C.bg, onSurface = C.ink,
-            surfaceVariant = C.panel, onSurfaceVariant = C.ink2, outline = C.line, error = C.badInk,
-            surfaceContainer = C.bg, secondaryContainer = C.panel2,
-        ),
-        typography = Typography(
-            bodyLarge = T.body, bodyMedium = T.muted, bodySmall = T.small,
-            titleLarge = T.h, titleMedium = T.title, labelLarge = T.label, labelMedium = T.small.copy(fontWeight = FontWeight.Bold),
-        ),
-        content = content,
-    )
+fun TyrebiterTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    val drawn = if (dark) DrawnDark else DrawnLight
+    val l = drawn.look
+    val t = drawn.type
+    // Material's own parts (menus, dialogs, bars, pickers) in the same greys, never its tinted ones
+    val scheme = if (dark) darkColorScheme() else lightColorScheme()
+    CompositionLocalProvider(LocalDrawn provides drawn) {
+        MaterialTheme(
+            colorScheme = scheme.copy(
+                primary = l.blue, onPrimary = l.onInk, secondary = l.ink, onSecondary = l.onInk,
+                background = l.bg, onBackground = l.ink, surface = l.bg, onSurface = l.ink,
+                surfaceVariant = l.panel, onSurfaceVariant = l.ink2, outline = l.line, outlineVariant = l.line, error = l.badInk, onError = l.onInk,
+                surfaceContainerLowest = l.bg, surfaceContainerLow = l.bg, surfaceContainer = if (dark) l.panel else l.bg,
+                surfaceContainerHigh = if (dark) l.panel2 else l.bg, surfaceContainerHighest = l.panel2, secondaryContainer = l.panel2, onSecondaryContainer = l.ink,
+            ),
+            typography = Typography(
+                bodyLarge = t.body, bodyMedium = t.muted, bodySmall = t.small,
+                titleLarge = t.h, titleMedium = t.title, labelLarge = t.label, labelMedium = t.small.copy(fontWeight = FontWeight.Bold),
+            ),
+            content = content,
+        )
+    }
 }

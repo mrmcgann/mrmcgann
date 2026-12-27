@@ -13,9 +13,9 @@ struct VideoPage: View {
         let vw = app.words.video
         Button { if let u = VideoWords.watch(id) { openURL(u) } } label: {
             ZStack {
-                Palette.ink
+                Palette.night
                 VStack(spacing: 12) {
-                    Image(systemName: "play.fill").font(.system(size: 24, weight: .bold)).foregroundStyle(Palette.ink)
+                    Image(systemName: "play.fill").font(.system(size: 24, weight: .bold)).foregroundStyle(Palette.brightInk)
                         .padding(.leading, 4)
                         .frame(width: 64, height: 64)
                         .background(.white, in: Circle())
@@ -23,7 +23,7 @@ struct VideoPage: View {
                     Text(vw?["app"] ?? "").font(Txt.small).foregroundStyle(.white.opacity(0.78))
                 }
             }
-            .overlay(alignment: .topLeading) { TagView(label: vw?["tag"] ?? "", colour: .white, ink: Palette.ink).padding(12) }
+            .overlay(alignment: .topLeading) { TagView(label: vw?["tag"] ?? "", colour: .white).padding(12) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

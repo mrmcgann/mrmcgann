@@ -51,7 +51,7 @@ struct MyTyrebiterView: View {
                             HStack(spacing: 12) {
                                 ZStack {
                                     Circle().fill(r.ok ? Palette.mint : Palette.panel2).frame(width: 30, height: 30)
-                                    if r.ok { Glyph(ico: .check, size: 16).foregroundStyle(Palette.ink) } else { Text("\(r.n)").font(Txt.label).foregroundStyle(Palette.ink) }
+                                    if r.ok { Glyph(ico: .check, size: 16).foregroundStyle(Palette.brightInk) } else { Text("\(r.n)").font(Txt.label).foregroundStyle(Palette.ink) }
                                 }
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(r.label).font(Txt.strong).foregroundStyle(Palette.ink)
@@ -125,7 +125,7 @@ struct MyTyrebiterView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(24)
-        .background(me.missing.isEmpty ? Palette.mint : Palette.sun, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
+        .filled(me.missing.isEmpty ? Palette.mint : Palette.sun, radius: Metrics.card)
     }
 
     private func menu(_ title: String, sub: String? = nil, icon: Ico, badge: Int? = nil, tint: Color = Palette.ink, action: @escaping () -> Void) -> some View {

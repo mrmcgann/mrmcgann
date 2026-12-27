@@ -60,7 +60,7 @@ struct DiscoverView: View {
                     Text(notice).font(Txt.strong).foregroundStyle(Palette.ink)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(16)
-                        .background(Palette.sun.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .background(Palette.sunSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                         .accessibilityAddTraits(.isStaticText)
                         .padding(.horizontal, Metrics.gutter)
                 }
@@ -119,7 +119,7 @@ struct DiscoverView: View {
                 .foregroundStyle(Palette.muted)
                 .padding(.horizontal, 20)
                 .frame(height: 56)
-                .background(.white, in: Capsule())
+                .background(Palette.card, in: Capsule())
                 .overlay(Capsule().stroke(Palette.line, lineWidth: 1))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
             }
@@ -254,10 +254,11 @@ struct DiscoverView: View {
                 .foregroundStyle(.white)
             Text("List it from your phone in a few minutes: photos, price, how long it runs. Buyers pay you directly, and there's nothing for buyers to pay us.")
                 .font(Txt.body).foregroundStyle(.white.opacity(0.85))
-            PillButton(title: app.words.header["list"] ?? "", kind: .white) { nav.go(.listItem(id: nil)) }
+            // white in both looks, on a band that's dark in both
+            PillButton(title: app.words.header["list"] ?? "", kind: .white) { nav.go(.listItem(id: nil)) }.onBright()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(24)
-        .background(Palette.ink, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
+        .background(Palette.night, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
     }
 }

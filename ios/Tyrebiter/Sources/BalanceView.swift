@@ -48,7 +48,7 @@ struct PayBox: View {
                     CopyButton(value: r.copy, label: r.k)
                 }
                 .padding(12)
-                .background(r.highlight ? Palette.sun.opacity(0.35) : Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(r.highlight ? Palette.sunSoft : Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
             (Text(check.first ?? "").font(Txt.label) + Text(check.count > 1 ? check[1] : "").font(Txt.small))
                 .foregroundStyle(Palette.badInk)
@@ -301,7 +301,7 @@ struct CardChoiceRow: View {
         Button(action: pick) {
             HStack(spacing: 12) {
                 ZStack {
-                    Circle().stroke(on ? Palette.ink : Palette.line, lineWidth: 2).frame(width: 22, height: 22)
+                    Circle().stroke(on ? Palette.ink : Palette.muted, lineWidth: 2).frame(width: 22, height: 22)
                     if on { Circle().fill(Palette.ink).frame(width: 12, height: 12) }
                 }
                 VStack(alignment: .leading, spacing: 2) {
@@ -311,7 +311,7 @@ struct CardChoiceRow: View {
                 Spacer(minLength: 0)
             }
             .padding(14)
-            .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Palette.bg, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(on ? Palette.ink : Palette.line, lineWidth: 1.5))
         }
         .buttonStyle(.plain)
@@ -466,7 +466,7 @@ struct BalanceView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(24)
-                .background(Palette.ink, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
+                .background(Palette.night, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
                 VStack(alignment: .leading, spacing: 10) {
                     Text(authed ? "You're authenticated." : "Get authenticated to").font(Txt.title).foregroundStyle(Palette.ink)
                     Unlocks()

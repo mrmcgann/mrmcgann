@@ -180,12 +180,12 @@ struct ChatView: View {
                 Text(String(store.name.prefix(1)).uppercased())
                     .font(Txt.title).foregroundStyle(.white)
                     .frame(width: 44, height: 44)
-                    .background(Palette.ink, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Palette.night, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(w?.word("title", ["store": store.name]) ?? store.name).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     HStack(spacing: 6) {
-                        Circle().fill(store.online ? Color(hex: 0x16A34A) : Palette.line).frame(width: 9, height: 9).accessibilityHidden(true)
+                        Circle().fill(store.online ? Palette.online : Palette.line).frame(width: 9, height: 9).accessibilityHidden(true)
                         Text((store.online ? w?.word("online") : w?.word("offline")) ?? "").font(Txt.label).foregroundStyle(Palette.ink2)
                     }
                 }
@@ -222,7 +222,7 @@ struct ChatView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Palette.bg, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Palette.line))
         .accessibilityElement(children: .contain)
     }
@@ -234,7 +234,7 @@ struct ChatView: View {
                 .font(Txt.body)
                 .foregroundStyle(mine ? .white : Palette.ink)
                 .padding(.horizontal, 14).padding(.vertical, 10)
-                .background(mine ? Palette.ink : Palette.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(mine ? Palette.night : Palette.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .textSelection(.enabled)
         }
         .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
@@ -248,7 +248,7 @@ struct ChatView: View {
                 .lineLimit(1...6)
                 .font(Txt.body)
                 .padding(12)
-                .background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(Palette.bg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.line))
                 .focused($writing)
             PillButton(title: (model.busy ? w?.word("sending") : w?.word("send")) ?? "", kind: .dark, height: 48) {
@@ -303,7 +303,7 @@ struct ChatView: View {
                 }
                 TextField(w?.word("reportNote") ?? "", text: $model.note, axis: .vertical)
                     .lineLimit(2...5).font(Txt.body).padding(12)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 PillButton(title: w?.word("reportSend") ?? "", kind: .dark, wide: true) {
                     Task { await model.act(member, said: w?.word("reported")) { try await app.api.reportChat($0, reason: model.reason, note: model.note, after: $1) } }
                 }
@@ -331,7 +331,7 @@ struct ChatCard: View {
         let w = app.words.chat
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
-                Circle().fill(chat.online ? Color(hex: 0x16A34A) : Palette.line).frame(width: 9, height: 9).accessibilityHidden(true)
+                Circle().fill(chat.online ? Palette.online : Palette.line).frame(width: 9, height: 9).accessibilityHidden(true)
                 Text((chat.online ? w?.word("online") : w?.word("offline")) ?? "").font(Txt.label).foregroundStyle(Palette.ink2)
             }
             Text(w?.word("people", ["store": store.name]) ?? "").font(Txt.small).foregroundStyle(Palette.muted)
@@ -395,7 +395,7 @@ struct ChatsView: View {
             Text(String(c.store.name.prefix(1)).uppercased())
                 .font(Txt.title).foregroundStyle(.white)
                 .frame(width: 44, height: 44)
-                .background(Palette.ink, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Palette.night, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
@@ -410,7 +410,7 @@ struct ChatsView: View {
                     Spacer(minLength: 8)
                     if c.unread > 0 {
                         Text("\(c.unread)").font(Txt.eyebrow).foregroundStyle(.white).padding(.horizontal, 7).frame(minWidth: 22, minHeight: 22)
-                            .background(Palette.blue, in: Capsule())
+                            .background(Palette.blueFill, in: Capsule())
                             .accessibilityLabel(w?.word("unread", ["n": "\(c.unread)"]) ?? "")
                     } else if c.status == "closed" {
                         Text(w?.word("ended") ?? "").font(Txt.eyebrow).foregroundStyle(Palette.ink2).padding(.horizontal, 8).padding(.vertical, 2)

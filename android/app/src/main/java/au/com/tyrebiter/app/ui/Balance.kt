@@ -75,7 +75,7 @@ fun PayBox(shared: Shared, amount: Double, reference: String, bank: Bank, note: 
         rows.forEach { (k, v, copy) ->
             val highlight = k == "Reference"
             Row(
-                Modifier.fillMaxWidth().background(if (highlight) C.sun.copy(alpha = 0.35f) else C.panel, RoundedCornerShape(Shape.field)).padding(12.dp),
+                Modifier.fillMaxWidth().background(if (highlight) C.sunSoft else C.panel, RoundedCornerShape(Shape.field)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -399,7 +399,7 @@ fun BalanceContent(
     ) {
         ScreenHead("Your balance.", words.pays)
         message?.let { (text, ok) -> Notice(text, ok = ok) }
-        Column(Modifier.fillMaxWidth().background(C.ink, RoundedCornerShape(Shape.card)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().background(C.night, RoundedCornerShape(Shape.card)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(if (name.isEmpty()) "Your balance" else "$name's balance", style = T.label.copy(color = Color.White.copy(alpha = 0.8f)))
             Text(signed(b.balance), style = T.d2.copy(fontSize = 44.sp, lineHeight = 48.sp, letterSpacing = (-2).sp, color = Color.White))
             Text(
@@ -449,7 +449,7 @@ fun BalanceContent(
                                 Text(words.entries[e.kind] ?: e.kind, style = T.strong)
                                 Text(listOfNotNull(MemberWords.day(e.at), e.note).filter { it.isNotEmpty() }.joinToString(" · "), style = T.small)
                             }
-                            Text(if (e.amount < 0) signed(e.amount) else "+" + MemberWords.moneyAuto(e.amount), style = T.strong.copy(color = if (e.amount < 0) C.badInk else Tone.okInk))
+                            Text(if (e.amount < 0) signed(e.amount) else "+" + MemberWords.moneyAuto(e.amount), style = T.strong.copy(color = if (e.amount < 0) C.badInk else C.okInk))
                         }
                         HorizontalDivider(color = C.line)
                     }

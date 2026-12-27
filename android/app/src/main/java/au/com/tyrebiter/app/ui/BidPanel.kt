@@ -26,6 +26,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -421,15 +422,17 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
 
         if (!model.ended) {
             model.box.buyNow?.let { bn ->
-                Row(
-                    Modifier.fillMaxWidth().background(C.lime, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(buy.buyNow["label"], style = T.label)
-                        Text(Words.money(bn), style = T.h.copy(fontSize = 26.sp, letterSpacing = (-0.8).sp))
+                OnBright {
+                    Row(
+                        Modifier.fillMaxWidth().background(C.lime, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(buy.buyNow["label"], style = T.label)
+                            Text(Words.money(bn), style = T.h.copy(fontSize = 26.sp, letterSpacing = (-0.8).sp))
+                        }
+                        PillButton(buy.bid["buyNow"], ::openBuy, kind = ButtonKind.Blue, height = 48.dp)
                     }
-                    PillButton(buy.bid["buyNow"], ::openBuy, kind = ButtonKind.Blue, height = 48.dp)
                 }
             }
             BidAmount(model.draft, side, words) { model.draft = it }
@@ -552,7 +555,7 @@ private fun ClosedBox(listing: Listing, model: BidModel, buy: BuyWords, uid: Str
             Text(buy.offer["title"], style = T.strong)
             Text(BuyLines.offerLine(v.decisionBy), style = T.muted)
             model.me?.lastOffer?.let { Text(BuyLines.offerLast(it.amount, it.status), style = T.strong) }
-            MoneyField("Offer amount", model.offerAmount, { model.offerAmount = it }, hint = buy.rightsFor(listing.trade.sellerType), fill = Color.White)
+            MoneyField("Offer amount", model.offerAmount, { model.offerAmount = it }, hint = buy.rightsFor(listing.trade.sellerType), fill = C.card)
             if (model.offerAsk) {
                 Text(BuyLines.offerAsk(BidModel.digits(model.offerAmount)), style = T.muted.copy(color = C.ink))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -586,9 +589,7 @@ private fun TwoLines(lines: List<String>) {
 
 @Composable
 private fun SoftBox(fill: Color, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(fill, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        content()
-    }
+    Filled(fill, Modifier.fillMaxWidth()) { content() }
 }
 
 /** The bids so far: made-up names, blurred (never who they are), the amount and the time on this phone's clock. */
@@ -672,8 +673,8 @@ fun TickRow(on: Boolean, onChange: (Boolean) -> Unit, text: androidx.compose.ui.
             contentAlignment = Alignment.TopStart,
         ) {
             Box(
-                Modifier.size(24.dp).background(if (on) C.blue else Color.White, RoundedCornerShape(6.dp))
-                    .border(1.5.dp, if (on) C.blue else C.muted, RoundedCornerShape(6.dp)),
+                Modifier.size(24.dp).background(if (on) C.blueFill else C.card, RoundedCornerShape(6.dp))
+                    .border(1.5.dp, if (on) C.blueFill else C.muted, RoundedCornerShape(6.dp)),
                 contentAlignment = Alignment.Center,
             ) { if (on) Glyph(Ico.Check, size = 14.dp, color = Color.White) }
         }
@@ -682,6 +683,8 @@ fun TickRow(on: Boolean, onChange: (Boolean) -> Unit, text: androidx.compose.ui.
 }
 
 /** Words with a link in the middle ("…under the ", "terms", "."), the link to a page on the website, in its browser. */
+@Composable
+@ReadOnlyComposable
 fun linked(parts: List<String>, open: () -> Unit): androidx.compose.ui.text.AnnotatedString = buildAnnotatedString {
     append(parts.getOrElse(0) { "" })
     if (parts.size > 1) {
@@ -690,24 +693,34 @@ fun linked(parts: List<String>, open: () -> Unit): androidx.compose.ui.text.Anno
     if (parts.size > 2) append(parts.drop(2).joinToString(""))
 }
 
+/** A dialog, its greys a step lighter than the page it's over at night ([Raised]). [wide]: as wide as the screen lets it be. */
+@Composable
+fun RaisedDialog(close: () -> Unit, wide: Boolean = false, content: @Composable () -> Unit) {
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = !wide)) { Raised(content) }
+}
+
 /** A dialog's page: its title, what's in it (scrolling), and Close. */
 @Composable
 fun SheetDialog(title: String, close: () -> Unit, content: @Composable () -> Unit) {
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            Modifier.padding(16.dp).fillMaxWidth().background(Color.White, RoundedCornerShape(Shape.soft))
-                .verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(verticalAlignment = Alignment.Top) {
-                Text(title, style = T.h, modifier = Modifier.weight(1f).semantics { heading() })
-                Box(
-                    Modifier.size(44.dp).clickable(role = Role.Button, onClickLabel = "Close", onClick = close).semantics { contentDescription = "Close" },
-                    contentAlignment = Alignment.Center,
-                ) { Glyph(Ico.Close, size = 18.dp, color = C.muted) }
-            }
-            content()
+    RaisedDialog(close, wide = true) { SheetPage(title, close, content) }
+}
+
+/** The dialog's page as it's drawn (the screenshots draw it on its own). */
+@Composable
+fun SheetPage(title: String, close: () -> Unit, content: @Composable () -> Unit) {
+    Column(
+        Modifier.padding(16.dp).fillMaxWidth().background(C.bg, RoundedCornerShape(Shape.soft))
+            .verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            Text(title, style = T.h, modifier = Modifier.weight(1f).semantics { heading() })
+            Box(
+                Modifier.size(44.dp).clickable(role = Role.Button, onClickLabel = "Close", onClick = close).semantics { contentDescription = "Close" },
+                contentAlignment = Alignment.Center,
+            ) { Glyph(Ico.Close, size = 18.dp, color = C.muted) }
         }
+        content()
     }
 }
 

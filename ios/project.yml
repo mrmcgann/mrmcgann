@@ -59,7 +59,10 @@ targets:
         NSFaceIDUsageDescription: Tyrebiter uses Face ID to check it's you before it pays with a card you've saved.
         LSApplicationCategoryType: public.app-category.shopping
         ITSAppUsesNonExemptEncryption: false
-        UILaunchScreen: {}
+        # the page's colour while the app starts, light or dark as the phone is (Page.colorset, from src/lib/appLooks.ts); the
+        # app follows the phone's own look the same way, so nothing here pins UIUserInterfaceStyle
+        UILaunchScreen:
+          UIColorName: Page
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UISupportedInterfaceOrientations~ipad:

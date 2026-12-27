@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -97,10 +97,7 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
             me.memberName?.let { Text("Member name: $it", style = T.muted) }
         }
         val (title, body) = MemberWords.accountStatus(p.detailsDone, p.mobileVerified, p.balance, me.missing.size, min)
-        Column(
-            Modifier.fillMaxWidth().background(if (me.missing.isEmpty()) C.mint else C.sun, RoundedCornerShape(Shape.card)).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        Filled(if (me.missing.isEmpty()) C.mint else C.sun, Modifier.fillMaxWidth(), round = Shape.card, pad = PaddingValues(24.dp), gap = 8.dp) {
             Text(title, style = T.h)
             Text(body, style = T.body)
             if (p.suspended) Notice(MemberWords.suspendedLine(p.suspendedReason))
@@ -110,7 +107,7 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
             stepRows(shared, p, min).forEach { r ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.size(30.dp).background(if (r.ok) C.mint else C.panel2, CircleShape), contentAlignment = Alignment.Center) {
-                        if (r.ok) Glyph(Ico.Check, size = 16.dp) else Text("${r.n}", style = T.label)
+                        if (r.ok) Glyph(Ico.Check, size = 16.dp, color = C.on(C.mint)) else Text("${r.n}", style = T.label)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(r.label, style = T.strong)

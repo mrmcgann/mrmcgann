@@ -9,9 +9,25 @@ the first (Expo) app.
   (`Models.kt`, `Member.kt`) and the website's words and sums (`Words.kt`, `MemberWords.kt`: held to the website's by
   `tests/fixtures/words/app.json`, which the iPhone app's tests read too).
 - `app/src/main/java/au/com/tyrebiter/app/ui/`: the screens. `push/`: alerts through Firebase Cloud Messaging.
-- `app/src/main/assets/shared.json` and the drawables `art_*`/`ic_*` are generated
-  (`node --experimental-strip-types api/tools/export-shared.mjs`, `node scripts/export-native-art.mjs`): never edit
-  them by hand.
+- `app/src/main/assets/shared.json`, the drawables `art_*`/`ic_*` and the colours (`ui/Looks.kt`, `res/values*/looks.xml`)
+  are generated (`node --experimental-strip-types api/tools/export-shared.mjs`,
+  `node --experimental-strip-types scripts/export-native-art.mjs`): never edit them by hand.
+
+## Light and dark
+
+The app follows the phone's own setting (Settings, Display) and changes with it. Its two looks are `src/lib/appLooks.ts`,
+which says what each colour is for; `C.bg`, `C.card`, `C.ink` and the rest give the one for the look being drawn, so a
+screen names what a colour is for and never a colour. Three things to know when building a screen:
+
+- A box on one of the bright flavours (sun, mint, lime) is `Filled(C.sun) { … }`: everything on it is drawn as it is by
+  day, dark words and white boxes, in both looks. `OnBright { … }` does that for anything else.
+- A dialog is `RaisedDialog`, or `SheetDialog` for one with a title: at night its greys are a step lighter than the page
+  it's over.
+- White words go only on `C.night`, `C.blueFill`, `C.badFill`, grape, blueberry and (as the website has it) berry. On a
+  button or a chip filled with `C.ink` they're `C.onInk`.
+
+The screenshots draw the main screens in both looks ("…, at night" in `Screens.kt`), and
+`tests/unit/applooks.test.mjs` holds every pair of words and what's behind them to WCAG's contrast.
 
 ## Checks
 

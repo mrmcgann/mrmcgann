@@ -1,0 +1,8 @@
+<resources>
+    <!-- while the phone is set to dark: light icons on the dark page -->
+    <style name="Theme.Tyrebiter" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:statusBarColor">@color/page</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

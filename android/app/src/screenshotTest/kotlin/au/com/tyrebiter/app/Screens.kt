@@ -1,5 +1,6 @@
 package au.com.tyrebiter.app
 
+import android.content.res.Configuration
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -96,6 +97,7 @@ import au.com.tyrebiter.app.ui.LegalContent
 import au.com.tyrebiter.app.ui.ListItemContent
 import au.com.tyrebiter.app.ui.ListItemModel
 import au.com.tyrebiter.app.ui.ListingBody
+import au.com.tyrebiter.app.ui.OnBlack
 import au.com.tyrebiter.app.ui.PriceGuidePanel
 import au.com.tyrebiter.app.ui.Load
 import au.com.tyrebiter.app.ui.LocalAds
@@ -119,6 +121,7 @@ import au.com.tyrebiter.app.ui.PhotoSearchPanel
 import au.com.tyrebiter.app.ui.PlanState
 import au.com.tyrebiter.app.ui.PurchaseContent
 import au.com.tyrebiter.app.ui.PurchasesContent
+import au.com.tyrebiter.app.ui.Raised
 import au.com.tyrebiter.app.ui.RecentAsk
 import au.com.tyrebiter.app.ui.RecentlyViewedContent
 import au.com.tyrebiter.app.ui.ResultsActions
@@ -130,6 +133,7 @@ import au.com.tyrebiter.app.ui.SavedSearchesContent
 import au.com.tyrebiter.app.ui.SecurityActions
 import au.com.tyrebiter.app.ui.SecurityContent
 import au.com.tyrebiter.app.ui.SecurityState
+import au.com.tyrebiter.app.ui.SheetPage
 import au.com.tyrebiter.app.ui.SignInForm
 import au.com.tyrebiter.app.ui.SignedOut
 import au.com.tyrebiter.app.ui.SignedOutKind
@@ -164,6 +168,9 @@ private val nav = Nav(go = {}, back = {}, web = {})
 /** Never asked for anything while the screens are drawn (it only would be if a button were pressed). */
 private val api = TyrebiterApi("https://tyrebiter.invalid")
 
+/** The phone set to dark: a screen drawn again in the app's other look (src/lib/appLooks.ts). */
+private const val NIGHT = Configuration.UI_MODE_NIGHT_YES
+
 // fixed moments: the Saturday afternoon the browsing answers were saved, and the Friday afternoon the member's were
 private val browsing = Instant.parse("2026-12-12T06:00:00Z")
 private val members = Instant.parse("2026-12-18T06:00:00Z")
@@ -189,6 +196,7 @@ private fun Frame(tab: Tab, now: Instant = browsing, member: Me? = null, unread:
 
 @PreviewTest
 @Preview(name = "Discover", widthDp = 412, heightDp = 2400, showBackground = true)
+@Preview(name = "Discover, at night", widthDp = 412, heightDp = 2400, showBackground = true, uiMode = NIGHT)
 @Composable
 fun DiscoverPreview() = Frame(Tab.Discover) {
     DiscoverContent(Load.Ready(TyrebiterApi.parseHome(fixture("home.json"))), false, shared, nav) {}
@@ -220,6 +228,7 @@ fun SavedSearchesPreview() = Frame(Tab.Watchlists, now = members, member = me())
 /** Tyrebiter can't be reached but its status page can (docs/legal-basis.md section 59): the banner across the top, with what the status page says. */
 @PreviewTest
 @Preview(name = "Discover, can't reach Tyrebiter", widthDp = 412, heightDp = 900, showBackground = true)
+@Preview(name = "Discover, can't reach Tyrebiter, at night", widthDp = 412, heightDp = 900, showBackground = true, uiMode = NIGHT)
 @Composable
 fun OutagePreview() = Frame(Tab.Discover, top = {
     OutageBanner(ReachBanner("Bidding isn't working", "Looking into it."), shared.words.status.link) {}
@@ -232,6 +241,7 @@ private fun searchPage(): SearchPage = TyrebiterApi.json.decodeFromString(Search
 
 @PreviewTest
 @Preview(name = "Search results", widthDp = 412, heightDp = 1800, showBackground = true)
+@Preview(name = "Search results, at night", widthDp = 412, heightDp = 1300, showBackground = true, uiMode = NIGHT)
 @Composable
 fun ResultsPreview() = Frame(Tab.Discover) {
     val page = searchPage()
@@ -325,6 +335,7 @@ fun ResultsPhotoPreview() = Frame(Tab.Discover) {
 
 @PreviewTest
 @Preview(name = "Search filters", widthDp = 412, heightDp = 2600, showBackground = true)
+@Preview(name = "Search filters, at night", widthDp = 412, heightDp = 1500, showBackground = true, uiMode = NIGHT)
 @Composable
 fun FiltersPreview() = Frame(Tab.Discover) {
     val page = searchPage()
@@ -408,6 +419,7 @@ fun ListingChatPreview() = Frame(Tab.Discover, members, me()) {
  */
 @PreviewTest
 @Preview(name = "Chat with a business", widthDp = 412, heightDp = 1300, showBackground = true)
+@Preview(name = "Chat with a business, at night", widthDp = 412, heightDp = 1300, showBackground = true, uiMode = NIGHT)
 @Composable
 fun ChatPreview() = Frame(Tab.Account, Instant.parse("2026-12-25T05:10:00Z"), me()) {
     val chat = TyrebiterApi.json.decodeFromString(ChatDoc.serializer(), fixture("chat.json"))
@@ -416,6 +428,7 @@ fun ChatPreview() = Frame(Tab.Account, Instant.parse("2026-12-25T05:10:00Z"), me
 
 @PreviewTest
 @Preview(name = "Listing, watchlist offer", widthDp = 412, heightDp = 1500, showBackground = true)
+@Preview(name = "Listing, watchlist offer, at night", widthDp = 412, heightDp = 1500, showBackground = true, uiMode = NIGHT)
 @Composable
 fun WatchOfferPreview() = Frame(Tab.Discover, members, me()) {
     // the same business has offered the members watching it $2,000 off until Monday (migration 84, the reference site's
@@ -491,6 +504,7 @@ fun SpinPreview() = Frame(Tab.Discover, members, me()) {
 
 @PreviewTest
 @Preview(name = "Spin, hotspots", widthDp = 412, heightDp = 640, showBackground = true)
+@Preview(name = "Spin, hotspots, at night", widthDp = 412, heightDp = 640, showBackground = true, uiMode = NIGHT)
 @Composable
 fun SpinHotspotsPreview() {
     // the business's spin once it's marked its hotspots (migration 144), in its viewer on the picture the tow bar was placed
@@ -498,7 +512,7 @@ fun SpinHotspotsPreview() {
     val spin = TyrebiterApi.parseListing(fixture("lot-spots.json")).bundle.spin!!
     val words = shared.words.spots
     TyrebiterTheme {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
+        OnBlack {
             Box(Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(spin.width.toFloat() / spin.height).background(Color(0xFF1F1F22))) {
                 SpotDots(spin.spots.mapIndexedNotNull { n, s -> Spots.at(s, 18, spin.frames)?.let { (x, y) -> SpotPlaced(s, n + 1, x, y) } }, 41, {})
             }
@@ -512,6 +526,7 @@ fun SpinHotspotsPreview() {
 
 @PreviewTest
 @Preview(name = "Listing, video", widthDp = 412, heightDp = 900, showBackground = true)
+@Preview(name = "Listing, video, at night", widthDp = 412, heightDp = 900, showBackground = true, uiMode = NIGHT)
 @Composable
 fun VideoPreview() = Frame(Tab.Discover, members, me()) {
     // the same business once it's added a YouTube video (migration 124): with no photos or spin here, its video is the
@@ -560,6 +575,7 @@ fun ListItemVideoPreview() = Frame(Tab.Account, members, me()) {
 
 @PreviewTest
 @Preview(name = "Listing, Buy Now only", widthDp = 412, heightDp = 1600, showBackground = true)
+@Preview(name = "Listing, Buy Now only, at night", widthDp = 412, heightDp = 1600, showBackground = true, uiMode = NIGHT)
 @Composable
 fun BuyOnlyPreview() = Frame(Tab.Discover, members, me()) {
     // twelve the same, two bought (migration 89, the reference site's multiple-quantity listings): the price each, how many are left,
@@ -579,6 +595,7 @@ private fun Bidding(scroll: ScrollState) = Frame(Tab.Discover, members, me()) {
 
 @PreviewTest
 @Preview(name = "Listing, bidding", widthDp = 412, heightDp = 3000, showBackground = true)
+@Preview(name = "Listing, bidding, at night", widthDp = 412, heightDp = 1700, showBackground = true, uiMode = NIGHT)
 @Composable
 fun BiddingPreview() = Bidding(rememberScrollState())
 
@@ -595,6 +612,18 @@ fun ConfirmBidPreview() = Frame(Tab.Discover, members, me()) {
             Text(check.title, style = T.h)
             ConfirmBidForm(check, "private", amount, buy, nav, busy = false, changeLabel = "Change amount", place = {}, makeAuto = {}, close = {})
         }
+    }
+}
+
+/** The same step in its dialog at night: its greys a step lighter than the page it's over. */
+@PreviewTest
+@Preview(name = "Confirm a bid, at night", widthDp = 412, heightDp = 900, showBackground = true, uiMode = NIGHT)
+@Composable
+fun ConfirmBidNightPreview() = Frame(Tab.Discover, members, me()) {
+    val buy = shared.words.buy
+    val check = au.com.tyrebiter.app.data.Bidding(buy.bidding).check(BidSide(bid = 500.0, bids = 4, start = 100.0), "Warn 12V winch", 1100.0, false)
+    Raised {
+        SheetPage(check.title, {}) { ConfirmBidForm(check, "private", 1100.0, buy, nav, busy = false, changeLabel = "Change amount", place = {}, makeAuto = {}, close = {}) }
     }
 }
 
@@ -624,6 +653,7 @@ fun RecentlyViewedPreview() = Frame(Tab.Account, now = members, member = me()) {
 
 @PreviewTest
 @Preview(name = "Purchase, to pay", widthDp = 412, heightDp = 1400, showBackground = true)
+@Preview(name = "Purchase, to pay, at night", widthDp = 412, heightDp = 1400, showBackground = true, uiMode = NIGHT)
 @Composable
 fun PurchasePreview() = Frame(Tab.Account, members, me()) {
     PurchaseContent(TyrebiterApi.json.decodeFromString(PurchaseDetail.serializer(), fixture("purchase.json")), shared, nav, saidPaid = {}) {}
@@ -691,6 +721,7 @@ fun SignInPreview() = Frame(Tab.Account) {
 
 @PreviewTest
 @Preview(name = "Join", widthDp = 412, heightDp = 1200, showBackground = true)
+@Preview(name = "Join, at night", widthDp = 412, heightDp = 1200, showBackground = true, uiMode = NIGHT)
 @Composable
 fun JoinPreview() = Frame(Tab.Account) {
     JoinFlow(1, shared, nav, "", {}, false, {}, {}, {})
@@ -698,6 +729,7 @@ fun JoinPreview() = Frame(Tab.Account) {
 
 @PreviewTest
 @Preview(name = "My Tyrebiter", widthDp = 412, heightDp = 1900, showBackground = true)
+@Preview(name = "My Tyrebiter, at night", widthDp = 412, heightDp = 1900, showBackground = true, uiMode = NIGHT)
 @Composable
 fun MyTyrebiterPreview() {
     val me = me()
@@ -708,6 +740,7 @@ fun MyTyrebiterPreview() {
 
 @PreviewTest
 @Preview(name = "Watchlist", widthDp = 412, heightDp = 2300, showBackground = true)
+@Preview(name = "Watchlist, at night", widthDp = 412, heightDp = 1400, showBackground = true, uiMode = NIGHT)
 @Composable
 fun WatchlistPreview() {
     val me = me()
@@ -718,6 +751,7 @@ fun WatchlistPreview() {
 
 @PreviewTest
 @Preview(name = "Notifications", widthDp = 412, heightDp = 1100, showBackground = true)
+@Preview(name = "Notifications, at night", widthDp = 412, heightDp = 1100, showBackground = true, uiMode = NIGHT)
 @Composable
 fun NotificationsPreview() = Frame(Tab.Notifications, members, me()) {
     NotificationsContent(TyrebiterApi.json.decodeFromString(ListSerializer(Notice.serializer()), fixture("notifications.json")), false, shared, nav) {}
@@ -725,6 +759,7 @@ fun NotificationsPreview() = Frame(Tab.Notifications, members, me()) {
 
 @PreviewTest
 @Preview(name = "Balance", widthDp = 412, heightDp = 3000, showBackground = true)
+@Preview(name = "Balance, at night", widthDp = 412, heightDp = 3000, showBackground = true, uiMode = NIGHT)
 @Composable
 fun BalancePreview() = Frame(Tab.Account, members, me()) {
     BalanceContent(TyrebiterApi.json.decodeFromString(Balance.serializer(), fixture("balance.json")), shared, nav, null, false, {}) {}
@@ -764,6 +799,7 @@ private fun Listing(step: String, plan: PlanView? = null) = Frame(Tab.Account, m
 /** "Write it for me" (register section 92) on her ute's details: its condition, history and what it's good for picked, and her notes. */
 @PreviewTest
 @Preview(name = "List an item, write my description", widthDp = 412, heightDp = 1400, showBackground = true)
+@Preview(name = "List an item, write my description, at night", widthDp = 412, heightDp = 1400, showBackground = true, uiMode = NIGHT)
 @Composable
 fun DescribePreview() = Frame(Tab.Account, members, me()) {
     val w = shared.words.listHelp.describe
@@ -797,6 +833,7 @@ fun ListItemPricePreview() = Listing("price")
 
 @PreviewTest
 @Preview(name = "List an item, how it's shown", widthDp = 412, heightDp = 1500, showBackground = true)
+@Preview(name = "List an item, how it's shown, at night", widthDp = 412, heightDp = 1500, showBackground = true, uiMode = NIGHT)
 @Composable
 fun ListItemPlanPreview() = Listing(
     "confirm",
@@ -872,6 +909,7 @@ fun MyListingLivePreview() = Frame(Tab.Account, members, me()) {
 
 @PreviewTest
 @Preview(name = "My listing, sold", widthDp = 412, heightDp = 1600, showBackground = true)
+@Preview(name = "My listing, sold, at night", widthDp = 412, heightDp = 1600, showBackground = true, uiMode = NIGHT)
 @Composable
 fun MyListingSoldPreview() = Frame(Tab.Account, members, me()) {
     MyListingContent(mine().first { it.id == 10719L }, emptyList(), SellingDays(), shared, nav, MineActions())
@@ -939,6 +977,7 @@ fun StoresPreview() = Frame(Tab.Discover, shopping) {
 
 @PreviewTest
 @Preview(name = "A store", widthDp = 412, heightDp = 3400, showBackground = true)
+@Preview(name = "A store, at night", widthDp = 412, heightDp = 1800, showBackground = true, uiMode = NIGHT)
 @Composable
 fun StorePreview() = Frame(Tab.Discover, shopping) {
     StoreContent(TyrebiterApi.json.decodeFromString(StorePage.serializer(), fixture("store.json")), Route.Store("westside-trucks"), shared, nav, still = true)
@@ -963,6 +1002,7 @@ fun TermsPreview() = Frame(Tab.Account, shopping) {
 
 @PreviewTest
 @Preview(name = "Help", widthDp = 412, heightDp = 2200, showBackground = true)
+@Preview(name = "Help, at night", widthDp = 412, heightDp = 1300, showBackground = true, uiMode = NIGHT)
 @Composable
 fun HelpPreview() = Frame(Tab.Account, shopping) {
     val help = HelpDoc.parse(TyrebiterApi.json.parseToJsonElement(fixture("help.json")).jsonObject)
@@ -975,6 +1015,7 @@ private fun financeLot() = TyrebiterApi.parseListing(fixture("lot-finance.json")
 
 @PreviewTest
 @Preview(name = "Finance", widthDp = 412, heightDp = 3400, showBackground = true)
+@Preview(name = "Finance, at night", widthDp = 412, heightDp = 1700, showBackground = true, uiMode = NIGHT)
 @Composable
 fun FinancePreview() = Frame(Tab.Discover, shopping) {
     val lenders = partners("finance")
@@ -1009,6 +1050,7 @@ fun InsurancePreview() = Frame(Tab.Discover, shopping) {
  */
 @PreviewTest
 @Preview(name = "Log-in and security", widthDp = 412, heightDp = 2000, showBackground = true)
+@Preview(name = "Log-in and security, at night", widthDp = 412, heightDp = 2000, showBackground = true, uiMode = NIGHT)
 @Composable
 fun SecurityPreview() = Frame(Tab.Account, shopping, me()) {
     val page = SecurityPage(

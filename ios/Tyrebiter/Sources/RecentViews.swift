@@ -91,7 +91,7 @@ struct RecentlyViewedView: View {
                 })) {
                 Text(w?.word("remember") ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
             }
-            .tint(Palette.blue)
+            .tint(Palette.blueFill)
             .disabled(model.busy)
             Text(kept.remember ? (w?.keepLine(max: kept.max, days: kept.days) ?? "") + " " + (w?.word("rememberHint") ?? "") : w?.word("off") ?? "")
                 .font(Txt.small).foregroundStyle(Palette.muted)
@@ -110,7 +110,7 @@ struct RecentlyViewedView: View {
                 set: { on in Task { await change { try await app.api.suggestListings(on) } } })) {
                 Text(s?["title"] ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
             }
-            .tint(Palette.blue)
+            .tint(Palette.blueFill)
             .disabled(model.busy)
             Text((kept.suggest ? s?["hint"] : s?["off"]) ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             if kept.suggest {
@@ -120,7 +120,7 @@ struct RecentlyViewedView: View {
                     set: { on in Task { await change { try await app.api.suggestEmails(on) } } })) {
                     Text(s?["email"] ?? "").font(Txt.body).foregroundStyle(Palette.ink)
                 }
-                .tint(Palette.blue)
+                .tint(Palette.blueFill)
                 .disabled(model.busy)
                 Text(s?["emailHint"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             }
@@ -144,7 +144,7 @@ struct RecentlyViewedView: View {
                 })) {
                 Text(s?["title"] ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
             }
-            .tint(Palette.blue)
+            .tint(Palette.blueFill)
             .disabled(model.busy)
             Text((kept.ads ? s?["hint"] : s?["off"]) ?? "").font(Txt.small).foregroundStyle(Palette.muted)
         }

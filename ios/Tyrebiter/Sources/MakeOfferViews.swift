@@ -152,8 +152,7 @@ struct OfferBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(v.act == .answer ? Palette.sun : o.status == "accepted" ? Palette.mint : Palette.panel,
-                    in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(v.act == .answer ? Palette.sun : o.status == "accepted" ? Palette.mint : Palette.panel, radius: Metrics.soft)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("my-offer")
     }
@@ -168,7 +167,7 @@ struct OfferBox: View {
             PillButton(title: no, kind: .soft, wide: true) { asking = nil }
         }
         .padding(14)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func counter(_ o: PriceOffer) -> String { MakeOffer.money(o.counter ?? 0, o.quantity) }
@@ -534,7 +533,7 @@ struct SellerOffersBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     private func counterForm(_ o: PriceOffer) -> some View {

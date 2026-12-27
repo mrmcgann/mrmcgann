@@ -172,7 +172,7 @@ fun ListingBody(
                         }
                     }
                 }
-                if (pages > 1) Tag("${pager.currentPage + 1} / $pages", Color.White, modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp))
+                if (pages > 1) Tag("${pager.currentPage + 1} / $pages", C.card, modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp))
             }
         }
 
@@ -316,10 +316,9 @@ private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, 
         if (store != null && store.branded) {
             DealerBox(store, Words.feedbackLine(seller.summary), shared, nav, onAsk)
         } else if (store != null) {
-            val fill = BuyLines.rgb(store.colour)?.let { (r, g, b) -> Color(r.toFloat(), g.toFloat(), b.toFloat()) } ?: C.ink
-            val ink = if (BuyLines.textOn(store.colour) == "#FFFFFF") Color.White else C.ink
+            val ink = storeInk(store.colour)
             Column(
-                Modifier.fillMaxWidth().background(fill, RoundedCornerShape(22.dp)).clickable(role = Role.Button) { nav.go(Route.Store(store.slug)) }.padding(18.dp),
+                Modifier.fillMaxWidth().background(storeFill(store.colour), RoundedCornerShape(22.dp)).nightEdge(RoundedCornerShape(22.dp)).clickable(role = Role.Button) { nav.go(Route.Store(store.slug)) }.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text("Sold by ${store.name}", style = T.strong.copy(color = ink))
@@ -363,11 +362,11 @@ private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, 
 private fun DealerBox(store: SellerStore, summary: String, shared: Shared, nav: Nav, onAsk: ((ServiceTile) -> Unit)?) {
     val lot = shared.words.buy.lot
     val context = LocalContext.current
-    val fill = BuyLines.rgb(store.colour)?.let { (r, g, b) -> Color(r.toFloat(), g.toFloat(), b.toFloat()) } ?: C.ink
-    val ink = if (BuyLines.textOn(store.colour) == "#FFFFFF") Color.White else C.ink
+    val fill = storeFill(store.colour)
+    val ink = storeInk(store.colour)
     val today = BuyLines.todayLine(store.hours, shared.zone(store.state), LocalNow.current(), lot)
     val shape = RoundedCornerShape(22.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, C.line, shape).background(Color.White)) {
+    Column(Modifier.fillMaxWidth().clip(shape).border(1.dp, C.line, shape).background(C.bg)) {
         store.bannerUrl?.let { AsyncImage(it, null, Modifier.fillMaxWidth().height(64.dp).background(fill), contentScale = ContentScale.Crop) }
         Row(Modifier.fillMaxWidth().background(fill).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             store.logoUrl?.let { AsyncImage(it, "${store.name} logo", Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(Color.White), contentScale = ContentScale.Crop) }

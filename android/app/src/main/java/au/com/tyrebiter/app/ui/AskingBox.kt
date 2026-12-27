@@ -275,10 +275,7 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
 @Composable
 private fun SoldByOffer(invoice: String?, shared: Shared, nav: Nav) {
     val buy = shared.words.buy
-    Column(
-        Modifier.fillMaxWidth().background(if (invoice != null) C.mint else C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp).testTag("asking-sold"),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Filled(if (invoice != null) C.mint else C.panel, Modifier.fillMaxWidth().testTag("asking-sold")) {
         if (invoice != null) {
             Text(BuyLines.soldLine(true, null), style = T.strong)
             PillButton(buy.seePurchase, { nav.go(Route.Purchase(invoice)) }, kind = ButtonKind.Dark, height = 48.dp)
@@ -294,10 +291,7 @@ private fun SoldByOffer(invoice: String?, shared: Shared, nav: Nav) {
 @Composable
 fun WatchOfferBox(o: WatchOfferLines, shared: Shared, ask: () -> Unit) {
     val words = shared.words.buy.watchOffer
-    Column(
-        Modifier.fillMaxWidth().background(C.mint, RoundedCornerShape(Shape.soft)).padding(18.dp).testTag("watch-offer"),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
+    Filled(C.mint, Modifier.fillMaxWidth().testTag("watch-offer"), gap = 4.dp) {
         Text(o.title, style = T.title, modifier = Modifier.semantics { heading() })
         if (o.price != null) {
             Text(words["price"], style = T.label, modifier = Modifier.padding(top = 4.dp))

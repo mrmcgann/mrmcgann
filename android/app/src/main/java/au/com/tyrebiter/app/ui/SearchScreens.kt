@@ -116,7 +116,7 @@ fun SearchScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { submit() }),
             textStyle = T.body, shape = RoundedCornerShape(28.dp),
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                focusedContainerColor = C.card, unfocusedContainerColor = C.card,
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue,
             ),
             modifier = Modifier.padding(horizontal = Shape.gutter).fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(28.dp)).focusRequester(focus),
@@ -399,8 +399,8 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
                                 Modifier.heightIn(min = 40.dp).background(C.ink, RoundedCornerShape(50)).clickable(role = Role.Button, onClick = act.filter).padding(horizontal = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Glyph(Ico.Filter, size = 18.dp, color = Color.White)
-                                Text(words["title"] + if (view.chips.isEmpty()) "" else " (${view.chips.size})", style = T.label.copy(color = Color.White))
+                                Glyph(Ico.Filter, size = 18.dp, color = C.onInk)
+                                Text(words["title"] + if (view.chips.isEmpty()) "" else " (${view.chips.size})", style = T.label.copy(color = C.onInk))
                             }
                         }
                         if (view.chips.isNotEmpty() || canSave) {
@@ -420,7 +420,7 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
                                 if (canSave) {
                                     val save = words.save
                                     Box(
-                                        Modifier.heightIn(min = 36.dp).background(C.blue, RoundedCornerShape(50))
+                                        Modifier.heightIn(min = 36.dp).background(C.blueFill, RoundedCornerShape(50))
                                             .clickable(enabled = !view.saved && !view.saving, role = Role.Button, onClick = act.save)
                                             .padding(horizontal = 16.dp),
                                         contentAlignment = Alignment.Center,
@@ -485,8 +485,8 @@ private fun CategoryPill(label: String, count: Int?, on: Boolean, onClick: () ->
             .semantics { selected = on }.padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(label, style = T.label.copy(color = if (on) Color.White else C.ink))
-        count?.let { Text(Words.count(it), style = T.small.copy(color = if (on) Color.White.copy(alpha = 0.75f) else C.muted)) }
+        Text(label, style = T.label.copy(color = if (on) C.onInk else C.ink))
+        count?.let { Text(Words.count(it), style = T.small.copy(color = if (on) C.onInk.copy(alpha = 0.75f) else C.muted)) }
     }
 }
 
@@ -528,7 +528,7 @@ fun FilterPanel(
     words: SearchWords, shared: Shared, f: Map<String, String>, facets: Facets?, close: () -> Unit,
     places: (suspend (String) -> List<Place>)? = null, nearMe: NearMe? = null, change: (Map<String, String>) -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().background(Color.White)) {
+    Column(Modifier.fillMaxSize().background(C.bg)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(44.dp).clickable(role = Role.Button, onClickLabel = "Close", onClick = close).semantics { contentDescription = "Close" },

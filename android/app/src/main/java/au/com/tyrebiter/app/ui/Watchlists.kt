@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.BidAnswer
@@ -195,7 +194,7 @@ fun WatchlistsScreen(shared: Shared, nav: Nav) {
         toast?.let { text ->
             Row(
                 Modifier.align(Alignment.BottomCenter).padding(horizontal = Shape.gutter, vertical = 12.dp).fillMaxWidth()
-                    .background(C.ink, RoundedCornerShape(18.dp)).padding(16.dp),
+                    .background(C.night, RoundedCornerShape(18.dp)).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(text, style = T.label.copy(color = Color.White), maxLines = 2, modifier = Modifier.weight(1f))
@@ -328,7 +327,7 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
     val me = member.me
     val canBid = me?.user != null && me.missing.isEmpty() && me.profile?.termsCurrent != false && !item.side.isSeller
     Column(
-        Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(Shape.soft)).border(1.dp, C.line, RoundedCornerShape(Shape.soft)).padding(14.dp),
+        Modifier.fillMaxWidth().background(C.bg, RoundedCornerShape(Shape.soft)).border(1.dp, C.line, RoundedCornerShape(Shape.soft)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
@@ -402,7 +401,7 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
         }
         if (item.side.watched && live && !lot.isAsking) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                ChipRow(shared.words.remind.short.map { (it.hours ?: 0) to it.label }, item.reminder ?: 0, colour = C.sky, onColour = C.ink) { h ->
+                ChipRow(shared.words.remind.short.map { (it.hours ?: 0) to it.label }, item.reminder ?: 0, colour = C.sky) { h ->
                     actions.remind(item, if (h == 0) null else h, false)
                 }
                 TextLink(shared.words.remind.always, { actions.remind(item, item.reminder, true) })
@@ -428,7 +427,7 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
                 }
             }
             item.side.note?.let { text ->
-                Text(text, style = T.small.copy(color = C.ink2), modifier = Modifier.fillMaxWidth().background(C.sun.copy(alpha = 0.18f), RoundedCornerShape(12.dp)).padding(10.dp))
+                Text(text, style = T.small.copy(color = C.ink2), modifier = Modifier.fillMaxWidth().background(C.sunFaint, RoundedCornerShape(12.dp)).padding(10.dp))
             }
         }
     }
@@ -444,9 +443,9 @@ fun NoteDialog(item: WatchItem, shared: Shared, close: () -> Unit, saved: (Strin
     var text by rememberSaveable { mutableStateOf(item.side.note.orEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    Dialog(onDismissRequest = close) {
+    RaisedDialog(close) {
         Column(
-            Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(Shape.soft)).padding(20.dp),
+            Modifier.fillMaxWidth().background(C.bg, RoundedCornerShape(Shape.soft)).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(item.lot.title, style = T.title)

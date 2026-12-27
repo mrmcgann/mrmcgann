@@ -53,7 +53,7 @@ fun Glyph(ico: Ico, modifier: Modifier = Modifier, size: Dp = 22.dp, color: Colo
  *  theme's outline, which they'd take otherwise, is a hairline's). */
 @Composable
 fun switchColours() = SwitchDefaults.colors(
-    checkedTrackColor = C.blue, checkedThumbColor = Color.White,
+    checkedTrackColor = C.blueFill, checkedThumbColor = Color.White,
     uncheckedTrackColor = C.panel2, uncheckedThumbColor = C.muted, uncheckedBorderColor = C.muted,
 )
 
@@ -91,7 +91,7 @@ fun Wordmark() {
 
 /** A small rounded label on a photo: "Featured", "No reserve", the time left. */
 @Composable
-fun Tag(label: String, colour: Color, modifier: Modifier = Modifier, ink: Color = C.ink) {
+fun Tag(label: String, colour: Color, modifier: Modifier = Modifier, ink: Color = C.on(colour)) {
     Box(modifier.background(colour, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp)) {
         Text(label, style = T.label.copy(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.ExtraBold, color = ink))
     }
@@ -105,11 +105,11 @@ fun PillButton(
     enabled: Boolean = true, height: Dp = 52.dp,
 ) {
     val (bg, fg) = when (kind) {
-        ButtonKind.Blue -> C.blue to Color.White
+        ButtonKind.Blue -> C.blueFill to Color.White
         ButtonKind.Soft -> C.panel to C.ink
-        ButtonKind.White -> Color.White to C.ink
-        ButtonKind.Danger -> C.badInk to Color.White
-        ButtonKind.Dark -> C.ink to Color.White
+        ButtonKind.White -> C.card to C.ink
+        ButtonKind.Danger -> C.badFill to Color.White
+        ButtonKind.Dark -> C.ink to C.onInk
     }
     Button(
         onClick = onClick, modifier = modifier.height(height), shape = RoundedCornerShape(50), enabled = enabled,

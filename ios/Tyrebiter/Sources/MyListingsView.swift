@@ -167,7 +167,7 @@ struct MyListingRow: View {
             Glyph(ico: .chevron, size: 16).foregroundStyle(Palette.muted)
         }
         .padding(12)
-        .background(.white, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .background(Palette.bg, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Palette.line, lineWidth: 1))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -240,7 +240,7 @@ struct SellerQuestionsBox: View {
                 .scrollContentBackground(.hidden)
                 .padding(8)
                 .frame(minHeight: 90)
-                .background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(alignment: .topLeading) {
                     if typed.isEmpty {
                         Text(w["placeholder"]).font(Txt.body).foregroundStyle(Palette.muted).padding(.horizontal, 13).padding(.vertical, 16).allowsHitTesting(false)

@@ -65,7 +65,7 @@ struct PurchasesView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .background(Palette.bg, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(Palette.tone(tag.tone), lineWidth: 2))
     }
 }
@@ -234,7 +234,7 @@ struct PurchaseView: View {
                     payRow("Reference", p.ref)
                 }
                 .padding(.horizontal, 14)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             } else {
                 Text(arrange["lead"]).font(Txt.body).foregroundStyle(Palette.ink).accessibilityIdentifier("pay-arrange")
             }
@@ -261,7 +261,7 @@ struct PurchaseView: View {
             }
         }
         .padding(20)
-        .background(Palette.sun, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .filled(Palette.sun, radius: Metrics.soft)
     }
 
     private func payRow(_ label: String, _ value: String) -> some View {
@@ -387,7 +387,7 @@ struct FeedbackBox: View {
                 .frame(minHeight: 90)
                 .padding(8)
                 .scrollContentBackground(.hidden)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .onChange(of: comment) { _, now in if now.count > max { comment = String(now.prefix(max)) } }
                 .accessibilityLabel("A few words about the trade")
             Text("\(max - comment.count) characters left. Anyone can read it on \(other == "the seller" ? "their" : "the buyer's") profile. You can change it for \(words?.changeDays ?? 30) days.")
@@ -419,7 +419,7 @@ struct FeedbackBox: View {
                         TextField("Reply (once, and anyone can read it)", text: $reply)
                             .font(Txt.body)
                             .padding(.horizontal, 14).frame(minHeight: 46)
-                            .background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .onChange(of: reply) { _, now in if now.count > max { reply = String(now.prefix(max)) } }
                         PillButton(title: "Reply", kind: .white, height: 46) { Task { await sendReply(t.id) } }
                             .disabled(busy)
@@ -436,7 +436,7 @@ struct FeedbackBox: View {
                                 .frame(minHeight: 80)
                                 .padding(8)
                                 .scrollContentBackground(.hidden)
-                                .background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 .onChange(of: report) { _, now in if now.count > 1000 { report = String(now.prefix(1000)) } }
                                 .accessibilityLabel("Which rule it breaks, and why")
                             PillButton(title: "Send the report", kind: .white) { Task { await sendReport(t.id) } }

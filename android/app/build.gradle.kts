@@ -96,3 +96,6 @@ dependencies {
     screenshotTestImplementation(libs.screenshot.validation.api)
     screenshotTestImplementation(libs.compose.ui.tooling)
 }
+
+// the screens are drawn one after another in one process, day and night, some of them very long: more room than its 512 MB
+tasks.withType<Test>().matching { it.name.contains("ScreenshotTest") }.configureEach { maxHeapSize = "2g" }

@@ -2,6 +2,7 @@ package au.com.tyrebiter.app.ui
 
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -32,6 +33,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,9 +69,16 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** A store's colour as Compose draws it, and the words that read on it (white or dark: the website's textOn()). */
-private fun fill(hex: String?): Color = BuyLines.rgb(hex)?.let { (r, g, b) -> Color(r.toFloat(), g.toFloat(), b.toFloat()) } ?: C.ink
-private fun inkOn(hex: String?): Color = if (BuyLines.textOn(hex) == "#FFFFFF") Color.White else C.ink
+/** A store's colour as Compose draws it (the dark one when it hasn't chosen), and the words that read on it (white or dark:
+ *  the website's textOn()): a business's own colours, the same day and night. */
+@Composable
+@ReadOnlyComposable
+fun storeFill(hex: String?): Color = BuyLines.rgb(hex)?.let { (r, g, b) -> Color(r.toFloat(), g.toFloat(), b.toFloat()) } ?: C.night
+fun storeInk(hex: String?): Color = if (BuyLines.textOn(hex) == "#FFFFFF") Color.White else LightLook.ink
+
+/** An edge at night round something in a business's own colour, which may be as dark as the page. */
+@Composable
+fun Modifier.nightEdge(shape: RoundedCornerShape): Modifier = if (C.look.dark) border(1.dp, C.line, shape) else this
 
 /** Every store on show (the website's /stores), newest first: each in its own colours, opening its page. */
 @Composable
@@ -110,9 +119,9 @@ fun StoresContent(state: Load<List<StoreCard>>, shared: Shared, nav: Nav, retry:
 
 @Composable
 private fun StoreTile(s: StoreCard, onOpen: () -> Unit) {
-    val ink = inkOn(s.colour)
+    val ink = storeInk(s.colour)
     Column(
-        Modifier.fillMaxWidth().background(fill(s.colour), RoundedCornerShape(Shape.soft)).clickable(role = Role.Button, onClick = onOpen).padding(20.dp),
+        Modifier.fillMaxWidth().background(storeFill(s.colour), RoundedCornerShape(Shape.soft)).nightEdge(RoundedCornerShape(Shape.soft)).clickable(role = Role.Button, onClick = onOpen).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         s.logoUrl?.let { AsyncImage(it, null, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(Color.White), contentScale = ContentScale.Crop) }
@@ -125,9 +134,9 @@ private fun StoreTile(s: StoreCard, onOpen: () -> Unit) {
 /** One of a store's other locations (migration 109): in its own colours, with its logo, where it is and how many it has live. */
 @Composable
 private fun LocationTile(l: StorePage.Location, line: String, onOpen: () -> Unit) {
-    val ink = inkOn(l.colour)
+    val ink = storeInk(l.colour)
     Row(
-        Modifier.fillMaxWidth().background(fill(l.colour), RoundedCornerShape(Shape.soft)).clickable(role = Role.Button, onClick = onOpen)
+        Modifier.fillMaxWidth().background(storeFill(l.colour), RoundedCornerShape(Shape.soft)).nightEdge(RoundedCornerShape(Shape.soft)).clickable(role = Role.Button, onClick = onOpen)
             .semantics(mergeDescendants = true) {}.padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -184,14 +193,14 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
             item {
                 // the head card sits over the foot of the banner, as on the website
                 Box {
-                    Box(Modifier.fillMaxWidth().height(140.dp).background(fill(s.colour))) {
+                    Box(Modifier.fillMaxWidth().height(140.dp).background(storeFill(s.colour))) {
                         s.bannerUrl?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                     }
                     Row(
-                        pad.padding(top = 92.dp).fillMaxWidth().background(fill(s.colour), RoundedCornerShape(Shape.soft)).padding(20.dp),
+                        pad.padding(top = 92.dp).fillMaxWidth().background(storeFill(s.colour), RoundedCornerShape(Shape.soft)).nightEdge(RoundedCornerShape(Shape.soft)).padding(20.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val ink = inkOn(s.colour)
+                        val ink = storeInk(s.colour)
                         s.logoUrl?.let { AsyncImage(it, "${s.name} logo", Modifier.size(72.dp).clip(RoundedCornerShape(18.dp)).background(Color.White), contentScale = ContentScale.Crop) }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(s.name, style = T.d3.copy(color = ink), modifier = Modifier.semantics { heading() })
@@ -315,7 +324,7 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
 @Composable
 private fun InfoPageRow(p: StorePage.InfoPage) {
     var open by rememberSaveable(p.title) { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(Shape.field)).clickable(role = Role.Button) { open = !open }.padding(14.dp),
+    Column(Modifier.fillMaxWidth().background(C.card, RoundedCornerShape(Shape.field)).clickable(role = Role.Button) { open = !open }.padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(p.title, style = T.strong, modifier = Modifier.weight(1f))

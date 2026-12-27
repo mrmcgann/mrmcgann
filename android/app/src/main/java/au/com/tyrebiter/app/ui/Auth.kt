@@ -404,7 +404,7 @@ fun JoinFlow(
                     TextLink(ms.businessInstead, { details = details.copy(business = true); asBusiness = true })
                 }
                 Text(w.join.intent, style = T.label)
-                ChipRow(w.join.intents.map { it.id to it.label }, details.intent, colour = C.sun, onColour = C.ink) { details = details.copy(intent = it) }
+                ChipRow(w.join.intents.map { it.id to it.label }, details.intent, colour = C.sun) { details = details.copy(intent = it) }
                 errors["form"]?.let { Notice(it) }
                 PillButton(if (busy) "Saving…" else "Send my verification code", {
                     run("form") {
@@ -498,8 +498,8 @@ fun TickBox(on: Boolean, set: (Boolean) -> Unit, label: @Composable () -> Unit) 
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.size(24.dp).background(if (on) C.blue else Color.White, RoundedCornerShape(6.dp))
-                .border(1.5.dp, if (on) C.blue else C.muted, RoundedCornerShape(6.dp)),
+            Modifier.size(24.dp).background(if (on) C.blueFill else C.card, RoundedCornerShape(6.dp))
+                .border(1.5.dp, if (on) C.blueFill else C.muted, RoundedCornerShape(6.dp)),
             contentAlignment = Alignment.Center,
         ) { if (on) Glyph(Ico.Check, size = 14.dp, color = Color.White) }
         Box(Modifier.weight(1f)) { label() }
@@ -521,8 +521,10 @@ fun MembershipChoice(kinds: List<MembershipKind>, business: Boolean, choose: (Bo
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(k.label, style = T.strong)
-                Text(k.line, style = T.small.copy(color = C.ink2))
+                OnBright(on) {
+                    Text(k.label, style = T.strong)
+                    Text(k.line, style = T.small.copy(color = C.ink2))
+                }
             }
         }
     }
@@ -633,7 +635,7 @@ fun Unlocks(shared: Shared) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         shared.words.balance.unlocks.forEach { u ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Glyph(Ico.Check, size = 18.dp, color = Tone.okInk)
+                Glyph(Ico.Check, size = 18.dp, color = C.okInk)
                 Text(u, style = T.body)
             }
         }

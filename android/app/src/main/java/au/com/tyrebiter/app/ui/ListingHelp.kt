@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -134,7 +133,7 @@ fun DescribePanel(
         if (draft != null) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(w["draft"], style = T.label)
-                Text(draft, style = T.body, modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).padding(14.dp))
+                Text(draft, style = T.body, modifier = Modifier.fillMaxWidth().background(C.card, RoundedCornerShape(14.dp)).padding(14.dp))
                 Text(w["check"], style = T.body)
                 if (written) Text(w["replaceNote"], style = T.small)
                 PillButton(if (written) w["replace"] else w["use"], { actions.use(draft) }, Modifier.fillMaxWidth())
@@ -150,19 +149,19 @@ fun DescribePanel(
                             val can = on || picked.size < w.limits.tags || (g.one && g.tags.any { it.key in picked })
                             Box(
                                 Modifier.heightIn(min = 40.dp).alpha(if (can && !busy) 1f else 0.5f)
-                                    .background(if (on) C.ink else Color.White, RoundedCornerShape(50))
+                                    .background(if (on) C.ink else C.card, RoundedCornerShape(50))
                                     .clickable(enabled = can && !busy, role = Role.Button) { actions.pick(g, t.key) }
                                     .semantics { selected = on }
                                     .padding(horizontal = 16.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(t.label, style = T.label.copy(color = if (on) Color.White else C.ink))
+                                Text(t.label, style = T.label.copy(color = if (on) C.onInk else C.ink))
                             }
                         }
                     }
                 }
             }
-            LongField(w["notes"], notes, actions.notes, hint = "${w["notesHint"]} ${notes.length}/${w.limits.notes}", fill = Color.White)
+            LongField(w["notes"], notes, actions.notes, hint = "${w["notesHint"]} ${notes.length}/${w.limits.notes}", fill = C.card)
             if (written) Text(w["usesYours"], style = T.small)
             PillButton(if (busy) w["writing"] else w["write"], actions.write, Modifier.fillMaxWidth(), enabled = !busy)
         }

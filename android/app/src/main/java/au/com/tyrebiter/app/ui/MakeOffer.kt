@@ -294,7 +294,7 @@ fun OfferBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
 /** A soft box with its heading: the offer box, and the seller's. */
 @Composable
 private fun OfferPanel(title: String, modifier: Modifier, fill: Color = C.panel, content: @Composable () -> Unit) {
-    Column(modifier.fillMaxWidth().background(fill, RoundedCornerShape(Shape.soft)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Filled(fill, modifier.fillMaxWidth()) {
         Text(title, style = T.title, modifier = Modifier.semantics { heading() })
         content()
     }
@@ -303,7 +303,7 @@ private fun OfferPanel(title: String, modifier: Modifier, fill: Color = C.panel,
 /** Asked in the box before it's done, never a pop-up. */
 @Composable
 private fun AskFirst(question: String, yes: String, no: String, busy: Boolean, cancel: () -> Unit, confirm: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().background(C.card, RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(question, style = T.body)
         PillButton(if (busy) "…" else yes, confirm, Modifier.fillMaxWidth().testTag("offer-reply-yes"), kind = ButtonKind.Dark, enabled = !busy)
         PillButton(no, cancel, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, enabled = !busy)
@@ -501,7 +501,7 @@ fun SellerOffersBox(l: MyListing, offers: ListingOffers, shared: Shared, nav: Na
         offers.open.forEach { o ->
             val v = MakeOffer.seller(o, zone, w)
             val name = o.from?.takeIf { it.isNotEmpty() }
-            Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(18.dp)).padding(16.dp).testTag("offer-${o.id}"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().background(C.card, RoundedCornerShape(18.dp)).padding(16.dp).testTag("offer-${o.id}"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(v.price, style = T.h.copy(fontSize = 22.sp, letterSpacing = (-0.5).sp))
                 Text(
                     buildAnnotatedString {

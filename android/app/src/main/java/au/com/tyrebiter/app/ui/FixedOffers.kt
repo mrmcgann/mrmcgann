@@ -99,10 +99,7 @@ fun FixedOfferBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, m
 
     if (o != null) {
         val v = FixedOffers.lines(o, shared.zone(o.state ?: lot.state), w)
-        Column(
-            modifier.fillMaxWidth().background(if (v.open) C.sun else C.panel, RoundedCornerShape(Shape.soft)).padding(18.dp).testTag("fixed-offer"),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        Filled(if (v.open) C.sun else C.panel, modifier.fillMaxWidth().testTag("fixed-offer")) {
             Text(w["title"], style = T.title, modifier = Modifier.semantics { heading() })
             Text(v.line, style = T.strong, modifier = Modifier.testTag("fixed-offer-line"))
             Text(v.until, style = T.muted.copy(color = C.ink2))
@@ -110,7 +107,7 @@ fun FixedOfferBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, m
                 Text(v.note, style = T.small.copy(color = C.ink2))
                 if (declining) {
                     Column(
-                        Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.6f), RoundedCornerShape(16.dp)).padding(14.dp),
+                        Modifier.fillMaxWidth().background(C.card.copy(alpha = 0.6f), RoundedCornerShape(16.dp)).padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text(w["declineAsk"], style = T.body)
@@ -344,7 +341,7 @@ fun FixedOfferSendBox(l: MyListing, brief: FixedOfferBrief, shared: Shared, acti
                     val c = checked
                     if (c != null) {
                         Column(
-                            Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(Shape.field)).padding(14.dp).testTag("fixed-preview"),
+                            Modifier.fillMaxWidth().background(C.card, RoundedCornerShape(Shape.field)).padding(14.dp).testTag("fixed-preview"),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text(w["preview"], style = T.label.copy(color = C.muted))
@@ -417,7 +414,7 @@ private fun BidderTick(name: String, line: String, on: Boolean, index: Int, togg
         verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.size(22.dp).background(if (on) C.blue else Color.Transparent, RoundedCornerShape(6.dp)).border(2.dp, if (on) C.blue else C.line, RoundedCornerShape(6.dp)),
+            Modifier.size(22.dp).background(if (on) C.blueFill else Color.Transparent, RoundedCornerShape(6.dp)).border(2.dp, if (on) C.blueFill else C.muted, RoundedCornerShape(6.dp)),
             contentAlignment = Alignment.Center,
         ) { if (on) Glyph(Ico.Check, size = 14.dp, color = Color.White) }
         Text(name, style = T.body, modifier = Modifier.blur(4.dp))

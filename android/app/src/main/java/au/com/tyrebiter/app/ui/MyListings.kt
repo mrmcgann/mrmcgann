@@ -24,6 +24,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -182,14 +183,13 @@ private suspend fun openPdf(context: Context, pdf: ByteArray, id: Long) {
 }
 
 /** A colour by the theme's own name ("panel", "sun", "mint"): a listing's status tag. */
+@Composable
+@ReadOnlyComposable
 fun statusColour(key: String?): Color = when (key) {
     "panel" -> C.panel
     "panel2" -> C.panel2
     else -> backdrop(key)
 }
-
-/** The website's notice: the yellow box of what to do next. */
-private val NoticeFill = C.sun.copy(alpha = 0.35f)
 
 // ---- My listings
 
@@ -326,7 +326,7 @@ private fun MyListingRow(l: MyListing, shared: Shared, open: () -> Unit) {
     val w = shared.words.mine
     val st = w.status(l)
     Row(
-        Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(22.dp)).border(1.dp, C.line, RoundedCornerShape(22.dp))
+        Modifier.fillMaxWidth().background(C.bg, RoundedCornerShape(22.dp)).border(1.dp, C.line, RoundedCornerShape(22.dp))
             .clickable(role = Role.Button, onClick = open).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -378,7 +378,7 @@ fun SellerQuestionsBox(questions: List<SellerQuestion>, showListing: Boolean, sh
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(listOfNotNull(q.title.takeIf { showListing }, MineLines.asked(MineLines.askedDay(q.at))).joinToString(" · "), style = T.small)
                 Text(q.question, style = T.strong)
-                WriteBox(typed, { text[q.id] = it.take(2000) }, w["placeholder"], placeholder = w["placeholder"], fill = Color.White)
+                WriteBox(typed, { text[q.id] = it.take(2000) }, w["placeholder"], placeholder = w["placeholder"], fill = C.card)
                 errors[q.id]?.let { Notice(it) }
                 PillButton(if (busy == q.id) w["sending"] else w["answer"], {
                     busy = q.id
@@ -597,14 +597,14 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                     }
                 }
             }
-            "referred" -> NextBox(NoticeFill) {
+            "referred" -> NextBox(C.sunSoft) {
                 Text(MineLines.referred(l.currentBid, l.decisionBy), style = T.strong)
                 Text(words["referredLine"], style = T.body)
                 Decide(l.currentBid, null, deciding, busy, w, { deciding = it }) { d ->
                     act(null, after = { deciding = null }) { actions.decide(l.id, d.action, d.offerId) }
                 }
             }
-            "offers" -> NextBox(NoticeFill) {
+            "offers" -> NextBox(C.sunSoft) {
                 Text(MineLines.offers(l.decisionBy), style = T.strong)
                 if (l.pendingOffers.isEmpty()) Text(words["noOffers"], style = T.body)
                 l.pendingOffers.forEach { o ->
@@ -742,7 +742,7 @@ private fun Decide(amount: Double, offer: SellerOffer?, asking: Decision?, busy:
         PillButton(w.decide["decline"], { ask(Decision("decline_$kind", offer?.id, MineLines.declineAsk(amount))) }, kind = ButtonKind.White, height = 44.dp)
     }
     if (asking != null && asking.offerId == offer?.id) {
-        Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().background(C.card, RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(asking.text, style = T.body)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton(if (busy) "…" else w.decide["yes"], { yes(asking) }, enabled = !busy, height = 44.dp)
@@ -917,7 +917,7 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web:
         }
         return
     }
-    Column(Modifier.fillMaxWidth().background(NoticeFill, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().background(C.sunSoft, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             if (sale.paid) w[if (sale.delivery != null && sale.delivery.kind != "pickup") "paidShip" else "paid"]
             else if (sale.buyOnly) MineLines.soldSome(sale.quantity, sale.price, sale.dueAt) else MineLines.sold(sale.price, sale.dueAt),
@@ -1003,7 +1003,7 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, web:
         if (!sale.paid && sale.buyerSaysPaidAt != null) Notice((arrange ?: w)["saysPaid"], ok = true)
         (arrange?.list("steps") ?: mine.paidSteps).forEachIndexed { n, step ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${n + 1}.", style = T.label)
+                Text("${n + 1}.", style = T.label, modifier = Modifier.widthIn(min = 15.dp))
                 Text(step, style = T.muted.copy(color = C.ink))
             }
         }
@@ -1099,17 +1099,17 @@ private fun ReserveBox(l: MyListing, shared: Shared, actions: MineActions) {
         }
     }
 
-    Column(Modifier.fillMaxWidth().background(NoticeFill, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().background(C.sunSoft, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(MineLines.reserveTitle(r, l.currentBid >= r), style = T.strong)
         Text(w["line"], style = T.muted.copy(color = C.ink))
-        MoneyField(w["placeholder"], amount, { amount = it }, fill = Color.White)
+        MoneyField(w["placeholder"], amount, { amount = it }, fill = C.card)
         PillButton(w["lower"], { if (typed > 0 && typed < r) ask = typed to MineLines.lowerAsk(typed) }, Modifier.fillMaxWidth(), enabled = typed > 0 && typed < r)
         if (l.bidCount > 0 && l.currentBid > 0 && l.currentBid < r) {
             PillButton(MineLines.sellAt(l.currentBid), { ask = l.currentBid to MineLines.sellAsk(l.currentBid) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
         }
         PillButton(w["remove"], { ask = null to w["removeAsk"] }, Modifier.fillMaxWidth(), kind = ButtonKind.White)
         ask?.let { (to, text) ->
-            Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().background(C.card, RoundedCornerShape(14.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(text, style = T.body)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PillButton(if (busy) "…" else mine.decide["yes"], { change(to) }, enabled = !busy, height = 44.dp)

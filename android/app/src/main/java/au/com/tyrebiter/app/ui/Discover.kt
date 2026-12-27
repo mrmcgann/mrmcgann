@@ -114,7 +114,7 @@ fun DiscoverContent(
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         SearchPill(pad, shared.words.search["placeholder"], photo?.let { p -> shared.words.photo["button"] to p }) { nav.go(Route.Search) }
                         notice?.takeIf { it.isNotBlank() }?.let {
-                            Text(it, style = T.strong, modifier = pad.fillMaxWidth().background(C.sun.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).padding(16.dp))
+                            Text(it, style = T.strong, modifier = pad.fillMaxWidth().background(C.sunSoft, RoundedCornerShape(18.dp)).padding(16.dp))
                         }
                         LazyRow(contentPadding = PaddingValues(horizontal = Shape.gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(TRY) { (label, query) -> TryChip(label) { nav.go(Route.Results(query, label)) } }
@@ -205,7 +205,7 @@ fun DiscoverContent(
 private fun SearchPill(modifier: Modifier, placeholder: String, photo: Pair<String, () -> Unit>?, onClick: () -> Unit) {
     Row(
         modifier.fillMaxWidth().height(56.dp).shadow(12.dp, RoundedCornerShape(28.dp), ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
-            .background(Color.White, RoundedCornerShape(28.dp)).border(1.dp, C.line, RoundedCornerShape(28.dp))
+            .background(C.card, RoundedCornerShape(28.dp)).border(1.dp, C.line, RoundedCornerShape(28.dp))
             .clickable(role = Role.Button, onClickLabel = "Search Tyrebiter", onClick = onClick).padding(start = 20.dp, end = if (photo != null) 6.dp else 20.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -243,7 +243,7 @@ private fun StoresBand(shared: Shared, modifier: Modifier, onOpen: () -> Unit) {
 /** The dark band at the foot of Discover: List an item. */
 @Composable
 private fun SellBand(shared: Shared, modifier: Modifier, onList: () -> Unit) {
-    Column(modifier.fillMaxWidth().background(C.ink, RoundedCornerShape(Shape.card)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxWidth().background(C.night, RoundedCornerShape(Shape.card)).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             buildAnnotatedString {
                 append("Got something ")
@@ -255,6 +255,7 @@ private fun SellBand(shared: Shared, modifier: Modifier, onList: () -> Unit) {
             "List it from your phone in a few minutes: photos, price, how long it runs. Buyers pay you directly, and there's nothing for buyers to pay us.",
             style = T.body.copy(color = Color.White.copy(alpha = 0.85f)),
         )
-        PillButton(shared.words.header["list"].orEmpty(), onList, kind = ButtonKind.White)
+        // white in both looks, on a band that's dark in both
+        OnBright { PillButton(shared.words.header["list"].orEmpty(), onList, kind = ButtonKind.White) }
     }
 }

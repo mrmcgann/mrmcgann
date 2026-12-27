@@ -380,7 +380,7 @@ struct JoinFlow: View {
                 }
             }
             Text(words.join("intent")).font(Txt.label).foregroundStyle(Palette.ink)
-            ChipRow(choices: (words.join?.intents ?? []).map { (value: $0.value, label: $0.label) }, selected: details.intent, colour: Palette.sun, onColour: Palette.ink) {
+            ChipRow(choices: (words.join?.intents ?? []).map { (value: $0.value, label: $0.label) }, selected: details.intent, colour: Palette.sun, onColour: Palette.brightInk) {
                 details.intent = $0
             }
             if let e = errors["form"] { NoticeBox(text: e) }
@@ -533,8 +533,8 @@ struct TickStyle: ToggleStyle {
         Button { configuration.isOn.toggle() } label: {
             HStack(alignment: .top, spacing: 12) {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(configuration.isOn ? Palette.blue : Color.white)
-                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(configuration.isOn ? Palette.blue : Palette.muted, lineWidth: 1.5))
+                    .fill(configuration.isOn ? Palette.blueFill : Palette.card)
+                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(configuration.isOn ? Palette.blueFill : Palette.muted, lineWidth: 1.5))
                     .overlay { if configuration.isOn { Glyph(ico: .check, size: 14).foregroundStyle(.white) } }
                     .frame(width: 24, height: 24)
                 configuration.label
@@ -561,7 +561,7 @@ struct MembershipChoice: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
-                    .background(on ? Palette.sun : Palette.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .filled(on ? Palette.sun : Palette.panel, radius: 18)
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(on ? Palette.ink : Palette.line, lineWidth: 2))
                 }
                 .buttonStyle(.plain)

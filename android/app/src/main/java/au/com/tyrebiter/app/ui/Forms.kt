@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +28,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +52,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.data.Words
@@ -59,12 +62,10 @@ import kotlinx.coroutines.launch
 /** What a text box is for: its keyboard, whether it hides what's typed, and what the phone can fill in. */
 enum class FieldKind { Text, Email, Password, NewPassword, Phone, Number, Decimal, Code, Name, GivenName, FamilyName, Street, Suburb, Postcode, Url }
 
-/** The colours that say how things went, as the website's notices: done (green), or a problem (red). */
+/** The website's colour names in its words ("var(--mint)", "#FFFFFF"), as the watchlist's states say them. */
 object Tone {
-    val okBg = Color(0xFFDDF7EA)
-    val okInk = Color(0xFF0B6B43)
-
-    /** The website's colour names in its words ("var(--mint)", "#FFFFFF"), as the watchlist's states say them. */
+    @Composable
+    @ReadOnlyComposable
     fun of(css: String): Color = when (css) {
         "var(--mint)" -> C.mint
         "var(--sun)" -> C.sun
@@ -72,12 +73,14 @@ object Tone {
         "var(--lilac)" -> C.lilac
         "var(--sky)" -> C.sky
         "var(--panel2)" -> C.panel2
-        "#FFFFFF" -> Color.White
+        "#FFFFFF" -> C.bg
         else -> C.panel
     }
 
     /** Words on that colour. */
-    fun on(css: String): Color = if (css == "var(--berry)") Color.White else C.ink
+    @Composable
+    @ReadOnlyComposable
+    fun on(css: String): Color = if (css == "var(--berry)") Color.White else C.on(of(css))
 }
 
 /**
@@ -154,8 +157,8 @@ private fun fill(kind: FieldKind): ContentType? = when (kind) {
 @Composable
 fun Notice(text: String, modifier: Modifier = Modifier, ok: Boolean = false) {
     Text(
-        text, style = T.muted.copy(color = if (ok) Tone.okInk else C.badInk),
-        modifier = modifier.fillMaxWidth().background(if (ok) Tone.okBg else C.badBg, RoundedCornerShape(Shape.field)).padding(14.dp),
+        text, style = T.muted.copy(color = if (ok) C.okInk else C.badInk),
+        modifier = modifier.fillMaxWidth().background(if (ok) C.okBg else C.badBg, RoundedCornerShape(Shape.field)).padding(14.dp),
     )
 }
 
@@ -165,7 +168,7 @@ fun Notice(text: String, modifier: Modifier = Modifier, ok: Boolean = false) {
  */
 @Composable
 fun <V> ChipRow(
-    choices: List<Pair<V, String>>, selected: V, modifier: Modifier = Modifier, colour: Color = C.ink, onColour: Color = Color.White, enabled: Boolean = true,
+    choices: List<Pair<V, String>>, selected: V, modifier: Modifier = Modifier, colour: Color = C.ink, onColour: Color = C.on(colour), enabled: Boolean = true,
     pick: (V) -> Unit,
 ) {
     Row(modifier.horizontalScroll(rememberScrollState()).alpha(if (enabled) 1f else 0.6f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -178,7 +181,7 @@ fun <V> ChipRow(
 @Composable
 fun <V> ChipWrap(choices: List<Pair<V, String>>, selected: V, pick: (V) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        choices.forEach { (value, label) -> ChoiceChip(label, value == selected, C.ink, Color.White, true) { pick(value) } }
+        choices.forEach { (value, label) -> ChoiceChip(label, value == selected, C.ink, C.onInk, true) { pick(value) } }
     }
 }
 
@@ -204,15 +207,27 @@ fun ScreenHead(title: String, sub: String? = null) {
     }
 }
 
-/** A box around a part of a screen: white with a soft grey edge, or a colour of its own. */
+/** A box around a part of a screen: the page's own colour with a soft grey edge, or a colour of its own. */
 @Composable
-fun Panel(modifier: Modifier = Modifier, fill: Color = Color.White, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier.fillMaxWidth().background(fill, RoundedCornerShape(Shape.soft))
-            .then(if (fill == Color.White) Modifier.border(1.dp, C.line, RoundedCornerShape(Shape.soft)) else Modifier)
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
+fun Panel(modifier: Modifier = Modifier, fill: Color = C.bg, content: @Composable ColumnScope.() -> Unit) {
+    Filled(
+        fill, modifier.fillMaxWidth().then(if (fill == C.bg) Modifier.border(1.dp, C.line, RoundedCornerShape(Shape.soft)) else Modifier),
+        pad = PaddingValues(20.dp), gap = 12.dp, content = content,
     )
+}
+
+/**
+ * A column on a [fill] of its own: on one of the bright flavours (a notice on sun, a mint "Sold") everything in it is drawn
+ * as it is by day ([OnBright]); on a grey, in the phone's look.
+ */
+@Composable
+fun Filled(
+    fill: Color, modifier: Modifier = Modifier, round: Dp = Shape.soft, pad: PaddingValues = PaddingValues(18.dp), gap: Dp = 10.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    OnBright(fill in Flavour.all) {
+        Column(modifier.background(fill, RoundedCornerShape(round)).padding(pad), verticalArrangement = Arrangement.spacedBy(gap), content = content)
+    }
 }
 
 /** A row in a menu: its words, maybe a line under them and a count, and a chevron. */
@@ -247,7 +262,7 @@ fun CopyButton(value: String, label: String) {
     val scope = rememberCoroutineScope()
     var copied by remember { mutableStateOf(false) }
     Box(
-        Modifier.defaultMinSize(minHeight = 34.dp).background(if (copied) Tone.okBg else C.panel, RoundedCornerShape(50))
+        Modifier.defaultMinSize(minHeight = 34.dp).background(if (copied) C.okBg else C.panel, RoundedCornerShape(50))
             .clickable(role = Role.Button) {
                 scope.launch {
                     clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(label, value)))
@@ -260,7 +275,7 @@ fun CopyButton(value: String, label: String) {
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(if (copied) "Copied" else "Copy", style = T.label.copy(color = if (copied) Tone.okInk else C.blue))
+        Text(if (copied) "Copied" else "Copy", style = T.label.copy(color = if (copied) C.okInk else C.blue))
     }
 }
 

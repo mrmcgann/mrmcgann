@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +46,8 @@ import coil3.compose.AsyncImage
 
 /** A hotspot's colour by its kind (migration 144; the reference site's are set by their type): blue for a feature, urgent for wear or
  *  damage, as on the website. */
+@Composable
+@ReadOnlyComposable
 fun spotColour(s: ListingSpot): Color = if (s.isDamage) C.urgent else C.blue
 
 /** One dot where it is: the hotspot, its number in the list, and its share across and down the view. */

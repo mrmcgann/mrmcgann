@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -189,8 +190,8 @@ fun FinanceContent(lot: CardLot?, lenders: List<Partner>?, failed: Boolean, form
                     }
                 }
             }
-            // the estimate, on ink: the repayment big, then what's borrowed, the interest, any balloon and the total
-            Column(Modifier.fillMaxWidth().background(C.ink, RoundedCornerShape(Shape.soft)).padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // the estimate, on the dark box: the repayment big, then what's borrowed, the interest, any balloon and the total
+            Column(Modifier.fillMaxWidth().background(C.night, RoundedCornerShape(Shape.soft)).padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(w.page("result"), style = T.label.copy(color = Color.White.copy(alpha = 0.7f)))
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(money(MemberWords.jsRound(r.perPeriod)), style = T.d2.copy(fontSize = 48.sp, lineHeight = 50.sp, letterSpacing = (-2).sp, color = Color.White))
@@ -271,15 +272,16 @@ private fun MoneyField(label: String, description: String, value: String, onChan
 /** The listing a page is for: its title a link back to it, and what the page does with it. */
 @Composable
 private fun ListingNotice(label: String, lot: CardLot, line: String, nav: Nav) {
-    Text(
-        buildAnnotatedString {
-            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("$label ") }
-            withLink(LinkAnnotation.Clickable("lot", TextLinkStyles(SpanStyle(color = C.blue, fontWeight = FontWeight.Bold))) { nav.go(Route.Listing(lot.id)) }) { append(lot.title) }
-            append(" $line")
-        },
-        style = T.muted.copy(color = C.ink),
-        modifier = Modifier.fillMaxWidth().background(C.sun, RoundedCornerShape(16.dp)).padding(horizontal = 18.dp, vertical = 14.dp),
-    )
+    Filled(C.sun, Modifier.fillMaxWidth(), round = 16.dp, pad = PaddingValues(horizontal = 18.dp, vertical = 14.dp)) {
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("$label ") }
+                withLink(LinkAnnotation.Clickable("lot", TextLinkStyles(SpanStyle(color = C.blue, fontWeight = FontWeight.Bold))) { nav.go(Route.Listing(lot.id)) }) { append(lot.title) }
+                append(" $line")
+            },
+            style = T.muted.copy(color = C.ink),
+        )
+    }
 }
 
 /** A partner's card: its name, what it says about itself, and whether it pays to be shown first. */
@@ -387,7 +389,7 @@ fun InsuranceContent(lot: CardLot?, insurers: List<Partner>?, failed: Boolean, f
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(w.insurance("eyebrow"), style = T.eyebrow.copy(color = C.grape))
+                Text(w.insurance("eyebrow"), style = T.eyebrow.copy(color = C.grapeInk))
                 Text(w.insurance("heading"), style = T.d2, modifier = Modifier.semantics { heading() })
                 Text(w.insurance("lede"), style = T.muted)
             }
@@ -540,14 +542,15 @@ fun LeadDialog(
                 else -> {
                     val profile = member.profile
                     if (!about.isNullOrEmpty()) {
-                        Text(
-                            buildAnnotatedString {
-                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("${lead["about"].orEmpty()} ") }
-                                append(about)
-                            },
-                            style = T.muted.copy(color = C.ink),
-                            modifier = Modifier.fillMaxWidth().background(C.sun, RoundedCornerShape(16.dp)).padding(14.dp),
-                        )
+                        Filled(C.sun, Modifier.fillMaxWidth(), round = 16.dp, pad = PaddingValues(14.dp)) {
+                            Text(
+                                buildAnnotatedString {
+                                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("${lead["about"].orEmpty()} ") }
+                                    append(about)
+                                },
+                                style = T.muted.copy(color = C.ink),
+                            )
+                        }
                     }
                     Column {
                         LeadRow(lead["name"].orEmpty(), listOfNotNull(profile?.firstName, profile?.lastName).filter { it.isNotEmpty() }.joinToString(" "))
@@ -625,7 +628,7 @@ fun FinanceBox(listing: Listing, w: FinanceWords, nav: Nav, modifier: Modifier =
 @Composable
 private fun Figure(label: String, value: String, modifier: Modifier) {
     Column(
-        modifier.background(Color.White, RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 14.dp).semantics(mergeDescendants = true) {},
+        modifier.background(C.card, RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 14.dp).semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(label, style = T.small.copy(fontWeight = FontWeight.SemiBold))

@@ -27,12 +27,14 @@ struct SearchView: View {
                     PhotoSearchButton { focused = false; photo = true }
                 }
             }
+            .listRowBackground(Palette.card)
             if !suggestions.isEmpty {
                 Section {
                     ForEach(suggestions) { s in
                         Button { nav.open(link: s.href) } label: { SuggestionRow(suggestion: s) }
                     }
                 }
+                .listRowBackground(Palette.card)
             } else {
                 Section {
                     ForEach(TrySearch.all) { item in
@@ -41,9 +43,13 @@ struct SearchView: View {
                 } header: {
                     Text("Try").font(Txt.eyebrow)
                 }
+                .listRowBackground(Palette.card)
             }
         }
         .listStyle(.insetGrouped)
+        // the list in our own greys, day and night
+        .scrollContentBackground(.hidden)
+        .background(Palette.panel)
         .navigationTitle("Search")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { focused = true }
@@ -335,7 +341,7 @@ struct ResultsView: View {
                         Glyph(ico: .filter, size: 18)
                         Text((words?["title"] ?? "Refine") + (model.chips.isEmpty ? "" : " (\(model.chips.count))")).font(Txt.label)
                     }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.onInk)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 40)
                     .background(Palette.ink, in: Capsule())
@@ -372,7 +378,7 @@ struct ResultsView: View {
                 Text(label).font(Txt.label)
                 if let count { Text(Words.count(count)).font(Txt.small).opacity(0.75).monospacedDigit() }
             }
-            .foregroundStyle(on ? .white : Palette.ink)
+            .foregroundStyle(on ? Palette.onInk : Palette.ink)
             .padding(.horizontal, 14)
             .frame(minHeight: 38)
             .background(on ? Palette.ink : Palette.panel, in: Capsule())
@@ -456,7 +462,7 @@ struct ResultsView: View {
             Text(saved ? save["saved"] ?? "" : model.saving ? save["saving"] ?? "" : (words?.saveLabel(model.filters) ?? save["save"] ?? ""))
                 .font(Txt.label).foregroundStyle(.white)
                 .padding(.horizontal, 16).frame(minHeight: 36)
-                .background(Palette.blue, in: Capsule())
+                .background(Palette.blueFill, in: Capsule())
         }
         .buttonStyle(.plain)
         .disabled(saved || model.saving)
@@ -676,7 +682,7 @@ struct FilterSheet: View {
         Toggle(isOn: Binding(get: { f[key] == "1" }, set: { set([key: $0 ? "1" : ""]) })) {
             Text(label).font(Txt.body).foregroundStyle(Palette.ink)
         }
-        .tint(Palette.blue)
+        .tint(Palette.blueFill)
     }
 }
 

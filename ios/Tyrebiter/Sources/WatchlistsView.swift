@@ -226,7 +226,7 @@ struct WatchlistsView: View {
                 if undo != nil { Button("Undo") { putBack() }.font(Txt.strong).foregroundStyle(Palette.sun) }
             }
             .padding(16)
-            .background(Palette.ink, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(Palette.night, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .padding(.horizontal, Metrics.gutter)
             .padding(.bottom, 12)
             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -395,11 +395,11 @@ struct WatchCard: View {
             if let text = item.note, item.watched {
                 Text(text).font(Txt.small).foregroundStyle(Palette.ink2)
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Palette.sun.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Palette.sunFaint, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
         }
         .padding(14)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .background(Palette.bg, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(Palette.line, lineWidth: 1))
     }
 
@@ -411,7 +411,7 @@ struct WatchCard: View {
         } else if item.lot.isAsking {
             NavigationLink(value: Route.listing(id: item.id)) {
                 Text(app.words.buy?.asking["contact"] ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 44)
-                    .background(Palette.blue, in: Capsule())
+                    .background(Palette.blueFill, in: Capsule())
             }
             .buttonStyle(.plain)
         } else if item.lot.isBuyOnly {
@@ -419,13 +419,13 @@ struct WatchCard: View {
             if item.lot.left > 0 {
                 NavigationLink(value: Route.listing(id: item.id)) {
                     Text(app.words.buy?.buyOnly["buy"] ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 44)
-                        .background(Palette.blue, in: Capsule())
+                        .background(Palette.blueFill, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
         } else if !canBid {
             NavigationLink(value: Route.listing(id: item.id)) {
-                Text("Place bid").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 44).background(Palette.blue, in: Capsule())
+                Text("Place bid").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 44).background(Palette.blueFill, in: Capsule())
             }
             .buttonStyle(.plain)
         } else if state.k == "winning" {
@@ -442,13 +442,13 @@ struct WatchCard: View {
     private func finishedActions(_ state: (k: String, t: String, tone: String)) -> some View {
         if state.k == "won" {
             NavigationLink(value: item.invoiceId.map { Route.purchase(id: $0) } ?? Route.purchases) {
-                Text(app.words.buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 42)
+                Text(app.words.buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).frame(height: 42)
                     .background(Palette.ink, in: Capsule())
             }
             .buttonStyle(.plain)
         } else if state.k == "offers" {
             NavigationLink(value: Route.listing(id: item.id)) {
-                Text("Make an offer").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 42).background(Palette.blue, in: Capsule())
+                Text("Make an offer").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 42).background(Palette.blueFill, in: Capsule())
             }
             .buttonStyle(.plain)
         }
@@ -459,7 +459,7 @@ struct WatchCard: View {
         let w = app.words.remind
         let current = item.reminder ?? 0
         return VStack(alignment: .leading, spacing: 6) {
-            ChipRow(choices: (w?.short ?? []).map { (value: $0.hours ?? 0, label: $0.label) }, selected: current, colour: Palette.sky, onColour: Palette.ink) { h in
+            ChipRow(choices: (w?.short ?? []).map { (value: $0.hours ?? 0, label: $0.label) }, selected: current, colour: Palette.sky, onColour: Palette.brightInk) { h in
                 set(h == 0 ? nil : h, always: false)
             }
             Button(w?.always ?? "") { set(item.reminder, always: true) }.font(Txt.small).foregroundStyle(Palette.blue)

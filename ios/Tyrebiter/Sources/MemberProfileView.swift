@@ -58,7 +58,7 @@ struct MemberProfileView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Member").font(Txt.eyebrow).foregroundStyle(Palette.grape)
+                    Text("Member").font(Txt.eyebrow).foregroundStyle(Palette.grapeInk)
                     Text(m.name).font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     let since = Words.sinceLine(m.since)
                     let facts = [since.isEmpty ? nil : since, m.business ? app.words.account?.membership?["label"] : nil, m.idVerified ? "ID verified" : nil,
@@ -138,7 +138,7 @@ struct MemberProfileView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
+        .background(Palette.bg, in: RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous).stroke(Palette.line, lineWidth: 1))
     }
 }

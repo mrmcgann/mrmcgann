@@ -29,9 +29,9 @@ what's done, and the rules for working on it.
   caller (`anon`, or the member with their token's claims) exactly as PostgREST did, so `auth.uid()` and every policy
   work as they are.
 - **The shared rules in `src/lib`.** The website imports them as they are (`@/lib/...`). The API and the native apps
-  get what they need exported, never retyped: `api/tools/export-shared.mjs` (filter lists, the 13 categories in
+  get what they need exported, never retyped: `api/tools/export-shared.mjs` (filter lists, the 16 categories in
   Trade Me Motors' order, each state's clock, the listing words) and `scripts/export-native-art.mjs` (the
-  silhouettes and icons). CI fails when an export is out of date.
+  silhouettes, the icons and both apps' two looks, light and dark). CI fails when an export is out of date.
 - **The design.** Bright white with the flavour colours, Plus Jakarta Sans and Fraunces italic, on every screen.
 
 ## Done: phase 0, the foundation (12 December 2026)

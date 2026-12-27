@@ -32,7 +32,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -197,7 +196,7 @@ fun PhotoSearchPanel(
     w: PhotoWords, busy: Boolean, thumb: ImageBitmap?, problem: String?,
     take: (() -> Unit)?, choose: () -> Unit, privacy: () -> Unit, close: () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().background(Color.White)) {
+    Column(Modifier.fillMaxSize().background(C.bg)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(44.dp).clickable(role = Role.Button, onClickLabel = w["close"], onClick = close).semantics { contentDescription = w["close"] },

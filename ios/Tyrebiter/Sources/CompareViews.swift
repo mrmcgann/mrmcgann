@@ -62,7 +62,7 @@ struct CompareTick: View {
                     if on { Glyph(ico: .check, size: 16) }
                     Text(w?["tick"] ?? "").font(Txt.label)
                 }
-                .foregroundStyle(on ? .white : Palette.ink)
+                .foregroundStyle(on ? Palette.onInk : Palette.ink)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 40)
                 .background(on ? Palette.ink : Palette.panel, in: Capsule())
@@ -97,7 +97,7 @@ struct CompareTray: View {
             .padding(.leading, 18)
             .padding(.trailing, 6)
             .frame(minHeight: 52)
-            .background(Palette.ink, in: Capsule())
+            .background(Palette.night, in: Capsule())
             .padding(12)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(w?["trayLabel"] ?? "")

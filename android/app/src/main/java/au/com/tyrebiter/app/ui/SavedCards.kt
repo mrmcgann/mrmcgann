@@ -209,8 +209,8 @@ fun CardFace(brand: String, last4: String, gone: Boolean = false) {
     val colours = when {
         gone -> listOf(C.line, C.line)
         brand == "mastercard" -> listOf(C.tangerine, C.coral)
-        brand == "amex" -> listOf(C.sky, C.blue)
-        else -> listOf(C.blueberry, C.blue)
+        brand == "amex" -> listOf(C.sky, C.blueFill)
+        else -> listOf(C.blueberry, C.blueFill)
     }
     Box(
         Modifier.size(64.dp, 42.dp).background(Brush.linearGradient(colours), RoundedCornerShape(8.dp)).padding(6.dp).clearAndSetSemantics {},
@@ -224,11 +224,11 @@ fun CardFace(brand: String, last4: String, gone: Boolean = false) {
 @Composable
 fun CardChoice(title: String, sub: String?, on: Boolean, pick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp)).border(1.5.dp, if (on) C.ink else C.line, RoundedCornerShape(16.dp))
+        Modifier.fillMaxWidth().background(C.bg, RoundedCornerShape(16.dp)).border(1.5.dp, if (on) C.ink else C.line, RoundedCornerShape(16.dp))
             .selectable(selected = on, role = Role.RadioButton, onClick = pick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(22.dp).border(if (on) 7.dp else 2.dp, if (on) C.ink else C.line, CircleShape))
+        Box(Modifier.size(22.dp).border(if (on) 7.dp else 2.dp, if (on) C.ink else C.muted, CircleShape))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = T.strong)
             if (!sub.isNullOrEmpty()) Text(sub, style = T.small)

@@ -37,7 +37,7 @@ struct TimeChip: View {
                 .foregroundStyle(Palette.ink)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(.white, in: Capsule())
+                .background(Palette.card, in: Capsule())
         } else {
             countdown
         }
@@ -55,7 +55,7 @@ struct TimeChip: View {
             .foregroundStyle(urgent ? Palette.urgent : Palette.ink)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(.white, in: Capsule())
+            .background(Palette.card, in: Capsule())
         }
     }
 }
@@ -79,12 +79,12 @@ struct LotCardView: View {
                 .frame(height: compact ? 170 : 220)
                 .clipShape(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
                 .overlay(alignment: .topLeading) { if live { TimeChip(lot: lot).padding(12) } }
-                .overlay(alignment: .topTrailing) { if let mark { TagView(label: mark, colour: Palette.blue, ink: .white).padding(12) } }
+                .overlay(alignment: .topTrailing) { if let mark { TagView(label: mark, colour: Palette.blueFill, ink: .white).padding(12) } }
                 .overlay(alignment: .bottom) {
                     HStack {
-                        if live && lot.featured { TagView(label: app.shared.words.featured, colour: Palette.ink, ink: .white) }
+                        if live && lot.featured { TagView(label: app.shared.words.featured, colour: Palette.ink, ink: Palette.onInk) }
                         // the 360° tag (migration 88)
-                        if lot.spin { TagView(label: app.shared.words.spin("tag"), colour: Palette.ink, ink: .white) }
+                        if lot.spin { TagView(label: app.shared.words.spin("tag"), colour: Palette.ink, ink: Palette.onInk) }
                         Spacer()
                         if let reserve = lot.reserveLabel { TagView(label: reserve, colour: reserve == "No reserve" ? Palette.lime : Palette.mint) }
                         // a store's sale (migration 67): how much off, or "On sale"
@@ -121,7 +121,7 @@ struct LotCardView: View {
             .padding(.horizontal, 4)
         }
         .padding(live && lot.highlighted ? 8 : 0)
-        .background(live && lot.highlighted ? Palette.sun.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
+        .background(live && lot.highlighted ? Palette.sunFaint : .clear, in: RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -206,10 +206,10 @@ struct MiniCardView: View {
                 .frame(width: 220, height: 148)
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .overlay(alignment: .topLeading) {
-                    if featured { TagView(label: app.shared.words.featured, colour: Palette.ink, ink: .white).padding(10) }
+                    if featured { TagView(label: app.shared.words.featured, colour: Palette.ink, ink: Palette.onInk).padding(10) }
                 }
                 .overlay(alignment: .bottomLeading) {
-                    if lot.spin { TagView(label: app.shared.words.spin("tag"), colour: Palette.ink, ink: .white).padding(10) }
+                    if lot.spin { TagView(label: app.shared.words.spin("tag"), colour: Palette.ink, ink: Palette.onInk).padding(10) }
                 }
                 .padding(.bottom, 6)
             Text(lot.title).font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(Palette.ink).lineLimit(2)

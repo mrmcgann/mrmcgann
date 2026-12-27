@@ -375,8 +375,8 @@ struct ListItemView: View {
             }
             if asking {
                 FieldBox(label: w?.list["asking"] ?? "", text: text("asking_price"), hint: w?.list["askingHint"], kind: .number)
-                Toggle(w?.list["nearOffer"] ?? "", isOn: flag("near_offer")).font(Txt.body).tint(Palette.blue)
-                Toggle(w?.list["showPhone"] ?? "", isOn: flag("show_phone")).font(Txt.body).tint(Palette.blue)
+                Toggle(w?.list["nearOffer"] ?? "", isOn: flag("near_offer")).font(Txt.body).tint(Palette.blueFill)
+                Toggle(w?.list["showPhone"] ?? "", isOn: flag("show_phone")).font(Txt.body).tint(Palette.blueFill)
                 Text(Words.listShowPhoneHint(Words.phoneShown(member.profile?.mobile ?? ""))).font(Txt.small).foregroundStyle(Palette.muted)
                 if !editing { Text(Words.listAskingRuns(askingDays)).font(Txt.small).foregroundStyle(Palette.muted) }
             } else if buyOnly {
@@ -417,7 +417,7 @@ struct ListItemView: View {
             // buyers can make an offer (migration 150): a private seller's choice, on unless they take it off
             if member.profile?.isBusiness != true {
                 let offers = app.words.mine?.offers ?? WordSet()
-                Toggle(offers["take"], isOn: flag("takes_offers")).font(Txt.body).tint(Palette.blue).accessibilityIdentifier("takes-offers")
+                Toggle(offers["take"], isOn: flag("takes_offers")).font(Txt.body).tint(Palette.blueFill).accessibilityIdentifier("takes-offers")
                 Text(asking || buyOnly ? offers["takeHint"] : "\(offers["takeHint"]) \(offers["takeAuction"])").font(Txt.small).foregroundStyle(Palette.muted)
             }
             stepNav(next: w?.list["next"] ?? "") { await save(then: "delivery") }
@@ -507,6 +507,7 @@ struct ListItemView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Glyph(ico: f.live ? .check : .clock, size: 34)
+                    .foregroundStyle(Palette.brightInk)
                     .frame(width: 72, height: 72)
                     .background(f.live ? Palette.mint : Palette.sun, in: Circle())
                 Text((f.live ? w?.done["live"] : w?.done["nearly"]) ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
@@ -542,7 +543,7 @@ struct ListItemView: View {
                         PillButton(title: w?.list["keepPrice"] ?? "", kind: .white, wide: true) { self.fee = nil }
                     }
                     .padding(16)
-                    .background(Palette.sun.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(Palette.sunSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
                 if let saved {
                     VStack(alignment: .leading, spacing: 6) {
@@ -568,7 +569,7 @@ struct ListItemView: View {
                 Text(mine?.edit[state == "bids" ? "edit_bids" : state == "sold" ? "edit_sold" : "edit_closed"] ?? "").font(Txt.body).foregroundStyle(Palette.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
-                    .background(Palette.sun.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(Palette.sunSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 Button(w?.page["seeListing"] ?? "") { nav.push(.listing(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
                 Button(w?.page["mine"] ?? "") { nav.go(.myListings(tab: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue)
                 // its photos and video can still change once there's a bid or one has sold (the seller terms, section 3)
@@ -810,7 +811,7 @@ struct RadioRow: View {
     var body: some View {
         Button(action: pick) {
             HStack(spacing: 12) {
-                Circle().strokeBorder(on ? Palette.blue : Palette.line, lineWidth: on ? 7 : 2).frame(width: 22, height: 22)
+                Circle().strokeBorder(on ? Palette.blue : Palette.muted, lineWidth: on ? 7 : 2).frame(width: 22, height: 22)
                 Text(label).font(Txt.body).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
                 if let detail, !detail.isEmpty { Text(detail).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.trailing) }
@@ -834,8 +835,8 @@ struct CheckRow: View {
         Button(action: toggle) {
             HStack(alignment: .top, spacing: 12) {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(on ? Palette.blue : .clear)
-                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(on ? Palette.blue : Palette.line, lineWidth: 2))
+                    .fill(on ? Palette.blueFill : .clear)
+                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(on ? Palette.blueFill : Palette.muted, lineWidth: 2))
                     .overlay { if on { Glyph(ico: .check, size: 14).foregroundStyle(.white) } }
                     .frame(width: 22, height: 22)
                 Text(label).font(Txt.body).foregroundStyle(Palette.ink).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
@@ -900,7 +901,7 @@ struct PhotosStep<Nav: View>: View {
                 HStack(spacing: 10) {
                     PhotosPicker(selection: $picked, maxSelectionCount: room, matching: .images) { [choose] in
                         Label(choose, systemImage: "photo.on.rectangle")
-                            .font(Txt.strong).foregroundStyle(.white)
+                            .font(Txt.strong).foregroundStyle(Palette.onInk)
                             .frame(maxWidth: .infinity, minHeight: 52)
                             .background(Palette.ink, in: Capsule())
                     }
@@ -996,16 +997,16 @@ struct PhotosStep<Nav: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(alignment: .bottomLeading) {
                 if cover {
-                    Text(w?.list["cover"] ?? "").font(Txt.small).foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 3)
+                    Text(w?.list["cover"] ?? "").font(Txt.small).foregroundStyle(Palette.onInk).padding(.horizontal, 8).padding(.vertical, 3)
                         .background(Palette.ink, in: Capsule()).padding(6)
                 } else {
                     Button(w?.photos["makeCover"] ?? "") { Task { await makeCover(p) } }
                         .font(Txt.small).foregroundStyle(Palette.ink).padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(.white, in: Capsule()).padding(6)
+                        .background(Palette.card, in: Capsule()).padding(6)
                 }
             }
             Button { Task { await remove(p) } } label: {
-                Glyph(ico: .close, size: 14).foregroundStyle(.white).frame(width: 28, height: 28).background(Palette.ink.opacity(0.8), in: Circle())
+                Glyph(ico: .close, size: 14).foregroundStyle(.white).frame(width: 28, height: 28).background(Palette.night.opacity(0.8), in: Circle())
             }
             .padding(6)
             .accessibilityLabel(w?.photos["remove"] ?? "")

@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -74,8 +75,8 @@ fun SpinPage(spin: ListingSpin, title: String, shared: Shared, modifier: Modifie
     val label = shared.words.spin("label", mapOf("title" to title))
     Box(modifier.fillMaxSize().clickable(role = Role.Button, onClickLabel = label) { open = true }.semantics { contentDescription = label }) {
         AsyncImage(spin.urls.firstOrNull(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Tag(shared.words.spin("tag"), C.ink, Modifier.align(Alignment.TopStart).padding(12.dp), ink = Color.White)
-        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp).background(Color.White.copy(alpha = 0.92f), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Tag(shared.words.spin("tag"), C.ink, Modifier.align(Alignment.TopStart).padding(12.dp))
+        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp).background(C.card.copy(alpha = 0.92f), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp)) {
             Text(shared.words.spin("open"), style = T.strong)
         }
     }
@@ -134,7 +135,7 @@ fun SpinViewer(spin: ListingSpin, title: String, shared: Shared, close: () -> Un
     }
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding()) {
+        OnBlack {
             val angle = Spin.angle(frame, count)
             val inside = spin.inside
             if (insideOn && inside != null) InsidePane(inside, title, shared, Modifier.padding(top = 120.dp))
@@ -227,6 +228,12 @@ fun SpinViewer(spin: ListingSpin, title: String, shared: Shared, close: () -> Un
             }
         }
     }
+}
+
+/** A viewer's black, with its buttons, cards and notes white on it: the same day and night. */
+@Composable
+fun OnBlack(content: @Composable BoxScope.() -> Unit) {
+    OnBright { Box(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding(), content = content) }
 }
 
 /** Outside or Inside: the one showing filled in white. */

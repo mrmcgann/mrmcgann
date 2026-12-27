@@ -194,7 +194,7 @@ private fun PlanBody(plan: PlanState, v: PlanView, nav: Nav, covers: String, onD
             val on = chosen.pkg == p.key
             Column(
                 Modifier.fillMaxWidth()
-                    .background(if (on) C.blue.copy(alpha = 0.08f) else C.panel, RoundedCornerShape(18.dp))
+                    .background(if (on) C.blueSoft else C.panel, RoundedCornerShape(18.dp))
                     .border(2.dp, if (on) C.blue else Color.Transparent, RoundedCornerShape(18.dp))
                     .clickable(enabled = !off, role = Role.RadioButton) { plan.pick(p.key) }
                     .semantics { selected = on }

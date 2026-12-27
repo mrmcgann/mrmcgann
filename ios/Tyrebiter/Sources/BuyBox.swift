@@ -106,21 +106,21 @@ struct BuyBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Palette.mint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .filled(Palette.mint, radius: 14)
     }
 
     @ViewBuilder
     private var openBox: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if left > 1 { HowMany(label: w["quantity"], most: left, quantity: $qty, fill: .white) }
+            if left > 1 { HowMany(label: w["quantity"], most: left, quantity: $qty, fill: Palette.card) }
             Button { open() } label: {
-                Text(w["buy"]).font(Txt.strong).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 52)
+                Text(w["buy"]).font(Txt.strong).foregroundStyle(Palette.onInk).frame(maxWidth: .infinity).frame(height: 52)
                     .background(Palette.ink, in: Capsule())
             }
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 18).padding(.vertical, 16)
-        .background(Palette.lime, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .filled(Palette.lime, radius: 18)
         if let m = msg { NoticeBox(text: m.text, ok: m.ok) }
         VStack(alignment: .leading, spacing: 6) {
             HStack {

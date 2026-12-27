@@ -106,7 +106,7 @@ struct PlanPickerView: View {
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(on ? Palette.blue.opacity(0.08) : Palette.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(on ? Palette.blueSoft : Palette.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(on ? Palette.blue : .clear, lineWidth: 2))
                     .opacity(off ? 0.45 : 1)
                 }

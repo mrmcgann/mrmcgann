@@ -16,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -51,7 +50,7 @@ private fun ServiceTileView(t: ServiceTile, words: ServiceWords, onAsk: ((Servic
     val context = LocalContext.current
     val shape = RoundedCornerShape(14.dp)
     Column(
-        modifier.clip(shape).border(1.dp, C.line, shape).background(Color.White).padding(14.dp).testTag("service-${t.key}"),
+        modifier.clip(shape).border(1.dp, C.line, shape).background(C.bg).padding(14.dp).testTag("service-${t.key}"),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(t.name, style = T.strong)

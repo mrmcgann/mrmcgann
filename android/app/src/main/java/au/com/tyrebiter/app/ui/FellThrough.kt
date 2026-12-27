@@ -3,6 +3,7 @@ package au.com.tyrebiter.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -66,16 +66,13 @@ fun FellThroughBox(problem: FellThroughView, total: Double, w: WordSet, answer: 
         }
     }
 
-    Column(
-        Modifier.fillMaxWidth().background(if (lines.ask) C.sun else C.panel, RoundedCornerShape(Shape.soft)).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Filled(if (lines.ask) C.sun else C.panel, Modifier.fillMaxWidth(), pad = PaddingValues(20.dp)) {
         Text(lines.title, style = T.title, modifier = Modifier.semantics { heading() })
         lines.lines.forEach { Text(it, style = T.body) }
         if (lines.ask) {
             when (answering) {
                 "agree" -> Column(
-                    Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(Shape.field)).padding(16.dp),
+                    Modifier.fillMaxWidth().background(C.card, RoundedCornerShape(Shape.field)).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(w["agreeTitle"], style = T.strong)

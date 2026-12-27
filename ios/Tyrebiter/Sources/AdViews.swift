@@ -71,7 +71,7 @@ struct AdOptionsButton: View {
                 .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(Palette.ink)
                 .frame(width: 32, height: 32)
-                .background(.white, in: Circle())
+                .background(Palette.card, in: Circle())
                 .overlay(Circle().strokeBorder(Palette.line, lineWidth: 1))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
@@ -170,7 +170,7 @@ struct NativeAdCard: View {
                         .overlay { picture(words.native.picture) }
                         .clipShape(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous))
                         .overlay(alignment: .topLeading) {
-                            TagView(label: words.label[banner.kind] ?? words.label["paid"] ?? "", colour: .white).padding(12)
+                            TagView(label: words.label[banner.kind] ?? words.label["paid"] ?? "", colour: Palette.card).padding(12)
                         }
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 8) {
@@ -182,7 +182,7 @@ struct NativeAdCard: View {
                         }
                         Text(copy.headline).font(Txt.title).foregroundStyle(Palette.ink).lineLimit(2)
                         Text(copy.body).font(Txt.muted).foregroundStyle(Palette.ink2).lineLimit(3)
-                        Text(copy.cta).font(Txt.label).foregroundStyle(.white)
+                        Text(copy.cta).font(Txt.label).foregroundStyle(Palette.onInk)
                             .padding(.horizontal, 16).frame(minHeight: 36)
                             .background(Palette.ink, in: Capsule())
                             .padding(.top, 4)

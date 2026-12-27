@@ -23,7 +23,7 @@ struct SavedCount: View {
 
     var body: some View {
         if let new = app.words.saved?.count(count) {
-            TagView(label: new, colour: Palette.blue, ink: .white)
+            TagView(label: new, colour: Palette.blueFill, ink: .white)
         } else if count == 0 {
             Text(app.words.saved?["nothing"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
         }

@@ -128,7 +128,7 @@ struct FavouriteSellerButton: View {
             .foregroundStyle(Palette.ink)
             .padding(.horizontal, 16)
             .frame(minHeight: 44)
-            .background(on ? Palette.berry.opacity(0.18) : Palette.panel, in: Capsule())
+            .background(on ? Palette.berrySoft : Palette.panel, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

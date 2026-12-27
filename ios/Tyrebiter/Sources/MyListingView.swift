@@ -392,7 +392,7 @@ struct MyListingView: View {
                 }
             }
             .padding(12)
-            .background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
     }
 
@@ -433,7 +433,7 @@ struct MyListingView: View {
     }
 
     /// A box of what to do, the website's notice (sun yellow, or grey).
-    private func box<Content: View>(fill: Color = Palette.sun.opacity(0.35), @ViewBuilder _ content: () -> Content) -> some View {
+    private func box<Content: View>(fill: Color = Palette.sunSoft, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) { content() }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
@@ -697,7 +697,7 @@ struct SaleBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Palette.sun.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Palette.sunSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     /// How the buyer's getting it (migration 90): the way, its shipping, where it goes and the total they pay; or that
@@ -802,7 +802,7 @@ struct ReserveBox: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(Words.reserveTitle(r, met: currentBid >= r)).font(Txt.strong).foregroundStyle(Palette.ink)
                     Text(w["line"]).font(Txt.muted).foregroundStyle(Palette.ink)
-                    MoneyField(label: w["placeholder"], text: $amount, fill: .white)
+                    MoneyField(label: w["placeholder"], text: $amount, fill: Palette.card)
                     PillButton(title: w["lower"], kind: .blue, wide: true) {
                         guard typed > 0, typed < r else { return }
                         ask = Ask(to: typed, text: Words.reserveLowerAsk(typed))
@@ -821,13 +821,13 @@ struct ReserveBox: View {
                             }
                         }
                         .padding(12)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     if let said { NoticeBox(text: said.text, ok: said.ok) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
-                .background(Palette.sun.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(Palette.sunSoft, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
         }
         .task(id: lotId) { reserve = try? await app.api.sellerReserve(lotId: lotId) }

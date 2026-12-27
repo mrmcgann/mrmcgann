@@ -73,12 +73,13 @@ struct Wordmark: View {
 struct TagView: View {
     let label: String
     let colour: Color
-    var ink: Color = Palette.ink
+    /// its words' colour, when it isn't the one that goes on its own (`Palette.on`)
+    var ink: Color?
 
     var body: some View {
         Text(label)
             .font(Txt.jakarta("ExtraBold", 12, .caption))
-            .foregroundStyle(ink)
+            .foregroundStyle(ink ?? Palette.on(colour))
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(colour, in: Capsule())
@@ -97,15 +98,21 @@ struct PillButton: View {
 
     private var bg: Color {
         switch kind {
-        case .blue: Palette.blue
+        case .blue: Palette.blueFill
         case .soft: Palette.panel
-        case .white: .white
-        case .danger: Palette.badInk
+        case .white: Palette.card
+        case .danger: Palette.badFill
         case .dark: Palette.ink
         }
     }
 
-    private var fg: Color { kind == .blue || kind == .danger || kind == .dark ? .white : Palette.ink }
+    private var fg: Color {
+        switch kind {
+        case .blue, .danger: .white
+        case .soft, .white: Palette.ink
+        case .dark: Palette.onInk
+        }
+    }
 
     var body: some View {
         Button(action: action) {

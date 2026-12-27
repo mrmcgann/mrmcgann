@@ -7,11 +7,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -26,7 +28,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -95,7 +96,7 @@ fun PurchasesContent(list: List<PurchaseItem>?, failed: Boolean, shared: Shared,
                 list.forEach { p ->
                     val (tone, words) = p.tag
                     Column(
-                        Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(Shape.soft)).border(2.dp, Tone.of(tone), RoundedCornerShape(Shape.soft))
+                        Modifier.fillMaxWidth().background(C.bg, RoundedCornerShape(Shape.soft)).border(2.dp, Tone.of(tone), RoundedCornerShape(Shape.soft))
                             .clickable(role = Role.Button) { nav.go(Route.Purchase(p.id)) }.padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -210,10 +211,10 @@ fun PurchaseContent(
         val pay = d.contacts?.pay
         val arrange = words.arrange.takeIf { pay == null && d.contacts?.arrange == true }
         if (d.awaiting && (pay != null || arrange != null)) {
-            Column(Modifier.fillMaxWidth().background(C.sun, RoundedCornerShape(Shape.soft)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Filled(C.sun, Modifier.fillMaxWidth(), pad = PaddingValues(20.dp), gap = 14.dp) {
                 Text(BuyLines.purchasePay(d.who, d.toPay, p.dueAt), style = T.h)
                 if (arrange != null) Text(arrange["lead"], style = T.body, modifier = Modifier.testTag("pay-arrange"))
-                if (pay != null) Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp)) {
+                if (pay != null) Column(Modifier.fillMaxWidth().background(C.card, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp)) {
                     PayRow("Account name", pay.accountName)
                     PayRow("BSB", pay.bsb)
                     PayRow("Account number", pay.accountNumber)
@@ -231,7 +232,7 @@ fun PurchaseContent(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     (arrange?.list("steps") ?: words.paySteps).forEachIndexed { n, step ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("${n + 1}.", style = T.label)
+                            Text("${n + 1}.", style = T.label, modifier = Modifier.widthIn(min = 15.dp))
                             Text(step, style = T.muted.copy(color = C.ink))
                         }
                     }
@@ -286,10 +287,10 @@ fun PurchaseContent(
         }
         if (d.paid) {
             val pickup = d.contacts?.pickup
-            Column(Modifier.fillMaxWidth().background(Tone.okBg, RoundedCornerShape(Shape.field)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(w["paid"], style = T.strong.copy(color = Tone.okInk))
-                if (pickup != null && !pickup.address.isNullOrEmpty()) Text(BuyLines.purchasePickup(pickup.address, pickup.notes), style = T.body.copy(color = Tone.okInk))
-                Text(w["rego"], style = T.small.copy(color = Tone.okInk))
+            Column(Modifier.fillMaxWidth().background(C.okBg, RoundedCornerShape(Shape.field)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(w["paid"], style = T.strong.copy(color = C.okInk))
+                if (pickup != null && !pickup.address.isNullOrEmpty()) Text(BuyLines.purchasePickup(pickup.address, pickup.notes), style = T.body.copy(color = C.okInk))
+                Text(w["rego"], style = T.small.copy(color = C.okInk))
             }
         }
         if (d.cancelled && c?.cancelledBy == null) Notice(BuyLines.purchaseCancelled(p.cancelReason == "buyer_default"))
@@ -399,7 +400,7 @@ fun FeedbackBox(invoiceId: String, view: SaleFeedback, other: String, shared: Sh
         if ((mine == null && open && view.hasName) || editing) {
             ChipRow(words.ratings.map { it.key to it.label }, rating) { rating = it }
             Text("A few words about the trade", style = T.label)
-            WriteBox(comment, { comment = it.take(max) }, "A few words about the trade", fill = Color.White)
+            WriteBox(comment, { comment = it.take(max) }, "A few words about the trade", fill = C.card)
             Text(
                 "${max - comment.length} characters left. Anyone can read it on ${if (other == "the seller") "their" else "the buyer's"} profile. You can change it for ${words.changeDays} days.",
                 style = T.small,
@@ -451,7 +452,7 @@ private fun Theirs(
             if (r != null) {
                 Text("Your reply: $r", style = T.muted)
             } else {
-                WriteBox(reply, setReply, "Your reply", placeholder = "Reply (once, and anyone can read it)", minLines = 1, fill = Color.White)
+                WriteBox(reply, setReply, "Your reply", placeholder = "Reply (once, and anyone can read it)", minLines = 1, fill = C.card)
                 PillButton("Reply", sendReply, kind = ButtonKind.White, enabled = !busy, height = 46.dp)
             }
             val at = t.reportedAt
@@ -461,7 +462,7 @@ private fun Theirs(
                 TextLink("Report it to our team", { setReporting(!reporting) })
                 if (reporting) {
                     Text("${words.notRemoved} ${words.promise}", style = T.small)
-                    WriteBox(report, setReport, "Which rule it breaks, and why", placeholder = "Which rule it breaks, and why", fill = Color.White)
+                    WriteBox(report, setReport, "Which rule it breaks, and why", placeholder = "Which rule it breaks, and why", fill = C.card)
                     PillButton("Send the report", sendReport, kind = ButtonKind.White, enabled = !busy)
                 }
             }

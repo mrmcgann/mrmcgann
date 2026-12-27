@@ -1,27 +1,10 @@
 import SwiftUI
+import UIKit
 
-/// Tyrebiter's colours: bright white with "flavour" colour backdrops (the website's globals.css, the Android app's C).
+/// Tyrebiter's colours: bright white with "flavour" colour backdrops (the website's globals.css, the Android app's C), and
+/// the same design at night. Generated/Looks.swift has them, and src/lib/appLooks.ts says what each is for; each follows the
+/// phone's own look by itself, so a screen names what a colour is for (`bg`, `card`, `ink`), never `.white` or `.black`.
 enum Palette {
-    static var bg: Color { .white }
-    static var panel: Color { Color(hex: 0xF5F5F7) }
-    static var panel2: Color { Color(hex: 0xEDEDF0) }
-    static var line: Color { Color(hex: 0xE3E3E8) }
-    static var ink: Color { Color(hex: 0x1D1D1F) }
-    static var ink2: Color { Color(hex: 0x424245) }
-    static var muted: Color { Color(hex: 0x6E6E73) }
-    static var blue: Color { Color(hex: 0x2F5BFF) }
-    static var urgent: Color { Color(hex: 0xC2410C) }
-    static var tangerine: Color { Color(hex: 0xFF7A2F) }
-    static var sun: Color { Color(hex: 0xFFC93C) }
-    static var lime: Color { Color(hex: 0xB8E62E) }
-    static var sky: Color { Color(hex: 0x33C4F2) }
-    static var grape: Color { Color(hex: 0x7A42E0) }
-    static var berry: Color { Color(hex: 0xFF4F79) }
-    static var mint: Color { Color(hex: 0x3DDC97) }
-    static var lilac: Color { Color(hex: 0xA98BF5) }
-    static var coral: Color { Color(hex: 0xFF9E80) }
-    static var blueberry: Color { Color(hex: 0x3558F0) }
-
     /// A listing's or category's backdrop colour by its key (sun when unknown).
     static func backdrop(_ key: String?) -> Color {
         switch key {
@@ -47,13 +30,75 @@ enum Palette {
         }
     }
 
-    /// White words go on the two dark backdrops; ink on the rest.
-    static func onBackdrop(_ key: String?) -> Color { key == "grape" || key == "blueberry" ? .white : ink }
+    /// Words on a colour: dark on the bright flavours and on white, white on the two deep flavours, day and night; on the
+    /// look's own greys, the look's own ink. (A box filled with ink takes `onInk`.)
+    static func on(_ fill: Color) -> Color { deep.contains(fill) ? .white : bright.contains(fill) ? brightInk : ink }
+
+    /// White words go on the two dark backdrops; dark ones on the rest, day and night.
+    static func onBackdrop(_ key: String?) -> Color { on(backdrop(key)) }
+}
+
+/// A colour in numbers (0xRRGGBB), and how solid it is (0xFF all the way) for one laid over what's under it.
+struct Hex: Sendable {
+    let rgb: UInt32
+    let alpha: UInt32
+
+    init(_ rgb: UInt32, _ alpha: UInt32 = 0xFF) {
+        self.rgb = rgb
+        self.alpha = alpha
+    }
+
+    fileprivate var part: (red: Double, green: Double, blue: Double, alpha: Double) {
+        (Double((rgb >> 16) & 0xFF) / 255, Double((rgb >> 8) & 0xFF) / 255, Double(rgb & 0xFF) / 255, Double(alpha) / 255)
+    }
+
+    fileprivate var colour: UIColor {
+        let p = part
+        return UIColor(red: p.red, green: p.green, blue: p.blue, alpha: p.alpha)
+    }
 }
 
 extension Color {
     init(hex: UInt32) {
-        self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+        let p = Hex(hex).part
+        self.init(red: p.red, green: p.green, blue: p.blue)
+    }
+
+    /// A colour that follows the look it's drawn in: light, dark, or dark in a sheet (`raised`: iOS lifts a sheet's greys a
+    /// step so it stands off the page it's over, and ours do the same). SwiftUI asks as it draws, maybe off the main
+    /// thread, so nothing here belongs to the main actor.
+    nonisolated static func look(light: Hex, dark: Hex, raised: Hex? = nil) -> Color {
+        Color(uiColor: UIColor { @Sendable traits in
+            guard traits.userInterfaceStyle == .dark else { return light.colour }
+            return (traits.userInterfaceLevel == .elevated ? raised ?? dark : dark).colour
+        })
+    }
+}
+
+extension View {
+    /// What's on one of the bright flavours (a notice, "You pay the seller", a mint "Sold"), or on the black of a viewer, drawn
+    /// as it is by day in both looks: dark words, white boxes. `bright` false, for a box that's bright only sometimes, leaves
+    /// the look as it is (the view stays the same one, so what's typed in it stays).
+    func onBright(_ bright: Bool = true) -> some View {
+        transformEnvironment(\.colorScheme) { look in if bright { look = .light } }
+    }
+
+    /// A box on a page with `fill` behind what's on it, which is drawn as it is by day while the fill is a bright flavour.
+    func filled(_ fill: Color, radius: CGFloat) -> some View {
+        onBright(Palette.bright.contains(fill)).background(fill, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+
+    /// The edge a night-coloured box needs once the page is dark too: a store in its own dark colour, a tray over the page.
+    func nightEdge(radius: CGFloat) -> some View { modifier(NightEdge(shape: RoundedRectangle(cornerRadius: radius, style: .continuous))) }
+}
+
+/// A hairline round a box at night (none by day, when the page is white).
+struct NightEdge<S: InsettableShape>: ViewModifier {
+    @Environment(\.colorScheme) private var look
+    let shape: S
+
+    func body(content: Content) -> some View {
+        content.overlay { shape.strokeBorder(look == .dark ? Palette.line : .clear, lineWidth: 1).allowsHitTesting(false) }
     }
 }
 

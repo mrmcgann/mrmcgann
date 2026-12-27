@@ -1,7 +1,8 @@
 <resources>
+    <!-- before the app draws: the page's own colour (looks.xml), with dark status bar icons on it by day -->
     <style name="Theme.Tyrebiter" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@android:color/white</item>
-        <item name="android:statusBarColor">@android:color/white</item>
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:statusBarColor">@color/page</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>
