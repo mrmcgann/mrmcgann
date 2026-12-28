@@ -65,7 +65,7 @@ export interface DealerMarket {
 
 /** The menu, in the dealer tool's order: the dashboard, the stock, then the reports. */
 export const DEALER_NAV: [string, string][] = [
-  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/chat", "Live chat"], ["/dealer/offers", "Offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/services", "Dealer services"], ["/dealer/locations", "Other locations"], ["/dealer/makes", "Authorised makes"], ["/dealer/stock", "Stock"], ["/dealer/top-picks", "Top picks"], ["/dealer/upload", "Stock upload"], ["/dealer/shop", "Online shop"], ["/dealer/spins", "360° spins"], ["/dealer/insights", "Market insights"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
+  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/chat", "Live chat"], ["/dealer/special-offers", "Special and finance offers"], ["/dealer/offers", "Watchlist offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/services", "Dealer services"], ["/dealer/locations", "Other locations"], ["/dealer/makes", "Authorised makes"], ["/dealer/stock", "Stock"], ["/dealer/top-picks", "Top picks"], ["/dealer/upload", "Stock upload"], ["/dealer/shop", "Online shop"], ["/dealer/spins", "360° spins"], ["/dealer/insights", "Market insights"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
   ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
   ["/dealer/searches", "What buyers want"], ["/dealer/team", "Team"], ["/dealer/software", "Software"],
 ];
@@ -317,6 +317,8 @@ export interface InboxLead {
   id: number; lot: number | null; title: string; stock_ref: string | null; first_name: string | null; handle: string | null; email: string | null;
   preview: string; status: LeadStatus; read: boolean; noted: boolean; deleted: boolean; at: string;
   kind?: InboxKind; viewing_at?: string | null; viewing_state?: string | null; trade_in?: TradeIn | null;
+  /** a finance enquiry's (migration 163): the offer its listing showed */
+  offer?: string | null;
   /** a live chat's (migration 137): the chat to open */
   chat?: number | null;
 }
@@ -336,9 +338,9 @@ export interface LeadView extends InboxLead {
   others: { id: number; title: string; status: LeadStatus; kind?: InboxKind; at: string }[];
 }
 
-/** What each email is about, as the inbox shows and finds them (the spreadsheet says Email, Viewing, Trade-in). */
-export const INBOX_KINDS: [InboxKind, string][] = [["general", "Emails"], ["viewing", "Viewing requests"], ["trade_in", "Trade-ins"], ["chat", "Live chats"]];
-export const LEAD_KIND_TAG: Record<InboxKind, string> = { general: "Email", viewing: "Viewing", trade_in: "Trade-in", chat: "Live chat" };
+/** What each email is about, as the inbox shows and finds them (the spreadsheet says Email, Viewing, Trade-in, Finance). */
+export const INBOX_KINDS: [InboxKind, string][] = [["general", "Emails"], ["viewing", "Viewing requests"], ["trade_in", "Trade-ins"], ["finance", "Finance enquiries"], ["chat", "Live chats"]];
+export const LEAD_KIND_TAG: Record<InboxKind, string> = { general: "Email", viewing: "Viewing", trade_in: "Trade-in", finance: "Finance", chat: "Live chat" };
 
 export const INBOX_PAGE = {
   title: "Inbox",
@@ -397,6 +399,9 @@ export const INBOX_PAGE = {
   viewingAsked: (when: string) => `Asked to see it on ${when}.`,
   viewingHint: "It isn't booked until you confirm: reply to agree the time, or suggest another.",
   tradeHead: "What they'd trade in",
+  // a finance enquiry (migration 163): the offer its listing showed, as it was then
+  financeHead: "The finance offer it showed",
+  financeAsked: "Asked about finance.",
   phone: "Their mobile",
   call: "Call them",
   replied: "Your automatic reply went to them.",
@@ -415,10 +420,11 @@ export function leadFrom(l: Pick<InboxLead, "first_name" | "handle" | "deleted">
   return first && handle ? `${first} (${handle})` : first || handle || INBOX_PAGE.someone;
 }
 
-/** What the buyer sent, as the email to the business has it: a viewing's time, a trade-in's details, then their words. */
+/** What the buyer sent, as the email to the business has it: a viewing's time, a trade-in's details, that it's about
+ *  finance, then their words. */
 export function leadSaid(l: Partial<Pick<LeadView, "kind" | "viewing_at" | "viewing_state" | "trade_in" | "message">>): string {
   const head = l.kind === "viewing" && l.viewing_at ? [INBOX_PAGE.viewingAsked(enquiryWhen(l.viewing_at, l.viewing_state))]
-    : l.kind === "trade_in" ? tradeLines(l.trade_in) : [];
+    : l.kind === "trade_in" ? tradeLines(l.trade_in) : l.kind === "finance" ? [INBOX_PAGE.financeAsked] : [];
   return [head.join("\n"), (l.message || "").trim()].filter(Boolean).join("\n\n");
 }
 

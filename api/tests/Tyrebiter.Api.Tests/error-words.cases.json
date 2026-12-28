@@ -20033,6 +20033,90 @@
  },
  {
   "fn": "friendly",
+  "input": "listing_offer",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "listing_offer",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "listing_offer",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "listing_offer",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "listing_offer:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "listing_offer:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "listing_offer:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "listing_offer:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "listing_offer:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "listing_offer:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "listing_offer:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "listing_offer:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "listing_offer:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "listing_offer:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "listing_offer:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "listing_offer:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "listing_sold",
   "expect": "It's sold, so it can't be taken down. If the sale fell through, decide it under Sales that fell through.",
   "unexpected": false
@@ -35453,6 +35537,90 @@
  {
   "fn": "balance",
   "input": "store_forms:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_lender",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_lender",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_lender",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "store_lender",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_lender:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_lender:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_lender:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "store_lender:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_lender:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_lender:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_lender:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "store_lender:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_lender:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_lender:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_lender:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "store_lender:the seller has until Friday 5pm",
   "expect": null
  },
  {

@@ -31,14 +31,14 @@ const m111 = fs.readFileSync(new URL('../../supabase/migrations/20261231000111_d
 const m119 = fs.readFileSync(new URL('../../supabase/migrations/20261231000119_ad_reports.sql', import.meta.url), 'utf8');
 const m121 = fs.readFileSync(new URL('../../supabase/migrations/20261231000121_ads_in_apps.sql', import.meta.url), 'utf8');
 const m137 = fs.readFileSync(new URL('../../supabase/migrations/20261231000137_live_chat.sql', import.meta.url), 'utf8');
-const m162 = fs.readFileSync(new URL('../../supabase/migrations/20261231000162_book_a_courier.sql', import.meta.url), 'utf8');
+const m163 = fs.readFileSync(new URL('../../supabase/migrations/20261231000163_listing_offers.sql', import.meta.url), 'utf8');
 const terms = MARKET_TERMS.map(([, , ps]) => ps.join(' ')).join(' ');
 
 // ----- the times are the database's, and what members were told -----
-const days = JSON.parse(m162.match(/select '(\{"report[^']+\})'::jsonb/)[1]);
+const days = JSON.parse(m163.match(/select '(\{"report[^']+\})'::jsonb/)[1]);
 ok('days: as queue_days() has them', JSON.stringify(days) === JSON.stringify(QUEUE_DAYS), JSON.stringify(days));
-ok('kinds: the same nineteen, in the database\'s claims too', QUEUE_KINDS.map((k) => k.key).join() === Object.keys(QUEUE_DAYS).join() && QUEUE_KINDS.length === 19
-  && m162.includes(`check (kind in (${Object.keys(QUEUE_DAYS).map((k) => `'${k}'`).join(', ')}))`), QUEUE_KINDS.map((k) => k.key).join());
+ok('kinds: the same twenty, in the database\'s claims too', QUEUE_KINDS.map((k) => k.key).join() === Object.keys(QUEUE_DAYS).join() && QUEUE_KINDS.length === 20
+  && m163.includes(`check (kind in (${Object.keys(QUEUE_DAYS).map((k) => `'${k}'`).join(', ')}))`), QUEUE_KINDS.map((k) => k.key).join());
 ok('days: an ad campaign behind or short the next business day, as the reference site talks to its advertisers before the end date', QUEUE_DAYS.campaign === 1
   && /before it ends/.test(QUEUE_KINDS.find((k) => k.key === 'campaign').basis));
 ok('days: a member at high risk, as a pattern: the next business day', QUEUE_DAYS.risk === QUEUE_DAYS.pattern

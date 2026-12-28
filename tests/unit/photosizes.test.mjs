@@ -67,7 +67,8 @@ ok('an email card\'s photo at 320 wide', html.includes(`src="${photo}?width=320"
 // the new website: every listing photo and store picture through the photo directive (adverts, QR codes, a photo
 // search's own picture and a spin's frames are drawn as they are)
 const pages = ['web/src/app/shared/lot-card.ts', 'web/src/app/shared/gallery.ts', 'web/src/app/shared/spot-parts.ts', 'web/src/app/shared/list-photos.ts',
-  'web/src/app/shared/store-promos.ts', 'web/src/app/shared/dealer-box.ts', 'web/src/app/shared/chat-thread.ts', 'web/src/app/shared/chat-card.ts',
+  'web/src/app/shared/store-promos.ts', 'web/src/app/shared/dealer-box.ts', 'web/src/app/shared/listing-offer.ts', 'web/src/app/pages/dealer/offer-form.ts',
+  'web/src/app/pages/dealer/offer-listings.ts', 'web/src/app/shared/chat-thread.ts', 'web/src/app/shared/chat-card.ts',
   'web/src/app/pages/compare.ts', 'web/src/app/pages/store.ts', 'web/src/app/pages/lot.ts', 'web/src/app/pages/stores.ts', 'web/src/app/pages/dealers.ts',
   'web/src/app/pages/member/watchlist.ts', 'web/src/app/pages/member/store.ts', 'web/src/app/pages/member/chats.ts', 'web/src/app/pages/admin/listing.ts',
   'web/src/app/pages/admin/listing-checks.ts', 'web/src/app/pages/dealer/offers.ts', 'web/src/app/pages/dealer/spins.ts', 'web/src/app/pages/dealer/parts.ts',

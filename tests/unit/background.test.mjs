@@ -112,9 +112,9 @@ for (const [name, part] of Object.entries(added)) {
 const written = [...m157.matchAll(/create or replace function public\.(\w+)\(/g)].map((x) => x[1]);
 same('copies: every function the migration writes out again is one of these', written.filter((n) => before(n)).sort(), [...Object.keys(copies), ...Object.keys(added)].sort());
 // (migration 158 adds a car's ratings to what the public can read, and 160 whether a history report's sold: ratings.test.mjs and
-// beforeyoubuy.test.mjs hold their copies to this one; 162 adds couriers to the queue: courier.test.mjs)
-const later = files.filter((f) => f > m157file && !/000(158|160|162)_/.test(f) && [...Object.keys(copies), ...Object.keys(added)].some((n) => read(MIG + f).includes(`function public.${n}(`)));
-ok('copies: nothing after migration 157 changes them again but migrations 158, 160 and 162 (or this test moves on with it)', later.length === 0, later);
+// beforeyoubuy.test.mjs hold their copies to this one; 162 adds couriers to the queue, and 163 lenders: courier.test.mjs, listingoffers.test.mjs)
+const later = files.filter((f) => f > m157file && !/000(158|160|162|163)_/.test(f) && [...Object.keys(copies), ...Object.keys(added)].some((n) => read(MIG + f).includes(`function public.${n}(`)));
+ok('copies: nothing after migration 157 changes them again but migrations 158, 160, 162 and 163 (or this test moves on with it)', later.length === 0, later);
 // where a stolen one is stopped
 for (const [name, where] of [['a bid, a Buy Now or an offer', 'bid_guard'], ['an auction closing', 'close_one_lot'], ['an offer accepted', 'price_offer_sell']]) ok(`stolen: stops ${name}`, fnText(m157, where).includes('background_stolen('));
 for (const t of ['lot_calls', 'chats', 'lot_enquiries']) ok(`stolen: nobody's put in touch through ${t}`, m157.includes(`before insert on public.${t} for each row execute function background_no_contact()`));

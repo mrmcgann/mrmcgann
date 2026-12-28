@@ -13,11 +13,11 @@ import { RISK_PAGE, riskReasonsLine, type RiskBrief } from "./riskWords.ts";
 import type { PinnedNote } from "./noteWords.ts";
 import { SCREEN_PAGE, screenReasonsLine } from "./screenWords.ts";
 
-export type QueueKind = "report" | "check" | "background" | "pattern" | "risk" | "chat" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "campaign" | "adcomplaint" | "invoicing" | "cashout" | "apiapp" | "courier";
+export type QueueKind = "report" | "check" | "background" | "pattern" | "risk" | "chat" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "lender" | "campaign" | "adcomplaint" | "invoicing" | "cashout" | "apiapp" | "courier";
 
-/** How long each kind may wait (queue_days(), latest in migration 162, held by unit queue): business days, but a feedback
+/** How long each kind may wait (queue_days(), latest in migration 163, held by unit queue): business days, but a feedback
  *  report's are calendar days; a sale that fell through comes to us only once our team's needed (migration 142). */
-export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, background: 1, pattern: 1, risk: 1, chat: 1, dispute: 5, feedback: 7, sale: 1, message: 1, courier: 1, store: 2, licence: 2, make: 2, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1, apiapp: 2 };
+export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, background: 1, pattern: 1, risk: 1, chat: 1, dispute: 5, feedback: 7, sale: 1, message: 1, courier: 1, store: 2, licence: 2, make: 2, lender: 2, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1, apiapp: 2 };
 
 /** Each kind: its name on an item and its tab, its colour, and why it's due when it is (what we told members). */
 export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: string; basis: string }[] = [
@@ -35,6 +35,7 @@ export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: 
   { key: "store", label: "Store to check", tab: "Stores to check", colour: "sun", basis: "We tell businesses we check a store within two business days." },
   { key: "licence", label: "Dealer licence to check", tab: "Dealer licences", colour: "sun", basis: "Checked on the state's register within two business days, as a new store's licence is." },
   { key: "make", label: "Make to check", tab: "Makes to check", colour: "sun", basis: "Checked on the maker's own dealer list within two business days, as a new store is, and each one shown again a year after its last check." },
+  { key: "lender", label: "Lender to check", tab: "Lenders to check", colour: "sun", basis: "Checked on ASIC's register of credit licensees within two business days, before a business's finance offers with it show, and each one again a year after its last check." },
   { key: "campaign", label: "Ad campaign to look at", tab: "Ad campaigns", colour: "mint", basis: "One with no banner showing two days before it starts, by its start; one bought by the thousand views that's fallen behind, the next business day and before it ends; and one that finished short of its views, the next business day, as its report says we'll be in touch." },
   { key: "adcomplaint", label: "Ad reported", tab: "Ads reported", colour: "mint", basis: "Someone reported an ad in the apps or on the website (Apple asks that an app with ads lets people report one): we look the next business day, and every report about one ad is one item." },
   { key: "invoicing", label: "Monthly invoicing to decide", tab: "Monthly invoicing", colour: "lilac", basis: "We tell businesses we check it within a business day." },
@@ -76,6 +77,11 @@ export const QUEUE_PAGE = {
   makeAsked: "Asking to show it: check the maker's own dealer list",
   makeAgain: "Back: a year since it was last checked on the maker's dealer list",
   makeLink: (link: string) => `Where they say the maker lists them: ${link}`,
+  // a business's lender (migration 163), before its finance offers show
+  lenderAsked: "Asking to show its finance offers: check the lender on ASIC's register",
+  lenderAgain: "Back: a year since it was last checked on ASIC's register",
+  lenderLicence: (n: string) => `Australian credit licence ${n}`,
+  lenderBusiness: "Lends to businesses only",
   waitingLine: (when: string) => `Waiting for the buyer's side until ${when}`,
   // a vehicle's background check (migration 157): what the records say, and whether it's still for sale
   stolen: "Recorded as stolen. Nobody can bid on it or buy it until that's cleared up",
@@ -184,6 +190,7 @@ export function queueTitle(item: QueueItem): string {
     }
     case "message": return `${text(f.name) ?? "Someone"}${text(f.topic) ? ` · ${text(f.topic)}` : ""}`;
     case "store": case "licence": return text(f.name) ?? "A store";
+    case "lender": return `${text(f.lender) ?? "A lender"}: ${text(f.name) ?? "a store"}`;
     case "make": return `${text(f.make) ?? "A make"}${text(f.kind) ? ` (${text(f.kind)})` : ""}: ${text(f.name) ?? "a store"}`;
     case "campaign": return `${text(f.advertiser) ?? "An advertiser"}: ${text(f.name) ?? "a campaign"}${text(f.ref) ? ` (${text(f.ref)})` : ""}`;
     case "adcomplaint": return `${text(f.name) ?? text(f.alt) ?? "An ad"}${text(f.advertiser) ? ` (${text(f.advertiser)})` : f.kind === "ours" ? " (ours)" : ""}`;
@@ -228,6 +235,7 @@ export function queueDetail(item: QueueItem): string | null {
     case "message": return text(f.message) ? cut(text(f.message)!) : null;
     case "store": return f.licence ? "Asking to go live, with a dealer's licence to check" : "Asking to go live";
     case "licence": return `${text(f.state) ?? ""} dealer's licence ${text(f.licence) ?? ""}`.trim();
+    case "lender": return [f.again === true ? QUEUE_PAGE.lenderAgain : QUEUE_PAGE.lenderAsked, text(f.licence) ? QUEUE_PAGE.lenderLicence(text(f.licence)!) : QUEUE_PAGE.lenderBusiness].join(" · ");
     case "make": return [f.again === true ? QUEUE_PAGE.makeAgain : QUEUE_PAGE.makeAsked, text(f.link) ? QUEUE_PAGE.makeLink(text(f.link)!) : null].filter(Boolean).join(" · ");
     case "campaign": {
       const n = (x: unknown) => Number(x ?? 0).toLocaleString("en-AU");
@@ -303,7 +311,7 @@ export function queueLink(item: QueueItem): { path: string; query: Record<string
     case "sale": return { path: "/admin/sales-problems", query: { id: item.id } };
     case "message": return { path: "/admin/messages", query: { id: item.id } };
     case "store": case "licence": return { path: "/admin/stores", query: { id: item.id } };
-    case "make": return { path: "/admin/stores", query: { id: String(Number(item.facts.store)) } };
+    case "make": case "lender": return { path: "/admin/stores", query: { id: String(Number(item.facts.store)) } };
     case "campaign": return { path: "/admin/ads", query: { c: item.id } };
     case "adcomplaint": return { path: "/admin/ads", query: { r: item.id } };
     case "invoicing": return { path: "/admin/invoicing", query: { a: item.id } };

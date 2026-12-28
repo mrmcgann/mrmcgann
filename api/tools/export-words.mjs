@@ -38,6 +38,7 @@ import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAp
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise } from '../../src/lib/errorTrack.ts';
 import { courierOption, estimateChoices, estimateTime } from '../../src/lib/courier.ts';
 import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, storeInvoice, gstReceipt, accountInvoice, adjustmentNote, serviceInvoice, reportPaper } from '../../src/lib/paper.ts';
+import { financeView, offerPictureOk, offerSums, specialView } from '../../src/lib/listingOffers.ts';
 import { SAMPLE_REPORT, reportFoot, reportSections } from '../../src/lib/vehicleReport.ts';
 import { billingDate, chargeLine, methodLabel, methodWords } from '../../src/lib/billing.ts';
 import { closeLabel } from '../../src/lib/listingPlans.ts';
@@ -934,6 +935,36 @@ const estimates = [everyState(10, 16.5), everyState(20, 12), everyState(10, 16.5
   [{ state: 'NT', city: { price: 31, days: null }, region: null }], []];
 const courierOptions = [{ key: 'swift', carrier: 'Swift Couriers', service: 'Road', price: 13.5, days: [1, 2], signed: false, print: true, pickup: ['2027-01-05', '2027-01-06'], from: '09:00', to: '17:00' },
   { key: 'x', carrier: 'X', service: null, price: 9, days: [1, 1], signed: true, print: false, pickup: ['2027-02-30', ''], from: '12:30', to: '00:15' }, { key: 'y', carrier: 'Y', price: 9, days: [0, 0], pickup: [] }, { key: 'z', carrier: 'Z', price: 100, days: null, pickup: ['2027-12-25'], from: '9:00', to: '17:00' }, { key: 'w', carrier: 'W', price: 1, days: [3, 3], pickup: [] }];
+// special and finance offers (src/lib/listingOffers.ts; Words/ListingOffers.cs, migration 163): their sums on all sorts of prices, and
+// each as buyers see it, on an asking price, a Buy Now price or the price now, however its lender's loans are arranged
+const lender = { name: 'Saltbush Motor Finance', licence: '123456', how: 'exempt', own_no: null };
+const financeOffer = { title: 'Low-rate finance on late models', subtitle: null, link: null, last_day: '2027-01-29', conditions: null, business_only: false, rate: 7.99, comparison: 9.25, basis: 30000, secured: true,
+  deposit: 10, term: 60, balloon: 30, setup: 395, monthly: 10, lender };
+const offerContext = { store: 'Westgate Trucks', state: 'QLD', ask: true, on: 'asking' };
+const offerSumCases = (() => {
+  // the same picks every time, so the cases only change when the sums do
+  let seed = 163;
+  const r = () => ((seed = (seed * 48271) % 2147483647) / 2147483647), out = [];
+  for (let i = 0; i < 140; i++) {
+    const pick = (a) => a[Math.floor(r() * a.length)];
+    const o = { rate: pick([0, 0.01, 4.99, 6.5, 7.99, 9.95, 12.9, 19.99, 48]), deposit: pick([0, 5, 10, 20, 33, 50]), term: pick([12, 24, 36, 48, 60, 72, 84]), balloon: pick([0, 0, 10, 25, 30, 45, 60]), setup: pick([0, 0, 250, 395, 599.5, 2000]), monthly: pick([0, 0, 5, 9.95, 12.5, 50]) };
+    out.push([o, pick([3000, 4999, 8900.5, 15990, 24000, 52990, 88000, 249999, Math.round(r() * 9_000_000) / 10])]);
+  }
+  return out;
+})();
+const financeCases = [
+  [financeOffer, 52990, offerContext], [{ ...financeOffer, subtitle: 'On anything built from 2020', link: 'https://westgate.example.com.au/apply', conditions: 'Approved applicants only.\nNew vehicles only.' }, 52990, { ...offerContext, state: 'VIC', on: 'buy' }],
+  [{ ...financeOffer, deposit: 0, balloon: 0, setup: 0, monthly: 0, rate: 6.5, comparison: 6.5, term: 12, secured: false }, 15990, { ...offerContext, ask: false, on: 'now', state: null }],
+  [{ ...financeOffer, rate: 8.5, comparison: 10, basis: 10000, monthly: 9.95, setup: 599.5, last_day: '2027-02-28', lender: { ...lender, how: 'licence', own_no: '654321' } }, 24000, offerContext],
+  [{ ...financeOffer, rate: 0, comparison: 0, setup: 0, monthly: 0, lender: { ...lender, how: 'rep', own_no: '54321' } }, 88000, { ...offerContext, state: 'NT' }],
+  [{ ...financeOffer, business_only: true, comparison: null, basis: null, lender: { name: 'Boxer Business Loans', licence: null, how: 'business', own_no: null } }, 249999, { ...offerContext, state: 'WA' }],
+  [{ ...financeOffer, business_only: true, comparison: null, basis: null }, 52990.5, offerContext], [{ ...financeOffer, deposit: 50, balloon: 60, term: 84 }, 3000, { ...offerContext, on: 'other', state: 'zz' }],
+];
+const specialOffer = { title: 'Free towbar, fitted', subtitle: null, body: 'We fit a towbar rated to 3,500 kg before you pick it up, at no charge.', link: null, last_day: '2027-01-29', picture: null };
+const specialCases = [
+  [specialOffer, offerContext], [{ ...specialOffer, subtitle: 'On every ute this month', body: 'A first service.\n\nAsk for it when you pay.', link: 'https://westgate.example.com.au/towbar', last_day: '2028-02-29', picture: 'x/offer-1.jpg' }, { ...offerContext, ask: false, state: 'WA' }],
+  [{ ...specialOffer, title: 'Half price {title} racks', last_day: '2027-02-30' }, { ...offerContext, store: 'Bea & Co {day}', state: null }],
+];
 const reportDocs = [
   [SAMPLE_REPORT.content, SAMPLE_REPORT.at],
   [{ vehicle: { year: 2009, make: 'HOLDEN', model: 'Commodore SV6', body: ' ute ', colour: null, engine: '', vin: '6G1EXAMPLE9999999', plate: 'ABC12D', plate_state: 'NSW', built: '2009-13', complied: 'late 2009' }, stolen: { now: true, on: '2026-11-03', state: 'VIC' },
@@ -1291,6 +1322,10 @@ const cases = [
   ...estimates.map((states) => ({ fn: 'estimateChoices', input: { states }, expect: estimateChoices(states) })),
   ...[[1, 1], [1, 2], [1, 3], [1, 4], [2, 4], [0, 0], [2, 7], [4, 9], [8, 12], [12, 20], [3, null], [null, null], [5, 2]].map(([from, to]) => ({ fn: 'estimateTime', input: { from, to }, expect: estimateTime(from == null && to == null ? null : [from, to]) })),
   ...courierOptions.map((input) => ({ fn: 'courierOption', input, expect: courierOption(input) })),
+  ...offerSumCases.map(([o, price]) => ({ fn: 'offerSums', input: { o, price }, expect: offerSums(o, price) })),
+  ...financeCases.map(([o, price, c]) => ({ fn: 'financeView', input: { o, price, c }, expect: financeView({ ...o, sums: offerSums(o, price) }, c) })),
+  ...specialCases.map(([o, c]) => ({ fn: 'specialView', input: { o, c }, expect: specialView(o, c) })),
+  ...[[640, 640], [640, 641], [639, 400], [1920, 640], [1921, 640], [1200, 628]].map(([w, h]) => ({ fn: 'offerPictureOk', input: { w, h }, expect: String(offerPictureOk(w, h)) })),
   ...reportDocs.map(([r, at, said]) => ({ fn: 'reportSections', input: { r, at, said: said ?? null }, expect: { sections: reportSections(r, at, said), foot: reportFoot(at) } })),
   ...reportDocs.filter(([r, at]) => r && at).flatMap(([content, at, said], i) => [{ ref: 'VS-00012', what: i ? 'VIN 6G1EXAMPLE9999999' : SAMPLE_REPORT.what, at, content, said: said ?? null }].map((r) => {
     const b = i % 2 ? shop : shopDev, x = reportPaper(r, b);

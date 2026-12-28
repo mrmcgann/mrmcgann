@@ -102,6 +102,7 @@ import {
 } from '../../src/lib/background.ts';
 import { COURIER_FORM, COURIER_HELP, COURIER_LIMITS, COURIER_NEVER, COURIER_PAGE, COURIER_PLACES, COURIER_PROBLEMS, COURIER_SAID, COURIER_SALE, ESTIMATE_WORDS, PARCEL_LIMITS, PARCEL_PROBLEMS, PARCEL_WORDS, courierAnswer, courierAsked, courierFacts, courierOver, courierAgree, courierDayLine, courierOption, courierUnder, courierPickup, courierProblem, courierSaleLine, courierTodo, estimatePlace, parcelDraft, parcelFrom, parcelLine, parcelProblem, parcelStarted, withEstimate } from '../../src/lib/courier.ts';
 import { DEFAULT_SERVICE_PRICES, SERVICE_NAMES, SERVICE_PAY, SERVICE_SAID, serviceCan, serviceGo, serviceWay } from '../../src/lib/services.ts';
+import { COMPARISON_BASES, OFFER_PICTURE, OFFER_PICTURE_SIZE, OFFER_VIEW } from '../../src/lib/listingOffers.ts';
 import { REPORT as HISTORY, REPORT_LIMITS, REPORT_PAGE, REPORT_SAID } from '../../src/lib/vehicleReport.ts';
 import { BEFORE_YOU_BUY, INSPECTIONS_PAGE, MECHANICS_PAGE, PARTNER_CARD, inspectorFacts, nearState, partnerFrom, partnerPlaces, partnersFor, reportGo, workshopAway, workshopsFound } from '../../src/lib/beforeYouBuy.ts';
 import { PAGE_STATES, POST_STATUSES, STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
@@ -1937,6 +1938,9 @@ const out = {
   // what's bought on its own (src/lib/services.ts; Words/ServiceWords.cs, migration 159), and vehicle history reports
   // (src/lib/vehicleReport.ts; Words/VehicleReport.cs, migration 160): the sections' words, held by exported cases
   services: { names: SERVICE_NAMES, said: SERVICE_SAID, prices: DEFAULT_SERVICE_PRICES },
+  // special and finance offers on a business's listings (src/lib/listingOffers.ts; Words/ListingOffers.cs, migration 163): the
+  // buyer's sentences with their blanks, the loans a comparison rate's worked out on, its warning, and a picture's size
+  listingOffers: { view: { ...OFFER_VIEW }, bases: COMPARISON_BASES, warning: COMPARISON_WARNING, picture: { ...OFFER_PICTURE_SIZE, said: OFFER_PICTURE } },
   // couriers (src/lib/courier.ts; Words/CourierWords.cs, migration 162)
   courier: { limits: COURIER_LIMITS, places: COURIER_PLACES, said: COURIER_SAID, signed: COURIER_FORM.signed, left: COURIER_FORM.left, estimate: ESTIMATE_WORDS, times: SHIP_TIMES.map(([k]) => k), states: Object.fromEntries(COURIER_PLACES.map((p) => [p.state, estimatePlace(p.state)])) },
   vehicleReport: { words: { ...HISTORY }, limits: { ...REPORT_LIMITS }, said: REPORT_SAID, title: REPORT_PAGE.title, 

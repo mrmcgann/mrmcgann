@@ -1388,7 +1388,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await c.query(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute') order by 1`);
   const ANON_OK = new Set(['auction_calendar', 'bid_history', 'deposit_for', 'is_admin', 'lot_facets', 'lot_videos_public', 'lot_watchers', 'pay_mode', 'price_estimate', 'sale_stats', 'search_lots',
-    'member_profile', 'lot_seller_card', 'store_page', 'status_page', 'ad_served', 'lot_background', 'lot_ratings', 'lot_report']);
+    'member_profile', 'lot_seller_card', 'store_page', 'status_page', 'ad_served', 'lot_background', 'lot_ratings', 'lot_report', 'lot_listing_offers_shown']);
   const extra = r.rows.map((x) => x.proname).filter((n) => !ANON_OK.has(n));
   ok('functions open to the public are only the reviewed ones', extra.length === 0, 'review and add to ANON_OK if safe: ' + [...new Set(extra)].join(', '));
   r = await c.query(`select public_function_allowlist() l`);
@@ -5529,7 +5529,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     && TL.replied_at === null && TL.others?.some((o) => o.kind === 'viewing'), JSON.stringify(TL));
   r = await as('DS', `select dealer_leads_csv() s`); const CS = r.rows?.[0]?.s || {};
   const crow = (k) => CS.rows?.find((x) => x[1] === k && x[5] === 'Bea') || [];
-  ok('enquiry forms: the spreadsheet says what each is, when, the trade-in and the mobile', CS.head?.join('|') === 'Received|About|Listing|Stock number|Title|Name|Member name|Email|Mobile|Message|Viewing asked for|Trade-in|Status|Note'
+  ok('enquiry forms: the spreadsheet says what each is, when, the trade-in and the mobile', CS.head?.join('|') === 'Received|About|Listing|Stock number|Title|Name|Member name|Email|Mobile|Message|Viewing asked for|Trade-in|Finance offer|Status|Note'
     && crow('Viewing')[8] === '0491 570 079' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2} Brisbane time$/.test(crow('Viewing')[10])
     && crow('Trade-in')[11] === '2015 Toyota Corolla Ascent, Kilometres: 120,500, Rego: ABC 123' && crow('Email')[0] !== undefined, JSON.stringify(CS.rows?.filter((x) => x[5] === 'Bea')));
 
@@ -6039,8 +6039,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
 
   // as a spreadsheet
   r = await as('DS', `select dealer_leads_csv() s`); const CS = r.rows?.[0]?.s || {};
-  ok('leads inbox: as a spreadsheet, newest first', CS.head?.join('|') === 'Received|About|Listing|Stock number|Title|Name|Member name|Email|Mobile|Message|Viewing asked for|Trade-in|Status|Note'
-    && CS.rows?.length === 2 && CS.rows[0][12] === 'New' && CS.rows[1][12] === 'Sold' && CS.rows[1][5] === 'Viv' && CS.rows[1][7] === 'viv@x.example' && CS.rows[1][1] === 'Email'
+  ok('leads inbox: as a spreadsheet, newest first', CS.head?.join('|') === 'Received|About|Listing|Stock number|Title|Name|Member name|Email|Mobile|Message|Viewing asked for|Trade-in|Finance offer|Status|Note'
+    && CS.rows?.length === 2 && CS.rows[0][13] === 'New' && CS.rows[1][13] === 'Sold' && CS.rows[1][5] === 'Viv' && CS.rows[1][7] === 'viv@x.example' && CS.rows[1][1] === 'Email'
     && CS.rows[1][2] === String(LU1) && CS.rows[1][3] === 'U1' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(CS.rows[1][0]) && /^tyrebiter-leads-\d{4}-\d{2}-\d{2}\.csv$/.test(CS.name),
     JSON.stringify(CS));
 
@@ -9346,8 +9346,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   // the times each kind may wait, as the copy tells members
   q = await c.query(`select queue_days() d`);
   // (with migration 98's automatic checks, migration 99's patterns and migration 100's members at high risk, which wait as a
-  // listing report does, migration 137's chats reported, migration 140's API applications, and migration 157's background checks)
-  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ chat: 1, make: 2, risk: 1, sale: 1, check: 1, store: 2, apiapp: 2, report: 1, cashout: 1, courier: 1, dispute: 5, licence: 2, message: 1, pattern: 1, campaign: 1, feedback: 7, invoicing: 1, background: 1, adcomplaint: 1 }),
+  // listing report does, migration 137's chats reported, migration 140's API applications, migration 157's background checks and migration 163's lenders)
+  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ chat: 1, make: 2, risk: 1, sale: 1, check: 1, store: 2, apiapp: 2, lender: 2, report: 1, cashout: 1, courier: 1, dispute: 5, licence: 2, message: 1, pattern: 1, campaign: 1, feedback: 7, invoicing: 1, background: 1, adcomplaint: 1 }),
     JSON.stringify(q.rows[0].d));
 
   // one of each kind, at a known time (a Friday afternoon in Brisbane), and a message from weeks ago
@@ -9462,7 +9462,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const sorted = (ALL.items || []).every((x, i, a) => i === 0 || (waits[i - 1] === waits[i] ? at(a[i - 1].due) <= at(x.due) : !waits[i - 1] && waits[i]));
   ok('queue: what\'s ready first, most urgent first, then what\'s waiting on a member', (ALL.items || []).length > 0 && sorted, JSON.stringify((ALL.items || []).slice(0, 12).map((x) => [x.kind, x.due, x.ready])));
   const kinds = Object.keys(ALL.counts || {});
-  ok('queue: a count for every kind', kinds.length === 19 && ['report', 'check', 'background', 'pattern', 'risk', 'chat', 'dispute', 'feedback', 'sale', 'message', 'courier', 'store', 'licence', 'make', 'campaign', 'adcomplaint', 'invoicing', 'cashout', 'apiapp'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
+  ok('queue: a count for every kind', kinds.length === 20 && ['report', 'check', 'background', 'pattern', 'risk', 'chat', 'dispute', 'feedback', 'sale', 'message', 'courier', 'store', 'licence', 'make', 'lender', 'campaign', 'adcomplaint', 'invoicing', 'cashout', 'apiapp'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
   ok('queue: the counts add up', ALL.total === kinds.reduce((s, k) => s + ALL.counts[k].open, 0) && ALL.overdue === kinds.reduce((s, k) => s + ALL.counts[k].overdue, 0)
     && ALL.ready <= ALL.total && ALL.overdue >= 1, JSON.stringify([ALL.total, ALL.ready, ALL.overdue, ALL.counts]));
   r = await as('ADM', `select admin_queue('banana') q`);
@@ -11775,7 +11775,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   let sup = await kindsOf(S.SUP), fin = await kindsOf(S.FIN), own = await kindsOf(U.ADM);
   ok("staff roles: the queue shows support's kinds to support", JSON.stringify(sup.map((x) => x.c).sort()) === JSON.stringify(['courier', 'dispute', 'message', 'sale']) && (sup[0]?.k || []).includes('message'),
     JSON.stringify(sup));
-  ok("staff roles: and finance's to finance; an owner sees every kind", JSON.stringify(fin.map((x) => x.c).sort()) === JSON.stringify(['cashout', 'invoicing']) && own.length === 19,
+  ok("staff roles: and finance's to finance; an owner sees every kind", JSON.stringify(fin.map((x) => x.c).sort()) === JSON.stringify(['cashout', 'invoicing']) && own.length === 20,
     JSON.stringify([fin, own.length]));
   r = await c.query(`select item from queue_items() where kind = 'message' order by came desc limit 1`);
   const msg = r.rows[0].item;
@@ -17693,6 +17693,220 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   v = await one(`select ledger_check() x`);
   ok('courier: and the books still add up', v?.total === 0 && v.unbalanced === 0 && v.unposted === books0.unposted && v.members_off === books0.members_off && v.members_gap === books0.members_gap, JSON.stringify([books0, v]));
   await c.query(`update settings set value = $1 where key = 'couriers'`, [JSON.stringify(wasSettings)]);
+}
+
+// ---------- special offers and finance offers (migration 163): what a business can say, the lenders our team checks, which listing shows which, and finance enquiries ----------
+{
+  let q, r, v;
+  Object.assign(U, { LOO: '1f00aaaa-0000-4000-8000-000000000163', LOM: '1f00bbbb-0000-4000-8000-000000000163', LOK: '1f00cccc-0000-4000-8000-000000000163', LOB: '1f00dddd-0000-4000-8000-000000000163' });
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  for (const [k, first, mobile, email] of [['LOO', 'Olive', '0491570163', 'olive@x.example'], ['LOM', 'Max', '0491570164', 'max@x.example'], ['LOK', 'Kit', '0491570165', 'kit@x.example'], ['LOB', 'Bea', '0491570166', 'bea@x.example']]) {
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], email]);
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Lang', mobile = $3, mobile_verified = true, authenticated_at = now(), terms_version = $4,
+      street = '3 Home St', suburb = 'Eagle Farm', state = 'QLD', postcode = '4009' where id = $1`, [U[k], first, mobile, TERMS]);
+  }
+  const x = async (who, sql, params) => { const a = await as(who, sql, params); return a.error ? { error: a.error } : a.rows?.[0]?.x; };
+  const one = async (sql, params) => (await c.query(sql, params)).rows[0]?.x;
+  const notices = async (who) => (await c.query(`select title, body, link from notifications where user_id = $1 order by created_at, id`, [U[who]])).rows;
+  const CASES = JSON.parse(fs.readFileSync(ROOT + '/tests/fixtures/words/listing-offers.json', 'utf8'));
+  // a refusal as people read it (errorWords())
+  const said = (e, code) => { const t = String(e ?? '').split(`${code}:`)[1]?.split('\n')[0].trim(); return t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.') : e ?? null; };
+  await c.query(`update profiles set membership = 'business', company_name = 'Westgate Trucks Pty Ltd' where id = '${U.LOO}'`);
+  const ST = Number(await one(`insert into stores (owner_id, slug, name, state, suburb, status, approval, paid_until, hours, viewings, trade_ins) values ('${U.LOO}', 'westgate-offers', 'Westgate Trucks', 'QLD', 'Yatala', 'active', 'approved', now() + interval '20 days',
+    '{"mon": ["08:30", "17:00"], "tue": ["08:30", "17:00"], "wed": ["08:30", "17:00"], "thu": ["08:30", "17:00"], "fri": ["08:30", "17:00"], "sat": null, "sun": null}', true, true) returning id x`));
+  await c.query(`insert into store_private (store_id, plan, listing_limit) values (${ST}, 'premium', 20) on conflict (store_id) do update set plan = 'premium', listing_limit = 20`);
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, joined_at) values (${ST}, 'max@x.example', '${U.LOM}', 'manager', 'active', now()), (${ST}, 'kit@x.example', '${U.LOK}', 'sales', 'active', now())`);
+  const DAY = await one(`select store_day('QLD')::text x`), on = (d) => { const t = new Date(`${DAY}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + d); return t.toISOString().slice(0, 10); };
+  const day = (d) => (/^[+-]\d+$/.test(d) ? on(Number(d)) : d);
+
+  // the comparison rate, to the cent what comparisonFor() makes it
+  q = (await c.query(`select (r->>0)::numeric a, (r->>1)::numeric b, (r->>2)::numeric d, (r->>3)::int e, (r->>4)::numeric want, comparison_rate_for((r->>0)::numeric, (r->>1)::numeric, (r->>2)::numeric, (r->>3)::int) got from jsonb_array_elements($1::jsonb) r`, [JSON.stringify(CASES.rates)])).rows;
+  ok('offers: a comparison rate is worked out the same in the database and on the page', q.length === CASES.rates.length && q.length >= 40 && q.every((t) => Number(t.want) === Number(t.got)), JSON.stringify(q.filter((t) => Number(t.want) !== Number(t.got))));
+
+  // who: its owner and managers, never sales, and nobody without a business
+  v = await x('LOO', `select dealer_listing_offers() x`);
+  ok('offers: the page starts empty, says the package includes them and that they show', v?.on === true && v.plan === 'premium' && v.role === 'owner' && v.today === DAY && v.offers.length === 0 && v.lenders.length === 0 && JSON.stringify(v.levels) === '["premium","ultimate"]' && v.store.name === 'Westgate Trucks', JSON.stringify(v));
+  ok('offers: a manager\'s too; not a salesperson\'s, nor a member\'s without a business, nor the public\'s', (await x('LOM', `select dealer_listing_offers() x`))?.role === 'manager' && /dealer_right:/.test((await x('LOK', `select dealer_listing_offers() x`))?.error)
+    && /no_store/.test((await x('LOB', `select dealer_listing_offers() x`))?.error) && /permission denied/.test((await x('anon', `select dealer_listing_offers() x`))?.error)
+    && /permission denied/.test((await as('LOO', `select * from listing_offers`)).error) && /permission denied/.test((await as('LOO', `select * from store_lenders`)).error));
+
+  // lenders: each checked first, in words
+  for (const [f, want] of CASES.lenders) {
+    await c.query(`delete from store_lenders where store_id = ${ST}`);
+    r = await as('LOO', `select store_lender_ask($1::jsonb) x`, [JSON.stringify(f)]);
+    ok(`offers: a lender: ${want ?? 'sent to be checked'} (${JSON.stringify(f).slice(0, 90)})`, (r.error ? said(r.error, 'store_lender') : null) === want, r.error);
+  }
+  await c.query(`delete from store_lenders where store_id = ${ST}`); await c.query(`delete from store_activity where store_id = ${ST}`);
+  const LA = Number((await x('LOO', `select store_lender_ask('{"name": "Saltbush  Motor Finance", "licence": "123 456", "how": "rep", "own_no": "554433"}') x`))?.id), LB = Number((await x('LOM', `select store_lender_ask('{"name": "Boxer Business Loans", "how": "business", "licence": "111"}') x`))?.id);
+  q = (await c.query(`select name, licence, how, own_no, status from store_lenders where store_id = ${ST} order by id`)).rows;
+  ok('offers: a lender is kept as it has to be: its name tidied, its licence, and none for one that only lends to businesses', JSON.stringify(q) === JSON.stringify([{ name: 'Saltbush Motor Finance', licence: '123456', how: 'rep', own_no: '554433', status: 'asked' }, { name: 'Boxer Business Loans', licence: null, how: 'business', own_no: null, status: 'asked' }]), JSON.stringify(q));
+  ok('offers: the same lender once, and five at a time', said((await x('LOO', `select store_lender_ask('{"name": "saltbush motor finance", "licence": "123456", "how": "exempt"}') x`))?.error, 'store_lender') === "That lender's on your list already.");
+  for (let i = 0; i < 3; i++) await x('LOO', `select store_lender_ask($1::jsonb) x`, [JSON.stringify({ name: `Lender ${i}`, licence: '222333', how: 'exempt' })]);
+  ok('offers: five lenders at a time', said((await x('LOO', `select store_lender_ask('{"name": "One more", "licence": "123456", "how": "exempt"}') x`))?.error, 'store_lender') === 'You can have up to 5 lenders at a time. Take one off first.');
+  await c.query(`delete from store_lenders where store_id = ${ST} and name like 'Lender %'`);
+
+  // offers: every one of the list, word for word what the page says
+  for (const [f, want] of CASES.offers) {
+    await c.query(`delete from listing_offers where store_id = ${ST}`);
+    const o = { ...f, last_day: day(f.last_day), lender: f.lender === 'A' ? LA : f.lender === 'B' ? LB : f.lender };
+    r = await as('LOO', `select listing_offer_save($1::jsonb) x`, [JSON.stringify(o)]);
+    const got = r.error ? said(r.error, 'listing_offer') : null;
+    ok(`offers: ${want ?? 'kept'} (${JSON.stringify(f).slice(0, 70)}…)`, got === want, `${r.error ?? 'kept'} | ${JSON.stringify(o).slice(0, 300)}`);
+  }
+  for (const [what, p] of [['nothing', 'null'], ['a list', '[]'], ['another kind', '{"kind": "loan"}'], ['no kind', '{"name": "x"}']]) ok(`offers: ${what} isn't an offer`, said((await x('LOO', `select listing_offer_save($1::jsonb) x`, [p]))?.error, 'listing_offer') === "That offer didn't come through, so try again.");
+  await c.query(`delete from listing_offers where store_id = ${ST}`); await c.query(`delete from store_activity where store_id = ${ST}`);
+
+  // a business's listings: an asking price, a Buy Now auction, an auction, an old one, and a part
+  const lot = async (f) => {
+    const id = Number(await one(`select nextval('lot_number_seq')::bigint x`));
+    const row = { status: 'draft', category: 'trucks', kind: 'truck', make: 'Isuzu', model: 'NPR 45-155', state: 'QLD', suburb: 'Yatala', postcode: '4207', year: 2021, start_price: 1000, seller_type: 'business', gst_status: 'inc', seller_id: U.LOO, ...f };
+    const k = Object.keys(row);
+    await c.query(`insert into lots (id, ${k.join(', ')}) values (${id}, ${k.map((_, i) => `$${i + 1}`).join(', ')})`, k.map((n) => row[n]));
+    await c.query(`set session_replication_role = replica`);
+    await c.query(`update lots set status = 'live', published_at = now(), starts_at = now(), ends_at = now() + interval '30 days', fees = '{"pay_mode": "direct"}' where id = ${id}`);
+    await c.query(`set session_replication_role = origin`);
+    return id;
+  };
+  const L1 = await lot({ title: '2021 Isuzu NPR 45-155 tipper', method: 'classified', asking_price: 52990, stock_ref: 'WG1' }), L2 = await lot({ title: '2016 Isuzu NPR 200', year: 2016, method: 'classified', asking_price: 24000, stock_ref: 'WG2' }),
+    L3 = await lot({ title: '2021 Isuzu FRR 500', method: 'auction', buy_now_price: 88000, start_price: 60000 }), L4 = await lot({ title: '2022 Isuzu NQR 87', year: 2022, method: 'auction', start_price: 20000 }), L5 = await lot({ title: 'Isuzu NPR headlight', category: 'car-parts', kind: 'lights', year: null, method: 'auction', start_price: 40 });
+  const shown = async (id, who = 'anon') => { const t = await x(who, `select lot_listing_offers_shown(${id}) x`); return t; };
+  const save = (o, who = 'LOO') => x(who, `select listing_offer_save($1::jsonb) x`, [JSON.stringify(o)]);
+  const S = { ...CASES.offers[0][0], last_day: on(30) }, F = { ...CASES.offers.find(([o, w]) => o.kind === 'finance' && !w)[0], last_day: on(30), lender: LA };
+  ok('offers: a listing with none says nothing', (await shown(L1)) === null);
+  const S1 = Number((await save(S))?.id), F1 = await save(F, 'LOM');
+  ok('offers: a special offer shows at once, and a finance offer waits for its lender to be checked', S1 > 0 && F1?.state === 'waiting' && F1.on === true && (await shown(L1))?.finance === null, JSON.stringify(F1));
+  v = await shown(L1);
+  ok('offers: what buyers see of a special offer: its words, its last day, the price and whose it is, and never the business\'s own name for it', JSON.stringify(v) === JSON.stringify({ on: 'asking', ask: true, price: 52990, state: 'QLD', store: 'Westgate Trucks', finance: null,
+    special: { id: S1, body: S.body, link: S.link, title: S.title, picture: null, last_day: on(30), subtitle: S.subtitle } }) && !JSON.stringify(v).includes('"Towbar"'), JSON.stringify(v));
+  ok('offers: every listing it\'s for, however it\'s sold, but never parts and gear', (await shown(L3))?.on === 'buy' && Number((await shown(L3)).price) === 88000 && (await shown(L4))?.on === 'now' && (await shown(L4)).ask === false && (await shown(L5)) === null);
+
+  // our team checks the lender: it's in the queue, staff only, with how or why
+  q = (await as('ADM', `select admin_queue('lender') x`)).rows?.[0]?.x;
+  ok('offers: a lender to check is in the queue, due in 2 business days', q?.items?.filter((i) => i.facts?.slug === 'westgate-offers').length === 2 && q.items.find((i) => i.id === String(LA))?.facts?.licence === '123456', JSON.stringify(q?.items?.slice(0, 2)));
+  ok('offers: and one of the team can say they\'re on it', !(await as('ADM', `select admin_queue_take('lender', '${LA}', false)`)).error && (await as('ADM', `select admin_queue('lender') x`)).rows?.[0]?.x?.items?.find((i) => i.id === String(LA))?.claim?.me === true);
+  ok('offers: only our team can check one, and says how', /forbidden/.test((await x('LOO', `select admin_store_lender(${LA}, 'approve', 'Looked it up') x`))?.error) && /reason_needed/.test((await x('ADM', `select admin_store_lender(${LA}, 'approve', 'ok') x`))?.error)
+    && /store_lender:/.test((await x('ADM', `select admin_store_lender(${LA}, 'remove', 'Not on the list yet') x`))?.error));
+  v = await x('ADM', `select admin_store_lender(${LA}, 'approve', 'On the credit licensee register, current, and their representative number matches') x`);
+  let n = await notices('LOO');
+  ok('offers: checked, its offers show at once, and the owner hears', v?.status === 'approved' && (await shown(L1))?.finance?.lender?.name === 'Saltbush Motor Finance' && n.some((t) => t.title === "We've checked Saltbush Motor Finance, so its offers can show" && t.link === '/dealer/special-offers'), JSON.stringify([v, n.at(-1)]));
+  v = (await shown(L1)).finance;
+  ok('offers: a finance offer goes out as its figures, with its lender and how the business arranges it', JSON.stringify(v) === JSON.stringify({ id: F1.id, link: F.link, rate: 7.99, term: 60, basis: 30000, setup: 395, title: F.title, lender: { how: 'rep', name: 'Saltbush Motor Finance', own_no: '554433', licence: '123456' }, balloon: 30, deposit: 10,
+    monthly: 10, secured: true, last_day: on(30), subtitle: null, comparison: 9.25, conditions: 'Approved applicants only.', business_only: false }), JSON.stringify(v));
+  ok('offers: how our team checked a lender is ours alone', !JSON.stringify(await x('LOO', `select dealer_listing_offers() x`)).includes('credit licensee register') && JSON.stringify(await x('service', `select store_offers_staff(${ST}) x`)).includes('credit licensee register') && /permission denied/.test((await x('LOO', `select store_offers_staff(${ST}) x`))?.error) && (await x('service', `select store_offers_staff(999999) x`)) === null);
+  ok('offers: only on what it\'s for: not one built earlier, or priced below or above it', (await shown(L2))?.finance === null && (await shown(L3))?.finance?.id === F1.id && (await shown(L4))?.finance?.id === F1.id);
+  await c.query(`update listing_offers set min_year = null, min_price = null where id = ${F1.id}`); await c.query(`update lots set asking_price = 2999 where id = ${L2}`);
+  ok('offers: and never finance on less than $3,000', (await shown(L2))?.finance === null);
+  await c.query(`update lots set asking_price = 24000 where id = ${L2}`);
+  ok('offers: which it is again once the price says so', (await shown(L2))?.finance?.id === F1.id);
+
+  // each listing can choose another, or none
+  const S2 = Number((await save({ ...S, name: 'Service', title: 'First service free', subtitle: '', auto: false }))?.id), S3 = Number((await save({ ...S, name: 'Tank', title: 'A full tank of diesel', auto: false }))?.id);
+  ok('offers: three of each at a time', S2 > 0 && S3 > 0 && said((await save({ ...S, name: 'Fourth' }))?.error, 'listing_offer') === 'You can have 3 special offers and 3 finance offers at a time. Take one away first.' && (await save({ ...F, name: 'Second', auto: false }))?.id > 0);
+  ok('offers: a name once', said((await save({ ...S, id: S2, name: ' towbar ' }))?.error, 'listing_offer') === "You've an offer with that name already.");
+  v = await x('LOM', `select listing_offer_pick($1::jsonb) x`, [JSON.stringify({ lots: [L1], kind: 'special', pick: S2 })]);
+  ok('offers: a listing shows the one it\'s chosen', v?.shows?.[L1] === S2 && (await shown(L1)).special.title === 'First service free' && (await shown(L2)).special.title === S.title, JSON.stringify(v));
+  v = await x('LOO', `select listing_offer_pick($1::jsonb) x`, [JSON.stringify({ lots: [L2, L3], kind: 'special', pick: 'none' })]);
+  ok('offers: or none', v?.shows?.[L2] === null && (await shown(L2)).special === null && (await shown(L3)).special === null && (await shown(L2)).finance !== null, JSON.stringify(v));
+  v = await x('LOO', `select dealer_listing_offers() x`);
+  const seen = (id) => v.listings.find((t) => t.id === id);
+  ok('offers: the page has each listing with what it\'s chosen and what it shows, and never parts', JSON.stringify([seen(L1)?.special, seen(L2)?.special, seen(L4)?.special, seen(L1)?.finance]) === JSON.stringify([{ pick: S2, shows: S2 }, { pick: 'none', shows: null }, { pick: 'usual', shows: S1 }, { pick: 'usual', shows: F1.id }]) && !seen(L5) && seen(L1).stock_ref === 'WG1'
+    && v.offers.find((o) => o.id === S1).showing === 1 && v.offers.find((o) => o.id === S2).showing === 1 && v.offers.find((o) => o.id === F1.id).showing === 4 && v.offers.find((o) => o.id === F1.id).by === 'Max', JSON.stringify([v.listings, v.offers.map((o) => [o.id, o.showing, o.by])]));
+  for (const [what, p, want] of [['another business\'s listing', { lots: [L1, 10432], kind: 'special', pick: S2 }, "Choose your own open listings. Parts and gear don't have offers."], ['a part', { lots: [L5], kind: 'special', pick: S2 }, "Choose your own open listings. Parts and gear don't have offers."],
+    ['an offer that isn\'t theirs', { lots: [L1], kind: 'special', pick: 999999 }, "We couldn't find that offer."], ['a finance offer as a special one', { lots: [L1], kind: 'special', pick: F1.id }, "We couldn't find that offer."], ['neither', { lots: [L1], kind: 'special', pick: 'maybe' }, 'Choose an offer, as usual, or none.'],
+    ['no listings', { lots: [], kind: 'special', pick: 'none' }, "That didn't come through, so try again."], ['no kind', { lots: [L1], pick: 'none' }, "That didn't come through, so try again."], ['words for numbers', { lots: ['x'], kind: 'special', pick: 'none' }, "That didn't come through, so try again."]])
+    { r = await x('LOO', `select listing_offer_pick($1::jsonb) x`, [JSON.stringify(p)]); ok(`offers: choosing for ${what} is refused`, said(r?.error, 'listing_offer') === want, JSON.stringify(r)); }
+  await x('LOO', `select listing_offer_pick($1::jsonb) x`, [JSON.stringify({ lots: [L2, L3], kind: 'special', pick: 'usual' })]);
+  ok('offers: or as usual again', (await shown(L2)).special.id === S1 && (await shown(L3)).special.id === S1);
+  // one on every listing takes over from the last
+  v = await save({ ...S, id: S3, name: 'Tank', title: 'A full tank of diesel', auto: true });
+  ok('offers: one of each kind on every listing: the newest takes over', v?.ok === true && (await shown(L2)).special.id === S3 && (await shown(L1)).special.id === S2 && Number(await one(`select count(*) x from listing_offers where store_id = ${ST} and kind = 'special' and auto and deleted_at is null`)) === 1);
+  // one taken away comes off, and a listing that chose it goes back to the usual one
+  v = await x('LOO', `select listing_offer_remove(${S2}) x`);
+  ok('offers: one taken away comes off at once, and its listing shows the usual one', v?.ok === true && (await shown(L1)).special.id === S3 && said((await x('LOO', `select listing_offer_remove(${S2}) x`))?.error, 'listing_offer') === "We couldn't find that offer." && said((await save({ ...S, id: S2 }))?.error, 'listing_offer') === "We couldn't find that offer.");
+  // a listing listed again keeps what it chose
+  await x('LOO', `select listing_offer_pick($1::jsonb) x`, [JSON.stringify({ lots: [L1], kind: 'special', pick: S1 })]);
+  const L6 = await lot({ title: '2021 Isuzu NPR 45-155 tipper', method: 'classified', asking_price: 52990, relisted_from: L1 });
+  ok('offers: a listing listed again keeps what it chose', (await shown(L6))?.special?.id === S1 && (await shown(L6)).finance.id === F1.id);
+
+  // it ends by itself after its last day, on the store's own clock; a reminder three days before
+  const at = async (d, h) => one(`select (($1::date + make_interval(hours => $2)) at time zone 'Australia/Brisbane') x`, [on(d), h]);
+  await c.query(`update listing_offers set last_day = '${on(10)}' where id = ${S1}`);
+  ok('offers: no reminder until three days before', (await one(`select listing_offers_remind($1) x`, [await at(6, 10)])) === 0 && (await one(`select listing_offers_remind($1) x`, [await at(7, 8)])) === 0);
+  ok('offers: a reminder that morning, once', (await one(`select listing_offers_remind($1) x`, [await at(7, 9)])) === 1 && (await one(`select listing_offers_remind($1) x`, [await at(8, 10)])) === 0);
+  n = (await notices('LOO')).at(-1);
+  ok('offers: which says its last day and what to do', /^Your special offer "Towbar" ends on [A-Z][a-z]+day \d+ [A-Z][a-z]+$/.test(n.title) && n.body === "It comes off your listings after that day. If it's still right, choose a new last day to keep it going. If it isn't, change it or take it away." && n.link === '/dealer/special-offers', JSON.stringify(n));
+  await c.query(`update listing_offers set last_day = '${on(-1)}' where id = ${S1}`);
+  ok('offers: over the day after its last', (await shown(L1)).special === null && (await x('LOO', `select dealer_listing_offers() x`)).offers.find((o) => o.id === S1).state === 'ended');
+  await c.query(`update listing_offers set last_day = '${DAY}' where id = ${S1}`);
+  ok('offers: and on until the end of it', (await shown(L1)).special?.id === S1);
+
+  // our team takes one off, saying why; it goes back once it's put right
+  ok('offers: only our team can take one off, and says why', /forbidden/.test((await x('LOO', `select admin_listing_offer_off(${S1}, 'It says something it should not') x`))?.error) && /reason_needed/.test((await x('ADM', `select admin_listing_offer_off(${S1}, 'no') x`))?.error));
+  v = await x('ADM', `select admin_listing_offer_off(${S1}, 'You told a buyer the towbar costs extra.') x`); n = (await notices('LOO')).at(-1);
+  ok('offers: off at once, with why, and the owner hears', v?.ok === true && (await shown(L1)).special === null && n.title === `We've taken your offer "${S.title}" off your listings` && n.body.startsWith('It broke our rules: You told a buyer the towbar costs extra. Put it right'), JSON.stringify(n));
+  v = (await x('LOO', `select dealer_listing_offers() x`)).offers.find((o) => o.id === S1);
+  ok('offers: the business sees why', v.state === 'off' && v.why === 'You told a buyer the towbar costs extra.');
+  ok('offers: saving it as it was doesn\'t put it back', said((await save({ ...S, id: S1, last_day: on(20) }))?.error, 'listing_offer') === 'Put right what our team told you first, then save it.');
+  v = await save({ ...S, id: S1, last_day: on(20), auto: false, body: 'We fit a towbar rated to 3,500 kg before you pick it up, and there is nothing to pay for it.' });
+  ok('offers: putting it right does', v?.state === 'on' && (await shown(L1)).special?.id === S1);
+  ok('offers: each time it was saved is kept as it was', Number(await one(`select count(*) x from listing_offer_versions where offer_id = ${S1}`)) === 2 && (await one(`select doc->>'body' x from listing_offer_versions where offer_id = ${S1} order by id limit 1`)) === S.body
+    && (await x('service', `select store_offers_staff(${ST}) x`))?.offers?.find((o) => o.id === S1)?.versions === 2);
+  q = (await c.query(`select action, actor, detail from store_activity where store_id = ${ST} order by id`)).rows;
+  ok('offers: what each of the team did is in its activity, and our team\'s as Tyrebiter\'s', ['listing_offer', 'listing_offer_remove', 'listing_offer_off', 'lender_decision'].every((a) => q.some((t) => t.action === a)) && q.find((t) => t.action === 'listing_offer_off').actor === null && q.find((t) => t.action === 'lender_decision').detail.tyrebiter === true, JSON.stringify(q.map((t) => t.action)));
+
+  // a finance enquiry, only while the listing shows a finance offer, which goes with it
+  const ask = (id, kind, msg, more = {}) => x('LOB', `select send_enquiry($1, $2, $3, null, null, $4, $5) x`, [id, msg, kind, !!more.phone, !!more.copy]);
+  v = await ask(L1, 'finance', '', { phone: true, copy: true });
+  q = (await c.query(`select kind, message, offer, phone from dealer_leads where store_id = ${ST} order by id desc limit 1`)).rows[0];
+  n = (await notices('LOO')).at(-1);
+  const line = 'Low-rate finance on late models (7.99% p.a. over 5 years, Saltbush Motor Finance)';
+  ok('offers: a finance enquiry goes to the business as one, with the offer it was about', v?.ok === true && q?.kind === 'finance' && q.offer === line && q.phone === '0491 570 166' && n.title === 'Finance enquiry: 2021 Isuzu NPR 45-155 tipper'
+    && n.body.startsWith(`Bea would like to know more about finance on your 2021 Isuzu NPR 45-155 tipper (listing ${L1}). The offer it showed: ${line}.`), JSON.stringify([v, q, n]));
+  q = await one(`select body x from outbox where user_id = '${U.LOB}' and kind = 'account' order by id desc limit 1`);
+  ok('offers: the buyer\'s copy says what they asked, without the rate', q?.includes('You asked about finance on it.') && !q.includes('7.99'), q);
+  v = await x('LOK', `select dealer_inbox(null, 'finance', null, null, 10) x`);
+  ok('offers: in the inbox under its own kind, for sales too', v?.kinds?.finance === 1 && v.leads?.[0]?.kind === 'finance' && v.leads[0].offer === line, JSON.stringify(v));
+  v = await x('LOK', `select dealer_leads_csv() x`);
+  ok('offers: and in its spreadsheet', v?.head?.includes('Finance offer') && v.head.length === v.rows[0].length && v.rows[0][v.head.indexOf('About')] === 'Finance' && v.rows[0][v.head.indexOf('Finance offer')] === line, JSON.stringify(v));
+  ok('offers: and for its software', (await x('service', `select partner_leads('${U.LOO}', 0, 10) x`))?.leads?.[0]?.finance_offer === line);
+  ok('offers: a message can go with it', (await ask(L2, 'finance', 'Could I put $5,000 in?'))?.ok === true && (await notices('LOO')).at(-1).body.includes(`${line}.\n\nCould I put $5,000 in?`));
+  await x('LOO', `select listing_offer_pick($1::jsonb) x`, [JSON.stringify({ lots: [L2], kind: 'finance', pick: 'none' })]);
+  ok('offers: none on a listing that shows no finance', /enquiry_form:the seller doesn't have a finance offer on this now/.test((await ask(L2, 'finance', ''))?.error) && /enquiry_kind/.test((await ask(L2, 'loan', 'About a loan please'))?.error) && /enquiry_short/.test((await ask(L2, 'general', 'Hi'))?.error));
+
+  // the lender's off: its offers stop, whoever took it off
+  v = await x('ADM', `select admin_store_lender(${LA}, 'confirm', 'Still current a year on') x`);
+  ok('offers: a lender can be checked again', v?.status === 'approved');
+  await c.query(`update store_lenders set checked_at = now() - interval '13 months' where id = ${LA}`);
+  q = (await as('ADM', `select admin_queue('lender') x`)).rows?.[0]?.x;
+  ok('offers: and comes back to the queue a year on', q?.items?.find((i) => i.id === String(LA))?.facts?.again === true, JSON.stringify(q?.items));
+  v = await x('ADM', `select admin_store_lender(${LA}, 'remove', 'Its licence was cancelled on 1 December') x`); n = (await notices('LOO')).at(-1);
+  ok('offers: a lender our team takes off takes its offers with it, and the owner hears why', v?.status === 'removed' && (await shown(L1)).finance === null && n.title === "We've taken Saltbush Motor Finance off your lenders" && n.body.includes('Its licence was cancelled on 1 December.')
+    && (await x('LOO', `select dealer_listing_offers() x`)).offers.find((o) => o.id === F1.id).state === 'lender', JSON.stringify(n));
+  v = await x('LOO', `select dealer_listing_offers() x`);
+  ok('offers: which the business sees for 90 days', v.lenders.find((t) => t.id === LA)?.why === 'Its licence was cancelled on 1 December' && said((await save({ ...F, id: F1.id }))?.error, 'listing_offer') === 'Choose one of your lenders.');
+  await x('ADM', `select admin_store_lender(${LB}, 'approve', 'A company on the business register') x`);
+  v = await save({ ...F, id: F1.id, lender: LB, business_only: true, comparison: '', basis: null });
+  ok('offers: finance for businesses only has no comparison rate, and says who it\'s for', v?.state === 'on' && (await shown(L1)).finance?.comparison === null && (await shown(L1)).finance.business_only === true && (await shown(L1)).finance.lender.licence === null, JSON.stringify(v));
+  v = await x('LOM', `select store_lender_off(${LB}) x`);
+  ok('offers: a business can take its own lender off', v?.ok === true && (await shown(L1)).finance === null && said((await x('LOO', `select store_lender_off(${LB}) x`))?.error, 'store_lender') === "That lender isn't on your list.");
+
+  // only while the store's on show with a package that includes them
+  for (const [what, off, back] of [['a lower package', `update store_private set plan = 'enhanced' where store_id = ${ST}`, `update store_private set plan = 'ultimate' where store_id = ${ST}`], ['a store that isn\'t on show', `update stores set paid_until = now() - interval '1 day' where id = ${ST}`, `update stores set paid_until = now() + interval '9 days' where id = ${ST}`]]) {
+    await c.query(off); ok(`offers: none show with ${what}`, (await shown(L1)) === null && (await x('LOO', `select dealer_listing_offers() x`)).on === false); await c.query(back);
+    ok('offers: and they come back after', (await shown(L1))?.special?.id === S1);
+  }
+  await c.query(`update lots set status = 'sold' where id = ${L6}`);
+  ok('offers: none on a listing that isn\'t open', (await shown(L6)) === null);
+
+  // tidying up: two years on, with the pictures nothing has any more
+  const PIC = `${U.LOO}/offer-0f0f0f0f-0000-4000-8000-000000000163.jpg`;
+  v = await save({ ...S, id: S3, name: 'Tank', title: 'A full tank of diesel', picture: PIC });
+  ok('offers: a picture the business sent us itself, and no other', v?.ok === true && (await shown(L2)).special.picture === PIC && said((await save({ ...S, id: S3, name: 'Tank', picture: `${U.LOB}/offer-0f0f0f0f-0000-4000-8000-000000000163.jpg` }))?.error, 'listing_offer') === 'Add its picture again.' && said((await save({ ...S, id: S3, name: 'Tank', picture: 'https://x.example.com/a.jpg' }))?.error, 'listing_offer') === 'Add its picture again.');
+  ok('offers: nothing goes before its time', JSON.stringify(await one(`select listing_offers_prune() x`)) === '{"offers":0,"lenders":0,"pictures":[]}', JSON.stringify(await one(`select listing_offers_prune() x`)));
+  await x('LOO', `select listing_offer_remove(${S3}) x`); await c.query(`update listing_offers set deleted_at = now() - interval '731 days' where id = ${S3}`); await c.query(`update store_lenders set ended_at = now() - interval '731 days' where id in (${LA}, ${LB})`); await c.query(`delete from listing_offers where store_id = ${ST} and name = 'Second'`);
+  v = await one(`select listing_offers_prune() x`);
+  ok('offers: two years on they go, a lender once no offer needs it, and the pictures nothing has', v?.offers === 1 && v.pictures?.[0] === PIC && v.pictures.length === 1 && v.lenders === 1, JSON.stringify([v, (await c.query(`select id, status from store_lenders where store_id = ${ST}`)).rows]));
+  await c.query(`update stores set status = 'draft', paid_until = null where id = ${ST}`); await c.query(`update lots set status = 'cancelled' where seller_id = '${U.LOO}'`);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

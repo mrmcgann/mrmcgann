@@ -564,6 +564,12 @@
     "punct": true,
     "trim": true
    },
+   "listing_offer": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "listing_text": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
@@ -973,6 +979,12 @@
     "trim": true
    },
    "store_forms": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "store_lender": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
     "punct": true,

@@ -7,14 +7,15 @@
 
 import { TZ, ZONE } from "./listingPlans.ts";
 
-export type EnquiryKind = "general" | "viewing" | "trade_in";
+export type EnquiryKind = "general" | "viewing" | "trade_in" | "finance";
 
 /** A business's forms beside its listing (lot_seller_card()'s store.forms): whether it takes viewing requests and what
  *  its form says, whether it takes trade-ins, its clock's state, and the days and times it offers. */
 export interface EnquiryForms { viewing: boolean; note: string | null; trade_in: boolean; state: string | null; days: { day: string; times: string[] }[] }
 
-/** The kinds, in the order the form offers them (the reference site's EnquiryType: General, TestDrive, TradeIn). */
-export const ENQUIRY_KINDS: [EnquiryKind, string][] = [["general", "Email"], ["viewing", "Arrange a viewing"], ["trade_in", "Trade-in"]];
+/** The kinds, in the order the form offers them (the reference site's EnquiryType: General, TestDrive, TradeIn), and
+ *  finance while the listing shows a finance offer (migration 163). */
+export const ENQUIRY_KINDS: [EnquiryKind, string][] = [["general", "Email"], ["viewing", "Arrange a viewing"], ["trade_in", "Trade-in"], ["finance", "Finance"]];
 
 /** What a buyer sees on a business's listing, both websites' and both apps' words ({city}, {mobile} and {seller} are
  *  filled in where they're shown). */
@@ -38,6 +39,10 @@ export const ENQUIRY_WORDS = {
   sendTrade: "Send my trade-in",
   sentViewing: "Sent. It isn't booked until the seller replies to confirm the time.",
   sentTrade: "Sent. The seller will reply to your email with what they'd give for it.",
+  // finance (migration 163)
+  financeLead: "They'll reply about their finance on this and how to apply. Leave out your bank details, your licence number and what you earn.",
+  sendFinance: "Ask about finance",
+  sentFinance: "Sent. The seller will reply to your email about their finance.",
   watched: "It's on your watchlist too.",
   tradeYear: "Enter its year, like 2015.",
   tradeMakeModel: "Enter its make and model.",

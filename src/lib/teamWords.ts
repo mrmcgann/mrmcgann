@@ -32,7 +32,7 @@ export const roleCan = (id: string | null | undefined) => {
 /** What each page of the dealer dashboard needs: the menu shows a page only to a role that has it, and the page says
  *  so to anyone who comes to it without. */
 export const DEALER_PAGE_RIGHTS: [string, TeamRight][] = [
-  ["/dealer/inbox", "leads"], ["/dealer/chat", "leads"], ["/dealer/offers", "leads"], ["/dealer/enquiry-forms", "settings"], ["/dealer/listing-text", "settings"], ["/dealer/services", "settings"], ["/dealer/locations", "settings"], ["/dealer/makes", "settings"], ["/dealer/top-picks", "stock"], ["/dealer/upload", "stock"], ["/dealer/shop", "stock"],
+  ["/dealer/inbox", "leads"], ["/dealer/chat", "leads"], ["/dealer/offers", "leads"], ["/dealer/special-offers", "settings"], ["/dealer/enquiry-forms", "settings"], ["/dealer/listing-text", "settings"], ["/dealer/services", "settings"], ["/dealer/locations", "settings"], ["/dealer/makes", "settings"], ["/dealer/top-picks", "stock"], ["/dealer/upload", "stock"], ["/dealer/shop", "stock"],
   ["/dealer/spins", "spins"], ["/dealer/software", "settings"],
 ];
 
@@ -169,6 +169,14 @@ export function activityLine(a: Pick<TeamActivity, "who" | "action" | "detail">)
       case "make_decision": return s("decision") === "approve" ? `added ${s("make")} (${s("kind")}) to the store's authorised makes`
         : s("decision") === "decline" ? `couldn't add ${s("make")} (${s("kind")}) to the store's authorised makes`
         : `took ${s("make")} (${s("kind")}) off the store's authorised makes`;
+      // special and finance offers, and the lenders they're with (migration 163); our team's decisions, Tyrebiter's
+      case "listing_offer": return `${d.new === true ? "made" : "changed"} the ${s("kind")} offer "${s("name")}"`;
+      case "listing_offer_remove": return `took the ${s("kind")} offer "${s("name")}" away`;
+      case "listing_offer_off": return `took the ${s("kind")} offer "${s("name")}" off your listings`;
+      case "lender_ask": return `asked us to check the lender ${s("name")}`;
+      case "lender_off": return `took the lender ${s("name")} off the list`;
+      case "lender_decision": return s("decision") === "approve" ? `checked the lender ${s("name")}, so its offers can show`
+        : s("decision") === "decline" ? `couldn't add the lender ${s("name")}` : `took the lender ${s("name")} off the list`;
       case "stock_file": return s("name") ? `brought in the stock file ${s("name")}` : "brought in a stock file";
       case "stock_settings": return "changed the stock settings";
       case "feed_key": return "made a new key for the dealer feed";

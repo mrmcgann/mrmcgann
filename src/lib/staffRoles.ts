@@ -94,7 +94,7 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   "autopay-off": ["finance", "support"],
   "creator-adjust": ["finance"], "creator-pay": ["finance"],
   // stores, ads, partners and creators
-  store: ["sales", "safety"], "software-off": ["sales", "safety"], "location-out": ["sales", "safety"], "store-make": ["sales"],
+  store: ["sales", "safety"], "software-off": ["sales", "safety"], "location-out": ["sales", "safety"], "store-make": ["sales"], "store-lender": ["sales", "safety"], "listing-offer-off": ["sales", "safety"],
   "ad-save": ["sales"], "ad-stop": ["sales"], "ad-image": ["sales"], "ad-video": ["sales"], "ad-campaign-save": ["sales"], "ad-campaign": ["sales"], "ad-complaint": ["sales"],
   "partner-save": ["sales"], "lead-update": ["sales"],
   "creator-save": ["sales"], "creator-end": ["sales"], "creator-reinstate": ["sales"], "creator-attach": ["sales"], "creator-detach": ["sales"],
@@ -117,7 +117,7 @@ export const SETTING_ROLES: Record<string, readonly StaffRole[]> = {
 export const QUEUE_ROLES: Record<string, readonly StaffRole[]> = {
   report: ["safety"], check: ["safety"], background: ["safety"], pattern: ["safety"], risk: ["safety"], feedback: ["safety"], chat: ["safety"],
   dispute: ["support"], sale: ["support"], message: ["support"], courier: ["support"],
-  store: ["sales", "safety"], licence: ["sales", "safety"], make: ["sales"], campaign: ["sales"], adcomplaint: ["sales"],
+  store: ["sales", "safety"], licence: ["sales", "safety"], make: ["sales"], lender: ["sales", "safety"], campaign: ["sales"], adcomplaint: ["sales"],
   invoicing: ["finance"], cashout: ["finance"], apiapp: ["tech"],
 };
 

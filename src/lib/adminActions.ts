@@ -101,6 +101,13 @@ export const ACTION_WORDS = {
   makeDeclined: "Declined: its owner has been told why.",
   makeConfirmed: "Checked again: it comes back to the queue in a year.",
   makeRemoved: "Taken off: it stopped showing straight away, and its owner has been told why.",
+  // a business's lender, checked on ASIC's register before its finance offers show, and an offer of its own taken off its
+  // listings (migration 163)
+  lenderApproved: "Checked: its offers can show now, and the business's owner has been told.",
+  lenderDeclined: "Declined: the business's owner has been told why.",
+  lenderConfirmed: "Checked again: it comes back to the queue in a year.",
+  lenderRemoved: "Taken off: its offers stopped showing straight away, and the business's owner has been told why.",
+  listingOfferOff: "Taken off: it stopped showing straight away, and the business's owner has been told why.",
   // Balances: a PayID or bank top-up matched by its reference, a withdrawal paid or cancelled, a correction
   topupAmount: "Enter the amount that arrived.",
   topupNotFound: "No PayID or bank top-up has that reference.",

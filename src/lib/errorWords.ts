@@ -202,6 +202,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // a business's dealer services (migration 107), its top picks (migration 108), its other locations (migration 109) and
     // the makes it's an authorised dealer for (migration 111)
     "dealer_services", "top_picks", "store_locations", "store_makes",
+    // its special and finance offers, and its lenders (migration 163)
+    "listing_offer", "store_lender",
     // personal and business memberships (migration 87): a business's details, switching, and our team's changes
     "membership",
     // 360° spins (migration 88): who can make one, of which listing, and its pictures
