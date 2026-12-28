@@ -155,7 +155,7 @@ describe('leads inbox', () => {
     const viewing: InboxLead = { ...bea, id: 21, preview: '', kind: 'viewing', viewing_at: '2027-01-02T00:30:00Z', viewing_state: 'QLD', trade_in: null };
     const trade: InboxLead = { ...cal, id: 22, preview: 'Happy to bring it in.', kind: 'trade_in', trade_in: { year: 2015, make: 'Toyota', model: 'Corolla', km: 120500, rego: 'ABC 123' } };
     const { q, asked, go, settle } = open({
-      '/api/dealer/inbox': (p) => of(page({ leads: p?.['kind'] === 'viewing' ? [viewing] : [viewing, trade], kinds: { general: 1, viewing: 1, trade_in: 1, chat: 0 } })),
+      '/api/dealer/inbox': (p) => of(page({ leads: p?.['kind'] === 'viewing' ? [viewing] : [viewing, trade], kinds: { general: 1, viewing: 1, trade_in: 1, finance: 0, chat: 0 } })),
       '/api/dealer/inbox/21': () => of(view({ ...viewing, read: true, message: '', phone: '0491 570 079', replied_at: '2026-12-20T03:00:01Z',
         others: [{ id: 22, title: '2018 Bloomfield Statesman', status: 'new', kind: 'trade_in', at: '2026-12-20T02:00:00Z' }] })),
       '/api/dealer/inbox/22': () => of(view({ ...trade, read: true, message: 'Happy to bring it in.', others: [] })),
@@ -166,7 +166,7 @@ describe('leads inbox', () => {
     expect(q('inbox-row-21')!.querySelector('.ib-preview')!.textContent).toBe('Saturday 2 January at 10:30 am (Brisbane time)');
     expect(q('inbox-row-22')!.querySelector('.ib-preview')!.textContent).toBe('2015 Toyota Corolla · Happy to bring it in.');
     const kind = q('inbox-kind') as HTMLSelectElement;
-    expect([...kind.options].map((o) => o.textContent)).toEqual(['Everything', 'Emails (1)', 'Viewing requests (1)', 'Trade-ins (1)', 'Live chats (0)']);
+    expect([...kind.options].map((o) => o.textContent)).toEqual(['Everything', 'Emails (1)', 'Viewing requests (1)', 'Trade-ins (1)', 'Finance enquiries (0)', 'Live chats (0)']);
     kind.value = 'viewing';
     kind.dispatchEvent(new Event('change'));
     await settle();
@@ -188,10 +188,25 @@ describe('leads inbox', () => {
     expect(q('inbox-phone')).toBeNull();
   });
 
+  it('shows the finance offer a buyer asked about, as it was then (migration 163)', async () => {
+    const asked: InboxLead = { ...bea, id: 41, preview: '', kind: 'finance', offer: 'Low-rate finance on late models (7.99% p.a. over 5 years, Saltbush Motor Finance)' };
+    const { q, go, settle } = open({
+      '/api/dealer/inbox': () => of(page({ leads: [asked], kinds: { general: 0, viewing: 0, trade_in: 0, finance: 1, chat: 0 } })),
+      '/api/dealer/inbox/41': () => of(view({ ...asked, read: true, message: '', others: [] })),
+      '*': () => of({ new: 1, questions: 0, chats: 0 }),
+    });
+    await settle();
+    expect(q('inbox-tag-41')!.textContent).toBe('Finance');
+    expect(q('inbox-list')!.textContent).toContain(asked.offer);
+    await go({ lead: 41 });
+    expect(q('inbox-finance')!.textContent).toBe(INBOX_PAGE.financeHead + asked.offer);
+    expect(q('inbox-reply')).not.toBeNull();
+  });
+
   it('opens a live chat from its lead, with no reply by email until the buyer shares their details', async () => {
     const chat: InboxLead = { ...bea, id: 31, email: null, preview: 'Is it still available?', kind: 'chat', chat: 9 };
     const { q, go, settle } = open({
-      '/api/dealer/inbox': () => of(page({ leads: [chat], kinds: { general: 0, viewing: 0, trade_in: 0, chat: 1 } })),
+      '/api/dealer/inbox': () => of(page({ leads: [chat], kinds: { general: 0, viewing: 0, trade_in: 0, finance: 0, chat: 1 } })),
       '/api/dealer/inbox/31': () => of(view({ ...chat, read: true, message: 'Is it still available?', others: [] })),
       '*': () => of({ new: 1, questions: 0, chats: 1 }),
     });

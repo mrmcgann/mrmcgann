@@ -1,5 +1,6 @@
 import type { Background } from '@/lib/background';
 import type { CarRatings } from '@/lib/carRatings';
+import type { ListingOffers } from '@/lib/listingOffers';
 import type { DeliveryChoice } from '@/lib/shipping';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, InjectionToken, PLATFORM_ID, inject } from '@angular/core';
@@ -68,6 +69,8 @@ export interface LotBundle {
   inspect?: boolean;
   /** a car's safety and fuel ratings (migration 158: lot_ratings()); null for anything else */
   ratings?: CarRatings | null;
+  /** its business's special offer and finance offer, said as buyers read them (migration 163); null when it shows neither */
+  offers?: ListingOffers | null;
 }
 
 /**

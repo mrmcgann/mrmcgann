@@ -17,7 +17,7 @@ import type { LotMe } from './bid-panel';
  * a bid box. Their number shows only to a signed-in member who asks for it (never in the page, which the edge keeps for
  * everyone), and "Email the seller" sends the message, the member's name and email to the seller, who replies direct.
  * A business with a store on show can take viewing requests at a day and time it offers, and trade-ins (migration 79):
- * the email is then about one of those. The member can send their checked mobile and get a copy; the listing goes on
+ * the email is then about one of those, or its finance while the listing shows a finance offer (migration 163). The member can send their checked mobile and get a copy; the listing goes on
  * their watchlist. The words are both websites' (ASKING_WORDS in src/lib/buyWords.ts, ENQUIRY_WORDS in enquiries.ts).
  */
 @Component({
@@ -89,7 +89,7 @@ import type { LotMe } from './bid-panel';
           }
           <form (submit)="send($event)" style="display:flex;flex-direction:column;gap:10px" novalidate data-testid="asking-email">
             @if (kinds().length > 1) {
-              <div class="segfull" role="radiogroup" [attr.aria-label]="e.about" [style.grid-template-columns]="'repeat(' + kinds().length + ',minmax(0,1fr))'" data-testid="enquiry-kinds">
+              <div class="segfull" role="radiogroup" [attr.aria-label]="e.about" [style.grid-template-columns]="'repeat(' + (kinds().length > 3 ? 2 : kinds().length) + ',minmax(0,1fr))'" data-testid="enquiry-kinds">
                 @for (k of kinds(); track k[0]) {
                   <button type="button" role="radio" [attr.aria-checked]="kind() === k[0]" [class.on]="kind() === k[0]" (click)="pick(k[0])"
                     style="height:auto;min-height:46px;padding:6px;font-size:14px;line-height:1.15" [attr.data-testid]="'enquiry-' + k[0]">{{ k[1] }}</button>
@@ -128,6 +128,7 @@ import type { LotMe } from './bid-panel';
                 <label class="field"><span>{{ e.rego }}</span><input class="input" maxlength="10" autocomplete="off" [value]="trade().rego" (input)="setTrade('rego', $any($event.target).value)" data-testid="trade-rego" /></label>
               </div>
             }
+            @if (kind() === 'finance') { <span class="hint" style="margin:0" data-testid="enquiry-finance-lead">{{ e.financeLead }}</span> }
             <label class="field"><span>{{ kind() === 'general' ? w.email : e.more }}</span>
               <textarea #message class="input" [value]="text()" (input)="text.set($any($event.target).value)" maxlength="2000" [placeholder]="kind() === 'general' ? w.emailHint : ''" [style.min-height]="kind() === 'general' ? '110px' : '72px'" data-testid="asking-message"></textarea>
               <span class="hint">{{ w.emailLead }}</span>
@@ -147,6 +148,8 @@ import type { LotMe } from './bid-panel';
       }
       <tb-watch-button [lotId]="l.id" [title]="l.title" [watched]="me()?.watched ?? false" variant="button" (changed)="changed.emit()" />
     </div>
+    <!-- what goes with its price: its business's special offer (migration 163) -->
+    <ng-content />
     <div class="soft" style="gap:6px" data-testid="asking-safe">
       <b style="font-size:17px">{{ w.safeTitle }}</b>
       <span class="muted" style="font-size:14px">{{ w.buying }}</span>
@@ -165,6 +168,8 @@ export class AskingBox {
   readonly listed = input('');
   /** a business's forms (its store's, while it's on show): viewing requests and trade-ins */
   readonly forms = input<EnquiryForms | null>(null);
+  /** whether the listing shows its business's finance offer, so it can be asked about (migration 163) */
+  readonly finance = input(false);
   readonly changed = output<void>();
   /** a store's sale (migration 67): the price it was for the 28 days before, how much off, and when the sale ends */
   readonly sale = computed(() => (this.lot().status === 'live' ? saleLines(this.lot()) : null));
@@ -198,10 +203,11 @@ export class AskingBox {
   readonly sendPhone = signal(false);
   readonly copy = signal(false);
 
-  /** the kinds this listing takes: an email always, a viewing and a trade-in when the business has them on */
+  /** the kinds this listing takes: an email always, a viewing and a trade-in when the business has them on, and finance while
+   *  its offer shows */
   readonly kinds = computed(() => {
     const f = this.forms();
-    return ENQUIRY_KINDS.filter(([k]) => k === 'general' || (k === 'viewing' && !!f?.viewing) || (k === 'trade_in' && !!f?.trade_in));
+    return ENQUIRY_KINDS.filter(([k]) => k === 'general' || (k === 'viewing' && !!f?.viewing) || (k === 'trade_in' && !!f?.trade_in) || (k === 'finance' && this.finance()));
   });
   readonly days = computed(() => this.forms()?.days ?? []);
   readonly times = computed(() => this.days().find((d) => d.day === this.day())?.times ?? []);
@@ -215,9 +221,10 @@ export class AskingBox {
   readonly ready = computed(() => {
     if (this.kind() === 'viewing') return !!this.day() && !!this.time();
     if (this.kind() === 'trade_in') return tradeProblem(this.trade()) === null;
+    if (this.kind() === 'finance') return true;
     return this.text().trim().length >= 10;
   });
-  readonly sendLabel = computed(() => (this.kind() === 'viewing' ? this.e.sendViewing : this.kind() === 'trade_in' ? this.e.sendTrade : this.w.send));
+  readonly sendLabel = computed(() => (this.kind() === 'viewing' ? this.e.sendViewing : this.kind() === 'trade_in' ? this.e.sendTrade : this.kind() === 'finance' ? this.e.sendFinance : this.w.send));
 
   signedIn() { return this.session.hasCookie(); }
 
@@ -238,7 +245,14 @@ export class AskingBox {
       afterNextRender(() => this.bring(this.tradeYear()?.nativeElement), { injector: this.injector });
       return;
     }
+    if (key === 'finance' && this.finance()) { this.askFinance(); return; }
     this.askAbout(text);
+  }
+
+  /** "Ask about finance", while the listing shows a finance offer: the enquiry that goes to the business as one. */
+  askFinance() {
+    this.pick('finance');
+    afterNextRender(() => this.bring(this.message()?.nativeElement), { injector: this.injector });
   }
 
   /** The member taken to where they write, without a jump for anyone whose device asks for less motion. */
@@ -302,7 +316,7 @@ export class AskingBox {
         ...(kind === 'trade_in' ? { trade: { year: t.year.trim(), make: t.make.trim(), model: t.model.trim(), km: t.km.replace(/[,\s]/g, ''), rego: t.rego.trim() } } : {}),
       };
       const d = await firstValueFrom(this.api.post<{ ok: boolean; watched?: boolean }>(`/api/lots/${this.lot().id}/enquiry`, body));
-      const said = kind === 'viewing' ? this.e.sentViewing : kind === 'trade_in' ? this.e.sentTrade : ASKING_WORDS.sent;
+      const said = kind === 'viewing' ? this.e.sentViewing : kind === 'trade_in' ? this.e.sentTrade : kind === 'finance' ? this.e.sentFinance : ASKING_WORDS.sent;
       this.msg.set({ ok: true, text: d?.watched ? `${said} ${this.e.watched}` : said });
       this.text.set('');
       if (kind === 'trade_in') this.trade.set({ year: '', make: '', model: '', km: '', rego: '' });

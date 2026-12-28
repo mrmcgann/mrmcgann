@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, RESPONSE_INIT, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta } from '@angular/platform-browser';
@@ -29,6 +30,7 @@ import { FactIcon, LotCard } from '../shared/lot-card';
 import { Gallery } from '../shared/gallery';
 import { BidPanel, type LotMe } from '../shared/bid-panel';
 import { AskingBox } from '../shared/asking-box';
+import { FinanceOffer, SpecialOffer } from '../shared/listing-offer';
 import { BackgroundCheck, RecordMark } from '../shared/background-check';
 import { BeforeYouBuy } from '../shared/before-you-buy';
 import { BuyBox } from '../shared/buy-box';
@@ -78,7 +80,7 @@ function details(lot: Lot, checked: boolean): [string, string][] {
  */
 @Component({
   selector: 'tb-lot',
-  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, OfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos, ChatCard, Photo, BackgroundCheck, BeforeYouBuy, RecordMark, CarRatingsBox],
+  imports: [NgTemplateOutlet, RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, OfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos, ChatCard, Photo, BackgroundCheck, FinanceOffer, SpecialOffer, BeforeYouBuy, RecordMark, CarRatingsBox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bundle(); as b) {
@@ -247,12 +249,15 @@ function details(lot: Lot, checked: boolean): [string, string][] {
                 <span>{{ bgWords.stolenHelp }}</span>
               </div>
             } @else if (asking()) {
-              <tb-asking-box [lot]="lot" [me]="me()" [listed]="listed()" [forms]="b.seller?.store?.forms ?? null" (changed)="onChanged()" />
+              <tb-asking-box [lot]="lot" [me]="me()" [listed]="listed()" [forms]="b.seller?.store?.forms ?? null" [finance]="!!b.offers?.finance" (changed)="onChanged()"><ng-container [ngTemplateOutlet]="special" /></tb-asking-box>
             } @else if (buyOnly()) {
               <tb-buy-box [lot]="lot" [me]="me()" [member]="session.me()" [choices]="b.delivery ?? []" (changed)="onChanged()" (statusChanged)="reload()" />
             } @else {
               <tb-bid-panel [lot]="lot" [history]="b.history" [me]="me()" [member]="session.me()" [relist]="b.relist ?? null" [choices]="b.delivery ?? []" (changed)="onChanged()" (statusChanged)="reload()" />
             }
+            <!-- something extra from its business for whoever buys it while it's on (migration 163): with its price, whichever way it's sold -->
+            @if (!asking()) { <ng-container [ngTemplateOutlet]="special" /> }
+            <ng-template #special>@if (open() && !stolen() && b.offers?.special; as so) { <tb-special-offer [offer]="so" [ask]="canAsk()" (asked)="askAbout($event)" /> }</ng-template>
             <!-- making an offer on a private seller's listing that takes them, and where theirs is up to (migration 150) -->
             @if (!stolen() && !me()?.is_seller && (lot.takes_offers || me()?.price_offer)) {
               <tb-offer-box [lot]="current()" [me]="me()" [check]="b.background" [member]="session.me()" [choices]="b.delivery ?? []" (changed)="onChanged()" (look)="lookAgain()" (stopped)="reload()" />
@@ -262,7 +267,10 @@ function details(lot: Lot, checked: boolean): [string, string][] {
             @if (open() && !parts() && !stolen()) {
               <div class="soft finbox" data-testid="lot-finance">
                 <b style="font-size:17px">{{ fin.title }}</b>
-                @if (b.finance; as est) {
+                <!-- the business's own finance offer (migration 163), in place of our lenders' estimate -->
+                @if (b.offers?.finance; as fo) {
+                  <tb-finance-offer [offer]="fo" [ask]="canAsk()" (asked)="askFinance()" />
+                } @else if (b.finance; as est) {
                   <div class="figs">
                     <div class="fig"><span>{{ fin.repayments }}</span><b>{{ money(est.weekly) }} {{ fin.weekly }}*</b></div>
                     <div class="fig"><span>{{ fin.comparisonFrom }}</span><b>{{ est.comparison_rate }}% p.a.*</b></div>
@@ -271,7 +279,7 @@ function details(lot: Lot, checked: boolean): [string, string][] {
                 } @else {
                   <span class="muted" style="font-size:15px">{{ fin.none }}</span>
                 }
-                <a class="btn btn-dark" style="height:46px;font-size:15px" routerLink="/finance" [queryParams]="{ lot: lot.id }">{{ fin.compare }}</a>
+                <a class="btn" style="height:46px;font-size:15px" routerLink="/finance" [queryParams]="{ lot: lot.id }" [class.btn-dark]="!b.offers?.finance" [class.btn-soft]="!!b.offers?.finance" [style.background]="b.offers?.finance ? '#FFFFFF' : null" data-testid="lot-finance-compare">{{ b.offers?.finance?.compare ?? fin.compare }}</a>
                 <a class="btn btn-soft" style="height:46px;font-size:15px;background:#FFFFFF" routerLink="/insurance" [queryParams]="{ lot: lot.id }">{{ fin.insurance }}</a>
               </div>
             }
@@ -416,6 +424,9 @@ export class LotPage {
     const s = DEALER_SERVICES.find((x) => x.key === key);
     if (s) this.askingBox()?.askService(key, SERVICE_WORDS.askText(s.about));
   }
+  /** "Ask about this offer", and about finance: the email to the business, about that (migration 163) */
+  askAbout(text: string) { this.askingBox()?.askAbout(text); }
+  askFinance() { this.askingBox()?.askFinance(); }
   readonly listed = computed(() => (this.asking() ? listedAgo(this.lot()?.starts_at) : ''));
   readonly fin = FINANCE_BOX;
   readonly money = money;

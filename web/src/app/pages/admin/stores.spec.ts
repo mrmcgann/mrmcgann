@@ -7,6 +7,8 @@ import { STAFF_ACTION, STORES_ADMIN } from '@/lib/staffWords';
 import { Api } from '../../core/api';
 import { AdminStoresPage, type StaffStore } from './stores';
 import { Staff } from '../../core/staff';
+import { LISTING_OFFERS_STAFF as OFFERS } from '@/lib/listingOffers';
+import type { StaffLender, StaffOffer } from './store-offers';
 
 /** the roles the page is opened with (staff roles, migration 128) */
 const staffRoles: string[] = ['owner'];
@@ -43,6 +45,23 @@ const rows: StaffStore[] = [
       { id: 44, category: 'cars', make: 'Lexus', slug: 'lexus', status: 'declined', link: null, asked_at: '2026-12-01T00:00:00Z', checked_at: null, note: null,
         ended_at: '2026-12-02T00:00:00Z', ours: true, why: 'Not on the list' },
     ].map((m) => ({ due: null, ...m }) as NonNullable<StaffStore['makes']>[number]),
+  },
+  // its lenders (one waiting, one checked, one our team took off) and its offers (migration 163)
+  {
+    ...store(5),
+    offers: {
+      on: true,
+      lenders: [
+        { id: 51, name: 'Saltbush Motor Finance', licence: '123456', how: 'rep', own_no: '554433', status: 'asked', asked_at: '2026-12-28T00:00:00Z' },
+        { id: 52, name: 'Boxer Business Loans', licence: null, how: 'business', own_no: null, status: 'approved', asked_at: '2026-12-01T00:00:00Z', checked_at: '2026-12-02T00:00:00Z', note: 'On the ABN register', due: '2099-12-02T00:00:00Z' },
+        { id: 53, name: 'Faraway Finance', licence: '654321', how: 'exempt', own_no: null, status: 'removed', ours: true, why: 'Its licence was cancelled', asked_at: '2026-11-01T00:00:00Z', ended_at: '2026-12-20T00:00:00Z' },
+      ].map((l) => ({ why: null, ours: false, checked_at: null, ended_at: null, note: null, due: null, ...l }) as StaffLender),
+      offers: [
+        { id: 61, kind: 'special', name: 'Towbar', title: 'Free towbar, fitted', body: 'We fit a towbar before you pick it up.', last_day: '2027-01-28', auto: true, state: 'on', versions: 2, picture_url: 'https://photos.example/towbar.jpg' },
+        { id: 62, kind: 'finance', name: 'Late models', title: 'Low-rate finance', last_day: '2027-01-28', auto: false, state: 'waiting', versions: 1, rate: 7.99, comparison: 9.25, lender_name: 'Saltbush Motor Finance' },
+        { id: 63, kind: 'special', name: 'Service', title: 'First service on us', body: 'One free service.', last_day: '2027-01-28', auto: false, state: 'off', why: 'Its picture had a phone number on it', versions: 1 },
+      ].map((o) => ({ subtitle: null, link: null, picture_url: null, why: null, showing: 0, saved_at: '2026-12-29T00:00:00Z', by: null, lender_name: null, ...o }) as StaffOffer),
+    },
   },
 ];
 
@@ -179,6 +198,49 @@ describe('stores: the makes businesses ask us to show (migration 111)', () => {
     expect(q('store-make-confirm-43', four)).not.toBeNull();
     expect(q('store-make-remove-43', four)).not.toBeNull();
     expect(q('store-make-decline-43', four)).toBeNull();
+  });
+});
+
+describe("stores: a business's lenders and offers (migration 163)", () => {
+  it('lists the lenders to check, says how each is arranged, and approves one saying how it was checked', async () => {
+    const { q, sent, settle } = await open();
+    const card = q('stores-lenders')!;
+    expect(card.querySelector('h2')!.textContent).toBe('Lenders to check (1)');
+    expect(card.textContent).toContain(OFFERS.lendersLede);
+    expect(q('store-4', card)).toBeNull();
+    const five = q('store-5', card)!;
+    expect(q('store-lender-51', five)!.textContent).toContain(`Saltbush Motor Finance, Australian credit licence 123456: waiting to be checked (asked ${dateLong('2026-12-28T00:00:00Z')})`);
+    expect(q('store-lender-51', five)!.textContent).toContain('Arranged as credit representative 554433.');
+    expect(q('store-lender-52', five)!.textContent).toContain('How it was checked: On the ABN register');
+    expect(q('store-lender-53', five)!.textContent).toContain(`taken off by us ${dateLong('2026-12-20T00:00:00Z')}: Its licence was cancelled`);
+    expect(q('store-lender-remove-53', five)).toBeNull();
+    q('store-lender-approve-51', five)!.click();
+    await settle();
+    const ask = q('store-lender-approve-51-open', q('store-5', q('stores-lenders')!)!)!, how = ask.querySelector('input') as HTMLInputElement;
+    expect(how.placeholder).toBe(OFFERS.approveWhy);
+    how.value = "On ASIC's register, current";
+    how.dispatchEvent(new Event('input'));
+    await settle();
+    [...ask.querySelectorAll('button')].find((b) => b.textContent?.trim() === STAFF_ACTION.confirm)!.click();
+    await settle();
+    expect(sent[0]).toEqual(['/api/admin/store-lender', { id: 51, do: 'approve', note: "On ASIC's register, current" }]);
+  });
+
+  it('shows what each offer says, and takes one off saying why; one that is off already has nothing to press', async () => {
+    const { q } = await open();
+    const five = q('store-5', q('stores-every')!)!;
+    expect(q('store-offer-61', five)!.textContent).toContain("Special offer: Free towbar, fitted · Showing · until the end of Thursday 28 January · on every listing it's for · Saved 2 times");
+    expect(q('store-offer-61', five)!.textContent).toContain('We fit a towbar before you pick it up.');
+    expect(q('store-offer-61', five)!.querySelector('details a')!.getAttribute('href')).toBe('https://photos.example/towbar.jpg');
+    expect(q('store-offer-62', five)!.textContent).toContain('7.99% p.a., comparison rate 9.25% p.a. · Saltbush Motor Finance');
+    expect(q('store-offer-63', five)!.textContent).toContain('Taken off: Its picture had a phone number on it');
+    expect(q('store-offer-off-61', five)).not.toBeNull();
+    expect(q('store-offer-off-63', five)).toBeNull();
+    // whose job it is: sales and safety
+    TestBed.inject(Staff).roles.set(['marketing']);
+    expect(TestBed.inject(Staff).can('listing-offer-off')).toBe(false);
+    TestBed.inject(Staff).roles.set(['safety']);
+    expect(TestBed.inject(Staff).can('store-lender') && TestBed.inject(Staff).can('listing-offer-off')).toBe(true);
   });
 });
 

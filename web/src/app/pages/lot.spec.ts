@@ -5,6 +5,7 @@ import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { Api, type LotBundle } from '../core/api';
 import { Session } from '../core/session';
+import { financeView, offerSums, specialView, type OfferContext } from '@/lib/listingOffers';
 import { LotPage } from './lot';
 
 const days = (n: number) => new Date(Date.now() + 86_400_000 * n).toISOString();
@@ -69,6 +70,51 @@ async function page(bundle: LotBundle) {
   const el = f.nativeElement as HTMLElement;
   return { el, f, q: (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null };
 }
+
+/** Its special offer and its finance offer (migration 163), as the API says them. */
+const at: OfferContext = { store: 'Westside Trucks', state: 'QLD', ask: true, on: 'asking' };
+const figures = { rate: 7.99, deposit: 10, term: 60, balloon: 30, setup: 395, monthly: 10 };
+const offers = {
+  special: specialView({ title: 'Free towbar, fitted', subtitle: null, body: 'We fit a towbar before you pick it up.', link: null, last_day: '2027-01-28' }, at),
+  finance: financeView({ ...figures, title: 'Low-rate finance on late models', subtitle: null, link: null, last_day: '2027-01-28', conditions: null, business_only: false, comparison: 9.25, basis: 30000, secured: true,
+    lender: { name: 'Saltbush Motor Finance', licence: '123456', how: 'exempt', own_no: null }, sums: offerSums(figures, 40716) }, at),
+};
+const ours = { weekly: 155, amount: 40716, months: 60, rate: 7.5, comparison_rate: 8.1, basis: '$30,000 over 5 years', buyNow: false };
+
+describe("LotPage: a business's special and finance offers (migration 163)", () => {
+  it('shows them with its price, in place of our lenders\' estimate, and asks about each from there', async () => {
+    const { el, f, q } = await page({ ...branded, offers, finance: ours } as unknown as LotBundle);
+    expect(q('special-offer')!.textContent).toContain('Free towbar, fitted');
+    // with the price: before how to buy safely
+    expect(q('special-offer')!.compareDocumentPosition(q('asking-safe')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const box = q('lot-finance')!;
+    expect(box.querySelector('[data-testid="finance-offer-title"]')!.textContent).toBe('Low-rate finance on late models');
+    expect(box.textContent).not.toContain('$155');
+    expect(q('lot-finance-compare')!.textContent).toBe('Compare other lenders');
+    q('special-offer')!.click();
+    f.detectChanges();
+    q('special-offer-ask')!.click();
+    f.detectChanges();
+    expect((q('asking-message') as HTMLTextAreaElement).value).toBe("Hi, I'd like to know more about your offer: Free towbar, fitted.");
+    q('finance-offer-ask')!.click();
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    expect(q('enquiry-finance')!.getAttribute('aria-checked')).toBe('true');
+    expect(el.querySelectorAll('tb-special-offer').length).toBe(1);
+  });
+
+  it("our lenders' estimate when the business shows none, and neither offer once the listing has closed", async () => {
+    let r = await page({ ...branded, offers: null, finance: ours } as unknown as LotBundle);
+    expect(r.q('lot-finance')!.textContent).toContain('$155');
+    expect(r.q('special-offer')).toBeNull();
+    expect(r.q('enquiry-finance')).toBeNull();
+    TestBed.resetTestingModule();
+    r = await page({ ...branded, lot: { ...branded.lot, status: 'sold' }, offers } as unknown as LotBundle);
+    expect(r.q('special-offer')).toBeNull();
+    expect(r.q('lot-finance')).toBeNull();
+  });
+});
 
 describe('LotPage: a business listing (migration 85)', () => {
   it("with a Premium dealer package: the reference site's 'about the dealer' section, its own banners in place of the ad spot, and more of its listings", async () => {

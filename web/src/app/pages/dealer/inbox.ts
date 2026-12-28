@@ -161,6 +161,10 @@ const tabOf = (m: ParamMap) => (m.get('tab') === 'questions' ? 'questions' : 'em
                   <b>{{ w.viewingAsked(viewingWhen(l)) }}</b><span class="muted" style="font-size:14px">{{ w.viewingHint }}</span>
                 </div>
               }
+              @if (l.kind === 'finance' && l.offer) {
+                <!-- the finance offer its listing showed, as it was then (migration 163) -->
+                <div class="ib-message" style="display:flex;flex-direction:column;gap:2px" data-testid="inbox-finance"><span class="muted" style="font-size:13px;font-weight:700">{{ w.financeHead }}</span><b>{{ l.offer }}</b></div>
+              }
               @if (l.kind === 'trade_in' && l.trade_in) {
                 <div class="ib-message" style="display:flex;flex-direction:column;gap:2px" data-testid="inbox-trade">
                   <span class="muted" style="font-size:13px;font-weight:700">{{ w.tradeHead }}</span>@for (t of tradeOf(l); track $index) { <span [style.font-weight]="$first ? 800 : 400">{{ t }}</span> }
@@ -238,7 +242,7 @@ export class DealerInboxPage {
   readonly leadId = computed(() => leadOf(this.params()));
 
   readonly status = signal<LeadStatus | null>(null);
-  /** what they're about: emails, viewing requests or trade-ins (migration 79), or everything */
+  /** what they're about: emails, viewing requests, trade-ins (migration 79) or finance (migration 163), or everything */
   readonly kind = signal<InboxKind | null>(null);
   /** what's typed in the search box, and what was searched for */
   readonly typed = signal('');
@@ -314,10 +318,11 @@ export class DealerInboxPage {
   viewingWhen(l: Pick<InboxLead, 'viewing_at' | 'viewing_state'>): string { return l.viewing_at ? enquiryWhen(l.viewing_at, l.viewing_state) : ''; }
   tradeOf(l: Pick<InboxLead, 'trade_in'>): string[] { return tradeLines(l.trade_in); }
 
-  /** A row's second line: a viewing's time or what's to be traded in, then the start of their words. */
+  /** A row's second line: a viewing's time, what's to be traded in or (without a word of their own) the finance offer they
+   *  asked about, then the start of their words. */
   preview(l: InboxLead): string {
     if (l.deleted) return this.w.deleted;
-    const head = l.kind === 'viewing' ? this.viewingWhen(l) : l.kind === 'trade_in' ? this.w.tradeShort(l.trade_in) : '';
+    const head = l.kind === 'viewing' ? this.viewingWhen(l) : l.kind === 'trade_in' ? this.w.tradeShort(l.trade_in) : l.kind === 'finance' && !l.preview ? l.offer ?? '' : '';
     return [head, l.preview].filter(Boolean).join(' · ');
   }
 

@@ -98,6 +98,25 @@ describe('asking box', () => {
     expect(q('asking-sent')!.getAttribute('role')).toBe('alert');
   });
 
+  it('asks about finance while the listing shows a finance offer (migration 163), with nothing they have to write', async () => {
+    const { fixture, q, sent, settle, submit } = open();
+    expect(q('enquiry-finance')).toBeNull();
+    fixture.componentRef.setInput('finance', true);
+    fixture.detectChanges();
+    expect([...q('enquiry-kinds')!.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Email', 'Arrange a viewing', 'Trade-in', 'Finance']);
+    // "Ask about finance", from the offer or its dealer services: the kind, picked for them
+    fixture.componentInstance.askService('finance', "Hi, I'd like to ask about finance.");
+    await settle();
+    expect(q('enquiry-finance')!.getAttribute('aria-checked')).toBe('true');
+    expect(q('enquiry-finance-lead')!.textContent).toBe(ENQUIRY_WORDS.financeLead);
+    expect((q('asking-message') as HTMLTextAreaElement).value).toBe('');
+    expect(q('asking-send')!.textContent!.trim()).toBe(ENQUIRY_WORDS.sendFinance);
+    expect((q('asking-send') as HTMLButtonElement).disabled).toBe(false);
+    await submit();
+    expect(sent[0]).toEqual({ message: '', kind: 'finance', phone: false, copy: false });
+    expect(q('asking-sent')!.textContent).toContain(ENQUIRY_WORDS.sentFinance);
+  });
+
   it('says so when a business has no times left to offer', async () => {
     const { q, settle } = open({ forms: { ...forms, trade_in: false, days: [] } });
     expect([...q('enquiry-kinds')!.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Email', 'Arrange a viewing']);

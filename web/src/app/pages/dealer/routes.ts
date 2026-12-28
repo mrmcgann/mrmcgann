@@ -5,6 +5,7 @@ export const DEALER_ROUTES: Routes = [
   { path: '', loadComponent: () => import('./dashboard').then((m) => m.DealerHomePage) },
   { path: 'inbox', loadComponent: () => import('./inbox').then((m) => m.DealerInboxPage) },
   { path: 'chat', loadComponent: () => import('./chat').then((m) => m.DealerChatPage) },
+  { path: 'special-offers', loadComponent: () => import('./special-offers').then((m) => m.ListingOffersPage) },
   { path: 'offers', loadComponent: () => import('./offers').then((m) => m.DealerOffersPage) },
   { path: 'enquiry-forms', loadComponent: () => import('./forms').then((m) => m.DealerFormsPage) },
   { path: 'listing-text', loadComponent: () => import('./listing-text').then((m) => m.DealerListingTextPage) },
