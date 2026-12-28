@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import au.com.tyrebiter.app.data.Home
@@ -44,7 +45,7 @@ fun TopBar(title: String, nav: Nav, action: (@Composable () -> Unit)? = null) {
                 contentAlignment = Alignment.Center,
             ) { Glyph(Ico.Back) }
         }
-        Text(title, style = T.title, maxLines = 1, modifier = Modifier.weight(1f).padding(start = if (back) 4.dp else 12.dp, end = 4.dp))
+        Text(title, style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = if (back) 4.dp else 12.dp, end = 4.dp))
         action?.invoke()
     }
 }

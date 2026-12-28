@@ -17,7 +17,7 @@ import { sinceLine, summaryLine } from '@/lib/feedback';
 import { MARKET_SAFE_LINE, isMarketLot } from '@/lib/marketplace';
 import { breadcrumbJsonLd, lotCrumbs, lotJsonLd, lotSeoDescription, lotSeoTitle } from '@/lib/seo';
 import { lotFees, priceBreakdown } from '@/lib/fees';
-import { ASKING_WORDS, BID_WORDS, LOT_WORDS, QUESTION, listedAgo, locatedLine, moreFromLine, noFeesLine, seeAllLine, watchedLine } from '@/lib/buyWords';
+import { ASKING_WORDS, BID_WORDS, LOT_WORDS, QUESTION, gstLine, listedAgo, locatedLine, moreFromLine, noFeesLine, seeAllLine, watchedLine } from '@/lib/buyWords';
 import { storePromoHref, textOn, type StorePromo } from '@/lib/stores';
 import { FINANCE_BOX } from '@/lib/finance';
 import { listingContext } from '@/lib/ads';
@@ -181,7 +181,7 @@ function details(lot: Lot, checked: boolean): [string, string][] {
               <h2 class="mlot-h">{{ lotWords.payment }}</h2>
               <b style="font-size:15px">{{ lotWords.accepts }}</b>
               <ul class="mlot-list">@for (l of payment(); track l) { <li>{{ l }}</li> }</ul>
-              <span class="muted" style="font-size:15px">{{ payLine(lot.gst_status, lot.method) }}</span>
+              <span class="muted" style="font-size:15px">{{ payLine(lot) }}</span>
               <span class="hint" style="margin:0" data-testid="lot-rights">{{ rights() }} <a class="blue" routerLink="/terms" fragment="m-rights" style="font-weight:700">Your rights ›</a></span>
             </div>
 
@@ -275,7 +275,7 @@ function details(lot: Lot, checked: boolean): [string, string][] {
                     <div class="fig"><span>{{ fin.repayments }}</span><b>{{ money(est.weekly) }} {{ fin.weekly }}*</b></div>
                     <div class="fig"><span>{{ fin.comparisonFrom }}</span><b>{{ est.comparison_rate }}% p.a.*</b></div>
                   </div>
-                  <span class="hint">{{ fin.note(est, !!lot.buy_now_price, asking()) }}</span>
+                  <span class="hint">{{ fin.note(est, !!lot.buy_now_price, asking(), lot.price_type) }}</span>
                 } @else {
                   <span class="muted" style="font-size:15px">{{ fin.none }}</span>
                 }
@@ -340,10 +340,7 @@ export class LotPage {
   readonly askingWords = ASKING_WORDS;
   readonly bidWords = BID_WORDS;
   /** No buyer fees, and the GST line for a GST-registered seller. */
-  payLine(gst: string | null | undefined, method: string | null | undefined) {
-    const fees = noFeesLine(method);
-    return gst === 'inc' ? `${fees} ${LOT_WORDS.gstInc}` : fees;
-  }
+  payLine(l: Pick<Lot, 'method' | 'gst_status' | 'price_type'>) { return `${noFeesLine(l.method)} ${gstLine(l)}`.trim(); }
   readonly textOn = textOn;
   /** the member's own side of this listing (their bid, watch, questions), asked for in the browser */
   readonly me = signal<LotMe | null>(null);

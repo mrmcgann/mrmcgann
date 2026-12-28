@@ -66,7 +66,7 @@ class FinanceTest {
 
     @Test fun theFinancePagesSentences() {
         for (c in list("financeLines")) {
-            c.num("id")?.let { assertEquals("$c", c.str("listing"), FinanceLines.listing(it.toLong(), c.flag("buyNow"), c.flag("asking"), c.flag("poa"))) }
+            c.num("id")?.let { assertEquals("$c", c.str("listing"), FinanceLines.listing(it.toLong(), c.flag("buyNow"), c.flag("asking"), c.str("way"))) }
             c.num("n")?.let {
                 assertEquals(c.str("years"), FinanceLines.years(it.toInt()))
                 assertEquals(c.str("interest"), FinanceLines.interest(it.toInt()))
@@ -152,7 +152,7 @@ class FinanceTest {
         for (c in list("financeBox")) {
             val e = c.obj("e")!!
             val est = FinanceEstimate(amount = e.num("amount")!!, months = e.num("months")!!, rate = e.num("rate")!!, basis = e.str("basis")!!)
-            assertEquals("$c", c.str("out"), FinanceLines.boxNote(est, c.flag("buyNow"), c.flag("asking"), words.warning))
+            assertEquals("$c", c.str("out"), FinanceLines.boxNote(est, c.flag("buyNow"), c.flag("asking"), words.warning, c.str("way")))
         }
         // the comparison rate warning and the referrer notes are the law's words: exported, never retyped
         assertTrue(words.warning.startsWith("WARNING: This comparison rate is true only for the examples given"))

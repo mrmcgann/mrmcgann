@@ -19,6 +19,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -298,7 +300,8 @@ private fun Worth(v: ValueView, w: ValueWords, isnt: String, modifier: Modifier)
         Text(v.what.replace(" km", "\u00a0km"), style = T.h, modifier = Modifier.semantics { heading() })
         if (prices != null) {
             Column(Modifier.semantics(mergeDescendants = true) {}) {
-                Text(prices.mid, style = T.d2.copy(fontSize = 60.sp, lineHeight = 62.sp, letterSpacing = (-3).sp), maxLines = 1)
+                // a boat's can be a longer one: smaller, never cut
+                Text(prices.mid, style = T.d2.copy(lineHeight = 62.sp, letterSpacing = (-0.05).em), autoSize = TextAutoSize.StepBased(30.sp, 60.sp, 2.sp), maxLines = 1)
                 Text(w.page["mid"], style = T.label)
             }
             BoxWithConstraints(Modifier.fillMaxWidth().height(26.dp).clearAndSetSemantics {}, contentAlignment = Alignment.CenterStart) {

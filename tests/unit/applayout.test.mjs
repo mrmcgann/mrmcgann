@@ -66,5 +66,13 @@ ok("searching and loading it again are on the same keys, with the same names", [
 ok("so is starting a listing", /listItem\(id: nil\)\) \}\.keyboardShortcut\("n"\)/.test(iosKeys) && droidKeys.N === "Start a listing");
 ok("and the tabs, by number", iosKeys.includes("AppTab.allCases.enumerated()") && iosKeys.includes('KeyEquivalent(Character("\\(n + 1)"))'));
 
+// ---- words held to one line: Android leaves out what doesn't fit without a word (an iPhone puts "…"), so each says so or gets smaller
+const cut = files(ANDROID, ".kt").flatMap((f) => code(read(f)).split("\n").map((l, i) => [`${f.split("/").pop()}:${i + 1}`, l]))
+  .filter(([, l]) => /maxLines = 1\b/.test(l) && !/overflow = TextOverflow\.Ellipsis|autoSize = /.test(l)).map(([at]) => at);
+ok("Android: words that don't fit their line say so", !cut.length, cut.join(", "));
+// "$326" without "Weekly*" is a loan's cost with how often you pay it left off
+const figures = [read(`${ANDROID}/Finance.kt`).split("private fun Figure(")[1].split("\n}\n")[0], read(`${IOS}/FinanceViews.swift`).split("private func figure(")[1].split("\n    }\n")[0]];
+ok("a loan's figures go on to a second line, never cut or made smaller than each other", figures.every((x) => x.length > 100 && !/maxLines|lineLimit|minimumScaleFactor|autoSize/.test(x)));
+
 console.log(failed ? `${failed} failed` : "the apps' layouts: all passed");
 process.exit(failed ? 1 : 0);

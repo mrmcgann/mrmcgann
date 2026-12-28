@@ -63,6 +63,11 @@ class PriceWaysTest {
             assertEquals("$c", c.num("out"), PriceWays.beforeGst(c.num("full")!!))
             assertEquals("$c", c.str("sale"), step.saleShows(c.num("full"), buy))
         }
+        assertTrue(list("gstLine").size >= 6)
+        for (c in list("gstLine")) {
+            val l = c.getValue("l").jsonObject
+            assertEquals("$c", c.str("out"), PriceWays.gst(l.str("gst_status"), l.str("price_type"), buy))
+        }
         for (c in list("priceTypes")) assertEquals("$c", c.strings("out"), step.ways(c.str("cat") ?: "", c.strings("ways")))
     }
 

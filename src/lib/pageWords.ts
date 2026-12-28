@@ -302,8 +302,9 @@ export const FINANCE_PAGE = {
   heading: "Finance it your way.",
   lede: "Work out your repayments, then compare lenders and brokers side by side. Get pre-approved before you bid, so you know exactly what you can spend.",
   listingLabel: "Listing:",
-  listing: (id: number, buyNow: boolean, asking = false, poa = false) =>
-    `(Listing #${id}). ${poa ? "Its price is on application, so put in the one the seller gives you." : `The price shown is its ${asking ? "asking price" : buyNow ? "Buy Now price" : "current bid"}.`} You pay the seller directly: there are no buyer fees.`,
+  /** `way` is how an asking price shows (price_type, migration 164) */
+  listing: (id: number, buyNow: boolean, asking = false, way: string | null = null) =>
+    `(Listing #${id}). ${way === "poa" ? "Its price is on application, so put in the one the seller gives you." : `The price shown is its ${way === "plus_gst" ? "full price, including GST" : asking ? "asking price" : buyNow ? "Buy Now price" : "current bid"}.`} You pay the seller directly: there are no buyer fees.`,
   price: "Price",
   priceLabel: "Price in dollars",
   deposit: "Deposit or trade-in",

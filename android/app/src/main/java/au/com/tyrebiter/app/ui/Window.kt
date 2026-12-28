@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -218,7 +219,7 @@ private fun SideTab(t: Tab, on: Boolean, unread: Int, named: Boolean, pick: () -
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             icon()
-            Text(t.title, style = T.strong.copy(color = ink), maxLines = 1)
+            Text(t.title, style = T.strong.copy(color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     } else {
         Column(
@@ -226,7 +227,7 @@ private fun SideTab(t: Tab, on: Boolean, unread: Int, named: Boolean, pick: () -
             verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(56.dp, 32.dp).background(if (on) C.panel2 else Color.Transparent, RoundedCornerShape(50)), contentAlignment = Alignment.Center) { icon() }
-            Text(t.title, style = T.small.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = ink), maxLines = 1, textAlign = TextAlign.Center)
+            Text(t.title, style = T.small.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         }
     }
 }

@@ -413,7 +413,7 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
                                     Glyph(Ico.Filter, size = 18.dp, color = C.onInk)
-                                    Text(words["title"] + if (view.chips.isEmpty()) "" else " (${view.chips.size})", style = T.label.copy(color = C.onInk), maxLines = 1)
+                                    Text(words["title"] + if (view.chips.isEmpty()) "" else " (${view.chips.size})", style = T.label.copy(color = C.onInk), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 SortMenu(words, f["cat"], f["near"] != null, f["sort"] ?: "featured") { v -> act.change(mapOf("sort" to if (v == "featured") "" else v)) }
                             }
@@ -737,7 +737,7 @@ fun SelectBox(label: String, options: List<FilterOption>, selected: String, modi
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(current, style = T.body, maxLines = 1, modifier = Modifier.weight(1f))
+            Text(current, style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(4.dp))
             Glyph(Ico.Chevron, Modifier.rotate(90f), size = 14.dp, color = C.muted)
         }

@@ -58,6 +58,9 @@ export const PRICE_WAYS = {
   including: "{money} including GST",
   both: "{plus} ({money} including GST)",
   nearOffer: "or near offer",
+  /** under Payment options, from a seller registered for GST (gstLine()): an ordinary price's is LOT_WORDS.gstInc */
+  gstPlus: "The seller is registered for GST: the full price includes it, and they give you a tax invoice.",
+  gstPoa: "The seller is registered for GST: when you ask for the price, ask for the one with GST in it. They give you a tax invoice.",
 } as const;
 
 /** What a listing's price is read from: its card, its page or a row of a list. A list that has no price_type gives no price

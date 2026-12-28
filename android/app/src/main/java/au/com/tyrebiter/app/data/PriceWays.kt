@@ -47,6 +47,14 @@ object PriceWays {
         val price = v.full?.let { MemberWords.fill(words["both"], mapOf("plus" to v.price, "money" to it)) } ?: v.price
         return if (near && !v.onApplication) "$price ${words["nearOffer"]}" else price
     }
+
+    /** Under Payment options, from a seller registered for GST: how the price on the listing includes it (gstLine()). */
+    fun gst(status: String?, way: String?, buy: BuyWords): String = when {
+        status != "inc" -> ""
+        way == "plus_gst" -> buy.priceWays["gstPlus"]
+        way == "poa" -> buy.priceWays["gstPoa"]
+        else -> buy.lot["gstInc"]
+    }
 }
 
 /** How a card's asking price shows. */
@@ -112,8 +120,7 @@ data class PriceStepWords(
         val way = form.text("price_type")
         return if (way in SPECIAL && !sells(way, category)) pick(form, "asking") else form
     }
-
-    private companion object {
-        val SPECIAL = listOf("plus_gst", "poa")
-    }
 }
+
+/** The two ways a price can show that aren't the full one alone. */
+private val SPECIAL = listOf("plus_gst", "poa")

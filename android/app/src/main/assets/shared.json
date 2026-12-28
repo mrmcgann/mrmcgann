@@ -1701,7 +1701,9 @@
         "includingLabel": "Including GST",
         "including": "{money} including GST",
         "both": "{plus} ({money} including GST)",
-        "nearOffer": "or near offer"
+        "nearOffer": "or near offer",
+        "gstPlus": "The seller is registered for GST: the full price includes it, and they give you a tax invoice.",
+        "gstPoa": "The seller is registered for GST: when you ask for the price, ask for the one with GST in it. They give you a tax invoice."
       },
       "lot": {
         "unregistered": "It's unregistered, so it can't be driven on the road until it's registered: bring a trailer or a carrier, or get a permit.",

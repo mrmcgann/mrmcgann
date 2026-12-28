@@ -35,7 +35,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         <p className="lede" style={{ margin: 0 }}>{W.lede}</p>
       </div>
       {lot && (market
-        ? <div className="notice" data-testid="finance-listing"><b>{W.listingLabel}</b> <Link className="blue" href={`/lot/${lot.id}`}>{lot.title}</Link> {W.listing(lot.id, !!lot.buy_now_price, lot.method === "classified", lot.price_type === "poa")}</div>
+        ? <div className="notice" data-testid="finance-listing"><b>{W.listingLabel}</b> <Link className="blue" href={`/lot/${lot.id}`}>{lot.title}</Link> {W.listing(lot.id, !!lot.buy_now_price, lot.method === "classified", lot.price_type)}</div>
         : <div className="notice"><b>Vehicle:</b> <Link className="blue" href={`/lot/${lot.id}`}>{lot.title}</Link> (lot {lot.id}). Price shown is the {lot.buy_now_price ? "Buy Now price" : "current bid"}. Allow for the buyer&apos;s premium and fees.</div>)}
       <FinanceTool lenders={lenders} initialPrice={price} lot={lot ? { id: lot.id, title: lot.title, make: lot.make, model: lot.model, year: lot.year } : null} market={market} />
 

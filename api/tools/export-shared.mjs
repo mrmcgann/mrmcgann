@@ -122,7 +122,7 @@ import {
   ASKING_WORDS, askingLine, listedAgo, locatedLine, watchedLine, phoneShown, ON_SALE, saleLines, moreFromLine, seeAllLine, todayLine,
   WATCH_OFFER, watchOfferLines,
   bidUntilClose, bidWhen, payWays, referredLine, soldLine,
-  BUY_ONLY, SOLD_BY_OFFER, availableLine, boughtLine, saleWhat, soldCountLine,
+  BUY_ONLY, SOLD_BY_OFFER, availableLine, boughtLine, saleWhat, soldCountLine, gstLine,
 } from '../../src/lib/buyWords.ts';
 import { BIDDING, bidAuto, bidButton, bidCheck, bidDone, bidEither, bidFront, bidHint, bidLeast, bidMost, bidNext, bidProblem, bidStart, bidTag, bidYours } from '../../src/lib/bidding.ts';
 import { MARKET_RESERVE_NOTE, MARKET_SAFE_LINE, PAY_SELLER_STEPS, PAY_SELLER_WARNING } from '../../src/lib/marketplace.ts';
@@ -970,7 +970,7 @@ const appCases = {
     [1999999, 5.25, 84, 'weekly', 0, 0, 0], [25000, 9, 1, 'monthly', 0, 0, 0]]
     .map(([amount, rate, months, freq, balloon, est, monthly]) => ({ amount, rate, months, freq, balloon, est, monthly, out: loan(amount, rate, months, freq, balloon, est, monthly) })),
   financeLines: [
-    ...[[10716, true, false, false], [10716, false, false, false], [9, false, true, false], [9, true, true, false], [9, false, true, true]].map(([id, buyNow, asking, poa]) => ({ id, buyNow, asking, poa, listing: FINANCE_PAGE.listing(id, buyNow, asking, poa) })),
+    ...[[10716, true, false, null], [10716, false, false, null], [9, false, true, 'asking'], [9, true, true, null], [9, false, true, 'plus_gst'], [9, false, true, 'poa']].map(([id, buyNow, asking, way]) => ({ id, buyNow, asking, way, listing: FINANCE_PAGE.listing(id, buyNow, asking, way) })),
     ...[1, 2, 7].map((n) => ({ n, years: FINANCE_PAGE.years(n), interest: FINANCE_PAGE.interest(n) })),
     ...[true, false].map((lowest) => ({ lowest, rateHint: FINANCE_PAGE.rateHint(lowest) })),
     ...['week', 'fortnight', 'month'].map((freq) => ({ freq, perPeriod: FINANCE_PAGE.perPeriod(freq) })),
@@ -1019,8 +1019,9 @@ const appCases = {
     postcode: LEAD_WORDS.postcode(kind, true), postcodeOptional: LEAD_WORDS.postcode(kind, false),
   })).concat([{ name: 'Sample Insurer A', mobile: LEAD_WORDS.mobile('Sample Insurer A'), direct: LEAD_WORDS.direct('Sample Insurer A'), theirPrivacy: LEAD_WORDS.theirPrivacy('Sample Insurer A') }]),
   financeBox: [[{ amount: 25000, months: 60, rate: 8.99, basis: 'a $30,000 secured loan over 5 years' }, false, false],
-    [{ amount: 18500, months: 84, rate: 7.5, basis: 'a $25,000 loan over 3 years' }, true, false], [{ amount: 9000.4, months: 36, rate: 12, basis: 'x' }, false, true]]
-    .map(([e, buyNow, asking]) => ({ e, buyNow, asking, out: FINANCE_BOX.note(e, buyNow, asking) })),
+    [{ amount: 18500, months: 84, rate: 7.5, basis: 'a $25,000 loan over 3 years' }, true, false], [{ amount: 9000.4, months: 36, rate: 12, basis: 'x' }, false, true],
+    [{ amount: 71500, months: 60, rate: 6.99, basis: 'a $30,000 secured loan over 5 years' }, false, true, 'plus_gst']]
+    .map(([e, buyNow, asking, way = null]) => ({ e, buyNow, asking, way, out: FINANCE_BOX.note(e, buyNow, asking, way) })),
   isPostcode: ['4006', '400', '40066', 'abcd', ' 4006', '０４００', ''].map((v) => ({ v, out: isPostcode(v) })),
   versionOlder: [['1.0.0', '1.0.0'], ['1.0.0', '1.0.1'], ['1.2', '1.2.0'], ['1.10.0', '1.9.9'], ['2', '1.99.99'], ['1.0.0', '2.0'], ['0.9.12', '0.10.0'], ['1.0.0.5', '1.0.0.9'],
     ['', '1.0.0'], ['1.0.0', ''], ['1.x.0', '1.1.0']].map(([a, b]) => ({ a, b, out: versionOlder(a, b) })),
@@ -1440,6 +1441,8 @@ const appCases = {
   // its GST, in whole dollars each way, and what a dealer reads as they type
   gst: [1, 7, 10, 45000, 45001, 45455, 124990, 9090909].map((before) => ({ before, out: withGst(before), shows: priceShows(before) }))
     .concat([[45000, 49500], [45454, 50000], [45000, 50000], [45454, 49999]].map(([before, kept]) => ({ before, kept, out: fullPrice(before, kept), shows: priceShows(before, kept) }))),
+  gstLine: [['inc', 'asking'], ['inc', null], ['inc', 'plus_gst'], ['inc', 'poa'], ['none', 'plus_gst'], ['private', 'asking'], [null, 'poa']]
+    .map(([gst_status, price_type]) => ({ l: { gst_status, price_type }, out: gstLine({ gst_status, price_type }) })),
   beforeGst: [11, 12, 49500, 49999, 50000, 50001, 9999999].map((full) => ({ full, out: beforeGst(full), sale: saleShows(full) })),
   priceTypes: [...MARKET_CATEGORIES, 'utes', ''].flatMap((cat) => [['asking'], ['asking', 'poa'], ['asking', 'plus_gst', 'poa'], null].map((ways) => ({ cat, ways, out: priceTypesFor(cat, ways) }))),
   // Log-in and security's lines (authWords.ts): each second step named, and when it was added and last used (Brisbane's day)

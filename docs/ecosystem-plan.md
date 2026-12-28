@@ -1572,10 +1572,14 @@ Migration 164, register section 118, with the same packages.
 - **Prices that aren't the full one** are something our automatic checks look for now ("plus GST" or "POA" in the words of a listing
   with a price, or a price of $1), for one of us to decide.
 
-It costs us nothing to run. Two things put right on the way: a truck's listing repeated its details under a second heading, and on a
-phone a long price could squeeze the words beside it.
+It costs us nothing to run. Three things put right on the way: a truck's listing repeated its details under a second heading, a long
+price on a phone could squeeze the words beside it, and in the Android app a finance estimate of three figures or more lost its
+"Weekly" (a check now fails if words in that app could be cut without showing it).
 
 For the lawyer's final read, section 118 has one question: whether a licensed dealer's price for a used truck, bus or trailer has to have
 stamp duty and the transfer fee in it, state by state.
 
 Not yet: drive-away prices, and choosing how a price shows on the first website or in the Expo app (both show it).
+
+Next: the comparison's fifteenth build, the boosts a dealer can buy, waits on Rory's advertising prices (Decision 6). The sixteenth, a map
+on a dealer's page, waits on nothing.

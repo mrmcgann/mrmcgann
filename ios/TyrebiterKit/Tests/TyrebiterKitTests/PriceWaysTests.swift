@@ -31,6 +31,11 @@ struct PriceWaysTests {
             #expect(PriceWays.beforeGst(try #require(c["full"]?.number)) == c["out"]?.number, "\(c)")
             #expect(step.saleShows(c["full"]?.number, buy: words) == c["sale"]?.string, "\(c)")
         }
+        #expect(Self.list("gstLine").count >= 6)
+        for c in Self.list("gstLine") {
+            let l = try #require(c["l"])
+            #expect(PriceWays.gst(l["gst_status"]?.string, way: l["price_type"]?.string, buy: shared.words.buy) == c["out"]?.string, "\(c)")
+        }
         for c in Self.list("priceTypes") {
             #expect(step.ways(c["cat"]?.string ?? "", has: Self.strings(c["ways"])) == Self.strings(c["out"]), "\(c)")
         }

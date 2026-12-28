@@ -42,7 +42,7 @@ struct FinanceTests {
     @Test func theFinancePagesSentences() {
         for c in Self.list("financeLines") {
             if let id = c["id"]?.number {
-                #expect(FinanceLines.listing(Int64(id), buyNow: c["buyNow"] == true, asking: c["asking"] == true, onApplication: c["poa"] == true) == c["listing"]?.string, "\(c)")
+                #expect(FinanceLines.listing(Int64(id), buyNow: c["buyNow"] == true, asking: c["asking"] == true, way: c["way"]?.string) == c["listing"]?.string, "\(c)")
             }
             if let n = c["n"]?.number {
                 #expect(FinanceLines.years(Int(n)) == c["years"]?.string && FinanceLines.interest(Int(n)) == c["interest"]?.string, "\(c)")
@@ -137,7 +137,7 @@ struct FinanceTests {
         for c in Self.list("financeBox") {
             let e = c["e"]
             let est = FinanceEstimate(amount: e?["amount"]?.number ?? 0, months: e?["months"]?.number ?? 0, rate: e?["rate"]?.number ?? 0, basis: e?["basis"]?.string ?? "")
-            #expect(FinanceLines.boxNote(est, buyNow: c["buyNow"] == true, asking: c["asking"] == true, warning: words.warning) == c["out"]?.string, "\(c)")
+            #expect(FinanceLines.boxNote(est, buyNow: c["buyNow"] == true, asking: c["asking"] == true, way: c["way"]?.string, warning: words.warning) == c["out"]?.string, "\(c)")
         }
         // the comparison rate warning and the referrer notes are the law's words: exported, never retyped
         #expect(words.warning.hasPrefix("WARNING: This comparison rate is true only for the examples given"))

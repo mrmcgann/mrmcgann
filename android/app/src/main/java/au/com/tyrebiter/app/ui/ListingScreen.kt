@@ -67,6 +67,7 @@ import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.FavouriteState
 import au.com.tyrebiter.app.data.Listing
 import au.com.tyrebiter.app.data.LotMe
+import au.com.tyrebiter.app.data.PriceWays
 import au.com.tyrebiter.app.data.SellerCard
 import au.com.tyrebiter.app.data.SellerStore
 import au.com.tyrebiter.app.data.ServiceTile
@@ -319,7 +320,7 @@ fun ListingBody(
             Text(buy.lot["accepts"], style = T.strong)
             Bullets(BuyLines.paymentLines(listing.trade.payMethods, listing.trade.payNote, shared.words.pay))
             val fees = buy.lot[if (lot.isAsking) "noFeesAsking" else if (lot.isBuyOnly) "noFeesBuy" else "noFees"]
-            Text(if (listing.trade.gstStatus == "inc") "$fees ${buy.lot["gstInc"]}" else fees, style = T.muted)
+            Text("$fees ${PriceWays.gst(listing.trade.gstStatus, lot.priceType, buy)}".trim(), style = T.muted)
             Text(linked(listOf(buy.rightsFor(listing.trade.sellerType) + " ", "Your rights ›")) { nav.open("/terms#m-rights") }, style = T.small)
         }
 

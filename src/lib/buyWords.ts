@@ -5,6 +5,7 @@
 import { LATE_BID_MINUTES, dateLong, money, moneyAuto } from "./format.ts";
 import { dayKeyIn, enquiryDay, hasHours, hoursLine, zoneCity, type StoreHours } from "./enquiries.ts";
 import { whenOn } from "./when.ts";
+import { PRICE_WAYS } from "./priceWays.ts";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -440,6 +441,11 @@ export const LOT_WORDS = {
 /** No buyer fees, by how it's sold: an auction is won, a Buy Now only listing is bought, an asking price is agreed. */
 export const noFeesLine = (method: string | null | undefined): string =>
   method === "classified" ? LOT_WORDS.noFeesAsking : method === "buynow" ? LOT_WORDS.noFeesBuy : LOT_WORDS.noFees;
+
+/** From a seller registered for GST, how the price on the listing includes it: a dealer's plus GST gives the full one too, and one
+ *  on application has none (migration 164). */
+export const gstLine = (l: { gst_status?: string | null; price_type?: string | null }): string =>
+  l.gst_status !== "inc" ? "" : l.price_type === "plus_gst" ? PRICE_WAYS.gstPlus : l.price_type === "poa" ? PRICE_WAYS.gstPoa : LOT_WORDS.gstInc;
 
 /** "18 others watchlisted" (the reference site's): everyone watching it but the member looking, none when nobody else is. */
 export const watchedLine = (watchers: number | null | undefined, mine: boolean) => {

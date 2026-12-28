@@ -12689,35 +12689,42 @@
       "id": 10716,
       "buyNow": true,
       "asking": false,
-      "poa": false,
+      "way": null,
       "listing": "(Listing #10716). The price shown is its Buy Now price. You pay the seller directly: there are no buyer fees."
     },
     {
       "id": 10716,
       "buyNow": false,
       "asking": false,
-      "poa": false,
+      "way": null,
       "listing": "(Listing #10716). The price shown is its current bid. You pay the seller directly: there are no buyer fees."
     },
     {
       "id": 9,
       "buyNow": false,
       "asking": true,
-      "poa": false,
+      "way": "asking",
       "listing": "(Listing #9). The price shown is its asking price. You pay the seller directly: there are no buyer fees."
     },
     {
       "id": 9,
       "buyNow": true,
       "asking": true,
-      "poa": false,
+      "way": null,
       "listing": "(Listing #9). The price shown is its asking price. You pay the seller directly: there are no buyer fees."
     },
     {
       "id": 9,
       "buyNow": false,
       "asking": true,
-      "poa": true,
+      "way": "plus_gst",
+      "listing": "(Listing #9). The price shown is its full price, including GST. You pay the seller directly: there are no buyer fees."
+    },
+    {
+      "id": 9,
+      "buyNow": false,
+      "asking": true,
+      "way": "poa",
       "listing": "(Listing #9). Its price is on application, so put in the one the seller gives you. You pay the seller directly: there are no buyer fees."
     },
     {
@@ -13449,6 +13456,7 @@
       },
       "buyNow": false,
       "asking": false,
+      "way": null,
       "out": "*Estimate only, not an offer of credit. $25,000 (the current price) over 5 years at 8.99% p.a., the lowest advertised rate from the lenders we compare. Comparison rate based on a $30,000 secured loan over 5 years. WARNING: This comparison rate is true only for the examples given and may not include all fees and charges. Different terms, fees or other loan amounts might result in a different comparison rate."
     },
     {
@@ -13460,6 +13468,7 @@
       },
       "buyNow": true,
       "asking": false,
+      "way": null,
       "out": "*Estimate only, not an offer of credit. $18,500 (the Buy Now price) over 7 years at 7.5% p.a., the lowest advertised rate from the lenders we compare. Comparison rate based on a $25,000 loan over 3 years. WARNING: This comparison rate is true only for the examples given and may not include all fees and charges. Different terms, fees or other loan amounts might result in a different comparison rate."
     },
     {
@@ -13471,7 +13480,20 @@
       },
       "buyNow": false,
       "asking": true,
+      "way": null,
       "out": "*Estimate only, not an offer of credit. $9,000 (the asking price) over 3 years at 12% p.a., the lowest advertised rate from the lenders we compare. Comparison rate based on x. WARNING: This comparison rate is true only for the examples given and may not include all fees and charges. Different terms, fees or other loan amounts might result in a different comparison rate."
+    },
+    {
+      "e": {
+        "amount": 71500,
+        "months": 60,
+        "rate": 6.99,
+        "basis": "a $30,000 secured loan over 5 years"
+      },
+      "buyNow": false,
+      "asking": true,
+      "way": "plus_gst",
+      "out": "*Estimate only, not an offer of credit. $71,500 (the full price, including GST) over 5 years at 6.99% p.a., the lowest advertised rate from the lenders we compare. Comparison rate based on a $30,000 secured loan over 5 years. WARNING: This comparison rate is true only for the examples given and may not include all fees and charges. Different terms, fees or other loan amounts might result in a different comparison rate."
     }
   ],
   "isPostcode": [
@@ -75296,6 +75318,57 @@
       "kept": 49999,
       "out": 50000,
       "shows": "Buyers see $45,454 + GST, and $50,000 including GST."
+    }
+  ],
+  "gstLine": [
+    {
+      "l": {
+        "gst_status": "inc",
+        "price_type": "asking"
+      },
+      "out": "The seller is registered for GST: the price includes it, and they give you a tax invoice."
+    },
+    {
+      "l": {
+        "gst_status": "inc",
+        "price_type": null
+      },
+      "out": "The seller is registered for GST: the price includes it, and they give you a tax invoice."
+    },
+    {
+      "l": {
+        "gst_status": "inc",
+        "price_type": "plus_gst"
+      },
+      "out": "The seller is registered for GST: the full price includes it, and they give you a tax invoice."
+    },
+    {
+      "l": {
+        "gst_status": "inc",
+        "price_type": "poa"
+      },
+      "out": "The seller is registered for GST: when you ask for the price, ask for the one with GST in it. They give you a tax invoice."
+    },
+    {
+      "l": {
+        "gst_status": "none",
+        "price_type": "plus_gst"
+      },
+      "out": ""
+    },
+    {
+      "l": {
+        "gst_status": "private",
+        "price_type": "asking"
+      },
+      "out": ""
+    },
+    {
+      "l": {
+        "gst_status": null,
+        "price_type": "poa"
+      },
+      "out": ""
     }
   ],
   "beforeGst": [

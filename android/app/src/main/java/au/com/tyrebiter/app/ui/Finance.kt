@@ -168,7 +168,7 @@ fun FinanceContent(lot: CardLot?, lenders: List<Partner>?, failed: Boolean, form
                 Text(w.page("heading"), style = T.d2, modifier = Modifier.semantics { heading() })
                 Text(w.page("lede"), style = T.muted)
             }
-            if (lot != null) ListingNotice(w.page("listingLabel"), lot, FinanceLines.listing(lot.id, (lot.buyNowPrice ?: 0.0) != 0.0, lot.isAsking, lot.priceType == "poa"), nav)
+            if (lot != null) ListingNotice(w.page("listingLabel"), lot, FinanceLines.listing(lot.id, (lot.buyNowPrice ?: 0.0) != 0.0, lot.isAsking, lot.priceType), nav)
             Panel {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     MoneyField(w.page("price"), w.page("priceLabel"), form.price) { form.price = it }
@@ -621,7 +621,7 @@ fun FinanceBox(listing: Listing, w: FinanceWords, nav: Nav, modifier: Modifier =
                 Figure(w.box["repayments"].orEmpty(), "${money(est.weekly)} ${w.box["weekly"].orEmpty()}*")
                 Figure(w.box["comparisonFrom"].orEmpty(), "${MemberWords.plain(est.comparisonRate)}% p.a.*")
             }
-            Text(FinanceLines.boxNote(est, (lot.buyNowPrice ?: 0.0) != 0.0, lot.isAsking, w.warning), style = T.small)
+            Text(FinanceLines.boxNote(est, (lot.buyNowPrice ?: 0.0) != 0.0, lot.isAsking, w.warning, lot.priceType), style = T.small)
         } else {
             Text(w.box["none"].orEmpty(), style = T.muted)
         }
@@ -635,6 +635,7 @@ private fun Figure(label: String, value: String) {
     Filled(C.card, Modifier.semantics(mergeDescendants = true) {}, round = 18.dp, pad = PaddingValues(horizontal = 16.dp, vertical = 14.dp), gap = 2.dp) {
         Text(label, style = T.small.copy(fontWeight = FontWeight.SemiBold))
         Spacer(Modifier.weight(1f))
-        Text(value, style = T.h.copy(fontSize = 22.sp, lineHeight = 26.sp, letterSpacing = (-0.6).sp), maxLines = 1)
+        // on to a second line when it doesn't fit: how often a repayment comes is never left off
+        Text(value, style = T.h.copy(fontSize = 22.sp, lineHeight = 26.sp, letterSpacing = (-0.6).sp))
     }
 }

@@ -158,7 +158,7 @@ struct FinanceView: View {
                 head
                 if let lot = model.lot {
                     ListingNotice(label: w?.page["listingLabel"] ?? "", lot: lot,
-                                  line: FinanceLines.listing(lot.id, buyNow: (lot.buyNowPrice ?? 0) != 0, asking: lot.isAsking, onApplication: lot.priceType == "poa"))
+                                  line: FinanceLines.listing(lot.id, buyNow: (lot.buyNowPrice ?? 0) != 0, asking: lot.isAsking, way: lot.priceType))
                 }
                 calculator
                 result
@@ -678,7 +678,7 @@ struct FinanceBox: View {
                     figure(w?.box["comparisonFrom"] ?? "", Words.plain(est.comparisonRate) + "% p.a.*")
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                Text(FinanceLines.boxNote(est, buyNow: (lot.buyNowPrice ?? 0) != 0, asking: lot.isAsking, warning: w?.warning ?? ""))
+                Text(FinanceLines.boxNote(est, buyNow: (lot.buyNowPrice ?? 0) != 0, asking: lot.isAsking, way: lot.priceType, warning: w?.warning ?? ""))
                     .font(Txt.small).foregroundStyle(Palette.muted)
             } else {
                 Text(w?.box["none"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
@@ -696,7 +696,8 @@ struct FinanceBox: View {
             Text(label).font(Txt.jakarta("SemiBold", 13, .caption)).foregroundStyle(Palette.muted)
             // as tall as the one beside it, whose label may take two lines: the two amounts side by side
             Spacer(minLength: 2)
-            Text(value).font(Txt.jakarta("ExtraBold", 22, .title3)).tracking(-0.6).foregroundStyle(Palette.ink).lineLimit(1).minimumScaleFactor(0.7)
+            // on to a second line when it doesn't fit, so both stay the same size
+            Text(value).font(Txt.jakarta("ExtraBold", 22, .title3)).tracking(-0.6).foregroundStyle(Palette.ink).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(.horizontal, 16).padding(.vertical, 14)

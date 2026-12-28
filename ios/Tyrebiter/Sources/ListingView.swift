@@ -377,11 +377,11 @@ struct ListingBody: View {
     private var payment: some View {
         let words = buy?.lot ?? WordSet()
         let fees = words[lot.isAsking ? "noFeesAsking" : lot.isBuyOnly ? "noFeesBuy" : "noFees"]
-        let pay = listing.trade.gstStatus == "inc" ? "\(fees) \(words["gstInc"])" : fees
+        let gst = PriceWays.gst(listing.trade.gstStatus, way: lot.priceType, buy: buy)
         return section(words["payment"]) {
             Text(words["accepts"]).font(Txt.strong).foregroundStyle(Palette.ink)
             Bullets(lines: Words.paymentLines(listing.trade.payMethods, note: listing.trade.payNote, labels: app.words.pay))
-            Text(pay).font(Txt.muted).foregroundStyle(Palette.muted)
+            Text(gst.isEmpty ? fees : "\(fees) \(gst)").font(Txt.muted).foregroundStyle(Palette.muted)
             Text(app.linked([(buy?.rights(listing.trade.sellerType) ?? "") + " ", "Your rights ›"], "/terms#m-rights"))
                 .font(Txt.small).foregroundStyle(Palette.muted).tint(Palette.blue)
                 .environment(\.openURL, nav.readsInApp)

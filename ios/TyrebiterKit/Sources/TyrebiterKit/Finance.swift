@@ -212,10 +212,10 @@ public enum FinanceLines {
 
     // ---- the finance page's sentences (FINANCE_PAGE)
 
-    /// One with its price on application (`onApplication`, migration 164) has none to show.
-    public static func listing(_ id: Int64, buyNow: Bool, asking: Bool, onApplication: Bool = false) -> String {
-        let price = onApplication ? "Its price is on application, so put in the one the seller gives you."
-            : "The price shown is its \(asking ? "asking price" : buyNow ? "Buy Now price" : "current bid")."
+    /// `way` is how an asking price shows (price_type, migration 164): one on application has none to show.
+    public static func listing(_ id: Int64, buyNow: Bool, asking: Bool, way: String? = nil) -> String {
+        let price = way == "poa" ? "Its price is on application, so put in the one the seller gives you."
+            : "The price shown is its \(way == "plus_gst" ? "full price, including GST" : asking ? "asking price" : buyNow ? "Buy Now price" : "current bid")."
         return "(Listing #\(id)). \(price) You pay the seller directly: there are no buyer fees."
     }
     public static func years(_ n: Int) -> String { "\(n) yr\(n > 1 ? "s" : "")" }
@@ -330,8 +330,8 @@ public enum FinanceLines {
     }
 
     /// FINANCE_BOX.note(): the listing's estimate, how it's worked out, and the comparison rate warning.
-    public static func boxNote(_ e: FinanceEstimate, buyNow: Bool, asking: Bool, warning: String) -> String {
-        "*Estimate only, not an offer of credit. \(Words.money(e.amount)) (the \(asking ? "asking price" : buyNow ? "Buy Now price" : "current price")) over \(Words.plain(Words.jsRound(e.months / 12))) years at \(Words.plain(e.rate))% p.a., the lowest advertised rate from the lenders we compare. Comparison rate based on \(e.basis). \(warning)"
+    public static func boxNote(_ e: FinanceEstimate, buyNow: Bool, asking: Bool, way: String? = nil, warning: String) -> String {
+        "*Estimate only, not an offer of credit. \(Words.money(e.amount)) (the \(way == "plus_gst" ? "full price, including GST" : asking ? "asking price" : buyNow ? "Buy Now price" : "current price")) over \(Words.plain(Words.jsRound(e.months / 12))) years at \(Words.plain(e.rate))% p.a., the lowest advertised rate from the lenders we compare. Comparison rate based on \(e.basis). \(warning)"
     }
 
     // ---- "Ask them to call me" (partners.ts)

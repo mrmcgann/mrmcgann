@@ -104,6 +104,7 @@ export const FINANCE_BOX = {
   none: "Work out your repayments and compare lenders before you buy.",
   compare: "Calculate your rate",
   insurance: "Insurance options",
-  note: (e: { amount: number; months: number; rate: number; basis: string }, buyNow: boolean, asking = false) =>
-    `*Estimate only, not an offer of credit. ${money(e.amount)} (the ${asking ? "asking price" : buyNow ? "Buy Now price" : "current price"}) over ${Math.round(e.months / 12)} years at ${e.rate}% p.a., the lowest advertised rate from the lenders we compare. Comparison rate based on ${e.basis}. ${COMPARISON_WARNING}`,
+  /** `way` is how an asking price shows (price_type): a dealer's plus GST is worked out on its full price */
+  note: (e: { amount: number; months: number; rate: number; basis: string }, buyNow: boolean, asking = false, way: string | null = null) =>
+    `*Estimate only, not an offer of credit. ${money(e.amount)} (the ${way === "plus_gst" ? "full price, including GST" : asking ? "asking price" : buyNow ? "Buy Now price" : "current price"}) over ${Math.round(e.months / 12)} years at ${e.rate}% p.a., the lowest advertised rate from the lenders we compare. Comparison rate based on ${e.basis}. ${COMPARISON_WARNING}`,
 };

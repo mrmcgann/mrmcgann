@@ -6,9 +6,10 @@ import fs from 'fs';
 import * as P from '../../src/lib/priceWays.ts';
 import { BLANK_LISTING, formFromRow, isPartsCategory, listingRow, stepProblem } from '../../src/lib/listItem.ts';
 import { MARKET_CATEGORIES } from '../../src/lib/marketplace.ts';
-import { saleLines, watchOfferLines } from '../../src/lib/buyWords.ts';
+import { LOT_WORDS, gstLine, saleLines, watchOfferLines } from '../../src/lib/buyWords.ts';
 import { marketCompareRows } from '../../src/lib/compareRows.ts';
-import { financeStartPrice } from '../../src/lib/pageWords.ts';
+import { FINANCE_PAGE, financeStartPrice } from '../../src/lib/pageWords.ts';
+import { FINANCE_BOX } from '../../src/lib/finance.ts';
 import { suggestEmailLine } from '../../src/lib/suggestEmails.ts';
 import { newsletterBody } from '../../src/lib/newsletterWords.ts';
 import { errorWords } from '../../src/lib/errorWords.ts';
@@ -186,6 +187,10 @@ ok('no price: emails and Compare say it\'s on application, never $0', said.every
 ok('no price: the finance page starts at its own figure', financeStartPrice({ method: 'classified', asking_price: null, start_price: 0 }, null) === financeStartPrice(null, null));
 ok('no price: the search puts it last whichever way prices are sorted, and in no range', fnText(sql, 'search_lots').includes("when 'price_desc' then p || ' desc nulls last'") && (fnText(sql, 'search_price').match(/nullif\(greatest\(l\.current_bid, l\.start_price\), 0\)/g) ?? []).length === 2
   && /"price_desc" => \[Desc\(price, nullsLast: true\)\]/.test(read('api/src/Tyrebiter.Api/Search/EngineQuery.cs')));
+same('payment: how the price on the listing includes GST, by the way it shows', [{ price_type: 'asking' }, { price_type: 'plus_gst' }, { price_type: 'poa' }, { price_type: 'poa', gst_status: 'none' }].map((l) => gstLine({ gst_status: 'inc', ...l })),
+  [LOT_WORDS.gstInc, 'The seller is registered for GST: the full price includes it, and they give you a tax invoice.', 'The seller is registered for GST: when you ask for the price, ask for the one with GST in it. They give you a tax invoice.', '']);
+ok('finance: worked out on the full price, and it says so', FINANCE_BOX.note({ amount: 71500, months: 60, rate: 6.99, basis: 'x' }, false, true, 'plus_gst').includes('$71,500 (the full price, including GST) over 5 years')
+  && FINANCE_PAGE.listing(9, false, true, 'plus_gst').includes('The price shown is its full price, including GST.') && FINANCE_PAGE.listing(9, false, true, 'poa').includes('Its price is on application'));
 ok('was and now: with GST named when the price shows without it', /including GST/.test(JSON.stringify(saleLines({ method: 'classified', price_type: 'plus_gst', asking_price: 49500, was_price: 55000, sale_ends_at: '2027-01-02T09:00:00Z' }, Date.parse('2026-12-29T00:00:00Z')))));
 {
   const lines = watchOfferLines({ id: 1, store: 'Westside Trucks', slug: 'w', kind: 'extra', price: null, was: null, asking: null, extra: 'A free first service', last_day: '2027-01-02', state: 'QLD', ends_at: '2027-01-02T14:00:00Z' });

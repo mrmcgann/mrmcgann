@@ -308,7 +308,7 @@ fun NativeAd(banner: AdBanner, ctx: AdContext, words: AdWords, nav: Nav, modifie
                 Text(copy.headline, style = T.title.copy(fontSize = 19.sp, lineHeight = 23.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(copy.body, style = T.muted.copy(color = C.ink2), maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Box(Modifier.padding(top = 4.dp).heightIn(min = 36.dp).background(C.ink, RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text(copy.cta, style = T.label.copy(color = C.onInk), maxLines = 1)
+                    Text(copy.cta, style = T.label.copy(color = C.onInk), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

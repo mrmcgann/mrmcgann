@@ -68,6 +68,12 @@ public enum PriceWays {
         let price = v.full.map { Words.fill(words["both"], ["plus": v.price, "money": $0]) } ?? v.price
         return near && !v.onApplication ? "\(price) \(words["nearOffer"])" : price
     }
+
+    /// Under Payment options, from a seller registered for GST: how the price on the listing includes it (gstLine()).
+    public static func gst(_ status: String?, way: String?, buy: BuyWords?) -> String {
+        guard status == "inc", let buy else { return "" }
+        return way == "plus_gst" ? buy.priceWays["gstPlus"] : way == "poa" ? buy.priceWays["gstPoa"] : buy.lot["gstInc"]
+    }
 }
 
 /// The price step's choice (PRICE_STEP): each way with what it means, what sells each way, and its sentences.

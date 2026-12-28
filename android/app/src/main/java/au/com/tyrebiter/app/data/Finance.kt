@@ -147,10 +147,10 @@ object FinanceLines {
 
     // ---- the finance page's sentences (FINANCE_PAGE)
 
-    fun listing(id: Long, buyNow: Boolean, asking: Boolean, onApplication: Boolean = false): String {
-        // one with its price on application (migration 164) has none to show
-        val price = if (onApplication) "Its price is on application, so put in the one the seller gives you."
-        else "The price shown is its ${if (asking) "asking price" else if (buyNow) "Buy Now price" else "current bid"}."
+    /** [way] is how an asking price shows (price_type, migration 164): one on application has none to show. */
+    fun listing(id: Long, buyNow: Boolean, asking: Boolean, way: String? = null): String {
+        val price = if (way == "poa") "Its price is on application, so put in the one the seller gives you."
+        else "The price shown is its ${if (way == "plus_gst") "full price, including GST" else if (asking) "asking price" else if (buyNow) "Buy Now price" else "current bid"}."
         return "(Listing #$id). $price You pay the seller directly: there are no buyer fees."
     }
     fun years(n: Int) = "$n yr${if (n > 1) "s" else ""}"
@@ -275,8 +275,8 @@ object FinanceLines {
         lot?.let { listingFor(it.first, it.second) } ?: listOf(year, make, model).filter { it.isNotEmpty() }.joinToString(" ").ifEmpty { null }
 
     /** FINANCE_BOX.note(): the listing's estimate, how it's worked out, and the comparison rate warning. */
-    fun boxNote(e: FinanceEstimate, buyNow: Boolean, asking: Boolean, warning: String) =
-        "*Estimate only, not an offer of credit. ${money(e.amount)} (the ${if (asking) "asking price" else if (buyNow) "Buy Now price" else "current price"}) over ${MemberWords.plain(MemberWords.jsRound(e.months / 12))} years at ${MemberWords.plain(e.rate)}% p.a., the lowest advertised rate from the lenders we compare. Comparison rate based on ${e.basis}. $warning"
+    fun boxNote(e: FinanceEstimate, buyNow: Boolean, asking: Boolean, warning: String, way: String? = null) =
+        "*Estimate only, not an offer of credit. ${money(e.amount)} (the ${if (way == "plus_gst") "full price, including GST" else if (asking) "asking price" else if (buyNow) "Buy Now price" else "current price"}) over ${MemberWords.plain(MemberWords.jsRound(e.months / 12))} years at ${MemberWords.plain(e.rate)}% p.a., the lowest advertised rate from the lenders we compare. Comparison rate based on ${e.basis}. $warning"
 
     // ---- "Ask them to call me" (partners.ts)
 

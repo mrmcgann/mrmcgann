@@ -308,11 +308,17 @@ describe('a truck on its own page', () => {
   });
 
   it("plus GST: the full price as big beside it, and no loan worked out for one with no price (migration 164)", async () => {
-    const one = await page(truck({ price_type: 'plus_gst', asking_price: 49500, start_price: 49500 }));
-    expect([one.q('asking-price')!.textContent, one.q('asking-full')!.textContent]).toEqual(['$45,000 + GST', '$49,500']);
+    const gst = 'The seller is registered for GST:';
+    const asked = await page(truck({ gst_status: 'inc' }));
+    expect(asked.q('lot-payment')!.textContent).toContain(`${gst} the price includes it`);
     TestBed.resetTestingModule();
-    const two = await page(truck({ price_type: 'poa', asking_price: null, start_price: 0, condition: 'new', registration: 'unregistered' }));
+    const one = await page(truck({ price_type: 'plus_gst', asking_price: 49500, start_price: 49500, gst_status: 'inc' }));
+    expect([one.q('asking-price')!.textContent, one.q('asking-full')!.textContent]).toEqual(['$45,000 + GST', '$49,500']);
+    expect(one.q('lot-payment')!.textContent).toContain(`${gst} the full price includes it`);
+    TestBed.resetTestingModule();
+    const two = await page(truck({ price_type: 'poa', asking_price: null, start_price: 0, condition: 'new', registration: 'unregistered', gst_status: 'inc' }));
     expect(two.q('asking-price')!.textContent).toBe('Price on application');
+    expect(two.q('lot-payment')!.textContent).toContain(`${gst} when you ask for the price, ask for the one with GST in it.`);
     expect(two.el.textContent).not.toMatch(/\$0\b/);
   });
 });

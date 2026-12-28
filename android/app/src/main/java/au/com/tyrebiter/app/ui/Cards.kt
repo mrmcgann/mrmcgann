@@ -240,7 +240,7 @@ fun CategoryTile(label: String, backdropKey: String, silhouette: String, live: I
         if (fills) {
             Text(label, style = T.label.copy(color = ink), minLines = 2, maxLines = 2)
         } else {
-            Text(label, style = T.title.copy(fontSize = 15.sp, lineHeight = 19.sp, color = ink), maxLines = 1)
+            Text(label, style = T.title.copy(fontSize = 15.sp, lineHeight = 19.sp, color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(if (live == null) " " else "${Words.count(live)} live", style = T.small.copy(fontSize = 12.sp, lineHeight = 15.sp, color = ink.copy(alpha = 0.75f)))
         }
     }

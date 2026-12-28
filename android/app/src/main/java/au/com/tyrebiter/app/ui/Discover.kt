@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -230,7 +231,7 @@ private fun SearchPill(modifier: Modifier, placeholder: String, photo: Pair<Stri
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Glyph(Ico.Search, color = C.muted)
-        Text(placeholder, style = T.body.copy(color = C.muted), maxLines = 1, modifier = Modifier.weight(1f))
+        Text(placeholder, style = T.body.copy(color = C.muted), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         // the camera beside the search bar (search by photo)
         photo?.let { (label, open) -> PhotoButton(label, onClick = open) }
     }

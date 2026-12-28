@@ -36,6 +36,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -124,7 +125,7 @@ fun PillButton(
         contentPadding = PaddingValues(horizontal = 20.dp),
     ) {
         if (icon != null) Glyph(icon, size = 18.dp, color = fg, modifier = Modifier.padding(end = 6.dp))
-        Text(title, style = T.strong.copy(color = fg), maxLines = 1)
+        Text(title, style = T.strong.copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
