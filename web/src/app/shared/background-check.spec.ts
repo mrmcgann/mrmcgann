@@ -54,6 +54,15 @@ describe("A vehicle's background check (migration 157)", () => {
     expect(q('background-stolen')!.textContent).toContain("Don't buy it.");
   });
 
+  it('recorded as stolen: one thing to do, and nothing about buying it', () => {
+    const q = show(done({ stolen: true, written_off: 'repairable', registered: 'unregistered', owing: null, owing_at: null }));
+    expect(q('background-written')!.textContent!.trim()).toMatch(/Recorded as a repairable write-off$/);
+    expect(q('background-registered')!.textContent!.trim()).toMatch(/Not registered$/);
+    expect(q('background-owing')!.textContent!.trim()).toMatch(/Not checked$/);
+    expect(q('background-foot')!.textContent).toContain('Records can be late or wrong');
+    expect(q('background-foot')!.textContent).not.toContain('before you pay');
+  });
+
   it('says why there isn\'t one, and still to search the PPSR', () => {
     const why = (b: Background) => { TestBed.resetTestingModule(); const q = show(b); return [q('background-why')!.textContent, q('background-rows'), q('background-foot')?.textContent ?? null, !!q('background-ppsr')]; };
     expect(why({ state: 'none', need: 'plate' })).toEqual(["There's no background check, because the seller hasn't given its number plate.", null, 'Search the PPSR yourself just before you pay.', true]);

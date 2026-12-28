@@ -165,11 +165,15 @@ function owingRow(b: Background): Omit<BackgroundRow, "key" | "label"> {
   return b.owing ? { look: "note", text: BACKGROUND.owingYes, help: BACKGROUND.owingHelp } : { look: "ok", text: BACKGROUND.owingNo, help: null };
 }
 
-/** The four lines of a finished check, in the reference site's order; none until it's done. */
+/** The four lines of a finished check, in the reference site's order; none until it's done. Recorded as stolen, it says one
+ *  thing to do, not to buy it: what the other lines would mean to its buyer is left off. */
 export function backgroundRows(b: Background | null | undefined): BackgroundRow[] {
   if (!b || b.state !== "done") return [];
   const rows = { stolen: stolenRow(b), written: writtenRow(b), registered: registeredRow(b), owing: owingRow(b) };
-  return (Object.keys(rows) as (keyof typeof rows)[]).map((key) => ({ key, label: BACKGROUND.rows[key], ...rows[key] }));
+  return (Object.keys(rows) as (keyof typeof rows)[]).map((key) => {
+    const row: BackgroundRow = { key, label: BACKGROUND.rows[key], ...rows[key] };
+    return b.stolen && key !== "stolen" ? { ...row, help: null } : row;
+  });
 }
 
 /** Why there are no lines yet, in a sentence (null once it's done). */
@@ -180,7 +184,7 @@ export function backgroundWhyNot(b: Background | null | undefined): string | nul
 }
 
 /** What's said under the lines: when the records were read, which vehicle they're for, and to search the PPSR yourself
- *  (a purchase says that above them: `sale`). */
+ *  (a purchase says that above them: `sale`; one recorded as stolen isn't to be paid for at all). */
 export function backgroundFoot(b: Background | null | undefined, sale = false): string[] {
   if (!b) return [];
   const out: string[] = [];
@@ -189,7 +193,7 @@ export function backgroundFoot(b: Background | null | undefined, sale = false): 
     if (day) out.push(!owing ? fill(BACKGROUND.read, { day }) : owing === day ? fill(BACKGROUND.readBoth, { day }) : fill(BACKGROUND.readTwo, { day, owing }));
     if (b.vin_end) out.push(fill(BACKGROUND.vin, { end: b.vin_end }));
   }
-  if (b.state === "done") out.push(sale ? BACKGROUND.own : `${BACKGROUND.own} ${BACKGROUND.ownSearch}`);
+  if (b.state === "done") out.push(sale || b.stolen ? BACKGROUND.own : `${BACKGROUND.own} ${BACKGROUND.ownSearch}`);
   else if (b.state !== "waiting" && !sale) out.push(BACKGROUND.ownSearch);
   return out;
 }
@@ -447,7 +451,7 @@ export function recordWhen(at: string): string {
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** What its buyer sees on their purchase, besides its background check (sale_background()): the whole VIN, so they can
- *  search the PPSR themselves before they pay. */
+ *  search the PPSR themselves before they pay (`title` and `lead`: not when it's recorded as stolen, which says `stolen`). */
 export interface SaleBackground extends Background { vin?: string | null }
 export const BACKGROUND_SALE = {
   title: "Before you pay",

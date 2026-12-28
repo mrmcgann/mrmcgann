@@ -172,13 +172,13 @@ struct MyListingView: View {
                 rows.append((words["reserve"], Words.myReserveMet(l.hasReserve ? l.reserveMet : nil)))
             }
         }
-        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], alignment: .leading, spacing: 8) {
+        return CardGrid(min: 130, gap: 8, even: true, most: 2) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.0).font(Txt.small).foregroundStyle(Palette.muted)
                     Text(row.1).font(Txt.price).foregroundStyle(Palette.ink).lineLimit(2).minimumScaleFactor(0.8)
                 }
-                .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 58, maxHeight: .infinity, alignment: .leading)
                 .padding(12)
                 .filled(Palette.panel, radius: 16)
                 .accessibilityElement(children: .combine)

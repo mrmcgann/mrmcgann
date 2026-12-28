@@ -129,6 +129,8 @@ same('lines: a clear one', texts(done), ['Not recorded as stolen', 'Not recorded
 same('lines: each says how it looks', backgroundRows(done).map((r) => r.look), ['ok', 'ok', 'ok', 'ok']);
 same('lines: in the reference site\'s order', backgroundRows(done).map((r) => r.key), ['stolen', 'written', 'registered', 'owing']);
 same('lines: stolen is one to walk away from, and says so', backgroundRows({ ...done, stolen: true })[0], { key: 'stolen', label: 'Reported stolen', look: 'bad', text: 'Recorded as stolen', help: BACKGROUND.stolenHelp });
+same('lines: recorded as stolen, one thing to do and nothing about buying it', backgroundRows({ ...done, stolen: true, written_off: 'repairable', registered: 'suspended', owing: null, owing_at: null }).map((r) => [r.look, r.help]),
+  [['bad', BACKGROUND.stolenHelp], ['note', null], ['note', null], ['none', null]]);
 ok('lines: a statutory write-off is only good for parts, and one repaired and inspected is one to ask about', backgroundRows({ ...done, written_off: 'statutory' })[1].look === 'bad'
   && backgroundRows({ ...done, written_off: 'inspected' })[1].look === 'note' && backgroundRows({ ...done, written_off: 'repairable' })[1].look === 'note');
 same('lines: where and when it was written off', texts({ ...done, written_off: 'repairable', written_state: 'NSW', written_on: '2021-03-09' })[1], 'Recorded as a repairable write-off (New South Wales, March 2021)');
@@ -146,6 +148,7 @@ same('foot: read the same day, two days, or only the one', [backgroundFoot(done)
   'Read from the national vehicle and police records on 28 December 2026, and from the PPSR for money owing on 29 December 2026.',
   'Read from the national vehicle and police records on 28 December 2026.']);
 ok('foot: which one it\'s for, and to search the PPSR yourself (a purchase says that above)', backgroundFoot(done)[1].includes('ending in 123456') && backgroundFoot(done)[2].endsWith(BACKGROUND.ownSearch) && !backgroundFoot(done, true)[2].includes(BACKGROUND.ownSearch));
+same('foot: recorded as stolen, nothing about paying for it', backgroundFoot({ ...done, stolen: true })[2], BACKGROUND.own);
 same('foot: without one, only that; on a purchase nothing', [backgroundFoot({ state: 'failed' }), backgroundFoot({ state: 'waiting' }), backgroundFoot({ state: 'failed' }, true), backgroundFoot(null)], [[BACKGROUND.ownSearch], [], [], []]);
 same('brief: what someone about to bid reads', [done, { ...done, owing: null }, { ...done, stolen: true, owing: true }, { ...done, registered: 'unregistered' }, { ...done, registered: 'suspended' }, { state: 'waiting' }, { state: 'none', need: 'vin' }, null].map(backgroundBrief), [
   BACKGROUND_BRIEF.clear, BACKGROUND_BRIEF.owingNot, 'Recorded as stolen · Money owing recorded', BACKGROUND_BRIEF.clear, 'Registration suspended', BACKGROUND_BRIEF.waiting, BACKGROUND_BRIEF.none, '']);

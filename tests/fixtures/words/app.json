@@ -78080,7 +78080,7 @@
           "label": "Registered",
           "look": "note",
           "text": "Registration suspended",
-          "help": "It can't be driven on a road until that's cleared up. Ask the seller why."
+          "help": null
         },
         {
           "key": "owing",
@@ -78094,7 +78094,7 @@
       "foot": [
         "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
         "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
-        "Records can be late or wrong, and this isn't an inspection. Search the PPSR yourself just before you pay."
+        "Records can be late or wrong, and this isn't an inspection."
       ],
       "footSale": [
         "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
@@ -78102,6 +78102,66 @@
         "Records can be late or wrong, and this isn't an inspection."
       ],
       "brief": "Recorded as stolen · Registration suspended",
+      "look": "bad"
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": null,
+        "vin_end": "123456",
+        "stolen": true,
+        "written_off": "repairable",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": null,
+        "owing_waiting": false
+      },
+      "rows": [
+        {
+          "key": "stolen",
+          "label": "Reported stolen",
+          "look": "bad",
+          "text": "Recorded as stolen",
+          "help": "Don't buy it. Nobody can bid on it or buy it here while it's recorded as stolen."
+        },
+        {
+          "key": "written",
+          "label": "Written off",
+          "look": "note",
+          "text": "Recorded as a repairable write-off",
+          "help": null
+        },
+        {
+          "key": "registered",
+          "label": "Registered",
+          "look": "ok",
+          "text": "Registered in Queensland until 14 March 2027",
+          "help": null
+        },
+        {
+          "key": "owing",
+          "label": "Money owing",
+          "look": "none",
+          "text": "Not checked",
+          "help": null
+        }
+      ],
+      "why": null,
+      "foot": [
+        "Read from the national vehicle and police records on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection."
+      ],
+      "footSale": [
+        "Read from the national vehicle and police records on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection."
+      ],
+      "brief": "Recorded as stolen · Recorded as a repairable write-off",
       "look": "bad"
     },
     {

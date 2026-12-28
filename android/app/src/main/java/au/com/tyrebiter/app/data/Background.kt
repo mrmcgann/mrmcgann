@@ -154,11 +154,13 @@ data class BackgroundWords(private val words: WordSet = WordSet()) {
 
     // ---- what buyers read
 
-    /** The four lines of a finished check, in the reference site's order; none until it's done (backgroundRows()). */
+    /** The four lines of a finished check, in the reference site's order; none until it's done. Recorded as stolen, it says
+     *  one thing to do, not to buy it: what the other lines would mean to its buyer is left off (backgroundRows()). */
     fun rows(b: Background?): List<BackgroundRow> {
         if (b?.state != "done") return emptyList()
         val labels = words.map("rows")
-        fun row(key: String, look: BackgroundLook, text: String, help: String? = null) = BackgroundRow(key, labels[key].orEmpty(), look, text, help)
+        fun row(key: String, look: BackgroundLook, text: String, help: String? = null) =
+            BackgroundRow(key, labels[key].orEmpty(), look, text, help.takeUnless { b.isStolen && key != "stolen" })
         val unknown = words["unknown"]
         val stolen = when (b.stolen) {
             true -> row("stolen", BackgroundLook.BAD, words["stolenYes"], words["stolenHelp"])
@@ -206,7 +208,7 @@ data class BackgroundWords(private val words: WordSet = WordSet()) {
     }
 
     /** What's said under the lines: when the records were read, which vehicle they're for, and to search the PPSR yourself (a
-     *  purchase says that above them: [sale]) (backgroundFoot()). */
+     *  purchase says that above them: [sale]; one recorded as stolen isn't to be paid for at all) (backgroundFoot()). */
     fun foot(b: Background?, sale: Boolean = false): List<String> {
         if (b == null) return emptyList()
         if (b.state != "done") return if (b.state == "waiting" || sale) emptyList() else listOf(words["ownSearch"])
@@ -215,7 +217,7 @@ data class BackgroundWords(private val words: WordSet = WordSet()) {
         return buildList {
             if (read.isNotEmpty()) add(if (owing.isEmpty()) fill("read", "day" to read) else if (owing == read) fill("readBoth", "day" to read) else fill("readTwo", "day" to read, "owing" to owing))
             if (!b.vinEnd.isNullOrEmpty()) add(fill("vin", "end" to b.vinEnd))
-            add(if (sale) words["own"] else "${words["own"]} ${words["ownSearch"]}")
+            add(if (sale || b.isStolen) words["own"] else "${words["own"]} ${words["ownSearch"]}")
         }
     }
 

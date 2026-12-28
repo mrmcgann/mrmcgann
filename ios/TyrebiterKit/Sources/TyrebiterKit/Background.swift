@@ -243,12 +243,13 @@ public struct BackgroundWords: Decodable, Sendable, Hashable {
 
     // MARK: what buyers read
 
-    /// The four lines of a finished check, in the reference site's order; none until it's done (backgroundRows()).
+    /// The four lines of a finished check, in the reference site's order; none until it's done. Recorded as stolen, it says
+    /// one thing to do, not to buy it: what the other lines would mean to its buyer is left off (backgroundRows()).
     public func rows(_ b: Background?) -> [BackgroundRow] {
         guard let b, b.state == "done" else { return [] }
         let labels = words.map("rows")
         func row(_ key: String, _ look: BackgroundLook, _ text: String, _ help: String? = nil) -> BackgroundRow {
-            BackgroundRow(key: key, label: labels[key] ?? "", look: look, text: text, help: help)
+            BackgroundRow(key: key, label: labels[key] ?? "", look: look, text: text, help: b.isStolen && key != "stolen" ? nil : help)
         }
         let unknown = words["unknown"]
         let stolen: BackgroundRow = switch b.stolen {
@@ -297,7 +298,7 @@ public struct BackgroundWords: Decodable, Sendable, Hashable {
     }
 
     /// What's said under the lines: when the records were read, which vehicle they're for, and to search the PPSR yourself (a
-    /// purchase says that above them: `sale`) (backgroundFoot()).
+    /// purchase says that above them: `sale`; one recorded as stolen isn't to be paid for at all) (backgroundFoot()).
     public func foot(_ b: Background?, sale: Bool = false) -> [String] {
         guard let b else { return [] }
         guard b.state == "done" else { return b.state == "waiting" || sale ? [] : [words["ownSearch"]] }
@@ -307,7 +308,7 @@ public struct BackgroundWords: Decodable, Sendable, Hashable {
             out.append(owing.isEmpty ? fill("read", ["day": read]) : owing == read ? fill("readBoth", ["day": read]) : fill("readTwo", ["day": read, "owing": owing]))
         }
         if let end = b.vinEnd, !end.isEmpty { out.append(fill("vin", ["end": end])) }
-        out.append(sale ? words["own"] : "\(words["own"]) \(words["ownSearch"])")
+        out.append(sale || b.isStolen ? words["own"] : "\(words["own"]) \(words["ownSearch"])")
         return out
     }
 

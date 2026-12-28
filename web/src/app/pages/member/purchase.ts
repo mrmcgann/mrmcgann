@@ -166,7 +166,8 @@ type Purchase = {
             </div>
           }
 
-          <!-- a vehicle (migration 157): search the PPSR with its VIN just before paying, and what its background check says -->
+          <!-- a vehicle (migration 157): search the PPSR with its VIN just before paying, and what its background check says.
+               One recorded as stolen isn't to be paid for: that's said instead -->
           @if (awaiting() && d.background; as bg) {
             @if (bg.stolen) {
               <div class="notice bad" style="display:flex;flex-direction:column;gap:6px;margin:0" role="alert" data-testid="purchase-stolen">
@@ -176,12 +177,12 @@ type Purchase = {
               </div>
             }
             <div class="soft" style="gap:14px" data-testid="purchase-background">
-              <b style="font-size:20px">{{ bs.title }}</b>
-              <span>{{ bs.lead }}</span>
+              <b style="font-size:20px">{{ bg.stolen ? bgw.title : bs.title }}</b>
+              @if (!bg.stolen) { <span>{{ bs.lead }}</span> }
               @if (bg.vin) { <span><span class="muted">{{ bs.vin }}: </span><b style="overflow-wrap:anywhere" data-testid="purchase-vin">{{ bg.vin }}</b></span> }
-              @else { <span data-testid="purchase-no-vin">{{ bs.noVin }}</span> }
+              @else if (!bg.stolen) { <span data-testid="purchase-no-vin">{{ bs.noVin }}</span> }
               @if (bg.state === 'none') { <a class="blue" [href]="bgw.ppsrLink" target="_blank" rel="noopener noreferrer" style="font-weight:700">{{ bgw.ppsr }}</a> }
-              @else { <tb-background-check [check]="bg" [sale]="true" [notes]="bg.stolen ? { stolen: bs.stolen } : {}" /> }
+              @else { <tb-background-check [check]="bg" [sale]="true" [notes]="bg.stolen ? { stolen: '' } : {}" /> }
             </div>
           }
 

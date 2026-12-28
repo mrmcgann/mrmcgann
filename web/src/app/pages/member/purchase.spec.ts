@@ -198,7 +198,11 @@ describe('Your purchase: before paying for a vehicle (migration 157)', () => {
     const q = await buying({ ...background, stolen: true });
     expect(q('purchase-stolen')!.textContent).toContain("Don't pay for it. Contact us, and we'll look into it with you.");
     expect(q('purchase-stolen')!.querySelector('a')!.getAttribute('href')).toBe('/contact');
-    expect(q('background-note-stolen')!.textContent).toBe("Don't pay for it. Contact us, and we'll look into it with you.");
+    // said once, and nothing beside it about paying
+    expect(q('background-stolen')!.textContent!.trim()).toMatch(/Recorded as stolen$/);
+    expect(q('purchase-background')!.querySelector('b')!.textContent).toBe('Background check');
+    expect(q('purchase-background')!.textContent).not.toContain('before you pay');
+    expect(q('purchase-vin')!.textContent).toBe('JM0KE1072A0123456');
     expect(q('pay-seller')).toBeNull();
   });
 

@@ -158,13 +158,15 @@ private struct ClearOfWindowControls: ViewModifier {
 
 /// Boxes in as many columns as fit, each as wide as the next (a phone's one column, an iPad's two or more), line by line and
 /// each its own height. `even`: offered the height of the tallest on its line, for boxes with an edge (they fill it with
-/// `maxHeight: .infinity`); `packed`: each under the shortest column so far, for boxes nobody reads in order.
+/// `maxHeight: .infinity`); `packed`: each under the shortest column so far, for boxes nobody reads in order; `most`: never
+/// more than that many across.
 struct CardGrid: Layout {
     var min: CGFloat = Layouts.card
     var gap: CGFloat = 18
     var rows: CGFloat?
     var even = false
     var packed = false
+    var most = Int.max
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.replacingUnspecifiedDimensions().width
@@ -186,7 +188,8 @@ struct CardGrid: Layout {
 
     private func frames(_ width: CGFloat, _ boxes: Subviews) -> [Put] {
         // packed, one box or two take the whole line: nothing comes after them to line up with
-        let n = packed ? Swift.max(1, Swift.min(AppWindow.across(width, min: min, gap: gap), boxes.count)) : AppWindow.across(width, min: min, gap: gap)
+        let fit = Swift.min(most, AppWindow.across(width, min: min, gap: gap))
+        let n = packed ? Swift.max(1, Swift.min(fit, boxes.count)) : fit
         let wide = (width - gap * CGFloat(n - 1)) / CGFloat(n)
         let tall = boxes.map { $0.sizeThatFits(ProposedViewSize(width: wide, height: nil)).height }
         let under = rows ?? gap

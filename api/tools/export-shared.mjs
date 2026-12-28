@@ -584,7 +584,7 @@ const BG_NOW = '2026-12-28T02:00:00Z';
 const BG_DONE = { state: 'done', at: '2026-12-28T01:12:00Z', owing_at: '2026-12-28T01:12:00Z', vin_end: '123456', stolen: false, written_off: 'none', written_state: null, written_on: null, registered: 'registered',
   rego_state: 'QLD', rego_until: '2027-03-14', owing: false, owing_waiting: false };
 const BG_DOCS = [BG_DONE, { ...BG_DONE, owing: null, owing_at: null }, { ...BG_DONE, owing: null, owing_at: null, owing_waiting: true }, { ...BG_DONE, owing: true, owing_at: '2026-12-30T22:00:00Z' },
-  { ...BG_DONE, stolen: true, registered: 'suspended', rego_until: null }, { ...BG_DONE, written_off: 'repairable', written_state: 'VIC', written_on: '2021-03-09', registered: 'unregistered', rego_state: null, rego_until: null },
+  { ...BG_DONE, stolen: true, registered: 'suspended', rego_until: null }, { ...BG_DONE, stolen: true, written_off: 'repairable', owing: null, owing_at: null }, { ...BG_DONE, written_off: 'repairable', written_state: 'VIC', written_on: '2021-03-09', registered: 'unregistered', rego_state: null, rego_until: null },
   { ...BG_DONE, written_off: 'statutory', written_state: 'NT' }, { ...BG_DONE, written_off: 'inspected', written_on: '2019-11-30' }, { ...BG_DONE, written_off: 'other', rego_state: 'ACT', rego_until: null },
   { ...BG_DONE, stolen: null, written_off: null, registered: null, vin_end: null, rego_state: null }, { ...BG_DONE, rego_state: null }, { state: 'waiting' }, { state: 'failed' }, { state: 'unmatched' },
   { state: 'none', need: 'plate' }, { state: 'none', need: 'vin' }];

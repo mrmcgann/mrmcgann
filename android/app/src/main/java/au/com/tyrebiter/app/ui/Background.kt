@@ -232,8 +232,8 @@ fun SellerBackgroundBox(
     }
 }
 
-/** On a purchase, before it's paid for: search the PPSR with its VIN, and what its background check says. How to pay isn't
- *  shown for one recorded as stolen: that says so instead. */
+/** On a purchase, before it's paid for: search the PPSR with its VIN, and what its background check says. One recorded as
+ *  stolen isn't to be paid for: that's said instead, and how to pay isn't shown. */
 @Composable
 fun PurchaseBackground(background: SaleBackground, shared: Shared, nav: Nav) {
     val w = shared.words.background
@@ -244,8 +244,8 @@ fun PurchaseBackground(background: SaleBackground, shared: Shared, nav: Nav) {
         StolenBox(w.sale("stolen"), shared) { TextLink("${w.sale("contact")} ›", { nav.web("/contact") }, colour = C.badInk) }
     }
     Filled(C.panel, Modifier.fillMaxWidth().testTag("purchase-background"), pad = PaddingValues(20.dp), gap = 14.dp) {
-        Text(w.sale("title"), style = T.h, modifier = Modifier.semantics { heading() })
-        Text(w.sale("lead"), style = T.body)
+        Text(if (check.isStolen) w["title"] else w.sale("title"), style = T.h, modifier = Modifier.semantics { heading() })
+        if (!check.isStolen) Text(w.sale("lead"), style = T.body)
         val vin = background.vin.orEmpty()
         if (vin.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -255,13 +255,13 @@ fun PurchaseBackground(background: SaleBackground, shared: Shared, nav: Nav) {
                 }
                 CopyButton(vin, w.sale("vin"))
             }
-        } else {
+        } else if (!check.isStolen) {
             Text(w.sale("noVin"), style = T.body)
         }
         if (check.state == "none") {
             TextLink(w["ppsr"], { Browser.open(context, w["ppsrLink"]) }, Modifier.testTag("background-ppsr"))
         } else {
-            BackgroundCheck(check, shared, nav, notes = if (check.isStolen) mapOf("stolen" to w.sale("stolen")) else emptyMap(), sale = true)
+            BackgroundCheck(check, shared, nav, notes = if (check.isStolen) mapOf("stolen" to "") else emptyMap(), sale = true)
         }
     }
 }

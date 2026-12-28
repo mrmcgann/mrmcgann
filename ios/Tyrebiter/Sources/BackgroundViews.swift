@@ -222,8 +222,8 @@ struct SellerBackgroundBox: View {
     }
 }
 
-/// On a purchase, before it's paid for: search the PPSR with its VIN, and what its background check says. How to pay isn't
-/// shown for one recorded as stolen: that says so instead.
+/// On a purchase, before it's paid for: search the PPSR with its VIN, and what its background check says. One recorded as
+/// stolen isn't to be paid for: that's said instead, and how to pay isn't shown.
 struct PurchaseBackground: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
@@ -239,8 +239,8 @@ struct PurchaseBackground: View {
                 }
             }
             VStack(alignment: .leading, spacing: 14) {
-                Text(w.sale("title")).font(Txt.h).tracking(-0.4).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-                Text(w.sale("lead")).font(Txt.body).foregroundStyle(Palette.ink)
+                Text(check.isStolen ? w["title"] : w.sale("title")).font(Txt.h).tracking(-0.4).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                if !check.isStolen { Text(w.sale("lead")).font(Txt.body).foregroundStyle(Palette.ink) }
                 if let vin = background.vin, !vin.isEmpty {
                     HStack(spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -250,13 +250,13 @@ struct PurchaseBackground: View {
                         Spacer(minLength: 8)
                         CopyButton(value: vin, label: w.sale("vin"))
                     }
-                } else {
+                } else if !check.isStolen {
                     Text(w.sale("noVin")).font(Txt.body).foregroundStyle(Palette.ink)
                 }
                 if check.state == "none" {
                     if let url = URL(string: w["ppsrLink"]) { Button(w["ppsr"]) { openURL(url) }.font(Txt.strong).foregroundStyle(Palette.blue) }
                 } else {
-                    BackgroundCheckView(check: check, notes: check.isStolen ? ["stolen": w.sale("stolen")] : [:], sale: true)
+                    BackgroundCheckView(check: check, notes: check.isStolen ? ["stolen": ""] : [:], sale: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
