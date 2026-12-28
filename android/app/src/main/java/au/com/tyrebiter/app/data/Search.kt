@@ -323,6 +323,8 @@ data class AppConfig(
     val vehicle: Vehicle? = null,
     /** Value my car (migration 161): whether it's on, in the menus, and values number plates. */
     val value: Value? = null,
+    /** Couriers can be priced and booked (migration 162). */
+    val couriers: Boolean = false,
 ) {
     @Serializable
     data class Checks(val on: Boolean = false)

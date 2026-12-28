@@ -281,6 +281,11 @@ extension TyrebiterAPI {
         return try JSONDecoder().decode(Answer.self, from: try await call("POST", "/api/services/confirm", body: ["sessionId": .string(session)])).report?.id
     }
 
+    /// The same for a courier paid for there (migration 162): the booking it made.
+    public func confirmCourier(session: String) async throws -> CourierBooking? {
+        try JSONDecoder().decode(ServiceBought.self, from: try await call("POST", "/api/services/confirm", body: ["sessionId": .string(session)])).courier
+    }
+
     /// Its papers, as PDFs: the report, the PPSR's own certificate, and its tax invoice.
     public func reportPDF(_ id: String) async throws -> Data { try await call("GET", "/api/reports/\(id)/pdf") }
     public func reportCertificate(_ id: String) async throws -> Data { try await call("GET", "/api/reports/\(id)/certificate") }

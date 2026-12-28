@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import au.com.tyrebiter.app.data.CourierParty
 import au.com.tyrebiter.app.data.FilterOption
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.ShipLines
@@ -40,8 +42,10 @@ import au.com.tyrebiter.app.data.deleteTemplate
 import au.com.tyrebiter.app.data.saveTemplate
 import au.com.tyrebiter.app.data.shippingTemplates
 import au.com.tyrebiter.app.data.useTemplate
+import au.com.tyrebiter.app.data.withEstimate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
 
 /**
  * Shipping templates (migrations 92 to 94), the website's page in the app: the seller's pick-up and shipping under a name,
@@ -53,6 +57,9 @@ class TemplatesModel(private val member: MemberSession, val w: TemplateWords) : 
     var templates by mutableStateOf<List<ShippingTemplate>?>(null)
     var failed by mutableStateOf(false)
     var editing by mutableStateOf<TemplateDraft?>(null)
+    /** What a courier would cost, for what they send it in (migration 162), and what's kept of that: the screen's to say. */
+    val costs = CourierCosts(member, viewModelScope)
+    var sentIn: () -> JsonElement? = { null }
     /** The one asked about before it's deleted, and the one going on listings, with their open listings and the ones ticked. */
     var asking by mutableStateOf<Long?>(null)
     var using by mutableStateOf<Long?>(null)
@@ -85,6 +92,7 @@ class TemplatesModel(private val member: MemberSession, val w: TemplateWords) : 
         asking = null
         using = null
         editing = if (t == null) TemplateDraft.blank(w.blank) else TemplateDraft.of(t)
+        costs.start(t?.parcel)
     }
 
     fun change(to: (TemplateDraft) -> TemplateDraft) { editing = editing?.let(to) }
@@ -115,7 +123,7 @@ class TemplatesModel(private val member: MemberSession, val w: TemplateWords) : 
     /** The API says what's wrong with it, in the website's words; every listing on it without a bid or a sale changes too. */
     fun save() = act {
         val d = editing ?: return@act
-        val r = api.saveTemplate(d)
+        val r = api.saveTemplate(d, sentIn())
         templates = r.templates
         editing = null
         said = w.saved(r.changed, r.kept)
@@ -154,6 +162,8 @@ fun ShippingTemplatesScreen(shared: Shared, nav: Nav) {
     val member = LocalMember.current
     val model = viewModel(key = "shipping-templates") { TemplatesModel(member, shared.words.templates) }
     LaunchedEffect(model) { model.load() }
+    val couriers = LocalAppConfig.current?.couriers == true
+    SideEffect { model.sentIn = { model.costs.kept(couriers, shared.words.courier) } }
     // back while one's being made closes it, as Cancel does
     BackHandler(enabled = model.editing != null, onBack = model::cancel)
     ShippingTemplatesContent(model, shared, nav)
@@ -283,6 +293,14 @@ private fun Editor(model: TemplatesModel, d: TemplateDraft, shared: Shared) {
     val times = w.times.map { FilterOption(it.id, it.label) }
     val places = shared.words.buy.shipDests.map { FilterOption(it, ShipLines.shipDestName(it)) }
     val free = d.form.flag("ship_free")
+    val me = LocalMember.current.profile
+    // what a courier would cost to each state (migration 162): a template isn't anywhere, so it asks where they'd send from
+    val courier: (@Composable () -> Unit)? = if (LocalAppConfig.current?.couriers != true) null else {
+        {
+            val home = CourierParty(suburb = me?.suburb.orEmpty(), state = me?.state.orEmpty(), postcode = me?.postcode.orEmpty())
+            CourierEstimateBox(model.costs, home, template = true, shared) { options -> model.change { it.withEstimate(options, sell.shipMax) } }
+        }
+    }
     Text(if (d.id == null) w["make"] else "${w["edit"]}: ${model.name(d.id)}", style = T.d3, modifier = Modifier.semantics { heading() })
     Field(w["name"], d.name, { v -> model.change { it.copy(name = v.take(w.limits.name)) } }, hint = w["nameHint"])
     ShippingParts(
@@ -291,6 +309,7 @@ private fun Editor(model: TemplatesModel, d: TemplateDraft, shared: Shared) {
             pickup = { p -> model.change { it.pick(p) } }, mode = { m -> model.change { it.mode(m) } }, rows = { r -> model.change { it.rows(r) } },
             add = { model.change { it.addRow() } }, remove = { i -> model.change { it.removeRow(i) } }, per = { p -> model.change { it.copy(form = it.form.with("ship_per", p)) } },
         ),
+        courier,
     ) { i ->
         if (!free) {
             Pick(w["dest"], places, d.form.shipping.getOrNull(i)?.to.orEmpty(), w["choose"]) { to ->

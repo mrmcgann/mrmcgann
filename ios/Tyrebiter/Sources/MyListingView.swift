@@ -218,7 +218,7 @@ struct MyListingView: View {
                 // each purchase is under Sales; what's left after it closed can be listed again
                 if l.left > 0 { relistRest(l) }
             } else if let sale = l.sale {
-                SaleBox(sale: sale) { await load() }
+                SaleBox(sale: sale, category: l.category) { await load() }
             }
         default: EmptyView()
         }
@@ -314,7 +314,7 @@ struct MyListingView: View {
         VStack(alignment: .leading, spacing: 10) {
             if l.asking {
                 // sold by an offer, then cancelled (migrations 142 and 150): the refund owed, then listing it again
-                if let sale = l.sale { SaleBox(sale: sale) { await load() } }
+                if let sale = l.sale { SaleBox(sale: sale, category: l.category) { await load() } }
                 if let again = l.relist {
                     relistedLink(again)
                 } else {
@@ -325,7 +325,7 @@ struct MyListingView: View {
             } else {
                 // a sale the buyer or our team cancelled (migration 96): the refund owed, then relisting it
                 if let sale = l.sale {
-                    SaleBox(sale: sale) { await load() }
+                    SaleBox(sale: sale, category: l.category) { await load() }
                 } else {
                     Text((l.bidCount > 0 ? Words.myPassedBids(l.currentBid) : words["passedNone"]) + (l.relist == nil ? " " + (w?.relistLine ?? "") : ""))
                         .font(Txt.muted).foregroundStyle(Palette.muted)
@@ -359,7 +359,7 @@ struct MyListingView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(Words.saleLine(x.quantity, x.price, x.at)).font(Txt.strong).foregroundStyle(Palette.ink)
                     if let sale = x.sale {
-                        SaleBox(sale: sale) { await load() }
+                        SaleBox(sale: sale, category: l.category) { await load() }
                     } else {
                         Text(words["saleCancelled"]).font(Txt.muted).foregroundStyle(Palette.muted)
                     }
@@ -538,6 +538,8 @@ struct SaleBox: View {
     @Environment(MemberSession.self) private var member
     @Environment(\.openURL) private var openURL
     let sale: SellerSale
+    /// What was sold: nobody registers parts or gear.
+    let category: String?
     let changed: () async -> Void
 
     @State private var reporting = false
@@ -645,8 +647,10 @@ struct SaleBox: View {
                     }
                 }
             }
+            // a courier for it (migration 162): booked from here, and followed; it marks it as sent once it's picked up
+            SaleCourier(invoice: sale.invoice, courier: sale.courier, can: sale.courierCan, seller: true)
             // sending it (migration 93): once it's paid, by the day it's due, then marked as sent with its tracking
-            if sale.paid && sale.sends {
+            if sale.paid && sale.sends && sale.courier?.carrying != true {
                 if sale.sentAt != nil && !marking {
                     (Text(dw["sentSeller"]).bold() + Text(Words.trackingLine(courier: sale.sentCourier, number: sale.sentNumber).map { " " + $0 } ?? ""))
                         .font(Txt.body).foregroundStyle(Palette.ink)
@@ -675,8 +679,9 @@ struct SaleBox: View {
             // the two of them arrange how it's paid (migration 150): an asking price sold by an offer, or neither a bank
             // transfer nor PayID taken
             if !sale.paid, sale.buyerSaysPaidAt != nil { NoticeBox(text: sale.arrange ? arrange["saysPaid"] : w["saysPaid"], ok: true) }
-            ForEach(Array((sale.arrange ? arrange.list("steps") : app.words.mine?.paidSteps ?? []).enumerated()), id: \.offset) { i, step in
-                Text("\(i + 1). \(step)").font(Txt.muted).foregroundStyle(Palette.ink)
+            let steps = Words.sellerSteps(sale.arrange ? arrange.list("steps") : app.words.mine?.paidSteps ?? [], parts: app.shared.category(category)?.parts == true, paid: sale.paid)
+            ForEach(Array(steps.enumerated()), id: \.offset) { i, step in
+                Text(steps.count == 1 ? step : "\(i + 1). \(step)").font(Txt.muted).foregroundStyle(Palette.ink)
             }
             // the sale has fallen through (migration 142, the reference site's way): where telling us is up to, and taking it back
             if let line = FellThrough.sellerLine(sale.problem, words: ft) {

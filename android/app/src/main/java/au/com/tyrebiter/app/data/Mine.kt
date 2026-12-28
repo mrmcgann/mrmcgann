@@ -123,6 +123,10 @@ data class SellerSale(
     @SerialName("refund_due") val refundDue: Double? = null,
     @SerialName("refunded_day") val refundedDay: String? = null,
     val dispute: DisputeSummary? = null,
+    /** The courier either of them has booked for it, and what one can do for its seller now (migration 162): "book", "price"
+     *  (what one would cost, for a seller who's still to say what shipping is), or nothing. */
+    val courier: CourierBooking? = null,
+    @SerialName("courier_can") val courierCan: String? = null,
 ) {
     /** Cancelled by the buyer (it wasn't sent) or our team (migration 96): the refund is what's left to do. */
     val cancelled: Boolean get() = status == "cancelled"
@@ -285,14 +289,24 @@ private data class QuestionsAnswer(val questions: List<SellerQuestion> = emptyLi
  * A sale still to be sent (migration 95), for My listings' "To send" (the reference site's sold items by status: paid for, not yet
  * shipped): which listing, what ("2 × Alternator" for several), the sale, where it's up to and the day it's due.
  */
-data class ToSend(val lot: Long, val what: String, val invoice: String, val ref: String, val state: String, val sendBy: String)
+data class ToSend(
+    val lot: Long, val what: String, val invoice: String, val ref: String, val state: String, val sendBy: String,
+    /** Where the courier booked for it is (migration 162), said in place of the day it's due. */
+    val courier: String? = null,
+)
 
 object MineLines {
+    /** The seller's steps still to do for what was sold: the last one (the notice of disposal) is for something registered,
+     *  never for parts and gear, and it's all that's left once it's paid (sellerSteps() in src/lib/marketplace.ts). */
+    fun sellerSteps(steps: List<String>, parts: Boolean, paid: Boolean): List<String> =
+        (if (paid) steps.takeLast(1) else steps).filter { !parts || it != steps.last() }
+
     private fun money(n: Double) = MemberWords.money(n, cents = false)
 
     /**
      * The seller's sales still to send (toSendList()): each listing's sale, or every purchase from a Buy Now only
-     * listing; late first, then due today, then by the day they're due.
+     * listing; late first, then due today, then by the day they're due. One a courier's coming for is in hand, so never late
+     * until the courier is.
      */
     fun toSendList(listings: List<MyListing>): List<ToSend> {
         val order = listOf("late", "today", "due")
@@ -305,7 +319,8 @@ object MineLines {
                 val by = s.sendBy
                 if (state !in order || by.isNullOrEmpty()) continue
                 val n = maxOf(1, s.quantity)
-                out += ToSend(l.id, if (n > 1) "$n × ${l.title}" else l.title, s.invoice, s.ref, state, by)
+                val c = s.courier?.takeIf { it.status in setOf("waiting", "booked") && it.line.isNotEmpty() }
+                out += ToSend(l.id, if (n > 1) "$n × ${l.title}" else l.title, s.invoice, s.ref, if (c != null && !c.missed) "due" else state, by, c?.line)
             }
         }
         // a stable sort, as the website's

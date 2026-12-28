@@ -2,6 +2,7 @@ package au.com.tyrebiter.app.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -31,6 +32,8 @@ data class ShippingTemplate(
     val handling: Int? = null,
     val cutoff: String? = null,
     val times: List<String>? = null,
+    /** What it's sent in, for a courier's prices (migration 162). */
+    val parcel: Parcel? = null,
 )
 
 /** One of the seller's open listings, to put on a template: `can` until it has a bid or a sale. */
@@ -211,8 +214,10 @@ suspend fun TyrebiterApi.shippingTemplates(listings: Boolean = false): ShippingT
 private suspend fun TyrebiterApi.changeTemplates(body: JsonObject): TemplateChange =
     decode(TemplateChange.serializer(), call("POST", "/api/seller/shipping-templates", body))
 
-/** Saves one: every listing on it without a bid or a sale changes with it. */
-suspend fun TyrebiterApi.saveTemplate(t: TemplateDraft): TemplateChange = changeTemplates(buildJsonObject { put("op", "save"); put("template", t.json) })
+/** Saves one: every listing on it without a bid or a sale changes with it. [parcel] is what it's sent in ([JsonNull] takes it
+ *  away; left out, it stays as it is). */
+suspend fun TyrebiterApi.saveTemplate(t: TemplateDraft, parcel: JsonElement? = null): TemplateChange =
+    changeTemplates(buildJsonObject { put("op", "save"); put("template", if (parcel == null) t.json else JsonObject(t.json + ("parcel" to parcel))) })
 
 /** Deletes one: its listings keep their shipping as it is. */
 suspend fun TyrebiterApi.deleteTemplate(id: Long): TemplateChange = changeTemplates(buildJsonObject { put("op", "delete"); put("id", id) })

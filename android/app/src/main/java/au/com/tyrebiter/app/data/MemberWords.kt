@@ -87,8 +87,12 @@ object MemberWords {
         return (if (negative) "-" else "") + grouped + (if (digits > 0) ".$frac" else "")
     }
 
-    /** money(): "$" and the number, whole dollars or with cents ("$1,234", "$10.25"; "$-5.00" for less than nothing). */
-    fun money(n: Double?, cents: Boolean): String = if (n == null) "–" else "$" + localeNumber(n, if (cents) 2 else 0)
+    /** money(): "$" and the number, whole dollars or with cents ("$1,234", "$10.25"; "−$5.00" for less than nothing). */
+    fun money(n: Double?, cents: Boolean): String {
+        if (n == null) return "–"
+        val s = localeNumber(Math.abs(n), if (cents) 2 else 0)
+        return (if (n < 0 && s.any { it in '1'..'9' }) "−$" else "$") + s
+    }
 
     /** Whole dollars, or dollars and cents when there are cents ("$49", "$0.81"), as the website's moneyAuto(). */
     fun moneyAuto(n: Double?): String = if (n == null) "–" else money(n, jsRound(n * 100) % 100 != 0.0)

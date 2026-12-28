@@ -9572,7 +9572,9 @@
     "services": {
       "names": {
         "check": "Background check",
-        "report": "Vehicle history report"
+        "report": "Vehicle history report",
+        "courier": "Courier booking",
+        "courier_extra": "Extra courier charge"
       },
       "how": "How to pay",
       "fromBalance": "From my balance ({balance})",
@@ -9588,6 +9590,291 @@
       "invoice": "Tax invoice {ref}",
       "refunded": "Refunded",
       "later": "Your bank is still processing the payment. We'll let you know once it's through."
+    },
+    "courier": {
+      "parcel": {
+        "title": "What will you send it in?",
+        "bag": "Bag",
+        "bagHint": "Soft, up to 45 cm a side and 5 kg",
+        "box": "Box",
+        "boxHint": "Up to 150 cm a side and 25 kg",
+        "length": "Length (cm)",
+        "width": "Width (cm)",
+        "height": "Height (cm)",
+        "weight": "Weight (kg)",
+        "hint": "Measure it packed. Couriers charge for its size as well as its weight, so a snug box costs less.",
+        "count": "How many parcels?",
+        "countHint": "All the same size and weight. Four wheels are four boxes."
+      },
+      "problems": {
+        "kind": "Choose a bag or a box.",
+        "size": "Enter its length, width and height in whole centimetres.",
+        "bagSize": "A bag goes up to 45 cm a side and 20 litres. Choose a box for anything bigger.",
+        "boxSize": "Couriers take a box of up to 150 cm a side and 250 litres (about 63 cm each way). Ask a freight company about anything bigger.",
+        "weight": "Enter its weight in kilograms, to one decimal place.",
+        "noWeight": "Enter its weight in kilograms.",
+        "bagWeight": "A bag goes up to 5 kg. Choose a box for anything heavier.",
+        "boxWeight": "Couriers take a box of up to 25 kg. Pack it in more than one, or ask a freight company.",
+        "count": "Send from 1 to 10 parcels at a time."
+      },
+      "limits": {
+        "count": 10,
+        "bag": {
+          "side": 45,
+          "litres": 20,
+          "kg": 5
+        },
+        "box": {
+          "side": 150,
+          "litres": 250,
+          "kg": 25
+        },
+        "contents": 80,
+        "note": 100
+      },
+      "estimate": {
+        "title": "What would a courier cost?",
+        "lead": "Say what you'll send it in, and we'll show you what a courier costs to each state. Use the prices as they are, or type your own.",
+        "open": "Work out courier costs",
+        "go": "Show courier costs",
+        "busy": "Getting courier prices…",
+        "again": "Show them again",
+        "from": "From {place}. {parcel}.",
+        "noPlace": "Add the suburb and postcode it's in first, a step back.",
+        "place": "Where you'll send it from",
+        "none": "No courier goes",
+        "columns": [
+          "To",
+          "Main city",
+          "Regional"
+        ],
+        "use": "Use these",
+        "useOne": "Use this",
+        "used": "They're on your listing now. Change any of them if you like.",
+        "usedTemplate": "They're on your template now, with how long each takes. Change any of them if you like.",
+        "region": "A price for each state",
+        "regionNote": "Covers the main city and regional areas, so you're not out of pocket.",
+        "city": "Main cities only",
+        "cityNote": "Lower prices, but only for buyers in and near each main city. Sending it any further could cost you more than they've paid.",
+        "wide": "One price, Australia-wide",
+        "wideNote": "The dearest of them, so it covers a buyer anywhere.",
+        "foot": "These are estimates from today's prices. What a courier charges depends on your buyer's address, and you see the exact price when you book. You can book any courier you like.",
+        "toState": "Courier to {place}",
+        "act": "the ACT",
+        "toCity": "Courier to {place} and nearby",
+        "toWide": "Courier Australia-wide"
+      },
+      "form": {
+        "title": "Book a courier",
+        "seller": "Send your buyer the {title}. The courier picks it up from your door.",
+        "buyer": "Have the {title} picked up from the seller and brought to you.",
+        "other": "Send something anywhere in Australia. The courier picks it up from your door.",
+        "loading": "Loading…",
+        "failed": "We couldn't load this. Try again.",
+        "off": "Couriers can't be booked right now.",
+        "from": "Pick-up",
+        "to": "Delivery",
+        "theirs": "As your buyer gave it when they bought it.",
+        "sellers": "Where the listing said it is.",
+        "name": "Name",
+        "company": "Business name (optional)",
+        "line1": "Street address",
+        "line2": "Unit, level or building (optional)",
+        "suburb": "Suburb",
+        "state": "State",
+        "postcode": "Postcode",
+        "phone": "Phone",
+        "phoneHint": "Only for the courier, in case the driver needs to call.",
+        "business": "It's a business address",
+        "contents": "What's in it?",
+        "contentsHint": "The courier sees this, so keep it plain: Brake calipers.",
+        "see": "See prices",
+        "seeing": "Asking the couriers…",
+        "prices": "Choose a courier",
+        "none": "No courier will take that between those addresses. Check the size and weight, or try a freight company.",
+        "paidFree": "You're sending this one free.",
+        "paid": "Your buyer paid you {amount} for shipping.",
+        "over": "{amount} more than your buyer paid you for shipping.",
+        "signed": "Someone has to be there to sign for it",
+        "left": "Left somewhere safe if nobody's home",
+        "print": "You print its label",
+        "printBuyer": "The seller prints its label",
+        "noPrint": "No printer needed",
+        "day": "When should they pick it up?",
+        "dayWhen": "They come {when}.",
+        "dayHint": "Have it packed and out by the start of that time. You don't have to be home.",
+        "dayBuyer": "The seller packs it and has it out by the start of that time, so agree the day with them first. Once it's booked, we tell them when it's coming and what to put on it.",
+        "note": "Note to the driver (optional)",
+        "noteHint": "Like: By the roller door.",
+        "never": "What couriers won't carry",
+        "neverFoot": "If you're not sure, ask us before you book. Sending dangerous goods without saying so can be an offence.",
+        "agree": "It's packed in what I've said, at that size and weight, and there's nothing on that list in it.",
+        "agreeBuyer": "I've checked with the seller: it'll be packed in what I've said, at that size and weight, with nothing on that list in it.",
+        "terms": "If the courier finds it's bigger or heavier than you've said, or it isn't there to pick up, they charge more, and that comes off your balance at exactly what they charge.",
+        "cover": "There's no insurance on it. If it's worth more than you could lose, arrange your own first.",
+        "pay": "Pay and book",
+        "unpaid": "You can book this once your buyer's payment is in your account and you've confirmed it. The prices are here so you can tell them the cost.",
+        "sent": "You've marked this one as sent. You can still book a courier for it.",
+        "booked": "There's a courier booked for this one already.",
+        "open": "See the booking ›",
+        "sendCost": "Tell your buyer shipping is {amount}",
+        "sentCost": "Done. We've told your buyer to pay you {amount} for shipping, with the price.",
+        "authenticate": "Booking a courier is for members who are authenticated: top up your balance with {min} or more first.",
+        "topUp": "Get authenticated",
+        "changed": "Something's changed, so get the prices again."
+      },
+      "never": [
+        "Airbags, and seat belts with pretensioners",
+        "Batteries: car, motorbike and boat batteries, and lithium ones that aren't fitted in something",
+        "Fuel, oil and other fluids, and anything that's held them (an engine, a fuel tank, a carburettor) unless it's drained, clean and dry",
+        "Anything under pressure: gas bottles, aerosols, fire extinguishers and air-conditioning gas (ask first about gas struts and gas shock absorbers)",
+        "Paint, glue, resin, thinners, acids and cleaners",
+        "Flares, and anything else that could burn, leak or go off",
+        "Cash, and things you couldn't replace"
+      ],
+      "help": [
+        {
+          "key": "missed",
+          "label": "The courier didn't come"
+        },
+        {
+          "key": "late",
+          "label": "It hasn't arrived"
+        },
+        {
+          "key": "damaged",
+          "label": "It arrived damaged"
+        },
+        {
+          "key": "price",
+          "label": "I don't agree with an extra charge"
+        },
+        {
+          "key": "other",
+          "label": "Something else"
+        }
+      ],
+      "page": {
+        "title": "Courier bookings",
+        "menu": "Courier bookings",
+        "lede": "Couriers you've booked here, and where each one is.",
+        "book": "Book a courier",
+        "other": "Send something else",
+        "none": "You haven't booked a courier yet. Once something you're selling is paid for, book one from the sale in My listings.",
+        "back": "Courier bookings",
+        "confirming": "Confirming your payment and booking the courier…",
+        "loading": "Loading…",
+        "failed": "We couldn't load your courier bookings.",
+        "again": "Try again",
+        "notFound": "We couldn't find that booking.",
+        "tracking": "Tracking number",
+        "noTracking": "It'll be here soon.",
+        "copy": "Copy",
+        "copied": "Copied",
+        "todo": "What to do now",
+        "print": "Print the label and stick it on the biggest side, where it can be scanned.",
+        "write": "Write {number} on the biggest side, in letters the driver can read.",
+        "pack": "Pack it so nothing moves inside, and tape every seam.",
+        "leave": "Leave it where the driver can find it on {when}. You don't have to be home.",
+        "label": "Get the label",
+        "labelWait": "The label's on its way. Try again in a minute.",
+        "labelNone": "No printer? A library or an office supplies shop can print it.",
+        "still": "Still got it? Leave it out for the driver, and tell us below: we'll ask the courier where they are.",
+        "sellerTold": "The seller has been told when it's being picked up, and can print its label. If they'd like you to send it to them, here it is.",
+        "from": "From",
+        "to": "To",
+        "parcel": "Parcel",
+        "contents": "What's in it",
+        "pickup": "Pick-up",
+        "door": "At the door",
+        "note": "Note to the driver",
+        "price": "You paid",
+        "extra": "Extra the courier charged",
+        "invoice": "Tax invoice",
+        "sale": "For",
+        "events": "Where it's been",
+        "cancel": "Cancel the courier",
+        "cancelAsk": "Cancel it? What you paid goes back the way you paid it.",
+        "cancelYes": "Yes, cancel it",
+        "cancelling": "Cancelling…",
+        "keep": "Keep it",
+        "help": "Something's wrong with it",
+        "helpLead": "Tell us what's happened. We ask the courier, and let you know.",
+        "helpNote": "What happened?",
+        "helpGo": "Send it",
+        "helpClose": "Never mind",
+        "helpBusy": "Sending…",
+        "asked": "You told us: {what} We're looking into it.",
+        "answer": "Our team said: {what}"
+      },
+      "sale": {
+        "book": "Book a courier",
+        "lead": "A courier picks it up from your door, and we mark it as sent for you.",
+        "again": "Book another courier",
+        "see": "See the booking ›",
+        "label": "Get the label",
+        "cost": "See what a courier costs ›",
+        "buyer": "Can't get there? Send a courier for it ›",
+        "track": "Tracking number: {number}",
+        "sellerTodo": "Your buyer has sent a courier. Have it packed and out on {when}, with its label on.",
+        "sellerWrite": "Your buyer has sent a courier. Have it packed and out on {when}, with {number} written on it."
+      },
+      "wrong": {
+        "option": "Choose a courier.",
+        "day": "Choose the day it's picked up.",
+        "contents": "Say what's in it, in 3 to 80 letters (like \"Brake calipers\").",
+        "note": "Keep the note to the driver to 100 letters.",
+        "name": "Add the name for the {side}, up to 60 letters.",
+        "company": "Keep the business name for the {side} to 60 letters.",
+        "street": "Add the street address for the {side}.",
+        "poBox": "Couriers need a street address for the {side}, not a post office box or parcel locker.",
+        "phone": "Add an Australian phone number for the {side}, in case the driver needs to call.",
+        "agree": "Tick that its size and weight are right, and that nothing couriers won't carry is in it.",
+        "from": "pick-up",
+        "to": "delivery"
+      },
+      "places": [
+        {
+          "state": "NSW",
+          "city": "Sydney",
+          "region": "Dubbo"
+        },
+        {
+          "state": "VIC",
+          "city": "Melbourne",
+          "region": "Mildura"
+        },
+        {
+          "state": "QLD",
+          "city": "Brisbane",
+          "region": "Townsville"
+        },
+        {
+          "state": "WA",
+          "city": "Perth",
+          "region": "Kalgoorlie"
+        },
+        {
+          "state": "SA",
+          "city": "Adelaide",
+          "region": "Mount Gambier"
+        },
+        {
+          "state": "TAS",
+          "city": "Hobart",
+          "region": "Devonport"
+        },
+        {
+          "state": "ACT",
+          "city": "Canberra",
+          "region": null
+        },
+        {
+          "state": "NT",
+          "city": "Darwin",
+          "region": "Alice Springs"
+        }
+      ]
     },
     "beforeYouBuy": {
       "rows": {

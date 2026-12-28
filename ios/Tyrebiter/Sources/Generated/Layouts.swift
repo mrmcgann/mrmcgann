@@ -37,8 +37,8 @@ extension Route {
              .member, .myListings, .chats, .value: .full
         case .search, .notifications, .savedSearches, .purchases, .purchase, .chat, .lotChat, .listItem, .myListing,
              .shippingTemplates, .dispute, .legal, .help, .finance, .insurance, .inspections, .mechanics, .reports,
-             .report: .page
-        case .account, .details, .alerts, .balance, .deleteAccount, .security, .savedCards, .fileDispute: .form
+             .report, .couriers, .courier: .page
+        case .account, .details, .alerts, .balance, .deleteAccount, .security, .savedCards, .fileDispute, .newCourier: .form
         case .signIn, .join, .forgot: .narrow
         }
     }

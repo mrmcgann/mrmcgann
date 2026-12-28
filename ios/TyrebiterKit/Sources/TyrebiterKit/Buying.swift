@@ -588,6 +588,8 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
     public var purchase: Record
     public var title: String
     public var gstStatus: String?
+    /// Its listing's category: nobody registers parts or gear.
+    public var category: String?
     public var seller: Party?
     public var pay: Pay?
     /// The two of them arrange how it's paid (migration 150): an asking price sold by an offer, or neither a bank transfer
@@ -628,15 +630,19 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
     public var problem: FellThroughView?
     /// A vehicle's background check, with its whole VIN (migration 157: sale_background()); nil for anything else.
     public var background: SaleBackground?
+    /// The courier either of them has booked for it, and whether the buyer can send one ("book": migration 162).
+    public var courier: CourierBooking?
+    public var courierCan: String?
 
     enum CodingKeys: String, CodingKey { case purchase, lot, contacts, feedback, problem, background }
-    enum LotKeys: String, CodingKey { case title, gstStatus = "gst_status" }
+    enum LotKeys: String, CodingKey { case title, category, gstStatus = "gst_status" }
     enum ContactKeys: String, CodingKey {
         case seller, pay, arrange, pickup, delivery, shipping, total, choices, combine
         case shipNote = "ship_note", shipTo = "ship_to", shipToLast = "ship_to_last"
         case sendBy = "send_by", sentAt = "sent_at", sentCourier = "sent_courier", sentNumber = "sent_number", sendState = "send_state"
         case cancelFrom = "cancel_from", canCancel = "can_cancel", cancelledBy = "cancelled_by", cancelledDay = "cancelled_day"
         case refundDue = "refund_due", refundedDay = "refunded_day", dispute, disputeUntil = "dispute_until"
+        case courier, courierCan = "courier_can"
     }
 
     public init(from decoder: Decoder) throws {
@@ -645,6 +651,7 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
         let l = try? c.nestedContainer(keyedBy: LotKeys.self, forKey: .lot)
         title = l?.maybe(.title) ?? ""
         gstStatus = l?.maybe(.gstStatus)
+        category = l?.maybe(.category)
         let k = try? c.nestedContainer(keyedBy: ContactKeys.self, forKey: .contacts)
         seller = k?.maybe(.seller)
         pay = k?.maybe(.pay)
@@ -674,6 +681,8 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
         disputeUntil = k?.maybe(.disputeUntil)
         problem = c.maybe(.problem)
         background = c.maybe(.background)
+        courier = k?.maybe(.courier)
+        courierCan = k?.maybe(.courierCan)
     }
 
     /// A dispute report can be filed while none is open, until its last moment (the reference site's 30 days).

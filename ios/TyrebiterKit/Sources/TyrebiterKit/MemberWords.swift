@@ -71,10 +71,11 @@ extension Words {
         return (n.sign == .minus ? "-" : "") + groupedWhole + (digits > 0 ? "." + frac : "")
     }
 
-    /// money(): "$" and the number, whole dollars or with cents ("$1,234", "$10.25"; "$-5.00" for less than nothing).
+    /// money(): "$" and the number, whole dollars or with cents ("$1,234", "$10.25"; "−$5.00" for less than nothing).
     public static func money(_ n: Double?, cents: Bool) -> String {
         guard let n else { return "–" }
-        return "$" + localeNumber(n, digits: cents ? 2 : 0)
+        let s = localeNumber(n.magnitude, digits: cents ? 2 : 0)
+        return (n < 0 && s.contains { ("1"..."9").contains($0) } ? "−$" : "$") + s
     }
 
     /// Whole dollars, or dollars and cents when there are cents ("$49", "$0.81"), as the website's moneyAuto().

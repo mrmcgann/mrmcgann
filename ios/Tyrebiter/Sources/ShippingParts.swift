@@ -22,6 +22,8 @@ struct ShippingParts<Each: View>: View {
     /// a listing of several, or a template: each item's shipping, or the order's
     let several: Bool
     let change: ShippingChanges
+    /// what a courier would cost, worked out under the seller's own costs (migration 162), while couriers are on
+    var courier: CourierAsk?
     let each: ((Int) -> Each)?
 
     private var w: SellWords? { app.words.sell }
@@ -85,6 +87,7 @@ struct ShippingParts<Each: View>: View {
             Button(list["addShip"], action: change.add).font(Txt.strong).foregroundStyle(Palette.blue)
         }
         note(list["shipHint"])
+        if let courier { CourierEstimateBox(ask: courier) }
         // a listing of several: each item's shipping, or the order's (the reference site's per item or per order)
         if several {
             Text(list["shipPer"]).font(Txt.label).foregroundStyle(Palette.ink)
@@ -117,7 +120,7 @@ struct ShippingParts<Each: View>: View {
 
 extension ShippingParts where Each == EmptyView {
     /// A listing's: nothing more's asked of each way.
-    init(form: ListingForm, several: Bool, change: ShippingChanges) { self.init(form: form, several: several, change: change, each: nil) }
+    init(form: ListingForm, several: Bool, change: ShippingChanges, courier: CourierAsk?) { self.init(form: form, several: several, change: change, courier: courier, each: nil) }
 }
 
 /// One of several, chosen from a list, under what it's for: a delivery time, a state. Nothing's chosen until they do.

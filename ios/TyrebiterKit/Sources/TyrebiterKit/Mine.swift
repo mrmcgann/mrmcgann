@@ -188,8 +188,13 @@ public struct SellerSale: Decodable, Sendable, Hashable {
     public var refundDue: Double?
     public var refundedDay: String?
     public var dispute: DisputeSummary?
+    /// The courier either of them has booked for it, and what one can do for its seller now (migration 162): "book", "price"
+    /// (they've still to say what shipping costs), or nothing.
+    public var courier: CourierBooking?
+    public var courierCan: String?
 
     enum CodingKeys: String, CodingKey {
+        case courier, courierCan = "courier_can"
         case cancelFrom = "cancel_from", canCancel = "can_cancel", cancelledBy = "cancelled_by", cancelledDay = "cancelled_day", cancelReason = "cancel_reason"
         case refundDue = "refund_due", refundedDay = "refunded_day", dispute, fallThrough = "fall_through"
         case invoice, ref, price, status, buyer, problem, arrange, quantity, dueAt = "due_at", buyerSaysPaidAt = "buyer_says_paid_at", unitPrice = "unit_price"
@@ -229,6 +234,8 @@ public struct SellerSale: Decodable, Sendable, Hashable {
         refundDue = c.amount(.refundDue)
         refundedDay = c.maybe(.refundedDay)
         dispute = c.maybe(.dispute)
+        courier = c.maybe(.courier)
+        courierCan = c.maybe(.courierCan)
     }
 
     /// Cancelled by the buyer (it wasn't sent) or our team (migration 96): the refund is what's left to do.
@@ -487,6 +494,12 @@ public struct SellerQuestion: Decodable, Sendable, Hashable, Identifiable {
 // MARK: the sentences
 
 extension Words {
+    /// The seller's steps still to do for what was sold: the last one (the notice of disposal) is for something registered, never
+    /// for parts and gear, and it's all that's left once it's paid (sellerSteps() in src/lib/marketplace.ts).
+    public static func sellerSteps(_ steps: [String], parts: Bool, paid: Bool) -> [String] {
+        (paid ? Array(steps.suffix(1)) : steps).filter { !parts || $0 != steps.last }
+    }
+
     // My listings (MY_WORDS)
 
     public static func myNoneInTab(_ label: String) -> String { "No \(label.lowercased()) listings." }
@@ -699,13 +712,16 @@ public struct ToSend: Sendable, Hashable, Identifiable {
     public var ref: String
     public var state: String
     public var sendBy: String
+    /// Where the courier booked for it is (migration 162), said in place of the day it's due.
+    public var courier: String?
 
     public var id: String { invoice }
 }
 
 extension Words {
     /// The seller's sales still to send (toSendList()): each listing's sale, or every purchase from a Buy Now only
-    /// listing; late first, then due today, then by the day they're due.
+    /// listing; late first, then due today, then by the day they're due. One a courier's coming for is in hand, so never late
+    /// until the courier is.
     public static func toSendList(_ listings: [MyListing]) -> [ToSend] {
         let order = ["late", "today", "due"]
         var out: [(ToSend, Int)] = []
@@ -713,8 +729,8 @@ extension Words {
             let sales: [SellerSale?] = l.buyOnly ? l.sales.map(\.sale) : [l.sale]
             for case let s? in sales {
                 guard let state = s.sendState, order.contains(state), let by = s.sendBy, !by.isEmpty else { continue }
-                let n = max(1, s.quantity)
-                out.append((ToSend(lot: l.id, what: n > 1 ? "\(n) × \(l.title)" : l.title, invoice: s.invoice, ref: s.ref, state: state, sendBy: by), out.count))
+                let n = max(1, s.quantity), c = s.courier.flatMap { ["waiting", "booked"].contains($0.status) && !$0.line.isEmpty ? $0 : nil }
+                out.append((ToSend(lot: l.id, what: n > 1 ? "\(n) × \(l.title)" : l.title, invoice: s.invoice, ref: s.ref, state: c?.missed == false ? "due" : state, sendBy: by, courier: c?.line), out.count))
             }
         }
         return out.sorted { a, b in

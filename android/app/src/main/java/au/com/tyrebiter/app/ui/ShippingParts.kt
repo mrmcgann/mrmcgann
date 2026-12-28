@@ -34,11 +34,13 @@ class ShippingChanges(
  * Pick-up and shipping, asked the same way for a listing (List an item) and a shipping template: how it can be picked up,
  * then one of the reference site's ways to ship it (migration 90), and for the seller's own costs what each is for and its
  * price. A template asks more of each way ([each]: where a cost delivers to and how long it takes; free shipping is the
- * first), so its costs are boxes of their own.
+ * first), so its costs are boxes of their own. Under a seller's own costs, what a [courier] would charge (migration 162),
+ * while couriers are on.
  */
 @Composable
 fun ShippingParts(
-    form: ListingForm, w: SellWords, tw: TemplateWords, several: Boolean, change: ShippingChanges, each: (@Composable (Int) -> Unit)? = null,
+    form: ListingForm, w: SellWords, tw: TemplateWords, several: Boolean, change: ShippingChanges, courier: (@Composable () -> Unit)? = null,
+    each: (@Composable (Int) -> Unit)? = null,
 ) {
     Text(w.list["pickup"], style = T.label)
     w.pickups.forEach { p -> RadioRow(p.label, form.text("pickup").ifEmpty { "allowed" } == p.id) { change.pickup(p.id) } }
@@ -83,6 +85,7 @@ fun ShippingParts(
             if (each != null) Text(tw["destLead"], style = T.small)
             if (rows.size < w.shipMax) TextLink(w.list["addShip"], change.add)
             Text(w.list["shipHint"], style = T.small)
+            courier?.invoke()
             // a listing of several: each item's shipping, or the order's (the reference site's per item or per order)
             if (several) {
                 Text(w.list["shipPer"], style = T.label)

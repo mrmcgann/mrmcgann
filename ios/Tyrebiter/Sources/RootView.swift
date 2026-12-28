@@ -174,6 +174,12 @@ struct Screen: View {
             members(.account) { ReportsView(session: session) }
         case let .report(id):
             members(.account) { ReportView(id: id) }
+        case let .couriers(session):
+            members(.account) { CouriersView(session: session) }
+        case let .courier(id):
+            members(.account) { CourierView(id: id) }
+        case let .newCourier(sale):
+            members(.account) { NewCourierView(sale: sale) }
         case .purchases:
             members(.account) { PurchasesView() }
         case let .purchase(id):

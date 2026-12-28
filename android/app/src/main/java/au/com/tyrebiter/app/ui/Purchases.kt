@@ -207,7 +207,10 @@ fun PurchaseContent(
         // how they're getting it (migration 90): chosen as they bought, or chosen here once; a week on and not sent,
         // cancelled here (migration 96)
         if (!d.cancelled && (d.contacts?.delivery != null || (d.awaiting && d.choices.isNotEmpty()))) {
-            PurchaseDelivery(d, words.delivery, chooseDelivery, cancelWords = words.cancel, cancel = cancelSale) { member.words(it) }
+            PurchaseDelivery(
+                d, words.delivery, chooseDelivery, cancelWords = words.cancel, cancel = cancelSale,
+                courier = { SaleCourier(d.purchase.id, d.contacts?.courier, d.contacts?.courierCan, seller = false, shared, nav) },
+            ) { member.words(it) }
         }
         // a vehicle (migration 157): search the PPSR with its VIN just before paying, and what its background check says
         val background = d.background?.takeIf { d.awaiting }
@@ -297,7 +300,8 @@ fun PurchaseContent(
             Filled(C.okBg, Modifier.fillMaxWidth(), round = Shape.field, pad = PaddingValues(16.dp), gap = 6.dp) {
                 Text(w["paid"], style = T.strong.copy(color = C.okInk))
                 if (pickup != null && !pickup.address.isNullOrEmpty()) Text(BuyLines.purchasePickup(pickup.address, pickup.notes), style = T.body.copy(color = C.okInk))
-                Text(w["rego"], style = T.small.copy(color = C.okInk))
+                // nobody registers parts or gear
+                if (shared.category(d.lot.category)?.parts != true) Text(w["rego"], style = T.small.copy(color = C.okInk))
             }
         }
         if (d.cancelled && c?.cancelledBy == null) Notice(BuyLines.purchaseCancelled(p.cancelReason == "buyer_default"))

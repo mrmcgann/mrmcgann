@@ -437,6 +437,8 @@ public struct AppConfig: Decodable, Sendable, Hashable {
     public var vehicle: Vehicle?
     /// Value my car (migration 161); nil from an API that doesn't say.
     public var value: Value?
+    /// Couriers can be priced and booked (migration 162).
+    public var couriers: Bool
 
     /// Whether it can be used at all, whether it's in the menus (it can price enough to be any use), and whether a number plate
     /// can be typed.
@@ -480,15 +482,15 @@ public struct AppConfig: Decodable, Sendable, Hashable {
         }
     }
 
-    enum CodingKeys: String, CodingKey { case minVersion, stores, notice, phone, supportEmail, status, photoSearch, describe, background, vehicle, value }
+    enum CodingKeys: String, CodingKey { case minVersion, stores, notice, phone, supportEmail, status, photoSearch, describe, background, vehicle, value, couriers }
     private struct On: Decodable { var on: Bool? }
 
     public init(minIOS: String = "1.0.0", minAndroid: String = "1.0.0", iosStore: String? = nil, androidStore: String? = nil, notice: String? = nil,
                 phone: String? = nil, supportEmail: String? = nil, status: URL? = nil, photoSearch: Bool = false, describe: Bool = false,
-                background: Bool = false, vehicle: Vehicle? = nil, value: Value? = nil) {
+                background: Bool = false, vehicle: Vehicle? = nil, value: Value? = nil, couriers: Bool = false) {
         self.minIOS = minIOS; self.minAndroid = minAndroid; self.iosStore = iosStore; self.androidStore = androidStore; self.notice = notice
         self.phone = phone; self.supportEmail = supportEmail; self.status = status; self.photoSearch = photoSearch; self.describe = describe
-        self.background = background; self.vehicle = vehicle; self.value = value
+        self.background = background; self.vehicle = vehicle; self.value = value; self.couriers = couriers
     }
 
     public init(from decoder: Decoder) throws {
@@ -509,6 +511,7 @@ public struct AppConfig: Decodable, Sendable, Hashable {
         background = (c.maybe(.background) as On?)?.on ?? false
         vehicle = c.maybe(.vehicle)
         value = c.maybe(.value)
+        couriers = c.or(.couriers, false)
     }
 
     /// Whether version `a` is older than `b` (versionOlder() in src/lib/appConfig.ts: the first three numbers, a missing

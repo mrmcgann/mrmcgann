@@ -95,13 +95,15 @@ class ServicePayState(private val member: MemberSession, private val scope: Coro
 
     /**
      * Pays for one the way they chose ([buy] asks the API for it). A saved card has the phone's own check first, and the
-     * bank's in Stripe's screen when it wants one.
+     * bank's in Stripe's screen when it wants one. While something about it is still to put right ([wrong]), nothing's
+     * charged and the phone checks nobody.
      */
-    fun pay(due: Double, payer: CardPayer, cards: CardsWords, buy: suspend (PlanPay) -> ServiceBought, onDone: (ServiceBought) -> Unit) {
+    fun pay(due: Double, payer: CardPayer, cards: CardsWords, wrong: () -> String?, buy: suspend (PlanPay) -> ServiceBought, onDone: (ServiceBought) -> Unit) {
         val way = way(due)
         if (busy || !can(due, way)) return
+        problem = wrong()
+        if (problem != null) return
         busy = true
-        problem = null
         note = null
         scope.launch {
             try {
@@ -144,10 +146,12 @@ class ServicePayState(private val member: MemberSession, private val scope: Coro
 /**
  * How it's paid, one of the ways there are, and the button that pays it: on a business's monthly account, from the balance
  * (and topping it up when it's short), with a saved card, or with a new one. What's bought is asked for as soon as it's
- * paid for, never before.
+ * paid for, never before. [wrong]: what's still to put right before it can be bought, asked as they pay it.
  */
 @Composable
-fun ServicePay(pay: ServicePayState, due: Double, shared: Shared, nav: Nav, buy: suspend (PlanPay) -> ServiceBought, onDone: (ServiceBought) -> Unit) {
+fun ServicePay(
+    pay: ServicePayState, due: Double, shared: Shared, nav: Nav, wrong: () -> String? = { null }, buy: suspend (PlanPay) -> ServiceBought, onDone: (ServiceBought) -> Unit,
+) {
     val w = shared.words.services
     val cards = shared.words.cards
     val account = shared.words.invoicing
@@ -186,7 +190,7 @@ fun ServicePay(pay: ServicePayState, due: Double, shared: Shared, nav: Nav, buy:
         pay.problem?.let { Notice(it) }
         pay.note?.let { Notice(it, ok = true) }
         PillButton(
-            if (pay.busy) w["busy"] else w.go(due, way), { pay.pay(due, payer, cards, buy, onDone) },
+            if (pay.busy) w["busy"] else w.go(due, way), { pay.pay(due, payer, cards, wrong, buy, onDone) },
             Modifier.fillMaxWidth().testTag("service-go"), enabled = !pay.busy && pay.can(due, way), height = 50.dp,
         )
         Text(w[if (way == PlanPay.Account) "accountNote" else "gst"], style = T.small)

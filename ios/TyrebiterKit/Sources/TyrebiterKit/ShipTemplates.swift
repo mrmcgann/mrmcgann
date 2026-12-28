@@ -21,9 +21,11 @@ public struct ShippingTemplate: Decodable, Sendable, Hashable, Identifiable {
     public var handling: Int?
     public var cutoff: String?
     public var times: [String]
+    /// What it's sent in, for a courier's prices (migration 162).
+    public var parcel: Parcel?
 
     enum CodingKeys: String, CodingKey {
-        case id, name, pickup, shipping, combine, listings, handling, cutoff, times
+        case id, name, pickup, shipping, combine, listings, handling, cutoff, times, parcel
         case shipFree = "ship_free", shipArrange = "ship_arrange", shipPer = "ship_per"
     }
 
@@ -47,6 +49,7 @@ public struct ShippingTemplate: Decodable, Sendable, Hashable, Identifiable {
         handling = c.maybe(.handling)
         cutoff = c.maybe(.cutoff)
         times = c.or(.times, [])
+        parcel = c.maybe(.parcel)
     }
 }
 
@@ -295,8 +298,16 @@ extension TyrebiterAPI {
         try decode(TemplateChange.self, try await call("POST", "/api/seller/shipping-templates", body: body))
     }
 
-    /// Saves one: every listing on it without a bid or a sale changes with it.
-    public func saveTemplate(_ t: TemplateDraft) async throws -> TemplateChange { try await changeTemplates(["op": "save", "template": t.json]) }
+    /// Saves one: every listing on it without a bid or a sale changes with it. `parcel` is what it's sent in (`.null` takes it
+    /// away; left out, it stays as it is).
+    public func saveTemplate(_ t: TemplateDraft, parcel: JSON? = nil) async throws -> TemplateChange {
+        var kept = t.json
+        if case var .object(o) = kept, let parcel {
+            o["parcel"] = parcel
+            kept = .object(o)
+        }
+        return try await changeTemplates(["op": "save", "template": kept])
+    }
 
     /// Deletes one: its listings keep their shipping as it is.
     public func deleteTemplate(_ id: Int64) async throws -> TemplateChange { try await changeTemplates(["op": "delete", "id": .number(Double(id))]) }

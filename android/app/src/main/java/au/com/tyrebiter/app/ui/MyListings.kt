@@ -305,7 +305,7 @@ private fun ToSendBox(items: List<ToSend>, shared: Shared, open: (Long) -> Unit)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(t.what, style = T.strong)
                     Text(
-                        ShipLines.sendByLine(t.sendBy, seller = true, state = t.state).orEmpty(),
+                        t.courier ?: ShipLines.sendByLine(t.sendBy, seller = true, state = t.state).orEmpty(),
                         style = (if (t.state == "due") T.small else T.label).copy(color = if (t.state == "late") C.urgent else C.ink),
                     )
                 }
@@ -650,7 +650,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                     RelistRest(l, words, nav, busy) { relist() }
                 } else if (l.asking) {
                     // sold by an offer, then cancelled (migrations 142 and 150): the refund owed, then listing it again
-                    l.sale?.let { SaleBox(it, shared, actions, nav) }
+                    l.sale?.let { SaleBox(it, l, shared, actions, nav) }
                     if (again != null) {
                         RelistedLink(again, words, nav)
                     } else {
@@ -661,7 +661,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                 } else {
                     // a sale the buyer or our team cancelled (migration 96): the refund owed, then relisting it
                     val cancelled = l.sale
-                    if (cancelled != null) SaleBox(cancelled, shared, actions, nav)
+                    if (cancelled != null) SaleBox(cancelled, l, shared, actions, nav)
                     else Text((if (l.bidCount > 0) MineLines.passedBids(l.currentBid) else words["passedNone"]) + if (again == null) " ${w.relistLine}" else "", style = T.muted)
                     if (again != null) RelistedLink(again, words, nav) else PillButton(words["listAgain"], { relist() }, enabled = !busy)
                 }
@@ -673,7 +673,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                 // each purchase is under Sales; what's left after it closed can be listed again
                 if (l.left > 0) RelistRest(l, words, nav, busy) { relist() }
             } else {
-                l.sale?.let { SaleBox(it, shared, actions, nav) }
+                l.sale?.let { SaleBox(it, l, shared, actions, nav) }
             }
         }
         // a closed auction or Buy Now listing: a Fixed Price Offer to its bidders and watchers (migration 131)
@@ -803,7 +803,7 @@ private fun Sales(l: MyListing, words: WordSet, shared: Shared, nav: Nav, action
             ) {
                 Text(MineLines.saleLine(x.quantity, x.price, x.at), style = T.strong)
                 val sale = x.sale
-                if (sale != null) SaleBox(sale, shared, actions, nav) else Text(words["saleCancelled"], style = T.muted)
+                if (sale != null) SaleBox(sale, l, shared, actions, nav) else Text(words["saleCancelled"], style = T.muted)
                 x.feedback?.let { fb -> FeedbackBox(fb.invoice, fb.view, "the buyer", shared, nav) { scope.launch { actions.reload() } } }
             }
         }
@@ -854,7 +854,7 @@ private fun run(l: MyListing, shared: Shared, days: SellingDays) =
 
 /** The seller's side of a sale: who bought it, confirming the money's in, or a sale that fell through. */
 @Composable
-private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, nav: Nav) {
+private fun SaleBox(sale: SellerSale, l: MyListing, shared: Shared, actions: MineActions, nav: Nav) {
     val member = LocalMember.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -991,8 +991,10 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, nav:
                 }, Modifier.fillMaxWidth(), kind = ButtonKind.Dark, enabled = !busy)
             }
         }
+        // a courier for it (migration 162): booked from here, and followed; it marks it as sent once it's picked up
+        SaleCourier(sale.invoice, sale.courier, sale.courierCan, seller = true, shared, nav)
         // sending it (migration 93): once it's paid, by the day it's due, then marked as sent with its tracking
-        if (sale.paid && sale.sends) {
+        if (sale.paid && sale.sends && sale.courier?.carrying != true) {
             if (sale.sentAt != null && !marking) {
                 Text(dw["sentSeller"] + (ShipLines.trackingLine(sale.sentCourier, sale.sentNumber)?.let { " $it" } ?: ""), style = T.body)
                 TextLink(dw["editTracking"], {
@@ -1019,9 +1021,10 @@ private fun SaleBox(sale: SellerSale, shared: Shared, actions: MineActions, nav:
             }
         }
         if (!sale.paid && sale.buyerSaysPaidAt != null) Notice((arrange ?: w)["saysPaid"], ok = true)
-        (arrange?.list("steps") ?: mine.paidSteps).forEachIndexed { n, step ->
+        val steps = MineLines.sellerSteps(arrange?.list("steps") ?: mine.paidSteps, parts = shared.category(l.category)?.parts == true, paid = sale.paid)
+        steps.forEachIndexed { n, step ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${n + 1}.", style = T.label, modifier = Modifier.widthIn(min = 15.dp))
+                if (steps.size > 1) Text("${n + 1}.", style = T.label, modifier = Modifier.widthIn(min = 15.dp))
                 Text(step, style = T.muted.copy(color = C.ink))
             }
         }

@@ -38,6 +38,11 @@ import au.com.tyrebiter.app.data.CarRatings
 import au.com.tyrebiter.app.data.CarSafety
 import au.com.tyrebiter.app.data.CarValue
 import au.com.tyrebiter.app.data.ChatDoc
+import au.com.tyrebiter.app.data.CourierBooking
+import au.com.tyrebiter.app.data.CourierEstimate
+import au.com.tyrebiter.app.data.CourierForm
+import au.com.tyrebiter.app.data.CourierPrices
+import au.com.tyrebiter.app.data.Couriers
 import au.com.tyrebiter.app.data.DisputeForm
 import au.com.tyrebiter.app.data.DisputeView
 import au.com.tyrebiter.app.data.FavouriteState
@@ -85,6 +90,7 @@ import au.com.tyrebiter.app.data.SellerQuestion
 import au.com.tyrebiter.app.data.SellingDays
 import au.com.tyrebiter.app.data.ServiceWays
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.ShipRow
 import au.com.tyrebiter.app.data.ShippingTemplates
 import au.com.tyrebiter.app.data.Spots
 import au.com.tyrebiter.app.data.StoreCard
@@ -109,6 +115,8 @@ import au.com.tyrebiter.app.ui.CarRatingsBox
 import au.com.tyrebiter.app.ui.ChatContent
 import au.com.tyrebiter.app.ui.CompareContent
 import au.com.tyrebiter.app.ui.ConfirmBidForm
+import au.com.tyrebiter.app.ui.CourierContent
+import au.com.tyrebiter.app.ui.CouriersContent
 import au.com.tyrebiter.app.ui.DescribeActions
 import au.com.tyrebiter.app.ui.DescribePanel
 import au.com.tyrebiter.app.ui.DetailsScreen
@@ -146,6 +154,8 @@ import au.com.tyrebiter.app.ui.MyListingContent
 import au.com.tyrebiter.app.ui.MyListingsContent
 import au.com.tyrebiter.app.ui.MyTyrebiterContent
 import au.com.tyrebiter.app.ui.Nav
+import au.com.tyrebiter.app.ui.NewCourierContent
+import au.com.tyrebiter.app.ui.NewCourierModel
 import au.com.tyrebiter.app.ui.NotificationsContent
 import au.com.tyrebiter.app.ui.OnBlack
 import au.com.tyrebiter.app.ui.OutageBanner
@@ -174,6 +184,7 @@ import au.com.tyrebiter.app.ui.SecurityActions
 import au.com.tyrebiter.app.ui.SecurityContent
 import au.com.tyrebiter.app.ui.SecurityState
 import au.com.tyrebiter.app.ui.SellerBackgroundBox
+import au.com.tyrebiter.app.ui.ServicePayState
 import au.com.tyrebiter.app.ui.SheetPage
 import au.com.tyrebiter.app.ui.ShippingTemplatesContent
 import au.com.tyrebiter.app.ui.SignInForm
@@ -200,6 +211,7 @@ import com.android.tools.screenshot.PreviewTest
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -228,6 +240,8 @@ private val members = Instant.parse("2026-12-18T06:00:00Z")
 private val shopping = Instant.parse("2026-12-19T06:00:00Z")
 // and the Monday lunchtime the vehicles' background checks were
 private val checking = Instant.parse("2026-12-28T02:00:00Z")
+// and the Tuesday lunchtime the couriers were
+private val sending = Instant.parse("2026-12-29T02:00:00Z")
 
 /** The member the answers were saved for (Tia, authenticated, with $20 on her balance), or nobody. */
 private fun me(): Me = TyrebiterApi.json.decodeFromString(Me.serializer(), fixture("me.json"))
@@ -1552,3 +1566,105 @@ fun SecurityPreview() = Frame(Tab.Account, shopping, me()) {
     SecurityContent(page, SecurityState(), shared, false, null, SecurityActions(addPasskey = {}))
 }
 
+/** While couriers can be booked (migration 162). */
+@Composable
+private fun Couriering(on: List<Route> = listOf(Route.Account), content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalAppConfig provides AppConfig(couriers = true)) { Frame(Tab.Account, sending, me(), on = on, content = content) }
+
+private fun <T> saved(of: DeserializationStrategy<T>, name: String): T = TyrebiterApi.json.decodeFromString(of, fixture(name))
+
+/** What a courier would cost for something she's listing (migration 162; tests/fixtures/api/courier-estimate.json): what it's sent in, each state's price, and the ways to use them. */
+@PreviewTest
+@Preview(name = "List an item, courier costs", widthDp = 412, heightDp = 3000, showBackground = true)
+@Preview(name = "List an item, courier costs, at night", widthDp = 412, heightDp = 3000, showBackground = true, uiMode = NIGHT)
+@Composable
+fun ListItemCourierPreview() = Couriering {
+    val session = LocalMember.current
+    val words = shared.words.sell
+    val estimate = saved(CourierEstimate.serializer(), "courier-estimate.json")
+    val model = remember {
+        ListItemModel(session, words).apply {
+            id = 10987
+            loaded = true
+            step = "delivery"
+            form = ListingForm(words.blank).with("category", "car-parts").with("kind", "Brakes").with("suburb", "Eagle Farm").with("state", "QLD").with("postcode", "4009")
+                .with("sale", "buynow").with("pay_methods", listOf("bank")).withShipMode("costs").withShipping(listOf(ShipRow("Courier Australia-wide", "14")))
+            costs.start(estimate.parcel)
+            costs.show(estimate, estimate.from)
+        }
+    }
+    ListItemContent(model, shared, nav, PhotoActions({}, null))
+}
+
+/** Booking one for a sale of hers (tests/fixtures/api/courier-form.json and courier-prices.json): both ends, what it's in, each courier's price, the day, and paying. */
+@Composable
+private fun Booking(end: Boolean = false, form: (CourierForm) -> CourierForm = { it }) = Couriering(listOf(Route.Account, Route.NewCourier("1"))) {
+    val session = LocalMember.current
+    val model = remember {
+        NewCourierModel(session, shared.words.courier, "1").apply {
+            start(form(saved(CourierForm.serializer(), "courier-form.json")))
+            show(saved(CourierPrices.serializer(), "courier-prices.json"))
+        }
+    }
+    val scope = rememberCoroutineScope()
+    val pay = remember { ServicePayState(session, scope).apply { show(saved(ServiceWays.serializer(), "cards.json").copy(balance = 45.15, ready = true)) } }
+    NewCourierContent(model, pay, 10.0, shared, nav, rememberScrollState(if (end) Int.MAX_VALUE else 0))
+}
+
+@PreviewTest
+@Preview(name = "Book a courier", widthDp = 412, heightDp = 2200, showBackground = true)
+@Preview(name = "Book a courier, on a tablet", widthDp = 1280, heightDp = 1500, device = BIG, showBackground = true)
+@Composable
+fun BookCourierPreview() = Booking()
+
+/** The rest of it: the couriers to choose from, the day, what they won't carry, and paying. */
+@PreviewTest
+@Preview(name = "Book a courier, paying", widthDp = 412, heightDp = 2200, showBackground = true)
+@Preview(name = "Book a courier, paying, at night", widthDp = 412, heightDp = 2200, showBackground = true, uiMode = NIGHT)
+@Composable
+fun PayCourierPreview() = Booking(end = true)
+
+/** Before the buyer has paid, for a seller who said they'd send the cost of shipping: the prices, and telling the buyer. */
+@PreviewTest
+@Preview(name = "Book a courier, the shipping cost first", widthDp = 412, heightDp = 1200, showBackground = true)
+@Composable
+fun CourierCostPreview() = Booking(end = true) { it.copy(why = "unpaid", later = true, paid = null) }
+
+/** The couriers she's booked (tests/fixtures/api/couriers.json), then one that's booked with its label to print, and one on its way. */
+@PreviewTest
+@Preview(name = "Courier bookings", widthDp = 412, heightDp = 1000, showBackground = true)
+@Preview(name = "Courier bookings, at night", widthDp = 412, heightDp = 1000, showBackground = true, uiMode = NIGHT)
+@Composable
+fun CouriersPreview() = Couriering { CouriersContent(saved(Couriers.serializer(), "couriers.json"), failed = false, checking = false, null, shared, nav) }
+
+@PreviewTest
+@Preview(name = "Courier, booked", widthDp = 412, heightDp = 1500, showBackground = true)
+@Preview(name = "Courier, booked, at night", widthDp = 412, heightDp = 1500, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Courier, booked, on a tablet", widthDp = 1280, heightDp = 1000, device = BIG, showBackground = true)
+@Composable
+fun CourierPreview() = Couriering(listOf(Route.Account, Route.Courier(4))) { CourierContent(saved(CourierBooking.serializer(), "courier.json"), busy = false, null, shared, nav) }
+
+@PreviewTest
+@Preview(name = "Courier, on its way", widthDp = 412, heightDp = 1300, showBackground = true)
+@Composable
+fun CourierWayPreview() = Couriering { CourierContent(saved(CourierBooking.serializer(), "courier-way.json"), busy = false, null, shared, nav) }
+
+/** On a listing's sales: booking one, one her buyer's sending, and one she's booked (tests/fixtures/api/seller-couriers.json); and on a purchase, one on its way and sending one. */
+@PreviewTest
+@Preview(name = "My listing, couriers", widthDp = 412, heightDp = 3000, showBackground = true)
+@Composable
+fun MyListingCouriersPreview() = Couriering {
+    val listing = TyrebiterApi.json.parseToJsonElement(fixture("seller-couriers.json")).jsonObject.getValue("listings")
+        .let { TyrebiterApi.json.decodeFromJsonElement(ListSerializer(MyListing.serializer()), it) }.first()
+    MyListingContent(listing, emptyList(), SellingDays(), shared, nav, MineActions())
+}
+
+@PreviewTest
+@Preview(name = "Purchase, its courier", widthDp = 412, heightDp = 1500, showBackground = true)
+@Composable
+fun PurchaseCourierPreview() = Couriering { PurchaseContent(saved(PurchaseDetail.serializer(), "purchase-courier.json"), shared, nav, saidPaid = {}) {} }
+
+@PreviewTest
+@Preview(name = "Purchase, sending a courier", widthDp = 412, heightDp = 1500, showBackground = true)
+@Composable
+fun PurchaseSendPreview() = Couriering { PurchaseContent(saved(PurchaseDetail.serializer(), "purchase-send.json"), shared, nav, saidPaid = {}) {} }

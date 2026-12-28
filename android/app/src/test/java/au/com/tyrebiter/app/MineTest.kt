@@ -135,6 +135,12 @@ class MineTest {
         assertEquals("Taken down", w.statusAsking["cancelled"]?.label)
         assertEquals(listOf("no_contact", "no_pay", "pulled_out", "agreed", "other"), w.failedReasons.map { it.id })
         assertTrue(w.paidSteps.size == 4 && w.relistLine.isNotEmpty())
+        // the notice of disposal is for something registered, never for parts and gear
+        assertEquals(w.paidSteps, MineLines.sellerSteps(w.paidSteps, parts = false, paid = false))
+        assertEquals(w.paidSteps.take(3), MineLines.sellerSteps(w.paidSteps, parts = true, paid = false))
+        // and once it's paid it's all there is left to do
+        assertEquals(listOf("Lodge your notice of disposal with your state's transport department within the time it allows."), MineLines.sellerSteps(w.paidSteps, parts = false, paid = true))
+        assertTrue(MineLines.sellerSteps(w.paidSteps, parts = true, paid = true).isEmpty())
         assertTrue(w.decide["yes"] == "Yes" && w.reserve["line"].isNotEmpty() && w.sale["tellHint"].isNotEmpty() && w.questions["none"].isNotEmpty())
         assertTrue(w.edit["edit_bids"]!!.startsWith("It has a bid") && w.editNote.isNotEmpty() && w.editLocks["year"]!!.contains("7 days"))
     }

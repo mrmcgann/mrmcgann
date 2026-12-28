@@ -40,6 +40,9 @@ struct ServicePay: View {
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     let due: Double
+    /// What's still to put right before it can be bought, asked as they pay it: nothing's charged, and the phone checks nobody,
+    /// until there's nothing.
+    var wrong: @MainActor () -> String? = { nil }
     /// Asks the API for it, the way they chose.
     let buy: @MainActor (PlanPay) async throws -> ServiceBought
     let done: @MainActor (ServiceBought) async -> Void
@@ -128,9 +131,10 @@ struct ServicePay: View {
     /// it wants one.
     private func pay(_ v: ServiceWays, _ way: PlanPay) async {
         guard !busy, able(way, v) else { return }
-        busy = true
-        problem = nil
+        problem = wrong()
         note = nil
+        guard problem == nil else { return }
+        busy = true
         defer { busy = false }
         do {
             if let card = savedCard(way, v) {
