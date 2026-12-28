@@ -9533,7 +9533,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
 
   // the rules and the settings
   q = await c.query(`select screen_reasons() r, (select value from settings where key = 'screening') s`);
-  ok('checks: the rules each kind can flag', JSON.stringify(q.rows[0].r.listing) === JSON.stringify(['contact', 'prohibited', 'scam', 'rights', 'offensive', 'photos', 'category', 'other'])
+  ok('checks: the rules each kind can flag', JSON.stringify(q.rows[0].r.listing) === JSON.stringify(['contact', 'prohibited', 'scam', 'rights', 'price', 'offensive', 'photos', 'category', 'other'])
     && JSON.stringify(q.rows[0].r.question) === JSON.stringify(['contact', 'scam', 'offensive', 'other']), JSON.stringify(q.rows[0].r));
   ok('checks: on, with 12 photos a listing', q.rows[0].s?.on === true && q.rows[0].s?.photos === 12, JSON.stringify(q.rows[0].s));
   // everything the tests above queued is out of the way
