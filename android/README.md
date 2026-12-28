@@ -363,6 +363,26 @@ In the Play Console's Data safety, a number plate a member asks us to value is P
 for app functionality. The valuer looks it up for us and isn't told who asked; if its agreement lets it use the plate for
 itself, that's sharing, so read it first. We delete the plate after 30 days.
 
+## Couriers
+
+`ui/Couriers.kt` (migration 162; `docs/legal-basis.md` section 116; `data/Couriers.kt`), on while there's a company to book them
+through (`AppConfig.couriers`). In List an item's Shipping step for parts and gear, and on a shipping template,
+`CourierEstimateBox`: a bag or a box, its size and weight, and what a courier would cost to each state, put on the listing with
+one tap (`CourierCosts` keeps it while the phone turns). On a sale in My listings, on a purchase to be picked up, and in My
+Tyrebiter's Couriers, a courier to book (`NewCourierScreen`, its `NewCourierModel` a ViewModel: the parcel, where it's going (a
+sale's is the buyer's own address), the courier and the day, what it won't carry, then the pay box), and one that's booked
+(`CourierScreen`: what to do, its label in the phone's PDF viewer, where it's been, cancelling it, telling us something's wrong,
+an extra charge). `SaleCourier` is where it's up to, for both sides of a sale. Any link to `/account/couriers` opens them
+(`Route.Couriers`, `Route.NewCourier(sale)`, `Route.Courier(id)`; in the App Links). The words are shared.json's `words.courier`,
+held by app.json's cases and `CourierTest`, which reads the API's own answers (`tests/fixtures/api/courier*.json`,
+`seller-couriers.json`, `purchase-courier.json`, `purchase-send.json`). Screenshots "List an item, courier costs", "Book a
+courier" and those after it, "Courier bookings", "Courier, booked", "Courier, on its way", "My listing, couriers" and
+"Purchase, its courier".
+
+In the Play Console's Data safety, the names, addresses and phone numbers a member gives to book a courier are Personal info
+(Name, Address, Phone number), and the booking is Financial info, Purchase history: collected, for app functionality. The
+courier company carries the parcel for us, so what it's sent isn't sharing.
+
 ## Ads
 
 `ui/Ads.kt`: the website's ad spots where they fit on a phone (migration 121; `docs/legal-basis.md` section 69), as

@@ -25,7 +25,7 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
    `stripe-secret-key`, `stripe-webhook-secret`, `twilio-auth-token`, `resend-api-key`, `github-token` (Claude Code's
    fixes from Site health), `anthropic-api-key` (Claude's summary in the weekly briefing, Ask Claude in Site
    health, and the automatic checks of listings, photos and questions: without it they're off and Site health says so), `apns-private-key` (step 10), `search-url` and `search-api-key` (step 12), `auth-signing-key` (our own
-   sign-in, below), and `supabase-database-url` and `supabase-database-ca` (step 16). For a service you don't use yet, the word `none`: the API treats it as not
+   sign-in, below), `shopify-client-secret` (step 19), `courier-api-key` (step 26), and `supabase-database-url` and `supabase-database-ca` (step 16). For a service you don't use yet, the word `none`: the API treats it as not
    set, so card payments stay off, the mobile check runs only in test mode, emails go to the log and the others stay off. Terraform makes and fills `database-url` (the API's own login),
    `database-admin-url` (the database jobs'), `edge-secret`, `link-secret` (which signs the links in emails) and `auth-factor-key` itself. The business's details (`business_*` in `terraform.tfvars`)
    go on tax invoices: Site health fails until they're real.
@@ -284,6 +284,23 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       Nothing's asked until both are in, and it stops for the month once that's spent.
     - **Try it** on a number plate of our own first. Site health says when it's failing (`jobs.valuer`), and the same page turns it
       off without a deploy.
+26. **Shipping estimates and Book a courier** (docs/legal-basis.md section 116; the reference site has both). Off until there's a
+    company to book couriers through. For Transdirect, whose class is written (`Services/TransdirectCourier.cs`):
+    - **In writing first**: that we can book for our members, from their own addresses, on our account, and charge our own price;
+      that it's on credit (a booking is confirmed on the credit account: the only way to pay that can be cancelled from here);
+      and what they pay when a parcel's lost or broken.
+    - **Its practice mode first**: its key into Secret Manager's `courier-api-key`, then `courier_supplier = "transdirect"` and
+      `courier_demo = true` in `terraform.tfvars`, while Stripe still has its test key. It answers as the real one does, and
+      charges nothing and sends nobody. Ask for prices, book one, get its label and cancel it; then again with one that's let
+      run. A practice courier never comes, so once Stripe has its live key couriers stay off until this is `false` (Admin →
+      Couriers and Site health say so).
+    - **Then for real**: `courier_demo = false` and its live key, before the site opens. Book one to ourselves first: a small box,
+      and watch its label, its pick-up, its tracking and its bill.
+    - **What goes on top** of the courier's price is on Admin → Couriers (10%, or $1.50 if that's more, to start with), which turns
+      couriers off without a deploy too; those already booked carry on. Site health says when it's failing (`jobs.courier`).
+    - Another company: its own class beside that one (`ICourier` in `Services/Couriers.cs`: prices, booking in two steps so one
+      that's asked twice is booked once, where it's got to, cancelling, and its label; `CourierApiTests` has what every answer
+      does), and its name as `Couriers__Supplier`.
 
 ## What it costs to run
 
@@ -303,7 +320,8 @@ made once at the shield and kept), on Fastly's quote with the WAF and DDoS prote
 supplier's price for each check (step 21), and none is made that hasn't been paid for: a listing's price pays for one as a road
 vehicle is listed and one as an offer on it is accepted, a dealer package for twice its number of listings in any 30 days, and
 any other is bought. A history report is the supplier's price for one, out of the $24.95 it sells for (step 24). Admin → Vehicle
-checks counts each month's and what they came to.
+checks counts each month's and what they came to. A courier is the company's price for that parcel, and it's booked only once
+the member has paid that and what we put on top (step 26); an estimate books nothing.
 
 ## Checks
 

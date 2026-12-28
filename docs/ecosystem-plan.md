@@ -349,8 +349,8 @@ in-trade sellers (a personal seller's stays on the price, as Trade Me's casual s
 pick-up and shipping as shipping templates, Trade Me's Shipping Templates: used from List an item, put on many listings
 at once, or named in a stock file. Changing a template changes every listing on it that hasn't had a bid or a sale; the
 rest keep theirs until they're relisted. A template can offer combined shipping, a lower price (or none) for an item a
-buyer has sent with another from the same seller that isn't paid for yet, to the same address. Not yet: carriers
-(delivery times are part 17; templates in the apps, stage 6, part 33).
+buyer has sent with another from the same seller that isn't paid for yet, to the same address. (Delivery times are part 17;
+templates in the apps, stage 6, part 33; couriers, stage 6, part 38.)
 
 ## Stage 2, part 17: delivery times, sending it and the Free shipping filter (built)
 
@@ -358,8 +358,8 @@ Migration 93. A shipping template has Trade Me's handling time, order cut-off an
 buyers see an estimated delivery for each way (business days on the seller's clock, a guide from the seller's own
 times), and each listing says how quickly it's sent. Confirming a payment sets the day it's to be sent by; the seller
 marks it as sent with its courier and tracking number, and the buyer is told. Search has Trade Me's Free shipping
-filter, for parts and across everything, in saved search alerts and in the search engine. Not yet: carriers and Book a
-Courier (a reminder on the day it's due came in part 19).
+filter, for parts and across everything, in saved search alerts and in the search engine. (A reminder on the day it's due
+came in part 19; Book a courier, stage 6, part 38.)
 
 ## Stage 2, part 18: shipping by destination, and delivery estimates in search (built)
 
@@ -1481,4 +1481,39 @@ For Rory, section 115 has who to ring (InfoAgent first: one company for the reco
 Not yet: the valuer; Trade Me's Dealer offer (a checked dealer inspects and offers to buy a member's car), which the comparison
 didn't have and now does; the first website's and the Expo app's.
 
-Next: the comparison's twelfth build, shipping estimates and Book a courier, which wait on Decision 3.
+Next: the comparison's twelfth build, shipping estimates and Book a courier (part 38).
+
+## Stage 6, part 38: shipping estimates and Book a courier (built; off until there's a courier company)
+
+Rory (29 December 2026 in Auckland): "Okay build 12", the comparison's twelfth build. On Trade Me a seller works out what a courier
+costs as they list, and books one from their sold items or to send anything else. Migration 162, register section 116.
+
+- **What would a courier cost?** In List an item's Shipping step and on a shipping template: a bag or a box, its size and weight,
+  and what it costs to each state's main city and a regional one. One tap puts the prices on the listing: a price for each state,
+  main cities only, or one price Australia-wide. Parts and gear only, as they're what's shipped.
+- **Book a courier** from a sale in My listings once it's paid for: the buyer's address and the parcel are filled in; choose a
+  courier and the day they come, tick what couriers won't carry, and pay from the balance, a card or the monthly invoice. Then
+  its label, what to do, its tracking number and where it's been. The sale's marked as sent when the courier has it, and the
+  buyer sees where it is on their purchase.
+- **A buyer can send one** for something they bought for pick-up: the seller's told when it's coming and gets its label. We
+  found nothing like it on Trade Me. And any member can send anything else.
+- **When the seller's still to send the shipping cost**, the prices are there to tell the buyer with one tap.
+- **It pays for itself.** Paid for first, at the courier's price with 10% or $1.50 on top, whichever is more; never booked for more
+  than was paid; what a courier charges on top later is passed on at exactly that, and more than $50 waits for a person. Our team
+  sets what goes on top on Admin → Couriers, never below what a card payment costs us, and sees each month and each booking. The
+  company's practice mode, which sends nobody, never takes a member's real money.
+- **When it goes wrong**: cancel it until it's picked up and get everything back; tell us from the booking; our team's queue has it
+  that business day. Site health says if the courier company stops answering.
+
+On the new website and in both apps. `ICourier` (`api/src/Tyrebiter.Api/Services/Couriers.cs`): `TransdirectCourier`, written to its
+public guide and not tried with a real account yet, and a made-up one for development; `infra/README.md` step 26.
+
+Two small things put right on the way, everywhere: a sale of parts or gear no longer asks anyone to transfer a registration or
+lodge a notice of disposal, and once a sale's paid for, the steps already done go.
+
+For Rory, section 116 has who to ring (Transdirect first) and what to ask. The question that matters most is what they pay when a
+parcel's lost, because the member's claim comes to us.
+
+Not yet: the company; couriers for a connected shop's or dealer software's own orders; the first website's and the Expo app's.
+
+Next: the comparison's thirteenth build, a dealer's special offers and finance offers, after a legal check.
