@@ -18,6 +18,7 @@ struct ScreenPicture {
     static let members = "2026-12-18T06:00:00Z"
     static let shopping = "2026-12-19T06:00:00Z"
     static let reporting = "2026-12-22T01:00:00Z"
+    static let checking = "2026-12-28T02:00:00Z"
 
     /// The app as it opens from a link to the website ("/lot/10599"); with none, on Discover.
     static func link(_ name: String, _ link: String? = nil, at: String = browsing, member: Bool = false, answers: [String: String] = [:],
@@ -44,6 +45,13 @@ struct ScreenPicture {
     "photos":[],"confirmed":true,"address":"12 Stockyard Road, Yatala QLD 4207","addressNotes":"","bank":null,"mediaMax":10,"video":null,"videoStore":true,"shipTemplate":1,"edit":null}
     """
 
+    /// A draft of a car that's registered: its number plate is looked up for its buyers.
+    static let carDraft = """
+    {"id":10741,"status":"draft","form":{"category":"cars","kind":"ute","title":"2013 Ford Ranger XLT","description":"One owner, serviced on time.","make":"Ford","model":"Ranger","variant":"XLT","year":"2013",
+    "odometer":"148000","registration":"registered","rego_plate":"SAMPLE2","rego_state":"QLD","suburb":"Toowoomba","state":"QLD","postcode":"4350","sale":"classified","pickup":"allowed","shipping":[],"pay_methods":["bank"]},
+    "photos":[],"confirmed":false,"address":"","addressNotes":"","bank":null,"mediaMax":10,"video":null,"videoStore":false,"shipTemplate":null,"edit":null}
+    """
+
     static let all: [ScreenPicture] = [
         .link("Discover"),
         .link("Discover, for a member", member: true),
@@ -60,6 +68,8 @@ struct ScreenPicture {
         .link("Listing, watchlist offer", "/lot/10716", at: members, member: true, answers: ["/api/lots/10716": "lot-branded.json", "/api/lots/10716/me": "lot-me-offer.json"]),
         .link("Listing, Buy Now only", "/lot/10760", at: members, member: true, answers: ["/api/lots/10760": "lot-buynow.json", "/api/lots/10760/me": "lot-me-buynow.json"]),
         .link("Listing, make an offer", "/lot/10820", at: members, member: true, answers: ["/api/lots/10820": "lot-offers.json", "/api/lots/10820/me": "lot-me-offers.json"]),
+        .link("Listing, background check", "/lot/10831", at: checking, member: true, answers: ["/api/lots/10831": "lot-background.json"]),
+        .link("Listing, recorded as stolen", "/lot/10832", at: checking, member: true, answers: ["/api/lots/10832": "lot-stolen.json"]),
         .sheet("Make an offer, how much") { _ in
             MakeOfferSheet(title: "Warn 12V winch", sellerType: "private", range: (min: 1, max: 499), stock: 3, payNote: "You pay the seller directly: Bank transfer.",
                            send: { _, _, _ in nil }, close: {})
@@ -101,6 +111,7 @@ struct ScreenPicture {
         .link("Purchases", at: members, member: true) { $0.nav.go(.purchases) },
         .link("Purchase, to pay", "/account/invoices/1", at: members, member: true, answers: ["/api/purchases/1": "purchase.json"]),
         .link("Purchase, shipping", "/account/invoices/1", at: "2026-12-21T01:00:00Z", member: true, answers: ["/api/purchases/1": "purchase-shipping.json"]),
+        .link("Purchase, a vehicle", "/account/invoices/1", at: checking, member: true, answers: ["/api/purchases/1": "purchase-background.json"]),
         .link("File a dispute report", "/account/invoices/5a0c0f1e/dispute", at: reporting, member: true, answers: ["/api/purchases/5a0c0f1e/dispute": "dispute-form.json"]),
         .link("A dispute report", "/account/disputes/31", at: reporting, member: true, answers: ["/api/disputes/31": "dispute.json"]),
         .link("A dispute report, closed", "/account/disputes/31", at: reporting, member: true, answers: ["/api/disputes/31": "dispute-closed.json"]),
@@ -108,6 +119,10 @@ struct ScreenPicture {
         .link("List an item", "/sell/new", at: members, member: true),
         .link("List an item, how to pay", "/sell/new?id=10740", at: members, member: true, answers: ["/api/listings": draft, "/api/listing-fee": "plan-account.json"]),
         .link("List an item, covered by a dealer package", "/sell/new?id=10740", at: members, member: true, answers: ["/api/listings": draft, "/api/listing-fee": "plan-covered.json"]),
+        ScreenPicture(name: "List an item, its number plate", at: checking, member: true, answers: ["/api/listings": carDraft]) { room in
+            room.app.config = AppConfig(background: true)
+            return AnyView(NavigationStack { ListItemView(draftId: 10741, opens: "details") })
+        },
         ScreenPicture(name: "List an item, a shipping template", at: members, member: true, answers: ["/api/listings": draft, "/api/seller/shipping-templates": "shipping-templates.json"]) { _ in
             AnyView(NavigationStack { ListItemView(draftId: 10740, opens: "delivery") })
         },
@@ -116,6 +131,8 @@ struct ScreenPicture {
         .link("My listings", "/sell/dashboard", at: members, member: true),
         .link("My listing, live auction", at: members, member: true) { $0.nav.go(.myListing(id: 10717)) },
         .link("My listing, sold", at: members, member: true) { $0.nav.go(.myListing(id: 10719)) },
+        .link("My listing, background check", at: checking, member: true, answers: ["/api/seller/listings": "seller-background.json"]) { $0.nav.go(.myListing(id: 10831)) },
+        .link("My listing, a number plate that isn't its own", at: checking, member: true, answers: ["/api/seller/listings": "seller-background.json"]) { $0.nav.go(.myListing(id: 10834)) },
         .link("Stores", "/stores", at: shopping),
         .link("A store", "/stores/westside-trucks", at: shopping),
         .link("Compare", "/compare?ids=10599,10432,10633", at: shopping),

@@ -11,6 +11,8 @@ struct PlanPickerView: View {
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     let lotId: Int64
+    /// An extra they came for (My listing's "Add a money owing check"), ticked as it opens.
+    var want: String?
     let done: (_ live: Bool, _ message: String) -> Void
 
     @State private var view: PlanView?
@@ -44,6 +46,13 @@ struct PlanPickerView: View {
             }
         }
         .onAppear { Task { await load() } }
+        .onChange(of: want) { if let view { tick(want, view) } }
+    }
+
+    /// The extra they came for, ticked while it's one this listing's offered.
+    private func tick(_ extra: String?, _ v: PlanView) {
+        guard let extra, !extras.contains(extra), w?.offered(checks: v.checks).contains(where: { $0.key == extra }) == true else { return }
+        extras.append(extra)
     }
 
     /// The listing's view; coming back (from topping up) keeps what they'd chosen and picks up the new balance.
@@ -54,6 +63,7 @@ struct PlanPickerView: View {
                 pkg = v.current.package
                 extras = v.current.extras
                 subtitle = v.subtitle ?? ""
+                tick(want, v)
             }
             view = v
             loadProblem = nil
@@ -112,7 +122,7 @@ struct PlanPickerView: View {
                                 }
                             }
                         }
-                        ForEach(p.does, id: \.self) { d in Text("• \(d)").font(Txt.small).foregroundStyle(Palette.muted) }
+                        ForEach(w?.does(p, checks: v.checks) ?? p.does, id: \.self) { d in Text("• \(d)").font(Txt.small).foregroundStyle(Palette.muted) }
                         if v.current.package == p.key && v.hasPaid {
                             Text(w?.plan["yours"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
                         }
@@ -128,7 +138,7 @@ struct PlanPickerView: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
             Text(w?.plan["extras"] ?? "").font(Txt.title).foregroundStyle(Palette.ink)
-            ForEach(w?.extras ?? [], id: \.key) { e in
+            ForEach(w?.offered(checks: v.checks) ?? [], id: \.key) { e in
                 let packageName = w?.packages.first { $0.key == plan.package }?.name ?? plan.package
                 let had = v.locked && Plans.has(v.current, e.key, included: included)
                 VStack(alignment: .leading, spacing: 4) {

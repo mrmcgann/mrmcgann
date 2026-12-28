@@ -427,13 +427,18 @@ public struct AppConfig: Decodable, Sendable, Hashable {
     public var photoSearch: Bool
     /// Writing a listing's description is set up (register section 92): List an item shows "Write it for me" only then.
     public var describe: Bool
+    /// Background checks are on (migration 157): List an item asks for a vehicle's number plate, or its VIN, only then.
+    public var background: Bool
 
-    enum CodingKeys: String, CodingKey { case minVersion, stores, notice, phone, supportEmail, status, photoSearch, describe }
+    enum CodingKeys: String, CodingKey { case minVersion, stores, notice, phone, supportEmail, status, photoSearch, describe, background }
+    private struct On: Decodable { var on: Bool? }
 
     public init(minIOS: String = "1.0.0", minAndroid: String = "1.0.0", iosStore: String? = nil, androidStore: String? = nil, notice: String? = nil,
-                phone: String? = nil, supportEmail: String? = nil, status: URL? = nil, photoSearch: Bool = false, describe: Bool = false) {
+                phone: String? = nil, supportEmail: String? = nil, status: URL? = nil, photoSearch: Bool = false, describe: Bool = false,
+                background: Bool = false) {
         self.minIOS = minIOS; self.minAndroid = minAndroid; self.iosStore = iosStore; self.androidStore = androidStore; self.notice = notice
         self.phone = phone; self.supportEmail = supportEmail; self.status = status; self.photoSearch = photoSearch; self.describe = describe
+        self.background = background
     }
 
     public init(from decoder: Decoder) throws {
@@ -451,6 +456,7 @@ public struct AppConfig: Decodable, Sendable, Hashable {
         status = (c.maybe(.status) as String?).flatMap { $0.hasPrefix("https://") ? URL(string: $0) : nil }
         photoSearch = c.or(.photoSearch, false)
         describe = c.or(.describe, false)
+        background = (c.maybe(.background) as On?)?.on ?? false
     }
 
     /// Whether version `a` is older than `b` (versionOlder() in src/lib/appConfig.ts: the first three numbers, a missing

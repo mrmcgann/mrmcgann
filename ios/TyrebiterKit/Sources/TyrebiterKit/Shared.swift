@@ -500,10 +500,12 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var listHelp: ListHelpWords?
     /// Hotspots on 360° spins (migration 144): each kind's name and colour, and the viewer's words.
     public var spots: SpotWords?
+    /// A vehicle's background check (migration 157): a listing's, its seller's, a purchase's, and what a listing asks for.
+    public var background: BackgroundWords?
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background
     }
 
     public init(from decoder: Decoder) throws {
@@ -554,6 +556,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         chat = c.maybe(.chat)
         listHelp = c.maybe(.listHelp)
         spots = c.maybe(.spots)
+        background = c.maybe(.background)
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").

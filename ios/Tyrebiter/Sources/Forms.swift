@@ -11,7 +11,7 @@ struct FieldBox: View {
     var kind: Kind = .text
     var placeholder = ""
 
-    enum Kind { case text, email, password, newPassword, phone, number, decimal, code, name, givenName, familyName, street, suburb, postcode, url }
+    enum Kind { case text, email, password, newPassword, phone, number, decimal, code, name, givenName, familyName, street, suburb, postcode, url, plate }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -83,6 +83,7 @@ struct FieldBox: View {
         switch kind {
         case .email, .password, .newPassword, .code, .url: .never
         case .name, .givenName, .familyName, .street, .suburb: .words
+        case .plate: .characters
         default: .sentences
         }
     }

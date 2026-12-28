@@ -46,12 +46,13 @@ public struct SellerAck: Decodable, Sendable, Hashable {
     public var text: String
 }
 
-/// A package (what it does, and the extras it includes) and an extra.
+/// A package (what it does, the extras it includes, and what its background check covers on a vehicle) and an extra.
 public struct PackageWords: Decodable, Sendable, Hashable {
     public var key: String
     public var name: String
     public var does: [String]
     public var includes: [String]
+    public var check: String?
 }
 
 public struct ExtraWords: Decodable, Sendable, Hashable {
@@ -192,6 +193,15 @@ public struct SellWords: Decodable, Sendable, Hashable {
         relist = c.or(.relist, WordSet())
     }
 
+    /// What a package does, with what its background check covers on a vehicle while they're on (migration 157): money owing
+    /// too with Standard and Premium, while it can be read (packageCheck()).
+    public func does(_ p: PackageWords, checks: PlanChecks?) -> [String] {
+        guard let checks else { return p.does }
+        let line = checks.owing ? p.check : packages.first { $0.key == "basic" }?.check
+        return p.does + (line.map { [$0] } ?? [])
+    }
+    /// The extras a listing is offered: the promotions, and the money owing check where there is one.
+    public func offered(checks: PlanChecks?) -> [ExtraWords] { extras.filter { $0.key != Plans.checkExtra || checks?.owing == true } }
     /// The extras a package already includes (listing_included()).
     public func included(_ package: String) -> [String] { packages.first { $0.key == package }?.includes ?? [] }
     /// A step's label ("Pick-up & payment").
@@ -507,10 +517,12 @@ public struct PlanView: Decodable, Sendable {
     public var cards: [SavedCard]
     public var account: PlanAccount?
     public var covered: PlanCovered?
+    /// A vehicle while background checks are on (migration 157); nil for anything else.
+    public var checks: PlanChecks?
 
     enum CodingKeys: String, CodingKey {
         case lotId, status, state, band, bandText, current, paid, hasPaid, runDays, endHour, subtitle, balance, authenticated, asking, packagePrices, extraPrices, prices, autopay
-        case usualPackagePrices, usualExtraPrices, test, cards, account, covered
+        case usualPackagePrices, usualExtraPrices, test, cards, account, covered, checks = "background"
     }
     struct AutoPay: Decodable {
         var on: Bool?
@@ -558,6 +570,7 @@ public struct PlanView: Decodable, Sendable {
         cards = CardLines.payable(c.or(.cards, []))
         account = c.maybe(.account)
         covered = c.maybe(.covered)
+        checks = c.maybe(.checks)
     }
 
     /// What the balance can pay: what's on it, and while AutoPay's on, how far below zero a fee can take it.
@@ -591,6 +604,17 @@ public struct PlanView: Decodable, Sendable {
         if let chosen, all.contains(chosen), can(chosen, due: due, byCard: byCard) { return chosen }
         return all.first { can($0, due: due, byCard: byCard) } ?? .balance
     }
+}
+
+/// Whether money owing can be read for a listing's background check (an extra on Basic, included in the others).
+public struct PlanChecks: Decodable, Sendable, Hashable {
+    public var owing: Bool
+
+    enum CodingKeys: String, CodingKey { case owing }
+
+    public init(owing: Bool) { self.owing = owing }
+
+    public init(from decoder: Decoder) throws { owing = try decoder.container(keyedBy: CodingKeys.self).or(.owing, false) }
 }
 
 /// What paying for a plan did: live now, or paid and not live yet (and why). By card: the payment for Stripe's card sheet
@@ -649,7 +673,9 @@ public struct PlanConfirmed: Decodable, Sendable, Equatable {
 /// listing's own prices from the API.
 public enum Plans {
     public static let packageKeys = ["basic", "standard", "premium"]
-    public static let extraKeys = ["subtitle", "highlight", "feature"]
+    /// The extra that isn't a promotion: whether money's owing on it, in its background check (migration 157).
+    public static let checkExtra = "owing"
+    public static let extraKeys = ["subtitle", "highlight", "feature", checkExtra]
 
     /// A known package, and only the extras it doesn't already include, once each, in order.
     public static func clean(_ p: ListingPlan, included: (String) -> [String]) -> ListingPlan {
@@ -812,7 +838,7 @@ extension Words {
     public static func planBalanceShort(_ balance: String) -> String { "Your balance has \(balance)." }
 
     public static func planGo(due: Double, fromBalance: Bool, live: Bool) -> String {
-        if due > 0 { return "Pay \(moneyAuto(due))\(fromBalance ? " from my balance" : " by card")\(live ? " to promote it" : " and list it")" }
+        if due > 0 { return "Pay \(moneyAuto(due))\(fromBalance ? " from my balance" : " by card")\(live ? " to upgrade it" : " and list it")" }
         return live ? "Save the subtitle" : "List it now"
     }
 

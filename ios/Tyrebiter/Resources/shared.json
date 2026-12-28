@@ -1628,7 +1628,9 @@
           "price": "The seller's price has come down to it, or below. Have another look.",
           "quantity": "There aren't that many left.",
           "changed": "The seller has changed the listing. See what's different, and offer again if you still want it.",
-          "account": "Their account has been closed."
+          "account": "Their account has been closed.",
+          "check": "When we checked it again, its background check had changed. See what's recorded now, and offer again if you still want it.",
+          "stolen": "When we checked it again, it was recorded as stolen, so it can't be sold here. Don't buy it."
         }
       },
       "soldByOffer": {
@@ -2030,7 +2032,7 @@
         "noPromise": "Packages and extras change where and how your listing is shown. They don't change what buyers pay, and we can't promise how many people will see it.",
         "nothingNew": "Choose a package or an extra your listing doesn't have yet.",
         "busy": "One moment…",
-        "promoted": "Done: your listing has its new look.",
+        "promoted": "Done: your listing's been upgraded.",
         "subtitleSaved": "Subtitle saved.",
         "short": "Top it up, then come back here to list it."
       },
@@ -3885,6 +3887,8 @@
         "registration": "",
         "rego_plate": "",
         "rego_expiry": "",
+        "rego_state": "",
+        "vin": "",
         "suburb": "",
         "state": "",
         "postcode": "",
@@ -3917,7 +3921,8 @@
             "In search results and on your seller page",
             "Up to 10 photos and videos"
           ],
-          "includes": []
+          "includes": [],
+          "check": "A background check for buyers: stolen, written off and registered"
         },
         {
           "key": "standard",
@@ -3928,8 +3933,10 @@
             "A subtitle on the search card"
           ],
           "includes": [
-            "subtitle"
-          ]
+            "subtitle",
+            "owing"
+          ],
+          "check": "A background check for buyers, with money owing"
         },
         {
           "key": "premium",
@@ -3942,8 +3949,10 @@
           "includes": [
             "subtitle",
             "highlight",
-            "feature"
-          ]
+            "feature",
+            "owing"
+          ],
+          "check": "A background check for buyers, with money owing"
         }
       ],
       "extras": [
@@ -3961,6 +3970,11 @@
           "key": "feature",
           "name": "Home page",
           "does": "A spot in the Featured row on the home page, taking turns with other featured listings."
+        },
+        {
+          "key": "owing",
+          "name": "Money owing check",
+          "does": "Your listing's background check shows buyers whether any money owing is recorded on it, from the national register (the PPSR)."
         }
       ],
       "runDaysMin": 2,
@@ -4350,7 +4364,7 @@
         "takeBackAsk": "Take back your counter-offer of {counter}?",
         "takeBackYes": "Take it back",
         "keep": "Keep it",
-        "none": "No offers yet.",
+        "none": "No offers waiting.",
         "on": "This listing takes offers.",
         "off": "This listing doesn't take offers.",
         "turnOn": "Take offers",
@@ -4377,7 +4391,9 @@
           "price": "it closed when your price came down to it",
           "quantity": "it closed when there weren't that many left",
           "changed": "it closed when you changed the listing",
-          "account": "their account was closed"
+          "account": "their account was closed",
+          "check": "it closed when the background check changed",
+          "stolen": "it closed when it was recorded as stolen"
         },
         "limits": {
           "hours": 24,
@@ -9212,7 +9228,7 @@
         "storeNote": "Its months go on your monthly invoice instead of your card.",
         "nextInvoice": "On your next monthly invoice",
         "go": "Put {due} on my account and list it",
-        "goLive": "Put {due} on my account to promote it",
+        "goLive": "Put {due} on my account to upgrade it",
         "full": "Your account has {room} left before its limit, so pay this from your balance or by card.",
         "edit": "Put {due} on my account and save",
         "onInvoice": "On invoice {number}"
@@ -9384,6 +9400,140 @@
         "endedIdle": "This chat ended after 30 days with no messages.",
         "ended": "This chat has ended."
       }
+    },
+    "background": {
+      "title": "Background check",
+      "rows": {
+        "stolen": "Reported stolen",
+        "written": "Written off",
+        "registered": "Registered",
+        "owing": "Money owing"
+      },
+      "stolenNo": "Not recorded as stolen",
+      "stolenYes": "Recorded as stolen",
+      "stolenHelp": "Don't buy it. Nobody can bid on it or buy it here while it's recorded as stolen.",
+      "writtenNo": "Not recorded as written off",
+      "written": {
+        "repairable": "Recorded as a repairable write-off",
+        "statutory": "Recorded as a statutory write-off",
+        "inspected": "Written off, then repaired and inspected",
+        "other": "Recorded as written off"
+      },
+      "writtenWhere": "{what} ({where})",
+      "writtenHelp": {
+        "repairable": "It was damaged badly enough to be written off. It may be registered again once it's repaired and inspected, but not in every state, so ask your state's road authority first.",
+        "statutory": "It can't be registered again anywhere in Australia, so it's only good for parts or scrap.",
+        "inspected": "It was written off, then passed the inspection to be registered again. Ask the seller for the repair records.",
+        "other": "Ask the seller what happened, and ask your state's road authority whether it can be registered."
+      },
+      "registered": "Registered",
+      "registeredIn": "{what} in {place}",
+      "registeredUntil": "{what} until {day}",
+      "registeredNo": "Not registered",
+      "registeredNoHelp": "It has to be registered before it's driven on a road.",
+      "suspended": "Registration suspended",
+      "suspendedHelp": "It can't be driven on a road until that's cleared up. Ask the seller why.",
+      "owingNo": "No money owing recorded",
+      "owingYes": "Money owing recorded",
+      "owingHelp": "A lender, or someone else, has a claim on it until they're paid, and could take it back even after you've bought it. Ask the seller who it's owed to, and get proof it's been paid off before you pay.",
+      "owingWaiting": "Being checked now",
+      "owingNot": "Not checked",
+      "owingNotHelp": "Search the PPSR yourself before you pay. It's a few dollars at ppsr.gov.au, with its VIN.",
+      "unknown": "The records didn't say",
+      "none": {
+        "plate": "There's no background check, because the seller hasn't given its number plate.",
+        "vin": "There's no background check, because the seller hasn't given its VIN."
+      },
+      "waiting": "We're checking it now. Have another look in a few minutes.",
+      "failed": "We couldn't check this one.",
+      "unmatched": "We couldn't match it to the national records, so there's no background check. Ask the seller for its VIN.",
+      "read": "Read from the national vehicle and police records on {day}.",
+      "readBoth": "Read from the national vehicle and police records, and from the PPSR for money owing, on {day}.",
+      "readTwo": "Read from the national vehicle and police records on {day}, and from the PPSR for money owing on {owing}.",
+      "vin": "It's for the one with a VIN ending in {end}, so make sure that's what's on it.",
+      "own": "Records can be late or wrong, and this isn't an inspection.",
+      "ownSearch": "Search the PPSR yourself just before you pay.",
+      "ppsr": "Search the PPSR ›",
+      "ppsrLink": "https://www.ppsr.gov.au",
+      "about": "About background checks ›",
+      "aboutAnchor": "h-scams",
+      "brief": {
+        "see": "See the check ›",
+        "none": "None yet: it needs its number plate or VIN",
+        "waiting": "Being checked now",
+        "failed": "Couldn't be checked",
+        "unmatched": "Couldn't be matched",
+        "clear": "Nothing recorded against it",
+        "owingNot": "Nothing recorded, money owing not checked"
+      },
+      "seller": {
+        "lead": "Buyers see this on your listing.",
+        "stolen": "Nobody can bid on it or buy it while it's recorded as stolen. If it's been found, or the record's wrong, ask the police to update it, then check it again.",
+        "written": "If that's wrong, ask the road authority that recorded it to fix it, then check it again. If it's right, say so in your description.",
+        "registered": "Your listing says it's registered, and the records say it isn't.",
+        "suspended": "If that's wrong, ask the road authority to fix it, then check it again.",
+        "owing": "Recorded for {who}. If it's been paid off, ask them to take it off the PPSR, then check it again. If it hasn't, tell buyers how you'll pay it off.",
+        "owingNoName": "If it's been paid off, ask the lender to take it off the PPSR, then check it again. If it hasn't, tell buyers how you'll pay it off.",
+        "owingAdd": "Buyers see that money owing hasn't been checked. Add it for {price}, or it's free with Standard and Premium.",
+        "owingAddGo": "Add a money owing check",
+        "belongs": "The records say {what} is {is}.",
+        "notFound": "We couldn't find {what} in the records.",
+        "fix": "Check it in Edit listing, and we'll look again.",
+        "fixAsk": "If it's wrong, contact us: its details can't change once it's had a bid.",
+        "plate": "number plate {plate} ({state})",
+        "vin": "VIN {vin}",
+        "none": "Add its {what} in Edit listing, and buyers see a background check.",
+        "noneAsk": "Buyers see that there's no background check. Contact us to add its {what}: its details can't change once it's had a bid.",
+        "needPlate": "number plate",
+        "needVin": "VIN",
+        "again": "Check it again",
+        "checking": "We're checking it again now.",
+        "againFrom": "You can check it again from {when}.",
+        "againNone": "You've checked it again {n} times. If something's still wrong, contact us."
+      },
+      "sale": {
+        "title": "Before you pay",
+        "lead": "Search the PPSR yourself just before you pay, with its VIN. It's a few dollars at ppsr.gov.au, and you get a certificate to keep.",
+        "vin": "Its VIN",
+        "noVin": "Ask the seller for its VIN.",
+        "stolen": "Don't pay for it. Contact us, and we'll look into it with you.",
+        "contact": "Contact us"
+      },
+      "identity": {
+        "plate": "Number plate",
+        "plateHint": "Shown on your listing. We look it up in the national records, so buyers see whether it's recorded as stolen or written off.",
+        "plateState": "State it's registered in",
+        "vin": "VIN",
+        "vinHint": "17 letters and numbers, on the compliance plate, through the windscreen or on its papers. If it's older or imported and has no VIN, give its chassis number. It's shown on your listing, and we look it up in the national records for buyers."
+      },
+      "offer": {
+        "buyer": "If it's accepted, we check it again first, for stolen and money owing. If anything new turns up, the sale doesn't go ahead.",
+        "accept": "We check it again as you accept, for stolen and money owing. If anything new turns up, the sale doesn't go ahead and you don't owe anything.",
+        "seller": "We check it again as you accept, for stolen and money owing. If anything new turns up, the sale doesn't go ahead, and you're both told.",
+        "checking": "Checking it again…"
+      },
+      "places": {
+        "QLD": "Queensland",
+        "NSW": "New South Wales",
+        "VIC": "Victoria",
+        "WA": "Western Australia",
+        "SA": "South Australia",
+        "TAS": "Tasmania",
+        "ACT": "the Australian Capital Territory",
+        "NT": "the Northern Territory"
+      },
+      "categories": [
+        "cars",
+        "specialist-cars",
+        "wrecked-cars",
+        "motorbikes",
+        "trucks",
+        "buses",
+        "caravans",
+        "trailers",
+        "horse-floats"
+      ],
+      "again": 3
     },
     "listHelp": {
       "describe": {

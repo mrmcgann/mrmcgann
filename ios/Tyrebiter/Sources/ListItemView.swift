@@ -52,6 +52,8 @@ struct ListItemView: View {
     @State private var listOpen = true
     /// The details filled in from the title, so another title can change them (never what they typed).
     @State private var filled: [String: String] = [:]
+    /// It had a VIN when it was opened (a stock file or dealer software gave it), so there's a place to change it.
+    @State private var cameWithVin = false
     /// Their shipping templates (migration 92), and the one it's on: its pick-up and shipping, until they change either.
     @State private var templates: [ShippingTemplate] = []
     @State private var template: Int64?
@@ -80,6 +82,9 @@ struct ListItemView: View {
     private var buyOnly: Bool { form.text("sale") == "buynow" && parts }
     private var editing: Bool { editState == "open" }
     private var mine: MineWords? { app.words.mine }
+    /// Background checks are on (migration 157) for what it is: a registered one gives its number plate, an unregistered one
+    /// its VIN, which are looked up for its buyers.
+    private var checks: BackgroundWords? { app.config?.background == true ? app.words.background.flatMap { $0.covers(form.category) ? $0 : nil } : nil }
     private func isLocked(_ key: String) -> Bool { editing && locks.contains(key) }
     private func lockHint(_ key: String) -> String { mine?.editLocks[key] ?? "" }
 
@@ -305,8 +310,20 @@ struct ListItemView: View {
             }
             ForEach(fields) { f in field(f) }
             if form.text("registration") == "registered" {
-                FieldBox(label: w?.list["plate"] ?? "", text: text("rego_plate"))
+                FieldBox(label: checks?.identity("plate") ?? w?.list["plate"] ?? "", text: text("rego_plate"), hint: checks?.identity("plateHint"), kind: .plate)
+                    .accessibilityIdentifier("list-plate")
+                if let checks {
+                    let state = form.text("rego_state")
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(checks.identity("plateState")).font(Txt.label).foregroundStyle(Palette.ink)
+                        ChipRow(choices: (w?.states ?? []).map { (value: $0, label: $0) }, selected: state.isEmpty ? form.text("state") : state, edges: true) { form.set("rego_state", $0) }
+                    }
+                }
                 FieldBox(label: w?.list["regoExpiry"] ?? "", text: text("rego_expiry"), placeholder: "YYYY-MM-DD")
+            }
+            // its VIN when it has no plate to look it up by, or when it came with one
+            if let checks, form.text("registration") == "unregistered" || cameWithVin {
+                FieldBox(label: checks.identity("vin"), text: text("vin"), hint: checks.identity("vinHint"), kind: .plate).accessibilityIdentifier("list-vin")
             }
             VStack(alignment: .leading, spacing: 6) {
                 FieldBox(label: w?.list["title"] ?? "", text: text("title"), hint: w?.list["titleHint"],
@@ -340,7 +357,11 @@ struct ListItemView: View {
         if f.input == "choice" {
             VStack(alignment: .leading, spacing: 8) {
                 Text(f.label).font(Txt.label).foregroundStyle(Palette.ink)
-                ChipRow(choices: f.choices.map { (value: $0.value, label: $0.label) }, selected: form.text(f.key), edges: true) { form.set(f.key, $0) }
+                ChipRow(choices: f.choices.map { (value: $0.value, label: $0.label) }, selected: form.text(f.key), edges: true) {
+                    form.set(f.key, $0)
+                    // registered after all: the VIN they'd typed is out of sight now, so it isn't kept
+                    if f.key == "registration" && $0 == "registered" && !cameWithVin { form.set("vin", "") }
+                }
                     .disabled(locked)
                     .opacity(locked ? 0.6 : 1)
                 if locked { Text(lockHint(f.key)).font(Txt.small).foregroundStyle(Palette.muted) }
@@ -705,6 +726,7 @@ struct ListItemView: View {
                 let d = try await app.api.listingDraft(draftId)
                 id = d.id
                 form = d.form
+                cameWithVin = !d.form.text("vin").isEmpty
                 photos = d.photos
                 mediaMax = d.mediaMax
                 video = d.video
@@ -749,6 +771,7 @@ struct ListItemView: View {
     private func startAgain() {
         id = nil
         form = blank()
+        cameWithVin = false
         photos = []
         video = nil
         template = nil

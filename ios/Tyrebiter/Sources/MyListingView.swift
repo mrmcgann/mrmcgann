@@ -21,6 +21,8 @@ struct MyListingView: View {
     @State private var busy = false
     @State private var said: Said?
     @State private var planOpen = false
+    /// The plan picker opened for a money owing check (migration 157), ticked as it opens.
+    @State private var forOwing = false
     @State private var deleting = false
     @State private var ending: String?
     @State private var deciding: Decision?
@@ -65,44 +67,54 @@ struct MyListingView: View {
     }
 
     private func page(_ l: MyListing) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                header(l)
-                if l.status != "draft" { facts(l) }
-                ForEach(Array(l.fees.enumerated()), id: \.offset) { k, fee in
-                    // on the business's account (migration 82): the month's invoice, once it's issued
-                    let onAccount = fee.account ? app.words.invoicing : nil
-                    if let onAccount, fee.invoice == nil {
-                        Text(onAccount["nextInvoice"]).font(Txt.label).foregroundStyle(Palette.muted)
-                    } else {
-                        Button(fetching == fee.id ? "…" : onAccount?.onInvoice(fee.invoice ?? "") ?? Words.myFeeInvoice(raised: fee.raised, upgrade: k > 0, refunded: fee.status == "refunded")) {
-                            Task { await openInvoice(fee.id) }
+        ScrollViewReader { reader in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    header(l)
+                    if l.status != "draft" { facts(l) }
+                    ForEach(Array(l.fees.enumerated()), id: \.offset) { k, fee in
+                        // on the business's account (migration 82): the month's invoice, once it's issued
+                        let onAccount = fee.account ? app.words.invoicing : nil
+                        if let onAccount, fee.invoice == nil {
+                            Text(onAccount["nextInvoice"]).font(Txt.label).foregroundStyle(Palette.muted)
+                        } else {
+                            Button(fetching == fee.id ? "…" : onAccount?.onInvoice(fee.invoice ?? "") ?? Words.myFeeInvoice(raised: fee.raised, upgrade: k > 0, refunded: fee.status == "refunded")) {
+                                Task { await openInvoice(fee.id) }
+                            }
+                            .font(Txt.label).foregroundStyle(Palette.blue)
                         }
-                        .font(Txt.label).foregroundStyle(Palette.blue)
+                    }
+                    ForEach(l.given, id: \.self) { g in Text(Words.myGiven(plan: g.name, why: g.why, words: words)).font(Txt.label).foregroundStyle(Palette.ink) }
+                    if let said { NoticeBox(text: said.text, ok: said.ok) }
+                    if (l.status == "live" || l.status == "scheduled") && l.hasReserve {
+                        ReserveBox(lotId: l.id, currentBid: l.currentBid, bidCount: l.bidCount) { await load() }
+                    }
+                    // the offers on it (migration 150): whether it takes them, the ones to answer, and the earlier ones
+                    if let offers = l.priceOffers { SellerOffersBox(listing: l, offers: offers) { await load() } }
+                    // a vehicle's background check (migration 157): what buyers see, and what its seller can do about it
+                    if l.status == "live" || l.status == "scheduled", let check = l.background {
+                        SellerBackgroundBox(lotId: l.id, view: check) {
+                            forOwing = true
+                            planOpen = true
+                            withAnimation { reader.scrollTo("upgrade", anchor: .top) }
+                        } changed: { await load() }
+                    }
+                    next(l)
+                    // a closed auction or Buy Now listing: a Fixed Price Offer to its bidders and watchers (migration 131)
+                    if let fo = l.fixedOffer { FixedOfferSendBox(listing: l, brief: fo) { await load() } }
+                    let mineAsked = questions.filter { $0.lotId == l.id }
+                    if !mineAsked.isEmpty {
+                        SellerQuestionsBox(questions: mineAsked) { await load() }
+                    }
+                    if l.buyOnly && !l.sales.isEmpty { salesBox(l) }
+                    if !l.bids.isEmpty { bidsBox(l) }
+                    if !l.buyOnly, let fb = l.feedback {
+                        FeedbackBox(invoiceId: fb.invoice, view: fb.view, other: "the buyer") { await load() }
                     }
                 }
-                ForEach(l.given, id: \.self) { g in Text(Words.myGiven(plan: g.name, why: g.why, words: words)).font(Txt.label).foregroundStyle(Palette.ink) }
-                if let said { NoticeBox(text: said.text, ok: said.ok) }
-                if (l.status == "live" || l.status == "scheduled") && l.hasReserve {
-                    ReserveBox(lotId: l.id, currentBid: l.currentBid, bidCount: l.bidCount) { await load() }
-                }
-                // the offers on it (migration 150): whether it takes them, the ones to answer, and the earlier ones
-                if let offers = l.priceOffers { SellerOffersBox(listing: l, offers: offers) { await load() } }
-                next(l)
-                // a closed auction or Buy Now listing: a Fixed Price Offer to its bidders and watchers (migration 131)
-                if let fo = l.fixedOffer { FixedOfferSendBox(listing: l, brief: fo) { await load() } }
-                let mineAsked = questions.filter { $0.lotId == l.id }
-                if !mineAsked.isEmpty {
-                    SellerQuestionsBox(questions: mineAsked) { await load() }
-                }
-                if l.buyOnly && !l.sales.isEmpty { salesBox(l) }
-                if !l.bids.isEmpty { bidsBox(l) }
-                if !l.buyOnly, let fb = l.feedback {
-                    FeedbackBox(invoiceId: fb.invoice, view: fb.view, other: "the buyer") { await load() }
-                }
+                .padding(.horizontal, Metrics.gutter)
+                .padding(.vertical, 20)
             }
-            .padding(.horizontal, Metrics.gutter)
-            .padding(.vertical, 20)
         }
         .scrollDismissesKeyboard(.interactively)
         .refreshing { await load() }
@@ -236,12 +248,13 @@ struct MyListingView: View {
         if l.feePaid {
             VStack(alignment: .leading, spacing: 12) {
                 Button {
-                    planOpen.toggle()
+                    togglePlan()
                 } label: {
                     (Text(Words.myPaidFor(plan: planName(l), run: run(l)) + " ").foregroundColor(Palette.muted) + Text(words["change"]).foregroundColor(Palette.blue).bold())
                         .font(Txt.body).multilineTextAlignment(.leading)
                 }
                 .buttonStyle(PressStyle())
+                .id("upgrade")
                 if planOpen { picker(l) }
             }
         } else {
@@ -263,12 +276,13 @@ struct MyListingView: View {
                 Text(w?.edit[edit == "sold" ? "edit_sold" : "edit_bids"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
             }
             Button {
-                planOpen.toggle()
+                togglePlan()
             } label: {
                 (Text(planName(l) + ". ").foregroundColor(Palette.muted) + Text(words["promote"]).foregroundColor(Palette.blue).bold())
                     .font(Txt.body).multilineTextAlignment(.leading)
             }
             .buttonStyle(PressStyle())
+            .id("upgrade")
             if planOpen { picker(l) }
             if l.asking { Text(words["enquiriesNote"]).font(Txt.muted).foregroundStyle(Palette.muted) }
             if l.asking || l.bidCount == 0 { endBox(l) }
@@ -421,10 +435,16 @@ struct MyListingView: View {
         .tint(Palette.ink)
     }
 
+    private func togglePlan() {
+        planOpen.toggle()
+        forOwing = false
+    }
+
     private func picker(_ l: MyListing) -> some View {
-        PlanPickerView(lotId: l.id) { live, message in
+        PlanPickerView(lotId: l.id, want: forOwing ? Plans.checkExtra : nil) { live, message in
             said = Said(ok: live, text: message)
             planOpen = false
+            forOwing = false
             Task { await load() }
         }
     }

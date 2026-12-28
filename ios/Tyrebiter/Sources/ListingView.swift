@@ -78,6 +78,8 @@ struct ListingBody: View {
     @State private var bid: BidModel
     /// a business's service tile asking about it (migration 107), for the asking box
     @State private var ask: AskRequest?
+    /// the short line of its background check was tapped: down to the check itself
+    @State private var toCheck = 0
     /// the photo (or spin, or video) that's showing, and the one opened over everything
     @State private var slide: Slide?
     @State private var full: PhotoNumber?
@@ -93,6 +95,8 @@ struct ListingBody: View {
     private var buy: BuyWords? { app.words.buy }
     /// Still open to questions: live, or with the seller (referred, or taking offers).
     private var open: Bool { ["live", "scheduled", "referred", "offers"].contains(lot.status) }
+    /// The records say it's stolen (migration 157), while it's still for sale: nobody bids on it, buys it or reaches its seller.
+    private var stolen: Bool { open && listing.background?.isStolen == true }
 
     var body: some View {
         ScrollViewReader { reader in
@@ -117,6 +121,7 @@ struct ListingBody: View {
             .onChange(of: ask) { _, next in
                 if next != nil && !window.paired { withAnimation { reader.scrollTo("asking", anchor: .top) } }
             }
+            .onChange(of: toCheck) { withAnimation { reader.scrollTo("background", anchor: .top) } }
         }
         .task(id: lot.id) { if !lot.isAsking { await bid.run(app.api, clock: app.now) } }
         .task { await app.loadAds() }
@@ -145,7 +150,11 @@ struct ListingBody: View {
         }
         // a seller's Fixed Price Offer for the member, or asking for one, once it's closed (migration 131)
         if !lot.isAsking { FixedOfferBox(listing: listing, model: bid) { await reload() } }
-        if lot.isAsking {
+        // what its background check says, where they're about to bid or buy (the check itself is further down)
+        if open && !stolen, let check = listing.background, check.state == "done" { BackgroundLine(check: check) { toCheck += 1 } }
+        if stolen {
+            StolenBox(text: app.words.background?["stolenHelp"] ?? "")
+        } else if lot.isAsking {
             // an asking price (migration 64): contacted, not bid on
             AskingBox(listing: listing, me: bid.me, now: app.now(), ask: ask).id("asking")
         } else if lot.isBuyOnly {
@@ -155,7 +164,7 @@ struct ListingBody: View {
             BidPanel(listing: listing, model: bid)
         }
         // making an offer on a private seller's listing that takes them, and where theirs is up to (migration 150)
-        if bid.me?.isSeller != true && (lot.takesOffers || bid.me?.priceOffer != nil) { OfferBox(listing: listing, model: bid) { await reload() } }
+        if !stolen && bid.me?.isSeller != true && (lot.takesOffers || bid.me?.priceOffer != nil) { OfferBox(listing: listing, model: bid) { await reload() } }
     }
 
     /// Everything else about it.
@@ -164,14 +173,19 @@ struct ListingBody: View {
         // the bids, live chat with the business while the listing's live and it has it on (migration 137), and finance and
         // insurance while it's for sale (parts aren't financed): side by side where they fit
         let bids = !lot.isAsking && !lot.isBuyOnly
-        let store = lot.status == "live" && listing.seller?.store?.chat != nil ? listing.seller?.store : nil
-        let finance = open && app.shared.category(lot.category)?.parts != true
+        let store = lot.status == "live" && !stolen && listing.seller?.store?.chat != nil ? listing.seller?.store : nil
+        let finance = open && !stolen && app.shared.category(lot.category)?.parts != true
         if bids || store != nil || finance {
             CardGrid(min: 340, gap: 20, packed: true) {
                 if bids { BidHistoryView(rows: bid.history) }
                 if let store, let chat = store.chat { ChatCard(lot: lot.id, store: store, chat: chat) }
                 if finance { FinanceBox(listing: listing) }
             }
+        }
+        // its background check, above its details, as the reference site shows one (migration 157)
+        if let check = listing.background, let words = app.words.background {
+            // recorded as stolen: what that means is said where they'd bid or buy
+            section(words["title"]) { BackgroundCheckView(check: check, notes: stolen ? ["stolen": ""] : [:]) }.id("background")
         }
         details
         if let take = listing.facts.take, !take.isEmpty {
@@ -210,11 +224,11 @@ struct ListingBody: View {
         if listing.seller?.store?.branded != true {
             AdSpotView(spot: "lot", ctx: AdLines.listingContext(category: lot.category, state: lot.state, currentBid: lot.currentBid, startPrice: lot.startPrice))
         }
-        if lot.isAsking {
+        if lot.isAsking && !stolen {
             AskingSafe(lotId: lot.id)
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                Text(buy?.safe ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+                if !stolen { Text(buy?.safe ?? "").font(Txt.small).foregroundStyle(Palette.muted) }
                 NavigationLink(value: Route.help(anchor: "h-scams")) {
                     Text(buy?.lot["safe"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                 }
@@ -302,6 +316,8 @@ struct ListingBody: View {
             ("Year", lot.year.map(String.init)), ("Make", lot.make), ("Model", lot.model), ("Kilometres", Words.km(lot.odometer)),
             ("Body", listing.facts.body), ("Engine", listing.facts.engine), ("Transmission", lot.transmission), ("Fuel", lot.fuel),
             ("Kind", app.shared.kindLabel(lot.category, lot.kind)), ("Colour", listing.facts.colour),
+            ("Registration", Words.registrationLine(lot.registration, state: listing.facts.regoState, until: listing.facts.regoExpiry)),
+            ("Number plate", lot.registration == "registered" ? listing.facts.regoPlate : nil), ("VIN", listing.facts.vin),
         ]
         return candidates.compactMap { pair in pair.1.map { Fact(label: pair.0, value: $0) } }
     }
@@ -350,7 +366,7 @@ struct ListingBody: View {
     /// A business's services' "Ask about …" (migration 107): the email to it, on an asking price that's live, to a member
     /// who isn't its seller (its trade-in form for trade-ins, when it takes them); nothing to press anywhere else.
     private var askService: ((ServiceTile) -> Void)? {
-        guard lot.isAsking, lot.status == "live", bid.me?.isSeller != true else { return nil }
+        guard lot.isAsking, lot.status == "live", !stolen, bid.me?.isSeller != true else { return nil }
         let words = app.words.stores?.services
         return { t in ask = AskRequest(kind: t.key == "trade_ins" ? "trade_in" : "general", text: words?.askText(t.about) ?? "") }
     }

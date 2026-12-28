@@ -92,7 +92,7 @@ struct SellingTests {
         #expect(sell.fields["cars"]?.first { $0.key == "transmission" }?.choices.isEmpty == false)
         #expect(sell.kinds["cars"]?.isEmpty == false && sell.ones["cars"] == "car")
         #expect(sell.acks.count >= 4 && sell.acks.allSatisfy { !$0.text.isEmpty })
-        #expect(sell.included("premium") == ["subtitle", "highlight", "feature"] && sell.included("basic").isEmpty)
+        #expect(sell.included("premium") == ["subtitle", "highlight", "feature", "owing"] && sell.included("standard") == ["subtitle", "owing"] && sell.included("basic").isEmpty)
         #expect(sell.list["saleHow"] == "How do you want to sell it?" && sell.list.list("terms").count == 3)
         #expect(!sell.plan["noPromise"].isEmpty && !sell.done["liveLineAsking"].isEmpty && !sell.gate["authNote"].isEmpty)
         #expect(sell.page["edit"] == "Edit your listing." && !sell.page["yours"].isEmpty && !sell.list["keepPrice"].isEmpty)

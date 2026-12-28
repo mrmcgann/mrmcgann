@@ -430,8 +430,16 @@ public struct ListingFacts: Decodable, Sendable, Hashable {
     public var payNote: String?
     /// How many people have looked at it (one a visitor a day), for "Seller located in … · 40 views".
     public var views: Int
+    /// A registered vehicle's number plate, its state and until when, as its seller gave them; and its VIN.
+    public var regoPlate: String?
+    public var regoState: String?
+    public var regoExpiry: String?
+    public var vin: String?
 
-    enum CodingKeys: String, CodingKey { case take, colour, body, engine, variant, pickup, payMethods = "pay_methods", payNote = "pay_note", views }
+    enum CodingKeys: String, CodingKey {
+        case take, colour, body, engine, variant, pickup, payMethods = "pay_methods", payNote = "pay_note", views, vin
+        case regoPlate = "rego_plate", regoState = "rego_state", regoExpiry = "rego_expiry"
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -444,6 +452,10 @@ public struct ListingFacts: Decodable, Sendable, Hashable {
         payMethods = try c.decodeIfPresent([String].self, forKey: .payMethods) ?? []
         payNote = try c.decodeIfPresent(String.self, forKey: .payNote)
         views = (try? c.decodeIfPresent(Int.self, forKey: .views)) ?? 0
+        regoPlate = c.maybe(.regoPlate)
+        regoState = c.maybe(.regoState)
+        regoExpiry = c.maybe(.regoExpiry)
+        vin = c.maybe(.vin)
     }
 }
 
@@ -473,4 +485,6 @@ public struct Listing: Sendable {
     public var delivery: [DeliveryChoice] = []
     /// Its YouTube video's id (migration 124): after the spin in its photos, opened on YouTube.
     public var video: String?
+    /// A vehicle's background check (migration 157: lot_background()); nil while there's nothing to say.
+    public var background: Background?
 }

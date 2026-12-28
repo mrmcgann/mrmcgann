@@ -186,8 +186,11 @@ struct PurchaseView: View {
                 if !d.cancelled && (d.delivery != nil || (d.awaiting && !d.choices.isEmpty)) {
                     PurchaseDelivery(detail: d) { await model.load(app.api, id) }
                 }
-                if d.awaiting && (d.pay != nil || d.arrange) { payBox(d) }
-                if d.awaiting && d.pay == nil && !d.arrange { NoticeBox(text: w["noAccount"]) }
+                // a vehicle (migration 157): search the PPSR with its VIN just before paying, and what its background check says
+                if d.awaiting, let background = d.background { PurchaseBackground(background: background) }
+                let stolen = d.background?.check.isStolen == true
+                if d.awaiting && !stolen && (d.pay != nil || d.arrange) { payBox(d) }
+                if d.awaiting && !stolen && d.pay == nil && !d.arrange { NoticeBox(text: w["noAccount"]) }
                 // a sale the buyer or our team cancelled (migration 96): who, and the refund the seller owes
                 if d.cancelled && d.cancelledBy != nil { cancelledBox(d) }
                 if d.awaiting || d.paid || (d.cancelled && d.cancelledBy != nil), let s = d.seller { sellerBox(s, title: w["seller"]) }

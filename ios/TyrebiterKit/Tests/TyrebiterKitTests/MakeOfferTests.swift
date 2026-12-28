@@ -61,7 +61,7 @@ struct MakeOfferTests {
     @Test func theBuyersLinesAreTheWebsites() throws {
         let shared = try Fixture.shared()
         let words = try #require(shared.words.buy).makeOffer
-        #expect(words["title"] == "Make an offer" && words.list("ack").count == 3 && words.map("why").count == 11)
+        #expect(words["title"] == "Make an offer" && words.list("ack").count == 3 && words.map("why").count == 13)
         #expect(Self.list("myOfferLines").count >= 30)
         for c in Self.list("myOfferLines") {
             let m = try Self.decode(MyPriceOffer.self, c["m"])

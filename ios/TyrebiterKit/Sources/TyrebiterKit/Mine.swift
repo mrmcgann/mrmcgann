@@ -375,11 +375,13 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
     public var quantity: Int
     public var quantitySold: Int
     public var sales: [MySale]
+    /// A vehicle's background check, with its seller's side of it (migration 157: seller_background()).
+    public var background: SellerBackground?
 
     enum CodingKeys: String, CodingKey {
         case id, title, status, category, backdrop, state, views, method, package, extras, watchers, bids, offers, sale, fees, given, feedback, ended, relist
         case fixedOffer = "fixed_offer", priceOffers = "price_offers"
-        case quantity, sales, quantitySold = "quantity_sold"
+        case quantity, sales, quantitySold = "quantity_sold", background
         case vehicleType = "vehicle_type", coverUrl = "cover_url", currentBid = "current_bid", startPrice = "start_price", soldPrice = "sold_price"
         case bidCount = "bid_count", endsAt = "ends_at", hasReserve = "has_reserve", reserveMet = "reserve_met", buyNowPrice = "buy_now_price"
         case relistedFrom = "relisted_from", decisionBy = "decision_by", liveState = "live_state", askingPrice = "asking_price", runDays = "run_days"
@@ -430,6 +432,7 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
         quantity = Int(c.amount(.quantity) ?? 1)
         quantitySold = Int(c.amount(.quantitySold) ?? 0)
         sales = c.or(.sales, [])
+        background = c.maybe(.background)
     }
 
     /// An asking price (migration 64): its price, marked sold or taken down by its seller, renewed when it runs its time.

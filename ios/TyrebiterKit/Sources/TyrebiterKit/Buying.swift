@@ -626,8 +626,10 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
     public var disputeUntil: String?
     /// The seller told us it isn't going ahead (migration 142): what they said, and the buyer's answer.
     public var problem: FellThroughView?
+    /// A vehicle's background check, with its whole VIN (migration 157: sale_background()); nil for anything else.
+    public var background: SaleBackground?
 
-    enum CodingKeys: String, CodingKey { case purchase, lot, contacts, feedback, problem }
+    enum CodingKeys: String, CodingKey { case purchase, lot, contacts, feedback, problem, background }
     enum LotKeys: String, CodingKey { case title, gstStatus = "gst_status" }
     enum ContactKeys: String, CodingKey {
         case seller, pay, arrange, pickup, delivery, shipping, total, choices, combine
@@ -671,6 +673,7 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
         dispute = k?.maybe(.dispute)
         disputeUntil = k?.maybe(.disputeUntil)
         problem = c.maybe(.problem)
+        background = c.maybe(.background)
     }
 
     /// A dispute report can be filed while none is open, until its last moment (the reference site's 30 days).
