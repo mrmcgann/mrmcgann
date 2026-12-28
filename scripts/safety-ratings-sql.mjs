@@ -462,7 +462,7 @@ export function ratingRows(text = readFileSync(FILE, "utf8")) {
         const kinds = /\[([^\]]+)\]/.exec(m)?.[1];
         const must = /\{([^}]+)\}/.exec(m)?.[1];
         const years = /<(\d{4})-(\d{4})>/.exec(m);
-        const model = m.replace(/\[[^\]]+\]|\{[^}]+\}|<[^>]+>|[$^]/g, "").replace(/\s+/g, " ").trim();
+        const model = m.split(/[[{<$^]/)[0].trim(); // its name comes first, then its marks
         rows.push({
           // (an Accord that says it's a Euro is shown as one)
           code: r.code, grp: r.group, make, model, series: series || (must ? must[0] + must.slice(1).toLowerCase() : null), sold_from: soldFrom, sold_to: soldTo,
