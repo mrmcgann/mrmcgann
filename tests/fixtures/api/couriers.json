@@ -192,7 +192,7 @@
     "business": false,
     "postcode": "4009"
    },
-   "line": "Sample Road picked it up on Tuesday 29 December. It should arrive between Tuesday 29 December and Wednesday 30 December.",
+   "line": "Sample Road picked it up on Monday 28 December. It should arrive between Tuesday 29 December and Wednesday 30 December.",
    "mine": true,
    "note": null,
    "role": "seller",
@@ -259,7 +259,7 @@
    "can_cancel": false,
    "cancelling": false,
    "invoice_ref": "TB-100004",
-   "collected_day": "2026-12-29",
+   "collected_day": "2026-12-28",
    "delivered_day": null
   },
   {
@@ -285,7 +285,7 @@
     "business": false,
     "postcode": "4009"
    },
-   "line": "Sample Road delivered it on Tuesday 29 December.",
+   "line": "Sample Road delivered it on Friday 25 December.",
    "mine": true,
    "note": null,
    "role": "other",
@@ -360,8 +360,8 @@
    "can_cancel": false,
    "cancelling": false,
    "invoice_ref": null,
-   "collected_day": "2026-12-29",
-   "delivered_day": "2026-12-29"
+   "collected_day": "2026-12-23",
+   "delivered_day": "2026-12-25"
   }
  ]
 }

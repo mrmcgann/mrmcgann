@@ -44,7 +44,7 @@
       "price": 360,
       "title": "Brembo brake calipers, front pair",
       "total": 388,
-      "due_at": "2027-01-04T00:22:16.523337+10:00",
+      "due_at": "2027-01-04T00:52:37.918357+10:00",
       "pickup": null,
       "seller": null,
       "status": "paid",
@@ -88,7 +88,7 @@
       "fall_through": {
        "late": false,
        "paid": true,
-       "until": "2027-02-12T00:22:16.523337+10:00",
+       "until": "2027-02-12T00:52:37.918357+10:00",
        "reasons": [
         {
          "from": null,
@@ -102,7 +102,7 @@
       "ship_to_last": null,
       "cancel_reason": null,
       "cancelled_day": null,
-      "dispute_until": "2027-01-28T00:22:16.523337+10:00",
+      "dispute_until": "2027-01-28T00:52:37.918357+10:00",
       "buyer_says_paid_at": null,
       "seller_refunded_at": null
      },
@@ -115,7 +115,7 @@
        "role": "seller",
        "theirs": null,
        "has_name": true,
-       "open_until": "2026-12-29T01:12:00+00:00"
+       "open_until": "2027-02-27T00:52:37.918357+10:00"
       },
       "status": "paid",
       "invoice": "00000000-0000-4000-8000-000000001624"
@@ -139,7 +139,7 @@
       "price": 180,
       "title": "Brembo brake calipers, front pair",
       "total": 194,
-      "due_at": "2027-01-04T00:20:21.576802+10:00",
+      "due_at": "2027-01-04T00:51:31.352227+10:00",
       "pickup": null,
       "seller": null,
       "status": "paid",
@@ -169,7 +169,7 @@
         "business": false,
         "postcode": "4009"
        },
-       "line": "Sample Road picked it up on Tuesday 29 December. It should arrive between Tuesday 29 December and Wednesday 30 December.",
+       "line": "Sample Road picked it up on Monday 28 December. It should arrive between Tuesday 29 December and Wednesday 30 December.",
        "mine": true,
        "note": null,
        "role": "seller",
@@ -236,7 +236,7 @@
        "can_cancel": false,
        "cancelling": false,
        "invoice_ref": "TB-100004",
-       "collected_day": "2026-12-29",
+       "collected_day": "2026-12-28",
        "delivered_day": null
       },
       "dispute": null,
@@ -275,7 +275,7 @@
       "fall_through": {
        "late": false,
        "paid": true,
-       "until": "2027-02-12T00:20:21.576802+10:00",
+       "until": "2027-02-12T00:51:31.352227+10:00",
        "reasons": [
         {
          "from": null,
@@ -289,7 +289,7 @@
       "ship_to_last": null,
       "cancel_reason": null,
       "cancelled_day": null,
-      "dispute_until": "2027-01-28T00:20:21.576802+10:00",
+      "dispute_until": "2027-01-28T00:51:31.352227+10:00",
       "buyer_says_paid_at": null,
       "seller_refunded_at": null
      },
@@ -302,7 +302,7 @@
        "role": "seller",
        "theirs": null,
        "has_name": true,
-       "open_until": "2026-12-29T01:12:00+00:00"
+       "open_until": "2027-02-27T00:51:31.352227+10:00"
       },
       "status": "paid",
       "invoice": "00000000-0000-4000-8000-000000001621"
@@ -326,7 +326,7 @@
       "price": 180,
       "title": "Brembo brake calipers, front pair",
       "total": 180,
-      "due_at": "2027-01-04T00:20:21.562793+10:00",
+      "due_at": "2027-01-04T00:51:31.337751+10:00",
       "pickup": null,
       "seller": null,
       "status": "deposit_paid",
@@ -369,7 +369,7 @@
       "fall_through": {
        "late": false,
        "paid": false,
-       "until": "2027-02-12T00:20:21.562793+10:00",
+       "until": "2027-02-12T00:51:31.337751+10:00",
        "reasons": [
         {
          "from": "2026-12-29T01:12:00+00:00",
@@ -399,7 +399,7 @@
       "ship_to_last": null,
       "cancel_reason": null,
       "cancelled_day": null,
-      "dispute_until": "2027-01-28T00:20:21.562793+10:00",
+      "dispute_until": "2027-01-28T00:51:31.337751+10:00",
       "buyer_says_paid_at": null,
       "seller_refunded_at": null
      },
@@ -426,7 +426,7 @@
       "price": 180,
       "title": "Brembo brake calipers, front pair",
       "total": 180,
-      "due_at": "2027-01-04T00:20:21.547662+10:00",
+      "due_at": "2027-01-04T00:51:31.322842+10:00",
       "pickup": null,
       "seller": null,
       "status": "paid",
@@ -501,7 +501,7 @@
       "fall_through": {
        "late": false,
        "paid": true,
-       "until": "2027-02-12T00:20:21.547662+10:00",
+       "until": "2027-02-12T00:51:31.322842+10:00",
        "reasons": [
         {
          "from": null,
@@ -515,7 +515,7 @@
       "ship_to_last": null,
       "cancel_reason": null,
       "cancelled_day": null,
-      "dispute_until": "2027-01-28T00:20:21.547662+10:00",
+      "dispute_until": "2027-01-28T00:51:31.322842+10:00",
       "buyer_says_paid_at": null,
       "seller_refunded_at": null
      },
@@ -528,7 +528,7 @@
        "role": "seller",
        "theirs": null,
        "has_name": true,
-       "open_until": "2026-12-29T01:12:00+00:00"
+       "open_until": "2027-02-27T00:51:31.322842+10:00"
       },
       "status": "paid",
       "invoice": "00000000-0000-4000-8000-000000001622"
@@ -552,7 +552,7 @@
       "price": 180,
       "title": "Brembo brake calipers, front pair",
       "total": 194,
-      "due_at": "2027-01-04T00:20:21.5221+10:00",
+      "due_at": "2027-01-04T00:51:31.297714+10:00",
       "pickup": null,
       "seller": null,
       "status": "paid",
@@ -679,7 +679,7 @@
       "fall_through": {
        "late": false,
        "paid": true,
-       "until": "2027-02-12T00:20:21.5221+10:00",
+       "until": "2027-02-12T00:51:31.297714+10:00",
        "reasons": [
         {
          "from": null,
@@ -693,7 +693,7 @@
       "ship_to_last": null,
       "cancel_reason": null,
       "cancelled_day": null,
-      "dispute_until": "2027-01-28T00:20:21.5221+10:00",
+      "dispute_until": "2027-01-28T00:51:31.297714+10:00",
       "buyer_says_paid_at": null,
       "seller_refunded_at": null
      },
@@ -706,7 +706,7 @@
        "role": "seller",
        "theirs": null,
        "has_name": true,
-       "open_until": "2026-12-29T01:12:00+00:00"
+       "open_until": "2027-02-27T00:51:31.297714+10:00"
       },
       "status": "paid",
       "invoice": "00000000-0000-4000-8000-000000001620"
@@ -789,7 +789,7 @@
    "seller_id": "00000000-0000-4000-8000-000000001626",
    "ship_free": false,
    "shop_item": null,
-   "starts_at": "2026-12-29T00:20:21.508184+10:00",
+   "starts_at": "2026-12-29T00:51:31.284295+10:00",
    "stock_ref": null,
    "video_url": null,
    "was_price": null,

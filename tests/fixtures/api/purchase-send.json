@@ -21,7 +21,7 @@
   "price": 180,
   "title": "Brembo brake calipers, front pair",
   "total": 180,
-  "due_at": "2027-01-04T00:20:21.547662+10:00",
+  "due_at": "2027-01-04T00:51:31.322842+10:00",
   "pickup": {
    "notes": null,
    "address": "12 Sample Street, Eagle Farm QLD 4009"
@@ -68,7 +68,7 @@
   "ship_to_last": null,
   "cancel_reason": null,
   "cancelled_day": null,
-  "dispute_until": "2027-01-28T00:20:21.547662+10:00",
+  "dispute_until": "2027-01-28T00:51:31.322842+10:00",
   "buyer_says_paid_at": null,
   "seller_refunded_at": null
  },
@@ -77,14 +77,14 @@
   "role": "buyer",
   "theirs": null,
   "has_name": true,
-  "open_until": "2026-12-29T01:12:00+00:00"
+  "open_until": "2027-02-27T00:51:31.322842+10:00"
  },
  "purchase": {
   "id": "00000000-0000-4000-8000-000000001622",
   "ref": "TB-100002",
   "price": 180,
   "total": 180,
-  "due_at": "2027-01-04T00:20:21.547662+10:00",
+  "due_at": "2027-01-04T00:51:31.322842+10:00",
   "lot_id": 10987,
   "status": "paid",
   "quantity": 1,
