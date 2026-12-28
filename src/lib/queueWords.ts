@@ -17,7 +17,7 @@ export type QueueKind = "report" | "check" | "background" | "pattern" | "risk" |
 
 /** How long each kind may wait (queue_days(), latest in migration 162, held by unit queue): business days, but a feedback
  *  report's are calendar days; a sale that fell through comes to us only once our team's needed (migration 142). */
-export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, background: 1, pattern: 1, risk: 1, chat: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, make: 2, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1, apiapp: 2, courier: 1 };
+export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, background: 1, pattern: 1, risk: 1, chat: 1, dispute: 5, feedback: 7, sale: 1, message: 1, courier: 1, store: 2, licence: 2, make: 2, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1, apiapp: 2 };
 
 /** Each kind: its name on an item and its tab, its colour, and why it's due when it is (what we told members). */
 export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: string; basis: string }[] = [

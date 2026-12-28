@@ -17419,11 +17419,13 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   // nothing until a courier company's connected, and never for less than it costs us
   await c.query(`delete from health_marks where key = 'courier'`);
   ok('courier: off until a courier company is connected', JSON.stringify(await one(`select courier_state() || jsonb_build_object('why', courier_why_off()) x`)) === '{"on":false,"why":{"why":"supplier"}}', JSON.stringify(await one(`select courier_state() || jsonb_build_object('why', courier_why_off()) x`)));
+  await as('service', `select courier_mark(false, 'Transdirect (practice)')`);
+  ok('courier: a company in its practice mode never takes real money, and our team is told that is why', (await one(`select courier_state() || jsonb_build_object('why', courier_why_off()) x`))?.why?.why === 'practice');
   await as('service', `select courier_mark(true, 'Test courier')`);
   ok('courier: on once one is', (await one(`select courier_state() x`)).on === true);
   ok('courier: a price is the courier\'s and 10% on top, or $1.50 when that\'s more', JSON.stringify((await c.query(`select courier_price(10) a, courier_price(20) b, courier_price(12.34) c, courier_price(0) d`)).rows[0]) === '{"a":"11.50","b":"22.00","c":"13.84","d":null}', JSON.stringify((await c.query(`select courier_price(10) a, courier_price(20) b, courier_price(12.34) c, courier_price(0) d`)).rows[0]));
   ok('courier: only our team changes that, and never to less than a card payment costs us', (await as('CBS', `select admin_courier_settings('{"percent": 0}')`)).error?.includes('not_admin')
-    && (await as('ADM', `select admin_courier_settings('{"percent": 4}')`)).error?.includes('courier:enter from 5 to 50 per cent') && (await as('ADM', `select admin_courier_settings('{"least": 0.5}')`)).error?.includes('courier:enter from $1 to $20'));
+    && (await as('ADM', `select admin_courier_settings('{"percent": 6.9}')`)).error?.includes('courier:enter from 7 to 50 per cent') && (await as('ADM', `select admin_courier_settings('{"least": 0.5}')`)).error?.includes('courier:enter from $1 to $20'));
   v = await x('ADM', `select admin_courier_settings('{"percent": 12.5, "least": 2}') x`);
   ok('courier: and they see what it makes a courier cost', v?.percent === 12.5 && v.least === 2 && v.on === true && JSON.stringify(v.examples) === '[{"cost":10,"price":12.00},{"cost":20,"price":22.50},{"cost":50,"price":56.25}]'.replace('12.00', '12').replace('22.50', '22.5'), JSON.stringify(v));
   await as('ADM', `select admin_courier_settings('{"percent": 10, "least": 1.5}')`);

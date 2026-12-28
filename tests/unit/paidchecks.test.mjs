@@ -114,8 +114,9 @@ const written = [...new Set([...sql.matchAll(/create or replace function public\
 // the check's own functions, which this migration changes for good: every one of them asks who's paid
 const REWRITTEN = ['background_limits', 'background_state', 'lot_background', 'seller_background', 'background_queue', 'background_ask', 'background_sweep', 'background_sale_start', 'background_mark'];
 same('copies: every function it writes out again is one of these', written.filter((n) => functionBefore(n, file)).sort(), [...Object.keys(COPIES), ...REWRITTEN].sort());
-const later = writtenAgain(Object.keys(COPIES).concat(REWRITTEN), file);
-ok("copies: nothing after migration 159 changes them again (or this test moves on with it)", later.length === 0, later);
+// (migration 162 adds couriers to some of them: courier.test.mjs holds its copies to these)
+const later = writtenAgain(Object.keys(COPIES).concat(REWRITTEN), file).filter((f) => !f.includes('000162_'));
+ok("copies: nothing after migration 159 changes them again but migration 162 (or this test moves on with it)", later.length === 0, later);
 
 // ---------- never one that isn't paid for ----------
 ok('paid: a check needs what paid for it (a listing price, a package, our team or a sale), or is a copy, or our team asked', /create trigger aa_background_checks_paid before insert on public\.background_checks/.test(sql)
@@ -128,7 +129,7 @@ ok('paid: and no price, planned or tested, can be set below that', ['catalogue_p
 ok('paid: a listing that costs nothing pays for nothing', /if new\.amount <= 0|amount > 0/.test(fnText(sql, 'background_paid_for')));
 
 // ---------- names, prices and refusals ----------
-for (const [k, v] of Object.entries(SERVICE_NAMES)) ok(`names: ${k}, as service_name() says it`, fnText(sql, 'service_name').includes(`when '${k}' then '${v}'`));
+for (const [k, v] of Object.entries(SERVICE_NAMES)) ok(`names: ${k}, as service_name() says it`, functionBefore('service_name', null).includes(`when '${k}' then '${v}'`));
 same('prices: the launch ones, as the settings have them', JSON.parse(/'(\{"services": \{[^']+\})'::jsonb/.exec(sql)[1]).services, DEFAULT_SERVICE_PRICES);
 same('prices: from the settings, or the launch price', [servicePrice('check', { services: { check: 7.7 } }), servicePrice('check', {}), servicePrice('report', null), servicePrice('report', { services: { report: 0 } })], [7.7, 6.6, 24.95, 24.95]);
 same('refusals: read as they are', ['service:that isn\'t for sale right now. Try again later', 'service_gone', 'service_twice', "price_cost:the checks it pays for cost us $5.50 with GST, so it can't be less than that", 'vehicle_costs:give each cost in dollars and cents, before GST'].map((m) => errorWords(m).text), [

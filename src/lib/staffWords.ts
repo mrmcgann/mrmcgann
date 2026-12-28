@@ -1653,7 +1653,7 @@ export const CAR_RATINGS_ADMIN = {
 export const COURIERS_ADMIN = {
   title: "Couriers",
   heading: "Couriers.",
-  lede: "Members book a courier from a sale, or to send anything else. It's paid for before it's booked, at the courier's price with what you set here on top, so none of them can cost us money.",
+  lede: "Members book a courier from a sale, or to send anything else. It's paid for before it's booked, at the courier's price with what you set here on top, so each one covers what it costs us.",
   on: "On",
   off: "Off",
   turnOn: "Turn on",
@@ -1663,13 +1663,14 @@ export const COURIERS_ADMIN = {
   /** why they're off (courier_why_off()) */
   why: {
     supplier: "No courier company's connected yet. They start by themselves once one is.",
+    practice: "The courier company's in its practice mode, which sends nobody, so nothing's booked with real money. Turn that off once you've tried it (infra/README.md, step 26).",
     team: "Turned off by our team. The ones already booked carry on.",
     price: "What goes on top isn't set, so nothing can be priced. Fill it in below.",
   } as Record<string, string>,
   top: "What goes on top",
-  topLead: "Added to what the courier charges us, whichever of these comes to more. It has to cover Stripe's fee when they pay by card, and the odd booking that takes our time.",
+  topLead: "Added to what the courier charges us, whichever of these comes to more. It has to cover Stripe's fee when they pay by card (Stripe keeps it when a booking's cancelled and we give the money back), and the odd booking that takes our time.",
   percent: "Per cent of the courier's price",
-  percentHint: "From 5 to 50.",
+  percentHint: "From 7 to 50.",
   least: "And at least ($)",
   leastHint: "From $1 to $20.",
   save: "Save",

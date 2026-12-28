@@ -283,8 +283,10 @@ builder.Services.AddSingleton<IVehicleReports>((sp) =>
 builder.Services.AddSingleton<VehicleReports>();
 // shipping estimates and Book a courier (migration 162; register section 116): the company that books couriers for us, once
 // one's chosen (ICourier). Until then there are no estimates and nothing to book. Couriers__Supplier "transdirect" with its key
-// (Couriers__Demo "true" for its practice mode), or "test" (never on the live site) for made-up answers in development.
+// (Couriers__Demo "true" for its practice mode, never while members pay with real money), or "test" (never on the live site) for
+// made-up answers in development.
 builder.Services.Configure<CourierOptions>(config.GetSection("Couriers"));
+builder.Services.PostConfigure<CourierOptions>((o) => o.RealMoney = stripeKey.StartsWith("sk_live", StringComparison.Ordinal));
 builder.Services.AddHttpClient("courier", (c) => c.Timeout = TimeSpan.FromSeconds(25)).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton<ICourier>((sp) => config["Couriers:Supplier"]?.ToUpperInvariant() switch
 {

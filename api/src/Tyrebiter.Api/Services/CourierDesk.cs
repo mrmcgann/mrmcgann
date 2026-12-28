@@ -85,7 +85,7 @@ public sealed class CourierDesk(Db db, ICourier courier, IOptions<CourierOptions
     /// there's time (whether or not they can still be booked: these were paid for).</summary>
     public async Task<JsonObject> RunAsync(TimeSpan budget, CancellationToken cancel = default)
     {
-        await db.ScalarAsync(Caller.Service, "select courier_mark($1, $2)::text", [courier.Ready, courier.Ready ? courier.Name : null], cancel);
+        await db.ScalarAsync(Caller.Service, "select courier_mark($1, $2)::text", [courier.Ready, courier.Name == "none" ? null : courier.Name], cancel);
         return new JsonObject { ["on"] = courier.Ready, ["done"] = courier.Ready ? await DrainAsync(budget, cancel) : 0 };
     }
 

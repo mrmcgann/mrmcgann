@@ -969,8 +969,8 @@ option ("Combine with another item you've paid shipping on"). Migration 92.
 | Combined shipping: a template's one price (each item's or the order's, like the listing's other shipping costs; $0 for free), offered as "Combine with another item you've bought from this seller". A buyer can choose it only for an item sent with another they've bought from the same seller that's on its way to them and not paid for yet (a seller sends only once it's paid), and it goes to that purchase's address, so none is asked for. The seller is told which purchase to send it with. | `lot_delivery_choices()` (`combine`), `ship_combine_with()`, `delivery_choose()` (in `buy_now()` and `purchase_delivery()`), `delivery_seller_said()`, `sale_seller_text()`, `seller_confirm_paid()`; `DELIVERY_WORDS.combineOnly`, `combineWith`, `directPayLine()`; both apps' pickers | Trade Me, "How to update your shipping templates in Trade Me API" (a combined shipping price, $0 for free; at least one other shipping option; "Combine with another item you've paid shipping on"); ACL s 48 (the shipping chosen is part of what's paid, shown before the purchase) |
 | Privacy: a template is the seller's own shipping, nothing about a buyer. Combined shipping uses the address the buyer already gave for their other purchase, for the same seller, and the seller sees only that sale's address. | `ship_combine_with()` (the buyer's own purchases only); Privacy unchanged | Privacy Act 1988 (Cth) APP 6 |
 
-Not done yet: carriers and Book a Courier, and Trade Me's Gold Trade Rebate (10% off the success fee for free and fast
-shipping). A template's handling and delivery times and order cut-off are section 47; templates in the apps, section 110.
+Not done yet: Trade Me's Gold Trade Rebate (10% off the success fee for free and fast shipping). Carriers and Book a Courier
+are section 116. A template's handling and delivery times and order cut-off are section 47; templates in the apps, section 110.
 
 ## 47. Delivery times, sending it and the Free shipping filter, the Trade Me way (21 December 2026)
 
@@ -990,8 +990,8 @@ search results by free shipping. Migration 93.
 | Search: free shipping, a filter (`free=1`) in Refine's Shipping for car parts and car stereos and a search across every category, in saved search alerts, and in the search engine's document. | `search_pred()`, `queue_search_alerts()`, `search_doc()`; `EngineQuery`; `filterGroups()` | Trade Me, "Shopping on Trade Me" (filters such as "free shipping") |
 | Privacy: the day it's to be sent by and how it was sent are part of the sale's record, seen by its buyer and seller (Privacy, "What we collect"). | `src/content/marketplace.ts` (MARKET_PRIVACY) | APP 5 |
 
-Not done yet: carriers and Book a Courier (delivery estimates in search, to the buyer's own state, are section 48; the
-reminder to a seller on the day it's due, section 49; templates in the apps, section 110).
+(Delivery estimates in search, to the buyer's own state, are section 48; the reminder to a seller on the day it's due, section
+49; templates in the apps, section 110; Book a Courier, section 116.)
 
 ## 48. Shipping by destination, and delivery estimates in search, the Trade Me way (21 December 2026)
 
@@ -3158,3 +3158,65 @@ Sources:
 - Trade Me, "Value my car": https://www.trademe.co.nz/a/value-my-car; "What is my car worth?": https://www.trademe.co.nz/c/motors/article/what-is-my-car-worth; its car price guide: https://www.trademe.co.nz/c/motors/article/using-the-car-price-guide-to-get-a-good-deal; its dealer offer: https://www.trademe.co.nz/a/sell-my-car-to-a-dealer
 - MotorWeb Australia, vehicle valuations: https://www.motorweb.au/vehicle-valuations; AutoGrab, what its valuations are made of: https://devhub.autograb.com/my-autograb-api-doc/valuation/valuation-predict; InfoAgent, valuations and vehicle data: https://www.infoagent.com.au/vehicle-pricing-valuation-data and https://www.infoagent.com.au/passenger-vehicle-data
 - Competition and Consumer Act 2010 (Cth), Schedule 2 (Australian Consumer Law), ss 4, 18, 29, 48; Privacy Act 1988 (Cth), s 6 and Schedule 1; OAIC, "De-identification and the Privacy Act"
+
+## 116. Shipping estimates and Book a courier (29 December 2026)
+
+Rory (29 December 2026 in Auckland): "Okay build 12", the comparison's twelfth. Trade Me's sellers work out what a courier costs as
+they list (a bag or a box, its size and weight) and put those costs on the listing as its shipping; its shipping templates do the
+same; and once something's sold they book a courier for it from their sold items, or send something else. The courier comes to the
+door, it's paid for from their Trade Me account, a parcel that's bigger or heavier than they said is charged for afterwards, and the
+goods a courier won't take are listed. Ours does all of that for parts and gear, on the website and in both apps, and one thing
+more: a buyer who can't get to something they bought for pick-up can send a courier for it. It's off until there's a company to
+book couriers through (Decision 3).
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Nothing here is free or runs by itself. Asking for prices costs us nothing, and is limited. A courier is booked only once it's paid for, at what the courier charges us with 10% on top, or $1.50 if that's more: starting figures, for our team to change (Admin → Couriers), never under 7% and $1, which is what still covers Stripe's fee on the dearest card. A price that's gone up since it was paid isn't booked: the money goes back, all of it. | `courier_price()`, `courier_start()`, `courier_paid()`, `courier_prepared()` (migration 162); unit `courier` does the sums | Rory's decision (section 113: "never free automatic") |
+| One thing does cost us: Stripe keeps its fee when a booking paid by card is cancelled and refunded (about 50 cents on a $13 courier). What goes on top of the rest covers it. Paid from a balance, there isn't one. | `COURIERS_ADMIN.topLead` | |
+| The price is the whole price, with GST, before anyone pays, and never what we're charged. | `courier_quote_put()` (the cost is taken out before it's sent) | ACL s 48 |
+| What a courier would cost, on a listing, is an estimate and says so, with what the real price will go by: that day's prices, to each state's main city and a regional one, rounded up to the next 50 cents. A price for each state covers its regional area, so a seller isn't caught short, and "main cities only" says what it costs them if they send it further. | `courier_estimate()`, `estimateChoices()`, `ESTIMATE_WORDS.foot` and `.cityNote` | ACL ss 4, 18, 29(1)(i) |
+| A member buys the courier from us, on our tax invoice, and we buy it from the courier company. So the guarantees that come with a service are ours to meet: care and skill, a reasonable time, fit for what they told us it was for. Since 2018 they cover carrying goods unless it's a business's delivery to another business. We say so, and don't try to sign them away. | Terms ss 7 and 11 | ACL ss 60 to 64A; Treasury Laws Amendment (Australian Consumer Law Review) Act 2018 (Cth); A New Tax System (Goods and Services Tax) Act 1999 (Cth) ss 9-5, 29-70 |
+| There's no insurance, and we don't offer any: selling cover for a parcel could need a financial services licence. The form, the terms and Help all say there's none, before it's paid for, and to arrange their own for something worth more than they could lose. | `COURIER_FORM.cover`; terms s 7; Help | Corporations Act 2001 (Cth) ss 766C, 911A |
+| A courier's extra charge (the parcel was bigger or heavier, or wasn't there to pick up) is passed on at exactly what we're charged, with how much and why. More than $50 waits for a person on our team. They can say it's wrong from the booking, and we ask the courier. It isn't a penalty and nothing's added to it. | `courier_extra()`; the terms, said again under the tick before it's paid for | ACL Part 2-3 (unfair terms, with penalties since 9 November 2023) |
+| It can be cancelled until the courier has it, and everything they paid goes back the way they paid it. A sale that's cancelled cancels its courier too. | `courier_cancel()`, `courier_sale_cancelled()` | ACL Part 2-3 |
+| What couriers won't carry is on the form as it comes up with parts and gear: airbags and pretensioners, batteries, fuel and oil and what's held them, anything under pressure, paint and chemicals. They tick that none of it's in there. The list is what the big couriers have in common: some take dangerous goods, only from customers they've approved. | `COURIER_NEVER`, `COURIER_FORM.agree` | Australia Post's dangerous and prohibited goods guide; CouriersPlease on dangerous goods; the Australian Dangerous Goods Code and each state's laws under it; Civil Aviation Act 1988 (Cth) s 23 (some parcels fly) |
+| Only for members who are authenticated, only from and to a street address with a phone number the driver can ring: never a post office box, a locked bag or a parcel locker. | `courier_start()`, `courier_party()` | |
+| A sale's courier goes where the buyer said when they bought it, and the seller can't change it here. It can't be booked before the seller has confirmed the payment, and there's one on its way for a sale at a time. | `courier_ask()`, `courier_start()` | Terms s 7 |
+| The sale is marked as sent when the courier has it, not when it's booked, on the day the courier says it was. | `courier_collected()`, `courier_scanned()` | ACL s 18 |
+| Booking a courier changes nothing between the buyer and the seller. Someone sending what they sold still has to get it there; when the buyer sends the courier for a pick-up, the seller's told when it's coming, gets its label, and hands it over packed as they agreed. | Terms s 7; seller terms s 6; `courier_on_sale()` | ACL ss 54 to 56 (a business seller); Sale of Goods Act 1896 (Qld) |
+| The courier company gets the suburbs, size and weight to price it, with nothing about who's asking. For a booking it gets the names, street addresses and phone numbers at both ends, what's in it and a note to the driver: never anyone's email address. The other side of a sale sees where the courier is, never what it cost. The names, streets and numbers go a year after it's over, or when whoever booked it deletes their account. | `courier_take()`, `courier_doc()`, `courier_prune()`, `courier_forget()`; Privacy ("Booking a courier") | APPs 3, 5, 6 and 11.2 |
+| An estimate is kept a week for the next seller with the same parcel from the same postcode, never with who asked. | `courier_estimates` | APP 3 |
+| Fake couriers are a common way to steal from sellers (a link to "pay the courier" or "insure it" before they're paid). Help says how a real one works here: booked by you, logged in, never by a link we send. | Help ("Someone says a Tyrebiter courier needs a payment or my card details. Is that real?") | |
+| Somebody looks at every booking that goes wrong: nobody came, the courier's problem, a big extra charge, or what the member told us, within a business day. | the queue's `courier`; Admin → Couriers | |
+
+**For Rory: the courier company (Decision 3).** One company that books several couriers on one account is what this needs, because members
+send from their own addresses all over the country and choose who carries it. From their own websites, 28 December 2026:
+
+| Who | What they say they do |
+| --- | --- |
+| Transdirect | Books several Australian couriers on one account, free to open, with a public guide to its API and a practice mode that charges nothing. The part of our API that talks to it is written to that guide, and hasn't been used with a real account yet |
+| Interparcel | Books several couriers on one account, with an API |
+| Shippit | The same, for bigger businesses sending a lot |
+| ShipStation, Starshipit | Would need our own agreement with each courier first |
+| Australia Post | Through a contract, or a platform that partners with it |
+| Sendle | Closed on 11 January 2026 |
+
+Small parcels started from $7.61 with Aramex, $8.10 with CouriersPlease and $9.70 with Australia Post in January 2026.
+
+Ask: whether we can book for our members, from their own addresses, on one account, and charge our own price; whether it can go on
+credit rather than a card for each one; what it costs us when one's cancelled; what they pay when a parcel's lost or broken, since a
+member's claim comes to us first (the row on guarantees above) and that's the real risk in this; how extra charges and missed
+pick-ups are billed; and whether a label always has to be printed (most Australian couriers need one, so ours is there to print;
+for one that doesn't, we say what to write on the parcel instead).
+
+**For the lawyer's final read:** whether the terms should cap what a parcel can be worth, once we know what the courier company
+pays for a lost one; and whether to say that neither we nor the courier is a common carrier.
+
+Not yet: the company; a courier for a shop's or dealer software's own orders; and the first website's and the Expo app's.
+
+Sources:
+- Trade Me, "Make shipping easy with Book a courier": https://www.trademe.co.nz/c/marketplace/article/make-shipping-easy-with-book-a-courier; its page for it: https://www.trademe.co.nz/c/promo/book-a-courier; Trade Me Help, booking one: https://help.trademe.co.nz/hc/en-us/articles/360052952411, what it costs and extra charges: https://help.trademe.co.nz/hc/en-us/articles/360016616111, and shipping costs on a listing: https://help.trademe.co.nz/hc/en-us/articles/360049930791; "Shipping Templates": https://help.trademe.co.nz/hc/en-us/articles/7994459155225-Shipping-Templates
+- Transdirect's API guide: https://developer-center.transdirect.com.au/api-reference/introduction/; Shippit: https://www.shippit.com/openshippingapi/; Interparcel: https://au.interparcel.com/docs/api; starting prices, and Sendle's closing: https://www.easyship.com/blog/sendle-alternatives-australia
+- HWL Ebsworth, on the consumer guarantees and transport: https://hwlebsworth.com.au/offloading-the-acl-article-2-what-the-consumer-guarantees-mean-for-transport-providers/; ACCC: https://www.accc.gov.au/node/231
+- Australia Post, prohibited and restricted items: https://auspost.com.au/content/dam/auspost_corp/media/documents/prohibited-and-restricted-items-list.pdf; CouriersPlease, dangerous goods: https://couriersplease.com.au/dangerous-goods
+- Competition and Consumer Act 2010 (Cth), Schedule 2 (Australian Consumer Law), ss 4, 18, 23 to 28, 29, 48, 54 to 56, 60 to 64A, 267; Corporations Act 2001 (Cth), ss 766C, 911A; A New Tax System (Goods and Services Tax) Act 1999 (Cth); Civil Aviation Act 1988 (Cth), s 23; Privacy Act 1988 (Cth), Schedule 1

@@ -10557,7 +10557,7 @@
       },
       {
         "q": "What is the Tyrebiter balance?",
-        "a": "Money you pay us in advance for our own fees: listing fees, promotions and success fees. It never pays another member, and earns no interest."
+        "a": "Money you pay us in advance for our own fees (listing fees, promotions and success fees) and anything else you buy from us here. It never pays another member, and earns no interest."
       },
       {
         "q": "How much does a top-up cost?",
@@ -11477,10 +11477,10 @@
       ]
     },
     {
-      "html": "Your balance is money you pay us in advance for our own fees: listing fees, promotions, success fees, vehicle checks and history reports, and a store’s fees. <b>It never pays another member</b>, and nobody can pay you through it: you pay a seller directly (section 7). It isn’t a bank account or a deposit, it earns no interest, and it isn’t a way to store or send money.",
+      "html": "Your balance is money you pay us in advance for our own fees: listing fees, promotions, success fees, vehicle checks and history reports, couriers you book with us, and a store’s fees. <b>It never pays another member</b>, and nobody can pay you through it: you pay a seller directly (section 7). It isn’t a bank account or a deposit, it earns no interest, and it isn’t a way to store or send money.",
       "runs": [
         {
-          "text": "Your balance is money you pay us in advance for our own fees: listing fees, promotions, success fees, vehicle checks and history reports, and a store’s fees. "
+          "text": "Your balance is money you pay us in advance for our own fees: listing fees, promotions, success fees, vehicle checks and history reports, couriers you book with us, and a store’s fees. "
         },
         {
           "text": "It never pays another member",
@@ -11492,14 +11492,14 @@
       ]
     },
     {
-      "html": "<b>Saved cards.</b> You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion, or a vehicle check or history report. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while AutoPay is on with it (below), and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires.",
+      "html": "<b>Saved cards.</b> You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion, a vehicle check or history report, or a courier. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while AutoPay is on with it (below), and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires.",
       "runs": [
         {
           "text": "Saved cards.",
           "bold": true
         },
         {
-          "text": " You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion, or a vehicle check or history report. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while AutoPay is on with it (below), and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires."
+          "text": " You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion, a vehicle check or history report, or a courier. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while AutoPay is on with it (below), and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires."
         }
       ]
     },
@@ -11669,6 +11669,45 @@
         },
         {
           "text": " Tyrebiter never sends bank details by email, text or phone, and never asks a buyer to pay anyone but the seller: if someone does, it’s a scam, so don’t pay, and tell us."
+        }
+      ]
+    },
+    {
+      "html": "<b>Booking a courier.</b> Where we offer them, an authenticated member can book a courier here: for something they’ve sold, something they’ve bought for pick-up, or anything else they want sent within Australia. You see each courier’s price, including GST, before you pay, and pay it from your balance, by card or on your business’s monthly invoice. You buy the booking from us, and the courier you choose picks it up and delivers it for us. We book it only once it’s paid for, and if we can’t, we give your money back without you asking. You can cancel it until the courier picks it up, and get back everything you paid for it.",
+      "runs": [
+        {
+          "text": "Booking a courier.",
+          "bold": true
+        },
+        {
+          "text": " Where we offer them, an authenticated member can book a courier here: for something they’ve sold, something they’ve bought for pick-up, or anything else they want sent within Australia. You see each courier’s price, including GST, before you pay, and pay it from your balance, by card or on your business’s monthly invoice. You buy the booking from us, and the courier you choose picks it up and delivers it for us. We book it only once it’s paid for, and if we can’t, we give your money back without you asking. You can cancel it until the courier picks it up, and get back everything you paid for it."
+        }
+      ]
+    },
+    {
+      "html": "Give a parcel’s real size, weight and contents, pack it so it can’t be damaged or come open on the way, and have it ready, with its label on, at the time you chose. If the courier charges us more because it was bigger or heavier than you said, or wasn’t there to pick up, you pay us exactly what they charged, and no more: it comes off your balance (or goes on your monthly invoice), and we tell you how much and why. If that’s more than $50, someone on our team looks at it first. If you don’t think it’s right, tell us on the booking, and we take it up with the courier. <b>Never send anything on the list you’re shown when you book</b> (such as airbags, batteries, fuel, oil and other fluids, anything under pressure, paint and chemicals, or cash), or anything the law doesn’t let you send: you’re responsible for the harm and the costs it causes.",
+      "runs": [
+        {
+          "text": "Give a parcel’s real size, weight and contents, pack it so it can’t be damaged or come open on the way, and have it ready, with its label on, at the time you chose. If the courier charges us more because it was bigger or heavier than you said, or wasn’t there to pick up, you pay us exactly what they charged, and no more: it comes off your balance (or goes on your monthly invoice), and we tell you how much and why. If that’s more than $50, someone on our team looks at it first. If you don’t think it’s right, tell us on the booking, and we take it up with the courier. "
+        },
+        {
+          "text": "Never send anything on the list you’re shown when you book",
+          "bold": true
+        },
+        {
+          "text": " (such as airbags, batteries, fuel, oil and other fluids, anything under pressure, paint and chemicals, or cash), or anything the law doesn’t let you send: you’re responsible for the harm and the costs it causes."
+        }
+      ]
+    },
+    {
+      "html": "<b>If a parcel is late, lost or damaged</b>, tell us on the booking as soon as you know, and keep the packing and take photos: we take it up with the courier, and tell you what they say. Delivery days are the courier’s estimate, not a promise. There’s no insurance on a booking, and we don’t sell any, so if something’s worth more than you could afford to lose, arrange your own before you send it. None of this takes away the guarantees the law gives you with our services (section 11). A courier changes nothing between a buyer and a seller who’s sending something: the seller still has to get it to the buyer, as it was described. When a buyer sends the courier, for something they bought for pick-up, the seller hands it over packed as the two of them agreed, and from then on the courier is between the buyer and us.",
+      "runs": [
+        {
+          "text": "If a parcel is late, lost or damaged",
+          "bold": true
+        },
+        {
+          "text": ", tell us on the booking as soon as you know, and keep the packing and take photos: we take it up with the courier, and tell you what they say. Delivery days are the courier’s estimate, not a promise. There’s no insurance on a booking, and we don’t sell any, so if something’s worth more than you could afford to lose, arrange your own before you send it. None of this takes away the guarantees the law gives you with our services (section 11). A courier changes nothing between a buyer and a seller who’s sending something: the seller still has to get it to the buyer, as it was described. When a buyer sends the courier, for something they bought for pick-up, the seller hands it over packed as the two of them agreed, and from then on the courier is between the buyer and us."
         }
       ]
     },
@@ -11849,6 +11888,18 @@
         },
         {
           "text": " Your listing offers pick-up, shipping or both: free shipping Australia-wide, up to 10 shipping costs of your own, or shipping you arrange after the sale. On a Buy Now only listing of several, you choose whether each cost is for each item or once for the order. Buyers choose one as they buy or make an offer (or, once an auction has closed, on their purchase page), with the address to send it to, and pay you the shipping with the price. Your shipping costs must be fair: what it really costs to pack and send, never more for profit. For shipping you arrange after the sale, send your buyer the cost from My listings as soon as you know it; you can change it until they’ve paid. Send it within your listing’s handling time of being paid (or within a week, 5 business days on your own clock, if it gives none), packed properly, to the address your buyer gave, and mark it as sent in My listings, with its courier and tracking number if it has them: we tell your buyer. My listings shows the day each sale is due to be sent; we remind you that morning, and the next business day if it isn’t marked as sent, but sending it on time is up to you, and if something holds it up, tell your buyer straight away. If it’ll cost much more than your listing said, tell your buyer before you send it and work it out together; if you can’t agree, you can agree to cancel the sale. Use your buyer’s address only to send them what they bought. You can save your pick-up and shipping as shipping templates and use them on as many listings as you like: changing a template changes every listing on it that hasn’t had a bid or a sale, and the rest keep theirs until they’re relisted. A template can offer combined shipping, a lower price (or none) for an item your buyer wants sent with another they’ve bought from you and haven’t paid for yet: send them together, to the address they gave for the first. A template that ships has your handling time (the business days you take to send it once the payment’s in your account), your order cut-off and each way’s delivery time, from which we show buyers an estimated delivery: give the times you really keep, and if you can’t (a holiday, a courier’s delay), change the template, since a business that takes payment must supply within the time it gave. Each shipping cost on such a template says where it goes, Australia-wide or one state or territory, and buyers in search see the cheapest that reaches the state they’re delivering to: send it at that price to any address it covers, and to no other."
+        }
+      ]
+    },
+    {
+      "html": "<b>Couriers.</b> Where we offer them, List an item and your shipping templates can work out what a courier would cost to each state for the parcel you describe, and put those prices on your listing as your shipping costs. They’re estimates from that day’s prices, not a quote: when you book, you pay the price then, for your buyer’s address, which can be more or less than your buyer paid you. Once a sale you’re sending is paid for, you can book a courier from My listings (the buyer terms, section 7, say how a booking works). When the courier picks it up, we mark the sale as sent for you, with its tracking number, and tell your buyer; if the sale is cancelled before then, we cancel the courier and give back what you paid for it. Getting it to your buyer is still up to you, whoever carries it. A buyer can send a courier for something they bought from you for pick-up, once you’ve agreed the day and how it’ll be packed: we give the courier your name, the pick-up address and your phone number, tell you when it’s coming, and give you its label to put on.",
+      "runs": [
+        {
+          "text": "Couriers.",
+          "bold": true
+        },
+        {
+          "text": " Where we offer them, List an item and your shipping templates can work out what a courier would cost to each state for the parcel you describe, and put those prices on your listing as your shipping costs. They’re estimates from that day’s prices, not a quote: when you book, you pay the price then, for your buyer’s address, which can be more or less than your buyer paid you. Once a sale you’re sending is paid for, you can book a courier from My listings (the buyer terms, section 7, say how a booking works). When the courier picks it up, we mark the sale as sent for you, with its tracking number, and tell your buyer; if the sale is cancelled before then, we cancel the courier and give back what you paid for it. Getting it to your buyer is still up to you, whoever carries it. A buyer can send a courier for something they bought from you for pick-up, once you’ve agreed the day and how it’ll be packed: we give the courier your name, the pick-up address and your phone number, tell you when it’s coming, and give you its label to put on."
         }
       ]
     },

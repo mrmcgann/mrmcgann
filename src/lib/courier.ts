@@ -23,7 +23,7 @@ export const PARCEL_LIMITS = {
  *  seller with the same parcel. extraMost: the most a courier's extra charge can take by itself (a person looks at more). */
 export const COURIER_LIMITS = {
   quoteMinutes: 60, estimateDays: 7, estimatesHour: 20, quotesHour: 40, quotesDay: 120, siteDay: 20000, bookingsDay: 60, contents: 80, note: 100,
-  tries: 5, extraMost: 50, keepMonths: 12, percentLeast: 5, percentMost: 50, leastLeast: 1, leastMost: 20,
+  tries: 5, extraMost: 50, keepMonths: 12, percentLeast: 7, percentMost: 50, leastLeast: 1, leastMost: 20,
 } as const;
 
 /** Where an estimate is worked out to: each state's main city, and a regional one (the ACT has none). */

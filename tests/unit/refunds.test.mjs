@@ -127,8 +127,8 @@ ok("cancelled: who cancelled an unpaid one is recorded (so both still see it)", 
 
 // ---- the functions migration 142 copies are the ones they replace, with only the new process added
 // queue_items() is copied once more by migration 157 (background checks), which background.test.mjs holds to this one, and
-// ledger_check() by migration 159 (vehicle checks that are paid for: paidchecks.test.mjs)
-const later = files.filter((f) => f > m142file && !/000(157|159)_/.test(f) && /function public\.(queue_items|ledger_check|ledger_listing_fee|gst_receipt_rows|stripe_line_problem|api_sales|market_ops_facts)\(/.test(read(MIG + f))
+// ledger_check() by migration 159 (vehicle checks that are paid for: paidchecks.test.mjs); 162 adds couriers (courier.test.mjs)
+const later = files.filter((f) => f > m142file && !/000(157|159|162)_/.test(f) && /function public\.(queue_items|ledger_check|ledger_listing_fee|gst_receipt_rows|stripe_line_problem|api_sales|market_ops_facts)\(/.test(read(MIG + f))
   // seller_confirm_paid() is copied once more by migration 150, which makeoffer.test.mjs holds to this one
   || (f > m142file && !f.includes('000150_') && /function public\.seller_confirm_paid\(/.test(read(MIG + f))));
 ok('copies: nothing after migration 142 changes them again (or this test moves on with it)', later.length === 0, later);

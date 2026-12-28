@@ -48,6 +48,8 @@ locals {
     # ("none" leaves connecting a Shopify shop off), and the key shops' tokens and keys are sealed with, which Terraform makes
     "shopify-client-secret" = "api"
     "shop-token-key"        = "api"
+    # Book a courier (README.md, step 26): the courier company's API key ("none" until there's one)
+    "courier-api-key" = "api"
   }
 }
 

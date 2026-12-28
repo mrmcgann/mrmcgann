@@ -12,6 +12,8 @@ project_id = "tyrebiter-prod"
 # twilio_verify_sid  = "VA..."           # the Twilio Verify service for the mobile check
 # twilio_whatsapp    = true              # log-in codes by WhatsApp too, once that service has our WhatsApp sender (README step 18)
 # shopify_client_id  = "..."             # our Shopify app, for businesses connecting their Shopify shop (README step 19); its secret goes into shopify-client-secret
+# courier_supplier   = "transdirect"     # who couriers are booked through (README step 26); its key goes into courier-api-key
+# courier_demo       = false             # out of its practice mode, once we've tried it
 # twilio_messaging_service_sid = "MG..." # the Messaging Service staff alerts are texted from (or sms_from = "+61...")
 # email_from         = "Tyrebiter <hello@tyrebiter.com.au>"
 # business_legal_name = "Tyrebiter Pty Ltd"     # tax invoices print these four (Site health fails while one is a placeholder)

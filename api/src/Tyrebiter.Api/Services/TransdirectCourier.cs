@@ -24,7 +24,8 @@ public sealed class TransdirectCourier(IHttpClientFactory http, IOptions<Courier
         ["aramex"] = "Aramex", ["couriers_please"] = "CouriersPlease", ["tnt_road_express"] = "TNT Road Express", ["allied"] = "Allied Express", ["northline"] = "Northline",
     };
 
-    public bool Ready => !string.IsNullOrEmpty(options.Value.ApiKey) && options.Value.ApiKey != "none";
+    // practice couriers never come, so they're never sold for real money
+    public bool Ready => !string.IsNullOrEmpty(options.Value.ApiKey) && options.Value.ApiKey != "none" && !(options.Value.Demo && options.Value.RealMoney);
     public string Name => options.Value.Demo ? "Transdirect (practice)" : "Transdirect";
 
     private static string Carrier(string key) =>

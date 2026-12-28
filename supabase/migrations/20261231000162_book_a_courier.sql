@@ -39,7 +39,7 @@ $$;
 -- next seller with the same parcel; extraMost: the most a courier's extra charge can take by itself (a person looks at more).
 create or replace function public.courier_limits() returns jsonb language sql immutable set search_path = public as $$
   select '{"quoteMinutes": 60, "estimateDays": 7, "estimatesHour": 20, "quotesHour": 40, "quotesDay": 120, "siteDay": 20000, "bookingsDay": 60,
-    "contents": 80, "note": 100, "tries": 5, "extraMost": 50, "keepMonths": 12, "percentLeast": 5, "percentMost": 50, "leastLeast": 1, "leastMost": 20}'::jsonb
+    "contents": 80, "note": 100, "tries": 5, "extraMost": 50, "keepMonths": 12, "percentLeast": 7, "percentMost": 50, "leastLeast": 1, "leastMost": 20}'::jsonb
 $$;
 -- PARCEL_LIMITS: what a courier takes from someone's door. Each side in centimetres, how big in litres, how heavy in kilograms.
 create or replace function public.parcel_limits() returns jsonb language sql immutable set search_path = public as $$
@@ -58,11 +58,13 @@ $$;
 create or replace function public.courier_estimate_price(p_cost numeric) returns numeric
 language sql stable security definer set search_path = public as $$ select round(ceil(courier_price(p_cost) * 2) / 2, 2) $$;
 
--- Whether couriers can be booked, and why not: { why: supplier | team | price }.
+-- Whether couriers can be booked, and why not: { why: supplier | practice | team | price }.
 create or replace function public.courier_why_off() returns jsonb
 language sql stable security definer set search_path = public as $$
   select case
-    when not platform_mode() or not coalesce((select (value->>'ready')::boolean from health_marks where key = 'courier'), false) then '{"why": "supplier"}'::jsonb
+    -- (its practice mode never takes real money, and says so: TransdirectCourier.Ready)
+    when not platform_mode() or not coalesce((select (value->>'ready')::boolean from health_marks where key = 'courier'), false) then
+      case when (select value->>'supplier' from health_marks where key = 'courier') like '%(practice)' then '{"why": "practice"}'::jsonb else '{"why": "supplier"}'::jsonb end
     when not coalesce((select (value->>'on')::boolean from settings where key = 'couriers'), true) then '{"why": "team"}'::jsonb
     when courier_price(10) is null then '{"why": "price"}'::jsonb end
 $$;
@@ -915,7 +917,7 @@ begin
   end if;
   if p ? 'percent' then
     if jsonb_typeof(p->'percent') <> 'number' or (p->>'percent')::numeric < (l->>'percentLeast')::numeric or (p->>'percent')::numeric > (l->>'percentMost')::numeric or (p->>'percent')::numeric <> round((p->>'percent')::numeric, 1) then
-      raise exception 'courier:enter from 5 to 50 per cent: any less, and a card payment can cost us more than we make';
+      raise exception 'courier:enter from 7 to 50 per cent: any less, and a card payment can cost us more than we make';
     end if;
     v := v || jsonb_build_object('percent', trim_scale((p->>'percent')::numeric));
   end if;
@@ -1025,6 +1027,9 @@ create trigger zz_profile_courier_forget after update of deleted_at on public.pr
 alter table public.queue_claims drop constraint if exists queue_claims_kind_check;
 alter table public.queue_claims add constraint queue_claims_kind_check
   check (kind in ('report', 'check', 'background', 'pattern', 'risk', 'chat', 'dispute', 'feedback', 'sale', 'message', 'courier', 'store', 'licence', 'make', 'campaign', 'adcomplaint', 'invoicing', 'cashout', 'apiapp'));
+
+-- The terms say how a booking works (the marketplace terms, section 7; the seller terms, section 6): version 29 December 2026.
+update public.settings set value = value || jsonb_build_object('buyer_version', '2026-12-29', 'seller_version', '2026-12-29') where key = 'terms';
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 7. The functions written out again, with only what couriers change

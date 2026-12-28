@@ -348,7 +348,7 @@ public sealed class CourierApiTests(ApiFactory api)
             Assert.Equal("They're sending us the scale's photo", (string?)(await Get(sells, $"/api/couriers/{id}"))["answer"]);
             Assert.Equal($"bookingId:{id}", await Row("select target from admin_audit where action = 'courier' order by id desc limit 1"));
             Assert.Equal(HttpStatusCode.Forbidden, (await Post(staff, "/api/admin/courier-settings", new { percent = 20 })).StatusCode);
-            Assert.Equal((HttpStatusCode.BadRequest, "Enter from 5 to 50 per cent: any less, and a card payment can cost us more than we make."), await Refused(await Post(money, "/api/admin/courier-settings", new { percent = 2 })));
+            Assert.Equal((HttpStatusCode.BadRequest, "Enter from 7 to 50 per cent: any less, and a card payment can cost us more than we make."), await Refused(await Post(money, "/api/admin/courier-settings", new { percent = 2 })));
             Assert.Equal("20|2", (await Json(await Post(money, "/api/admin/courier-settings", new { percent = "20", least = 2 })))["page"] is { } set ? $"{set["percent"]}|{set["least"]}" : "");
             await Post(money, "/api/admin/courier-settings", new { on = false });
             Assert.Equal((HttpStatusCode.BadRequest, "Couriers can't be booked right now. Try again later."), await Refused(await Post(sells, "/api/couriers/prices", new { invoice, from = Yard, parcel = Box })));
@@ -596,6 +596,11 @@ public sealed class CourierApiTests(ApiFactory api)
         var td = new TransdirectCourier(http, Options.Create(new CourierOptions { Supplier = "transdirect", ApiKey = "a-key" }), Options.Create(new SiteOptions { SupportEmail = "help@example.com" }));
         Assert.True(td.Ready);
         Assert.False(new TransdirectCourier(http, Options.Create(new CourierOptions()), Options.Create(new SiteOptions())).Ready);
+        // its practice mode sends nobody, so it's never sold for real money
+        TransdirectCourier Practice(bool real) => new(http, Options.Create(new CourierOptions { Supplier = "transdirect", ApiKey = "a-key", Demo = true, RealMoney = real }), Options.Create(new SiteOptions()));
+        Assert.True(Practice(false).Ready);
+        Assert.False(Practice(true).Ready);
+        Assert.Equal("Transdirect (practice)", Practice(true).Name);
         var from = new CourierSpot("Eagle Farm", "QLD", "4009", true);
         var to = new CourierSpot("Paddington", "QLD", "4064", false);
         var parcel = new CourierParcel("box", 40, 30, 20, 5.5, 2);

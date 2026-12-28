@@ -166,6 +166,22 @@ variable "shopify_client_id" {
   default     = ""
 }
 
+variable "courier_supplier" {
+  description = "Who couriers are booked through (infra/README.md, step 26): \"transdirect\", with its key in Secret Manager's courier-api-key. Empty: no shipping estimates, and nobody can book a courier."
+  type        = string
+  default     = ""
+  validation {
+    condition     = contains(["", "transdirect"], var.courier_supplier)
+    error_message = "courier_supplier is \"transdirect\", or empty for none."
+  }
+}
+
+variable "courier_demo" {
+  description = "The courier company's practice mode: it answers as the real one does, charges nothing and sends nobody. True until we've tried it."
+  type        = bool
+  default     = true
+}
+
 variable "twilio_messaging_service_sid" {
   description = "The Twilio Messaging Service staff alerts are texted from (MG…; the registered \"Tyrebiter\" sender). Members are never texted."
   type        = string

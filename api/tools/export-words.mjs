@@ -1002,6 +1002,8 @@ const legals = [
   // Value my car once it's in the menus, and by number plate once a valuer's connected (register section 115)
   [{}, { ...liveSite, value: true }],
   [{}, { ...liveSite, value: true, plates: true }],
+  // Book a courier, once there's a company to book them through (register section 116)
+  [{}, { ...liveSite, couriers: true }],
 ];
 
 // search by photo (register section 82): what Claude's answers become, with the plain-English reader's own reading of

@@ -81,6 +81,8 @@ public sealed class CourierOptions
     public string Supplier { get; set; } = "";
     public string ApiKey { get; set; } = "";
     public bool Demo { get; set; }
+    /// <summary>Members pay with real money here (Stripe's live key): a practice courier is never booked with that.</summary>
+    public bool RealMoney { get; set; }
     public bool Kick { get; set; } = true;
 }
 

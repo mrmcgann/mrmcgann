@@ -67,7 +67,7 @@ public sealed class WordsTests
                     (string?)input["site"]!["legalName"], (string?)input["site"]!["abn"], (string?)input["site"]!["phone"], (string?)input["site"]!["email"],
                     (string?)input["site"]!["siteUrl"], (string?)input["site"]!["signin"], (bool?)input["site"]!["whatsApp"] ?? false, (bool?)input["site"]!["background"] ?? false,
                     (bool?)input["site"]!["fuel"] ?? false, (bool?)input["site"]!["reports"] ?? false, (bool?)input["site"]!["inspections"] ?? false, (bool?)input["site"]!["mechanics"] ?? false,
-                    (bool?)input["site"]!["value"] ?? false, (bool?)input["site"]!["plates"] ?? false))),
+                    (bool?)input["site"]!["value"] ?? false, (bool?)input["site"]!["plates"] ?? false, (bool?)input["site"]!["couriers"] ?? false))),
                 "cleanPlan" => Plans.Clean(input).ToJson().ToJsonString(),
                 "planName" => Plans.Name(input),
                 "optionsProblem" => Plans.OptionsProblem(input!.AsObject()),

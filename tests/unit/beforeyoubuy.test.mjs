@@ -46,8 +46,9 @@ for (const [name, changes] of Object.entries(COPIES)) {
 }
 const written = [...new Set([...sql.matchAll(/create or replace function public\.(\w+)\(/g)].map((x) => x[1]))];
 same('copies: every function it writes out again is one of these', written.filter((n) => functionBefore(n, file)).sort(), [...Object.keys(COPIES), 'service_deliver'].sort());
-const later = writtenAgain(Object.keys(COPIES), file);
-ok('copies: nothing after migration 160 changes them again (or this test moves on with it)', later.length === 0, later);
+// (migration 162 adds couriers to some of them: courier.test.mjs holds its copies to these)
+const later = writtenAgain(Object.keys(COPIES), file).filter((f) => !f.includes('000162_'));
+ok('copies: nothing after migration 160 changes them again but migration 162 (or this test moves on with it)', later.length === 0, later);
 
 // ---------- the limits and refusals ----------
 same('limits: as report_limits()', JSON.parse(/select '(\{[^']+\})'::jsonb/.exec(fnText(sql, 'report_limits'))[1]), REPORT_LIMITS);

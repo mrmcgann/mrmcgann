@@ -47,12 +47,12 @@ describe('Couriers, our team\'s page (migration 162)', () => {
   });
 
   it('says why they\'re off, turns them off and on, and says what\'s wrong with a number', async () => {
-    const x = await open(page({ on: false, why_off: { why: 'team' }, wanted: false }), { post: () => throwError(() => new HttpErrorResponse({ status: 400, error: { error: 'Enter from 5 to 50 per cent: any less, and a card payment can cost us more than we make.' } })) });
+    const x = await open(page({ on: false, why_off: { why: 'team' }, wanted: false }), { post: () => throwError(() => new HttpErrorResponse({ status: 400, error: { error: 'Enter from 7 to 50 per cent: any less, and a card payment can cost us more than we make.' } })) });
     expect(x.q('couriers-why')!.textContent).toBe('Turned off by our team. The ones already booked carry on.');
     expect(x.q('couriers-switch')!.textContent).toBe('Turn on');
     await x.press('couriers-switch');
     expect(x.sent).toEqual([['/api/admin/courier-settings', { on: true }]]);
-    expect(x.q('couriers-said')!.textContent).toBe('Enter from 5 to 50 per cent: any less, and a card payment can cost us more than we make.');
+    expect(x.q('couriers-said')!.textContent).toBe('Enter from 7 to 50 per cent: any less, and a card payment can cost us more than we make.');
   });
 
   it('support deals with bookings, and leaves what goes on top to finance', async () => {
