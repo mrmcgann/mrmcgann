@@ -750,8 +750,10 @@ public static partial class HealthChecks
                         off == "spent" ? "This month's money for valuing number plates is spent" : off is "team" or "page" ? "Valuing number plates is switched off" : "Number plates can be valued",
                         $"{Plural(done, "number plate")} in the last day.{(off == "spent" ? " It's back on the 1st, and by make and model it carries on." : "")}"));
         }
-        // ---- Couriers (migration 162): shown once a courier company's connected, or while a booking someone's paid for waits for one
-        if (s["marks"]?["courier"] is JsonObject cr && Js.Truthy(cr["at"]) && (IsTrue((cr["value"] as JsonObject)?["ready"]) || Js.Number((cr["value"] as JsonObject)?["waiting"]) > 0))
+        // ---- Couriers (migration 162): shown once a courier company's connected, while one's only practising on a site that takes
+        // real money (it sends nobody, so none is booked), or while a booking someone's paid for waits for one
+        var practising = s["marks"]?["courier"] is JsonObject pr && pr["value"] is JsonObject pv && !IsTrue(pv["ready"]) && TextOf((pv["why_off"] as JsonObject)?["why"]) == "practice";
+        if (s["marks"]?["courier"] is JsonObject cr && Js.Truthy(cr["at"]) && (IsTrue((cr["value"] as JsonObject)?["ready"]) || practising || Js.Number((cr["value"] as JsonObject)?["waiting"]) > 0))
         {
             const string AreaJobs = "Background jobs";
             var v = cr["value"] as JsonObject;
@@ -764,10 +766,14 @@ public static partial class HealthChecks
             Add(!(age <= 15 * Min)
                 ? new("jobs.courier", AreaJobs, "warn", $"Courier bookings haven't run for {Ago(age)}",
                     "The clock looks at them every minute.", "If the clock is running, look for its errors below.")
+                : practising && Count("waiting") == 0
+                    ? new("jobs.courier", AreaJobs, "warn", "Couriers are off: the courier company's in its practice mode",
+                        "It sends nobody, so none is booked while members pay with real money.", "Take it out of its practice mode once you've tried it (infra/README.md, step 26).")
                 : !ready || waited > 900
                     ? new("jobs.courier", AreaJobs, "fail", $"{Plural(Count("waiting"), "courier")} paid for and not booked",
-                        !ready ? "No courier company is connected any more. Each is given back by itself after a day." : $"The oldest has waited {Ago(waited * 1000)}. Each is given back by itself after 5 tries.{said}",
-                        !ready ? "Connect one (infra/README.md, step 26)." : Look)
+                        practising ? "The courier company's in its practice mode, which sends nobody. Each is given back by itself after a day."
+                            : !ready ? "No courier company is connected any more. Each is given back by itself after a day." : $"The oldest has waited {Ago(waited * 1000)}. Each is given back by itself after 5 tries.{said}",
+                        practising ? "Take it out of its practice mode (infra/README.md, step 26)." : !ready ? "Connect one (infra/README.md, step 26)." : Look)
                     : why is "team" or "price"
                         ? new("jobs.courier", AreaJobs, "warn", "Couriers can't be booked",
                             why == "team" ? "Our team turned them off." : "What goes on top of the courier's price isn't filled in, or is too little to cover a card payment.", "Put it right on Admin → Couriers.")

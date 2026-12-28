@@ -290,10 +290,12 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       that it's on credit (a booking is confirmed on the credit account: the only way to pay that can be cancelled from here);
       and what they pay when a parcel's lost or broken.
     - **Its practice mode first**: its key into Secret Manager's `courier-api-key`, then `courier_supplier = "transdirect"` and
-      `courier_demo = true` in `terraform.tfvars`. It answers as the real one does, and charges nothing and sends nobody. Ask for
-      prices, book one, get its label and cancel it; then again with one that's let run.
-    - **Then for real**: `courier_demo = false` and its live key. Book one to ourselves before anybody else can: a small box, and
-      watch its label, its pick-up, its tracking and its bill.
+      `courier_demo = true` in `terraform.tfvars`, while Stripe still has its test key. It answers as the real one does, and
+      charges nothing and sends nobody. Ask for prices, book one, get its label and cancel it; then again with one that's let
+      run. A practice courier never comes, so once Stripe has its live key couriers stay off until this is `false` (Admin →
+      Couriers and Site health say so).
+    - **Then for real**: `courier_demo = false` and its live key, before the site opens. Book one to ourselves first: a small box,
+      and watch its label, its pick-up, its tracking and its bill.
     - **What goes on top** of the courier's price is on Admin → Couriers (10%, or $1.50 if that's more, to start with), which turns
       couriers off without a deploy too; those already booked carry on. Site health says when it's failing (`jobs.courier`).
     - Another company: its own class beside that one (`ICourier` in `Services/Couriers.cs`: prices, booking in two steps so one
@@ -318,7 +320,8 @@ made once at the shield and kept), on Fastly's quote with the WAF and DDoS prote
 supplier's price for each check (step 21), and none is made that hasn't been paid for: a listing's price pays for one as a road
 vehicle is listed and one as an offer on it is accepted, a dealer package for twice its number of listings in any 30 days, and
 any other is bought. A history report is the supplier's price for one, out of the $24.95 it sells for (step 24). Admin → Vehicle
-checks counts each month's and what they came to.
+checks counts each month's and what they came to. A courier is the company's price for that parcel, and it's booked only once
+the member has paid that and what we put on top (step 26); an estimate books nothing.
 
 ## Checks
 

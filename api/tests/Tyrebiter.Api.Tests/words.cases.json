@@ -315945,9 +315945,9 @@
       "courier": {
        "at": "2026-12-17T09:44:59.999Z",
        "value": {
-        "ready": true,
-        "why_off": "team",
-        "done": 1
+        "ready": false,
+        "waiting": 0,
+        "why_off": "practice"
        }
       }
      },
@@ -316236,14 +316236,6 @@
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
      },
      {
-      "key": "jobs.courier",
-      "area": "Background jobs",
-      "status": "warn",
-      "title": "Courier bookings haven't run for 15 minutes",
-      "detail": "The clock looks at them every minute.",
-      "fix": "If the clock is running, look for its errors below."
-     },
-     {
       "key": "oncall.watcher",
       "area": "On call",
       "status": "warn",
@@ -316360,8 +316352,9 @@
        "value": {
         "ready": true,
         "waiting": 2,
-        "oldest": 900,
-        "done": 3
+        "oldest": 901,
+        "done": 3,
+        "problem": "It took too long to answer"
        }
       }
      },
@@ -316649,9 +316642,10 @@
      {
       "key": "jobs.courier",
       "area": "Background jobs",
-      "status": "ok",
-      "title": "Couriers are being booked",
-      "detail": "3 bookings in the last day."
+      "status": "fail",
+      "title": "2 couriers paid for and not booked",
+      "detail": "The oldest has waited 15 minutes. Each is given back by itself after 5 tries. The last one said: “It took too long to answer”.",
+      "fix": "Check the courier company's own status page, our credit account with it, and its key."
      },
      {
       "key": "oncall.cover",
@@ -316671,7 +316665,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -317636,9 +317630,8 @@
        "at": "",
        "value": {
         "ready": true,
-        "done": 9,
-        "failed": 2,
-        "late": 3
+        "done": 0,
+        "failed": 1400
        }
       }
      },
@@ -319980,9 +319973,9 @@
       "courier": {
        "at": "2026-12-17T09:44:59.999Z",
        "value": {
-        "ready": true,
-        "why_off": "team",
-        "done": 1
+        "ready": false,
+        "waiting": 0,
+        "why_off": "practice"
        }
       }
      },
@@ -320305,14 +320298,6 @@
       "fix": "Set anthropic-api-key in Secret Manager, or switch the checks back on (the screening setting)."
      },
      {
-      "key": "jobs.courier",
-      "area": "Background jobs",
-      "status": "warn",
-      "title": "Courier bookings haven't run for 15 minutes",
-      "detail": "The clock looks at them every minute.",
-      "fix": "If the clock is running, look for its errors below."
-     },
-     {
       "key": "oncall.status_site",
       "area": "On call",
       "status": "fail",
@@ -320433,11 +320418,11 @@
       "courier": {
        "at": "2026-12-17T09:44:59.999Z",
        "value": {
-        "ready": false,
-        "waiting": 0,
+        "ready": true,
         "why_off": {
-         "why": "supplier"
-        }
+         "why": "team"
+        },
+        "done": 4
        }
       }
      }
@@ -320693,6 +320678,14 @@
       "status": "ok",
       "title": "Background checks on vehicles are running",
       "detail": "3 checks in the last day, without money owing: the supplier isn't set up for it."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 15 minutes",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
      }
     ],
     "overall": {
@@ -322909,9 +322902,11 @@
       "courier": {
        "at": "2026-12-17T09:58:20.000Z",
        "value": {
-        "ready": true,
+        "ready": false,
+        "waiting": 2,
+        "oldest": 4000,
         "why_off": {
-         "why": "price"
+         "why": "practice"
         }
        }
       }
@@ -323256,10 +323251,10 @@
      {
       "key": "jobs.courier",
       "area": "Background jobs",
-      "status": "warn",
-      "title": "Couriers can't be booked",
-      "detail": "What goes on top of the courier's price isn't filled in, or is too little to cover a card payment.",
-      "fix": "Put it right on Admin → Couriers."
+      "status": "fail",
+      "title": "2 couriers paid for and not booked",
+      "detail": "The courier company's in its practice mode, which sends nobody. Each is given back by itself after a day.",
+      "fix": "Take it out of its practice mode (infra/README.md, step 26)."
      },
      {
       "key": "oncall.status_site",
@@ -323272,7 +323267,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -323367,8 +323362,8 @@
        "at": "2026-12-17T09:45:00.000Z",
        "value": {
         "ready": true,
-        "done": 0,
-        "failed": 1400
+        "why_off": "team",
+        "done": 1
        }
       }
      },
@@ -323643,10 +323638,9 @@
      {
       "key": "jobs.courier",
       "area": "Background jobs",
-      "status": "warn",
-      "title": "1,400 couriers couldn't be booked",
-      "detail": "None could be, in the last day. Whoever paid has their money back.",
-      "fix": "Check the courier company's own status page, our credit account with it, and its key."
+      "status": "ok",
+      "title": "Couriers are being booked",
+      "detail": "1 booking in the last day."
      }
     ],
     "overall": {
@@ -323756,9 +323750,11 @@
       "courier": {
        "at": "2026-12-17T09:59:40.000Z",
        "value": {
-        "ready": true,
+        "ready": false,
+        "waiting": 2,
+        "oldest": 4000,
         "why_off": {
-         "why": "price"
+         "why": "practice"
         }
        }
       }
@@ -324042,10 +324038,10 @@
      {
       "key": "jobs.courier",
       "area": "Background jobs",
-      "status": "warn",
-      "title": "Couriers can't be booked",
-      "detail": "What goes on top of the courier's price isn't filled in, or is too little to cover a card payment.",
-      "fix": "Put it right on Admin → Couriers."
+      "status": "fail",
+      "title": "2 couriers paid for and not booked",
+      "detail": "The courier company's in its practice mode, which sends nobody. Each is given back by itself after a day.",
+      "fix": "Take it out of its practice mode (infra/README.md, step 26)."
      },
      {
       "key": "oncall.cover",
@@ -324065,7 +324061,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -325797,8 +325793,8 @@
        "at": "2026-12-12T10:00:00.000Z",
        "value": {
         "ready": true,
-        "done": 0,
-        "failed": 1400
+        "why_off": "team",
+        "done": 1
        }
       }
      },
@@ -330598,10 +330594,9 @@
        "at": "2026-12-17T09:45:00.000Z",
        "value": {
         "ready": true,
-        "waiting": 2,
-        "oldest": 901,
-        "done": 3,
-        "problem": "It took too long to answer"
+        "waiting": 1,
+        "oldest": 90000,
+        "problem": "Refused: call 0412 345 678"
        }
       }
      },
@@ -330883,8 +330878,8 @@
       "key": "jobs.courier",
       "area": "Background jobs",
       "status": "fail",
-      "title": "2 couriers paid for and not booked",
-      "detail": "The oldest has waited 15 minutes. Each is given back by itself after 5 tries. The last one said: “It took too long to answer”.",
+      "title": "1 courier paid for and not booked",
+      "detail": "The oldest has waited 25 hours. Each is given back by itself after 5 tries. The last one said: “Refused: call [number]”.",
       "fix": "Check the courier company's own status page, our credit account with it, and its key."
      }
     ],
@@ -330992,11 +330987,12 @@
       "courier": {
        "at": "2026-12-17T09:44:59.999Z",
        "value": {
-        "ready": true,
+        "ready": false,
+        "supplier": "Transdirect (practice)",
+        "waiting": 0,
         "why_off": {
-         "why": "team"
-        },
-        "done": 4
+         "why": "practice"
+        }
        }
       }
      },
@@ -331405,9 +331401,9 @@
        "at": "2026-12-17T08:00:00.000Z",
        "value": {
         "ready": true,
-        "done": 9,
-        "failed": 2,
-        "late": 3
+        "done": 1,
+        "failed": 1,
+        "problem": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
        }
       }
      },
@@ -335489,10 +335485,12 @@
       "courier": {
        "at": "2026-12-17T09:52:00.000Z",
        "value": {
-        "ready": true,
+        "ready": false,
         "waiting": 1,
-        "oldest": 90000,
-        "problem": "Refused: call 0412 345 678"
+        "oldest": 60,
+        "why_off": {
+         "why": "supplier"
+        }
        }
       }
      },
@@ -335785,8 +335783,8 @@
       "area": "Background jobs",
       "status": "fail",
       "title": "1 courier paid for and not booked",
-      "detail": "The oldest has waited 25 hours. Each is given back by itself after 5 tries. The last one said: “Refused: call [number]”.",
-      "fix": "Check the courier company's own status page, our credit account with it, and its key."
+      "detail": "No courier company is connected any more. Each is given back by itself after a day.",
+      "fix": "Connect one (infra/README.md, step 26)."
      }
     ],
     "overall": {
@@ -337975,7 +337973,13 @@
       },
       "courier": {
        "at": "2026-12-17T09:59:40.000Z",
-       "value": {}
+       "value": {
+        "ready": true,
+        "waiting": null,
+        "oldest": "x",
+        "late": 0.4,
+        "done": "7"
+       }
       }
      },
      "holidays": {
@@ -338246,6 +338250,13 @@
       "title": "Overnight numbers, SEO audit didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "ok",
+      "title": "Couriers are being booked",
+      "detail": "7 bookings in the last day."
      },
      {
       "key": "oncall.status_site",
@@ -343231,8 +343242,10 @@
        "at": "",
        "value": {
         "ready": true,
-        "why_off": "team",
-        "done": 1
+        "why_off": {
+         "why": "practice"
+        },
+        "done": 2
        }
       }
      },
@@ -344439,9 +344452,8 @@
        "at": "",
        "value": {
         "ready": true,
-        "done": 9,
-        "failed": 2,
-        "late": 3
+        "done": 0,
+        "failed": 1400
        }
       }
      },
@@ -347063,7 +347075,13 @@
       },
       "courier": {
        "at": null,
-       "value": {}
+       "value": {
+        "ready": true,
+        "waiting": null,
+        "oldest": "x",
+        "late": 0.4,
+        "done": "7"
+       }
       }
      },
      "staff": 7,
@@ -347919,8 +347937,8 @@
        "at": "2026-12-17T09:44:59.999Z",
        "value": {
         "ready": true,
-        "done": 0,
-        "failed": 1400
+        "why_off": "team",
+        "done": 1
        }
       }
      },
@@ -348797,8 +348815,9 @@
        "at": "2026-12-17T08:00:00.000456+00:00",
        "value": {
         "ready": true,
-        "done": 1200,
-        "late": 1
+        "done": 9,
+        "failed": 2,
+        "late": 3
        }
       }
      },
@@ -349712,8 +349731,9 @@
        "at": "2026-12-17T09:59:20.000456+00:00",
        "value": {
         "ready": true,
-        "done": 1200,
-        "late": 1
+        "done": 9,
+        "failed": 2,
+        "late": 3
        }
       }
      },
@@ -350027,7 +350047,7 @@
       "key": "jobs.courier",
       "area": "Background jobs",
       "status": "warn",
-      "title": "1 courier booking not looked at for 3 hours",
+      "title": "3 courier bookings not looked at for 3 hours",
       "detail": "Each is asked about every hour or two once it's due to be picked up, so its sender and its buyer can be told where it is.",
       "fix": "It catches up by itself once the courier company answers. If it goes on, look at its status page."
      },
@@ -351535,9 +351555,10 @@
        "at": "2026-12-12T10:00:00.000456+00:00",
        "value": {
         "ready": false,
+        "supplier": "Transdirect (practice)",
         "waiting": 0,
         "why_off": {
-         "why": "supplier"
+         "why": "practice"
         }
        }
       }
@@ -351896,6 +351917,14 @@
       "status": "ok",
       "title": "Number plates can be valued",
       "detail": "7 number plates in the last day."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 5 days",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
      },
      {
       "key": "oncall.status_site",
@@ -352454,7 +352483,7 @@
       },
       "courier": {
        "at": null,
-       "value": null
+       "value": {}
       }
      },
      "holidays": {
@@ -354278,11 +354307,11 @@
       "courier": {
        "at": "2026-12-16T04:00:00.000456+00:00",
        "value": {
-        "ready": false,
-        "waiting": 0,
+        "ready": true,
         "why_off": {
-         "why": "supplier"
-        }
+         "why": "team"
+        },
+        "done": 4
        }
       }
      },
@@ -354573,6 +354602,14 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 30 hours",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
      },
      {
       "key": "oncall.cover",
@@ -355659,9 +355696,9 @@
        "at": null,
        "value": {
         "ready": true,
-        "done": 9,
-        "failed": 2,
-        "late": 3
+        "done": 1,
+        "failed": 1,
+        "problem": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
        }
       }
      },
@@ -357357,11 +357394,12 @@
       "courier": {
        "at": "",
        "value": {
-        "ready": true,
+        "ready": false,
+        "supplier": "Transdirect (practice)",
+        "waiting": 0,
         "why_off": {
-         "why": "team"
-        },
-        "done": 4
+         "why": "practice"
+        }
        }
       }
      },
@@ -357769,7 +357807,7 @@
       },
       "courier": {
        "at": "2026-12-17T09:45:00.000Z",
-       "value": "x"
+       "value": null
       }
      },
      "staff": 3,
@@ -359040,8 +359078,8 @@
        "at": "2026-12-17T09:59:40.000456+00:00",
        "value": {
         "ready": true,
-        "done": 0,
-        "failed": 1400
+        "why_off": "team",
+        "done": 1
        }
       }
      },
@@ -359316,10 +359354,9 @@
      {
       "key": "jobs.courier",
       "area": "Background jobs",
-      "status": "warn",
-      "title": "1,400 couriers couldn't be booked",
-      "detail": "None could be, in the last day. Whoever paid has their money back.",
-      "fix": "Check the courier company's own status page, our credit account with it, and its key."
+      "status": "ok",
+      "title": "Couriers are being booked",
+      "detail": "1 booking in the last day."
      }
     ],
     "overall": {
@@ -359473,10 +359510,9 @@
        "at": "2026-12-17T09:44:59.999Z",
        "value": {
         "ready": true,
-        "waiting": 2,
-        "oldest": 901,
-        "done": 3,
-        "problem": "It took too long to answer"
+        "waiting": 1,
+        "oldest": 90000,
+        "problem": "Refused: call 0412 345 678"
        }
       }
      },
@@ -361626,8 +361662,9 @@
        "value": {
         "ready": true,
         "why_off": {
-         "why": "price"
-        }
+         "why": "practice"
+        },
+        "done": 2
        }
       }
      },
@@ -361968,10 +362005,9 @@
      {
       "key": "jobs.courier",
       "area": "Background jobs",
-      "status": "warn",
-      "title": "Couriers can't be booked",
-      "detail": "What goes on top of the courier's price isn't filled in, or is too little to cover a card payment.",
-      "fix": "Put it right on Admin → Couriers."
+      "status": "ok",
+      "title": "Couriers are being booked",
+      "detail": "2 bookings in the last day."
      }
     ],
     "overall": {
@@ -364282,9 +364318,9 @@
       "courier": {
        "at": null,
        "value": {
-        "ready": true,
-        "why_off": "team",
-        "done": 1
+        "ready": false,
+        "waiting": 0,
+        "why_off": "practice"
        }
       }
      },
@@ -364701,11 +364737,12 @@
       "courier": {
        "at": null,
        "value": {
-        "ready": true,
+        "ready": false,
+        "waiting": 2,
+        "oldest": 4000,
         "why_off": {
-         "why": "team"
-        },
-        "done": 4
+         "why": "practice"
+        }
        }
       }
      },
@@ -366019,10 +366056,9 @@
       "courier": {
        "at": "",
        "value": {
-        "ready": true,
-        "done": 1,
-        "failed": 1,
-        "problem": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        "ready": false,
+        "waiting": 0,
+        "why_off": "practice"
        }
       }
      },
@@ -366382,8 +366418,7 @@
        "at": "2026-12-17T09:44:59.999Z",
        "value": {
         "ready": false,
-        "waiting": 1,
-        "oldest": 60,
+        "waiting": 0,
         "why_off": {
          "why": "supplier"
         }
@@ -366723,14 +366758,6 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
-     },
-     {
-      "key": "jobs.courier",
-      "area": "Background jobs",
-      "status": "warn",
-      "title": "Courier bookings haven't run for 15 minutes",
-      "detail": "The clock looks at them every minute.",
-      "fix": "If the clock is running, look for its errors below."
      },
      {
       "key": "oncall.watcher",
@@ -367297,8 +367324,8 @@
        "at": null,
        "value": {
         "ready": true,
-        "done": 0,
-        "failed": 1400
+        "why_off": "team",
+        "done": 1
        }
       }
      },
@@ -367740,9 +367767,9 @@
       "courier": {
        "at": null,
        "value": {
-        "ready": true,
-        "why_off": "team",
-        "done": 1
+        "ready": false,
+        "waiting": 0,
+        "why_off": "practice"
        }
       }
      },
@@ -368305,9 +368332,9 @@
        "at": "2026-12-17T09:59:20.000Z",
        "value": {
         "ready": true,
-        "done": 9,
-        "failed": 2,
-        "late": 3
+        "done": 1,
+        "failed": 1,
+        "problem": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
        }
       }
      },
@@ -368585,9 +368612,9 @@
       "key": "jobs.courier",
       "area": "Background jobs",
       "status": "warn",
-      "title": "3 courier bookings not looked at for 3 hours",
-      "detail": "Each is asked about every hour or two once it's due to be picked up, so its sender and its buyer can be told where it is.",
-      "fix": "It catches up by itself once the courier company answers. If it goes on, look at its status page."
+      "title": "1 courier couldn't be booked",
+      "detail": "1 could be, in the last day. Whoever paid has their money back. The last one said: “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”.",
+      "fix": "Check the courier company's own status page, our credit account with it, and its key."
      },
      {
       "key": "oncall.status_site",
@@ -369209,9 +369236,8 @@
        "at": "2026-12-17T09:59:40.000456+00:00",
        "value": {
         "ready": true,
-        "done": 9,
-        "failed": 2,
-        "late": 3
+        "done": 0,
+        "failed": 1400
        }
       }
      },
@@ -369473,9 +369499,9 @@
       "key": "jobs.courier",
       "area": "Background jobs",
       "status": "warn",
-      "title": "3 courier bookings not looked at for 3 hours",
-      "detail": "Each is asked about every hour or two once it's due to be picked up, so its sender and its buyer can be told where it is.",
-      "fix": "It catches up by itself once the courier company answers. If it goes on, look at its status page."
+      "title": "1,400 couriers couldn't be booked",
+      "detail": "None could be, in the last day. Whoever paid has their money back.",
+      "fix": "Check the courier company's own status page, our credit account with it, and its key."
      },
      {
       "key": "oncall.status_site",
@@ -370374,10 +370400,9 @@
       "courier": {
        "at": "2026-12-17T09:57:00.000456+00:00",
        "value": {
-        "ready": true,
-        "done": 1,
-        "failed": 1,
-        "problem": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        "ready": false,
+        "waiting": 0,
+        "why_off": "practice"
        }
       }
      },
@@ -370657,14 +370682,6 @@
       "title": "History reports are off",
       "detail": "Our team turned them off, so nobody can buy one.",
       "fix": "Switch them back on in Admin → Vehicle checks."
-     },
-     {
-      "key": "jobs.courier",
-      "area": "Background jobs",
-      "status": "warn",
-      "title": "1 courier couldn't be booked",
-      "detail": "1 could be, in the last day. Whoever paid has their money back. The last one said: “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”.",
-      "fix": "Check the courier company's own status page, our credit account with it, and its key."
      },
      {
       "key": "oncall.status_site",
@@ -371628,11 +371645,11 @@
       "courier": {
        "at": null,
        "value": {
-        "ready": false,
-        "waiting": 0,
+        "ready": true,
         "why_off": {
-         "why": "supplier"
-        }
+         "why": "team"
+        },
+        "done": 4
        }
       }
      },
@@ -372454,9 +372471,9 @@
        "at": "",
        "value": {
         "ready": true,
-        "done": 1,
-        "failed": 1,
-        "problem": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        "why_off": {
+         "why": "price"
+        }
        }
       }
      },
@@ -373320,7 +373337,13 @@
       },
       "courier": {
        "at": "2026-12-17T09:52:00.000456+00:00",
-       "value": {}
+       "value": {
+        "ready": true,
+        "waiting": null,
+        "oldest": "x",
+        "late": 0.4,
+        "done": "7"
+       }
       }
      },
      "staff": 1,
@@ -373605,6 +373628,13 @@
       "title": "2 history reports couldn't be done",
       "detail": "Each was tried 5 times in the last day, and its buyer has their money back. The last one said: “Refused”.",
       "fix": "Check the supplier's own status page and its key."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "ok",
+      "title": "Couriers are being booked",
+      "detail": "7 bookings in the last day."
      },
      {
       "key": "oncall.cover",
