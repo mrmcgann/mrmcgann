@@ -18061,6 +18061,11 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   q = (await c.query(`select count(*)::int n from market_sold(now() - interval '1 day', now() + interval '1 day') s where s.lot_id = ${A1}`).catch((e) => ({ rows: [{ error: e.message }] }))).rows[0];
   ok("price ways: and its sale isn't counted at a price nobody saw", q.n === 0, JSON.stringify(q));
   await c.query(`update lots set status = 'passed', ends_at = now() where id = any($1)`, [[P1, F1]]);
+  // ---- listed again: it shows the way it did
+  r = await as('service', `select relist_core($1) id`, [P1]);
+  q = r.error ? null : (await c.query(`select price_type t, asking_price::float a, start_price::float s, status from lots where id = $1`, [r.rows[0].id])).rows[0];
+  ok('price ways: listed again, it shows the way it did', !r.error && JSON.stringify(q) === '{"t":"plus_gst","a":49500,"s":49500,"status":"draft"}', r.error || JSON.stringify(q));
+  if (!r.error) await c.query(`update lots set status = 'cancelled' where id = $1`, [r.rows[0].id]);
   await c.query(`delete from saved_searches where user_id = '${U.PWB}'`);
 }
 
