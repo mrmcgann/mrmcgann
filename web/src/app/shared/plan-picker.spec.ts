@@ -181,13 +181,15 @@ describe('PlanPicker, in a price test (migration 145)', () => {
   });
 });
 
-describe('PlanPicker, on a road vehicle while background checks are on (migration 157)', () => {
+describe('PlanPicker, on a road vehicle while background checks are on (migrations 157 and 159)', () => {
   it('says what each package\'s check covers, and adds a money owing check to a Basic one', async () => {
     let x = await open(view());
     expect(x.q('extra-owing')).toBeNull();
     expect(x.q('package-basic')!.textContent).not.toContain('background check');
+    expect(x.q('plan-check')).toBeNull();
     TestBed.resetTestingModule();
-    x = await open(view({ background: { owing: true }, balance: 200 }));
+    x = await open(view({ background: { owing: true, pays: true, price: 6.6 }, balance: 200 }));
+    expect(x.q('plan-check')!.textContent).toBe("Its background check is built into the price: one as it's listed, and another if you accept an offer.");
     expect(x.q('package-basic')!.textContent).toContain('A background check for buyers: stolen, written off and registered');
     expect(x.q('package-standard')!.textContent).toContain('A background check for buyers, with money owing');
     (x.q('extra-owing') as HTMLInputElement).click();
@@ -202,8 +204,18 @@ describe('PlanPicker, on a road vehicle while background checks are on (migratio
   });
 
   it('without the PPSR there\'s no money owing to add, and every package\'s covers the same', async () => {
-    const { q } = await open(view({ background: { owing: false } }));
+    const { q } = await open(view({ background: { owing: false, pays: null, price: 6.6 } }));
+    // one that's listed already: its price has been paid, so nothing's said about it
+    expect(q('plan-check')).toBeNull();
     expect(q('extra-owing')).toBeNull();
     expect(q('package-premium')!.textContent).toContain('A background check for buyers: stolen, written off and registered');
+  });
+
+  it('a listing that costs nothing to list again never gets a free one: it keeps its last, or says it has none', async () => {
+    let x = await open(view({ background: { owing: true, pays: false, at: '2026-12-01T00:10:00Z', price: 6.6 } }));
+    expect(x.q('plan-check')!.textContent).toBe('Listing it again is free, so it keeps its last background check, from 1 December 2026. Another one is $6.60, on My listings.');
+    TestBed.resetTestingModule();
+    x = await open(view({ background: { owing: true, pays: false, at: null, price: 6.6 } }));
+    expect(x.q('plan-check')!.textContent).toBe("Listing it again is free, so it doesn't come with a background check. Buyers see that it has none, and you can buy one for $6.60 on My listings.");
   });
 });

@@ -293,14 +293,20 @@ end $$;
 drop trigger if exists aa_price_tests_cover on public.price_tests;
 create trigger aa_price_tests_cover before insert on public.price_tests for each row execute function price_test_covers();
 
--- Whether they're on: the marketplace's, a supplier connected (the API says so each time its clock runs), not turned off by
--- our team, and every price that pays for them covering what they cost. 'owing' is whether money owing can be read too.
+-- Whether the records can be read at all: the marketplace's, a supplier connected (the API says so each time its clock runs)
+-- and not turned off by our team. What's been paid for is still asked for while this is so, whether or not a price has
+-- stopped covering new ones.
+create or replace function public.background_asks() returns boolean
+language sql stable security definer set search_path = public as $$
+  select platform_mode() and coalesce((select (value->>'ready')::boolean from health_marks where key = 'background'), false)
+     and coalesce((select (value->>'on')::boolean from settings where key = 'background'), true)
+$$;
+-- Whether they're on: that, and every price that pays for them covering what they cost. 'owing' is whether money owing can be
+-- read too.
 create or replace function public.background_state() returns jsonb
 language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('on', x.ready, 'owing', x.ready and coalesce((x.v->>'owing')::boolean, false))
-    from (select case when platform_mode() and coalesce((m.value->>'ready')::boolean, false)
-                       and coalesce((select (value->>'on')::boolean from settings where key = 'background'), true) then vehicle_covered('checks') else false end as ready, m.value as v
-            from (select 1) one left join health_marks m on m.key = 'background') x
+  select jsonb_build_object('on', x.ready, 'owing', x.ready and coalesce((select (value->>'owing')::boolean from health_marks where key = 'background'), false))
+    from (select case when background_asks() then vehicle_covered('checks') else false end as ready) x
 $$;
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -411,6 +417,8 @@ begin
   select * into l from lots where id = p_lot;
   if not found or not (auth.role() is null or auth.role() = 'service_role' or l.seller_id = (select auth.uid()) or is_admin()) then return null; end if;
   if not (v_state->>'on')::boolean or not (l.category = any (background_categories())) then return null; end if;
+  -- one that's listed already (being promoted): its check isn't what's being chosen
+  if l.status not in ('draft', 'cancelled') then return jsonb_build_object('owing', (v_state->>'owing')::boolean, 'pays', null, 'at', null); end if;
   -- nothing recorded for it yet: what it's about to pay (or its package) pays for one
   v_new := background_credit(p_lot, 'records') is not null
     or (not exists (select 1 from listing_fees where lot_id = p_lot and status = 'paid') and (dealer_cover(p_lot) is null or background_package_left(l.seller_id) > 0));
@@ -600,20 +608,24 @@ end $$;
 
 -- Listings with something paid for and nobody asked yet (given a plate while they were off, say, or one the records couldn't
 -- be read for yesterday), a few at a time; and another check that was bought and never read: asked now, or given back once
--- its listing has ended.
+-- its listing has ended, or when the records haven't been there to read for a day.
 create or replace function public.background_sweep(p_limit int default 20) returns int
 language plpgsql security definer set search_path = public as $$
-declare r record; n int := 0; v_state jsonb := background_state(); l lots%rowtype;
+declare r record; n int := 0; v_state jsonb := background_state(); v_asks boolean := background_asks(); l lots%rowtype;
 begin
   for r in
     select c.* from background_credits c
      where c.why = 'bought' and c.made_at < now() - interval '5 minutes' and background_credit_ok(c)
-       and not exists (select 1 from background_checks k where k.credit_id = c.id and (k.status = 'waiting' or k.records_at is not null or k.owing_at is not null))
+       and not exists (select 1 from background_checks k where k.credit_id = c.id and (k.records_at is not null or k.owing_at is not null
+                         or (k.status = 'waiting' and (v_asks or c.made_at > now() - interval '1 day'))))
      order by c.id limit greatest(1, least(coalesce(p_limit, 20), 200))
   loop
     select * into l from lots where id = r.lot_id;
     if l.status not in ('live', 'scheduled') then
       perform service_refund(r.sale_id, 'It couldn''t be checked, because it isn''t listed any more');
+    elsif not v_asks and r.made_at < now() - interval '1 day' then
+      update background_checks set status = 'skipped', lease_until = null where credit_id = r.id and status = 'waiting';
+      perform service_refund(r.sale_id, 'The national records couldn''t be read');
     elsif (v_state->>'on')::boolean and background_ask(l.id, 'again', r.seller_id, true, true, null, r.id) is not null then
       n := n + 1;
     end if;
@@ -702,6 +714,26 @@ end $$;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- The newest functions, each with only what this changes
 -- ---------------------------------------------------------------------------------------------------------------------
+create or replace function public.background_take(p_limit int default 5) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c background_checks%rowtype; l lots%rowtype; v_out jsonb := '[]'::jsonb;
+begin
+  -- (what's been paid for, even once a price has stopped covering new ones)
+  if not background_asks() then return v_out; end if;
+  for c in select * from background_checks where status = 'waiting' and next_at <= now() and (lease_until is null or lease_until < now())
+            order by next_at, id limit greatest(1, least(coalesce(p_limit, 5), 50)) for update skip locked
+  loop
+    select * into l from lots where id = c.lot_id;
+    if c.why <> 'sale' and (l.status not in ('live', 'scheduled') or c.key is distinct from background_key(background_identity(l))) then
+      update background_checks set status = 'skipped', lease_until = null where id = c.id;
+      continue;
+    end if;
+    update background_checks set tries = tries + 1, lease_until = now() + interval '3 minutes' where id = c.id;
+    v_out := v_out || jsonb_build_array(background_ask_doc(c));
+  end loop;
+  return v_out;
+end $$;
+
 create or replace function public.background_record(p_id bigint, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare c background_checks%rowtype; l lots%rowtype; v_before jsonb; b jsonb; r jsonb; o jsonb; v_status text; v_news text[] := '{}'; v_why text;
@@ -1278,7 +1310,7 @@ begin
   foreach f in array array['service_name(text)', 'service_ref(bigint)', 'service_price(text)', 'service_doc(service_sales)', 'my_service(bigint)', 'service_start(uuid, text, bigint, text)',
       'service_paid(bigint, text, numeric)', 'pay_service_from_balance(bigint)', 'pay_service_on_account(bigint)', 'service_refund(bigint, text)', 'ledger_service(service_sales)', 'ledger_on_service()',
       'service_invoice_doc(bigint)', 'services_prune()', 'service_deliver(service_sales)',
-      'background_limits()', 'vehicle_needs(text)', 'vehicle_cover()', 'vehicle_covered(text)', 'vehicle_price_ok(text, numeric)', 'catalogue_price_covers()', 'price_test_covers()', 'background_state()',
+      'background_limits()', 'vehicle_needs(text)', 'vehicle_cover()', 'vehicle_covered(text)', 'vehicle_price_ok(text, numeric)', 'catalogue_price_covers()', 'price_test_covers()', 'background_asks()', 'background_state()',
       'background_checks_paid()', 'background_paid_for()', 'background_package_left(uuid)', 'background_credit_ok(background_credits)', 'background_credit(bigint, text)', 'background_plan(bigint)',
       'lot_background(bigint)', 'seller_background(bigint)', 'background_queue(bigint, text)', 'background_ask(bigint, text, uuid, boolean, boolean, bigint, bigint)', 'background_buy(bigint)', 'background_bought(bigint)',
       'background_sweep(int)', 'background_sale_start(uuid, bigint, bigint)', 'background_why_off()', 'background_mark(boolean, boolean, text)'] loop

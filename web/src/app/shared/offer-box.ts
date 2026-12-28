@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, comput
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { money } from '@/lib/format';
-import { BACKGROUND_OFFER } from '@/lib/background';
+import { BACKGROUND_OFFER, offerCheckLine, type Background } from '@/lib/background';
 import { paymentLines } from '@/lib/listItem';
 import { consumerRights } from '@/lib/listing';
 import { BUY_NOW, BUY_ONLY, leftOf } from '@/lib/buyWords';
@@ -114,7 +114,7 @@ const LOOK_EVERY = 30_000;
           <div class="hint" style="margin:0" data-testid="offer-note">{{ payNote() }}</div>
         </div>
         <p class="hint" style="margin:0">{{ rules }}</p>
-        @if (checked()) { <p class="hint" style="margin:0" data-testid="offer-checked">{{ bg.buyer }}</p> }
+        @if (offerSays(); as says) { <p class="hint" style="margin:0" data-testid="offer-checked">{{ says }}</p> }
         <p class="hint" style="margin:0">{{ rights() }} <a class="blue" routerLink="/terms" fragment="m-rights" target="_blank">Your rights ›</a></p>
         <label style="display:flex;gap:12px;align-items:flex-start;font-size:14px">
           <input type="checkbox" [checked]="ack()" (change)="ack.set($any($event.target).checked)" style="width:20px;height:20px;flex-shrink:0" data-testid="offer-ack" />
@@ -134,10 +134,10 @@ const LOOK_EVERY = 30_000;
           <tb-delivery-total [price]="(o.counter ?? 0) * o.quantity" [choice]="chosen()" [quantity]="o.quantity" [pay]="w.pay" />
           <div class="hint" style="margin:0" data-testid="counter-note">{{ payNote() }}</div>
         </div>
-        @if (checked()) { <p class="hint" style="margin:0" data-testid="counter-checked">{{ bg.accept }}</p> }
+        @if (acceptSays(); as says) { <p class="hint" style="margin:0" data-testid="counter-checked">{{ says }}</p> }
         <p class="hint" style="margin:0">{{ rights() }} <a class="blue" routerLink="/terms" fragment="m-rights" target="_blank">Your rights ›</a></p>
         @if (msg(); as m) { @if (!m.ok) { <div class="notice bad" role="alert">{{ m.text }}</div> } }
-        <button type="button" class="btn btn-blue" [disabled]="busy()" (click)="reply('accept')" data-testid="counter-accept-yes">{{ busy() ? (checked() ? bg.checking : w.accepting) : w.acceptYes }}</button>
+        <button type="button" class="btn btn-blue" [disabled]="busy()" (click)="reply('accept')" data-testid="counter-accept-yes">{{ busy() ? (check()?.recheck ? bg.checking : w.accepting) : w.acceptYes }}</button>
         <button type="button" class="btn btn-soft" [disabled]="busy()" (click)="accepting.set(false)">{{ w.cancel }}</button>
       </tb-modal>
     }
@@ -156,8 +156,11 @@ export class OfferBox {
   /** who's signed in (/api/me), for what's left before they can buy */
   readonly member = input<Me | null>(null);
   readonly choices = input<DeliveryChoice[]>([]);
-  /** a vehicle with a background check: it's checked again first as an offer on it is accepted (migration 157) */
-  readonly checked = input(false);
+  /** a vehicle's background check: whether its price has paid for it to be read again as an offer's accepted (migration 159),
+   *  or when it was last read */
+  readonly check = input<Background | null | undefined>(null);
+  readonly offerSays = computed(() => offerCheckLine(this.check(), 'buyer'));
+  readonly acceptSays = computed(() => offerCheckLine(this.check(), 'accept'));
   /** they made one, took it back or answered: their side of it, and the header's counts, asked for again */
   readonly changed = output<void>();
   /** a waiting offer's worth another look: just their side of it */

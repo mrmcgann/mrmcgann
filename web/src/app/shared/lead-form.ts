@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import type { Partner, PartnerKind } from '@/lib/types';
-import { LEAD_WORDS, REFERRER_NOTE, consentText, isPostcode } from '@/lib/partners';
+import type { Partner } from '@/lib/types';
+import { LEAD_WORDS, REFERRER_NOTE, consentText, isPostcode, type LeadKind } from '@/lib/partners';
 import { Api } from '../core/api';
 import { Session, type Me } from '../core/session';
 import { errorText } from '../core/errors';
@@ -62,7 +62,7 @@ import { Modal } from './modal';
 })
 export class LeadForm implements OnInit {
   readonly partner = input.required<Partner>();
-  readonly kind = input.required<PartnerKind>();
+  readonly kind = input.required<LeadKind>();
   readonly lotId = input<number | null>(null);
   /** what's sent with it (the loan or the cover), as the page has it */
   readonly details = input<Record<string, string | number>>({});

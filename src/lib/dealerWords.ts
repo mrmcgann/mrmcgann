@@ -586,7 +586,7 @@ export const FORMS_PAGE = {
 /** A business's services, as GET /api/dealer/services gives them (store_services(), migration 107): its store, whether
  *  they show now (on show, with a package that includes them), its package and the ones that do, and the services. */
 export interface ServicesData {
-  store: { name: string; slug: string; live: boolean; colour: string };
+  store: { name: string; slug: string; live: boolean; colour: string; /** where it is: a workshop's licence (migration 160) */ state?: string | null };
   branded: boolean; plan: string; levels: string[];
   services: import("./dealerServices").DealerService[];
 }
@@ -601,6 +601,7 @@ export const SERVICES_PAGE = {
   link: "Its page on your website (optional)",
   linkHint: "Buyers tap View to open it. Without one, buyers on your asking-price listings tap to ask you about it, in their email to you.",
   licence: "Your motor vehicle repairer licence number",
+  licenceOptional: "(if you have one)",
   licenceHint: "It shows with your workshop. In New South Wales, Western Australia and the ACT, a repairer's ads have to have it.",
   mechanics: "With your workshop on show, people looking for a mechanic near you find you on Find a mechanic.",
   rules: "Show only what your business really offers. Finance, insurance and some warranties need a licence, or to act for a licensed lender or insurer: show them only if you're allowed to arrange them. Each link goes to its page on your own website.",

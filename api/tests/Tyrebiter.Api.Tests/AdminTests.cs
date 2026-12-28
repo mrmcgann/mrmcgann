@@ -478,7 +478,7 @@ public sealed class AdminTests(ApiFactory api)
         decimal Line(object? v) => v is null or DBNull ? 0 : Convert.ToDecimal(v, CultureInfo.InvariantCulture);
         var fees = Line(await api.Database.RunAsync($"select value from metric_values where day = {today} and metric = 'listing_fees' and dim = ''"));
         Assert.True(fees >= 44.55m, $"{fees}");
-        var money = Line(await api.Database.RunAsync($"select sum(value) from metric_values where day = {today} and dim = '' and metric in ('listing_fees', 'success_fees', 'store_fees', 'balance_fees')"));
+        var money = Line(await api.Database.RunAsync($"select sum(value) from metric_values where day = {today} and dim = '' and metric in ('listing_fees', 'success_fees', 'store_fees', 'balance_fees', 'service_fees')"));
         Assert.Equal(money, Line(await api.Database.RunAsync($"select value from metric_values where day = {today} and metric = 'revenue' and dim = ''")));
 
         var page = await Json(await c.GetAsync("/api/admin/insights?days=7"));

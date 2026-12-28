@@ -485,7 +485,7 @@ public sealed class SiteApiTests(ApiFactory api)
 
         // the website terms are the marketplace's, and Help and the privacy policy are plain text
         var site = (await client.GetFromJsonAsync<JsonObject>(new Uri("/api/legal/website-terms", UriKind.Relative)))!;
-        Assert.Equal("Version 25 December 2026", (string?)site["version"]);
+        Assert.Equal("Version 28 December 2026", (string?)site["version"]);
         Assert.StartsWith("These terms cover using tyrebiter.com.au and the Tyrebiter app.", (string?)site["sections"]![0]![2]![0], StringComparison.Ordinal);
         // the API terms (migration 140): what a business agrees to for each application it registers
         var apiTerms = (await client.GetFromJsonAsync<JsonObject>(new Uri("/api/legal/api-terms", UriKind.Relative)))!;

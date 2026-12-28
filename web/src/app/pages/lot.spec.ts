@@ -247,3 +247,34 @@ describe("LotPage: a car's safety stars (migration 158)", () => {
     expect((await page(rated({ safety: { edition: 2021, year: 1985, model: 'Corona', models: [] } }))).q('lot-ratings')).toBeNull();
   });
 });
+
+describe('LotPage: having a vehicle checked first (migration 160)', () => {
+  const with_ = (o: object) => ({ ...privately, background: { state: 'done', at: '2026-12-28T00:10:00Z', stolen: false, written_off: 'none', registered: 'registered', owing: false, owing_at: '2026-12-28T00:10:00Z' }, inspect: true, report: { price: 24.95 }, ...o }) as unknown as LotBundle;
+
+  it('books an inspection and buys its history report, right under its background check', async () => {
+    const { q } = await page(with_({}));
+    const rows = q('lot-background')!.querySelector('tb-before-you-buy')!;
+    expect(rows).not.toBeNull();
+    expect(q('lot-beside')).toBeNull();
+    expect(q('lot-inspection')!.getAttribute('href')).toBe('/inspections?lot=10716');
+    expect(q('lot-report')!.getAttribute('href')).toBe('/history-report?lot=10716');
+    expect(q('lot-report')!.textContent).toContain('$24.95');
+  });
+
+  it('in a section of their own when there\'s no check to be under, and only the one that\'s on', async () => {
+    const { q } = await page(with_({ background: null, report: null }));
+    expect(q('lot-background')).toBeNull();
+    expect(q('lot-beside')!.querySelector('h2')!.textContent).toBe('Have it checked first');
+    expect(q('lot-inspection')).not.toBeNull();
+    expect(q('lot-report')).toBeNull();
+  });
+
+  it('neither once it\'s closed, on one recorded as stolen, or while both are off', async () => {
+    for (const o of [{ lot: { ...branded.lot, status: 'sold' } }, { background: { state: 'done', at: '2026-12-28T00:10:00Z', stolen: true } }, { inspect: false, report: null }]) {
+      TestBed.resetTestingModule();
+      const { q, el } = await page(with_(o));
+      expect(el.querySelector('tb-before-you-buy')).toBeNull();
+      expect(q('lot-beside')).toBeNull();
+    }
+  });
+});

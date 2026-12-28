@@ -10,7 +10,8 @@ namespace Tyrebiter.Api.Services;
 /// <summary>The site's own details for the apps (configuration, not settings). Status: the status page kept apart from the
 /// site, once it's set up (docs/legal-basis.md sections 56 and 59: the apps keep it, for when they can't reach us).</summary>
 public sealed record AppEnv(string SiteUrl, string Phone, string SupportEmail, string LegalName, string Abn, bool TestMode, bool Stripe, bool Sms,
-    string? IosStore, string? AndroidStore, string? Status = null, bool Photo = false, bool Describe = false, bool Background = false, bool Owing = false);
+    string? IosStore, string? AndroidStore, string? Status = null, bool Photo = false, bool Describe = false, bool Background = false, bool Owing = false,
+    double? Check = null, double? Report = null, bool Inspections = false, bool Mechanics = false);
 
 /// <summary>
 /// What the apps read at start-up (/api/app/config): appConfig() in src/lib/appConfig.ts, worked out the same way from the
@@ -25,7 +26,7 @@ public static partial class AppConfig
 
     private static readonly string[] Days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
     private static readonly string[] PriceKeys = ["packages", "package_bands", "extras", "parts", "free_relist_days", "private_limit", "store_price", "store_setup",
-        "classified_packages", "classified_days", "renew_days", "renew_window_days", "dealer_packages", "dealer_limits"];
+        "classified_packages", "classified_days", "renew_days", "renew_window_days", "dealer_packages", "dealer_limits", "services"];
     private static readonly Lists Shared = Load();
 
     private static Lists Load()
@@ -129,6 +130,8 @@ public static partial class AppConfig
             ["describe"] = env.Describe,
             // background checks on vehicles (migration 157), and whether money owing can be read too
             ["background"] = new JsonObject { ["on"] = env.Background, ["owing"] = env.Background && env.Owing },
+            // what can be bought or booked before you buy, or for a listing of your own (migrations 159 and 160)
+            ["vehicle"] = new JsonObject { ["check"] = env.Check, ["report"] = env.Report, ["inspections"] = env.Inspections, ["mechanics"] = env.Mechanics },
             ["liveOnly"] = IsTrue(auction["live_only"]),
             ["auctionFormat"] = IsString(auction["format"], "live") ? "live" : IsString(auction["format"], "own") ? "own" : "weekly",
             ["weeklyLine"] = WeeklyLine(auction),

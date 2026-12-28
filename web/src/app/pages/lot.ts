@@ -5,6 +5,7 @@ import { Meta } from '@angular/platform-browser';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import type { Lot } from '@/lib/types';
 import { BACKGROUND, BACKGROUND_BRIEF, backgroundBrief, backgroundLook, registrationLine } from '@/lib/background';
+import { BEFORE_YOU_BUY } from '@/lib/beforeYouBuy';
 import { ratingsView } from '@/lib/carRatings';
 import { km } from '@/lib/format';
 import { CAT, LICENCES, cardFacts, kindLabel, truckDetails, truckFeatures, type CategoryKey } from '@/lib/vehicles';
@@ -29,6 +30,7 @@ import { Gallery } from '../shared/gallery';
 import { BidPanel, type LotMe } from '../shared/bid-panel';
 import { AskingBox } from '../shared/asking-box';
 import { BackgroundCheck, RecordMark } from '../shared/background-check';
+import { BeforeYouBuy } from '../shared/before-you-buy';
 import { BuyBox } from '../shared/buy-box';
 import { CarRatingsBox } from '../shared/car-ratings';
 import { FixedOfferBox } from '../shared/fixed-offer-box';
@@ -76,7 +78,7 @@ function details(lot: Lot, checked: boolean): [string, string][] {
  */
 @Component({
   selector: 'tb-lot',
-  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, OfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos, ChatCard, Photo, BackgroundCheck, RecordMark, CarRatingsBox],
+  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, OfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos, ChatCard, Photo, BackgroundCheck, BeforeYouBuy, RecordMark, CarRatingsBox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bundle(); as b) {
@@ -119,6 +121,13 @@ function details(lot: Lot, checked: boolean): [string, string][] {
                 <h2 class="mlot-h">{{ bgWords.title }}</h2>
                 <!-- recorded as stolen: what that means is said where they'd bid or buy -->
                 <tb-background-check [check]="bg" [notes]="stolen() ? { stolen: '' } : {}" />
+                @if (beside()) { <tb-before-you-buy [lotId]="lot.id" [inspect]="!!b.inspect" [report]="b.report" /> }
+              </div>
+            } @else if (beside()) {
+              <!-- booking an inspection and buying its history report, on one whose check isn't shown (migration 160) -->
+              <div class="lotsec mlot-sec" data-testid="lot-beside">
+                <h2 class="mlot-h">{{ besideTitle }}</h2>
+                <tb-before-you-buy [lotId]="lot.id" [inspect]="!!b.inspect" [report]="b.report" />
               </div>
             }
             <div class="lotsec mlot-sec" data-testid="lot-details">
@@ -246,7 +255,7 @@ function details(lot: Lot, checked: boolean): [string, string][] {
             }
             <!-- making an offer on a private seller's listing that takes them, and where theirs is up to (migration 150) -->
             @if (!stolen() && !me()?.is_seller && (lot.takes_offers || me()?.price_offer)) {
-              <tb-offer-box [lot]="current()" [me]="me()" [checked]="checked()" [member]="session.me()" [choices]="b.delivery ?? []" (changed)="onChanged()" (look)="lookAgain()" (stopped)="reload()" />
+              <tb-offer-box [lot]="current()" [me]="me()" [check]="b.background" [member]="session.me()" [choices]="b.delivery ?? []" (changed)="onChanged()" (look)="lookAgain()" (stopped)="reload()" />
             }
             <!-- live chat with the business while the listing's live and it has it on (migration 137) -->
             @if (b.seller?.store; as cs) { @if (cs.chat && !stolen()) { <tb-chat-card [lotId]="lot.id" [store]="cs" /> } }
@@ -386,10 +395,11 @@ export class LotPage {
   readonly brief = BACKGROUND_BRIEF;
   readonly checkBrief = computed(() => backgroundBrief(this.bundle()?.background));
   readonly checkLook = computed(() => backgroundLook(this.bundle()?.background));
+  readonly besideTitle = BEFORE_YOU_BUY.title;
+  /** something to book or buy before buying it (migration 160): while it's for sale, and not recorded as stolen */
+  readonly beside = computed(() => { const b = this.bundle(); return !!b && this.open() && !this.stolen() && (!!b.inspect || !!b.report); });
   /** the records say it's stolen (migration 157), while it's still for sale */
   readonly stolen = computed(() => this.open() && !!this.bundle()?.background?.stolen);
-  /** it's looked up by its plate or VIN, so an offer being accepted is checked again first */
-  readonly checked = computed(() => { const b = this.bundle()?.background; return !!b && b.state !== 'none'; });
   /** Buy Now only, one or several the same (migration 89): bought, not bid on */
   readonly buyOnly = computed(() => this.lot()?.method === 'buynow');
   /** the bid box or the Buy Now box, which keep the listing's price, bids and what's left current; and the listing with

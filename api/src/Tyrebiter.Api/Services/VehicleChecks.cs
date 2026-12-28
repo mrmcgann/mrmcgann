@@ -54,11 +54,12 @@ public sealed class NoVehicleChecks : IVehicleChecks
     public Task<VehicleAnswer> AskAsync(VehicleAsk ask, CancellationToken cancel = default) => throw new InvalidOperationException("No supplier of background checks is connected.");
 }
 
-/// <summary>Checks:Supplier ("test", never on the live site; a supplier's own name once one's chosen), and Checks:Kick, off
-/// in tests so a check waits for the clock.</summary>
+/// <summary>Checks:Supplier ("test", never on the live site; a supplier's own name once one's chosen), Checks:Reports the same for
+/// history reports (<see cref="IVehicleReports"/>), and Checks:Kick, off in tests so what's paid for waits for the clock.</summary>
 public sealed class CheckOptions
 {
     public string Supplier { get; set; } = "";
+    public string Reports { get; set; } = "";
     public bool Kick { get; set; } = true;
 }
 

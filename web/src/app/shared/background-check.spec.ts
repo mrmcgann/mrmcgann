@@ -69,6 +69,8 @@ describe("A vehicle's background check (migration 157)", () => {
     expect(why({ state: 'none', need: 'vin' })[0]).toBe("There's no background check, because the seller hasn't given its VIN.");
     expect(why({ state: 'unmatched' })[0]).toBe("We couldn't match it to the national records, so there's no background check. Ask the seller for its VIN.");
     expect(why({ state: 'failed' })[0]).toBe("We couldn't check this one.");
+    expect(why({ state: 'none', need: 'check' })[0]).toBe("This listing doesn't have a background check. You can ask the seller to add one.");
+    expect(why({ state: 'old', at: '2026-08-01T00:10:00Z' })[0]).toBe("Its last background check was on 1 August 2026. That's too long ago to go by, so ask the seller for a new one.");
     expect(why({ state: 'waiting' })).toEqual(["We're checking it now. Have another look in a few minutes.", null, null, false]);
   });
 
@@ -80,11 +82,12 @@ describe("A vehicle's background check (migration 157)", () => {
 
 /** seller_background(): the same, with its seller's side. */
 const mine = (o: Partial<SellerBackground> = {}): SellerBackground => ({ ...done(), plate: 'ABC12D', plate_state: 'QLD', vin: null, is: null, holders: null, says_registered: true, can_edit: true,
-  owing_price: null, checking: false, again_left: 3, again_at: null, open: true, ...o });
+  owing_price: null, checking: false, check_price: 6.6, open: true, ...o });
+const ways = { balance: 20, autopay: null, account: null, cards: [], ready: true };
 
-function box(view: SellerBackground, post: () => Observable<unknown> = () => of(mine({ checking: true, again_left: 2 }))) {
+function box(view: SellerBackground, post: () => Observable<unknown> = () => of({ ok: true, paid: true, sale: { kind: 'check', lot: 901 }, background: mine({ checking: true }) })) {
   const sent: unknown[] = [];
-  TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: Api, useValue: { post: (path: string, body: unknown) => { sent.push([path, body]); return post(); } } }] });
+  TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: Api, useValue: { get: () => of(ways), post: (path: string, body: unknown) => { sent.push([path, body]); return post(); } } }] });
   const f = TestBed.createComponent(SellerBackgroundBox);
   f.componentRef.setInput('lotId', 901);
   f.componentRef.setInput('view', view);
@@ -95,15 +98,15 @@ function box(view: SellerBackground, post: () => Observable<unknown> = () => of(
   const el = f.nativeElement as HTMLElement;
   const q = (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
   const settle = async () => { await wait(); f.detectChanges(); await wait(); f.detectChanges(); };
-  return { q, sent, settle, add: () => add, changed: () => changed };
+  return { f, q, sent, settle, add: () => add, changed: () => changed };
 }
 
-describe('Its seller\'s side, on My listings (migration 157)', () => {
-  it('stays closed when there\'s nothing to do, saying so in a few words', () => {
+describe('Its seller\'s side, on My listings (migrations 157 and 159)', () => {
+  it('stays closed when there\'s nothing to do, saying so in a few words, with what another one costs', () => {
     const { q } = box(mine());
     expect((q('mine-background-901') as HTMLDetailsElement).open).toBe(false);
     expect(q('mine-background-brief-901')!.textContent).toBe('Nothing recorded against it');
-    expect(q('background-again-901')).not.toBeNull();
+    expect(q('background-buy-901')!.textContent).toBe('Check it again for $6.60');
     expect(q('background-add-901')).toBeNull();
   });
 
@@ -116,7 +119,7 @@ describe('Its seller\'s side, on My listings (migration 157)', () => {
 
   it('a Basic listing\'s can have a money owing check added, never on one recorded as stolen', () => {
     let x = box(mine({ owing: null, owing_at: null, owing_price: 3.3 }));
-    expect(x.q('background-note-owing')!.textContent).toBe("Buyers see that money owing hasn't been checked. Add it for $3.30, or it's free with Standard and Premium.");
+    expect(x.q('background-note-owing')!.textContent).toBe("Buyers see that money owing hasn't been checked. Add it for $3.30, or it's included with Standard and Premium.");
     x.q('background-add-901')!.click();
     expect(x.add()).toBe(1);
     TestBed.resetTestingModule();
@@ -126,34 +129,52 @@ describe('Its seller\'s side, on My listings (migration 157)', () => {
     expect(x.q('background-note-stolen')!.textContent).toContain('Nobody can bid on it or buy it');
   });
 
-  it('what a wrong plate belongs to, and none at all', () => {
+  it('what a wrong plate belongs to, none at all, and one that nothing\'s been paid for', () => {
     let x = box(mine({ state: 'unmatched', is: 'a 2009 Holden Commodore' }));
-    expect(x.q('mine-background-line-901')!.textContent).toBe("The records say number plate ABC12D (QLD) is a 2009 Holden Commodore. Check it in Edit listing, and we'll look again.");
+    expect(x.q('mine-background-line-901')!.textContent).toBe('The records say number plate ABC12D (QLD) is a 2009 Holden Commodore. Put it right in Edit listing, then check it again.');
     // what buyers read about it ("Ask the seller for its VIN") isn't said to its seller
     expect(x.q('background-why')).toBeNull();
     TestBed.resetTestingModule();
-    x = box(mine({ state: 'none', need: 'plate', plate: null }));
+    x = box(mine({ state: 'none', need: 'plate', plate: null, check_price: null }));
     expect(x.q('mine-background-line-901')!.textContent).toBe('Add its number plate in Edit listing, and buyers see a background check.');
-    expect(x.q('background-again-901')).toBeNull();
+    expect(x.q('background-buy-901')).toBeNull();
+    TestBed.resetTestingModule();
+    x = box(mine({ state: 'none', need: 'check' }));
+    expect(x.q('mine-background-brief-901')!.textContent).toBe('None');
+    expect(x.q('mine-background-line-901')!.textContent).toBe("Buyers see that it doesn't have a background check.");
+    expect(x.q('background-buy-901')!.textContent).toBe('Check it for $6.60');
   });
 
-  it('checks it again: asked once, then says it\'s on its way, or why not', async () => {
+  it('another check is bought: how to pay first, and nothing asked for until it\'s paid', async () => {
     let x = box(mine());
-    x.q('background-again-901')!.click();
+    x.q('background-buy-901')!.click();
     await x.settle();
-    expect(x.sent).toEqual([['/api/seller/background', { lotId: 901 }]]);
+    expect(x.sent).toEqual([]);
+    expect(x.q('background-pay-901')!.textContent).toContain("If we can't read them, you get your money back.");
+    x.q('service-pay')!.click();
+    await x.settle();
+    expect(x.sent).toEqual([['/api/services', { kind: 'check', lotId: 901, method: 'balance' }]]);
     expect(x.changed()).toBe(1);
-    expect(x.q('background-again-901')).toBeNull();
-    expect(x.q('background-again-why-901')!.textContent).toBe("We're checking it again now.");
+    expect(x.q('background-pay-901')).toBeNull();
+    expect(x.q('background-said-901')!.textContent).toBe("Paid. We're checking it now: have another look in a minute.");
+    expect(x.q('background-buy-901')).toBeNull();
+    expect(x.q('background-why-901')!.textContent).toBe("We're checking it now.");
     TestBed.resetTestingModule();
-    x = box(mine(), () => throwError(() => new HttpErrorResponse({ status: 400, error: { error: 'You checked it in the last day. Try again tomorrow.' } })));
-    x.q('background-again-901')!.click();
+    x = box(mine(), () => throwError(() => new HttpErrorResponse({ status: 400, error: { error: "Background checks aren't available right now. Try again later." } })));
+    x.q('background-buy-901')!.click();
     await x.settle();
-    expect(x.q('mine-background-901')!.textContent).toContain('You checked it in the last day. Try again tomorrow.');
+    x.q('service-pay')!.click();
+    await x.settle();
+    expect(x.q('service-error')!.textContent).toBe("Background checks aren't available right now. Try again later.");
     expect(x.changed()).toBe(0);
-    TestBed.resetTestingModule();
-    x = box(mine({ again_left: 0 }));
-    expect(x.q('background-again-901')).toBeNull();
-    expect(x.q('background-again-why-901')!.textContent).toBe("You've checked it again 3 times. If something's still wrong, contact us.");
+    expect(x.q('background-said-901')).toBeNull();
+  });
+
+  it('back from paying on Stripe\'s page, it says so, and opens', () => {
+    const x = box(mine());
+    x.f.componentRef.setInput('paid', true);
+    x.f.detectChanges();
+    expect((x.q('mine-background-901') as HTMLDetailsElement).open).toBe(true);
+    expect(x.q('background-said-901')!.textContent).toContain('Paid.');
   });
 });

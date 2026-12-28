@@ -236,25 +236,28 @@ describe('Make an offer (migration 150)', () => {
   });
 });
 
-describe('An offer on a vehicle with a background check (migration 157)', () => {
-  it('says it\'s checked again before it\'s sold, as they make one and as they accept a counter-offer', async () => {
+describe('An offer on a vehicle with a background check (migrations 157 and 159)', () => {
+  it('says it\'s checked again before it\'s sold while that\'s paid for, else when it was last read', async () => {
     let x = open();
     x.q('make-offer-btn')!.click();
     await x.settle();
     expect(x.q('offer-checked')).toBeNull();
     TestBed.resetTestingModule();
     x = open();
-    x.f.componentRef.setInput('checked', true);
+    x.f.componentRef.setInput('check', { state: 'done', at: '2026-12-12T00:10:00Z', recheck: true });
     x.q('make-offer-btn')!.click();
     await x.settle();
     expect(x.q('offer-checked')!.textContent).toBe("If it's accepted, we check it again first, for stolen and money owing. If anything new turns up, the sale doesn't go ahead.");
+    x.f.componentRef.setInput('check', { state: 'done', at: '2026-12-12T00:10:00Z', recheck: false });
+    await x.settle();
+    expect(x.q('offer-checked')!.textContent).toBe("Its records were last read on 12 December 2026, and won't be read again as an offer's accepted. Search the PPSR yourself just before you pay.");
   });
 
   it('a counter-offer stopped by what turned up: closed, said, and the listing read again', async () => {
     const said = "We checked it again, and it's recorded as stolen. The sale hasn't gone ahead.";
     const x = open({ me: me(side({ can: false, offer: theirs({ status: 'countered', counter: 300, counter_ends_at: '2026-12-28T05:42:00Z' }) })),
       post: () => throwError(() => new HttpErrorResponse({ status: 422, error: { error: said, code: 'background' } })) });
-    x.f.componentRef.setInput('checked', true);
+    x.f.componentRef.setInput('check', { state: 'done', at: '2026-12-12T00:10:00Z', recheck: true });
     let stopped = 0;
     x.f.componentInstance.stopped.subscribe(() => stopped++);
     await x.settle();

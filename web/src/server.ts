@@ -4,7 +4,7 @@ import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { join } from 'node:path';
-import { directorySitemap, marketSitemap, robotsTxt, sitemapXml, type SitemapRows } from '@/lib/sitemap';
+import { directorySitemap, marketSitemap, robotsTxt, sitemapXml, type SitemapRows, vehicleSitemap } from '@/lib/sitemap';
 import { SECURITY_HEADERS, contentSecurityPolicy, inlineScripts } from '@/lib/webSecurity';
 import { appleAppSiteAssociation, assetLinks, securityTxt } from '@/lib/appLinks';
 
@@ -70,8 +70,10 @@ app.get('/robots.txt', (_req, res) => {
 app.get('/sitemap.xml', async (_req, res) => {
   try {
     const rows = (await (await fromApi('/api/sitemap')).json()) as SitemapRows;
+    // the pages beside a vehicle, while they're on (left out when it can't be asked)
+    const on = await fromApi('/api/app/config').then((r) => r.json() as Promise<{ vehicle?: Parameters<typeof vehicleSitemap>[0] }>).catch(() => null);
     edgeFor(res, 600);
-    res.type('application/xml; charset=utf-8').send(sitemapXml([...marketSitemap(rows, publicOrigin, photo), ...directorySitemap(rows, publicOrigin)]));
+    res.type('application/xml; charset=utf-8').send(sitemapXml([...marketSitemap(rows, publicOrigin, photo), ...directorySitemap(rows, publicOrigin), ...vehicleSitemap(on?.vehicle, publicOrigin)]));
   } catch {
     res.status(503).setHeader('Cache-Control', 'no-store');
     res.end();

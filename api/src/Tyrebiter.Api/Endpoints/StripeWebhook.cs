@@ -37,7 +37,7 @@ public sealed class HealthMarks(Db db, ILogger<HealthMarks> log)
 
 /// <summary>
 /// Stripe's messages (src/app/api/stripe/webhook): each is checked against the endpoint's signing secret, then a paid
-/// top-up, listing fee or invoice is recorded (once: the member's return records it too), a store's month is recorded
+/// top-up, listing fee, background check, history report or invoice is recorded (once: the member's return records it too), a store's month is recorded
 /// or its subscription ended, and an ID check's result is saved. A card payment that failed because Stripe Radar
 /// blocked it as too risky is kept for our team (migration 147: <see cref="CardBlocks"/>). Stripe's own shapes are read
 /// as JSON, so a new API version changes nothing here.
@@ -54,7 +54,7 @@ public static class StripeWebhook
     } is { Length: > 0 } id ? id : null;
 
     internal static async Task<IResult> Receive(HttpContext ctx, IPayments payments, IConfiguration config, Db db, ListingFees fees, Outbox outbox,
-        HealthMarks health, ILoggerFactory logs, AutoPay autopay)
+        HealthMarks health, ILoggerFactory logs, AutoPay autopay, ServiceSales services)
     {
         var secret = config["Stripe:WebhookSecret"];
         if (!payments.Ready || string.IsNullOrEmpty(secret) || secret == "none") return Results.Text("Not configured", statusCode: 400);
@@ -90,7 +90,7 @@ public static class StripeWebhook
                 if ((string?)obj["id"] is { } session) await SyncIdentityAsync(db, payments, session);
                 break;
             case "payment_intent.succeeded":
-                if (await PaymentSucceededAsync(db, fees, obj, payments)) outbox.Kick(ctx);
+                if (await PaymentSucceededAsync(db, fees, obj, payments, services)) outbox.Kick(ctx);
                 break;
             // a card saved in the app's sheet or on Stripe's page (migration 132): kept once, as the member's return keeps it
             case "setup_intent.succeeded":
@@ -136,9 +136,10 @@ public static class StripeWebhook
 
     /// <summary>
     /// A card payment Stripe says succeeded (its webhook, or matching with Stripe when the webhook never came): an invoice's,
-    /// a listing fee or a top-up, each recorded once whoever gets there first. True when it was a top-up (its notice waits).
+    /// a listing fee, a top-up, or another background check or a history report (migration 159), each recorded once whoever
+    /// gets there first. True when there's a notice waiting to go.
     /// </summary>
-    internal static async Task<bool> PaymentSucceededAsync(Db db, ListingFees fees, JsonObject obj, IPayments? payments = null)
+    internal static async Task<bool> PaymentSucceededAsync(Db db, ListingFees fees, JsonObject obj, IPayments? payments = null, ServiceSales? services = null)
     {
         var meta = obj["metadata"] as JsonObject ?? [];
         string? M(string key) => (string?)meta[key] is { Length: > 0 } v ? v : null;
@@ -161,6 +162,12 @@ public static class StripeWebhook
             if (payments is not null) await BalanceEndpoints.CardAsync(db, payments, topupId, intent);
             // an AutoPay charge's top-up (migration 133): the week's charge is paid too
             if (M("autopay") is not null) await AutoPay.StripeSaidAsync(db, meta, intent, "paid", null);
+            return true;
+        }
+        // another background check, or a history report: done straight away, whether or not its buyer came back to the page
+        if (M("kind") == "service" && services is not null && M("service_id") is { } service && Js.Id(Js.StringToNumber(service)) is { } serviceId)
+        {
+            await services.RecordAsync(serviceId, intent, received);
             return true;
         }
         // a business's account paid (migration 82): its direct debit or card on the due day, or Pay now on Stripe's page; paid

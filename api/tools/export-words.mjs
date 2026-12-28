@@ -14,6 +14,7 @@ import { appConfig } from '../../src/lib/appConfig.ts';
 import { photoSearch, photoWords } from '../../src/lib/photoSearch.ts';
 import { readTitle } from '../../src/lib/titleCategory.ts';
 import { cleanPlate, cleanVin, recordIs, sameVehicle, stoppedLine } from '../../src/lib/background.ts';
+import { partnersFor as bookingFor } from '../../src/lib/beforeYouBuy.ts';
 import { describeAsk, describeClean, describeDraftProblem, describeFacts, describeProblem, describeTagLabels } from '../../src/lib/describe.ts';
 import { legalDoc, LEGAL_DOC_NAMES } from '../../src/content/marketplace.ts';
 import { marketplaceSettings } from '../../src/lib/marketplace.ts';
@@ -129,7 +130,8 @@ const envLive = { siteUrl: 'https://tyrebiter.com.au', phone: '1300 000 000', su
 const envDev = { siteUrl: 'http://localhost:3000', phone: '[1300 XXX XXX]', supportEmail: 'help@tyrebiter.com.au', legalName: '[Company name Pty Ltd]', abn: '[ABN]', testMode: true, stripe: false, sms: false, iosStore: null, androidStore: null, status: null };
 const configs = [[settingsNow, envLive], [settingsAgent, envDev], [{}, envDev], [settingsOdd, envLive], [settingsWeek, envDev], [settingsNow, { ...envLive, status: '' }],
   [settingsNow, { ...envLive, photo: true }], [settingsNow, { ...envLive, describe: true }], [settingsNow, { ...envLive, photo: true, describe: true }],
-  [settingsNow, { ...envLive, background: { on: true, owing: false } }], [settingsNow, { ...envLive, background: { on: true, owing: true } }], [settingsNow, { ...envLive, background: { on: false, owing: true } }]];
+  [settingsNow, { ...envLive, background: { on: true, owing: false } }], [settingsNow, { ...envLive, background: { on: true, owing: true } }], [settingsNow, { ...envLive, background: { on: false, owing: true } }],
+  [settingsNow, { ...envLive, vehicle: { check: 6.6, report: 24.95, inspections: true, mechanics: true } }], [settingsNow, { ...envLive, vehicle: { check: null, report: null, inspections: false, mechanics: true } }]];
 
 // listing packages and extras: what a plan is (cleanPlan), its name, the seller's own choices, and the price bands
 const plans = [null, {}, 'x', [1], { package: 'premium', extras: ['feature', 'subtitle', 'highlight'] }, { package: 'standard', extras: ['highlight', 'subtitle', 'feature', 'feature', 'bogus'] },
@@ -932,7 +934,7 @@ const reportDocs = [
   [{ vehicle: { make: 'Iveco' }, stolen: { now: true }, written_off: [], owing: { any: false }, registration: { status: 'registered' }, odometer: [{ km: 12, on: '2026-01-02' }], listings: [{ on: '2027-01-04', state: 'now' }] }, '2027-01-12T02:30:00Z'],
   [{ vehicle: { year: '2016', make: 'Mazda' }, stolen: { now: true, on: '2026-02-30' }, written_off: [{ kind: 'inspected', state: 'NT' }], owing: { any: true, items: null }, registration: { status: 'registered', state: 'NT', until: 'soon' },
     odometer: [{ km: 1000, on: '2020-01-01' }, { km: 899, on: '2021-01-01' }], listings: [{ on: '2027-01-04', state: 'sold' }] }, ''],
-  [{ vehicle: { year: 1900, model: 'X' }, written_off: [{ kind: 'other' }], registration: { status: 'unregistered', state: 'QLD' }, odometer: [{ km: '45,000', on: '2020-01-01' }, { km: '45000.6', on: '2020-02-01' }, { km: -5, on: '2021-01-01' }, { km: 44900.6, on: '2020-03-01', from: 'Inspection' }],
+  [{ vehicle: { year: 1900, model: 'X' }, written_off: [{ kind: 'other' }], registration: { status: 'unregistered', state: 'QLD' }, odometer: [{ km: '45,000', on: '2020-01-01' }, { km: '45000.6', on: '2020-02-01' }, { km: -5, on: '2021-01-01' }, { km: null, on: '2021-02-01' }, { km: '', on: '2021-03-01' }, { km: 46000, on: '2021-04-00' }, { km: 44900.6, on: '2020-03-01', from: 'Inspection' }],
     listings: [{ on: '2027-01-04', km: 12.5, state: 'odd' }] }, '2027-01-12T02:30:00Z'], [null, '2027-01-12T02:30:00Z'],
 ];
 const payWays = [['direct_debit', null, '3456'], ['card', 'visa', '4242'], ['card', 'amex', '0005'], ['card', 'unknown_brand', '1111'], ['card', 'Mastercard', null],
@@ -1189,6 +1191,18 @@ const cases = [
     const r = referralTarget(template, new URLSearchParams(query));
     return { fn: 'referralTarget', input: { template, query }, expect: { lot: r.lot, source: r.source, target: r.target, href: href(r.target) } };
   })),
+  // who someone can book with (migration 160), by where it is and what kind of thing it is
+  ...[[null, null], ['QLD', 'cars'], ['qld', 'boats'], ['WA', 'cars'], ['', 'trucks'], ['NT', null]].flatMap(([state, category]) => ['inspection', 'mechanic'].map((kind) => {
+    const partners = [{ kind: 'inspection', slug: 'a', referral_url: 'https://a.example', states: ['QLD', 'NSW'], categories: ['cars'] }, { kind: 'inspection', slug: 'b', referral_url: 'https://b.example', states: [], categories: [], active: true },
+      { kind: 'inspection', slug: 'c', referral_url: null }, { kind: 'inspection', slug: 'd', referral_url: '', states: null }, { kind: 'inspection', slug: 'e', referral_url: 'https://e.example', active: false }, { kind: 'mechanic', slug: 'f', referral_url: 'https://f.example', states: ['WA'] }, { kind: 'finance', slug: 'g', referral_url: 'https://g.example' }];
+    return { fn: 'bookingFor', input: { partners, kind, state, category }, expect: bookingFor(partners, kind, state, category).map((p) => p.slug) };
+  })),
+  // from a listing (migration 160): what it shows of itself, for the company someone books an inspection of it with
+  ...['https://looks.example/book?rego={plate}&state={state}&where={suburb}&pc={postcode}&car={year}+{make}+{model}&from={listing}&id={lot}', 'https://garage.example/{state}/{suburb}?x={amount}'].flatMap((template) => ['', 'lot=10842&src=inspections', 'lot=9&make=Ford&model=Ranger&year=2020&postcode=4350', 'postcode=x&make=%3Cb%3E']
+    .flatMap((query) => [null, {}, { make: 'Land Rover', model: 'Range Rover <Sport>', year: 2016, suburb: "O'Connor", state: 'WA', postcode: '6163', rego_plate: '1ABC 234', address: 'https://www.tyrebiter.com.au/lot/10842' }, { make: '', model: null, year: null, suburb: 'x'.repeat(60), rego_plate: '' }].map((listing) => {
+      const r = referralTarget(template, new URLSearchParams(query), listing);
+      return { fn: 'referralTarget', input: { template, query, listing }, expect: { lot: r.lot, source: r.source, target: r.target, href: href(r.target) } };
+    }))),
   ...creatorCodes.flatMap((code) => creatorTos.map((to) => {
     const clean = cleanCode(code), ok = isCode(clean), page = safePath(to, '/');
     return { fn: 'creatorLink', input: { code, to }, expect: { clean, ok, path: ok ? landingPath(page, clean) : page } };
@@ -1252,8 +1266,8 @@ const cases = [
     return { fn: 'serviceInvoice', input: { d, b }, expect: { filename: r.filename, ...paperOf(r.paper) } };
   })),
   ...reportDocs.map(([r, at]) => ({ fn: 'reportSections', input: { r, at }, expect: { sections: reportSections(r, at), foot: reportFoot(at) } })),
-  ...reportDocs.filter(([r, at]) => r && at).flatMap(([content, at], i) => [{ ref: 'VS-00012', what: i ? 'VIN ending 9999999' : SAMPLE_REPORT.what, at, content }, { ref: null, what: SAMPLE_REPORT.what, at, content, sample: true }].map((r, j) => {
-    const b = (i + j) % 2 ? shop : shopDev, x = reportPaper(r, b);
+  ...reportDocs.filter(([r, at]) => r && at).flatMap(([content, at], i) => [{ ref: 'VS-00012', what: i ? 'VIN 6G1EXAMPLE9999999' : SAMPLE_REPORT.what, at, content }].map((r) => {
+    const b = i % 2 ? shop : shopDev, x = reportPaper(r, b);
     return { fn: 'reportPaper', input: { r, b }, expect: { filename: x.filename, ...paperOf(x.paper) } };
   })),
   ...payWays.map(([payBy, brand, last4]) => ({ fn: 'methodWords', input: { payBy, brand, last4 }, expect: `${methodWords(payBy, brand, last4)}|${methodLabel(payBy, brand, last4)}` })),

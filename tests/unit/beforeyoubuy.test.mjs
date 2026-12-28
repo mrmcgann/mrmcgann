@@ -7,6 +7,7 @@ import { REPORT, REPORT_LIMITS, REPORT_PAGE, REPORT_SAID, SAMPLE_REPORT, odomete
 import { BEFORE_YOU_BUY, INSPECTIONS_PAGE, MECHANICS_PAGE, PARTNER_CARD, partnerCovers, partnerFrom, partnerPlaces, partnersFor, reportGo, workshopAway, workshopsFound } from '../../src/lib/beforeYouBuy.ts';
 import { ROAD_VEHICLES } from '../../src/lib/categories.ts';
 import { NEAR_WITHIN } from '../../src/lib/places.ts';
+import { vehicleSitemap } from '../../src/lib/sitemap.ts';
 import { PARTNER_CATEGORIES, PARTNER_KINDS, PARTNER_STATES, partnerInput } from '../../src/lib/adminActions.ts';
 import { MARKET_PARTNER_KINDS, PARTNER_KIND_LABELS } from '../../src/lib/staffWords.ts';
 import { LEAD_KINDS, REFERRER_NOTE } from '../../src/lib/partners.ts';
@@ -94,6 +95,11 @@ ok('partners: who does it, that we may be paid, and that we haven\'t compared ev
 same('workshops: how far, and how many', [workshopAway(0.3), workshopAway(12.4), workshopsFound(3, 50, 'Toowoomba'), workshopsFound(0, 50, 'Toowoomba'), reportGo(24.95)], ['Under 1 km away', '12 km away', '3 within 50 km of Toowoomba', 'No businesses on Tyrebiter have a workshop within 50 km of Toowoomba yet.', 'Buy now, $24.95 ›']);
 ok('workshops: the same distances as search', NEAR_WITHIN.length > 3 && fnText(sql, 'workshops_near').includes('search_within(p_within)'));
 ok('workshops: only a branded store on show, and only with its licence where one is needed', ['store_live(s)', 'store_branded(s.id)', "x.sv->>'licence' is not null or not (s.state = any (repair_licence_states()))"].every((x) => fnText(sql, 'workshops_near').includes(x)));
+
+// ---------- the pages ----------
+same('sitemap: each page only while it\'s on', [vehicleSitemap(null, 'https://t'), vehicleSitemap({ report: null, inspections: false, mechanics: true }, 'https://t'), vehicleSitemap({ report: 24.95, inspections: true, mechanics: true }, 'https://t')].map((x) => x.map((e) => e.url)),
+  [[], ['https://t/mechanics'], ['https://t/history-report', 'https://t/inspections', 'https://t/mechanics']]);
+ok('each page\'s description is as long as a search result shows', [REPORT_PAGE.description, INSPECTIONS_PAGE.description, MECHANICS_PAGE.description].every((d) => d.length >= 70 && d.length <= 160));
 
 // ---------- the legal copy ----------
 {

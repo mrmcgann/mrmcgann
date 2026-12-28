@@ -17,6 +17,9 @@ export const routes: Routes = [
   { path: 'reset', loadComponent: () => import('./pages/member/reset').then((m) => m.ResetPage) },
   { path: 'auth/callback', loadComponent: () => import('./pages/member/callback').then((m) => m.CallbackPage) },
   { path: 'account', loadComponent: () => import('./pages/member/account').then((m) => m.AccountPage) },
+  // the vehicle history reports they've bought (migration 160)
+  { path: 'account/reports', loadComponent: () => import('./pages/member/reports').then((m) => m.ReportsPage) },
+  { path: 'account/reports/:id', loadComponent: () => import('./pages/member/report').then((m) => m.ReportPage) },
   { path: 'account/balance', loadComponent: () => import('./pages/member/balance').then((m) => m.BalancePage) },
   { path: 'account/cards', loadComponent: () => import('./pages/member/cards').then((m) => m.SavedCardsPage) },
   { path: 'account/autopay', loadComponent: () => import('./pages/member/autopay').then((m) => m.AutoPayPage) },
@@ -77,6 +80,10 @@ export const routes: Routes = [
   { path: 'developers/api', loadComponent: () => import('./pages/developers-api').then((m) => m.DevelopersApiPage) },
   { path: 'finance', loadComponent: () => import('./pages/finance').then((m) => m.FinancePage) },
   { path: 'insurance', loadComponent: () => import('./pages/insurance').then((m) => m.InsurancePage) },
+  // before you buy (migration 160): a history report to buy, an inspection to book, and Find a mechanic
+  { path: 'history-report', loadComponent: () => import('./pages/history-report').then((m) => m.HistoryReportPage) },
+  { path: 'inspections', loadComponent: () => import('./pages/inspections').then((m) => m.InspectionsPage) },
+  { path: 'mechanics', loadComponent: () => import('./pages/mechanics').then((m) => m.MechanicsPage) },
   { path: 'compare', loadComponent: () => import('./pages/compare').then((m) => m.ComparePage) },
   { path: 'makes', loadComponent: () => import('./pages/makes').then((m) => m.MakesPage) },
   { path: 'makes/:make', loadComponent: () => import('./pages/makes').then((m) => m.MakePage) },

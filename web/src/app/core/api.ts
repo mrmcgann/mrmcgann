@@ -62,6 +62,10 @@ export interface LotBundle {
   delivery?: DeliveryChoice[];
   /** a vehicle's background check as buyers see it (migration 157: lot_background()); null for anything else */
   background?: Background | null;
+  /** what its vehicle history report costs, while one can be bought (migration 160: lot_report()) */
+  report?: { price: number } | null;
+  /** a company covers it for a pre-purchase inspection (migration 160) */
+  inspect?: boolean;
   /** a car's safety and fuel ratings (migration 158: lot_ratings()); null for anything else */
   ratings?: CarRatings | null;
 }

@@ -2669,6 +2669,10 @@
       "gaveBack": "It had been paid for already, so we've given that payment straight back.",
       "noInvoice": "We couldn't find that tax invoice.",
       "onAccount": "It's on your business's monthly invoice, which is its tax invoice."
+    },
+    "prices": {
+      "check": 6.6,
+      "report": 24.95
     }
   },
   "vehicleReport": {
@@ -2734,75 +2738,6 @@
       "off": "History reports aren't available right now. Try again later."
     },
     "title": "Vehicle history report",
-    "sampleNote": "This is a made-up car, to show what a report looks like.",
-    "sample": {
-      "what": "2016 Mazda CX-5 Maxx Sport",
-      "at": "2027-01-12T02:30:00Z",
-      "content": {
-        "vehicle": {
-          "year": 2016,
-          "make": "Mazda",
-          "model": "CX-5 Maxx Sport",
-          "body": "Wagon",
-          "colour": "Red",
-          "engine": "2.5 L petrol",
-          "vin": "JM0EXAMPLE0123456",
-          "plate": "EXA MPL",
-          "plate_state": "QLD",
-          "built": "2016-03",
-          "complied": "2016-05"
-        },
-        "stolen": {
-          "now": false
-        },
-        "written_off": [
-          {
-            "kind": "inspected",
-            "on": "2019-08-21",
-            "state": "NSW",
-            "why": "Hail: roof, bonnet and doors"
-          }
-        ],
-        "owing": {
-          "any": false,
-          "items": [],
-          "certificate": "0000 0000 0000 0000"
-        },
-        "registration": {
-          "status": "registered",
-          "state": "QLD",
-          "until": "2027-06-30"
-        },
-        "odometer": [
-          {
-            "km": 24150,
-            "on": "2018-05-14",
-            "from": "Registration"
-          },
-          {
-            "km": 61380,
-            "on": "2020-02-03",
-            "from": "Inspection"
-          },
-          {
-            "km": 118900,
-            "on": "2024-11-19",
-            "from": "Registration"
-          }
-        ],
-        "listings": [
-          {
-            "on": "2027-01-04",
-            "title": "2016 Mazda CX-5 Maxx Sport",
-            "km": 136200,
-            "where": "Toowoomba, QLD",
-            "how": "classified",
-            "price": 16500,
-            "state": "now"
-          }
-        ]
-      }
-    },
     "records": {
       "stolenYes": "Recorded as stolen",
       "stolenNo": "Not recorded as stolen",
@@ -21359,6 +21294,9 @@
         "ratingsOff": "The ratings are off the listing. The seller's been told why.",
         "ratingsOn": "The ratings are back on the listing.",
         "ratingsSaved": "Saved.",
+        "vehicleCosts": "Saved.",
+        "vehicleOn": "Turned on.",
+        "vehicleOff": "Turned off.",
         "giveWhy": "Say why, in a few words: the seller is told.",
         "given": "Given: {plan}, free. The seller's been told.",
         "givenSomething": "a promotion"
@@ -21488,8 +21426,55 @@
               "age_limit",
               "Vehicle limits"
             ]
+          ],
+          "inspection": [
+            [
+              "checks",
+              "What's checked"
+            ],
+            [
+              "drive",
+              "Test drive"
+            ],
+            [
+              "under",
+              "Underneath"
+            ],
+            [
+              "scan",
+              "Fault code scan"
+            ],
+            [
+              "paint",
+              "Paint and panels"
+            ],
+            [
+              "photos",
+              "Photos"
+            ]
           ]
-        }
+        },
+        "states": [
+          "QLD",
+          "NSW",
+          "VIC",
+          "WA",
+          "SA",
+          "TAS",
+          "ACT",
+          "NT"
+        ],
+        "categories": [
+          "cars",
+          "specialist-cars",
+          "wrecked-cars",
+          "motorbikes",
+          "trucks",
+          "buses",
+          "caravans",
+          "trailers",
+          "horse-floats"
+        ]
       },
       "correctable": {
         "title": [

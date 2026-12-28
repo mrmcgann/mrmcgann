@@ -15,7 +15,7 @@ import { SERVICE_WORDS, serviceTiles, type DealerService, type DealerServiceKey 
     <ul class="dsv" [attr.aria-label]="w.title" data-testid="dealer-services">
       @for (t of tiles(); track t.key) {
         <li class="dsv-tile" [attr.data-testid]="'service-' + t.key">
-          <b>{{ t.name }}</b>
+          <span class="dsv-n"><b>{{ t.name }}</b>@if (t.licence; as n) { <small class="muted" data-testid="service-licence">{{ licence(n) }}</small> }</span>
           @if (t.link) {
             <a class="blue" [href]="t.link" target="_blank" rel="noopener noreferrer nofollow" [attr.data-testid]="'service-view-' + t.key">{{ w.view }}&nbsp;›</a>
           } @else if (still()) {
@@ -36,6 +36,8 @@ import { SERVICE_WORDS, serviceTiles, type DealerService, type DealerServiceKey 
     .dsv-tile b{font-size:16px;line-height:1.25;overflow-wrap:anywhere}
     .dsv-tile a,.dsv-tile button,.dsv-tile span{font-size:15px;font-weight:700;text-align:left}
     .dsv-tile .muted{font-weight:500}
+    .dsv-tile .dsv-n{display:flex;flex-direction:column;gap:2px;font-weight:inherit}
+    .dsv-n small{font-size:13px;overflow-wrap:anywhere}
   `,
 })
 export class DealerServices {
@@ -46,6 +48,8 @@ export class DealerServices {
   readonly still = input(false);
   readonly asked = output<DealerServiceKey>();
   readonly w = SERVICE_WORDS;
+  /** a workshop's motor vehicle repairer licence number, shown with it (migration 160) */
+  licence(number: string): string { return SERVICE_WORDS.licence.replace('{number}', number); }
   readonly tiles = computed(() => serviceTiles(this.services()));
   readonly warranty = computed(() => this.tiles().some((t) => t.key === 'warranties'));
 }

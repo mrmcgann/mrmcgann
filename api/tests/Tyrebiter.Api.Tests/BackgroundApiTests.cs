@@ -46,10 +46,11 @@ internal sealed class FakeChecks : IVehicleChecks
 }
 
 /// <summary>
-/// Background checks on vehicle listings (migration 157), through the API: nothing's asked for, sold or shown until a
-/// supplier's connected; then Start a listing asks for a number plate or VIN, the clock asks the supplier (never who's
-/// selling) and buyers, the seller and our team each see their side; an offer being accepted is checked again first, and
-/// something new stops the sale; and an answer that doesn't come never does.
+/// Background checks on vehicle listings (migrations 157 and 159), through the API: nothing's asked for, sold or shown until a
+/// supplier's connected, our team has said what it charges us and every price covers that; then Start a listing asks for a
+/// number plate or VIN, and the clock asks the supplier about what's been paid for (never who's selling). Buyers, the
+/// seller and our team each see their side; the seller buys another one; an offer being accepted is checked again first,
+/// once, where the listing's price paid for that, and something new stops the sale; and an answer that doesn't come never does.
 /// </summary>
 [Collection("api")]
 public sealed class BackgroundApiTests(ApiFactory api)
@@ -76,6 +77,19 @@ public sealed class BackgroundApiTests(ApiFactory api)
         var c = host.CreateClient();
         c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ApiFactory.Token(who.Id, who.Email, aal: staff ? "aal2" : "aal1"));
         return c;
+    }
+
+    /// <summary>What the supplier charges us, before GST: the listing prices cover it, so checks can be on.</summary>
+    private async Task CostsAsync(string costs = """{"records": 2, "owing": 1.5}""") => await api.Database.RunAsync("update settings set value = $1::jsonb where key = 'vehicle_costs'", costs);
+
+    /// <summary>What it cost to list, paid, so its checks are paid for (migration 159), and the first one asked for.</summary>
+    private async Task PaidAsync(long lot, Guid seller, string package)
+    {
+        await api.Database.RunAsync("""
+            insert into listing_fees (lot_id, seller_id, kind, amount, gst, status, stripe_payment_intent, plan)
+            values ($1, $2, 'fee', 29, 2.64, 'paid', 'test_bg_' || $1::text, jsonb_build_object('package', $3::text, 'band', 4))
+            """, lot, seller, package);
+        await api.Database.RunAsync("select background_queue($1::bigint, 'listed')", lot);
     }
 
     /// <summary>The API with this supplier connected; what's waiting is left for the clock.</summary>
@@ -109,12 +123,14 @@ public sealed class BackgroundApiTests(ApiFactory api)
             returning id
             """, title, seller, plate, package, vin))!;
         await api.Database.RunAsync("update lots set fees = coalesce(fees, '{}'::jsonb) || '{\"pay_mode\":\"direct\"}'::jsonb where id = $1", lot);
+        await PaidAsync(lot, seller, package);
         return lot;
     }
 
     private async Task OffAsync()
     {
         await api.Database.RunAsync("delete from health_marks where key = 'background'");
+        await CostsAsync("{}");
         await api.Database.RunAsync("delete from background_checks where status = 'waiting'");
     }
 
@@ -146,7 +162,7 @@ public sealed class BackgroundApiTests(ApiFactory api)
         Assert.True((bool)saved["ok"]!, saved.ToJsonString());
         Assert.Equal(Background.Identity("badVin"), await ErrorOf(await Post(mine, "/api/listings", new { op = "save", step = "details", form = Car("unregistered", vin: "JM0KE1072AO123456") })));
         // the clock's step says nobody's there to ask
-        Assert.Equal("""{"on":false}""", (await RunAsync(api)).ToJsonString());
+        Assert.False((bool)(await RunAsync(api))["on"]!);
         Assert.Equal("false", await api.Database.RunAsync("select value->>'ready' from health_marks where key = 'background'"));
         var lot = await ListedAsync(seller.Id, "2015 Mazda CX-5, before the checks", "BGN100");
         Assert.Null((await Get(api.CreateClient(), $"/api/lots/{lot}"))["background"]);
@@ -154,7 +170,17 @@ public sealed class BackgroundApiTests(ApiFactory api)
         var plan = await Get(mine, $"/api/listing-fee?lotId={lot}");
         Assert.Null(plan["background"]);
         Assert.False(plan["extraPrices"]!.AsObject().ContainsKey("owing"));
-        Assert.Equal("Background checks aren't available right now. Try again later.", await ErrorOf(await Post(mine, "/api/seller/background", new { lotId = lot })));
+        Assert.Equal("Background checks aren't available right now. Try again later.", await ErrorOf(await Post(mine, "/api/services", new { kind = "check", lotId = lot, method = "balance" })));
+        // nor with a supplier, until our team says what each costs us, and while a listing's price wouldn't cover it
+        using (var ready = With(new FakeChecks()))
+        {
+            Assert.Equal("false|costs", await StateAsync(ready));
+            await CostsAsync("""{"records": 9, "owing": 9}""");
+            Assert.Equal("false|price", await StateAsync(ready));
+            await CostsAsync();
+            Assert.Equal("true|", await StateAsync(ready));
+        }
+        await OffAsync();
         // Help and Privacy don't describe them yet; the terms say what one is either way
         Assert.DoesNotContain("What's a background check?", await PageAsync(api, "help"), StringComparison.Ordinal);
         Assert.DoesNotContain("Background checks", await PageAsync(api, "privacy"), StringComparison.Ordinal);
@@ -162,10 +188,18 @@ public sealed class BackgroundApiTests(ApiFactory api)
         await OffAsync();
     }
 
+    private async Task<string> StateAsync(WebApplicationFactory<Program> host)
+    {
+        var on = (bool)(await RunAsync(host))["on"]!;
+        Assert.Equal(on, (bool)(await Get(host.CreateClient(), "/api/app/config"))["background"]!["on"]!);
+        return $"{(on ? "true" : "false")}|{await api.Database.RunAsync("select background_why_off()->>'why'")}";
+    }
+
     [Fact]
     public async Task AVehicleIsCheckedAsItsListedAndEachSeesTheirSideOfIt()
     {
         await OffAsync();
+        await CostsAsync();
         var checks = new FakeChecks();
         using var host = With(checks);
         try
@@ -206,18 +240,30 @@ public sealed class BackgroundApiTests(ApiFactory api)
 
             // its seller can add money owing, which Standard and Premium have already
             var plan = await Get(mine, $"/api/listing-fee?lotId={lot}");
-            Assert.Equal("""{"owing":true}""", plan["background"]!.ToJsonString());
+            Assert.Equal("true|||6.6", $"{plan["background"]!["owing"]}|{plan["background"]!["pays"]}|{plan["background"]!["at"]}|{(double)plan["background"]!["price"]!}".ToLowerInvariant());
             Assert.Equal(3.3, (double)plan["extraPrices"]!["owing"]!, 2);
             var side = (await MineAsync(mine, lot))["background"]!;
-            Assert.Equal("BGA101|QLD|3.3|3|true", $"{side["plate"]}|{side["plate_state"]}|{(double)side["owing_price"]!}|{side["again_left"]}|{side["open"]}");
+            Assert.Equal("BGA101|QLD|3.3|6.6|true", $"{side["plate"]}|{side["plate_state"]}|{(double)side["owing_price"]!}|{(double)side["check_price"]!}|{side["open"]}");
 
-            // paid off, say: they have it looked at again, once a day; nobody else can
-            Assert.Equal("Log in first.", await ErrorOf(await Post(anon, "/api/seller/background", new { lotId = lot })));
-            Assert.Equal("Which listing?", await ErrorOf(await Post(mine, "/api/seller/background", new { lotId = "x" })));
-            Assert.Equal("We couldn't find that listing in your account.", await ErrorOf(await Post(theirs, "/api/seller/background", new { lotId = lot })));
-            var again = await Json(await Post(mine, "/api/seller/background", new { lotId = lot }));
-            Assert.Equal("true|2", $"{again["checking"]}|{again["again_left"]}");
-            Assert.Equal("It's being checked now. Have another look in a few minutes.", await ErrorOf(await Post(mine, "/api/seller/background", new { lotId = lot })));
+            // paid off, say: they buy another one, at what the app config says it costs; nobody else can, and nobody has one for nothing
+            Assert.Equal(6.6, (double)(await Get(anon, "/api/app/config"))["vehicle"]!["check"]!, 2);
+            object Another(object listing) => new { kind = "check", lotId = listing, method = "balance" };
+            Assert.Equal("Log in first.", await ErrorOf(await Post(anon, "/api/services", Another(lot))));
+            Assert.Equal(ServiceWords.Said("which"), await ErrorOf(await Post(mine, "/api/services", Another("x"))));
+            Assert.Equal("We couldn't find that listing in your account.", await ErrorOf(await Post(theirs, "/api/services", Another(lot))));
+            var short_ = await ErrorOf(await Post(mine, "/api/services", Another(lot)));
+            Assert.Contains("$6.60", short_, StringComparison.Ordinal);
+            Assert.Equal("0", await api.Database.RunAsync("select count(*)::text from background_checks where lot_id = $1 and why = 'again'", lot));
+            await api.Database.RunAsync("insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', 20, 'For the test')", seller.Id);
+            var bought = await Json(await Post(mine, "/api/services", Another(lot)));
+            Assert.Equal("True|check|paid|balance|6.6|True", $"{bought["paid"]}|{bought["sale"]!["kind"]}|{bought["sale"]!["status"]}|{bought["sale"]!["how"]}|{(double)bought["sale"]!["amount"]!}|{bought["background"]!["checking"]}", ignoreCase: true);
+            Assert.Equal("13.40", await api.Database.RunAsync("select balance_of($1)::numeric(10,2)::text", seller.Id));
+            Assert.Equal("It's being checked now. Have another look in a few minutes.", await ErrorOf(await Post(mine, "/api/services", Another(lot))));
+            // the clock asks for what was bought: the records and money owing both
+            await RunAsync(host);
+            ask = checks.Asked.Last((a) => a.Vin == FakeChecks.Vin && a.Why == "again");
+            Assert.Equal((true, true), (ask.Records, ask.Owing));
+            Assert.Equal("done|false", $"{(await Get(anon, $"/api/lots/{lot}?v=3"))["background"]!["state"]}|{(await Get(anon, $"/api/lots/{lot}?v=3"))["background"]!["owing"]}".ToLowerInvariant());
 
             // a Standard listing has money owing with the rest; who it's owed to is its seller's to see
             checks.Says["BGA102"] = (a) => new VehicleAnswer(FakeChecks.Clear(a), new MoneyOwing(true, ["Sample Finance Pty Ltd"]), "S-2");
@@ -265,6 +311,7 @@ public sealed class BackgroundApiTests(ApiFactory api)
     public async Task AStolenOneStopsAndOurTeamDealsWithIt()
     {
         await OffAsync();
+        await CostsAsync();
         var checks = new FakeChecks();
         using var host = With(checks);
         try
@@ -325,6 +372,7 @@ public sealed class BackgroundApiTests(ApiFactory api)
     public async Task AnOfferBeingAcceptedIsCheckedFirst()
     {
         await OffAsync();
+        await CostsAsync();
         var checks = new FakeChecks();
         using var host = With(checks);
         try
@@ -341,7 +389,7 @@ public sealed class BackgroundApiTests(ApiFactory api)
                 return (long)(await api.Database.RunAsync("select id from price_offers where lot_id = $1 order by n desc limit 1", lot))!;
             }
 
-            // nothing new: it sells, with stolen and money owing read free, and the buyer has its whole VIN before paying
+            // nothing new: it sells, with the one more check its price paid for, and the buyer has its whole VIN before paying
             var good = await ListedAsync(seller.Id, "2015 Mazda CX-5, sells", "BGO301");
             await RunAsync(host);
             var id = await OfferAsync(good, 14000);
@@ -365,12 +413,15 @@ public sealed class BackgroundApiTests(ApiFactory api)
             Assert.Equal("live|closed|check", await api.Database.RunAsync("select concat_ws('|', l.status, o.status, o.why) from lots l join price_offers o on o.lot_id = l.id where l.id = $1", owed));
             Assert.Equal("1", await api.Database.RunAsync("select count(*)::text from notifications where user_id = $1 and title = 'Your offer on the 2015 Mazda CX-5, owing since has closed'", buyer.Id));
 
-            // offered again knowing, a counter-offer accepted by the buyer: nothing's new, so it's theirs
+            // offered again knowing, a counter-offer accepted by the buyer: its price's one more check has been used, so nothing's
+            // asked for again (or paid for by us), and it's theirs on what the listing shows
+            var soFar = checks.Asked.Count;
             id = await OfferAsync(owed, 12000);
             Assert.Null((await Json(await Post(mine, "/api/seller/price-offer", new { offerId = id, op = "counter", amount = 12500 })))["error"]);
             sold = await Json(await Post(theirs, "/api/price-offer", new { lotId = owed, op = "accept" }));
             Assert.Null(sold["error"]);
             Assert.NotNull(sold["invoice_id"]);
+            Assert.Equal(soFar, checks.Asked.Count);
 
             // recorded as stolen since: the buyer accepting the counter-offer is told, and owes nothing
             var taken = await ListedAsync(seller.Id, "2015 Mazda CX-5, taken since", "BGO303");

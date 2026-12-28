@@ -98,6 +98,29 @@ describe('dealer services', () => {
     expect(r.q('sv-not-live')!.textContent).toBe(SERVICES_PAGE.notLive);
   });
 
+  it('a workshop gives its repairer licence number, and has to in New South Wales, Western Australia and the ACT (migration 160)', async () => {
+    let r = open(() => of({ ...fresh, store: { ...fresh.store, state: 'QLD' } }));
+    await r.settle();
+    expect(r.q('sv-licence')!.closest('label')!.textContent).toContain('(if you have one)');
+    expect(r.q('sv-mechanics')!.textContent).toBe(SERVICES_PAGE.mechanics);
+    await r.submit();
+    expect(r.sent[0].services).toEqual([{ kind: 'workshop', link: 'https://stella.example.com.au/service' }]);
+    TestBed.resetTestingModule();
+    r = open(() => of({ ...fresh, store: { ...fresh.store, state: 'NSW' } }));
+    await r.settle();
+    expect(r.q('sv-licence')!.closest('label')!.textContent).not.toContain('(if you have one)');
+    await r.submit();
+    expect(r.sent).toEqual([]);
+    expect(r.q('sv-error')!.textContent).toContain('New South Wales');
+    r.type('sv-licence', ' MVRL 54321 ');
+    expect(r.q('service-licence')!.textContent).toBe('Repairer licence MVRL 54321');
+    await r.submit();
+    expect(r.sent[0].services).toEqual([{ kind: 'workshop', link: 'https://stella.example.com.au/service', licence: 'MVRL 54321' }]);
+    // nothing asked for without a workshop
+    r.tick('workshop', false);
+    expect(r.q('sv-licence')).toBeNull();
+  });
+
   it("says when they didn't load, and tries again", async () => {
     let calls = 0;
     const { q, settle } = open(() => (++calls === 1 ? throwError(() => new HttpErrorResponse({ status: 500 })) : of(fresh)));

@@ -8,7 +8,7 @@ import {
   type ExtraKey, type ListingPlan, type PackageKey,
 } from '@/lib/listingPlans';
 import { LIST_WORDS, PLAN_WORDS, planUnder } from '@/lib/sellWords';
-import { packageCheck } from '@/lib/background';
+import { packageCheck, planCheckLine, type BackgroundPlan } from '@/lib/background';
 import { DEALER_WORDS, coveredLine, dealerName } from '@/lib/dealers';
 import { ACCOUNT_PAY } from '@/lib/billing';
 import { PAY_CARD, cardLine, payableCards, type SavedCard } from '@/lib/savedCards';
@@ -36,9 +36,10 @@ export interface PlanView {
    *  what the picker says of it */
   usualPrices?: Prices | null;
   test?: PriceTestSaw | null;
-  /** a road vehicle while background checks are on (migration 157): what each package's covers, and whether money owing
-   *  can be checked (an extra on a Basic listing, included in the others) */
-  background?: { owing: boolean } | null;
+  /** a road vehicle while background checks are on (migrations 157 and 159): what each package's covers, whether money owing
+   *  can be checked (an extra on a Basic listing, included in the others), and whether this listing's price has its checks
+   *  built in, or a free relist keeps its last one */
+  background?: BackgroundPlan | null;
 }
 
 /**
@@ -118,6 +119,7 @@ export interface PlanView {
           @for (e of plan().extras; track e) { <div class="row"><span>{{ extrasInfo[e].name }}</span><span>{{ money(extraPrice(e, v.prices, v.band)) }}</span></div> }
           @if (v.paid > 0) { <div class="row"><span>{{ v.covered?.now ? byPackage(v.covered.tier) : w.paid }}</span><span>−{{ money(min(v.paid, price())) }}</span></div> }
           <div class="row total"><span>{{ w.due(due()) }}</span><span data-testid="plan-due">{{ money(due()) }}</span></div>
+          @if (checkLine(); as line) { <span class="muted" style="font-size:13px" data-testid="plan-check">{{ line }}</span> }
           @if (underTotal(); as line) { <span class="muted" style="font-size:13px" data-testid="plan-under">{{ line }}</span> }
         </div>
 
@@ -256,6 +258,8 @@ export class PlanPicker {
   readonly spendable = computed(() => { const v = this.view(); return v ? v.balance + (v.autopay?.on ? Number(v.autopay.room) || 0 : 0) : 0; });
   readonly autopayCovers = PAY_AUTOPAY.covers;
   readonly underTotal = computed(() => planUnder({ due: this.due(), onAccount: this.method() === 'account', live: this.live(), asking: !!this.view()?.asking, prices: this.view()?.prices }));
+  /** what the price does about its background check: built into it, or a free relist keeps its last one (migration 159) */
+  readonly checkLine = computed(() => { const b = this.view()?.background; return planCheckLine(b, b?.price); });
   /** a price test (migration 145): what the picker says of the member's own prices, and where Help explains it */
   readonly pt = PRICE_TEST_WORDS;
   readonly testLine = computed(() => priceTestLine(this.view()?.test));

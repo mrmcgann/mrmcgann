@@ -23,6 +23,46 @@ public static class PaperEndpoints
         // refunds of our fees (migration 142): the member's list, and a refund's adjustment note
         app.MapGet("/api/refunds", Refunds).RequireRateLimiting("member");
         app.MapGet("/api/refunds/{id}/note", AdjustmentNote);
+        // what's bought on its own (migrations 159 and 160): its tax invoice, and a vehicle history report with its certificate
+        app.MapGet("/api/services/{id}/invoice", ServiceInvoice);
+        app.MapGet("/api/reports/{id:guid}/pdf", ReportPdf);
+        app.MapGet("/api/reports/{id:guid}/certificate", ReportCertificate);
+    }
+
+    /// <summary>
+    /// GET /api/services/{id}/invoice: another background check's or a history report's tax invoice (service_invoice_doc(), as the
+    /// caller: their own, or any for staff). One on a business's account is on that month's invoice.
+    /// </summary>
+    internal static async Task<IResult> ServiceInvoice(HttpContext ctx, string id, Db db, IOptions<SiteOptions> site, Invoicing invoicing)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (Key(id) is not { } key || JsonNode.Parse(await db.ScalarAsync(who, "select service_invoice_doc($1)::text", [key]) ?? "null") is not JsonObject doc)
+            return Members.Fail(ServiceWords.Said("noInvoice"), 404);
+        if (doc["account"] is { } charge && await OnAccountAsync(ctx, who, $"account:{Js.String(charge)}", db, site, invoicing) is { } monthly) return monthly;
+        var (paper, filename) = Invoices.Service(doc, Business(site.Value));
+        return Pdf(ctx, paper, filename);
+    }
+
+    /// <summary>GET /api/reports/{id}/pdf: a vehicle history report on paper (my_report(), its buyer's own only).</summary>
+    internal static async Task<IResult> ReportPdf(HttpContext ctx, Guid id, Db db, IOptions<SiteOptions> site)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (JsonNode.Parse(await db.ScalarAsync(who, "select my_report($1)::text", [id]) ?? "null") is not JsonObject r || r["content"] is not JsonObject content)
+            return Members.Fail(VehicleReport.Said("notFound"), 404);
+        var (paper, filename) = Invoices.Report(Js.String(r["sale"]?["ref"]), Js.String(r["what"]), Js.String(r["at"]), content, Business(site.Value));
+        return Pdf(ctx, paper, filename);
+    }
+
+    /// <summary>GET /api/reports/{id}/certificate: the PPSR's own search certificate that came with it, exactly as it was sent.</summary>
+    internal static async Task<IResult> ReportCertificate(HttpContext ctx, Guid id, Db db)
+    {
+        Edge.Private(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (await db.ScalarAsync(who, "select encode(my_report_certificate($1), 'base64')", [id]) is not { Length: > 0 } file) return Members.Fail(VehicleReport.Said("noCertificate"), 404);
+        ctx.Response.Headers.ContentDisposition = $"attachment; filename=\"PPSR-certificate-{id.ToString("N")[..8]}.pdf\"";
+        return Results.Bytes(Convert.FromBase64String(file), "application/pdf");
     }
 
     /// <summary>GET /api/refunds: the member's refunds of our fees, newest first (my_refunds()), each with where it's written down.</summary>

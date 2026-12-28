@@ -52,9 +52,10 @@ public static class Links
 
     /// <summary>
     /// referralTarget(): the listing's and loan's details from a /go link's query (each checked and trimmed), filled into
-    /// the partner's link, with the listing and the page the click came from.
+    /// the partner's link, with the listing and the page the click came from. From a listing (migration 160: someone booking an
+    /// inspection of it), what it shows of itself fills what the query leaves out, never anything about who's looking.
     /// </summary>
-    public static (double? Lot, string? Source, string Target) ReferralTarget(string template, Func<string, string?> get)
+    public static (double? Lot, string? Source, string Target) ReferralTarget(string template, Func<string, string?> get, JsonObject? listing = null)
     {
         double? N(string k, double max)
         {
@@ -62,20 +63,23 @@ public static class Links
             var v = raw is null ? 0 : Js.StringToNumber(raw);
             return double.IsFinite(v) && v > 0 && v <= max ? Js.Round(v) : null;
         }
-        string? S(string k)
+        static string? Tidy(string? raw)
         {
-            var v = NotSimple.Replace(get(k) ?? "", "");
+            var v = NotSimple.Replace(raw ?? "", "");
             if (v.Length > 40) v = v[..40];
             return v.Length > 0 ? v : null;
         }
+        string? S(string k) => Tidy(get(k));
+        string? L(string k) => listing?[k] is { } v ? Js.String(v) : null;
         static string? Text(double? d) => d is { } x ? Js.NumberToString(x) : null;
         var lot = N("lot", 1e9);
-        var postcode = NotDigit.Replace(get("postcode") ?? "", "");
+        var postcode = NotDigit.Replace(get("postcode") is { Length: > 0 } given ? given : L("postcode") ?? "", "");
         if (postcode.Length > 4) postcode = postcode[..4];
         var target = FillReferral(template, new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            ["amount"] = Text(N("amount", 5e6)), ["term"] = Text(N("term", 120)), ["lot"] = Text(lot), ["make"] = S("make"), ["model"] = S("model"),
-            ["year"] = Text(N("year", 2100)), ["postcode"] = postcode, ["ref"] = "tyrebiter",
+            ["amount"] = Text(N("amount", 5e6)), ["term"] = Text(N("term", 120)), ["lot"] = Text(lot), ["make"] = S("make") ?? Tidy(L("make")), ["model"] = S("model") ?? Tidy(L("model")),
+            ["year"] = Text(N("year", 2100)) ?? L("year"), ["postcode"] = postcode, ["ref"] = "tyrebiter",
+            ["suburb"] = Tidy(L("suburb")), ["state"] = Tidy(L("state")), ["plate"] = Tidy(L("rego_plate")), ["listing"] = L("address"),
         });
         return (lot, S("src"), target);
     }

@@ -194,6 +194,10 @@ export const ACTION_WORDS = {
   ratingsOff: "The ratings are off the listing. The seller's been told why.",
   ratingsOn: "The ratings are back on the listing.",
   ratingsSaved: "Saved.",
+  // What vehicle checks cost us, and turning them on and off (migrations 159 and 160)
+  vehicleCosts: "Saved.",
+  vehicleOn: "Turned on.",
+  vehicleOff: "Turned off.",
   // A free promotion (migration 83)
   giveWhy: "Say why, in a few words: the seller is told.",
   given: "Given: {plan}, free. The seller's been told.",

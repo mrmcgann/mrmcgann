@@ -121,6 +121,7 @@ public static class Metrics
         ["message_failure_rate"] = (t) => Div(t.G("messages_failed"), t.G("messages_sent") + t.G("messages_failed")),
         // the marketplace's own fees (migration 61)
         ["listing_fees"] = (t) => t.G("listing_fees"),
+        ["service_fees"] = (t) => t.G("service_fees"),
         ["success_fees"] = (t) => t.G("success_fees"),
         ["store_fees"] = (t) => t.G("store_fees"),
         ["balance_fees"] = (t) => t.G("balance_fees"),

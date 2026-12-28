@@ -50,6 +50,7 @@ public static partial class AdminEndpoints
         MapMoney(app);
         MapPrices(app);
         MapCarRatings(app);
+        MapVehicleChecks(app);
         MapInvoicing(app);
         MapDisputes(app);
         MapQueue(app);
@@ -324,6 +325,10 @@ public static partial class AdminEndpoints
                 // ---- A car's safety and fuel ratings: one listing's taken off or put back, and what they're worked out on (migration 158; AdminEndpoints.CarRatings.cs) ----
                 case "listing-ratings" or "car-ratings":
                     return await CarRatingsActionAsync(ctx, db, who, action, b);
+
+                // ---- Vehicle checks: what they cost us, and turning them on and off (migrations 159 and 160; AdminEndpoints.VehicleChecks.cs) ----
+                case "vehicle-costs" or "vehicle-switch":
+                    return await VehicleActionAsync(ctx, db, who, action, b);
 
                 // ---- Money: an account's Xero code, the ledger's check, matching with Stripe (migrations 71 and 72; AdminEndpoints.Money.cs) ----
                 case "ledger-account" or "ledger-check" or "stripe-match" or "stripe-resolve" or "bank-statement" or "bank-resolve":

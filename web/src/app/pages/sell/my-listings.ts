@@ -23,6 +23,7 @@ import { SalePrice } from '../../shared/sale-price';
 import { FixedOfferSend, type FixedOfferBrief } from '../../shared/fixed-offer-send';
 import { SellerOffersBox } from '../../shared/seller-offers';
 import { SellerBackgroundBox } from '../../shared/seller-background';
+import type { ServiceBought } from '../../shared/service-pay';
 import type { SellerBackground } from '@/lib/background';
 import { SELL_OFFERS, offersToAnswer, type SellerOffers } from '@/lib/makeOffer';
 
@@ -159,11 +160,11 @@ type Prices = Parameters<typeof classifiedDays>[0];
             }
 
             <!-- the offers on it (migration 150): whether it takes them, the ones to answer, and the earlier ones -->
-            @if (l.price_offers; as po) { <tb-seller-offers [lotId]="l.id" [view]="po" [state]="l.state" [left]="buyOnly(l) ? left(l) : 1" [checked]="!!l.background && l.background.state !== 'none'" (changed)="load()" (sold)="soldTo(l.id)" /> }
+            @if (l.price_offers; as po) { <tb-seller-offers [lotId]="l.id" [view]="po" [state]="l.state" [left]="buyOnly(l) ? left(l) : 1" [check]="l.background" (changed)="load()" (sold)="soldTo(l.id)" /> }
 
             <!-- a vehicle's background check (migration 157): what buyers see, and what its seller can do about it -->
             @if (l.background && (l.status === 'live' || l.status === 'scheduled')) {
-              <tb-seller-background [lotId]="l.id" [view]="l.background" (add)="addOwing(l.id)" (changed)="load()" />
+              <tb-seller-background [lotId]="l.id" [view]="l.background" [paid]="checkPaid() === l.id" (add)="addOwing(l.id)" (changed)="load()" />
             }
 
             @switch (l.status) {
@@ -423,6 +424,17 @@ export class MyListingsPage {
       this.asked.set('active');
       this.paidNote.set(this.w.paidNote);
     }
+    // or back from paying for another background check (migration 159): confirmed, and said on its listing
+    if (back && this.query.get('service')) {
+      try {
+        const d = await firstValueFrom(this.api.post<ServiceBought>('/api/services/confirm', back));
+        this.checkPaid.set(d.sale.lot);
+      } catch (x) {
+        this.err.update((e) => ({ ...e, 0: errorText(x) }));
+      }
+      this.location.replaceState('/sell/dashboard', 'tab=active');
+      this.asked.set('active');
+    }
     await Promise.all([this.load(), this.loadQuestions(), this.loadPrices()]);
   }
 
@@ -462,6 +474,8 @@ export class MyListingsPage {
     setTimeout(() => this.doc.getElementById('mine-' + lot)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
   }
 
+  /** the listing another background check has just been paid for, back from Stripe's page (migration 159) */
+  readonly checkPaid = signal<number | null>(null);
   /** a money owing check on a vehicle (migration 157) is one of the plan picker's extras: opened, and brought into sight */
   readonly owingFor = signal<number | null>(null);
   addOwing(lot: number) {

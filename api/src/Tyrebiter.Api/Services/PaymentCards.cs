@@ -7,7 +7,8 @@ namespace Tyrebiter.Api.Services;
 /// <summary>
 /// The card a payment to us was made with, and how risky Stripe Radar rated the payment (migration 130), for each card
 /// payment that isn't a top-up (a top-up's is kept with it: <see cref="Tyrebiter.Api.Endpoints.BalanceEndpoints.CardAsync"/>): a
-/// listing fee or promotion ("listing_fee", by its payment intent), a store's month ("store", by its Stripe invoice, paid
+/// listing fee or promotion ("listing_fee", by its payment intent), another background check or a history report ("service",
+/// by its payment intent: migration 159), a store's month ("store", by its Stripe invoice, paid
 /// by the payment intent Stripe's message names or Stripe says paid it) and a business's monthly invoicing paid by card
 /// ("billing", by its payment intent). Stripe is asked only while the database doesn't know it yet (payment_card_due()),
 /// and it's kept once (payment_card()): our team sees it on the member's page, two accounts paying with one card are

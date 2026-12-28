@@ -38,11 +38,11 @@ for (const [link, good] of [['https://westside.example.com.au/service', true], [
 }
 
 // refused in the database's words, word for word, with the same checks in the same order
-const raised = [...(fnAll(m160, 'dealer_services_clean') + fnAll(m160, 'store_services_save')).matchAll(/raise exception 'dealer_services:([^']*(?:''[^']*)*)'/g)].map((m) => m[1].replace(/''/g, "'"));
+const raised = [...(fnAll(m160, 'dealer_services_clean') + fnAll(m160, 'store_services_save') + fnAll(m160, 'stores_workshop_licence')).matchAll(/raise exception 'dealer_services:([^']*(?:''[^']*)*)'/g)].map((m) => m[1].replace(/''/g, "'"));
 const said = (w) => errorWords(`dealer_services:${w}`).text;
-// (the last names the workshop's state: ship_place() there, the same words here)
-const errorsNow = Object.entries(S.SERVICE_ERRORS).map(([k, e]) => (k === 'licenceNeeded' ? e('%') : e));
-ok('errors: each of the database\'s refusals is one of ours, as members read it', raised.length === 8
+// (the last two name the workshop's state: ship_place() there, the same words here)
+const errorsNow = Object.values(S.SERVICE_ERRORS).map((e) => (typeof e === 'function' ? e('%') : e));
+ok('errors: each of the database\'s refusals is one of ours, as members read it', raised.length === 9
   && raised.every((r) => errorsNow.includes(said(r))) && errorsNow.every((e) => raised.some((r) => said(r) === e)), raised);
 // a workshop's motor vehicle repairer licence: where one's needed, and how it's written (migration 160)
 const licenceStates = /select array\[([^\]]*)\]/.exec(fnOf(m160, 'repair_licence_states'))?.[1].replace(/[\s']/g, '');
@@ -62,6 +62,8 @@ ok('problems: a workshop gives its licence where one is needed, and only a real 
   && P([{ kind: 'workshop' }], 'QLD') === null && P([{ kind: 'workshop' }]) === null && P([{ kind: 'parts' }], 'NSW') === null && P([{ kind: 'workshop', licence: ' MVRL  12345 ' }], 'NSW') === null
   && P([{ kind: 'workshop', licence: 'pending' }], 'QLD') === S.SERVICE_ERRORS.licence && P([{ kind: 'parts', licence: 'pending' }], 'NSW') === null
   && S.SERVICE_ERRORS.licenceNeeded('ACT') === 'A workshop in the Australian Capital Territory shows its motor vehicle repairer licence number, so add yours.');
+ok('licence: a store with a workshop gives it before it moves to where one is needed, whoever moves it', /create trigger aa_stores_workshop_licence before update of state on public\.stores/.test(m160)
+  && fnOf(m160, 'stores_workshop_licence').includes('new.state = any (repair_licence_states())') && S.SERVICE_ERRORS.licenceMove('WA') === 'A workshop in Western Australia shows its motor vehicle repairer licence number. Add yours on Dealer services, then change your state.');
 ok('problems: each link its own page, starting https://, up to 200 characters', P([{ kind: 'parts', link: 'http://x.example.com' }]) === S.SERVICE_ERRORS.link
   && P([{ kind: 'parts', link: `https://x.example.com/${'y'.repeat(200)}` }]) === S.SERVICE_ERRORS.long && P([{ kind: 'parts', link: 5 }]) === S.SERVICE_ERRORS.link);
 

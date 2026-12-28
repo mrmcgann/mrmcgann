@@ -22,9 +22,11 @@ public static partial class Legal
     /// The business's own details (the API's Site options; blank ones show the copy's placeholders), who signs members in
     /// ("own": ours, whose second steps the copy marked [[signin]] describes), whether log-in codes can go by WhatsApp
     /// ([[whatsapp]]), whether vehicles' background checks are on ([[background]]) and whether cars show the Green Vehicle
-    /// Guide's fuel figures ([[fuel]]).
+    /// Guide's fuel figures ([[fuel]]); and before you buy (register section 114): whether history reports are sold ([[reports]]),
+    /// and whether there's anyone to book an inspection or a mechanic with ([[inspections]], [[mechanics]]; [[booking]] is either).
     /// </summary>
-    public sealed record Site(string? LegalName, string? Abn, string? Phone, string? Email, string? SiteUrl, string? SignIn = null, bool WhatsApp = false, bool Background = false, bool Fuel = false);
+    public sealed record Site(string? LegalName, string? Abn, string? Phone, string? Email, string? SiteUrl, string? SignIn = null, bool WhatsApp = false, bool Background = false, bool Fuel = false,
+        bool Reports = false, bool Inspections = false, bool Mechanics = false);
 
     private static readonly Dictionary<string, Raw> Docs = Load();
 
@@ -68,7 +70,10 @@ public static partial class Legal
             // vehicles' background checks, while they're on (register section 111)
             .. site.Background ? new[] { "background" } : [],
             // cars' fuel figures, once the Green Vehicle Guide is connected (register section 112)
-            .. site.Fuel ? new[] { "fuel" } : []];
+            .. site.Fuel ? new[] { "fuel" } : [],
+            // history reports, inspections and mechanics, while there are any (register section 114)
+            .. site.Reports ? new[] { "reports" } : [], .. site.Inspections ? new[] { "inspections" } : [], .. site.Mechanics ? new[] { "mechanics" } : [],
+            .. site.Inspections || site.Mechanics ? new[] { "booking" } : []];
     }
 
     private static List<string[]>? TagsOf(JsonNode? v)
@@ -243,6 +248,8 @@ public static partial class Legal
             ["RENEW_DAYS"] = Days("renew_days", 30),
             ["LISTING_EXTRAS"] = ExtrasText(sel),
             ["OWING_PRICE"] = MoneyAuto(ExtraPrice(sel, "owing")),
+            ["CHECK_PRICE"] = MoneyAuto(ServiceWords.Price("check", selNode)),
+            ["REPORT_PRICE"] = MoneyAuto(ServiceWords.Price("report", selNode)),
             ["FREE_RELIST_DAYS"] = Js.NumberToString(relist > 0 ? relist : 90),
             ["STORE_PRICE"] = MoneyAuto(Stores.StorePrice(selNode)),
             ["STORE_SETUP"] = MoneyAuto(Stores.StoreSetup(selNode)),
@@ -261,6 +268,6 @@ public static partial class Legal
     [GeneratedRegex(@"^(?:\[\[[a-z|]+\]\])+")] private static partial Regex Tags();
     [GeneratedRegex(@"\[\[([a-z|]+)\]\]")] private static partial Regex Tag();
     [GeneratedRegex(@"\{\{([A-Za-z0-9_]+)\}\}")] private static partial Regex Token();
-    [GeneratedRegex(@"\{\{(LISTING_FEE|PRIVATE_LIMIT|LISTING_FROM|LISTING_PRICES|ASKING_PRICES|CLASSIFIED_DAYS|RENEW_WINDOW|RENEW_DAYS|LISTING_EXTRAS|OWING_PRICE|FREE_RELIST_DAYS|STORE_PRICE|STORE_SETUP|DEALER_PRICES|DEALER_MIN|DEALER_MAX|MIN_TOPUP|TOPUP_FEE|CASHOUT_FEE|SUCCESS_RATE|SUCCESS_CAP)\}\}")]
+    [GeneratedRegex(@"\{\{(LISTING_FEE|PRIVATE_LIMIT|LISTING_FROM|LISTING_PRICES|ASKING_PRICES|CLASSIFIED_DAYS|RENEW_WINDOW|RENEW_DAYS|LISTING_EXTRAS|OWING_PRICE|CHECK_PRICE|REPORT_PRICE|FREE_RELIST_DAYS|STORE_PRICE|STORE_SETUP|DEALER_PRICES|DEALER_MIN|DEALER_MAX|MIN_TOPUP|TOPUP_FEE|CASHOUT_FEE|SUCCESS_RATE|SUCCESS_CAP)\}\}")]
     private static partial Regex MarketToken();
 }

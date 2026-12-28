@@ -17,6 +17,9 @@ export interface SiteConfig {
   address: string;
   /** where security problems are reported (the security policy), else the help email */
   securityEmail: string;
+  /** what's on beside a vehicle (migration 160): history reports for sale, anyone to book an inspection or a mechanic with.
+   *  For the menus only, a minute old at most; the pages themselves ask */
+  vehicle?: { report: boolean; inspections: boolean; mechanics: boolean };
 }
 
 export const SERVER_SITE_CONFIG = new InjectionToken<SiteConfig>('Tyrebiter site config, on the server');

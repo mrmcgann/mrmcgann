@@ -6,14 +6,14 @@ using System.Text.Json.Nodes;
 namespace Tyrebiter.Api.Wording;
 
 /// <summary>
-/// A vehicle's background check (migration 157; src/lib/background.ts): what a listing form's number plate or VIN has to
+/// A vehicle's background check (migrations 157 and 159; src/lib/background.ts): what a listing form's number plate or VIN has to
 /// be, whether what the records are for is the one in the listing, what they say it is, and what's said when an offer
 /// being accepted turns something up. The lists and words come from the website (Search/shared.json, "background"), and
 /// exported cases hold every rule to its answers.
 /// </summary>
 public static class Background
 {
-    public sealed record Limit(int FreshDays, int Again, int AgainHours, int Tries, int SaleSeconds, int KeepDays, int NoteMin, int NoteMax);
+    public sealed record Limit(int FreshDays, int ShownDays, int PackageTimes, int PackageDays, int Tries, int SaleSeconds, int KeepDays, int NoteMin, int NoteMax);
 
     private sealed record Lists(string[] Categories, string[] VinOptional, string[] States, Dictionary<string, string> Identity, string[][] SameMakes,
         Dictionary<string, string> Offer, Dictionary<string, string> Said, Limit Limits);

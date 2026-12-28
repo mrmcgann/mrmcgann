@@ -343,15 +343,16 @@ export const BACKGROUND_PLANS = {
 export const packageCheck = (pkg: string, owing: boolean): string => (pkg === "basic" || !owing ? BACKGROUND_PLANS.basic : BACKGROUND_PLANS.more);
 
 /** What a listing's price does about its check, in the plan picker (background_plan()): whether what's about to be paid has
- *  one built in, or a listing that costs nothing keeps the last one read for it. */
-export interface BackgroundPlan { owing: boolean; pays: boolean; at?: string | null }
+ *  one built in, or a listing that costs nothing keeps the last one read for it (null for one that's listed already). `price`
+ *  is what another one costs, as the plan picker's told it. */
+export interface BackgroundPlan { owing: boolean; pays: boolean | null; at?: string | null; price?: number | null }
 export const BACKGROUND_PAYS = {
   pays: "Its background check is built into the price: one as it's listed, and another if you accept an offer.",
   keeps: "Listing it again is free, so it keeps its last background check, from {day}. Another one is {price}, on My listings.",
   none: "Listing it again is free, so it doesn't come with a background check. Buyers see that it has none, and you can buy one for {price} on My listings.",
 } as const;
 export function planCheckLine(p: BackgroundPlan | null | undefined, price: number | null | undefined): string | null {
-  if (!p) return null;
+  if (!p || p.pays == null) return null;
   if (p.pays) return BACKGROUND_PAYS.pays;
   return price ? fill(p.at ? BACKGROUND_PAYS.keeps : BACKGROUND_PAYS.none, { day: recordDay(p.at), price: moneyAuto(price) }) : null;
 }

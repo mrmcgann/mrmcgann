@@ -28,7 +28,8 @@ public sealed class DatabaseErrorException : Exception
 /// </summary>
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
     StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, AutoPay autopay, SuggestEmails suggestEmails,
-    ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails, BackgroundChecks background, FuelFigures fuel)
+    ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails, BackgroundChecks background, FuelFigures fuel,
+    VehicleReports vehicleReports, ServiceSales services)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -47,6 +48,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["suggestEmailsPrune"] = "listings you might like emails tidy-up",
         ["promotionsPrune"] = "dealer promotions tidy-up",
         ["backgroundPrune"] = "background checks tidy-up",
+        ["reportsPrune"] = "history reports tidy-up",
         ["fuelGuide"] = "fuel figures",
     };
 
@@ -257,6 +259,13 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             var r = await background.RunAsync(now, TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 40_000)));
             if (Js.Number(r["queued"]) + Js.Number(r["done"]) + Js.Number(r["failed"]) > 0) s["background"] = r;
+        });
+        // vehicle history reports (migration 160): any that's been paid for and isn't there yet (its buyer waits for it on the
+        // page, so these are the ones the records were slow with)
+        await Guard("history reports", async () =>
+        {
+            var r = await vehicleReports.RunAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 40_000)));
+            if (Js.Number(r["ready"]) + Js.Number(r["other"]) > 0) s["vehicleReports"] = r;
         });
         // the status page kept apart from the site (status.<domain>): what's posted, written there when it changes and every
         // few minutes besides (so the page can tell if this stops), and the page's own files once each time the API starts
@@ -539,6 +548,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("background_prune", 5, 35) && Left() > 60_000)
         {
             if (await Step("backgroundPrune", async () => JsonValue.Create(await background.PruneAsync()))) await Done("background_prune");
+        }
+        // history reports (migration 160): 7 years after they were bought; and checks and reports never paid for, after 30 days
+        if (Due("reports_prune", 5, 40) && Left() > 60_000)
+        {
+            if (await Step("reportsPrune", async () => JsonValue.Create(await vehicleReports.PruneAsync() + await services.PruneAsync()))) await Done("reports_prune");
         }
         // cars' fuel figures (migration 158), once the Green Vehicle Guide's connected: read again each week, tried again the
         // next day when it didn't work

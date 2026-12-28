@@ -156,6 +156,9 @@ public static partial class Stores
     /// <summary>A suburb, street address or postcode as store_save() takes it: JavaScript's spaces made single, then trimmed.</summary>
     private static string Spaced(JsonNode? v) => Js.Trim(Words.JsSpaces(v is null ? "" : Js.String(v)));
 
+    /// <summary>STATE_PLACES: a state as a sentence says it ("the Northern Territory"), or nothing for one there isn't.</summary>
+    public static string? StatePlace(string state) => Shared.Places.GetValueOrDefault(state);
+
     /// <summary>postcodeFits() = postcode_state_ok(): four numbers, in the state's ranges (Australia Post's) or one of the
     /// border postcodes it shares across a state line.</summary>
     public static bool PostcodeFits(string? postcode, string? state)

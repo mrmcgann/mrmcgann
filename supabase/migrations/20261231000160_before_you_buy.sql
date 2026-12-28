@@ -44,6 +44,20 @@ create or replace function public.repair_licence_ok(p text) returns boolean lang
   select coalesce(char_length(p) between 3 and 60 and p ~ '^[A-Za-z0-9][A-Za-z0-9 &''().,/-]*$' and p ~ '[0-9]', false)
 $$;
 
+-- A store that moves to where a licence is needed gives its workshop's first: its tile would go on without one.
+create or replace function public.stores_workshop_licence() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.state is distinct from old.state and new.state = any (repair_licence_states()) and coalesce(new.services, '[]'::jsonb) @> '[{"kind": "workshop"}]'
+     and not exists (select 1 from jsonb_array_elements(new.services) x where x->>'kind' = 'workshop' and x ? 'licence') then
+    raise exception 'dealer_services:a workshop in % shows its motor vehicle repairer licence number. Add yours on Dealer services, then change your state', ship_place(new.state);
+  end if;
+  return new;
+end $$;
+drop trigger if exists aa_stores_workshop_licence on public.stores;
+create trigger aa_stores_workshop_licence before update of state on public.stores
+  for each row execute function public.stores_workshop_licence();
+
 -- The stores on show that offer servicing within so far of a place, nearest first; a store in a state where a repairer
 -- needs a licence only with its number.
 create or replace function public.workshops_near(p_near text, p_within text) returns jsonb
@@ -248,11 +262,20 @@ language sql stable security definer set search_path = public as $$
   select certificate from vehicle_reports where id = p_id and user_id = (select auth.uid()) and status = 'ready'
 $$;
 
--- The API's clock says whether a supplier's connected, and Site health reads what's waiting.
+-- The API's clock says whether a supplier's connected, and Site health reads what's waiting. One paid for that nobody's been
+-- there to answer for a day is given back.
 create or replace function public.reports_mark(p_ready boolean, p_supplier text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v jsonb;
+declare v jsonb; late record;
 begin
+  if not coalesce(p_ready, false) then
+    for late in select w.id, w.sale_id from vehicle_reports w join service_sales p on p.id = w.sale_id
+                 where w.status = 'waiting' and p.paid_at < now() - interval '1 day' order by p.paid_at limit 20 for update of w skip locked
+    loop
+      update vehicle_reports set status = 'failed', lease_until = null, problem = coalesce(problem, 'No supplier was connected') where id = late.id;
+      perform service_refund(late.sale_id, 'The national records couldn''t be read');
+    end loop;
+  end if;
   v := jsonb_build_object('ready', coalesce(p_ready, false), 'supplier', p_supplier,
     'waiting', (select count(*) from vehicle_reports where status = 'waiting'),
     'oldest', coalesce((select floor(extract(epoch from now() - min(s.paid_at)))::bigint from vehicle_reports r join service_sales s on s.id = r.sale_id where r.status = 'waiting'), 0),

@@ -102,6 +102,8 @@ public static partial class Billing
             "upgrade" => $"Listing upgrade to {Plans.Name(plan)}, {listing}",
             "raised" => $"Listing: {Plans.Name(plan)} in a higher price band, {listing}",
             "success_fee" => $"Success fee: {listing}",
+            // another background check, or a vehicle history report (migration 159): its note says which, and what it's for
+            "service" => Str(x["note"]) ?? (Str(x["title"]) is { } what ? (Js.Truthy(lot) ? $"Vehicle check or report: {what}" : what) : "Vehicle check or report"),
             "store" => $"{StoreWhat(x["plan"])}: one month{(Str(x["start"]) is { } s ? $" from {Paper.Day(s)}" : "")}{store}",
             "store_part" => $"{StoreWhat(x["plan"])}: the rest of the month{(Str(x["end"]) is { } e ? $" to {Paper.Day(e)}" : "")}{store}",
             "store_setup" => $"Store setup (once){store}",

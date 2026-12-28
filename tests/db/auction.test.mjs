@@ -16450,6 +16450,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
     && s.check_price === 6.6 && s.open === true, r.error || JSON.stringify([await rows(Z), await seen(Z), s]));
   const A = await put({ title: 'Mazda CX-5 Maxx, clear', plate: 'ABC 12D' });
   r = await as('BGS', `select background_plan(${A}) p`); ok('background: the plan picker says its price pays for one', r.rows?.[0]?.p?.pays === true && r.rows[0].p.owing === true && r.rows[0].p.at === null, JSON.stringify(r));
+  r = await as('BGS', `select background_plan(${Z}) p`); ok("background: nor for one that's listed already, only whether money owing can be read", JSON.stringify(r.rows?.[0]?.p) === '{"at":null,"pays":null,"owing":true}', JSON.stringify(r));
   r = await as('BGA', `select background_plan(${A}) p`); ok("background: only to its seller", r.rows?.[0]?.p === null, JSON.stringify(r));
   await live(A);
   q = await credits(A);
@@ -16546,6 +16547,21 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
     && n?.body === "Background check: Mazda CX-5 Maxx, from before. It's back on your Tyrebiter balance. Why: The national records couldn't be read. Your adjustment note AN-" + String((await c.query(`select id from fee_refunds where kind = 'service' and fee_id = $1`, [v.id])).rows[0].id).padStart(5, '0') + ' is on your Balance page.',
     JSON.stringify([r, q, n]));
   r = await as('service', `select background_sweep(200) n`); ok("background: and it isn't asked again for nothing", (await rows(Z)).filter((x) => x.status === 'waiting').length === 0, JSON.stringify(r));
+  // paid for, then a price stops covering new ones: it's still read. Turned off by our team, it waits, and a day later it's given back
+  v = await buy(Z); await pay(v.id); was = await bal();
+  const costsNow = (await c.query(`select value from settings where key = 'vehicle_costs'`)).rows[0].value, turned = (await c.query(`select value from settings where key = 'background'`)).rows[0]?.value;
+  await c.query(`update settings set value = '{}' where key = 'vehicle_costs'`);
+  t = (await take(50)).find((x) => x.lot === Z);
+  ok("background: one that's been paid for is still asked for once a price stops covering new ones", (await as('service', `select background_state() s`)).rows[0].s.on === false && !!t && (await buy(A)).error?.startsWith("background:background checks aren't available"), JSON.stringify(t));
+  await c.query(`update background_checks set lease_until = null, next_at = now() - interval '1 second' where id = $1`, [t.id]);
+  await c.query(`insert into settings (key, value) values ('background', '{"on": false}') on conflict (key) do update set value = excluded.value`);
+  await as('service', `select background_sweep(200)`);
+  ok('background: not while our team has them off, and what was bought waits', (await take(50)).length === 0 && (await rows(Z)).at(-1).status === 'waiting' && Math.abs(await bal() - was) < 0.005, JSON.stringify((await rows(Z)).at(-1)));
+  await c.query(`update background_credits set made_at = now() - interval '25 hours' where sale_id = $1`, [v.id]);
+  await as('service', `select background_sweep(200)`);
+  ok('background: a day later it\'s given back', (await rows(Z)).at(-1).status === 'skipped' && Math.abs(await bal() - was - 6.6) < 0.005 && (await c.query(`select status from service_sales where id = $1`, [v.id])).rows[0].status === 'refunded', JSON.stringify((await rows(Z)).at(-1)));
+  await c.query(`update settings set value = $1 where key = 'vehicle_costs'`, [JSON.stringify(costsNow)]);
+  if (turned) await c.query(`update settings set value = $1 where key = 'background'`, [JSON.stringify(turned)]); else await c.query(`delete from settings where key = 'background'`);
 
   // ---- a plate that's something else's
   const M = await put({ title: 'Mazda CX-5 with the wrong plate', plate: 'WRG123' }); await live(M, '{"package":"standard"}');
@@ -16712,10 +16728,10 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`update background_checks set records_at = records_at - interval '20 days', owing_at = owing_at - interval '20 days' where starts_with(key, 'QLD:ABC12D:')`);
   await c.query(`update lots set ends_at = now() - interval '1 minute' where id = $1`, [R2]); await c.query(`select close_one_lot($1)`, [R2]);
   r = await as('BGS', `select seller_relist(${R2}) r`); const R3 = Number((await c.query(`select id from lots where relisted_from = $1`, [R2])).rows[0]?.id);
+  r = await as('BGS', `select background_plan(${R3}) p`); ok('background: which the plan picker says', r.rows?.[0]?.p?.pays === false && !!r.rows[0].p.at, JSON.stringify(r));
   r = await as('service', `update lots set status = 'live', published_at = now() where id = ${R3} returning status`);
   q = await rows(R3);
   ok("background: older than two weeks, with nothing to pay for another it's still kept, on its day", !r.error && q.length === 2 && q.every((x) => x.status === 'done' && x.copied_from) && (await seen(R3)).at === (await seen(R2)).at, r.error || JSON.stringify(q));
-  r = await as('BGS', `select background_plan(${R3}) p`); ok('background: which the plan picker says', r.rows?.[0]?.p?.pays === false && !!r.rows[0].p.at, JSON.stringify(r));
   // three months on: it isn't shown any more, and isn't carried on
   await c.query(`update background_checks set records_at = records_at - interval '75 days', owing_at = owing_at - interval '75 days' where starts_with(key, 'QLD:ABC12D:')`);
   ok("background: after 90 days it isn't shown: buyers see when it was", (await seen(R3)).state === 'old' && !!(await seen(R3)).at && (await seen(R3)).stolen === undefined && (await sellers(R3)).check_price === 6.6, JSON.stringify(await seen(R3)));
@@ -17096,6 +17112,13 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   q = (await c.query(`select status, to_where, intent from fee_refunds where kind = 'service' and fee_id = $1`, [v.id])).rows[0];
   ok('reports: five tries, then what was paid by card goes back to it', v.what === 'VIN JM0KE1072A0999999' && x.status === 'failed' && q?.status === 'pending' && q.to_where === 'card' && q.intent === 'pi_report_160' && (await lines('service', v.id)) === '1110 24.95, 2200 -2.27, 4170 -22.68', JSON.stringify([x, q]));
   ok('reports: the clock sees none left waiting', (await one('service', `select reports_mark(true, 'Test reports')`)).waiting === 0);
+  // paid for, and the supplier's gone: it waits a day, then it's given back
+  v = await one('HRB', `select report_start('{"vin": "JM0KE1072A0888888"}')`); await one('HRB', `select pay_service_from_balance(${v.id})`); was = await bal('HRB');
+  x = await one('service', `select reports_mark(false)`);
+  await c.query(`update service_sales set paid_at = now() - interval '25 hours' where id = $1`, [v.id]);
+  const gone = await one('service', `select reports_mark(false)`);
+  ok('reports: one nobody can get for a day is given back', x.waiting === 1 && gone.waiting === 0 && Math.abs(await bal('HRB') - was - 24.95) < 0.005 && (await one('HRB', `select my_report('${v.report}')`)).status === 'failed', JSON.stringify([x, gone]));
+  await one('service', `select reports_mark(true, 'Test reports')`);
 
   // ---- short of the balance, on a business's account, and the money put right
   r = await one('HRO', `select report_start('{"plate": "ZZZ111", "state": "NSW"}')`);
@@ -17148,7 +17171,10 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   x = q.workshops.find((y) => y.slug === 'dots-garage-160');
   ok('mechanics: found near a place, with how far', q.within === 25 && x?.name === "Dot's Garage" && x.distance > 5 && x.distance < 25 && x.link === 'https://dots.example/service' && x.phone === '0746000000' && (await one('service', `select workshops_any()`)) === true, JSON.stringify(q));
   ok('mechanics: not from too far away', !(await one('service', `select workshops_near('Cairns, QLD 4870', '100')`)).workshops.some((y) => y.slug === 'dots-garage-160'));
-  await c.query(`update stores set state = 'NSW', suburb = 'Tweed Heads', postcode = '2485' where id = $1`, [STORE]);
+  r = await c.query(`update stores set state = 'NSW', suburb = 'Tweed Heads', postcode = '2485' where id = $1`, [STORE]).then(() => null, (e) => e.message);
+  ok('mechanics: a store with a workshop gives its licence before it moves to where one is needed', r === 'dealer_services:a workshop in New South Wales shows its motor vehicle repairer licence number. Add yours on Dealer services, then change your state', String(r));
+  await c.query(`update stores set state = 'VIC' where id = $1`, [STORE]); // anywhere else is fine
+  await c.query(`set session_replication_role = replica; update stores set state = 'NSW', suburb = 'Tweed Heads', postcode = '2485' where id = ${STORE}; set session_replication_role = origin`);
   ok('mechanics: over the border without a licence number it isn\'t shown', !(await one('service', `select workshops_near('Tweed Heads, NSW 2485', '50')`)).workshops.some((y) => y.slug === 'dots-garage-160'));
   r = await one('HRD', `select store_services_save('{"services": [{"kind": "workshop"}]}')`);
   ok('mechanics: and it\'s asked for', r.error === 'dealer_services:a workshop in New South Wales shows its motor vehicle repairer licence number, so add yours', JSON.stringify(r));
@@ -17167,7 +17193,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('staff: only our team', (await one('HRB', `select admin_vehicle_checks()`)).error === 'not_admin' && (await one('HRB', `select admin_vehicle_costs('{}')`)).error === 'not_admin' && (await one('HRB', `select admin_vehicle_switch('checks', false)`)).error === 'not_admin');
   q = await one('ADM', `select admin_vehicle_checks()`);
   ok('staff: what\'s on and why not, each price, two months, and the latest reports', q.checks.on === false && q.checks.off.why === 'costs' && q.reports.on === true && q.reports.off === null && q.costs.report === 12.5 && q.prices.length === 26 && q.prices.find((y) => y.product === 'service.report').covered === true
-    && q.months.length === 2 && q.months[0].reports.n === 1 && q.months[0].reports.cost === 12.5 && q.months[0].sold.find((y) => y.kind === 'report')?.refunded === 2 && q.latest.length >= 3 && q.latest.every((y) => !('content' in y)) && q.partners.mechanic >= 1, JSON.stringify(q).slice(0, 1500));
+    && q.months.length === 2 && q.months[0].reports.n === 1 && q.months[0].reports.cost === 12.5 && q.months[0].sold.find((y) => y.kind === 'report')?.refunded === 3 && q.latest.length >= 3 && q.latest.every((y) => !('content' in y)) && q.partners.mechanic >= 1, JSON.stringify(q).slice(0, 1500));
   r = await one('ADM', `select admin_vehicle_costs('{"records": "6", "owing": "2.625", "report": "12.5"}', true)`);
   ok('staff: a cost checked first: which prices wouldn\'t cover it, and the least each could be', r.dry === true && r.checks === false && r.report === true && r.short.some((y) => y.name === 'Basic asking-price listing' && y.band_words === 'Under $5,000' && y.amount === 9 && y.least === 16.09)
     && (await c.query(`select value from settings where key = 'vehicle_costs'`)).rows[0].value.records === undefined, JSON.stringify(r));

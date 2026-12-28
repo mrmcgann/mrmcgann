@@ -8,11 +8,27 @@ import { EDGE_SECRET } from './core/api';
 
 const env = (k: string, d = '') => process.env[k] || d;
 
+// What the menus show beside a vehicle (history reports, inspections, mechanics): the API's word on what's on, asked for
+// once a minute whoever's being served, and never waited for (until it has answered, the menus leave them out).
+let vehicle: SiteConfig['vehicle'];
+let vehicleAt = 0;
+function askVehicle(api: string): void {
+  if (Date.now() - vehicleAt < 60_000) return;
+  vehicleAt = Date.now();
+  const secret = env('EDGE_SECRET');
+  void fetch(`${api}/api/app/config`, { headers: secret ? { 'X-Edge-Secret': secret } : {}, signal: AbortSignal.timeout(10_000) })
+    .then((r) => (r.ok ? (r.json() as Promise<{ vehicle?: { report?: number | null; inspections?: boolean; mechanics?: boolean } }>) : null))
+    .then((c) => { if (c) vehicle = { report: c.vehicle?.report != null, inspections: c.vehicle?.inspections === true, mechanics: c.vehicle?.mechanics === true }; })
+    .catch(() => undefined);
+}
+
 /** The site's settings, from the server's environment (on Google Cloud: Cloud Run's environment and Secret Manager). */
 function siteConfig(): SiteConfig {
   const req = inject(REQUEST, { optional: true });
+  const apiOrigin = env('API_ORIGIN', 'http://localhost:3000').replace(/\/$/, '');
+  askVehicle(apiOrigin);
   return {
-    apiOrigin: env('API_ORIGIN', 'http://localhost:3000').replace(/\/$/, ''),
+    apiOrigin,
     publicOrigin: req ? new URL(req.url).origin : env('PUBLIC_ORIGIN', 'http://localhost:4000'),
     photoBase: env('PHOTO_BASE', '').replace(/\/$/, ''),
     testMode: env('TEST_MODE') === 'true',
@@ -22,6 +38,7 @@ function siteConfig(): SiteConfig {
     email: env('SUPPORT_EMAIL', 'help@tyrebiter.com.au'),
     address: env('ADDRESS'),
     securityEmail: env('SECURITY_EMAIL') || env('SUPPORT_EMAIL', 'help@tyrebiter.com.au'),
+    vehicle,
   };
 }
 

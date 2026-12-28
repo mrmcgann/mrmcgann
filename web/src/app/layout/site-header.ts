@@ -8,6 +8,7 @@ import { Logo } from '../shared/logo';
 import { SearchBox } from '../shared/search-box';
 import { routeOf } from '../shared/links';
 import { Session } from '../core/session';
+import { Site } from '../core/site';
 
 /**
  * The header, the reference site's way: the logo, a search box on every page ("Search all of Tyrebiter"), then Categories,
@@ -115,6 +116,9 @@ import { Session } from '../core/session';
           <a routerLink="/account">{{ words.mine }}</a>
           <a routerLink="/finance">Finance</a>
           <a routerLink="/insurance">Insurance</a>
+          @if (beside?.report) { <a routerLink="/history-report">Vehicle history report</a> }
+          @if (beside?.inspections) { <a routerLink="/inspections">Pre-purchase inspection</a> }
+          @if (beside?.mechanics) { <a routerLink="/mechanics">Find a mechanic</a> }
           <a routerLink="/help">Help</a>
           <span class="when-out"><a routerLink="/signin">{{ words.logIn }}</a><a routerLink="/join">{{ words.signUp }}</a></span>
           <span class="when-in"><a href="/" (click)="$event.preventDefault(); signOut()">{{ words.logOut }}</a></span>
@@ -138,6 +142,7 @@ import { Session } from '../core/session';
         <div class="nav-links nav-row2-end">
           <a routerLink="/finance">Finance</a>
           <a routerLink="/insurance">Insurance</a>
+          @if (beside?.mechanics) { <a routerLink="/mechanics">Find a mechanic</a> }
         </div>
       </div>
     </nav>
@@ -151,6 +156,8 @@ export class SiteHeader {
   readonly words = HEADER_WORDS;
   /** Categories: every category, in the reference site's order (busiest first). */
   readonly cats = DISCOVER_ORDER.filter((k) => (MARKET_CATEGORIES as readonly string[]).includes(k)).map((k) => CAT[k as CategoryKey]).filter(Boolean);
+  /** the pages beside a vehicle, while each is on (migration 160) */
+  readonly beside = inject(Site).config.vehicle;
   readonly searchOpen = signal(false);
   readonly menuOpen = signal(false);
   readonly acctOpen = signal(false);

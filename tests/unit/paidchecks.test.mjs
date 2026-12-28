@@ -27,6 +27,9 @@ const text = (v) => (typeof v === 'string' ? v : typeof v === 'function' ? Strin
 
 // ---------- the functions written out again: the ones they replace, with only this added ----------
 const COPIES = {
+  background_take: [
+    ["  if not (background_state()->>'on')::boolean then return v_out; end if;", "  -- (what's been paid for, even once a price has stopped covering new ones)\n  if not background_asks() then return v_out; end if;"],
+  ],
   background_record: [
     ["  if r is null and o is null then return jsonb_build_object('status', v_status, 'news', '[]'::jsonb); end if;",
      "  -- another check its seller bought, and the records couldn't be read: given back\n  if v_status = 'failed' then\n    perform service_refund(x.sale_id, 'The national records couldn''t be read') from background_credits x where x.id = c.credit_id and x.why = 'bought';\n  end if;\n  if r is null and o is null then return jsonb_build_object('status', v_status, 'news', '[]'::jsonb); end if;"],
@@ -119,6 +122,8 @@ ok('paid: a check needs what paid for it (a listing price, a package, our team o
   && fnText(sql, 'background_checks_paid').includes("raise exception 'background_unpaid'"));
 ok('paid: the seller can\'t have one again for nothing any more', /drop function if exists public\.background_again\(/.test(sql) && !written.includes('background_again') && !('again' in BACKGROUND_LIMITS));
 ok('paid: neither can be on until every price covers what its checks cost us', fnText(sql, 'background_state').includes("vehicle_covered('checks')") && fnText(sql, 'vehicle_covered').includes('c.amount / 1.1 >= c.needs'));
+ok("paid: what's been paid for is still read once a price stops covering new ones, or given back when it can't be read for a day", fnText(sql, 'background_take').includes('if not background_asks()')
+  && !fnText(sql, 'background_asks').includes('vehicle_covered') && fnText(sql, 'background_state').includes('background_asks()') && /not v_asks and r\.made_at < now\(\) - interval '1 day'/.test(fnText(sql, 'background_sweep')));
 ok('paid: and no price, planned or tested, can be set below that', ['catalogue_price_covers', 'price_test_covers'].every((n) => fnText(sql, n).includes('vehicle_price_ok(')) && fnText(sql, 'vehicle_price_ok').includes("'price_cost:"));
 ok('paid: a listing that costs nothing pays for nothing', /if new\.amount <= 0|amount > 0/.test(fnText(sql, 'background_paid_for')));
 
@@ -145,9 +150,9 @@ ok('pay: in the balance, the monthly invoice and the daily numbers', !!ENTRY_LAB
 const done = { state: 'done', at: '2026-12-28T01:00:00Z' };
 same('offers: read again only while its price has paid for that', [offerCheckLine({ ...done, recheck: true }, 'buyer'), offerCheckLine({ ...done, recheck: true }, 'seller'), offerCheckLine(done, 'buyer'), offerCheckLine(done, 'accept'), offerCheckLine(done, 'seller'), offerCheckLine({ state: 'none', need: 'check' }, 'buyer'), offerCheckLine(null, 'buyer')], [
   BACKGROUND_OFFER.buyer, BACKGROUND_OFFER.seller, ...Array(2).fill(BACKGROUND_OFFER.last.replace('{day}', '28 December 2026')), null, null, null]);
-same('plan: built into the price, or a free relist keeps its last one', [planCheckLine({ owing: true, pays: true }, 6.6), planCheckLine({ owing: true, pays: false, at: '2026-12-28T01:00:00Z' }, 6.6), planCheckLine({ owing: true, pays: false, at: null }, 6.6), planCheckLine({ owing: true, pays: false }, null), planCheckLine(null, 6.6)], [
+same('plan: built into the price, or a free relist keeps its last one', [planCheckLine({ owing: true, pays: true }, 6.6), planCheckLine({ owing: true, pays: false, at: '2026-12-28T01:00:00Z' }, 6.6), planCheckLine({ owing: true, pays: false, at: null }, 6.6), planCheckLine({ owing: true, pays: null, at: null }, 6.6), planCheckLine({ owing: true, pays: false }, null), planCheckLine(null, 6.6)], [
   BACKGROUND_PAYS.pays, 'Listing it again is free, so it keeps its last background check, from 28 December 2026. Another one is $6.60, on My listings.',
-  "Listing it again is free, so it doesn't come with a background check. Buyers see that it has none, and you can buy one for $6.60 on My listings.", null, null]);
+  "Listing it again is free, so it doesn't come with a background check. Buyers see that it has none, and you can buy one for $6.60 on My listings.", null, null, null]);
 // (a free relist is free; the check on it isn't)
 const said = text([BACKGROUND, BACKGROUND_OFFER, BACKGROUND_PLANS, BACKGROUND_SELLER, SERVICE_PAY, SERVICE_SAID]);
 ok('words: never that a check is free, or no extra cost', !/\bfree\b|no (extra )?cost|on us\b/i.test(said), said.match(/.{20}(\bfree\b|no (extra )?cost).{20}/i)?.[0]);

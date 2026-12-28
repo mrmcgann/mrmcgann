@@ -52,6 +52,18 @@ public static partial class HealthChecks
 
     private static string Plural(double n, string one, string? many = null) => $"{Js.Locale(n)} {(n == 1 ? one : many ?? one + "s")}";
 
+    /// <summary>notCovered(): why vehicle checks or reports can't be on (background_why_off(), reports_why_off()): we haven't said what
+    /// they cost us, or a price doesn't cover it.</summary>
+    private static (string Detail, string Fix)? NotCovered(JsonNode? off)
+    {
+        var o = off as JsonObject;
+        var why = TextOf(o?["why"]);
+        if (why == "costs") return ("What the supplier charges us isn't filled in, so nothing's asked for: every check has to be paid for by a price that covers it.", "Fill it in on Admin → Vehicle checks.");
+        if (why != "price") return null;
+        var names = o!["prices"] is JsonArray a ? string.Join("; ", a.Select((x) => ErrorTrack.Scrub(x is null ? "null" : Js.String(x), 80))) : "";
+        return ($"What they cost us is more than these prices cover: {(names.Length > 0 ? names : "a listing's")}.", "Raise the prices on Admin → Prices, or correct what they cost us on Admin → Vehicle checks.");
+    }
+
     private static string Gb(double bytes) => $"{Js.ToFixed(bytes / Math.Pow(1024, 3), bytes < Math.Pow(1024, 3) ? 2 : 1)} GB";
 
     private static string S(double n) => Js.NumberToString(n);
@@ -673,7 +685,9 @@ public static partial class HealthChecks
                     "Choose a supplier and connect it (infra/README.md, step 21).")
                 : IsTrue(v?["off"])
                     ? new("jobs.background", AreaJobs, "warn", "Background checks on vehicles are switched off",
-                        "A supplier is connected, but our team turned the checks off.", "Switch them back on (the background setting).")
+                        "A supplier is connected, but our team turned the checks off.", "Switch them back on in Admin → Vehicle checks.")
+                    : NotCovered(v?["why_off"]) is { } why
+                        ? new("jobs.background", AreaJobs, "warn", "Background checks on vehicles are off", why.Detail, why.Fix)
                     : !(age <= 15 * Min)
                         ? new("jobs.background", AreaJobs, "warn", $"Background checks haven't run for {Ago(age)}",
                             "The clock runs them every minute.", "If the clock is running, look for its errors below.")
@@ -687,6 +701,35 @@ public static partial class HealthChecks
                                     "Check the supplier's own status page and its key, then check each one again from its listing's staff page.")
                                 : new("jobs.background", AreaJobs, "ok", "Background checks on vehicles are running",
                                     $"{Plural(Count("done"), "check")} in the last day{(IsTrue(v?["owing"]) ? "" : ", without money owing: the supplier isn't set up for it")}."));
+        }
+        // ---- Vehicle history reports (migration 160): bought ones, read as they're paid for. Off without a supplier is said
+        // above already, so this shows once there's one, or once somebody has bought one
+        if (s["marks"]?["vehicle_reports"] is JsonObject vr && Js.Truthy(vr["at"]) && (IsTrue((vr["value"] as JsonObject)?["ready"]) || Js.Number((vr["value"] as JsonObject)?["waiting"]) > 0))
+        {
+            const string AreaJobs = "Background jobs";
+            var v = vr["value"] as JsonObject;
+            double Count(string k) { var x = Js.Number(v?[k]); return double.IsNaN(x) ? 0 : Math.Max(0, Math.Round(x, MidpointRounding.AwayFromZero)); }
+            var age = now - Js.DateMs(Js.String(vr["at"]));
+            var waited = Count("oldest");
+            var failed = Count("failed");
+            var ready = IsTrue(v?["ready"]);
+            var said = TextOf(v?["problem"]) is { Length: > 0 } problem ? $" The last one said: “{ErrorTrack.Scrub(problem, 160)}”." : "";
+            var uncovered = NotCovered(v?["why_off"]);
+            var team = TextOf((v?["why_off"] as JsonObject)?["why"]) == "team";
+            Add(!(age <= 15 * Min)
+                ? new("jobs.reports", AreaJobs, "warn", $"History reports haven't run for {Ago(age)}",
+                    "The clock looks for paid ones every minute.", "If the clock is running, look for its errors below.")
+                : waited > 900
+                    ? new("jobs.reports", AreaJobs, "fail", $"{Plural(Count("waiting"), "history report")} paid for and not delivered",
+                        $"The oldest has waited {Ago(waited * 1000)}. Each is given back by itself after 5 tries.{said}", "Check the supplier's own status page and its key.")
+                    : !ready || uncovered is not null || team
+                        ? new("jobs.reports", AreaJobs, "warn", "History reports are off",
+                            uncovered?.Detail ?? (ready ? "Our team turned them off, so nobody can buy one." : "No supplier is connected, so nobody can buy one."),
+                            uncovered?.Fix ?? (ready ? "Switch them back on in Admin → Vehicle checks." : "Connect one (infra/README.md, step 21)."))
+                        : failed != 0
+                            ? new("jobs.reports", AreaJobs, "warn", $"{Plural(failed, "history report")} couldn't be done",
+                                $"Each was tried 5 times in the last day, and its buyer has their money back.{said}", "Check the supplier's own status page and its key.")
+                            : new("jobs.reports", AreaJobs, "ok", "History reports are being delivered", $"{Plural(Count("done"), "report")} in the last day."));
         }
         // ---- On call (migration 101): each Site health run says who's on call (oncall_tick()); nothing shows until the
         // rota has been used

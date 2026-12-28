@@ -120,7 +120,11 @@ ok('partners: a finance rate needs its comparison rate and example (credit law)'
   && partnerInput({ ...fin, comparison_rate: '8.1' }).error === ACTION_WORDS.partnerBasis && !('error' in partnerInput({ ...fin, rate_from: '7.49', comparison_rate: '8.1', comparison_basis: '$30,000 over 5 years' })));
 ok('partners: switched on only with a licence and the commission note', partnerInput({ ...fin, active: true }).error === ACTION_WORDS.partnerLicence
   && partnerInput({ ...fin, kind: 'warranty', active: true }).error === ACTION_WORDS.partnerLicenceWarranty && partnerInput({ ...fin, active: true, licence: 'ACL 1' }).error === ACTION_WORDS.partnerCommission
-  && partnerInput({ ...fin, kind: 'inspection', active: true, commission_note: 'We get $30' }).row.active === true);
+  && partnerInput({ ...fin, kind: 'transport', active: true, commission_note: 'We get $30' }).row.active === true);
+const look = { ...fin, kind: 'inspection', active: true, commission_note: 'We get $30', referral_url: 'https://looks.example/book?lot={lot}' };
+ok('partners: an inspection or a mechanic is booked on their own site, in the states and for the vehicles they say', partnerInput({ ...look, referral_url: '' }).error === ACTION_WORDS.partnerSite && partnerInput({ ...look, kind: 'mechanic', referral_url: null }).error === ACTION_WORDS.partnerSite
+  && partnerInput({ ...look, active: false, referral_url: '' }).row.active === false && partnerInput({ ...look, states: ['NSW', 'QLD', 'NSW'], categories: ['trucks', 'cars'] }).row.states.join() === 'QLD,NSW'
+  && partnerInput({ ...look, states: ['XX'] }).error === ACTION_WORDS.partnerStates && partnerInput({ ...look, categories: ['boats'] }).error === ACTION_WORDS.partnerCategories && partnerInput(look).row.states.length === 0 && !('states' in partnerInput({ ...fin, states: ['QLD'] }).row));
 ok('partners: numbers are numbers (never saved as nothing), whole where they must be', /Establishment fee \(\$\) must be a number/.test(partnerInput({ ...fin, establishment_fee: '$395' }).error)
   && /whole number/.test(partnerInput({ ...fin, max_term_months: '84.5' }).error) && partnerInput({ ...fin, sort: '' }).row.sort === 0 && partnerInput({ ...fin, min_amount: '' }).row.min_amount === null);
 ok('partners: only secure links are shown to members', /must start with https/.test(partnerInput({ ...fin, pds_url: 'javascript:alert(1)' }).error) && /must start with https/.test(partnerInput({ ...fin, referral_url: 'http://x.example' }).error)

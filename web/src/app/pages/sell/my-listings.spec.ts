@@ -20,19 +20,19 @@ const live = (given: MyListing['given']) => ({
 
 /** What the plan picker reads for a live Basic listing of a vehicle (GET /api/listing-fee). */
 const PLAN = { lotId: 10717, status: 'live', state: 'NSW', band: 1, bandText: '$5,000 to $19,999', prices: {}, current: { package: 'basic', extras: [] }, paid: 39, hasPaid: true, runDays: 14, endHour: 19,
-  subtitle: null, balance: 50, authenticated: true, background: { owing: true } };
+  subtitle: null, balance: 50, authenticated: true, background: { owing: true, pays: null, price: 6.6 } };
 
-async function open(listings: MyListing[], tab = 'active', posted: unknown[] = []) {
+async function open(listings: MyListing[], tab = 'active', posted: unknown[] = [], query: Record<string, string> = {}, answer: (path: string) => unknown = () => ({})) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ tab }) } } },
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ tab, ...query }) } } },
       { provide: Session, useValue: { me: signal(null), member: async () => true, load: async () => null } },
       {
         provide: Api,
         useValue: {
           get: (path: string) => of(path === '/api/seller/listings' ? { listings, store: false } : path === '/api/seller/questions' ? { questions: [] } : path === '/api/listing-fee' ? PLAN : { prices: null }),
-          post: (path: string, body: unknown) => { posted.push([path, body]); return of({}); },
+          post: (path: string, body: unknown) => { posted.push([path, body]); return of(answer(path)); },
         },
       },
     ],
@@ -263,9 +263,9 @@ describe('My listings: offers (migration 150)', () => {
   });
 });
 
-describe('My listings: a vehicle\'s background check (migration 157)', () => {
+describe('My listings: a vehicle\'s background check (migrations 157 and 159)', () => {
   it('shows its seller\'s side, and opens the plan picker with a money owing check chosen', async () => {
-    const background = { state: 'done', at: '2026-12-28T00:10:00Z', stolen: false, written_off: 'none', registered: 'registered', rego_state: 'NSW', owing: null, owing_price: 3.3, open: true, again_left: 3 };
+    const background = { state: 'done', at: '2026-12-28T00:10:00Z', stolen: false, written_off: 'none', registered: 'registered', rego_state: 'NSW', owing: null, owing_price: 3.3, open: true, check_price: 6.6 };
     const q = await open([{ ...live(undefined), background } as unknown as MyListing]);
     expect(q('mine-background-brief-10717')!.textContent).toBe('Nothing recorded, money owing not checked');
     q('background-add-10717')!.click();
@@ -275,5 +275,15 @@ describe('My listings: a vehicle\'s background check (migration 157)', () => {
     TestBed.resetTestingModule();
     const none = await open([live(undefined)]);
     expect(none('mine-background-10717')).toBeNull();
+  });
+
+  it('back from paying for another check on Stripe\'s page: confirmed, and its own listing opened to say so', async () => {
+    const background = { state: 'done', at: '2026-12-28T00:10:00Z', stolen: false, written_off: 'none', registered: 'registered', rego_state: 'NSW', owing: false, owing_at: '2026-12-28T00:10:00Z', open: true, check_price: null, checking: true };
+    const posted: unknown[] = [];
+    const q = await open([{ ...live(undefined), background } as unknown as MyListing], 'active', posted, { service: '41', session: 'cs_test_9' },
+      (path) => (path === '/api/services/confirm' ? { ok: true, paid: true, sale: { id: 41, kind: 'check', lot: 10717 } } : {}));
+    expect(posted[0]).toEqual(['/api/services/confirm', { sessionId: 'cs_test_9' }]);
+    expect((q('mine-background-10717') as HTMLDetailsElement).open).toBe(true);
+    expect(q('background-said-10717')!.textContent).toBe("Paid. We're checking it now: have another look in a minute.");
   });
 });

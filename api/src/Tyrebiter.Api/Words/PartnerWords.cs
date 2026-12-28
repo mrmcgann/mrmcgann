@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace Tyrebiter.Api.Wording;
@@ -29,6 +30,17 @@ public static class PartnerWords
         Shared["kindNoun"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => (string)kv.Value!, StringComparer.Ordinal);
 
     private static string Text(JsonNode? n) => n is null ? "" : Js.String(n);
+
+    /// <summary>partnersFor() in src/lib/beforeYouBuy.ts (migration 160): the partners of a kind to book with that cover a state and a
+    /// kind of listing, in the order given. One that gives neither works everywhere, on any; a state or category that isn't
+    /// known rules nobody out.</summary>
+    public static IEnumerable<JsonObject> For(JsonArray partners, string kind, string? state, string? category)
+    {
+        ArgumentNullException.ThrowIfNull(partners);
+        static bool Covers(JsonNode? list, string? one) => list is not JsonArray { Count: > 0 } a || string.IsNullOrEmpty(one) || a.Any((x) => x is not null && Js.String(x) == one);
+        return partners.OfType<JsonObject>().Where((p) => Text(p["kind"]) == kind && (p["active"] as JsonValue)?.GetValueKind() != JsonValueKind.False
+            && Js.Truthy(p["referral_url"]) && Covers(p["states"], state?.ToUpperInvariant()) && Covers(p["categories"], category));
+    }
 
     /// <summary>consentText(): what the member agrees to before their details go to the partner (saved with the enquiry).</summary>
     public static string ConsentText(JsonObject partner, bool withVehicle)

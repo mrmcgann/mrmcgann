@@ -35,7 +35,7 @@ describe('AdminShell: the menu and pages by role (migration 128)', () => {
 
   it("shows support only the pages its role includes, and says so in place of one it doesn't", async () => {
     const s = await open({ access: 'ok', roles: ['support'], broken: 0 }, '/admin/messages');
-    expect(s.menu()).toEqual(['Dashboard', 'Queue', 'Listings', 'Sales that fell through', 'Dispute reports', 'Members', 'Contact messages', 'Car ratings', 'On call', 'Fees & settings']);
+    expect(s.menu()).toEqual(['Dashboard', 'Queue', 'Listings', 'Sales that fell through', 'Dispute reports', 'Members', 'Contact messages', 'Car ratings', 'Vehicle checks', 'On call', 'Fees & settings']);
     expect(s.q('the-page')).not.toBeNull();
     TestBed.resetTestingModule();
     const b = await open({ access: 'ok', roles: ['support'], broken: 0 }, '/admin/balances');

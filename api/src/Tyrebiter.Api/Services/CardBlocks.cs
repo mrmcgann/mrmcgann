@@ -26,7 +26,7 @@ public static partial class CardBlocks
     /// <summary>
     /// A payment intent Stripe says failed: its latest attempt kept if Stripe Radar blocked it (true), else nothing. Stripe is
     /// asked about an attempt only once it's known not to be kept already. A payment of ours names its member and what it
-    /// was for in its metadata (a top-up, a listing fee or monthly invoicing); a store's month carries nothing of ours, so
+    /// was for in its metadata (a top-up, a listing fee, a background check or history report, or monthly invoicing); a store's month carries nothing of ours, so
     /// one Stripe can't tie to a store by its customer is looked up by its invoice's subscription.
     /// </summary>
     public static async Task<bool> RecordAsync(Db db, IPayments? payments, JsonObject intent, CancellationToken cancel = default)
@@ -52,6 +52,7 @@ public static partial class CardBlocks
             {
                 "topup" => M("topup_id"),
                 "listing_fee" => M("lot_id"),
+                "service" => M("service_id"),
                 "billing" => M("payment_id"),
                 "store" => M("store_id"),
                 _ => null,

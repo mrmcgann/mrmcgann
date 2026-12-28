@@ -26,6 +26,9 @@ export interface AppEnv {
   /** background checks on vehicles are set up (a supplier's connected, and they're not switched off: migration 157), and
    *  whether money owing can be read too */
   background?: { on: boolean; owing: boolean } | null;
+  /** before you buy, and another check (migrations 159 and 160): what one more background check and a history report cost
+   *  while each can be bought, and whether there's anyone to book an inspection or a mechanic with */
+  vehicle?: { check: number | null; report: number | null; inspections: boolean; mechanics: boolean } | null;
 }
 
 type Settings = Record<string, Record<string, unknown> | undefined>;
@@ -71,6 +74,9 @@ export function appConfig(raw: Settings, env: AppEnv) {
     // background checks on vehicles (migration 157): List an item asks for a number plate or VIN, and each package says
     // what its check has, only while they're on; `owing`: money owing can be read, so it's in Standard and Premium
     background: { on: env.background?.on === true, owing: env.background?.on === true && env.background?.owing === true },
+    // what can be bought or booked before you buy, or for a listing of your own (migrations 159 and 160): a price while it's
+    // for sale (null: it isn't), and whether there's anyone to book with; nothing shows for one that's off
+    vehicle: { check: env.vehicle?.check ?? null, report: env.vehicle?.report ?? null, inspections: env.vehicle?.inspections === true, mechanics: env.vehicle?.mechanics === true },
     // every vehicle is sold only under the hammer (no Buy Now, tenders or offers)
     liveOnly: (settings.auction as { live_only?: boolean } | undefined)?.live_only === true,
     // how the auctions run: "own" (the marketplace: each listing closes when its seller chose), "weekly" or "live"
@@ -91,9 +97,10 @@ export function appConfig(raw: Settings, env: AppEnv) {
     // what listing costs (packages by price band, extras, parts) and a store, for the app's List an item and the new
     // website's sell page: the same public settings the first website's sell page reads (listingPlans.ts and stores.ts
     // work the prices out from them); an asking price's own (migration 64): its prices, how long it runs, its renewal
-    // and dealer packages' (migration 75): each level's price a listing, and the fewest and most listings
-    prices: (({ packages, package_bands, extras, parts, free_relist_days, private_limit, store_price, store_setup, classified_packages, classified_days, renew_days, renew_window_days, dealer_packages, dealer_limits }) =>
-      ({ packages, package_bands, extras, parts, free_relist_days, private_limit, store_price, store_setup, classified_packages, classified_days, renew_days, renew_window_days, dealer_packages, dealer_limits }))(
+    // and dealer packages' (migration 75): each level's price a listing, and the fewest and most listings; and what's bought
+    // on its own (migration 159): another background check, and a history report
+    prices: (({ packages, package_bands, extras, parts, free_relist_days, private_limit, store_price, store_setup, classified_packages, classified_days, renew_days, renew_window_days, dealer_packages, dealer_limits, services }) =>
+      ({ packages, package_bands, extras, parts, free_relist_days, private_limit, store_price, store_setup, classified_packages, classified_days, renew_days, renew_window_days, dealer_packages, dealer_limits, services }))(
       (settings.selling || {}) as Record<string, unknown>),
   };
 }

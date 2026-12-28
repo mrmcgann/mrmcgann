@@ -480,6 +480,8 @@ public static partial class AdminActions
     private static readonly string[] PartnerWhole = ["min_term_months", "max_term_months", "sort"];
     private static readonly string[] PartnerLinks = ["pds_url", "tmd_url", "privacy_url", "referral_url"];
     private static readonly string[] LicensedKinds = ["finance", "insurance", "warranty"];
+    private static readonly string[] PartnerStates = Strings(PartnerLists["states"]);
+    private static readonly string[] PartnerCategories = Strings(PartnerLists["categories"]);
     private static readonly Regex PartnerSlug = JsRegex.Create("^[a-z0-9-]{2,40}$");
     private static readonly Regex LeadEmail = JsRegex.Create(@"^[^\s@]+@[^\s@]+\.[^\s@]+$");
 
@@ -487,6 +489,15 @@ public static partial class AdminActions
 
     private static (string Key, string Label)[] PartnerFeatures(string kind) =>
         PartnerLists["features"]![kind] is JsonArray a ? [.. a.Select((x) => ((string)x![0]!, (string)x[1]!))] : [];
+
+    /// <summary>chosen(): what was chosen from a list, once each and in the list's order (none sent: none); null when something isn't on it.</summary>
+    private static JsonArray? Chosen(JsonNode? v, string[] list)
+    {
+        if (v is null || (v is JsonValue s && s.GetValueKind() == JsonValueKind.String && s.GetValue<string>().Length == 0)) return [];
+        if (v is not JsonArray a) return null;
+        var given = a.Select((x) => x is null ? "null" : Js.String(x)).ToHashSet(StringComparer.Ordinal);
+        return given.All(list.Contains) ? new JsonArray([.. list.Where(given.Contains).Select((x) => (JsonNode)x)]) : null;
+    }
 
     /// <summary>A partner as staff saved it (partnerInput()): its id (none for a new one), the row and its private details.</summary>
     public sealed record PartnerSave(string? Id, JsonObject Row, JsonObject Priv);
@@ -527,7 +538,16 @@ public static partial class AdminActions
         row["sample"] = IsTrue(b["sample"]);
         if (active && LicensedKinds.Contains(kind) && !Js.Truthy(row["licence"])) return (null, Word(kind == "warranty" ? "partnerLicenceWarranty" : "partnerLicence"));
         if (active && !Js.Truthy(row["commission_note"])) return (null, Word("partnerCommission"));
-        if (kind is "insurance" or "warranty")
+        // booked on their own site (migration 160): where to, the states they work in and what they look at (none: all of them)
+        if (kind is "inspection" or "mechanic")
+        {
+            if (active && !Js.Truthy(row["referral_url"])) return (null, Word("partnerSite"));
+            if (Chosen(b["states"], PartnerStates) is not { } states) return (null, Word("partnerStates"));
+            if (Chosen(b["categories"], PartnerCategories) is not { } categories) return (null, Word("partnerCategories"));
+            row["states"] = states;
+            row["categories"] = categories;
+        }
+        if (kind is "insurance" or "warranty" or "inspection")
         {
             var given = b["features"] as JsonObject ?? [];
             var features = new JsonObject();

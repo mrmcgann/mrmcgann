@@ -36,8 +36,14 @@ export class SiteFooter {
   readonly year = new Date().getFullYear();
   readonly routeOf = routeOf;
   readonly cats = (DISCOVER_ORDER as readonly string[]).map((k) => CAT[k as CategoryKey]).filter(Boolean);
+  /** the pages beside a vehicle (migration 160), while each is on */
+  private readonly beside: [string, string][] = [
+    ...(this.site.config.vehicle?.report ? [['Vehicle history report', '/history-report'] as [string, string]] : []),
+    ...(this.site.config.vehicle?.inspections ? [['Pre-purchase inspection', '/inspections'] as [string, string]] : []),
+    ...(this.site.config.vehicle?.mechanics ? [['Find a mechanic', '/mechanics'] as [string, string]] : []),
+  ];
   readonly cols: Col[] = [
-    { title: 'Buy', links: [['Search everything', '/auctions'], ['Closing soon', '/auctions?sort=ending'], ['Just listed', '/auctions?sort=newest'], ['Browse by make', '/makes'], ['Stores', '/stores'], ['Dealer directory', '/dealers'], ['Watchlist', '/watchlist'], ['Finance', '/finance'], ['Insurance', '/insurance']] },
+    { title: 'Buy', links: [['Search everything', '/auctions'], ['Closing soon', '/auctions?sort=ending'], ['Just listed', '/auctions?sort=newest'], ['Browse by make', '/makes'], ['Stores', '/stores'], ['Dealer directory', '/dealers'], ['Watchlist', '/watchlist'], ['Finance', '/finance'], ['Insurance', '/insurance'], ...this.beside] },
     { title: 'Sell', links: [['Start a listing', '/sell/new'], ['How selling works', '/sell'], ['Fees', '/sell#fees'], ['Seller terms', '/seller-agreement'], ['Open a store', '/account/store'], ['My listings', '/sell/dashboard'], ['Dealer software API', '/developers'], ['The Tyrebiter API', '/developers/api'], ['Advertise with us', '/advertise']] },
     { title: 'My Tyrebiter', links: [['Balance and authentication', '/account/balance'], ['Notifications', '/account/notifications'], ['Your details', '/account'], ['Sign up', '/join']] },
     { title: 'Help', links: [['Help centre', '/help'], ['Trading safely', '/help#h-scams'], ['Terms', '/terms'], ['Your consumer rights', '/terms#m-rights'], ['Privacy', '/privacy'], ['Website terms', '/website-terms'], ['Complaints', '/contact'], ['Contact us', '/contact'], ['Report a security problem', '/security-policy'], ['Site status', '/status']] },

@@ -166,6 +166,14 @@ public sealed class DealerServicesApiTests(ApiFactory api)
         var said = await api.Database.RunAsync("select count(*)::int from store_activity a join stores s on s.id = a.store_id where s.owner_id = $1 and a.action = 'services'", ownerId);
         Assert.Equal(2, (int)said!);
 
+        // a workshop's repairer licence number (migration 160): where one's needed it's asked for, and it shows with it
+        await api.Database.RunAsync("update stores set state = 'NSW' where owner_id = $1", ownerId);
+        res = await owner.PostAsJsonAsync(At("/api/dealer/services"), new { services = new object[] { new { kind = "workshop" } } });
+        Assert.Equal("A workshop in New South Wales shows its motor vehicle repairer licence number, so add yours.", (string?)(await Json(res))["error"]);
+        s = await Json(await owner.PostAsJsonAsync(At("/api/dealer/services"), new { services = new object[] { new { kind = "workshop", licence = " MVRL  54321 " } } }));
+        Assert.Equal(("MVRL 54321", "NSW"), ((string?)s["services"]![0]!["licence"], (string?)s["store"]!["state"]));
+        Assert.Equal("MVRL 54321", (string?)(await PageAsync(anon, slug))["store"]!["services"]![0]!["licence"]);
+
         // none takes them all away
         res = await owner.PostAsJsonAsync(At("/api/dealer/services"), new { services = Array.Empty<object>() });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);

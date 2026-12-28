@@ -2,7 +2,7 @@
 // vehicle history report (migration 160, vehicleReport.ts). Paid from their Tyrebiter balance, on a business's monthly
 // account or by card (a saved one, or a new one on Stripe's page; in the apps, Stripe's card sheet), and given back in full
 // when what was bought can't be done. Pure: the website's words, both apps' (shared.json's words.services) and the API's
-// (Words/Services.cs).
+// (Words/ServiceWords.cs).
 import { moneyAuto } from "./format.ts";
 import type { SavedCard } from "./savedCards.ts";
 
@@ -41,6 +41,9 @@ export const SERVICE_PAY = {
   go: "Pay {amount}",
   goAccount: "Put {amount} on my account",
   busy: "One moment…",
+  /** nothing they have can pay it: a balance too low, and no cards taken */
+  short: "Your balance is {balance}, so top it up first.",
+  topUp: "Top up ›",
   /** under the button */
   gst: "Including GST, with a tax invoice.",
   accountNote: "It goes on your next monthly invoice.",
@@ -50,7 +53,7 @@ export const SERVICE_PAY = {
   later: "Your bank is still processing the payment. We'll let you know once it's through.",
 } as const;
 
-/** What the API says (Words/Services.cs); the database's own refusals come through as they're written. */
+/** What the API says (Words/ServiceWords.cs); the database's own refusals come through as they're written. */
 export const SERVICE_SAID = {
   which: "Choose what to buy.",
   how: "Choose how to pay.",

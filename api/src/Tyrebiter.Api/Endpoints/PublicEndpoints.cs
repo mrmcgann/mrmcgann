@@ -225,6 +225,9 @@ public static class PublicEndpoints
               'delivery', lot_delivery_choices(l),
               -- a vehicle's background check (migration 157), as buyers see it: null for anything else
               'background', lot_background(l.id),
+              -- a vehicle history report to buy for it (migration 160): its price while they're for sale and it gives what to
+              -- look up, else null
+              'report', lot_report(l.id),
               -- a car's safety and fuel ratings (migration 158): null for anything else
               'ratings', lot_ratings(l.id),
               'consultant', null, 'depot', null, 'sale', null, 'finance', null, 'inspector', null, 'insurers', false, 'warranty', false, 'transporter', null)::text end
@@ -264,6 +267,8 @@ public static class PublicEndpoints
         }
         body["finance"] = estimate;
         body["inspector"] = Kind("inspection", true)?.DeepClone();
+        // somebody to book an inspection of it with (migration 160): an open listing of a kind and in a state one of them covers
+        body["inspect"] = (string?)lot["status"] == "live" && PartnerWords.For(all, "inspection", (string?)lot["state"], (string?)lot["category"]).Any();
         body["insurers"] = Kind("insurance", false) is not null;
         body["warranty"] = Kind("warranty", false) is not null;
         body["transporter"] = Kind("transport", true)?.DeepClone();
@@ -400,9 +405,10 @@ public static class PublicEndpoints
     /// for a minute, the edge for five.
     /// </summary>
     internal static async Task<IResult> AppSettings(HttpContext ctx, Settings settings, IOptions<SiteOptions> site, IPayments payments, IConfiguration config,
-        StatusSite statusSite, IClaudeChat chat, BackgroundChecks checks)
+        StatusSite statusSite, IClaudeChat chat, VehicleState vehicle)
     {
         var s = site.Value;
+        var on = await vehicle.NowAsync();
         var env = new AppEnv(s.SiteUrl, s.Phone, s.SupportEmail, s.LegalName, s.Abn, s.TestMode,
             Stripe: payments.Ready && !string.IsNullOrEmpty(config["Stripe:PublishableKey"]),
             Sms: TwilioVerify.All((k) => !string.IsNullOrEmpty(config[k])),
@@ -410,7 +416,7 @@ public static class PublicEndpoints
             Status: statusSite.Ready ? statusSite.Url : null,
             Photo: await PhotoSearchEndpoints.ReadyAsync(chat, settings),
             Describe: await ListingHelpEndpoints.ReadyAsync(chat, settings),
-            Background: await checks.OnAsync(), Owing: checks.OwingReady);
+            Background: on.Checks, Owing: on.Owing, Check: on.CheckPrice, Report: on.ReportPrice, Inspections: on.Inspections, Mechanics: on.Mechanics);
         ctx.Response.Headers.CacheControl = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
         ctx.Response.Headers["Surrogate-Control"] = "max-age=300, stale-while-revalidate=600, stale-if-error=86400";
         return Edge.Json(AppConfig.Build(await settings.AllAsync(), env).ToJsonString());

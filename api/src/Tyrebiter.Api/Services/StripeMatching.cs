@@ -23,7 +23,7 @@ namespace Tyrebiter.Api.Services;
 /// </list>
 /// Nothing from the last ten minutes (<see cref="Settle"/>: a webhook takes a moment), and nothing without a Stripe key.
 /// </summary>
-public sealed class StripeMatching(Db db, IPayments payments, ListingFees fees, ILogger<StripeMatching> log)
+public sealed class StripeMatching(Db db, IPayments payments, ListingFees fees, ServiceSales services, ILogger<StripeMatching> log)
 {
     /// <summary>The events that mean a card payment succeeded.</summary>
     public static readonly string[] PaidEvents = ["payment_intent.succeeded", "invoice.paid"];
@@ -129,12 +129,15 @@ public sealed class StripeMatching(Db db, IPayments payments, ListingFees fees, 
                         "topup" when Js.Id(Js.StringToNumber(Js.String(meta["topup_id"]))) is { } topup =>
                             await db.ScalarAsync(Caller.Service, "select status from balance_topups where id = $1", [topup], cancel) == "pending",
                         "listing_fee" => await db.ScalarAsync(Caller.Service, "select id::text from listing_fees where stripe_payment_intent = $1 limit 1", [intent], cancel) is null,
+                        // another background check or a history report (migration 159): made to be paid for, and nothing's come in
+                        "service" when Js.Id(Js.StringToNumber(Js.String(meta["service_id"]))) is { } service =>
+                            await db.ScalarAsync(Caller.Service, "select status from service_sales where id = $1", [service], cancel) == "started",
                         // a business's account (migration 82): not yet recorded as in
                         "billing" => await db.ScalarAsync(Caller.Service, "select id::text from billing_payments where stripe_payment_intent = $1 and status = 'paid' limit 1", [intent], cancel) is null,
                         _ => false,
                     };
                     if (!waiting) return false;
-                    await StripeWebhook.PaymentSucceededAsync(db, fees, obj, payments);
+                    await StripeWebhook.PaymentSucceededAsync(db, fees, obj, payments, services);
                     log.LogWarning("Recorded {Kind} payment {Intent} from Stripe's events: its webhook never came", kind, intent);
                     return true;
                 }

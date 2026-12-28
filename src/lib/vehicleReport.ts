@@ -77,7 +77,7 @@ export function odometerDrop(readings: VehicleReport["odometer"]): { a: { km: nu
   return null;
 }
 function sorted(readings: VehicleReport["odometer"]): { km: number; on: string; from: string }[] {
-  return (readings || []).filter((r) => r && Number.isFinite(Number(r.km)) && Number(r.km) >= 0 && recordDay(text(r.on)))
+  return (readings || []).filter((r) => r && text(r.km) !== "" && Number.isFinite(Number(r.km)) && Number(r.km) >= 0 && recordDay(text(r.on)))
     .map((r) => ({ km: Number(r.km), on: text(r.on).slice(0, 10), from: text(r.from) })).sort((x, y) => (x.on < y.on ? -1 : x.on > y.on ? 1 : 0));
 }
 
@@ -170,8 +170,12 @@ export const SAMPLE_REPORT: { what: string; at: string; content: VehicleReport }
 /** What the page to buy one says. */
 export const REPORT_PAGE = {
   title: "Vehicle history report",
+  /** for search engines (70 to 160 characters) */
+  description: "Buy a vehicle's whole record before you pay for it: stolen, written off, money owing with a PPSR certificate, and its kilometres over time.",
   lede: "Its whole record, before you pay for it. Buy one for anything with a number plate or a VIN: a car, motorbike, truck, bus, caravan, trailer or horse float, whoever's selling it.",
   forListing: "For {title}",
+  /** a listing with nothing to look up */
+  noneForListing: "That listing doesn't give its number plate or VIN. Ask the seller for its VIN, then buy the report with that.",
   has: ["Whether it's reported stolen", "Every time it was written off, with where, when and why", "Whether money is owing on it, with the PPSR's own search certificate", "Where it's registered, and until when", "The kilometres recorded over time, and whether they ever go down", "Every time it's been listed on Tyrebiter", "What it is: its make, model, year, colour, engine and VIN"],
   hasTitle: "What's in it",
   sample: "See an example ›",
@@ -182,6 +186,7 @@ export const REPORT_PAGE = {
   byVin: "VIN",
   plateState: "State it's registered in",
   vinHint: "17 letters and numbers, on the compliance plate, through the windscreen or on its papers. An older or imported one's chassis number is 5 to 20.",
+  needIt: "Give its number plate and state, or its VIN.",
   vinBetter: "Use its VIN if you have it: the PPSR is searched by VIN, and a number plate can be on the wrong car.",
   price: "{price}, including GST",
   buy: "Buy the report",
@@ -208,6 +213,7 @@ export const REPORT_PAGE = {
   listing: "See the listing ›",
   notFound: "We couldn't find that report in your account.",
   back: "All my reports",
+  loadFailed: "We couldn't load that just now.",
 } as const;
 
 /** The API's refusals that aren't the database's (Words/VehicleReport.cs). */

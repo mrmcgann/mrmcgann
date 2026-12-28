@@ -81927,6 +81927,15 @@
       },
       "price": null,
       "out": null
+    },
+    {
+      "p": {
+        "owing": true,
+        "pays": null,
+        "at": null
+      },
+      "price": 6.6,
+      "out": null
     }
   ],
   "serviceWays": [

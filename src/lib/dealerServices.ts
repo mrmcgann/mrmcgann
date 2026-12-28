@@ -49,6 +49,8 @@ export const SERVICE_ERRORS = {
   licence: "Check your repairer licence number: it has a number in it, and it's up to 60 characters.",
   /** a workshop where one's needed (ship_place()) */
   licenceNeeded: (state: string) => `A workshop in ${STATE_PLACES[state] ?? state} shows its motor vehicle repairer licence number, so add yours.`,
+  /** a store with a workshop moving to one (stores_workshop_licence()) */
+  licenceMove: (state: string) => `A workshop in ${STATE_PLACES[state] ?? state} shows its motor vehicle repairer licence number. Add yours on Dealer services, then change your state.`,
 };
 
 /** What's wrong with a business's services before they're saved (null when they're fine): dealer_services_clean()'s

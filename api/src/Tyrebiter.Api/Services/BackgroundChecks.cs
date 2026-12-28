@@ -11,40 +11,43 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Services;
 
 /// <summary>
-/// Background checks on vehicle listings (migration 157; register section 111; src/lib/background.ts). The database says
-/// what's waiting (background_take()) and does everything with an answer (background_record()): this asks the supplier
-/// (<see cref="IVehicleChecks"/>), says whether what came back is for the vehicle in the listing, and records it. It runs
-/// on the clock each minute, straight after a change the API made (a listing that's just gone live), and once more, with
-/// the member waiting, as an offer is accepted.
+/// Background checks on vehicle listings (migrations 157 and 159; register sections 111 and 113; src/lib/background.ts). Every
+/// one has been paid for before it's here: by a listing's price, its dealer package, or somebody buying another one. The
+/// database keeps that (nothing gets into background_checks unpaid), says what's waiting (background_take()) and does
+/// everything with an answer (background_record()): this asks the supplier (<see cref="IVehicleChecks"/>), says whether what
+/// came back is for the vehicle in the listing, and records it. It runs on the clock each minute, straight after a change
+/// the API made (a listing that's just gone live, another check just paid for), and once more, with the member waiting, as
+/// an offer is accepted on a listing whose price paid for that.
 /// </summary>
-public sealed class BackgroundChecks(Db db, IVehicleChecks checks, Settings settings, PublicCache cache, IOptions<CheckOptions> options, ILogger<BackgroundChecks> log)
+public sealed class BackgroundChecks(Db db, IVehicleChecks checks, VehicleState state, PublicCache cache, IOptions<CheckOptions> options, ILogger<BackgroundChecks> log)
 {
     private const int Together = 4;
     private static readonly TimeSpan Longest = TimeSpan.FromSeconds(30);
     private int kicked;
 
-    /// <summary>Whether they're on: a supplier's connected, and our team hasn't turned them off (settings "background").</summary>
-    public async Task<bool> OnAsync() =>
-        checks.Ready && ((await settings.GetAsync("background"))?["on"] is not JsonValue on || on.GetValueKind() != JsonValueKind.False);
+    /// <summary>Whether they're on (background_state()): a supplier's connected, our team hasn't turned them off, and every price that has
+    /// one built in covers what it costs us.</summary>
+    public async Task<bool> OnAsync() => checks.Ready && (await state.NowAsync()).Checks;
 
     /// <summary>Whether money owing can be read too.</summary>
     public bool OwingReady => checks.Ready && checks.OwingReady;
 
     /// <summary>
-    /// The clock's: the database told whether a supplier's connected, listings nobody has asked about queued (every ten
-    /// minutes), and what's waiting asked, a few at a time while there's time.
+    /// The clock's: the database told whether a supplier's connected, listings whose price has paid for one that nobody has asked
+    /// about queued (every ten minutes), and what's waiting asked, a few at a time while there's time. Turned off since,
+    /// what's been paid for is still asked for, or given back (background_sweep()).
     /// </summary>
     public async Task<JsonObject> RunAsync(DateTimeOffset now, TimeSpan budget, CancellationToken cancel = default)
     {
         await db.ScalarAsync(Caller.Service, "select background_mark($1, $2, $3)::text", [checks.Ready, OwingReady, checks.Ready ? checks.Name : null], cancel);
-        if (!await OnAsync()) return new JsonObject { ["on"] = false };
+        var on = checks.Ready && (await state.NowAsync(fresh: true)).Checks;
         var queued = now.Minute % 10 == 7 ? await db.ScalarAsync(Caller.Service, "select background_sweep(50)::text", null, cancel) : null;
-        var (done, failed) = await DrainAsync(budget, cancel);
-        return new JsonObject { ["on"] = true, ["queued"] = int.Parse(queued ?? "0", CultureInfo.InvariantCulture), ["done"] = done, ["failed"] = failed };
+        var (done, failed) = checks.Ready ? await DrainAsync(budget, cancel) : (0, 0);
+        return new JsonObject { ["on"] = on, ["queued"] = int.Parse(queued ?? "0", CultureInfo.InvariantCulture), ["done"] = done, ["failed"] = failed };
     }
 
-    /// <summary>After a change the API made: a listing that's just gone live is asked about in a moment, not at the clock's
-    /// next minute. A failure waits for the clock.</summary>
+    /// <summary>After a change the API made: a listing that's just gone live, or another check just paid for, is asked about in a moment, not at
+    /// the clock's next minute. A failure waits for the clock.</summary>
     public void Kick()
     {
         if (!checks.Ready || !options.Value.Kick || Interlocked.Exchange(ref kicked, 1) == 1) return;
@@ -54,7 +57,7 @@ public sealed class BackgroundChecks(Db db, IVehicleChecks checks, Settings sett
             {
                 await Task.Delay(500);
                 Interlocked.Exchange(ref kicked, 0);
-                if (await OnAsync()) await DrainAsync(TimeSpan.FromSeconds(25), default);
+                await DrainAsync(TimeSpan.FromSeconds(25), default);
             }
             catch (Exception e)
             {
@@ -82,9 +85,10 @@ public sealed class BackgroundChecks(Db db, IVehicleChecks checks, Settings sett
 
     /// <summary>
     /// An offer about to be accepted (background_sale_start(): the seller accepting it, or its buyer taking a
-    /// counter-offer): stolen and money owing read again, free, while they wait. What's new that the listing hadn't
-    /// shown, for the sentence that says why the sale didn't go ahead; nothing when there's nothing new, or the records
-    /// can't be read in time (then the clock asks, and both sides are told before it's paid for).
+    /// counter-offer), where the listing's price paid for one more check: stolen and money owing read again while they wait.
+    /// What's new that the listing hadn't shown, for the sentence that says why the sale didn't go ahead; nothing when it
+    /// wasn't paid for, there's nothing new, or the records can't be read in time (then the clock asks, and both sides are
+    /// told before the money changes hands).
     /// </summary>
     public async Task<IReadOnlyList<string>> BeforeSaleAsync(Caller who, long? lot, long? offer, CancellationToken cancel = default)
     {
@@ -142,14 +146,6 @@ public sealed class BackgroundChecks(Db db, IVehicleChecks checks, Settings sett
             ["stolen"] = r.Stolen, ["written_off"] = r.WrittenOff, ["written_state"] = r.WrittenState, ["written_on"] = Day(r.WrittenOn),
             ["registered"] = r.Registered, ["rego_state"] = r.RegoState, ["rego_until"] = Day(r.RegoUntil),
         };
-    }
-
-    /// <summary>Asked again by its seller (background_again()): their side of the listing, with the check on its way.</summary>
-    public async Task<string?> AgainAsync(Caller who, long lot)
-    {
-        var json = await db.ScalarAsync(who, "select background_again($1)::text", [lot]);
-        Kick();
-        return json;
     }
 
     public async Task<int> PruneAsync() => int.Parse(await db.ScalarAsync(Caller.Service, "select background_prune()::text") ?? "0", CultureInfo.InvariantCulture);

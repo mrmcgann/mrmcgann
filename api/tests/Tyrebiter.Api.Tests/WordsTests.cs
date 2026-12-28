@@ -34,7 +34,7 @@ public sealed class WordsTests
             var input = c["input"];
             var expect = Clock.Contains(fn) ? (c["expect"] is JsonValue ev && ev.GetValueKind() == JsonValueKind.String ? (string)ev! : c["expect"] is null ? null : Canon(c["expect"]))
                 : fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
-                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "accountInvoice" or "adjustmentNote" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
+                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "accountInvoice" or "adjustmentNote" or "bookingFor" or "serviceInvoice" or "reportSections" or "reportPaper" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
                 or "banNotice" or "memberChange" or "creatorInput" or "creatorMember" or "creatorPaidNotice" or "banner" or "leadPatch" or "reportNotice"
                 or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" or "searchChips" or "givePlan" or "campaignInput" or "photoSearch"
                 or "suggestEmailCards" or "describeFacts" or "describeTagLabels" or "discoverEmailCards" or "readTitle" ? Canon(c["expect"]) : (string?)c["expect"];
@@ -59,11 +59,12 @@ public sealed class WordsTests
                     (string)input["env"]!["siteUrl"]!, (string)input["env"]!["phone"]!, (string)input["env"]!["supportEmail"]!, (string)input["env"]!["legalName"]!,
                     (string)input["env"]!["abn"]!, (bool)input["env"]!["testMode"]!, (bool)input["env"]!["stripe"]!, (bool)input["env"]!["sms"]!,
                     (string?)input["env"]!["iosStore"], (string?)input["env"]!["androidStore"], (string?)input["env"]!["status"], (bool?)input["env"]!["photo"] ?? false,
-                    (bool?)input["env"]!["describe"] ?? false, (bool?)input["env"]!["background"]?["on"] ?? false, (bool?)input["env"]!["background"]?["owing"] ?? false))),
+                    (bool?)input["env"]!["describe"] ?? false, (bool?)input["env"]!["background"]?["on"] ?? false, (bool?)input["env"]!["background"]?["owing"] ?? false,
+                    (double?)input["env"]!["vehicle"]?["check"], (double?)input["env"]!["vehicle"]?["report"], (bool?)input["env"]!["vehicle"]?["inspections"] ?? false, (bool?)input["env"]!["vehicle"]?["mechanics"] ?? false))),
                 "legal" => Canon(Legal.Doc((string)input!["doc"]!, Services.AppConfig.Overlay(input["settings"]!.AsObject()), new Legal.Site(
                     (string?)input["site"]!["legalName"], (string?)input["site"]!["abn"], (string?)input["site"]!["phone"], (string?)input["site"]!["email"],
                     (string?)input["site"]!["siteUrl"], (string?)input["site"]!["signin"], (bool?)input["site"]!["whatsApp"] ?? false, (bool?)input["site"]!["background"] ?? false,
-                    (bool?)input["site"]!["fuel"] ?? false))),
+                    (bool?)input["site"]!["fuel"] ?? false, (bool?)input["site"]!["reports"] ?? false, (bool?)input["site"]!["inspections"] ?? false, (bool?)input["site"]!["mechanics"] ?? false))),
                 "cleanPlan" => Plans.Clean(input).ToJson().ToJsonString(),
                 "planName" => Plans.Name(input),
                 "optionsProblem" => Plans.OptionsProblem(input!.AsObject()),
@@ -112,7 +113,8 @@ public sealed class WordsTests
                 "adLinkOk" => Links.AdLinkOk((string)input!) ? "true" : "false",
                 "withUtm" => Links.WithUtm((string)input!["link"]!, (string)input["spot"]!),
                 "adTarget" => Links.AdTarget((string)input!["link"]!, (string?)input["spot"], (string)input["site"]!),
-                "referralTarget" => Canon(ReferralJson((string)input!["template"]!, (string)input["query"]!)),
+                "referralTarget" => Canon(ReferralJson((string)input!["template"]!, (string)input["query"]!, input["listing"] as JsonObject)),
+                "bookingFor" => Canon(new JsonArray([.. PartnerWords.For(input!["partners"]!.AsArray(), (string)input["kind"]!, (string?)input["state"], (string?)input["category"]).Select((p) => (JsonNode?)(string)p["slug"]!)])),
                 "consentText" => PartnerWords.ConsentText(input!["partner"]!.AsObject(), (bool)input["withVehicle"]!),
                 "creatorLink" => Canon(CreatorLinkJson((string)input!["code"]!, (string?)input["to"])),
                 "listingEstimate" => Canon(Finance.ListingEstimate((double)input!["price"]!, input["partners"]!.AsArray(), input["settings"] as JsonObject, (bool)input["buyNow"]!)),
@@ -256,6 +258,13 @@ public sealed class WordsTests
                 "gstReceipt" => Canon(InvoiceJson(Invoices.GstReceipt(input!["r"]!.AsObject(), PaperBusinessOf(input["b"]!)))),
                 "storeInvoice" => Canon(InvoiceJson(Invoices.Store(input!["pay"]!.AsObject(), input["who"] as JsonObject, PaperBusinessOf(input["b"]!)))),
                 "accountInvoice" => Canon(InvoiceJson(Invoices.Account(input!["doc"]!.AsObject(), input["bank"] as JsonObject, PaperBusinessOf(input["b"]!)))),
+                // what's bought on its own, and a vehicle history report in words and on paper (migrations 159 and 160)
+                "serviceInvoice" => Canon(InvoiceJson(Invoices.Service(input!["d"]!.AsObject(), PaperBusinessOf(input["b"]!)))),
+                "reportSections" => Canon(new JsonObject
+                {
+                    ["sections"] = VehicleReport.Json(VehicleReport.Sections(input!["r"] as JsonObject, (string?)input["at"])), ["foot"] = VehicleReport.Foot((string?)input["at"]),
+                }),
+                "reportPaper" => Canon(InvoiceJson(Invoices.Report((string)input!["r"]!["ref"]!, (string)input["r"]!["what"]!, (string)input["r"]!["at"]!, input["r"]!["content"]!.AsObject(), PaperBusinessOf(input["b"]!)))),
                 "adjustmentNote" => Canon(InvoiceJson(Invoices.AdjustmentNote(input!["n"]!.AsObject(), PaperBusinessOf(input["b"]!)))),
                 "chargeLine" => Billing.ChargeLine(input as JsonObject),
                 "methodWords" => $"{Billing.MethodWords((string?)input!["payBy"], (string?)input["brand"], (string?)input["last4"])}|{Billing.MethodLabel((string?)input["payBy"], (string?)input["brand"], (string?)input["last4"])}",
@@ -410,10 +419,10 @@ public sealed class WordsTests
     }
 
     /// <summary>referralTarget()'s answer for a query, with the address new URL() makes of it.</summary>
-    private static JsonObject ReferralJson(string template, string query)
+    private static JsonObject ReferralJson(string template, string query, JsonObject? listing)
     {
         var pairs = WebUrl.FormParse(query);
-        var (lot, source, target) = Links.ReferralTarget(template, (k) => pairs.Where((p) => p.Name == k).Select((p) => p.Value).FirstOrDefault((string?)null));
+        var (lot, source, target) = Links.ReferralTarget(template, (k) => pairs.Where((p) => p.Name == k).Select((p) => p.Value).FirstOrDefault((string?)null), listing);
         return new JsonObject { ["lot"] = lot is { } l ? JsonValue.Create(l) : null, ["source"] = source, ["target"] = target, ["href"] = WebUrl.Parse(target)?.Href };
     }
 

@@ -107,6 +107,88 @@ public static class Invoices
         return (p, $"Tyrebiter-{reference}.pdf");
     }
 
+    /// <summary>serviceInvoice(): another background check, or a vehicle history report (service_invoice_doc(), migration 159).</summary>
+    public static (Paper Paper, string Filename) Service(JsonObject d, PaperBusiness b)
+    {
+        ArgumentNullException.ThrowIfNull(d);
+        ArgumentNullException.ThrowIfNull(b);
+        var p = new Paper();
+        p.Letterhead(b);
+        var who = d["who"] as JsonObject;
+        string name = Js.String(d["name"]), reference = Js.String(d["ref"]);
+        var refunded = (string?)d["status"] == "refunded";
+        Top(p, reference, Str(d["paid_at"]), [Str(who?["company_name"]), FullName(who), Str(who?["abn"]) is { } abn ? $"ABN {abn}" : null, Str(who?["email"])],
+            [name, Js.String(d["what"]), Js.Truthy(d["lot"]) ? $"Listing #{Js.String(d["lot"])}" : null]);
+        p.Row($"{name}: one", Paper.Aud(Js.Number(d["amount"])));
+        p.Rule();
+        p.Row("Total (AUD, includes GST)", Paper.Aud(Js.Number(d["amount"])), bold: true);
+        p.Row("GST included", Paper.Aud(Js.Number(d["gst"])));
+        p.Line(10);
+        p.Row("Status", refunded ? $"REFUNDED {Paper.Day(Str(d["refunded_at"]))}" : $"PAID {Paper.Day(Str(d["paid_at"]))}", bold: true);
+        p.Line(10);
+        p.Rule();
+        p.Wrap($"Supplied by {b.LegalName} (ABN {b.Abn}), trading as Tyrebiter: what the national vehicle and police records, and the PPSR, said on the day they were read. It isn't an inspection, a certificate or a promise that nothing's wrong.", 50, 495, 8);
+        return (p, $"Tyrebiter-{reference}.pdf");
+    }
+
+    /// <summary>reportPaper(): a vehicle history report as a PDF (my_report(), migration 160): what it's for and when it was read, then
+    /// each part in the page's own words.</summary>
+    public static (Paper Paper, string Filename) Report(string reference, string what, string at, JsonObject content, PaperBusiness b)
+    {
+        ArgumentNullException.ThrowIfNull(b);
+        var p = new Paper();
+        p.Letterhead(b);
+        p.Text(VehicleReport.Title, 50, 24, bold: true);
+        p.Line(24);
+        foreach (var l in Paper.ColumnLines([what], 340, 12))
+        {
+            p.Text(l, 50, 12);
+            p.Line(16);
+        }
+        p.Text($"Report {reference}  ·  Read on {Paper.Day(at)}", 50, 9, colour: Paper.Muted);
+        p.Line(18);
+        p.Rule();
+        foreach (var s in VehicleReport.Sections(content, at))
+        {
+            p.Room(70);
+            p.Text(s.Title, 50, 11, bold: true, colour: s.Look == "bad" ? Paper.Bad : s.Look == "note" ? Paper.Note : Paper.Ink);
+            foreach (var l in Paper.ColumnLines([s.Says], 345, 10))
+            {
+                p.Text(l, 200, 10);
+                p.Line(14);
+            }
+            foreach (var x in s.Rows)
+            {
+                List<string> lines = Paper.ColumnLines([x.Value], 345, 9), labels = Paper.ColumnLines([x.Label], 135, 9);
+                var most = Math.Max(lines.Count, labels.Count);
+                p.Room((most * 12) + 2);
+                for (var k = 0; k < most; k++)
+                {
+                    if (k < labels.Count) p.Text(labels[k], 62, 9, colour: Paper.Muted);
+                    if (k < lines.Count) p.Text(lines[k], 200, 9);
+                    p.Line(12);
+                }
+            }
+            foreach (var n in s.Notes)
+            {
+                var lines = Paper.ColumnLines([n], 345, 9);
+                p.Room((lines.Count * 12) + 2);
+                p.Line(2);
+                foreach (var l in lines)
+                {
+                    p.Text(l, 200, 9, colour: Paper.Muted);
+                    p.Line(12);
+                }
+            }
+            p.Line(6);
+            p.Rule();
+        }
+        p.Room(50);
+        p.Wrap(VehicleReport.Foot(at), 50, 495, 8);
+        p.Wrap($"Supplied by {b.LegalName} (ABN {b.Abn}), trading as Tyrebiter.", 50, 495, 8);
+        return (p, $"Tyrebiter-report-{reference}.pdf");
+    }
+
     /// <summary>
     /// adjustmentNote(): a refund of a fee with a tax invoice of its own (fee_refund_note(), migration 142): everything the
     /// Adjustment Note Information Requirements Determination 2022 asks, the price before and after, and why.

@@ -11,6 +11,8 @@ import type { Partner } from "./types.ts";
 
 /** The two rows under a listing's background check. */
 export const BEFORE_YOU_BUY = {
+  /** over them, on a listing that shows no background check */
+  title: "Have it checked first",
   inspection: "Pre-purchase inspection",
   inspectionLine: "An independent mechanic looks it over, where it is.",
   inspectionGo: "Book now ›",
@@ -21,6 +23,8 @@ export const BEFORE_YOU_BUY = {
 
 export const INSPECTIONS_PAGE = {
   title: "Pre-purchase inspection",
+  /** for search engines (70 to 160 characters) */
+  description: "Have a car, ute, motorbike, caravan or truck looked over by an independent mechanic before you buy it. See who does inspections in your state.",
   lede: "An independent mechanic looks it over where it is, before you buy it, and sends you a report.",
   forListing: "For {title}, in {place}",
   steps: [
@@ -43,6 +47,7 @@ export const INSPECTIONS_PAGE = {
 
 export const MECHANICS_PAGE = {
   title: "Find a mechanic",
+  description: "Find a mechanic near you for a service, a repair or a check before you buy: businesses on Tyrebiter with a workshop, nearest first.",
   lede: "For a service, a repair, or someone to look at it before you buy: businesses on Tyrebiter with a workshop near you.",
   ledePartner: "For a service, a repair, or someone to look at it before you buy.",
   where: "Suburb or postcode",

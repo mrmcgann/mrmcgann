@@ -17,7 +17,7 @@ namespace Tyrebiter.Api.Endpoints;
 /// </summary>
 public static class GoEndpoints
 {
-    private static readonly HashSet<string> ClickSources = ["lot", "finance", "insurance", "invoice", "app"];
+    private static readonly HashSet<string> ClickSources = ["lot", "finance", "insurance", "invoice", "app", "inspections", "mechanics"];
 
     public static void MapGoEndpoints(this IEndpointRouteBuilder app)
     {
@@ -126,7 +126,11 @@ public static class GoEndpoints
         var p = (await partners.ActiveAsync()).OfType<JsonObject>().FirstOrDefault((x) => x["slug"] is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>() == slug);
         if (p?["referral_url"] is not JsonValue url || url.GetValueKind() != JsonValueKind.String || url.GetValue<string>().Length == 0)
             return Redirect(ctx, OnSite(site, "/finance"));
-        var (lot, source, target) = Links.ReferralTarget(url.GetValue<string>(), QueryOf(ctx));
+        var query = QueryOf(ctx);
+        // booked from a listing (an inspection of it, or a mechanic near it: migration 160), where the partner's link takes them:
+        // what the listing shows anyone, never who's looking at it
+        var listing = (string?)p["kind"] is "inspection" or "mechanic" && Js.Id(Js.StringToNumber(query("lot") ?? "")) is > 0 and var from ? await ListingAsync(db, from, OnSite(site, $"/lot/{from}"), ctx.RequestAborted) : null;
+        var (lot, source, target) = Links.ReferralTarget(url.GetValue<string>(), query, listing);
 
         // people, once per partner a day from one network
         if (Person(ctx))
@@ -147,7 +151,20 @@ public static class GoEndpoints
                 }
             });
         }
-        if (WebUrl.Parse(target) is not { } to) return Redirect(ctx, OnSite(site, (string?)p["kind"] == "insurance" ? "/insurance" : "/finance"));
+        if (WebUrl.Parse(target) is not { } to)
+            return Redirect(ctx, OnSite(site, (string?)p["kind"] switch { "insurance" => "/insurance", "inspection" => "/inspections", "mechanic" => "/mechanics", _ => "/finance" }));
         return Redirect(ctx, to.Href, outbound: true);
+    }
+
+    /// <summary>What a listing on show says of itself, for the company somebody books with: nothing for one that isn't.</summary>
+    private static async Task<JsonObject?> ListingAsync(Db db, long id, string address, CancellationToken cancel)
+    {
+        var l = JsonNode.Parse(await db.ScalarAsync(Caller.Anon, """
+            select jsonb_build_object('make', l.make, 'model', l.model, 'year', l.year, 'suburb', l.suburb, 'state', l.state, 'postcode', l.postcode,
+                'rego_plate', case when l.registration = 'registered' then l.rego_plate end)::text
+              from lots l where l.id = $1 and l.status = 'live'
+            """, [id], cancel) ?? "null") as JsonObject;
+        if (l is not null) l["address"] = address;
+        return l;
     }
 }

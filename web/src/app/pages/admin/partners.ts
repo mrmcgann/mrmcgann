@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { NgTemplateOutlet } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
 import { money } from '@/lib/format';
-import { INSURANCE_FEATURES, WARRANTY_FEATURES } from '@/lib/finance';
-import { PARTNER_BASIS, PARTNER_LABELS, PARTNER_NUMBERS, PARTNER_TEXTS } from '@/lib/adminActions';
+import { CAT, type CategoryKey } from '@/lib/categories';
+import { INSPECTION_FEATURES, INSURANCE_FEATURES, WARRANTY_FEATURES } from '@/lib/finance';
+import { PARTNER_BASIS, PARTNER_CATEGORIES, PARTNER_LABELS, PARTNER_NUMBERS, PARTNER_STATES, PARTNER_TEXTS } from '@/lib/adminActions';
 import { MARKET_PARTNER_KINDS, PARTNER_KIND_LABELS, PARTNERS_PAGE } from '@/lib/staffWords';
 import type { Partner } from '@/lib/types';
 import { Api } from '../../core/api';
@@ -21,8 +22,9 @@ const FLAGS = ['active', 'accepts_leads', 'sponsored', 'sample'] as const;
 
 /**
  * Adding or changing a partner (POST /api/admin/partner-save, checked on the server by partnerInput(): the credit and
- * insurance rules, numbers that are numbers, secure links). A new one is a lender or broker, or an insurer: the
- * marketplace's partners; one already saved keeps its kind.
+ * insurance rules, numbers that are numbers, secure links). A new one is a lender or broker, an insurer, or a company to
+ * book an inspection or a mechanic with (migration 160: where it works and what it looks at); one already saved keeps its
+ * kind.
  */
 @Component({
   selector: 'tb-partner-editor',
@@ -43,7 +45,21 @@ const FLAGS = ['active', 'accepts_leads', 'sponsored', 'sample'] as const;
         @if (kind() === 'finance') {
           <div class="grid3">@for (k of financeFields; track k) { <ng-container [ngTemplateOutlet]="field" [ngTemplateOutletContext]="{ $implicit: k }" /> }</div>
         }
-        @if (kind() === 'inspection') { <div class="grid2">@for (k of ['price_from', 'turnaround']; track k) { <ng-container [ngTemplateOutlet]="field" [ngTemplateOutletContext]="{ $implicit: k }" /> }</div> }
+        @if (kind() === 'inspection' || kind() === 'mechanic') {
+          <span class="hint" style="margin:0">{{ w.bookHint }}</span>
+          <div class="grid2">@for (k of ['price_from', 'turnaround']; track k) { <ng-container [ngTemplateOutlet]="field" [ngTemplateOutletContext]="{ $implicit: k }" /> }</div>
+          @if (kind() === 'inspection') {
+            <div class="grid3">@for (f of features(); track f[0]) {
+              <label class="field"><span>{{ f[1] }}</span><input class="input" [name]="'f_' + f[0]" [value]="feature(f[0])" /></label>
+            }</div>
+          }
+          <fieldset style="border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px"><legend style="font-weight:700;padding:0;margin-bottom:8px">{{ w.states }}</legend>
+            <div class="pill-row">@for (s of states; track s) { <label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" name="states" [value]="s" [checked]="has('states', s)" [attr.data-testid]="'partner-state-' + s" /> {{ s }}</label> }</div>
+            <span class="hint" style="margin:0">{{ w.statesHint }}</span></fieldset>
+          <fieldset style="border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px"><legend style="font-weight:700;padding:0;margin-bottom:8px">{{ w.categories }}</legend>
+            <div class="pill-row">@for (c of categories; track c[0]) { <label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" name="categories" [value]="c[0]" [checked]="has('categories', c[0])" [attr.data-testid]="'partner-cat-' + c[0]" /> {{ c[1] }}</label> }</div>
+            <span class="hint" style="margin:0">{{ w.categoriesHint }}</span></fieldset>
+        }
         @if (kind() === 'transport') { <div class="grid2"><ng-container [ngTemplateOutlet]="field" [ngTemplateOutletContext]="{ $implicit: 'turnaround' }" /></div> }
         @if (kind() === 'insurance' || kind() === 'warranty') {
           <div class="grid3">@for (f of features(); track f[0]) {
@@ -84,12 +100,16 @@ export class PartnerEditor {
   readonly kind = signal('finance');
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
-  /** a new partner is the marketplace's (finance or insurance); one already saved shows its own kind */
+  /** where an inspection or mechanic partner can work, and what it can look at (migration 160) */
+  readonly states = PARTNER_STATES;
+  readonly categories = PARTNER_CATEGORIES.map((k): [string, string] => [k, CAT[k as CategoryKey]?.label ?? k]);
+  has(k: 'states' | 'categories', v: string): boolean { return (this.partner()?.[k] ?? []).includes(v); }
+  /** a new partner is the marketplace's; one already saved shows its own kind */
   readonly kinds = computed((): [string, string][] => {
     const p = this.partner();
     return p ? [[p.kind, PARTNER_KIND_LABELS[p.kind] ?? p.kind]] : MARKET_PARTNER_KINDS;
   });
-  readonly features = computed(() => (this.kind() === 'insurance' ? INSURANCE_FEATURES : WARRANTY_FEATURES));
+  readonly features = computed(() => (this.kind() === 'insurance' ? INSURANCE_FEATURES : this.kind() === 'inspection' ? INSPECTION_FEATURES : WARRANTY_FEATURES));
 
   start(): void {
     this.kind.set(this.partner()?.kind ?? 'finance');
@@ -117,7 +137,8 @@ export class PartnerEditor {
     e.preventDefault();
     const f = new FormData(e.target as HTMLFormElement);
     const kind = this.kind();
-    const feats = kind === 'insurance' ? INSURANCE_FEATURES : kind === 'warranty' ? WARRANTY_FEATURES : [];
+    const feats = kind === 'insurance' ? INSURANCE_FEATURES : kind === 'warranty' ? WARRANTY_FEATURES : kind === 'inspection' ? INSPECTION_FEATURES : [];
+    const covers = kind === 'inspection' || kind === 'mechanic' ? { states: f.getAll('states').map(String), categories: f.getAll('categories').map(String) } : {};
     const features = Object.fromEntries(feats.map(([k]) => [k, String(f.get(`f_${k}`) ?? '')]));
     // fields this kind doesn't show keep what they had (as the first website's editor sends them)
     const fields = Object.fromEntries([...PARTNER_NUMBERS, ...PARTNER_TEXTS, 'lead_email', 'contact_name', 'notes'].map((k) => [k, f.has(k) ? String(f.get(k) ?? '') : k === 'lead_email' || k === 'contact_name' || k === 'notes' ? String(this.priv()?.[k] ?? '') : this.text(k)]));
@@ -125,7 +146,7 @@ export class PartnerEditor {
     this.busy.set(true);
     this.error.set(null);
     try {
-      await firstValueFrom(this.api.post('/api/admin/partner-save', { partnerId: this.partner()?.id ?? null, kind, ...fields, features, ...flags }));
+      await firstValueFrom(this.api.post('/api/admin/partner-save', { partnerId: this.partner()?.id ?? null, kind, ...fields, features, ...covers, ...flags }));
       this.open.set(false);
       this.saved.emit();
     } catch (x) {
@@ -138,7 +159,7 @@ export class PartnerEditor {
 
 /**
  * Partners (/admin/partners = GET /api/admin/partners): the lenders, brokers and insurers that show on the finance and
- * insurance pages once they're switched on, where their leads go, and what each has earned.
+ * insurance pages, and the companies to book an inspection or a mechanic with, once they're switched on, where their leads go, and what each has earned.
  */
 @Component({
   selector: 'tb-admin-partners',
@@ -191,7 +212,7 @@ export class AdminPartnersPage {
 
   shows(p: Partner): string {
     if (p.kind === 'finance') return this.w.rate(String(p.rate_from ?? '-'), String(p.comparison_rate ?? '-'));
-    if (p.kind === 'inspection') return this.w.priceFrom(p.price_from ? money(p.price_from) : '-');
+    if (p.kind === 'inspection' || p.kind === 'mechanic') return [p.states?.length ? p.states.join(', ') : '', p.price_from ? this.w.priceFrom(money(p.price_from)) : ''].filter(Boolean).join(' · ');
     return '';
   }
 

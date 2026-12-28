@@ -316,16 +316,15 @@ export function accountInvoice(doc: AccountInvoiceRow, bank: PaperBank, b: Paper
   return { paper: p, filename: `Tyrebiter-${ref}.pdf` };
 }
 
-/** A vehicle history report (my_report(), or the example), to put on paper. */
-export type ReportPaperRow = { ref?: string | null; what: string; at: string; content: VehicleReport; sample?: boolean };
+/** A vehicle history report (my_report()), to put on paper. */
+export type ReportPaperRow = { ref: string; what: string; at: string; content: VehicleReport };
 /** The report as a PDF: what it's for and when it was read, then each part in the page's own words (reportSections()). */
 export function reportPaper(r: ReportPaperRow, b: PaperBusiness) {
   const p = new Paper();
   letterhead(p, b);
-  p.text(r.sample ? REPORT_PAGE.sampleTitle : REPORT_PAGE.title, 50, 24, { bold: true }); p.line(24);
+  p.text(REPORT_PAGE.title, 50, 24, { bold: true }); p.line(24);
   for (const l of columnLines([r.what], 340, 12)) { p.text(l, 50, 12); p.line(16); }
-  p.text([r.ref ? `Report ${r.ref}` : "", `Read on ${paperDay(r.at)}`].filter(Boolean).join("  ·  "), 50, 9, { colour: MUTED }); p.line(18);
-  if (r.sample) p.wrap(REPORT_PAGE.sampleNote, 50, 495, 9);
+  p.text(`Report ${r.ref}  ·  Read on ${paperDay(r.at)}`, 50, 9, { colour: MUTED }); p.line(18);
   p.rule();
   for (const s of reportSections(r.content, r.at)) {
     p.room(70);
@@ -347,5 +346,5 @@ export function reportPaper(r: ReportPaperRow, b: PaperBusiness) {
   p.room(50);
   p.wrap(reportFoot(r.at), 50, 495, 8);
   p.wrap(`Supplied by ${b.legalName} (ABN ${b.abn}), trading as Tyrebiter.`, 50, 495, 8);
-  return { paper: p, filename: r.sample ? "Tyrebiter-example-report.pdf" : `Tyrebiter-report-${r.ref || "vehicle"}.pdf` };
+  return { paper: p, filename: `Tyrebiter-report-${r.ref}.pdf` };
 }

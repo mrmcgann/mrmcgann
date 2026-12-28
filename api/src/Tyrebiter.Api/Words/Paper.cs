@@ -32,6 +32,9 @@ public sealed partial class Paper
     public static readonly Colour Muted = new(0.43, 0.43, 0.45);
     public static readonly Colour Blue = new(0.184, 0.357, 1);
     public static readonly Colour RuleColour = new(0.85, 0.85, 0.87);
+    // a report's own: what should stop someone, and what to ask about
+    public static readonly Colour Bad = new(0.76, 0.12, 0.16);
+    public static readonly Colour Note = new(0.6, 0.35, 0);
 
     /// <summary>A4, in points.</summary>
     public const double PageWidth = 595.28, PageHeight = 841.89;

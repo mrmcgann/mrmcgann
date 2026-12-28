@@ -147,16 +147,19 @@ describe('The offers on a listing, for its seller (migration 150)', () => {
   });
 });
 
-describe('Accepting an offer on a vehicle with a background check (migration 157)', () => {
-  it('says it\'s checked again first, and only on one that has a check', async () => {
+describe('Accepting an offer on a vehicle with a background check (migrations 157 and 159)', () => {
+  it('says it\'s checked again first, and only while its price has paid for that', async () => {
     let x = open(view());
     x.q('offer-accept-7')!.click();
     await x.settle();
     expect(x.q('offer-checked-7')).toBeNull();
     TestBed.resetTestingModule();
     x = open(view());
-    x.f.componentRef.setInput('checked', true);
+    x.f.componentRef.setInput('check', { state: 'done', at: '2026-12-12T00:10:00Z', recheck: false });
     x.q('offer-accept-7')!.click();
+    await x.settle();
+    expect(x.q('offer-checked-7')).toBeNull();
+    x.f.componentRef.setInput('check', { state: 'done', at: '2026-12-12T00:10:00Z', recheck: true });
     await x.settle();
     expect(x.q('offer-checked-7')!.textContent).toBe("We check it again as you accept, for stolen and money owing. If anything new turns up, the sale doesn't go ahead, and you're both told.");
   });
@@ -164,7 +167,7 @@ describe('Accepting an offer on a vehicle with a background check (migration 157
   it('something new: says why the sale didn\'t go ahead, though the offer\'s gone by then', async () => {
     const said = "We checked it again, and money owing is recorded on it now. The sale hasn't gone ahead.";
     const x = open(view(), { post: () => throwError(() => new HttpErrorResponse({ status: 422, error: { error: said, code: 'background' } })) });
-    x.f.componentRef.setInput('checked', true);
+    x.f.componentRef.setInput('check', { state: 'done', at: '2026-12-12T00:10:00Z', recheck: true });
     x.q('offer-accept-7')!.click();
     await x.settle();
     x.q('offer-yes-7')!.click();

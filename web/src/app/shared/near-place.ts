@@ -51,7 +51,7 @@ let next = 0;
       <select class="input" [id]="id + '-w'" (change)="setWithin($any($event.target).value)" data-testid="near-within">
         @for (o of distances; track o[0]) { <option [value]="o[0]" [selected]="o[0] === within()">{{ o[1] }}</option> }
       </select>
-      @if (near()) { <button type="button" class="np-x" (click)="clear()" data-testid="near-clear">{{ w.clear }}</button> }
+      @if (near() && everywhere()) { <button type="button" class="np-x" (click)="clear()" data-testid="near-clear">{{ w.clear }}</button> }
     </div>
     @if (said()) { <p class="hint np-said" role="status" data-testid="near-said">{{ said() }}</p> }
     <small class="hint" style="margin:0;font-weight:500" [id]="id + '-hint'">{{ w.hint }}</small>
@@ -64,6 +64,8 @@ export class NearPlace {
   readonly near = input<string | undefined>(undefined);
   readonly withinSet = input<string | undefined>(undefined, { alias: 'within' });
   readonly changed = output<SearchFilters>();
+  /** whether the place can be taken off, to look everywhere (not where a place is what's asked for) */
+  readonly everywhere = input(true);
 
   readonly id = `np${++next}`;
   readonly w = NEAR_WORDS;

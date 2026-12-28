@@ -29,8 +29,8 @@ namespace Tyrebiter.Api.Endpoints;
 ///  - GET /api/dealer/listing-text and POST /api/dealer/listing-text { subtitle, text }: the business's standard subtitle
 ///    and text for every listing (migration 86, the dealer tool's standard vehicle text): store_listing_text(),
 ///    store_listing_text_save(). The owner's and managers'.
-///  - GET /api/dealer/services and POST /api/dealer/services { services: [{ kind, link }] }: the business's dealer services
-///    (migration 107, the reference site's Dealer Services): store_services(), store_services_save(). Its store page and listings show
+///  - GET /api/dealer/services and POST /api/dealer/services { services: [{ kind, link, licence }] }: the business's dealer services
+///    (migrations 107 and 160, the reference site's Dealer Services): store_services(), store_services_save(). Its store page and listings show
 ///    them while it's on show with an Enhanced, Premium or Ultimate package. The owner's and managers'.
 ///  - GET /api/dealer/top-picks and POST /api/dealer/top-picks { picks: [listing numbers] }: the business's top picks
 ///    (migration 108, the "Top picks" on a reference-site dealer's store page): store_top_picks(), store_top_picks_save(),
@@ -211,7 +211,7 @@ public static class InboxEndpoints
     internal static Task<IResult> Services(HttpContext ctx, Db db) => Read(ctx, db, "select store_services()::text", []);
 
     /// <summary>
-    /// POST { services: [{ kind, link }] }: store_services_save(), which keeps the reference site's six, each once, each link its own
+    /// POST { services: [{ kind, link, licence }] }: store_services_save(), which keeps the reference site's six, each once, each link its own
     /// page on the business's website (https), in the reference site's order, and refuses anything else in its words (anything that
     /// isn't a list of services is refused as one that didn't come through). Its store page shows them, so this server's
     /// copy of it forgets what it had (its listings catch up within their few seconds).
@@ -227,7 +227,7 @@ public static class InboxEndpoints
         {
             var shaped = new JsonArray();
             foreach (var e in given.Take(12))
-                shaped.Add(e is JsonObject o ? new JsonObject { ["kind"] = Text(o["kind"], 40), ["link"] = Text(o["link"], 300) } : null);
+                shaped.Add(e is JsonObject o ? new JsonObject { ["kind"] = Text(o["kind"], 40), ["link"] = Text(o["link"], 300), ["licence"] = Text(o["licence"], 100) } : null);
             list = shaped;
         }
         try

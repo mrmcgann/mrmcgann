@@ -7,7 +7,7 @@ namespace Tyrebiter.Api.Endpoints;
 
 /// <summary>
 /// Refunds of our fees (migration 142; register section 91): 'fee-refund' { kind, feeId, amount?, why, to?, dry? }, any
-/// fee we took (a listing fee, a success fee, a store's month, a top-up's or a withdrawal's fee, a monthly invoice's
+/// fee we took (a listing fee, a success fee, a store's month, a background check or history report bought on its own, a top-up's or a withdrawal's fee, a monthly invoice's
 /// charge), in part or (with no amount) all that's left of it, back the way it was paid unless to is "balance" (a card
 /// payment onto the balance instead). admin_fee_refund() checks it first (dry: what it would do, changing nothing, as
 /// "check"), then makes it; one back to a card goes to Stripe straight away (FeeRefunds: done, on its way, or Stripe's
@@ -16,7 +16,7 @@ namespace Tyrebiter.Api.Endpoints;
 /// </summary>
 public static partial class AdminEndpoints
 {
-    private static readonly string[] FeeKinds = ["listing_fee", "success_fee", "store", "topup_fee", "cashout_fee", "billing"];
+    private static readonly string[] FeeKinds = ["listing_fee", "success_fee", "store", "service", "topup_fee", "cashout_fee", "billing"];
 
     private static async Task<(int Status, JsonObject Answer)> FeeRefundActionAsync(HttpContext ctx, Db db, Caller who, Body b)
     {

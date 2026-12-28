@@ -64,8 +64,8 @@ import { DISCOVER_EMAIL, PROMOTION_LEVELS, PROMOTION_LIMITS } from '../../src/li
 import { adChosen, adFor, adSeenBody, boxFor, listingContext, searchContext, NATIVE_SIZE, NATIVE_LOGO } from '../../src/lib/ads.ts';
 import { AD_LABEL, IMAGE_EXT, IMAGE_MIME, AD_SPOT_KEYS, AD_LINK, AD_DEFAULTS, AD_EMAIL, AD_SIZES, AD_SPOTS, AD_CHECK_KEYS, AD_NATIVE_CHECK_KEYS, AD_ERRORS, AD_IMAGE_NEEDED, AD_IMAGE_PATH, AD_IMAGE_MAX, NATIVE_MAX, NATIVE_MIN } from '../../src/lib/ads.ts';
 import { AD_VIDEO_CHECK_KEYS, AD_VIDEO_ERRORS, AD_VIDEO_EVENTS, AD_VIDEO_PATH, LARGE_SIZE, VIDEO_LIMITS } from '../../src/lib/ads.ts';
-import { ACTION_WORDS, CORRECTABLE, ID_STATUSES, LEAD_STATUSES, PARTNER_KINDS, PARTNER_LABELS, PARTNER_NUMBERS, PARTNER_TEXTS } from '../../src/lib/adminActions.ts';
-import { INSURANCE_FEATURES, WARRANTY_FEATURES } from '../../src/lib/finance.ts';
+import { ACTION_WORDS, CORRECTABLE, ID_STATUSES, LEAD_STATUSES, PARTNER_CATEGORIES, PARTNER_KINDS, PARTNER_STATES, PARTNER_LABELS, PARTNER_NUMBERS, PARTNER_TEXTS } from '../../src/lib/adminActions.ts';
+import { INSPECTION_FEATURES, INSURANCE_FEATURES, WARRANTY_FEATURES } from '../../src/lib/finance.ts';
 import { SOLD_WINDOW_DAYS } from '../../src/lib/seo.ts';
 import { LEAD_KINDS, LEAD_FIELDS, KIND_NOUN } from '../../src/lib/partners.ts';
 import { OPTIONAL } from '../../src/lib/outboxWords.ts';
@@ -100,8 +100,8 @@ import {
   BACKGROUND_BRIEF, backgroundBrief, backgroundFoot, backgroundLook, backgroundRows, backgroundWhyNot, offerCheckLine, planCheckLine, recordDay, recordPlace, registrationLine, sellerCheck,
   sellerBackgroundAct, sellerBackgroundLines,
 } from '../../src/lib/background.ts';
-import { SERVICE_NAMES, SERVICE_PAY, SERVICE_SAID, serviceCan, serviceGo, serviceWay } from '../../src/lib/services.ts';
-import { REPORT as HISTORY, REPORT_LIMITS, REPORT_PAGE, REPORT_SAID, SAMPLE_REPORT } from '../../src/lib/vehicleReport.ts';
+import { DEFAULT_SERVICE_PRICES, SERVICE_NAMES, SERVICE_PAY, SERVICE_SAID, serviceCan, serviceGo, serviceWay } from '../../src/lib/services.ts';
+import { REPORT as HISTORY, REPORT_LIMITS, REPORT_PAGE, REPORT_SAID } from '../../src/lib/vehicleReport.ts';
 import { BEFORE_YOU_BUY, INSPECTIONS_PAGE, MECHANICS_PAGE, PARTNER_CARD, partnerFrom, partnerPlaces, partnersFor, reportGo, workshopAway, workshopsFound } from '../../src/lib/beforeYouBuy.ts';
 import { PAGE_STATES, POST_STATUSES, STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
 import { STATUS_SITE, serverNow } from '../../src/lib/statusSite.ts';
@@ -1480,7 +1480,7 @@ const appCases = {
   // what's said about its check beside an offer, and in the plan picker (migration 159)
   offerCheck: BG_DOCS.flatMap((b) => ['buyer', 'accept', 'seller'].map((who) => ({ b, who, out: offerCheckLine(b, who) }))),
   planCheck: [[null, 6.6], [{ owing: true, pays: true, at: null }, 6.6], [{ owing: false, pays: true, at: '2026-12-20T03:00:00Z' }, null], [{ owing: true, pays: false, at: '2026-12-20T03:00:00Z' }, 6.6], [{ owing: true, pays: false, at: null }, 6.6],
-    [{ owing: true, pays: false, at: null }, null]].map(([p, price]) => ({ p, price, out: planCheckLine(p, price) })),
+    [{ owing: true, pays: false, at: null }, null], [{ owing: true, pays: null, at: null }, 6.6]].map(([p, price]) => ({ p, price, out: planCheckLine(p, price) })),
   // paying for something on its own (migration 159): what can pay, and what's chosen
   serviceWays: [{ balance: 20, ready: true }, { balance: 5, ready: true }, { balance: -12, autopay: { on: true, room: 500 }, ready: true }, { balance: 0, autopay: { on: false, room: 500 }, ready: false },
     { balance: 100, account: { hold: false, room: 40 }, ready: true }, { balance: 100, account: { hold: true, room: 400 }, ready: true }, { balance: 0, account: { hold: false, room: 5 }, ready: true }, { balance: 0, account: { hold: false, room: null }, ready: false }]
@@ -1841,10 +1841,10 @@ const out = {
   // background checks (src/lib/background.ts; Words/Background.cs, migration 157): which listings have one, what's wrong with
   // a plate or VIN, the makes that go by more than one name, what's said when an offer turns something up, and the limits
   background: { categories: ROAD_VEHICLES, vinOptional: VIN_OPTIONAL, states: LIST_STATES, identity: IDENTITY, sameMakes: SAME_MAKES, offer: BACKGROUND_OFFER, said: BACKGROUND_SAID, limits: { ...BACKGROUND_LIMITS } },
-  // what's bought on its own (src/lib/services.ts; Words/Services.cs, migration 159), and vehicle history reports
+  // what's bought on its own (src/lib/services.ts; Words/ServiceWords.cs, migration 159), and vehicle history reports
   // (src/lib/vehicleReport.ts; Words/VehicleReport.cs, migration 160): the sections' words, held by exported cases
-  services: { names: SERVICE_NAMES, said: SERVICE_SAID },
-  vehicleReport: { words: { ...HISTORY }, limits: { ...REPORT_LIMITS }, said: REPORT_SAID, title: REPORT_PAGE.title, sampleNote: REPORT_PAGE.sampleNote, sample: SAMPLE_REPORT,
+  services: { names: SERVICE_NAMES, said: SERVICE_SAID, prices: DEFAULT_SERVICE_PRICES },
+  vehicleReport: { words: { ...HISTORY }, limits: { ...REPORT_LIMITS }, said: REPORT_SAID, title: REPORT_PAGE.title, 
     records: Object.fromEntries(['stolenYes', 'stolenNo', 'writtenNo', 'written', 'writtenHelp', 'owingYes', 'owingNo', 'owingHelp', 'owingNotHelp', 'registered', 'registeredIn', 'registeredUntil', 'registeredNo', 'suspended', 'suspendedHelp'].map((k) => [k, BACKGROUND[k]])) },
   // live chat (src/lib/chatWords.ts; Words/Chat.cs, migration 137): its limits, and what the API says of its own
   chat: { limits: { ...CHAT_LIMITS }, said: CHAT_SAID },
@@ -1960,7 +1960,7 @@ const out = {
     actions: { words: ACTION_WORDS, leadStatuses: LEAD_STATUSES, idStatuses: ID_STATUSES,
       // partners (the editor's fields and the features each kind compares) and the details staff correct on a listing
       partners: { kinds: PARTNER_KINDS, texts: PARTNER_TEXTS, numbers: PARTNER_NUMBERS, labels: PARTNER_LABELS,
-        features: { insurance: INSURANCE_FEATURES, warranty: WARRANTY_FEATURES } },
+        features: { insurance: INSURANCE_FEATURES, warranty: WARRANTY_FEATURES, inspection: INSPECTION_FEATURES }, states: PARTNER_STATES, categories: PARTNER_CATEGORIES },
       correctable: CORRECTABLE },
   },
   // the legal documents as the website writes them, {{TOKENS}} and [[tags]] and all (LEGAL_DOCS in

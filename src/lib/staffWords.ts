@@ -812,6 +812,12 @@ export const PARTNERS_PAGE = {
   leadEmail: "Leads go to (email)",
   contact: "Contact name",
   notes: "Private notes (agreement, fee)",
+  /** an inspection or mechanic partner (migration 160) */
+  states: "Where they work",
+  statesHint: "None ticked: all of Australia.",
+  categories: "What they look at",
+  categoriesHint: "None ticked: anything with a number plate or VIN.",
+  bookHint: "People book and pay on their own site, from the booking link below. Fill in its blanks and it opens with what the listing shows.",
   flags: { active: "Show on the site", accepts_leads: "Takes call-back requests", sponsored: "Sponsored (labelled)", sample: "Sample data" } as Record<string, string>,
   save: "Save",
   saving: "Saving…",

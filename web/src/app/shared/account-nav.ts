@@ -12,8 +12,9 @@ import { DEALER_HOME } from '@/lib/dealerWords';
 import { TEAMS_PAGE } from '@/lib/teamWords';
 import type { Profile } from '@/lib/types';
 import { Session } from '../core/session';
+import { Site } from '../core/site';
 
-export type AccountPage = 'account' | 'advertising' | 'api' | 'autopay' | 'balance' | 'cards' | 'chats' | 'invoicing' | 'notifications' | 'recent' | 'security' | 'store' | 'teams' | 'watchlist';
+export type AccountPage = 'account' | 'advertising' | 'api' | 'autopay' | 'balance' | 'cards' | 'chats' | 'invoicing' | 'notifications' | 'recent' | 'reports' | 'security' | 'store' | 'teams' | 'watchlist';
 
 /** My Tyrebiter's side menu, the way the reference site's is: buying, selling, and the account with its balance. */
 @Component({
@@ -31,6 +32,7 @@ export type AccountPage = 'account' | 'advertising' | 'api' | 'autopay' | 'balan
       <a routerLink="/watchlist" fragment="searches">Saved searches</a>
       <a routerLink="/watchlist" fragment="sellers">Favourite sellers</a>
       <a routerLink="/account/recently-viewed" [class.on]="current() === 'recent'" data-testid="nav-recent">{{ recent }}</a>
+      @if (reportsOn || current() === 'reports') { <a routerLink="/account/reports" [class.on]="current() === 'reports'" data-testid="nav-reports">{{ reports }}</a> }
       <span class="h">Selling</span>
       <a routerLink="/sell/dashboard">My listings</a>
       <a routerLink="/sell">List an item</a>
@@ -71,6 +73,9 @@ export class AccountNav {
   readonly chats = CHAT_WORDS.chats;
   /** the listings they've looked at while logged in (migration 122), as the reference site's Buying menu has them */
   readonly recent = RECENT_PAGE.title;
+  /** the vehicle history reports they've bought (migration 160), while they're sold */
+  readonly reports = 'Vehicle history reports';
+  readonly reportsOn = !!inject(Site).config.vehicle?.report;
   /** the cards they've saved to pay Tyrebiter's fees with (migration 132), the reference site's Payment methods */
   readonly cards = SAVED_CARDS_PAGE.menu;
   /** fees charged to a saved card each Thursday (migration 133), the reference site's AutoPay */

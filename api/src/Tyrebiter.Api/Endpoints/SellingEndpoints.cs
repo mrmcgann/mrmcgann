@@ -32,29 +32,6 @@ public static class SellingEndpoints
         app.MapPost("/api/seller/decide", Decide).RequireRateLimiting("member");
         app.MapGet("/api/seller/report", Report);
         app.MapGet("/api/seller/listings", Listings);
-        app.MapPost("/api/seller/background", CheckAgain).RequireRateLimiting("member");
-    }
-
-    /// <summary>
-    /// POST { lotId }: the seller has a vehicle's background check done again (background_again(), migration 157), after a
-    /// record's been put right: 3 times a listing, a day apart. Answers with their side of it, the check on its way.
-    /// </summary>
-    internal static async Task<IResult> CheckAgain(HttpContext ctx, Db db, BackgroundChecks checks, PublicCache cache)
-    {
-        Edge.Private(ctx);
-        var b = await Body.ReadAsync(ctx);
-        if (ctx.Member() is not { } who) return Members.SignInFirst();
-        if (Positive(b.Number("lotId")) is not { } lot) return Members.Fail("Which listing?");
-        try
-        {
-            var json = await checks.AgainAsync(who, lot);
-            cache.Forget($"lot:{lot}");
-            return Edge.Json(json ?? "null");
-        }
-        catch (PostgresException e)
-        {
-            return Members.Fail(Members.Friendly(e, Log(ctx)));
-        }
     }
 
     /// <summary>
@@ -69,6 +46,13 @@ public static class SellingEndpoints
     }
 
     private static ILogger Log(HttpContext ctx) => ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.Selling");
+
+    private static JsonObject With(JsonObject o, string key, JsonNode? value)
+    {
+        var copy = (JsonObject)o.DeepClone();
+        copy[key] = value?.DeepClone();
+        return copy;
+    }
 
     /// <summary>A positive whole number, as Number.isInteger(n) and n > 0.</summary>
     private static long? Positive(double n) => Js.Id(n) is > 0 and var id ? id : null;
@@ -145,7 +129,7 @@ public static class SellingEndpoints
         var me = JsonNode.Parse(await db.ScalarAsync(who, "select me()::text") ?? "null");
         var q = await fees.QuoteAsync(lotId, null);
         var lot = JsonNode.Parse(await db.ScalarAsync(Caller.Service,
-            "select jsonb_build_object('status', status, 'state', state, 'run_days', run_days, 'end_hour', end_hour, 'subtitle', subtitle, 'asking', method = 'classified', 'owing', background_offered(category), 'checked', category = any (background_categories()) and (background_state()->>'on')::boolean)::text from lots where id = $1", [lotId]) ?? "null");
+            "select jsonb_build_object('status', status, 'state', state, 'run_days', run_days, 'end_hour', end_hour, 'subtitle', subtitle, 'asking', method = 'classified', 'owing', background_offered(category), 'check', background_plan(id), 'check_price', service_price('check'))::text from lots where id = $1", [lotId]) ?? "null");
         if (q is null || lot is null) return Members.Fail("We couldn't work out the price. Try again.");
         var raw = await settings.AllAsync();
         var selling = AppConfig.Overlay(raw)["selling"];
@@ -191,9 +175,10 @@ public static class SellingEndpoints
             ["usualPackagePrices"] = testing ? priced["usualPackagePrices"]?.DeepClone() : null,
             ["usualExtraPrices"] = testing ? priced["usualExtraPrices"]?.DeepClone() : null,
             ["test"] = priced["test"]?.DeepClone(),
-            // a vehicle's background check (migration 157): whether they're on, and whether money owing can be checked, for
-            // what each package says it has and the money owing check among its extras
-            ["background"] = Js.Truthy(lot["checked"]) ? new JsonObject { ["owing"] = Js.Truthy(lot["owing"]) } : null,
+            // a vehicle's background check, built into its price (migrations 157 and 159; background_plan()): whether what they're
+            // paying pays for a new one, or listing it again free keeps its last one (and from when), whether money owing can be
+            // checked, and what another one costs. Null for anything else, and while they're off
+            ["background"] = lot["check"] is JsonObject check ? With(check, "price", lot["check_price"]) : null,
             // a dealer package covering it (migration 75): its level, how much of it is in use, and whether it's this listing's now
             ["covered"] = q.Covered?.DeepClone(),
             // the seller's saved cards (migration 132), to pay with in a tap: the one used last first, never Stripe's ids

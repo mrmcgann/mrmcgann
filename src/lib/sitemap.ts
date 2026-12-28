@@ -66,6 +66,13 @@ export function directorySitemap(rows: SitemapRows, siteUrl: string): SitemapEnt
     .map((p): SitemapEntry => ({ url: `${siteUrl}${p}`, changeFrequency: "daily", priority: p === "/dealers" ? 0.6 : 0.5 }));
 }
 
+/** The new website's pages beside a vehicle (migration 160), while each is on (GET /api/app/config's vehicle): buying a
+ *  history report, booking an inspection, finding a mechanic. Off, each asks not to be listed. */
+export function vehicleSitemap(v: { report?: number | null; inspections?: boolean; mechanics?: boolean } | null | undefined, siteUrl: string): SitemapEntry[] {
+  return [...(v?.report != null ? ["/history-report"] : []), ...(v?.inspections ? ["/inspections"] : []), ...(v?.mechanics ? ["/mechanics"] : [])]
+    .map((p): SitemapEntry => ({ url: `${siteUrl}${p}`, changeFrequency: "daily", priority: 0.5 }));
+}
+
 const xml = (s: string) => s.replace(/[&<>'"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&apos;", '"': "&quot;" })[c] as string);
 /** A time as the sitemap writes it ("" when it isn't one). */
 const iso = (v: string) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? "" : d.toISOString(); };
