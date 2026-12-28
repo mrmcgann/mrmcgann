@@ -731,7 +731,8 @@ fun SelectBox(label: String, options: List<FilterOption>, selected: String, modi
     Box(modifier) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp).background(C.soft, RoundedCornerShape(Shape.field))
-                .clickable(role = Role.DropdownList) { open = true }
+                // nothing to choose from (a model before its make): nothing to open
+                .clickable(enabled = options.isNotEmpty(), role = Role.DropdownList) { open = true }
                 .semantics { contentDescription = "$label, $current" }
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,

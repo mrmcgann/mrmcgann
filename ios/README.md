@@ -312,6 +312,20 @@ app.json's cases and the kit's `BackgroundTests` and `BeforeYouBuyTests`, which 
 In App Store Connect's App Privacy, a check or a report a member buys is Purchases, Purchase History: linked to them, for
 app functionality, not used for tracking.
 
+## Value my car
+
+`ValueMyCarView.swift` (migration 161; `docs/legal-basis.md` section 115; the kit's `CarValue.swift`): what one's worth by its
+make, model, year and kilometres, from what's sold on Tyrebiter (`GET /api/value`, no log-in), as a lower, middle and higher
+price with where they come from (`ValueWords.view(_:ask:year:)`); and by number plate while a valuer's connected (`AppConfig.value`'s
+`plates`; `POST /api/value/plate`, a member who's authenticated), sent in the request, never an address. Selling, "Start a
+listing" opens List an item with its details filled in (`Route.listItem(id:start:)`, `ListingStart`); buying, ones like it for sale,
+an inspection or a history report. It's in My Tyrebiter's menu and on Discover once it can price enough to be any use
+(`value.shown`), and any link to `/value-my-car` opens it. The words are shared.json's `words.value`, held by app.json's cases and
+the kit's `CarValueTests` (`tests/fixtures/api/car-value.json`, `plate-value.json`).
+
+In App Store Connect's App Privacy, a number plate a member asks us to value is Other Data: linked to them, for app
+functionality, not used for tracking (it goes to the valuer without saying who asked, and we delete it after 30 days).
+
 ## Ads
 
 `AdViews.swift`: the website's ad spots where they fit on a phone (migration 121; `docs/legal-basis.md` section 69), as
@@ -351,4 +365,4 @@ prompt. The app never asks to track: it has no advertising identifier.
 Links to the website open in the app (universal links, from the website's apple-app-site-association): a listing, a
 search, the watchlist, the account's pages (a purchase, filing a dispute report on it, and a report:
 `/account/disputes/…`), List an item (`/sell/new`, a draft with `?id=`), My listings (`/sell/dashboard`, a tab with
-`?tab=`), shipping templates (`/sell/shipping-templates`), signing in and joining (`Route.fromLink`, the Android app's are the same). An alert's link to every store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`), compare (`/compare?ids=`), Help (`/help`, with `#section`) or a legal document (`/terms`, `/seller-agreement`, `/website-terms`, `/privacy`), finance (`/finance`, with `?lot=` or `?price=`), insurance (`/insurance`, with `?lot=`, `?make=`, `?model=`, `?year=`), inspections (`/inspections`, with `?lot=`), Find a mechanic (`/mechanics`, with `?near=` and `?within=`) or the history reports they've bought (`/account/reports`, one at `/account/reports/…`) opens in the app too; the website's apple-app-site-association adds those paths once this app replaces the first one, which hasn't got them. Any other page of the website opens in Safari.
+`?tab=`), shipping templates (`/sell/shipping-templates`), signing in and joining (`Route.fromLink`, the Android app's are the same). An alert's link to every store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`), compare (`/compare?ids=`), Help (`/help`, with `#section`) or a legal document (`/terms`, `/seller-agreement`, `/website-terms`, `/privacy`), finance (`/finance`, with `?lot=` or `?price=`), insurance (`/insurance`, with `?lot=`, `?make=`, `?model=`, `?year=`), inspections (`/inspections`, with `?lot=`), Find a mechanic (`/mechanics`, with `?near=` and `?within=`), Value my car (`/value-my-car`, with what's asked) or the history reports they've bought (`/account/reports`, one at `/account/reports/…`) opens in the app too; the website's apple-app-site-association adds those paths once this app replaces the first one, which hasn't got them. Any other page of the website opens in Safari.

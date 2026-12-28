@@ -8,17 +8,22 @@ import { EDGE_SECRET } from './core/api';
 
 const env = (k: string, d = '') => process.env[k] || d;
 
-// What the menus show beside a vehicle (history reports, inspections, mechanics): the API's word on what's on, asked for
-// once a minute whoever's being served, and never waited for (until it has answered, the menus leave them out).
+// What the menus show beside a vehicle (history reports, inspections, mechanics) and Value my car: the API's word on what's
+// on, asked for once a minute whoever's being served, and never waited for (until it has answered, the menus leave them out).
 let vehicle: SiteConfig['vehicle'];
+let value: SiteConfig['value'];
 let vehicleAt = 0;
 function askVehicle(api: string): void {
   if (Date.now() - vehicleAt < 60_000) return;
   vehicleAt = Date.now();
   const secret = env('EDGE_SECRET');
   void fetch(`${api}/api/app/config`, { headers: secret ? { 'X-Edge-Secret': secret } : {}, signal: AbortSignal.timeout(10_000) })
-    .then((r) => (r.ok ? (r.json() as Promise<{ vehicle?: { report?: number | null; inspections?: boolean; mechanics?: boolean } }>) : null))
-    .then((c) => { if (c) vehicle = { report: c.vehicle?.report != null, inspections: c.vehicle?.inspections === true, mechanics: c.vehicle?.mechanics === true }; })
+    .then((r) => (r.ok ? (r.json() as Promise<{ vehicle?: { report?: number | null; inspections?: boolean; mechanics?: boolean }; value?: { shown?: boolean } }>) : null))
+    .then((c) => {
+      if (!c) return;
+      vehicle = { report: c.vehicle?.report != null, inspections: c.vehicle?.inspections === true, mechanics: c.vehicle?.mechanics === true };
+      value = c.value?.shown === true;
+    })
     .catch(() => undefined);
 }
 
@@ -39,6 +44,7 @@ function siteConfig(): SiteConfig {
     address: env('ADDRESS'),
     securityEmail: env('SECURITY_EMAIL') || env('SUPPORT_EMAIL', 'help@tyrebiter.com.au'),
     vehicle,
+    value,
   };
 }
 

@@ -155,6 +155,8 @@ public struct GuideWords: Decodable, Sendable, Hashable {
     public var words: [String: String]
     /// What similar means, by how they were found ("near", "model", "any", "words_make", "words").
     public var how: [String: String]
+    /// That each price was moved to the listing's year first ("year"), or its year and kilometres ("both") (migration 161).
+    public var moved: [String: String]
     /// The suggestion's button, by the field it fills ("start_price", "asking_price", "buy_now").
     public var use: [String: String]
     public var limits: Limits
@@ -181,11 +183,12 @@ public struct GuideWords: Decodable, Sendable, Hashable {
         }
     }
 
-    enum CodingKeys: String, CodingKey { case words, how, use, limits }
+    enum CodingKeys: String, CodingKey { case words, how, moved, use, limits }
 
-    public init(words: [String: String] = [:], how: [String: String] = [:], use: [String: String] = [:], limits: Limits = Limits()) {
+    public init(words: [String: String] = [:], how: [String: String] = [:], moved: [String: String] = [:], use: [String: String] = [:], limits: Limits = Limits()) {
         self.words = words
         self.how = how
+        self.moved = moved
         self.use = use
         self.limits = limits
     }
@@ -194,6 +197,7 @@ public struct GuideWords: Decodable, Sendable, Hashable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         words = c.or(.words, [:])
         how = c.or(.how, [:])
+        moved = c.or(.moved, [:])
         use = c.or(.use, [:])
         limits = c.or(.limits, Limits())
     }
@@ -229,6 +233,8 @@ public struct PriceGuide: Decodable, Sendable, Equatable {
     public var why: String?
     public var parts: Bool
     public var how: String?
+    /// Whether each price was moved to the listing's year first ("year"), or its year and kilometres ("both").
+    public var moved: String?
     public var sold: Sold?
     public var auctions: Auctions?
     public var forSale: ForSale?
@@ -236,11 +242,11 @@ public struct PriceGuide: Decodable, Sendable, Equatable {
     public var search: String?
     public var closed: String?
 
-    enum CodingKeys: String, CodingKey { case why, parts, how, sold, auctions, forSale = "for_sale", search, closed }
+    enum CodingKeys: String, CodingKey { case why, parts, how, moved, sold, auctions, forSale = "for_sale", search, closed }
 
-    public init(why: String? = nil, parts: Bool = false, how: String? = nil, sold: Sold? = nil, auctions: Auctions? = nil, forSale: ForSale? = nil,
+    public init(why: String? = nil, parts: Bool = false, how: String? = nil, moved: String? = nil, sold: Sold? = nil, auctions: Auctions? = nil, forSale: ForSale? = nil,
                 search: String? = nil, closed: String? = nil) {
-        self.why = why; self.parts = parts; self.how = how; self.sold = sold; self.auctions = auctions; self.forSale = forSale
+        self.why = why; self.parts = parts; self.how = how; self.moved = moved; self.sold = sold; self.auctions = auctions; self.forSale = forSale
         self.search = search; self.closed = closed
     }
 
@@ -249,6 +255,7 @@ public struct PriceGuide: Decodable, Sendable, Equatable {
         why = c.maybe(.why)
         parts = c.or(.parts, false)
         how = c.maybe(.how)
+        moved = c.maybe(.moved)
         sold = c.maybe(.sold)
         auctions = c.maybe(.auctions)
         forSale = c.maybe(.forSale)
@@ -295,7 +302,9 @@ public enum GuideLines {
         }
         if let f = g.forSale { lines.append(Words.fill(w["forSale"], ["n": Words.count(f.n), "low": m(f.low), "high": m(f.high)])) }
         if g.sold != nil || auctions != nil || g.forSale != nil, let how = g.how, let line = w.how[how] {
-            lines.append(Words.fill(line, ["near": "\(w.limits.yearsNear)", "wide": "\(w.limits.yearsWide)"]))
+            // and, when its prices were, that each was moved to the listing's year and kilometres first
+            let moved = g.sold == nil ? nil : g.moved.flatMap { w.moved[$0] }
+            lines.append(Words.fill(line, ["near": "\(w.limits.yearsNear)", "wide": "\(w.limits.yearsWide)"]) + (moved.map { " \($0)" } ?? ""))
             lines.append(w["note"])
         }
         let key = sale == "auction" ? "start_price" : sale == "classified" ? "asking_price" : "buy_now"

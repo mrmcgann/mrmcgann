@@ -34,7 +34,7 @@ extension Route {
     var spread: Spread {
         switch self {
         case .discover, .categories, .results, .listing, .watchlists, .recentlyViewed, .stores, .store, .compare,
-             .member, .myListings, .chats: .full
+             .member, .myListings, .chats, .value: .full
         case .search, .notifications, .savedSearches, .purchases, .purchase, .chat, .lotChat, .listItem, .myListing,
              .shippingTemplates, .dispute, .legal, .help, .finance, .insurance, .inspections, .mechanics, .reports,
              .report: .page

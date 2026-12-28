@@ -435,6 +435,27 @@ public struct AppConfig: Decodable, Sendable, Hashable {
     public var background: Bool
     /// What can be done before buying a vehicle (migrations 159 and 160); nil from an API that doesn't say.
     public var vehicle: Vehicle?
+    /// Value my car (migration 161); nil from an API that doesn't say.
+    public var value: Value?
+
+    /// Whether it can be used at all, whether it's in the menus (it can price enough to be any use), and whether a number plate
+    /// can be typed.
+    public struct Value: Decodable, Sendable, Hashable {
+        public var on: Bool
+        public var shown: Bool
+        public var plates: Bool
+
+        enum CodingKeys: String, CodingKey { case on, shown, plates }
+
+        public init(on: Bool = false, shown: Bool = false, plates: Bool = false) { self.on = on; self.shown = shown; self.plates = plates }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            on = c.or(.on, false)
+            shown = c.or(.shown, false)
+            plates = c.or(.plates, false)
+        }
+    }
 
     /// What another background check and a vehicle history report cost, while each can be bought, and whether there's anyone
     /// to book an inspection or a mechanic with.
@@ -459,15 +480,15 @@ public struct AppConfig: Decodable, Sendable, Hashable {
         }
     }
 
-    enum CodingKeys: String, CodingKey { case minVersion, stores, notice, phone, supportEmail, status, photoSearch, describe, background, vehicle }
+    enum CodingKeys: String, CodingKey { case minVersion, stores, notice, phone, supportEmail, status, photoSearch, describe, background, vehicle, value }
     private struct On: Decodable { var on: Bool? }
 
     public init(minIOS: String = "1.0.0", minAndroid: String = "1.0.0", iosStore: String? = nil, androidStore: String? = nil, notice: String? = nil,
                 phone: String? = nil, supportEmail: String? = nil, status: URL? = nil, photoSearch: Bool = false, describe: Bool = false,
-                background: Bool = false, vehicle: Vehicle? = nil) {
+                background: Bool = false, vehicle: Vehicle? = nil, value: Value? = nil) {
         self.minIOS = minIOS; self.minAndroid = minAndroid; self.iosStore = iosStore; self.androidStore = androidStore; self.notice = notice
         self.phone = phone; self.supportEmail = supportEmail; self.status = status; self.photoSearch = photoSearch; self.describe = describe
-        self.background = background; self.vehicle = vehicle
+        self.background = background; self.vehicle = vehicle; self.value = value
     }
 
     public init(from decoder: Decoder) throws {
@@ -487,6 +508,7 @@ public struct AppConfig: Decodable, Sendable, Hashable {
         describe = c.or(.describe, false)
         background = (c.maybe(.background) as On?)?.on ?? false
         vehicle = c.maybe(.vehicle)
+        value = c.maybe(.value)
     }
 
     /// Whether version `a` is older than `b` (versionOlder() in src/lib/appConfig.ts: the first three numbers, a missing

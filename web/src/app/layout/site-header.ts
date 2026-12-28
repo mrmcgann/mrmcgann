@@ -119,6 +119,7 @@ import { Site } from '../core/site';
           @if (beside?.report) { <a routerLink="/history-report">Vehicle history report</a> }
           @if (beside?.inspections) { <a routerLink="/inspections">Pre-purchase inspection</a> }
           @if (beside?.mechanics) { <a routerLink="/mechanics">Find a mechanic</a> }
+          @if (value) { <a routerLink="/value-my-car">Value my car</a> }
           <a routerLink="/help">Help</a>
           <span class="when-out"><a routerLink="/signin">{{ words.logIn }}</a><a routerLink="/join">{{ words.signUp }}</a></span>
           <span class="when-in"><a href="/" (click)="$event.preventDefault(); signOut()">{{ words.logOut }}</a></span>
@@ -143,6 +144,7 @@ import { Site } from '../core/site';
           <a routerLink="/finance">Finance</a>
           <a routerLink="/insurance">Insurance</a>
           @if (beside?.mechanics) { <a routerLink="/mechanics">Find a mechanic</a> }
+          @if (value) { <a routerLink="/value-my-car">Value my car</a> }
         </div>
       </div>
     </nav>
@@ -158,6 +160,8 @@ export class SiteHeader {
   readonly cats = DISCOVER_ORDER.filter((k) => (MARKET_CATEGORIES as readonly string[]).includes(k)).map((k) => CAT[k as CategoryKey]).filter(Boolean);
   /** the pages beside a vehicle, while each is on (migration 160) */
   readonly beside = inject(Site).config.vehicle;
+  /** and Value my car, once it can price enough (migration 161) */
+  readonly value = inject(Site).config.value;
   readonly searchOpen = signal(false);
   readonly menuOpen = signal(false);
   readonly acctOpen = signal(false);

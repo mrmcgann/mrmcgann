@@ -61,7 +61,7 @@ export type Spread = keyof typeof SPREADS;
 /** Every screen in the apps, by the name both know it by (each app's Route), and how far it spreads. */
 export const SCREENS: Record<string, Spread> = {
   discover: 'full', categories: 'full', results: 'full', listing: 'full', watchlists: 'full', recentlyViewed: 'full',
-  stores: 'full', store: 'full', compare: 'full', member: 'full', myListings: 'full', chats: 'full',
+  stores: 'full', store: 'full', compare: 'full', member: 'full', myListings: 'full', chats: 'full', value: 'full',
   search: 'page', notifications: 'page', savedSearches: 'page', purchases: 'page', purchase: 'page', chat: 'page', lotChat: 'page',
   listItem: 'page', myListing: 'page', shippingTemplates: 'page', dispute: 'page', legal: 'page', help: 'page', finance: 'page', insurance: 'page',
   inspections: 'page', mechanics: 'page', reports: 'page', report: 'page',

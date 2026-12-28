@@ -2515,6 +2515,32 @@
       "many": "You've looked at a lot of price guides. Try again in an hour."
     }
   },
+  "carValue": {
+    "categories": [
+      "cars",
+      "motorbikes",
+      "trucks",
+      "caravans",
+      "boats"
+    ],
+    "limits": {
+      "sales": 60,
+      "models": 12,
+      "perModel": 3,
+      "shown": 20,
+      "plates": 3,
+      "plateDays": 30,
+      "plateKm": 5000,
+      "keepDays": 730,
+      "waitSeconds": 15
+    },
+    "said": {
+      "unknown": "We couldn't find that number plate. Check it and its state, or use its make and model.",
+      "failed": "The records didn't answer just now, and it hasn't used one of yours. Try again in a few minutes, or use its make and model.",
+      "many": "You've tried a lot of number plates. Try again in an hour.",
+      "off": "Value my car isn't available right now."
+    }
+  },
   "background": {
     "categories": [
       "cars",
@@ -21298,6 +21324,8 @@
         "vehicleCosts": "Saved.",
         "vehicleOn": "Turned on.",
         "vehicleOff": "Turned off.",
+        "valueShown": "It's in the menus now.",
+        "valueWaits": "It goes in the menus by itself once enough models can be priced.",
         "giveWhy": "Say why, in a few words: the seller is told.",
         "given": "Given: {plan}, free. The seller's been told.",
         "givenSomething": "a promotion"
@@ -22133,7 +22161,11 @@
         ],
         [
           "Writing your listing",
-          "As you type your listing's title on the first step of List an item, it's sent to us to suggest a category, by our own rules, not an AI. It isn't kept unless you save that step, when it's your draft's title. If you ask us to write your listing's description (Write it for me, in List an item), we send its details as your form has them (its category and kind, its make, model, year, kilometres and the like, and its title and subtitle), what you pick about it, your notes and what you've written so far to Claude, an AI made by Anthropic, a company in the United States, where it may be processed, to write it. Nothing else goes with it: not your name, your account, where the item is or what it costs, and notes with a phone number, email or website aren't sent. We don't keep what's sent or what it writes, unless you use it in your listing (then it's your description), and Anthropic doesn't use it to train its models, and generally deletes it within 30 days. The price guide on the Price step is worked out from listings on Tyrebiter that anyone can see (what sold, closed or is for sale, and for how much) and what accepted offers sold for. It shows only the middle prices, and only from 5 listings or more, never who sold or bought them or what any one offer was."
+          "As you type your listing's title on the first step of List an item, it's sent to us to suggest a category, by our own rules, not an AI. It isn't kept unless you save that step, when it's your draft's title. If you ask us to write your listing's description (Write it for me, in List an item), we send its details as your form has them (its category and kind, its make, model, year, kilometres and the like, and its title and subtitle), what you pick about it, your notes and what you've written so far to Claude, an AI made by Anthropic, a company in the United States, where it may be processed, to write it. Nothing else goes with it: not your name, your account, where the item is or what it costs, and notes with a phone number, email or website aren't sent. We don't keep what's sent or what it writes, unless you use it in your listing (then it's your description), and Anthropic doesn't use it to train its models, and generally deletes it within 30 days. The price guide on the Price step, and Value my car, are worked out from listings on Tyrebiter that anyone can see (what sold, closed or is for sale, and for how much) and what accepted offers sold for. They show only the middle prices, and only from 5 listings or more, never who sold or bought them or what any one offer was. What you ask Value my car by make and model isn't kept."
+        ],
+        [
+          "[[plates]]Valuing a number plate",
+          "If you value a vehicle by its number plate, we send the number plate, its state and its kilometres to a company that values vehicles, to ask what it is and what it's worth. Nothing about you goes with it, and we don't ask who it's registered to. We keep the number plate, who asked and what the company said for 30 days, so you can ask again without using another of yours, and so we can count how many you've looked up. Then we delete them all, and keep only that one was looked up and what it cost us, for 2 years. If you delete your account, we take you out of it straight away."
         ],
         [
           "Blurring a spin's background",
@@ -22431,7 +22463,15 @@
             ],
             [
               "How do I choose a price?",
-              "On the Price step of List an item, the price guide shows what similar listings sold for on Tyrebiter in the last 12 months (the middle half of their prices, and the middle price), how many similar auctions sold and what those that sold started at, and what similar listings are for sale for now, once there are at least 5 to go on. Similar means the same make and model, within a couple of years of yours and with about the same kilometres (or within a few more years, or any year, when there aren't enough), and for a part, the same kind of part with words in common in their titles. Press Use to put its price in, or look at the listings yourself. It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+              "On the Price step of List an item, the price guide shows what similar listings sold for on Tyrebiter in the last 12 months (the middle half of their prices, and the middle price), how many similar auctions sold and what those that sold started at, and what similar listings are for sale for now, once there are at least 5 to go on. Similar means the same make and model, within a couple of years of yours and with about the same kilometres (or within a few more years, or any year, when there aren't enough), and for a part, the same kind of part with words in common in their titles. Any recorded as written off are left out. Once enough have sold for us to tell how age and kilometres change a price, each one that's within a few years of yours is adjusted to your year and kilometres first, and the guide says so. Press Use to put its price in, or look at the listings yourself. It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+            ],
+            [
+              "[[value]]What's my car worth?",
+              "Open Value my car (at the top of our website, in the menu on a phone, or in My Tyrebiter in the app) and choose its make, model and year, with its kilometres if you know them. It shows a lower, a middle and a higher price from what ones like it sold for on Tyrebiter in the last 12 months, says how many there were, and what ones like it are for sale for now. It does motorbikes, trucks, caravans and boats too, whether you're selling yours or thinking of buying one. It's free, and you don't need to log in. It works the same way as the price guide in List an item: ones within a few years of yours, never any recorded as written off, each adjusted to your year and kilometres once enough have sold, and never a price from fewer than 5. It's an estimate, not a valuation: it can't see its condition, its history, which version it is or what's been added, so don't rely on it for insurance, finance, tax or a settlement. Like the price? Start a listing from there with its details filled in."
+            ],
+            [
+              "[[plates]]Can I value my car by its number plate?",
+              "Yes, once you're authenticated (you've topped up your balance with {{MIN_TOPUP}} or more). On Value my car, choose Number plate and enter it with the state it's registered in and its kilometres. A company that values vehicles says what it is, down to its version, and what ones like it sell for across Australia. It's free, for up to 3 number plates in 30 days, and asking about the same one again in that time doesn't use another. If we can't find it, check the state or use its make and model. It's still an estimate, not a valuation. We delete the number plate after 30 days."
             ],
             [
               "How do I add a video to my listing?",

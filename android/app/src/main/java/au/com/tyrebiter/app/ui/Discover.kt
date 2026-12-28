@@ -213,7 +213,7 @@ fun DiscoverContent(
                 item {
                     CardGrid(pad, min = 400.dp, gap = 20.dp, rows = 26.dp) {
                         StoresBand(shared, Modifier) { nav.go(Route.Stores) }
-                        SellBand(shared, Modifier) { nav.go(Route.ListItem()) }
+                        SellBand(shared, Modifier, worth = { nav.go(Route.Value()) }.takeIf { LocalAppConfig.current?.value?.shown == true }) { nav.go(Route.ListItem()) }
                     }
                 }
             }
@@ -262,7 +262,7 @@ private fun StoresBand(shared: Shared, modifier: Modifier, onOpen: () -> Unit) {
 
 /** The dark band at the foot of Discover: List an item. */
 @Composable
-private fun SellBand(shared: Shared, modifier: Modifier, onList: () -> Unit) {
+private fun SellBand(shared: Shared, modifier: Modifier, worth: (() -> Unit)?, onList: () -> Unit) {
     Filled(C.night, modifier.fillMaxWidth(), round = Shape.card, pad = PaddingValues(24.dp), gap = 12.dp) {
         Text(
             buildAnnotatedString {
@@ -277,5 +277,7 @@ private fun SellBand(shared: Shared, modifier: Modifier, onList: () -> Unit) {
         )
         // white in both looks, on a band that's dark in both
         OnBright { PillButton(shared.words.header["list"].orEmpty(), onList, kind = ButtonKind.White) }
+        // Value my car (migration 161), once it can price enough to be any use
+        worth?.let { TextLink(shared.words.value.page["yours"], it, colour = C.sun) }
     }
 }

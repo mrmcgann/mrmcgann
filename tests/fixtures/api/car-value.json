@@ -1,0 +1,26 @@
+{
+ "how": "model",
+ "why": null,
+ "days": 365,
+ "sold": {
+  "n": 9,
+  "low": 39000,
+  "mid": 41000,
+  "high": 43000
+ },
+ "found": 9,
+ "least": 5,
+ "moved": "both",
+ "auctions": {
+  "sold": 9,
+  "start": 1,
+  "closed": 9
+ },
+ "for_sale": {
+  "n": 7,
+  "low": 40000,
+  "high": 45000
+ },
+ "search": "/auctions?cat=cars&make=Toyota&model=HiLux&ymin=2014&ymax=2022",
+ "closed": "/auctions?cat=cars&make=Toyota&model=HiLux&ymin=2014&ymax=2022&view=closed"
+}

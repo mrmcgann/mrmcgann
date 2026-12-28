@@ -30,7 +30,7 @@ enum class Spread(val max: Dp) { Full(1360.dp), Page(720.dp), Form(600.dp), Narr
 val Route.spread: Spread get() = when (this) {
     is Route.Discover, is Route.Categories, is Route.Results, is Route.Listing, is Route.Watchlists,
     is Route.RecentlyViewed, is Route.Stores, is Route.Store, is Route.Compare, is Route.Member, is Route.MyListings,
-    is Route.Chats -> Spread.Full
+    is Route.Chats, is Route.Value -> Spread.Full
     is Route.Search, is Route.Notifications, is Route.SavedSearches, is Route.Purchases, is Route.Purchase,
     is Route.Chat, is Route.LotChat, is Route.ListItem, is Route.MyListing, is Route.ShippingTemplates,
     is Route.Dispute, is Route.Legal, is Route.Help, is Route.Finance, is Route.Insurance, is Route.Inspections,

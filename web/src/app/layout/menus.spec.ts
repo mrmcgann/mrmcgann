@@ -9,11 +9,11 @@ import { Site } from '../core/site';
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
 
-/** The header's or footer's links, with what's on beside a vehicle (migration 160). */
-function links(what: typeof SiteFooter | typeof SiteHeader, vehicle?: { report: boolean; inspections: boolean; mechanics: boolean }): string[] {
+/** The header's or footer's links, with what's on beside a vehicle (migration 160) and Value my car (161). */
+function links(what: typeof SiteFooter | typeof SiteHeader, vehicle?: { report: boolean; inspections: boolean; mechanics: boolean }, value?: boolean): string[] {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), { provide: Site, useValue: { config: { email: 'help@tyrebiter.com.au', vehicle } } }, { provide: Api, useValue: { get: () => of({}) } },
+    providers: [provideRouter([]), { provide: Site, useValue: { config: { email: 'help@tyrebiter.com.au', vehicle, value } } }, { provide: Api, useValue: { get: () => of({}) } },
       { provide: Session, useValue: { hasCookie: () => false, signedIn: signal(false), me: signal(null), profile: signal(null), load: async () => null } }],
   });
   const f = TestBed.createComponent<SiteFooter | SiteHeader>(what as typeof SiteFooter);
@@ -32,5 +32,14 @@ describe('The menus: history reports, inspections and mechanics (migration 160)'
       expect(PAGES.filter((p) => links(what, { report: true, inspections: true, mechanics: true }).includes(p))).toEqual(PAGES);
     }
     expect(links(SiteHeader, { report: true, inspections: true, mechanics: true }).filter((p) => p === '/mechanics').length).toBe(2);
+  });
+
+  it('Value my car is there once it can price enough to be any use (migration 161)', () => {
+    for (const what of [SiteFooter, SiteHeader]) {
+      expect(links(what)).not.toContain('/value-my-car');
+      expect(links(what, undefined, false)).not.toContain('/value-my-car');
+      expect(links(what, undefined, true)).toContain('/value-my-car');
+    }
+    expect(links(SiteHeader, undefined, true).filter((p) => p === '/value-my-car').length).toBe(2);
   });
 });

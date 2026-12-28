@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { VALUE_LIMITS } from '@/lib/carValue';
 import { moneyAuto } from '@/lib/format';
 import { VEHICLE_CHECKS_ADMIN, staffWhen } from '@/lib/staffWords';
 import { Api } from '../../core/api';
@@ -10,19 +11,26 @@ import { Staff, staffData } from '../../core/staff';
 import { StaffState } from '../../shared/staff-state';
 
 type Off = { why: string; prices?: string[] | null } | null;
-type Kind = 'checks' | 'reports';
+type Kind = 'checks' | 'reports' | 'value' | 'plates';
+/** What each turns on and off: Value my car's place in the menus is a switch of its own. */
+type Switch = Kind | 'value_show';
 /** GET /api/admin/vehicle-checks (admin_vehicle_checks()). */
 export interface VehicleChecksAdmin {
   checks: { on: boolean; owing: boolean; wanted: boolean; off: Off; mark: { supplier?: string | null; at?: string } | null };
   reports: { on: boolean; wanted: boolean; off: Off; mark: { supplier?: string | null; at?: string } | null };
-  costs: { records?: number; owing?: number; report?: number };
+  /** Value my car (migration 161): the page, its place in the menus, and valuing by number plate */
+  value: { on: boolean; plates: boolean; shown: boolean; models: number; wanted: boolean; show: boolean; needed: number; plates_wanted: boolean; plates_off: string | null; mark: { supplier?: string | null; at?: string } | null; spent: number };
+  costs: { records?: number; owing?: number; report?: number; value?: number; value_month?: number };
   prices: { product: string; name: string; band: number | null; band_words: string | null; amount: number; needs: number | null; spare: number | null; covered: boolean | null; test: number | null }[] | null;
-  months: { month: string; reads: { why: string; records: number; owing: number; cost: number | null }[]; reports: { n: number; cost: number | null }; sold: { kind: string; n: number; refunded: number; net: number }[] }[] | null;
+  months: { month: string; reads: { why: string; records: number; owing: number; cost: number | null }[]; reports: { n: number; cost: number | null }; plates: { n: number; cost: number }; sold: { kind: string; n: number; refunded: number; net: number }[] }[] | null;
   latest: { id: string; what: string; status: string; at: string; problem: string | null; ref: string; amount: number; refunded: boolean; member: { id: string; name: string | null } }[];
   partners: { inspection?: number; mechanic?: number };
 }
 /** What saving the costs does, or would do (admin_vehicle_costs()). */
 interface CostCheck { checks: boolean; report: boolean; dry: boolean; short: { name: string; band_words: string | null; amount: number; least: number; test: number | null }[] }
+
+/** One of the cards at the top: whether it's on, why or why not, and what turns it. */
+interface Card { key: Kind; title: string; on: boolean; wanted: boolean; why: string; from: string | null }
 
 const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}/g, (all, k: string) => blanks[k] ?? all);
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -32,7 +40,8 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
  * why not, what each costs us (checked against our prices before it's saved), what each price has left once its checks are
  * paid for, what we've asked for and sold by the month, the latest reports, and who there is to book with. Every check is
  * paid for before it's asked for: while a price doesn't cover them, neither is on. Finance keeps the costs; support can
- * turn either off when a supplier's having trouble.
+ * turn either off when a supplier's having trouble. Value my car is here too (migration 161): it costs nothing by make and
+ * model, and by number plate it stays within the most our team would spend in a month.
  */
 @Component({
   selector: 'tb-admin-vehicle-checks',
@@ -50,15 +59,21 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
     <tb-staff-state [loading]="!shown()" [failed]="page.failed()" (again)="page.load()" />
     @if (shown(); as d) {
       <div class="vc-two">
-        @for (k of kinds; track k) {
-          @let s = d[k];
-          <div class="admin-card vc-card" [attr.data-testid]="'vehicle-' + k">
-            <span style="display:flex;gap:10px;align-items:center"><h2>{{ k === 'checks' ? w.checks : w.reports }}</h2><span class="status-pill" [style.background]="s.on ? 'var(--mint)' : 'var(--panel)'" [attr.data-testid]="'vehicle-' + k + '-on'">{{ s.on ? w.on : w.off }}</span></span>
-            <p class="muted" style="margin:0" [attr.data-testid]="'vehicle-' + k + '-why'">{{ why(k, d) }}</p>
-            @if (s.mark?.supplier; as from) { <span class="hint" style="margin:0">{{ from }}</span> }
+        @for (c of cards(d); track c.key) {
+          <div class="admin-card vc-card" [attr.data-testid]="'vehicle-' + c.key">
+            <span style="display:flex;gap:10px;align-items:center"><h2>{{ c.title }}</h2><span class="status-pill" [style.background]="c.on ? 'var(--mint)' : 'var(--panel)'" [attr.data-testid]="'vehicle-' + c.key + '-on'">{{ c.on ? w.on : w.off }}</span></span>
+            <p class="muted" style="margin:0" [attr.data-testid]="'vehicle-' + c.key + '-why'">{{ c.why }}</p>
+            @if (c.from) { <span class="hint" style="margin:0">{{ c.from }}</span> }
+            @if (c.key === 'plates' && spent(d); as s) { <span class="hint" style="margin:0" data-testid="vehicle-plates-spent">{{ s }}</span> }
             @if (staff.can('vehicle-switch')) {
-              <button type="button" class="btn btn-soft" style="height:42px;font-size:14px" [disabled]="busy()" (click)="turn(k, !s.wanted)" [attr.data-testid]="'vehicle-' + k + '-switch'">{{ s.wanted ? w.turnOff : w.turnOn }}</button>
+              <span class="pill-row">
+                <button type="button" class="btn btn-soft" style="height:42px;font-size:14px" [disabled]="busy()" (click)="turn(c.key, !c.wanted)" [attr.data-testid]="'vehicle-' + c.key + '-switch'">{{ c.wanted ? w.turnOff : w.turnOn }}</button>
+                @if (c.key === 'value' && c.on && (d.value.show || !d.value.shown)) {
+                  <button type="button" class="btn btn-soft" style="height:42px;font-size:14px" [disabled]="busy()" (click)="turn('value_show', !d.value.show)" data-testid="vehicle-value-show">{{ d.value.show ? w.valueWait : w.valueShow }}</button>
+                }
+              </span>
             }
+            @if (c.key === 'value' && c.on) { <a class="blue" routerLink="/value-my-car" style="font-weight:700">{{ w.valueOpen }}</a> }
           </div>
         }
       </div>
@@ -132,13 +147,12 @@ export class AdminVehicleChecksPage {
   private readonly api = inject(Api);
   readonly staff = inject(Staff);
   readonly w = VEHICLE_CHECKS_ADMIN;
-  readonly kinds: Kind[] = ['checks', 'reports'];
   readonly money = moneyAuto;
   readonly when = staffWhen;
   readonly page = staffData(() => firstValueFrom(this.api.get<VehicleChecksAdmin>('/api/admin/vehicle-checks')));
   /** the page as it's shown: what was loaded, or what turning something on or off answered */
   readonly shown = signal<VehicleChecksAdmin | null>(null);
-  readonly costs = signal<Record<string, string>>({ records: '', owing: '', report: '' });
+  readonly costs = signal<Record<string, string>>(Object.fromEntries(VEHICLE_CHECKS_ADMIN.costFields.map(([k]) => [k, ''])));
   readonly busy = signal<'' | 'check' | 'save' | 'turn'>('');
   readonly said = signal<{ ok: boolean; text: string } | null>(null);
   readonly would = signal<CostCheck | null>(null);
@@ -156,8 +170,21 @@ export class AdminVehicleChecksPage {
     void this.page.load();
   }
 
+  /** the cards at the top, in order */
+  cards(d: VehicleChecksAdmin): Card[] {
+    const v = d.value, n = String(v.models), one = v.models === 1 ? 0 : 1;
+    return [
+      { key: 'checks', title: this.w.checks, on: d.checks.on, wanted: d.checks.wanted, why: this.why('checks', d), from: d.checks.mark?.supplier ?? null },
+      { key: 'reports', title: this.w.reports, on: d.reports.on, wanted: d.reports.wanted, why: this.why('reports', d), from: d.reports.mark?.supplier ?? null },
+      { key: 'value', title: this.w.value, on: v.on, wanted: v.wanted, why: !v.on ? this.w.valueTeam : fill((v.shown ? this.w.valueIn : this.w.valueWaits)[one], { n, needed: String(v.needed) }), from: null },
+      { key: 'plates', title: this.w.plates, on: v.plates, wanted: v.plates_wanted, from: v.mark?.supplier ?? null,
+        why: v.plates ? fill(this.w.platesOn, { n: String(VALUE_LIMITS.plates), days: String(VALUE_LIMITS.plateDays) }) : this.w.platesWhy[v.plates_off ?? 'page'] ?? '' },
+    ];
+  }
+  /** what's gone on number plates this month, once there's an amount to keep within */
+  spent(d: VehicleChecksAdmin): string { return d.costs.value_month ? fill(this.w.platesSpent, { spent: moneyAuto(d.value.spent), most: moneyAuto(d.costs.value_month) }) : ''; }
   /** what a switched-on one does, or why it's off */
-  why(k: Kind, d: VehicleChecksAdmin): string {
+  private why(k: 'checks' | 'reports', d: VehicleChecksAdmin): string {
     const s = d[k];
     if (s.on) return k === 'reports' ? this.w.reportsOn : d.checks.owing ? this.w.checksOn : `${this.w.checksOn} ${this.w.checksNoOwing}`;
     return fill(this.w.why[s.off?.why ?? 'supplier'] ?? '', { prices: (s.off?.prices ?? []).join(', ') });
@@ -176,6 +203,7 @@ export class AdminVehicleChecksPage {
     return (d.months ?? []).flatMap((m) => [
       ...m.reads.map((r) => ({ month: this.month(m.month), what: this.w.usedWhy[r.why] ?? r.why, records: n(r.records), owing: n(r.owing), cost: c(r.cost) })),
       ...(m.reports.n ? [{ month: this.month(m.month), what: `${this.w.usedReports}: ${n(m.reports.n)}`, records: this.w.notYet, owing: this.w.notYet, cost: c(m.reports.cost) }] : []),
+      ...(m.plates.n ? [{ month: this.month(m.month), what: `${this.w.usedPlates}: ${n(m.plates.n)}`, records: this.w.notYet, owing: this.w.notYet, cost: c(m.plates.cost) }] : []),
     ]);
   }
   sold(d: VehicleChecksAdmin): string[] {
@@ -188,7 +216,7 @@ export class AdminVehicleChecksPage {
     return n ? fill(this.w.bookLine[k][n === 1 ? 0 : 1], { n: String(n) }) : this.w.bookNone[k];
   }
 
-  async turn(what: Kind, on: boolean): Promise<void> {
+  async turn(what: Switch, on: boolean): Promise<void> {
     this.busy.set('turn');
     this.said.set(null);
     try {

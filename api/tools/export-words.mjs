@@ -131,7 +131,9 @@ const envDev = { siteUrl: 'http://localhost:3000', phone: '[1300 XXX XXX]', supp
 const configs = [[settingsNow, envLive], [settingsAgent, envDev], [{}, envDev], [settingsOdd, envLive], [settingsWeek, envDev], [settingsNow, { ...envLive, status: '' }],
   [settingsNow, { ...envLive, photo: true }], [settingsNow, { ...envLive, describe: true }], [settingsNow, { ...envLive, photo: true, describe: true }],
   [settingsNow, { ...envLive, background: { on: true, owing: false } }], [settingsNow, { ...envLive, background: { on: true, owing: true } }], [settingsNow, { ...envLive, background: { on: false, owing: true } }],
-  [settingsNow, { ...envLive, vehicle: { check: 6.6, report: 24.95, inspections: true, mechanics: true } }], [settingsNow, { ...envLive, vehicle: { check: null, report: null, inspections: false, mechanics: true } }]];
+  [settingsNow, { ...envLive, vehicle: { check: 6.6, report: 24.95, inspections: true, mechanics: true } }], [settingsNow, { ...envLive, vehicle: { check: null, report: null, inspections: false, mechanics: true } }],
+  // Value my car (migration 161)
+  [settingsNow, { ...envLive, value: { on: true, shown: false, plates: false } }], [settingsNow, { ...envLive, value: { on: true, shown: true, plates: true } }], [settingsNow, { ...envLive, value: { on: false, shown: true, plates: true } }]];
 
 // listing packages and extras: what a plan is (cleanPlan), its name, the seller's own choices, and the price bands
 const plans = [null, {}, 'x', [1], { package: 'premium', extras: ['feature', 'subtitle', 'highlight'] }, { package: 'standard', extras: ['highlight', 'subtitle', 'feature', 'feature', 'bogus'] },
@@ -988,6 +990,9 @@ const legals = [
   [{ selling: { model: 'platform', extras: { owing: '4.4' } } }, { ...liveSite, background: true }],
   // cars' fuel figures, once the Green Vehicle Guide is connected (register section 112)
   [{}, { ...liveSite, fuel: true }],
+  // Value my car once it's in the menus, and by number plate once a valuer's connected (register section 115)
+  [{}, { ...liveSite, value: true }],
+  [{}, { ...liveSite, value: true, plates: true }],
 ];
 
 // search by photo (register section 82): what Claude's answers become, with the plain-English reader's own reading of

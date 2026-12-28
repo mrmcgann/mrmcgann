@@ -776,5 +776,6 @@ struct SelectBox: View {
             .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .accessibilityLabel(label)
+        .accessibilityValue(options.first { $0.value == selected }?.label ?? selected)
     }
 }

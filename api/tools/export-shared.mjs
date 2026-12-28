@@ -130,7 +130,7 @@ import { ARRANGE_WORDS, CANCEL_WORDS, CARD_SHIP, CUTOFFS, DELIVERY_WORDS, DELIVE
 import { nextBid } from '../../src/lib/live.ts';
 import { KIND_ART, QUANTITY_MAX, SALE_KINDS, detailFields, fillFromTitle, filledIn, offerTitle, saleKindsFor, suggestTitle } from '../../src/lib/listItem.ts';
 import { TRANSMISSIONS as SELL_TRANSMISSIONS, FUELS as SELL_FUELS } from '../../src/lib/sellForm.ts';
-import { LIST_DONE, LIST_GATE, LIST_PAGE, LIST_PHOTOS, LIST_WORDS, PLAN_WORDS, TITLE_EXAMPLES, partAsks, planUnder } from '../../src/lib/sellWords.ts';
+import { SELL_PAGE, LIST_DONE, LIST_GATE, LIST_PAGE, LIST_PHOTOS, LIST_WORDS, PLAN_WORDS, TITLE_EXAMPLES, partAsks, planUnder } from '../../src/lib/sellWords.ts';
 import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay, myListingsTab } from '../../src/lib/sellWords.ts';
 import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from '../../src/lib/marketplace.ts';
 import { FIXED_OFFER_BUY, FIXED_OFFER_LIMITS, FIXED_OFFER_SEND, fixedOfferLines, fixedOfferSentLines, fixedOfferWatchLine } from '../../src/lib/fixedOffers.ts';
@@ -149,6 +149,7 @@ import { PHOTO_ASK, PHOTO_TOOL, photoSystem, photoTool } from '../../src/lib/pho
 import * as TITLES from '../../src/lib/titleCategory.ts';
 import { DESCRIBE_AGAIN, DESCRIBE_ASK, DESCRIBE_FACTS, DESCRIBE_GROUPS, DESCRIBE_LIMITS, DESCRIBE_SAID, DESCRIBE_SENT, DESCRIBE_TOOL, DESCRIBE_WORDS, describeSystem, describeTagsFor, describeTool } from '../../src/lib/describe.ts';
 import { PRICE_GUIDE, PRICE_GUIDE_LIMITS, priceGuideView } from '../../src/lib/priceGuide.ts';
+import { VALUE_CATEGORIES, VALUE_LIMITS, VALUE_PAGE, VALUE_PLATE, VALUE_SAID, askFrom, askParams, plateNotes, plateTopUp, plateView, startForm, startParams, valueHasKm, valueMakes, valueMark, valueModels, valueTitle, valueView, valueWhat } from '../../src/lib/carValue.ts';
 import { EDIT_LOCK_DAYS, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_NOTE_BUY, EDIT_WORDS, editLockHint, editState } from '../../src/lib/listItem.ts';
 import { RELIST_WORDS, planName, runLine } from '../../src/lib/listingPlans.ts';
 import { CLASSIFIED_BAND, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, END_HOUR_CHIPS, RUN_DAY_CHIPS, closeAt, closeLabel, closesLine, hourLabel } from '../../src/lib/listingPlans.ts';
@@ -172,6 +173,10 @@ const GUIDE_CASES = [
   { why: null, parts: true, how: 'words', sold: null, auctions: null, for_sale: { n: 7, low: 35, high: 49.5 } },
   { why: null, parts: false, how: 'any', sold: null, auctions: { closed: 4, sold: 4, start: 900 }, for_sale: null },
   { why: 'details', parts: false }, { why: 'details', parts: true }, { why: 'category' }, null,
+  // adjusted to its year, or its year and kilometres, first (migration 161)
+  { why: null, parts: false, how: 'near', moved: 'both', sold: { n: 8, low: 19000, mid: 20000, high: 22000 }, auctions: null, for_sale: null },
+  { why: null, parts: false, how: 'model', moved: 'year', sold: { n: 6, low: 8600, mid: 9100, high: 12000 }, auctions: null, for_sale: null },
+  { why: null, parts: false, how: 'model', moved: 'year', sold: null, auctions: null, for_sale: { n: 6, low: 8600, high: 12000 } },
 ];
 
 // a regular expression as the website wrote it (JsRegex.cs runs it with JavaScript's meaning)
@@ -579,6 +584,11 @@ const apps = {
     // in words)
     beforeYouBuy: { rows: BEFORE_YOU_BUY, inspections: INSPECTIONS_PAGE, mechanics: MECHANICS_PAGE, card: PARTNER_CARD, note: REFERRER_NOTE.booking, mechanicNote: REFERRER_NOTE.mechanic, features: INSPECTION_FEATURES.map(([key, label]) => ({ key, label })),
       waitSeconds: REPORT_LIMITS.waitSeconds, reports: Object.fromEntries(['title', 'mine', 'mineLede', 'empty', 'emptyGo', 'waiting', 'slow', 'failed', 'status', 'pdf', 'certificate', 'invoice', 'listing', 'notFound'].map((k) => [k, REPORT_PAGE[k]])) },
+    // Value my car (src/lib/carValue.ts, migration 161): the page's sentences with their blanks in braces, put together as
+    // valueView() and plateView() do it (held by app.json), the kinds it prices and which have kilometres, and its limits
+    value: { page: { ...Object.fromEntries(Object.entries(VALUE_PAGE).filter(([, v]) => typeof v === 'string')), yours: SELL_PAGE.value }, moved: VALUE_PAGE.moved, more: VALUE_PAGE.moreList, less: VALUE_PAGE.lessList,
+      kinds: VALUE_CATEGORIES.map((k) => ({ key: k, label: VALUE_PAGE.kinds[k], km: valueHasKm(k), title: `${valueTitle(k)} ${VALUE_PAGE.worth}` })),
+      plate: VALUE_PLATE, notes: plateNotes(), limits: { ...VALUE_LIMITS, least: PRICE_GUIDE_LIMITS.least, yearsNear: PRICE_GUIDE_LIMITS.yearsNear, yearsWide: PRICE_GUIDE_LIMITS.yearsWide } },
     // a car's safety and fuel ratings (src/lib/carRatings.ts, migration 158): sentences with their blanks in braces, put together
     // as ratingsView() does it (held by app.json), and what each size of car is called
     carRatings: { ...CAR_RATINGS, groups: RATING_GROUPS },
@@ -588,10 +598,21 @@ const apps = {
     // {closed}, {start}, {near}, {wide}, {money}), filled as priceGuideView() fills them (app.json's priceGuideView)
     listHelp: {
       describe: { words: DESCRIBE_WORDS, said: DESCRIBE_SAID, limits: DESCRIBE_LIMITS, groups: describeGroups() },
-      guide: { words: Object.fromEntries(Object.entries(PRICE_GUIDE).filter(([, v]) => typeof v === 'string')), how: PRICE_GUIDE.how, use: PRICE_GUIDE.use, limits: PRICE_GUIDE_LIMITS },
+      guide: { words: Object.fromEntries(Object.entries(PRICE_GUIDE).filter(([, v]) => typeof v === 'string')), how: PRICE_GUIDE.how, moved: PRICE_GUIDE.moved, use: PRICE_GUIDE.use, limits: PRICE_GUIDE_LIMITS },
     },
   },
 };
+
+// Value my car (migration 161): what's asked for in an address, what car_value() answers, and what a number plate's worth
+const VALUE_ASKS = [{ make: 'Toyota', model: 'HiLux', year: '2018', km: '84000' }, { make: 'toyota', model: 'corolla', year: '2025', for: 'buying' }, { cat: 'motorbikes', make: 'Honda', model: 'CB650R', year: '2020', km: '12,500 km' },
+  { cat: 'caravans', make: 'Jayco', model: 'Journey', year: '2016', km: '84000' }, {}, { cat: 'aircraft', make: 'Toyota' }, { make: 'Toyota', model: 'CB650R', year: '2018' }, { make: 'Nobody', model: 'HiLux', year: '1950', km: '12345678' },
+  { make: 'Volkswagen', model: 'transporter', year: '2028', km: '0', for: 'selling' }, { make: 'Volkswagen', model: 'AMAROK', year: '2027', km: '007' }, { cat: 'boats', make: 'Quintrex', year: 'x' }];
+const VALUE_ANSWERS = [{ why: null, how: 'near', found: 23, moved: 'both', sold: { n: 23, low: 38000, mid: 42000, high: 46000 }, for_sale: { n: 14, low: 41000, high: 49000 } },
+  { why: null, how: 'near', found: 5, moved: null, sold: { n: 5, low: 8600, mid: 9100, high: 9100 }, for_sale: null }, { why: null, how: 'model', found: 1234, moved: 'year', sold: { n: 1234, low: 950, mid: 1100, high: 1300 }, for_sale: null },
+  { why: null, how: 'model', found: 6, moved: 'both', sold: { n: 6, low: 38000, mid: 42000, high: 46000 }, for_sale: null }, { why: null, how: 'model', found: 3, moved: null, sold: null, for_sale: { n: 5, low: 41000, high: 49000 } },
+  { why: null, how: 'model', found: 1, moved: 'both', sold: null, for_sale: null }, { why: null, how: 'model', found: 0, sold: null, for_sale: null }];
+const PLATE_ANSWERS = [{ id: 'a', at: '2026-12-12T02:00:00Z', km: 84000, make: 'Toyota', model: 'HiLux', variant: 'SR5', year: 2018, low: 38000, mid: 42000, high: 46000 },
+  { id: 'b', at: '2026-12-12T15:30:00Z', km: null, again: true, make: 'Mazda', model: 'CX-5', variant: null, year: null, low: 9500, mid: 9500, high: 9900 }];
 
 // a car's ratings (migration 158): what lot_ratings() answers
 const RATED = { name: 'Toyota Corolla', series: null, from: 2007, to: 2013, overall: null, driver: 2, others: 3, avoid: 3, group: 'Small', pick: false };
@@ -1472,6 +1493,16 @@ const appCases = {
   acceptAsk: [[250, 1, 1], [30, 2, 5], [30, 5, 5], [30, 1, 5]].map(([amount, quantity, left]) => ({ amount, quantity, left, out: acceptAskLine({ amount, quantity }, left) })),
   // a vehicle's background check (migration 157): what buyers read, line by line, why there's none, what's under it, and its
   // seller's own lines and whether they can ask again
+  // Value my car (migration 161): what an address asks for and the ones it goes on to, each kind's makes and a make's models,
+  // what's said of an answer, a number plate's, and where the middle price sits between the other two
+  valueAsk: VALUE_ASKS.map((q) => { const a = askFrom((k) => q[k], 2026); return { q, ask: a, params: askParams(a), start: startParams(a), what: valueWhat(a) }; }),
+  valueStart: [{ title: '2018 Toyota HiLux SR5', make: 'Toyota', model: 'HiLux', variant: 'SR5', year: '2018', km: '84,000' }, { title: `  A   ute ${'x'.repeat(90)}`, year: '18', km: '9999999' }, { make: 'Jayco' }, { km: '84000' }, {}].map((q) => ({ q, form: startForm((k) => q[k]) })),
+  valueMakes: VALUE_CATEGORIES.map((cat) => ({ cat, out: valueMakes(cat) })),
+  valueModels: [['Toyota', 'cars'], ['Ford', 'cars'], ['Honda', 'cars'], ['Honda', 'motorbikes'], ['Isuzu', 'trucks'], ['Isuzu', 'cars'], ['Jayco', 'caravans'], ['Nobody', 'cars'], ['', 'boats']].map(([make, cat]) => ({ make, cat, out: valueModels(make, cat) })),
+  valueView: VALUE_ANSWERS.flatMap((v) => VALUE_ASKS.slice(0, 4).map((q) => { const ask = askFrom((k) => q[k], 2026); return { v, ask, now: 2026, view: valueView(v, ask, 2026) }; })),
+  plateView: PLATE_ANSWERS.map((v) => ({ v, view: plateView(v) })),
+  valueMark: [[38000, 42000, 46000], [9000, 9000, 9000], [100, 101, 900], [100, 899, 900], [8600, 9100, 12000]].map(([low, mid, high]) => ({ low, mid, high, out: valueMark({ low, mid, high }) })),
+  plateTopUp: [10, 12.5].map((min) => ({ min, out: plateTopUp(min) })),
   // (and a car's ratings: migration 158)
   carRatings: RATING_DOCS.map((r) => ({ r, view: ratingsView(r) })),
   safetyCell: [[null, null], [3, 3], [2, 4], [5, 5], [4, null]].map(([safety, safety_top]) => ({ safety, safety_top, out: safetyCell({ safety, safety_top }) })),
@@ -1839,6 +1870,8 @@ const out = {
     categories: Object.fromEntries(MARKET_CATEGORIES.map((k) => [k, { label: CAT[k].label, kinds: Object.fromEntries(CAT[k].kinds) }])),
     transmissions: Object.fromEntries(SELL_TRANSMISSIONS), groups: describeGroups(), again: DESCRIBE_AGAIN, said: DESCRIBE_SAID },
   priceGuide: { limits: { ...PRICE_GUIDE_LIMITS }, said: { many: PRICE_GUIDE.many } },
+  // Value my car (src/lib/carValue.ts; Words/CarValue.cs, migration 161): the kinds it prices, its limits and what the API says
+  carValue: { categories: VALUE_CATEGORIES, limits: { ...VALUE_LIMITS }, said: { ...VALUE_SAID, off: VALUE_PAGE.off } },
   // background checks (src/lib/background.ts; Words/Background.cs, migration 157): which listings have one, what's wrong with
   // a plate or VIN, the makes that go by more than one name, what's said when an offer turns something up, and the limits
   background: { categories: ROAD_VEHICLES, vinOptional: VIN_OPTIONAL, states: LIST_STATES, identity: IDENTITY, sameMakes: SAME_MAKES, offer: BACKGROUND_OFFER, said: BACKGROUND_SAID, limits: { ...BACKGROUND_LIMITS } },

@@ -1,0 +1,21 @@
+{
+ "ok": true,
+ "value": {
+  "at": "2026-12-28T21:50:39.967191+10:00",
+  "id": "21605268-1982-40b9-a3f3-5a6d595af13b",
+  "km": 84000,
+  "low": 39000,
+  "mid": 43000,
+  "high": 48000,
+  "make": "Toyota",
+  "year": 2018,
+  "model": "HiLux",
+  "status": "ready",
+  "variant": "SR5",
+  "list": {
+   "cat": "cars",
+   "make": "Toyota",
+   "model": "HiLux"
+  }
+ }
+}

@@ -37,7 +37,7 @@ import { YouMightLike } from '../shared/you-might-like';
         <h1 class="d1">Anything with tyres.<br />Bought and <span class="serif" style="color:var(--blue)">sold.</span></h1>
         <p class="lede">{{ words.lede }}</p>
         <div style="width:min(780px,100%);margin-top:8px"><tb-search-box variant="hero" /></div>
-        <div class="ctas"><a class="more" routerLink="/sell/new">{{ startListing }} ›</a><a class="more" routerLink="/auctions" [queryParams]="{ sort: 'ending' }">Closing soon ›</a><a class="more" routerLink="/stores">Stores ›</a></div>
+        <div class="ctas"><a class="more" routerLink="/sell/new">{{ startListing }} ›</a><a class="more" routerLink="/auctions" [queryParams]="{ sort: 'ending' }">Closing soon ›</a><a class="more" routerLink="/stores">Stores ›</a>@if (value) {<a class="more" routerLink="/value-my-car" data-testid="home-value">Value my car ›</a>}</div>
       </div>
     </div>
 
@@ -119,6 +119,8 @@ export class HomePage {
   readonly fewer = 'Fewer categories';
   readonly allCats = signal(false);
   readonly startListing = HEADER_WORDS.list;
+  /** Value my car, once it can price enough (migration 161) */
+  readonly value = inject(Site).config.value;
   readonly failed = signal(false);
   readonly home = toSignal<HomeData | null>(inject(Api).home().pipe(catchError(() => { this.failed.set(true); return of(null); })), { initialValue: null });
 

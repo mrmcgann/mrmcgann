@@ -78,6 +78,7 @@ import au.com.tyrebiter.app.data.ListField
 import au.com.tyrebiter.app.data.ListingConfirm
 import au.com.tyrebiter.app.data.ListingForm
 import au.com.tyrebiter.app.data.ListingPhoto
+import au.com.tyrebiter.app.data.ListingStart
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.Profile
 import au.com.tyrebiter.app.data.SellLines
@@ -210,12 +211,17 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
     fun buyOnly(shared: Shared): Boolean = form.text("sale") == "buynow" && parts(shared)
 
     /** Opens this opening of List an item, once: a draft of theirs, or the website's blank form with where they live. */
-    fun open(key: String, draftId: Long?, profile: Profile?) {
+    fun open(key: String, draftId: Long?, profile: Profile?, start: String = "") {
         if (opened == key) return
         opened = key
         reset(profile)
         viewModelScope.launch { askingDays = api.classifiedDays() }
         if (draftId == null) {
+            // one from Value my car starts with its details filled in (migration 161): typed text like any other
+            ListingStart.from(start)?.let { s ->
+                form = listOf("title" to s.title, "make" to s.make, "model" to s.model, "variant" to s.variant, "year" to s.year, "odometer" to s.odometer)
+                    .fold(form) { f, (k, v) -> f.with(k, v) }
+            }
             loaded = true
             return
         }
@@ -640,7 +646,7 @@ fun ListItemScreen(route: Route.ListItem, shared: Shared, nav: Nav) {
     val model = viewModel(key = "list-item") { ListItemModel(member, shared.words.sell) }
     val context = LocalContext.current
     val app = context.applicationContext
-    LaunchedEffect(route.key) { model.open(route.key, route.id, member.profile) }
+    LaunchedEffect(route.key) { model.open(route.key, route.id, member.profile, route.start) }
     // back on screen (from topping up, say): how it's shown is read again, with the balance as it is now
     val plan = model.plan
     LaunchedEffect(plan) { plan?.load() }

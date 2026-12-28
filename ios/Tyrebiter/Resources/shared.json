@@ -9712,6 +9712,139 @@
         "notFound": "We couldn't find that report in your account."
       }
     },
+    "value": {
+      "page": {
+        "name": "Value my car",
+        "title": "What's your {kind}",
+        "worth": "worth?",
+        "meta": "Value my car: what's it worth?",
+        "description": "What's your car, motorbike, truck, caravan or boat worth? See what ones like it have sold for, by make, model, year and kilometres. It's free.",
+        "lede": "See what ones like it have sold for on Tyrebiter. It's free, and you don't need to log in.",
+        "why": "Are you selling or buying?",
+        "selling": "I'm selling",
+        "buying": "I'm buying",
+        "what": "What is it?",
+        "make": "Make",
+        "model": "Model",
+        "year": "Year",
+        "km": "Kilometres",
+        "kmHint": "A guess is fine. Leave it out if you don't know.",
+        "go": "See what it's worth",
+        "need": "Choose its make, model and year.",
+        "loading": "Looking at what's sold…",
+        "failed": "We couldn't work that out just now. Try again in a minute.",
+        "off": "Value my car isn't available right now.",
+        "low": "Lower",
+        "mid": "Middle price",
+        "high": "Higher",
+        "half": "About half of those like it sold for between {low} and {high}.",
+        "fromSold": "Worked out from {n} sold on Tyrebiter in the last 12 months: {what}, {from} to {to}{km}.",
+        "kmNear": ", with about the same kilometres",
+        "none": "None like it have sold on Tyrebiter in the last 12 months, so we can't say what it's worth yet.",
+        "one": "Only one like it has sold on Tyrebiter in the last 12 months. We say what it's worth once {least} have.",
+        "few": "Only {n} like it have sold on Tyrebiter in the last 12 months. We say what it's worth once {least} have.",
+        "forSale": "{n} like it are for sale now, about half of them for {low} to {high}.",
+        "asking": "That's what their sellers are asking, which is often more than one sells for.",
+        "changes": "What changes it",
+        "more": "Worth more with",
+        "less": "Worth less with",
+        "isnt": "It's an estimate, not a valuation: it can't see its condition, its history, which version it is or what's been added. Don't rely on it for insurance, finance, tax or a settlement.",
+        "sellTitle": "Selling it",
+        "sellLine": "Start a listing with these details filled in. Run an auction with a secret reserve, or set an asking price.",
+        "sellGo": "Start a listing",
+        "fees": "What it costs to sell",
+        "buyTitle": "Buying one",
+        "buyLine": "See what's for sale, and have one checked before you pay for it.",
+        "buyGo": "See ones like it for sale",
+        "closed": "See what they sold for",
+        "inspect": "Book an inspection",
+        "report": "Buy a history report",
+        "yours": "What's yours worth? ›"
+      },
+      "moved": {
+        "both": "Each price is adjusted to {year} and {km} km first, from how age and kilometres have changed prices in our own sales.",
+        "year": "Each price is adjusted to {year} first, from how age has changed prices in our own sales."
+      },
+      "more": [
+        "Its full service history",
+        "Nothing that needs fixing",
+        "Extras people look for",
+        "Few owners"
+      ],
+      "less": [
+        "Damage, rust or faults",
+        "Gaps in its service history",
+        "A past write-off",
+        "Registration that's about to run out"
+      ],
+      "kinds": [
+        {
+          "key": "cars",
+          "label": "Car, ute or van",
+          "km": true,
+          "title": "What's your car worth?"
+        },
+        {
+          "key": "motorbikes",
+          "label": "Motorbike",
+          "km": true,
+          "title": "What's your motorbike worth?"
+        },
+        {
+          "key": "trucks",
+          "label": "Truck",
+          "km": true,
+          "title": "What's your truck worth?"
+        },
+        {
+          "key": "caravans",
+          "label": "Caravan or motorhome",
+          "km": false,
+          "title": "What's your caravan worth?"
+        },
+        {
+          "key": "boats",
+          "label": "Boat",
+          "km": false,
+          "title": "What's your boat worth?"
+        }
+      ],
+      "plate": {
+        "byDetails": "Make and model",
+        "byPlate": "Number plate",
+        "plate": "Number plate",
+        "state": "State it's registered in",
+        "go": "Value this number plate",
+        "loading": "Looking it up…",
+        "logIn": "Log in to value it by its number plate",
+        "topUp": "Valuing by number plate is for members who are authenticated: top up your balance with {min} or more first.",
+        "topUpGo": "Get authenticated",
+        "few": "You can value {plates} number plates in {days} days.",
+        "kept": "We look the plate up to find out what it is and what it's worth, and delete it after {days} days.",
+        "from": "Worked out from prices across Australia{km}.",
+        "km": ", for one with {km} km",
+        "said": "We looked it up on {day}.",
+        "isnt": "It's an estimate, not a valuation: it can't see its condition, its history or what's been added. Don't rely on it for insurance, finance, tax or a settlement."
+      },
+      "notes": [
+        "You can value 3 number plates in 30 days.",
+        "We look the plate up to find out what it is and what it's worth, and delete it after 30 days."
+      ],
+      "limits": {
+        "sales": 60,
+        "models": 12,
+        "perModel": 3,
+        "shown": 20,
+        "plates": 3,
+        "plateDays": 30,
+        "plateKm": 5000,
+        "keepDays": 730,
+        "waitSeconds": 15,
+        "least": 5,
+        "yearsNear": 2,
+        "yearsWide": 4
+      }
+    },
     "carRatings": {
       "safety": "Safety rating",
       "fuel": "Fuel use",
@@ -10114,6 +10247,10 @@
           "any": "Similar means the same make and model, of any year.",
           "words_make": "Similar means the same kind of part, for the same make, with words in common in their titles.",
           "words": "Similar means the same kind of part, with words in common in their titles."
+        },
+        "moved": {
+          "both": "Each price is adjusted to your year and kilometres first.",
+          "year": "Each price is adjusted to your year first."
         },
         "use": {
           "start_price": "Use {money} as my starting price",

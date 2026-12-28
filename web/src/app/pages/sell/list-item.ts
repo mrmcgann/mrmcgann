@@ -29,6 +29,7 @@ import { CostInput } from '../../shared/cost-input';
 import { ListPhotos, type ListPhoto } from '../../shared/list-photos';
 import { PlanPicker } from '../../shared/plan-picker';
 import { DescribeBox } from '../../shared/describe-box';
+import { startForm } from '@/lib/carValue';
 import type { GuideUse } from '@/lib/priceGuide';
 import { PriceGuideBox } from '../../shared/price-guide';
 import { TitleIdeas, type TitleSays } from '../../shared/title-ideas';
@@ -633,7 +634,9 @@ export class ListItemPage {
 
   private async start() {
     const asked = Number(this.query.get('id')) || null;
-    const back = `/sell/new${asked ? `?id=${asked}` : ''}`;
+    // a new one from Value my car has its details in the address (startForm()), kept while they log in
+    const given = asked ? null : startForm((k) => this.query.get(k));
+    const back = asked ? `/sell/new?id=${asked}` : given ? `/sell/new?${new URLSearchParams(this.query.keys.map((k) => [k, this.query.get(k) ?? '']))}` : '/sell/new';
     const me = await this.session.member(back);
     if (!me) return;
     // details and a checked mobile first, as joining asks
@@ -641,6 +644,7 @@ export class ListItemPage {
     this.me.set(me);
     // a private seller's new listing takes offers unless they say otherwise (migration 150), as the reference site's does
     if (!asked && !this.seller().business) this.f.update((x) => ({ ...x, takes_offers: true }));
+    if (given) this.f.update((x) => ({ ...x, ...given }));
     void this.loadTemplates();
     const checks = firstValueFrom(this.api.get<{ background?: { on?: boolean } }>('/api/app/config')).then((c) => c?.background?.on === true, () => false);
     const want = this.query.get('step');

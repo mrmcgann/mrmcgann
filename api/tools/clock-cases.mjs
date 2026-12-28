@@ -197,6 +197,7 @@ export function clockCases() {
   const abr = rng(133);
   const bgr = rng(157);
   const vrr = rng(160);
+  const cvr = rng(161);
   const replyMarks = [{ last: iso(5 * 60_000) }, { last: pgIso(40 * 3600_000) }, { last: iso(10 * 60_000), refused: iso(2 * 3600_000) },
     { last: iso(3 * 3600_000), refused: iso(60_000) }, { refused: pgIso(2 * 3600_000) }, { refused: iso(24 * 3600_000) }, { refused: iso(24 * 3600_000 + 1) },
     { last: iso(60_000), refused: iso(60_000) }, { refused: iso(-5 * 60_000) }, { last: 'x', refused: 7 }, { last: '', refused: '' }, {}, 'x', [], null];
@@ -225,6 +226,10 @@ export function clockCases() {
   const reportMarks = [{ ready: true, supplier: 'Records', waiting: 0, oldest: 0, done: 4, failed: 0, problem: null, why_off: null }, { ready: false, waiting: 0, done: 0 }, { ready: false, waiting: 2, oldest: 40 }, { ready: true, waiting: 3, oldest: 901, problem: 'It took too long to answer' },
     { ready: true, waiting: 1, oldest: 900, done: 1, failed: 2, problem: 'Refused' }, { ready: true, failed: 1 }, { ready: true, why_off: { why: 'costs' } }, { ready: true, why_off: { why: 'price', prices: ['Vehicle history report'] } }, { ready: true, why_off: { why: 'team' } },
     { ready: 'true', waiting: 'x' }, {}, null, { ready: true, waiting: 1300, oldest: 90000 }];
+  // Value my car by number plate (migration 161)
+  const valuerMarks = [{ ready: true, supplier: 'Values', done: 12, failed: 0, problem: null, why_off: null, spent: 18 }, { ready: true, done: 0, failed: 0 }, { ready: false, why_off: 'supplier' }, { ready: true, done: 1400, failed: 3, problem: 'Slow' },
+    { ready: true, done: 2, failed: 2, problem: 'Refused: call 0412 345 678' }, { ready: true, done: 0, failed: 1300, problem: 'x'.repeat(300) }, { ready: true, why_off: 'costs' }, { ready: true, why_off: 'budget', done: 3 }, { ready: true, why_off: 'spent', done: 1 },
+    { ready: true, why_off: 'team', done: 4 }, { ready: true, why_off: 'page' }, { ready: true, why_off: { why: 'costs' }, done: 1 }, { ready: 'true', done: 1 }, {}, null, 'x', { ready: true, done: '7', failed: 0.4 }, { ready: true, done: 1200, failed: 1500, problem: 7 }];
   const entitlementMarks = [{ listings: 0, stores: 0, live: 120, examples: [] }, { listings: 1, stores: 0, live: 40, examples: [{ kind: 'listing', id: 10842, title: '2019 Toyota Corolla', shows: 'Premium', has: 'Standard' }] },
     { listings: 2, stores: 1, examples: [{ kind: 'listing', id: 12, title: null, shows: 'Basic + Highlight', has: null }, { kind: 'listing', id: 9, title: 'Café racer', shows: 'Standard', has: 'Basic' },
       { kind: 'store', id: 3, name: "Enid's Cars", paid_until: '2027-02-12T00:00:00+10:00', covered: null }] },
@@ -349,6 +354,11 @@ export function clockCases() {
     if (vrr() < 0.4) {
       const vpick = (a) => a[Math.floor(vrr() * a.length)];
       s.marks = { ...(s.marks || {}), vehicle_reports: { at: vpick([iso(vpick(ages)), pgIso(vpick(ages)), iso(15 * 60_000), iso(15 * 60_000 + 1), '', null]), value: vpick(reportMarks) } };
+    }
+    // Value my car by number plate (migration 161), from its own generator too
+    if (cvr() < 0.4) {
+      const cpick = (a) => a[Math.floor(cvr() * a.length)];
+      s.marks = { ...(s.marks || {}), car_valuer: { at: cpick([iso(cpick(ages)), pgIso(cpick(ages)), '', null]), value: cpick(valuerMarks) } };
     }
     // staff roles (migration 128), from its own generator too
     if (tr() < 0.6) {

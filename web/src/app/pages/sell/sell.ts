@@ -9,6 +9,7 @@ import { DEALER_LEVELS, DEALER_PERKS, DEALER_TIERS, DEALER_WORDS, dealerPrices }
 import { PRICE_TEST_WORDS } from '@/lib/priceTests';
 import { Api } from '../../core/api';
 import { pageMeta } from '../../core/meta';
+import { Site } from '../../core/site';
 import { CarArt } from '../../shared/car-art';
 
 /** The public settings the sell page needs (GET /api/app/config). */
@@ -36,6 +37,7 @@ interface SellConfig {
         <div class="ctas">
           <a class="btn btn-blue" routerLink="/sell/new" data-testid="sell-list">{{ w.list }}</a>
           <a class="more" routerLink="/sell" fragment="fees">{{ w.fees }}</a>
+          @if (value) { <a class="more" routerLink="/value-my-car" data-testid="sell-value">{{ w.value }}</a> }
         </div>
       </div>
 
@@ -136,6 +138,8 @@ interface SellConfig {
 })
 export class SellPage {
   readonly w = SELL_PAGE;
+  /** Value my car, once it can price enough (migration 161) */
+  readonly value = inject(Site).config.value;
   readonly steps = SELL_STEPS;
   readonly safe = SELL_SAFE;
   readonly packages = PACKAGES;

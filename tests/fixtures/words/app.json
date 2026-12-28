@@ -10665,7 +10665,7 @@
       },
       {
         "q": "How do I choose a price?",
-        "a": "On the Price step of List an item, the price guide shows what similar listings sold for on Tyrebiter in the last 12 months (the middle half of their prices, and the middle price), how many similar auctions sold and what those that sold started at, and what similar listings are for sale for now, once there are at least 5 to go on. Similar means the same make and model, within a couple of years of yours and with about the same kilometres (or within a few more years, or any year, when there aren't enough), and for a part, the same kind of part with words in common in their titles. Press Use to put its price in, or look at the listings yourself. It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        "a": "On the Price step of List an item, the price guide shows what similar listings sold for on Tyrebiter in the last 12 months (the middle half of their prices, and the middle price), how many similar auctions sold and what those that sold started at, and what similar listings are for sale for now, once there are at least 5 to go on. Similar means the same make and model, within a couple of years of yours and with about the same kilometres (or within a few more years, or any year, when there aren't enough), and for a part, the same kind of part with words in common in their titles. Any recorded as written off are left out. Once enough have sold for us to tell how age and kilometres change a price, each one that's within a few years of yours is adjusted to your year and kilometres first, and the guide says so. Press Use to put its price in, or look at the listings yourself. It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
       },
       {
         "q": "How do I add a video to my listing?",
@@ -78220,6 +78220,1612 @@
       "out": "Accept $30? That's a sale at that price, and the rest stay listed."
     }
   ],
+  "valueAsk": [
+    {
+      "q": {
+        "make": "Toyota",
+        "model": "HiLux",
+        "year": "2018",
+        "km": "84000"
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "HiLux",
+        "year": "2018",
+        "km": "84000",
+        "buying": false
+      },
+      "params": {
+        "make": "Toyota",
+        "model": "HiLux",
+        "year": "2018",
+        "km": "84000"
+      },
+      "start": {
+        "title": "2018 Toyota HiLux",
+        "make": "Toyota",
+        "model": "HiLux",
+        "year": "2018",
+        "km": "84000"
+      },
+      "what": "2018 Toyota HiLux, 84,000 km"
+    },
+    {
+      "q": {
+        "make": "toyota",
+        "model": "corolla",
+        "year": "2025",
+        "for": "buying"
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": "2025",
+        "km": "",
+        "buying": true
+      },
+      "params": {
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": "2025",
+        "for": "buying"
+      },
+      "start": {
+        "title": "2025 Toyota Corolla",
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": "2025"
+      },
+      "what": "2025 Toyota Corolla"
+    },
+    {
+      "q": {
+        "cat": "motorbikes",
+        "make": "Honda",
+        "model": "CB650R",
+        "year": "2020",
+        "km": "12,500 km"
+      },
+      "ask": {
+        "cat": "motorbikes",
+        "make": "Honda",
+        "model": "CB650R",
+        "year": "2020",
+        "km": "12500",
+        "buying": false
+      },
+      "params": {
+        "cat": "motorbikes",
+        "make": "Honda",
+        "model": "CB650R",
+        "year": "2020",
+        "km": "12500"
+      },
+      "start": {
+        "title": "2020 Honda CB650R",
+        "make": "Honda",
+        "model": "CB650R",
+        "year": "2020",
+        "km": "12500"
+      },
+      "what": "2020 Honda CB650R, 12,500 km"
+    },
+    {
+      "q": {
+        "cat": "caravans",
+        "make": "Jayco",
+        "model": "Journey",
+        "year": "2016",
+        "km": "84000"
+      },
+      "ask": {
+        "cat": "caravans",
+        "make": "Jayco",
+        "model": "Journey",
+        "year": "2016",
+        "km": "",
+        "buying": false
+      },
+      "params": {
+        "cat": "caravans",
+        "make": "Jayco",
+        "model": "Journey",
+        "year": "2016"
+      },
+      "start": {
+        "title": "2016 Jayco Journey",
+        "make": "Jayco",
+        "model": "Journey",
+        "year": "2016"
+      },
+      "what": "2016 Jayco Journey"
+    },
+    {
+      "q": {},
+      "ask": {
+        "cat": "cars",
+        "make": "",
+        "model": "",
+        "year": "",
+        "km": "",
+        "buying": false
+      },
+      "params": {},
+      "start": {
+        "title": ""
+      },
+      "what": ""
+    },
+    {
+      "q": {
+        "cat": "aircraft",
+        "make": "Toyota"
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "",
+        "year": "",
+        "km": "",
+        "buying": false
+      },
+      "params": {
+        "make": "Toyota"
+      },
+      "start": {
+        "title": "Toyota",
+        "make": "Toyota"
+      },
+      "what": "Toyota"
+    },
+    {
+      "q": {
+        "make": "Toyota",
+        "model": "CB650R",
+        "year": "2018"
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "",
+        "year": "2018",
+        "km": "",
+        "buying": false
+      },
+      "params": {
+        "make": "Toyota",
+        "year": "2018"
+      },
+      "start": {
+        "title": "2018 Toyota",
+        "make": "Toyota",
+        "year": "2018"
+      },
+      "what": "2018 Toyota"
+    },
+    {
+      "q": {
+        "make": "Nobody",
+        "model": "HiLux",
+        "year": "1950",
+        "km": "12345678"
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "",
+        "model": "",
+        "year": "",
+        "km": "",
+        "buying": false
+      },
+      "params": {},
+      "start": {
+        "title": ""
+      },
+      "what": ""
+    },
+    {
+      "q": {
+        "make": "Volkswagen",
+        "model": "transporter",
+        "year": "2028",
+        "km": "0",
+        "for": "selling"
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Volkswagen",
+        "model": "Transporter",
+        "year": "",
+        "km": "0",
+        "buying": false
+      },
+      "params": {
+        "make": "Volkswagen",
+        "model": "Transporter",
+        "km": "0"
+      },
+      "start": {
+        "title": "Volkswagen Transporter",
+        "make": "Volkswagen",
+        "model": "Transporter",
+        "km": "0"
+      },
+      "what": "Volkswagen Transporter, 0 km"
+    },
+    {
+      "q": {
+        "make": "Volkswagen",
+        "model": "AMAROK",
+        "year": "2027",
+        "km": "007"
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Volkswagen",
+        "model": "Amarok",
+        "year": "2027",
+        "km": "7",
+        "buying": false
+      },
+      "params": {
+        "make": "Volkswagen",
+        "model": "Amarok",
+        "year": "2027",
+        "km": "7"
+      },
+      "start": {
+        "title": "2027 Volkswagen Amarok",
+        "make": "Volkswagen",
+        "model": "Amarok",
+        "year": "2027",
+        "km": "7"
+      },
+      "what": "2027 Volkswagen Amarok, 7 km"
+    },
+    {
+      "q": {
+        "cat": "boats",
+        "make": "Quintrex",
+        "year": "x"
+      },
+      "ask": {
+        "cat": "boats",
+        "make": "Quintrex",
+        "model": "",
+        "year": "",
+        "km": "",
+        "buying": false
+      },
+      "params": {
+        "cat": "boats",
+        "make": "Quintrex"
+      },
+      "start": {
+        "title": "Quintrex",
+        "make": "Quintrex"
+      },
+      "what": "Quintrex"
+    }
+  ],
+  "valueStart": [
+    {
+      "q": {
+        "title": "2018 Toyota HiLux SR5",
+        "make": "Toyota",
+        "model": "HiLux",
+        "variant": "SR5",
+        "year": "2018",
+        "km": "84,000"
+      },
+      "form": {
+        "title": "2018 Toyota HiLux SR5",
+        "make": "Toyota",
+        "model": "HiLux",
+        "variant": "SR5",
+        "year": "2018",
+        "odometer": "84000"
+      }
+    },
+    {
+      "q": {
+        "title": "  A   ute xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "year": "18",
+        "km": "9999999"
+      },
+      "form": {
+        "title": "A ute xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "make": "",
+        "model": "",
+        "variant": "",
+        "year": "",
+        "odometer": ""
+      }
+    },
+    {
+      "q": {
+        "make": "Jayco"
+      },
+      "form": {
+        "title": "",
+        "make": "Jayco",
+        "model": "",
+        "variant": "",
+        "year": "",
+        "odometer": ""
+      }
+    },
+    {
+      "q": {
+        "km": "84000"
+      },
+      "form": null
+    },
+    {
+      "q": {},
+      "form": null
+    }
+  ],
+  "valueMakes": [
+    {
+      "cat": "cars",
+      "out": [
+        "Alfa Romeo",
+        "Audi",
+        "BMW",
+        "BYD",
+        "Chevrolet",
+        "Chrysler",
+        "Daihatsu",
+        "Fiat",
+        "Ford",
+        "GWM",
+        "Holden",
+        "Honda",
+        "Hyundai",
+        "Isuzu",
+        "Jeep",
+        "Kia",
+        "Land Rover",
+        "LDV",
+        "Lexus",
+        "Mazda",
+        "Mercedes-Benz",
+        "MG",
+        "Mini",
+        "Mitsubishi",
+        "Nissan",
+        "Peugeot",
+        "Porsche",
+        "RAM",
+        "Renault",
+        "Skoda",
+        "SsangYong",
+        "Subaru",
+        "Suzuki",
+        "Tesla",
+        "Toyota",
+        "Volkswagen",
+        "Volvo"
+      ]
+    },
+    {
+      "cat": "motorbikes",
+      "out": [
+        "Aprilia",
+        "BMW",
+        "Can-Am",
+        "CFMoto",
+        "Ducati",
+        "Harley-Davidson",
+        "Honda",
+        "Husqvarna",
+        "Indian",
+        "Kawasaki",
+        "KTM",
+        "Piaggio",
+        "Polaris",
+        "Royal Enfield",
+        "Suzuki",
+        "Triumph",
+        "Vespa",
+        "Yamaha"
+      ]
+    },
+    {
+      "cat": "trucks",
+      "out": [
+        "DAF",
+        "Freightliner",
+        "Hino",
+        "International",
+        "Isuzu",
+        "Iveco",
+        "Kenworth",
+        "Mack",
+        "MAN",
+        "Mercedes-Benz",
+        "Mitsubishi Fuso",
+        "Scania",
+        "UD",
+        "Volvo",
+        "Western Star"
+      ]
+    },
+    {
+      "cat": "caravans",
+      "out": [
+        "Avan",
+        "Bushtracker",
+        "Coromal",
+        "Crusader",
+        "Ezytrail",
+        "Jayco",
+        "Lotus",
+        "MDC",
+        "New Age",
+        "Sunliner",
+        "Supreme",
+        "Windsor",
+        "Winnebago",
+        "Zone RV"
+      ]
+    },
+    {
+      "cat": "boats",
+      "out": [
+        "Bar Crusher",
+        "Bayliner",
+        "Cruise Craft",
+        "Haines Hunter",
+        "Kawasaki",
+        "Quintrex",
+        "Riviera",
+        "Savage",
+        "Sea-Doo",
+        "Stacer",
+        "Whittley",
+        "Yamaha"
+      ]
+    }
+  ],
+  "valueModels": [
+    {
+      "make": "Toyota",
+      "cat": "cars",
+      "out": [
+        "Corolla",
+        "Camry",
+        "Yaris",
+        "RAV4",
+        "Kluger",
+        "C-HR",
+        "86",
+        "Prius",
+        "Aurion",
+        "Echo",
+        "Supra",
+        "Tarago",
+        "Yaris Cross",
+        "Corolla Cross",
+        "HiLux",
+        "LandCruiser",
+        "LandCruiser 70",
+        "LandCruiser Prado",
+        "Fortuner",
+        "FJ Cruiser",
+        "HiAce"
+      ]
+    },
+    {
+      "make": "Ford",
+      "cat": "cars",
+      "out": [
+        "Falcon",
+        "Territory",
+        "Focus",
+        "Fiesta",
+        "Mustang",
+        "Escape",
+        "Kuga",
+        "Puma",
+        "Mondeo",
+        "Endura",
+        "Ranger",
+        "Everest",
+        "Falcon Ute",
+        "F-150",
+        "Transit",
+        "Transit Custom"
+      ]
+    },
+    {
+      "make": "Honda",
+      "cat": "cars",
+      "out": [
+        "Civic",
+        "CR-V",
+        "Jazz",
+        "Accord",
+        "HR-V",
+        "Odyssey",
+        "City",
+        "CR-Z"
+      ]
+    },
+    {
+      "make": "Honda",
+      "cat": "motorbikes",
+      "out": [
+        "CBR500R",
+        "CB650R",
+        "CRF250L",
+        "CRF300L",
+        "CRF450R",
+        "CRF110F",
+        "Africa Twin",
+        "NC750X",
+        "PCX150",
+        "CT125",
+        "XR150L",
+        "Rebel 500",
+        "Gold Wing",
+        "TRX420"
+      ]
+    },
+    {
+      "make": "Isuzu",
+      "cat": "trucks",
+      "out": [
+        "NPR",
+        "NLR",
+        "NNR",
+        "NQR",
+        "NPS",
+        "FRR",
+        "FSR",
+        "FVR",
+        "FVZ",
+        "FYH",
+        "Giga"
+      ]
+    },
+    {
+      "make": "Isuzu",
+      "cat": "cars",
+      "out": [
+        "D-Max",
+        "MU-X"
+      ]
+    },
+    {
+      "make": "Jayco",
+      "cat": "caravans",
+      "out": [
+        "Swan",
+        "Starcraft",
+        "Journey",
+        "Silverline",
+        "Expanda",
+        "Conquest",
+        "Penguin",
+        "Crosstrak"
+      ]
+    },
+    {
+      "make": "Nobody",
+      "cat": "cars",
+      "out": []
+    },
+    {
+      "make": "",
+      "cat": "boats",
+      "out": []
+    }
+  ],
+  "valueView": [
+    {
+      "v": {
+        "why": null,
+        "how": "near",
+        "found": 23,
+        "moved": "both",
+        "sold": {
+          "n": 23,
+          "low": 38000,
+          "mid": 42000,
+          "high": 46000
+        },
+        "for_sale": {
+          "n": 14,
+          "low": 41000,
+          "high": 49000
+        }
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "HiLux",
+        "year": "2018",
+        "km": "84000",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": {
+          "low": "$38,000",
+          "mid": "$42,000",
+          "high": "$46,000"
+        },
+        "lines": [
+          "About half of those like it sold for between $38,000 and $46,000.",
+          "Worked out from 23 sold on Tyrebiter in the last 12 months: Toyota HiLux, 2016 to 2020, with about the same kilometres.",
+          "Each price is adjusted to 2018 and 84,000 km first, from how age and kilometres have changed prices in our own sales.",
+          "14 like it are for sale now, about half of them for $41,000 to $49,000."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "near",
+        "found": 23,
+        "moved": "both",
+        "sold": {
+          "n": 23,
+          "low": 38000,
+          "mid": 42000,
+          "high": 46000
+        },
+        "for_sale": {
+          "n": 14,
+          "low": 41000,
+          "high": 49000
+        }
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": "2025",
+        "km": "",
+        "buying": true
+      },
+      "now": 2026,
+      "view": {
+        "prices": {
+          "low": "$38,000",
+          "mid": "$42,000",
+          "high": "$46,000"
+        },
+        "lines": [
+          "About half of those like it sold for between $38,000 and $46,000.",
+          "Worked out from 23 sold on Tyrebiter in the last 12 months: Toyota Corolla, 2023 to 2026.",
+          "14 like it are for sale now, about half of them for $41,000 to $49,000."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "near",
+        "found": 23,
+        "moved": "both",
+        "sold": {
+          "n": 23,
+          "low": 38000,
+          "mid": 42000,
+          "high": 46000
+        },
+        "for_sale": {
+          "n": 14,
+          "low": 41000,
+          "high": 49000
+        }
+      },
+      "ask": {
+        "cat": "motorbikes",
+        "make": "Honda",
+        "model": "CB650R",
+        "year": "2020",
+        "km": "12500",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": {
+          "low": "$38,000",
+          "mid": "$42,000",
+          "high": "$46,000"
+        },
+        "lines": [
+          "About half of those like it sold for between $38,000 and $46,000.",
+          "Worked out from 23 sold on Tyrebiter in the last 12 months: Honda CB650R, 2018 to 2022, with about the same kilometres.",
+          "Each price is adjusted to 2020 and 12,500 km first, from how age and kilometres have changed prices in our own sales.",
+          "14 like it are for sale now, about half of them for $41,000 to $49,000."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "near",
+        "found": 23,
+        "moved": "both",
+        "sold": {
+          "n": 23,
+          "low": 38000,
+          "mid": 42000,
+          "high": 46000
+        },
+        "for_sale": {
+          "n": 14,
+          "low": 41000,
+          "high": 49000
+        }
+      },
+      "ask": {
+        "cat": "caravans",
+        "make": "Jayco",
+        "model": "Journey",
+        "year": "2016",
+        "km": "",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": {
+          "low": "$38,000",
+          "mid": "$42,000",
+          "high": "$46,000"
+        },
+        "lines": [
+          "About half of those like it sold for between $38,000 and $46,000.",
+          "Worked out from 23 sold on Tyrebiter in the last 12 months: Jayco Journey, 2014 to 2018.",
+          "14 like it are for sale now, about half of them for $41,000 to $49,000."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "near",
+        "found": 5,
+        "moved": null,
+        "sold": {
+          "n": 5,
+          "low": 8600,
+          "mid": 9100,
+          "high": 9100
+        },
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "HiLux",
+        "year": "2018",
+        "km": "84000",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": {
+          "low": "$8,600",
+          "mid": "$9,100",
+          "high": "$9,100"
+        },
+        "lines": [
+          "About half of those like it sold for between $8,600 and $9,100.",
+          "Worked out from 5 sold on Tyrebiter in the last 12 months: Toyota HiLux, 2016 to 2020, with about the same kilometres."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "near",
+        "found": 5,
+        "moved": null,
+        "sold": {
+          "n": 5,
+          "low": 8600,
+          "mid": 9100,
+          "high": 9100
+        },
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": "2025",
+        "km": "",
+        "buying": true
+      },
+      "now": 2026,
+      "view": {
+        "prices": {
+          "low": "$8,600",
+          "mid": "$9,100",
+          "high": "$9,100"
+        },
+        "lines": [
+          "About half of those like it sold for between $8,600 and $9,100.",
+          "Worked out from 5 sold on Tyrebiter in the last 12 months: Toyota Corolla, 2023 to 2026."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "near",
+        "found": 5,
+        "moved": null,
+        "sold": {
+          "n": 5,
+          "low": 8600,
+          "mid": 9100,
+          "high": 9100
+        },
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "motorbikes",
+        "make": "Honda",
+        "model": "CB650R",
+        "year": "2020",
+        "km": "12500",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": {
+          "low": "$8,600",
+          "mid": "$9,100",
+          "high": "$9,100"
+        },
+        "lines": [
+          "About half of those like it sold for between $8,600 and $9,100.",
+          "Worked out from 5 sold on Tyrebiter in the last 12 months: Honda CB650R, 2018 to 2022, with about the same kilometres."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "near",
+        "found": 5,
+        "moved": null,
+        "sold": {
+          "n": 5,
+          "low": 8600,
+          "mid": 9100,
+          "high": 9100
+        },
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "caravans",
+        "make": "Jayco",
+        "model": "Journey",
+        "year": "2016",
+        "km": "",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": {
+          "low": "$8,600",
+          "mid": "$9,100",
+          "high": "$9,100"
+        },
+        "lines": [
+          "About half of those like it sold for between $8,600 and $9,100.",
+          "Worked out from 5 sold on Tyrebiter in the last 12 months: Jayco Journey, 2014 to 2018."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 1234,
+        "moved": "year",
+        "sold": {
+          "n": 1234,
+          "low": 950,
+          "mid": 1100,
+          "high": 1300
+        },
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "HiLux",
+        "year": "2018",
+        "km": "84000",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": {
+          "low": "$950",
+          "mid": "$1,100",
+          "high": "$1,300"
+        },
+        "lines": [
+          "About half of those like it sold for between $950 and $1,300.",
+          "Worked out from 1,234 sold on Tyrebiter in the last 12 months: Toyota HiLux, 2014 to 2022.",
+          "Each price is adjusted to 2018 first, from how age has changed prices in our own sales."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 1234,
+        "moved": "year",
+        "sold": {
+          "n": 1234,
+          "low": 950,
+          "mid": 1100,
+          "high": 1300
+        },
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": "2025",
+        "km": "",
+        "buying": true
+      },
+      "now": 2026,
+      "view": {
+        "prices": {
+          "low": "$950",
+          "mid": "$1,100",
+          "high": "$1,300"
+        },
+        "lines": [
+          "About half of those like it sold for between $950 and $1,300.",
+          "Worked out from 1,234 sold on Tyrebiter in the last 12 months: Toyota Corolla, 2021 to 2026.",
+          "Each price is adjusted to 2025 first, from how age has changed prices in our own sales."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 1234,
+        "moved": "year",
+        "sold": {
+          "n": 1234,
+          "low": 950,
+          "mid": 1100,
+          "high": 1300
+        },
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "motorbikes",
+        "make": "Honda",
+        "model": "CB650R",
+        "year": "2020",
+        "km": "12500",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": {
+          "low": "$950",
+          "mid": "$1,100",
+          "high": "$1,300"
+        },
+        "lines": [
+          "About half of those like it sold for between $950 and $1,300.",
+          "Worked out from 1,234 sold on Tyrebiter in the last 12 months: Honda CB650R, 2016 to 2024.",
+          "Each price is adjusted to 2020 first, from how age has changed prices in our own sales."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 1234,
+        "moved": "year",
+        "sold": {
+          "n": 1234,
+          "low": 950,
+          "mid": 1100,
+          "high": 1300
+        },
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "caravans",
+        "make": "Jayco",
+        "model": "Journey",
+        "year": "2016",
+        "km": "",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": {
+          "low": "$950",
+          "mid": "$1,100",
+          "high": "$1,300"
+        },
+        "lines": [
+          "About half of those like it sold for between $950 and $1,300.",
+          "Worked out from 1,234 sold on Tyrebiter in the last 12 months: Jayco Journey, 2012 to 2020.",
+          "Each price is adjusted to 2016 first, from how age has changed prices in our own sales."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 6,
+        "moved": "both",
+        "sold": {
+          "n": 6,
+          "low": 38000,
+          "mid": 42000,
+          "high": 46000
+        },
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "HiLux",
+        "year": "2018",
+        "km": "84000",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": {
+          "low": "$38,000",
+          "mid": "$42,000",
+          "high": "$46,000"
+        },
+        "lines": [
+          "About half of those like it sold for between $38,000 and $46,000.",
+          "Worked out from 6 sold on Tyrebiter in the last 12 months: Toyota HiLux, 2014 to 2022.",
+          "Each price is adjusted to 2018 and 84,000 km first, from how age and kilometres have changed prices in our own sales."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 6,
+        "moved": "both",
+        "sold": {
+          "n": 6,
+          "low": 38000,
+          "mid": 42000,
+          "high": 46000
+        },
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": "2025",
+        "km": "",
+        "buying": true
+      },
+      "now": 2026,
+      "view": {
+        "prices": {
+          "low": "$38,000",
+          "mid": "$42,000",
+          "high": "$46,000"
+        },
+        "lines": [
+          "About half of those like it sold for between $38,000 and $46,000.",
+          "Worked out from 6 sold on Tyrebiter in the last 12 months: Toyota Corolla, 2021 to 2026."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 6,
+        "moved": "both",
+        "sold": {
+          "n": 6,
+          "low": 38000,
+          "mid": 42000,
+          "high": 46000
+        },
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "motorbikes",
+        "make": "Honda",
+        "model": "CB650R",
+        "year": "2020",
+        "km": "12500",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": {
+          "low": "$38,000",
+          "mid": "$42,000",
+          "high": "$46,000"
+        },
+        "lines": [
+          "About half of those like it sold for between $38,000 and $46,000.",
+          "Worked out from 6 sold on Tyrebiter in the last 12 months: Honda CB650R, 2016 to 2024.",
+          "Each price is adjusted to 2020 and 12,500 km first, from how age and kilometres have changed prices in our own sales."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 6,
+        "moved": "both",
+        "sold": {
+          "n": 6,
+          "low": 38000,
+          "mid": 42000,
+          "high": 46000
+        },
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "caravans",
+        "make": "Jayco",
+        "model": "Journey",
+        "year": "2016",
+        "km": "",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": {
+          "low": "$38,000",
+          "mid": "$42,000",
+          "high": "$46,000"
+        },
+        "lines": [
+          "About half of those like it sold for between $38,000 and $46,000.",
+          "Worked out from 6 sold on Tyrebiter in the last 12 months: Jayco Journey, 2012 to 2020."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 3,
+        "moved": null,
+        "sold": null,
+        "for_sale": {
+          "n": 5,
+          "low": 41000,
+          "high": 49000
+        }
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "HiLux",
+        "year": "2018",
+        "km": "84000",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": null,
+        "lines": [
+          "Only 3 like it have sold on Tyrebiter in the last 12 months. We say what it's worth once 5 have.",
+          "5 like it are for sale now, about half of them for $41,000 to $49,000. That's what their sellers are asking, which is often more than one sells for."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 3,
+        "moved": null,
+        "sold": null,
+        "for_sale": {
+          "n": 5,
+          "low": 41000,
+          "high": 49000
+        }
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": "2025",
+        "km": "",
+        "buying": true
+      },
+      "now": 2026,
+      "view": {
+        "prices": null,
+        "lines": [
+          "Only 3 like it have sold on Tyrebiter in the last 12 months. We say what it's worth once 5 have.",
+          "5 like it are for sale now, about half of them for $41,000 to $49,000. That's what their sellers are asking, which is often more than one sells for."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 3,
+        "moved": null,
+        "sold": null,
+        "for_sale": {
+          "n": 5,
+          "low": 41000,
+          "high": 49000
+        }
+      },
+      "ask": {
+        "cat": "motorbikes",
+        "make": "Honda",
+        "model": "CB650R",
+        "year": "2020",
+        "km": "12500",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": null,
+        "lines": [
+          "Only 3 like it have sold on Tyrebiter in the last 12 months. We say what it's worth once 5 have.",
+          "5 like it are for sale now, about half of them for $41,000 to $49,000. That's what their sellers are asking, which is often more than one sells for."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 3,
+        "moved": null,
+        "sold": null,
+        "for_sale": {
+          "n": 5,
+          "low": 41000,
+          "high": 49000
+        }
+      },
+      "ask": {
+        "cat": "caravans",
+        "make": "Jayco",
+        "model": "Journey",
+        "year": "2016",
+        "km": "",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": null,
+        "lines": [
+          "Only 3 like it have sold on Tyrebiter in the last 12 months. We say what it's worth once 5 have.",
+          "5 like it are for sale now, about half of them for $41,000 to $49,000. That's what their sellers are asking, which is often more than one sells for."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 1,
+        "moved": "both",
+        "sold": null,
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "HiLux",
+        "year": "2018",
+        "km": "84000",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": null,
+        "lines": [
+          "Only one like it has sold on Tyrebiter in the last 12 months. We say what it's worth once 5 have."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 1,
+        "moved": "both",
+        "sold": null,
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": "2025",
+        "km": "",
+        "buying": true
+      },
+      "now": 2026,
+      "view": {
+        "prices": null,
+        "lines": [
+          "Only one like it has sold on Tyrebiter in the last 12 months. We say what it's worth once 5 have."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 1,
+        "moved": "both",
+        "sold": null,
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "motorbikes",
+        "make": "Honda",
+        "model": "CB650R",
+        "year": "2020",
+        "km": "12500",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": null,
+        "lines": [
+          "Only one like it has sold on Tyrebiter in the last 12 months. We say what it's worth once 5 have."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 1,
+        "moved": "both",
+        "sold": null,
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "caravans",
+        "make": "Jayco",
+        "model": "Journey",
+        "year": "2016",
+        "km": "",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": null,
+        "lines": [
+          "Only one like it has sold on Tyrebiter in the last 12 months. We say what it's worth once 5 have."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 0,
+        "sold": null,
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "HiLux",
+        "year": "2018",
+        "km": "84000",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": null,
+        "lines": [
+          "None like it have sold on Tyrebiter in the last 12 months, so we can't say what it's worth yet."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 0,
+        "sold": null,
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "cars",
+        "make": "Toyota",
+        "model": "Corolla",
+        "year": "2025",
+        "km": "",
+        "buying": true
+      },
+      "now": 2026,
+      "view": {
+        "prices": null,
+        "lines": [
+          "None like it have sold on Tyrebiter in the last 12 months, so we can't say what it's worth yet."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 0,
+        "sold": null,
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "motorbikes",
+        "make": "Honda",
+        "model": "CB650R",
+        "year": "2020",
+        "km": "12500",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": null,
+        "lines": [
+          "None like it have sold on Tyrebiter in the last 12 months, so we can't say what it's worth yet."
+        ]
+      }
+    },
+    {
+      "v": {
+        "why": null,
+        "how": "model",
+        "found": 0,
+        "sold": null,
+        "for_sale": null
+      },
+      "ask": {
+        "cat": "caravans",
+        "make": "Jayco",
+        "model": "Journey",
+        "year": "2016",
+        "km": "",
+        "buying": false
+      },
+      "now": 2026,
+      "view": {
+        "prices": null,
+        "lines": [
+          "None like it have sold on Tyrebiter in the last 12 months, so we can't say what it's worth yet."
+        ]
+      }
+    }
+  ],
+  "plateView": [
+    {
+      "v": {
+        "id": "a",
+        "at": "2026-12-12T02:00:00Z",
+        "km": 84000,
+        "make": "Toyota",
+        "model": "HiLux",
+        "variant": "SR5",
+        "year": 2018,
+        "low": 38000,
+        "mid": 42000,
+        "high": 46000
+      },
+      "view": {
+        "what": "2018 Toyota HiLux SR5",
+        "prices": {
+          "low": "$38,000",
+          "mid": "$42,000",
+          "high": "$46,000"
+        },
+        "lines": [
+          "Worked out from prices across Australia, for one with 84,000 km."
+        ]
+      }
+    },
+    {
+      "v": {
+        "id": "b",
+        "at": "2026-12-12T15:30:00Z",
+        "km": null,
+        "again": true,
+        "make": "Mazda",
+        "model": "CX-5",
+        "variant": null,
+        "year": null,
+        "low": 9500,
+        "mid": 9500,
+        "high": 9900
+      },
+      "view": {
+        "what": "Mazda CX-5",
+        "prices": {
+          "low": "$9,500",
+          "mid": "$9,500",
+          "high": "$9,900"
+        },
+        "lines": [
+          "Worked out from prices across Australia. We looked it up on 13 December 2026."
+        ]
+      }
+    }
+  ],
+  "valueMark": [
+    {
+      "low": 38000,
+      "mid": 42000,
+      "high": 46000,
+      "out": 50
+    },
+    {
+      "low": 9000,
+      "mid": 9000,
+      "high": 9000,
+      "out": 50
+    },
+    {
+      "low": 100,
+      "mid": 101,
+      "high": 900,
+      "out": 8
+    },
+    {
+      "low": 100,
+      "mid": 899,
+      "high": 900,
+      "out": 92
+    },
+    {
+      "low": 8600,
+      "mid": 9100,
+      "high": 12000,
+      "out": 15
+    }
+  ],
+  "plateTopUp": [
+    {
+      "min": 10,
+      "out": "Valuing by number plate is for members who are authenticated: top up your balance with $10 or more first."
+    },
+    {
+      "min": 12.5,
+      "out": "Valuing by number plate is for members who are authenticated: top up your balance with $12.50 or more first."
+    }
+  ],
   "carRatings": [
     {
       "r": null,
@@ -85884,6 +87490,247 @@
       "sale": "buynow",
       "out": {
         "lines": [],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "near",
+        "moved": "both",
+        "sold": {
+          "n": 8,
+          "low": 19000,
+          "mid": 20000,
+          "high": 22000
+        },
+        "auctions": null,
+        "for_sale": null
+      },
+      "sale": "auction",
+      "out": {
+        "lines": [
+          "Similar listings sold for $19,000 to $22,000 on Tyrebiter in the last 12 months (the middle half of 8 sales), and the middle price was $20,000.",
+          "Similar means the same make and model, within 2 years of yours and with about the same kilometres. Each price is adjusted to your year and kilometres first.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "near",
+        "moved": "both",
+        "sold": {
+          "n": 8,
+          "low": 19000,
+          "mid": 20000,
+          "high": 22000
+        },
+        "auctions": null,
+        "for_sale": null
+      },
+      "sale": "classified",
+      "out": {
+        "lines": [
+          "Similar listings sold for $19,000 to $22,000 on Tyrebiter in the last 12 months (the middle half of 8 sales), and the middle price was $20,000.",
+          "Similar means the same make and model, within 2 years of yours and with about the same kilometres. Each price is adjusted to your year and kilometres first.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": {
+          "key": "asking_price",
+          "amount": 20000,
+          "label": "Use $20,000 as my asking price"
+        }
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "near",
+        "moved": "both",
+        "sold": {
+          "n": 8,
+          "low": 19000,
+          "mid": 20000,
+          "high": 22000
+        },
+        "auctions": null,
+        "for_sale": null
+      },
+      "sale": "buynow",
+      "out": {
+        "lines": [
+          "Similar listings sold for $19,000 to $22,000 on Tyrebiter in the last 12 months (the middle half of 8 sales), and the middle price was $20,000.",
+          "Similar means the same make and model, within 2 years of yours and with about the same kilometres. Each price is adjusted to your year and kilometres first.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": {
+          "key": "buy_now",
+          "amount": 20000,
+          "label": "Use $20,000 as my Buy Now price"
+        }
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "model",
+        "moved": "year",
+        "sold": {
+          "n": 6,
+          "low": 8600,
+          "mid": 9100,
+          "high": 12000
+        },
+        "auctions": null,
+        "for_sale": null
+      },
+      "sale": "auction",
+      "out": {
+        "lines": [
+          "Similar listings sold for $8,600 to $12,000 on Tyrebiter in the last 12 months (the middle half of 6 sales), and the middle price was $9,100.",
+          "Similar means the same make and model, within 4 years of yours. Each price is adjusted to your year first.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "model",
+        "moved": "year",
+        "sold": {
+          "n": 6,
+          "low": 8600,
+          "mid": 9100,
+          "high": 12000
+        },
+        "auctions": null,
+        "for_sale": null
+      },
+      "sale": "classified",
+      "out": {
+        "lines": [
+          "Similar listings sold for $8,600 to $12,000 on Tyrebiter in the last 12 months (the middle half of 6 sales), and the middle price was $9,100.",
+          "Similar means the same make and model, within 4 years of yours. Each price is adjusted to your year first.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": {
+          "key": "asking_price",
+          "amount": 9100,
+          "label": "Use $9,100 as my asking price"
+        }
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "model",
+        "moved": "year",
+        "sold": {
+          "n": 6,
+          "low": 8600,
+          "mid": 9100,
+          "high": 12000
+        },
+        "auctions": null,
+        "for_sale": null
+      },
+      "sale": "buynow",
+      "out": {
+        "lines": [
+          "Similar listings sold for $8,600 to $12,000 on Tyrebiter in the last 12 months (the middle half of 6 sales), and the middle price was $9,100.",
+          "Similar means the same make and model, within 4 years of yours. Each price is adjusted to your year first.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": {
+          "key": "buy_now",
+          "amount": 9100,
+          "label": "Use $9,100 as my Buy Now price"
+        }
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "model",
+        "moved": "year",
+        "sold": null,
+        "auctions": null,
+        "for_sale": {
+          "n": 6,
+          "low": 8600,
+          "high": 12000
+        }
+      },
+      "sale": "auction",
+      "out": {
+        "lines": [
+          "There aren't enough similar sales on Tyrebiter yet to guide your price.",
+          "6 similar listings are for sale now, the middle half priced $8,600 to $12,000.",
+          "Similar means the same make and model, within 4 years of yours.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "model",
+        "moved": "year",
+        "sold": null,
+        "auctions": null,
+        "for_sale": {
+          "n": 6,
+          "low": 8600,
+          "high": 12000
+        }
+      },
+      "sale": "classified",
+      "out": {
+        "lines": [
+          "There aren't enough similar sales on Tyrebiter yet to guide your price.",
+          "6 similar listings are for sale now, the middle half priced $8,600 to $12,000.",
+          "Similar means the same make and model, within 4 years of yours.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
+        "use": null
+      }
+    },
+    {
+      "g": {
+        "why": null,
+        "parts": false,
+        "how": "model",
+        "moved": "year",
+        "sold": null,
+        "auctions": null,
+        "for_sale": {
+          "n": 6,
+          "low": 8600,
+          "high": 12000
+        }
+      },
+      "sale": "buynow",
+      "out": {
+        "lines": [
+          "There aren't enough similar sales on Tyrebiter yet to guide your price.",
+          "6 similar listings are for sale now, the middle half priced $8,600 to $12,000.",
+          "Similar means the same make and model, within 4 years of yours.",
+          "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+        ],
         "use": null
       }
     }

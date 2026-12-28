@@ -88,6 +88,8 @@ data class GuideWords(
     val words: Map<String, String> = emptyMap(),
     /** What similar means, by how they were found ("near", "model", "any", "words_make", "words"). */
     val how: Map<String, String> = emptyMap(),
+    /** Whether each price was moved to the listing's year first, or its year and kilometres ("both", "year": migration 161). */
+    val moved: Map<String, String> = emptyMap(),
     /** The suggestion's button, by the field it fills ("start_price", "asking_price", "buy_now"). */
     val use: Map<String, String> = emptyMap(),
     val limits: GuideLimits = GuideLimits(),
@@ -114,6 +116,7 @@ data class PriceGuide(
     val why: String? = null,
     val parts: Boolean = false,
     val how: String? = null,
+    val moved: String? = null,
     val sold: GuideSold? = null,
     val auctions: GuideAuctions? = null,
     @SerialName("for_sale") val forSale: GuideForSale? = null,
@@ -153,7 +156,8 @@ object GuideLines {
         g.forSale?.let { f -> lines += MemberWords.fill(w["forSale"], mapOf("n" to Words.count(f.n), "low" to m(f.low), "high" to m(f.high))) }
         val how = g.how?.let { w.how[it] }
         if ((s != null || auctions != null || g.forSale != null) && how != null) {
-            lines += MemberWords.fill(how, mapOf("near" to "${w.limits.yearsNear}", "wide" to "${w.limits.yearsWide}"))
+            val moved = if (s != null) g.moved?.let { w.moved[it] } else null
+            lines += MemberWords.fill(how, mapOf("near" to "${w.limits.yearsNear}", "wide" to "${w.limits.yearsWide}")) + moved?.let { " $it" }.orEmpty()
             lines += w["note"]
         }
         val key = when (sale) { "auction" -> "start_price"; "classified" -> "asking_price"; else -> "buy_now" }

@@ -272,6 +272,18 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       listings, Help and the footer's links show within a minute or two.
     - **Find a mechanic** shows once there's a mechanic partner, or a business on show whose store offers workshop and
       servicing. In New South Wales, Western Australia and the ACT it needs its repairer's licence number first.
+25. **Value my car by number plate** (docs/legal-basis.md section 115; the reference site values a car by its number plate). By
+    make, model, year and kilometres it needs nothing: it works from our own sales. By number plate it's off until there's a
+    valuer:
+    - **In writing first**: that the answer can be shown to the member who asked and kept for 30 days, and what kind of price it
+      is (a private sale's, a dealer's or a trade-in), which the page's words have to match.
+    - **Its own class** beside `TestVehicleValuer` in `Services/PlateValues.cs` (`IVehicleValuer`: asked by number plate, state and
+      kilometres, it gives back the make, model, version and year, and a lower, middle and higher price; `ValueApiTests` has what
+      every answer does), its key as a secret in `secrets.tf` for the API alone, and its name as `Checks__Valuer`.
+    - **What it costs**: on Admin → Vehicle checks, what one number plate costs before GST and the most to spend in a month.
+      Nothing's asked until both are in, and it stops for the month once that's spent.
+    - **Try it** on a number plate of our own first. Site health says when it's failing (`jobs.valuer`), and the same page turns it
+      off without a deploy.
 
 ## What it costs to run
 

@@ -509,10 +509,12 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     /// Before you buy (migration 160): the rows under a listing's check, the inspections and mechanics screens, and the
     /// vehicle history reports a member's bought.
     public var beforeYouBuy: BeforeYouBuyWords?
+    /// Value my car (migration 161): the page's words, the kinds it prices, and valuing by number plate.
+    public var value: ValueWords?
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background, carRatings, services, beforeYouBuy
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background, carRatings, services, beforeYouBuy, value
     }
 
     public init(from decoder: Decoder) throws {
@@ -567,6 +569,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         carRatings = c.maybe(.carRatings)
         services = c.maybe(.services)
         beforeYouBuy = c.maybe(.beforeYouBuy)
+        value = c.maybe(.value)
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").

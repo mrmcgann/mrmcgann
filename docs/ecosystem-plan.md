@@ -27,8 +27,8 @@ needs: the stages, what's built, and what Rory has decided. The rebuild onto Tra
    (deploys, the data move, switching on what's built), Zendesk, and load and security tests, before the launch gate.
 
 Still Rory's to decide (the doc's last section): 2, a parts fee for private sellers; 4, ads aimed with our own data; 5,
-outside ad networks; 7, background checks and history reports (which provider: both are built and wait for it, parts 34 and
-36), with who to work with for inspections and mechanics; 8, a standby region in Melbourne.
+outside ad networks; 7, background checks, history reports and valuing a number plate (which provider: all three are built and
+wait for it, parts 34, 36 and 37), with who to work with for inspections and mechanics; 8, a standby region in Melbourne.
 
 ## The stages
 
@@ -1452,4 +1452,33 @@ mechanics, and what to ask each. The prices ($6.60, $24.95 and the listing price
 Not yet: the companies themselves; buying a report inside the apps; "near me" on Find a mechanic; the first website's and the
 Expo app's.
 
-Next: the comparison's eleventh build, Value my car.
+Next: the comparison's eleventh build, Value my car (part 37).
+
+## Stage 6, part 37: Value my car (built; by number plate off until there's a valuer)
+
+Rory (28 December 2026 in Auckland): "Build 11 please", the comparison's eleventh build. Trade Me's page takes a number plate and
+kilometres and shows the lowest, middle and highest prices of cars like it. Migration 161, register section 115.
+
+- **By make, model, year and kilometres**, free, with no log-in: what ones like it have sold for on Tyrebiter in the last 12
+  months, as a lower, middle and higher price, with how many sales it's from and what ones like it are for sale for now. Cars,
+  utes and vans, motorbikes, trucks, caravans and boats. Never from fewer than 5 sales: with fewer it says so.
+- **Each price adjusted first.** Every night our own sales are asked what a year and 10,000 km are worth in each category; once
+  there are enough, each sale is moved to the year and kilometres asked about before the middle's taken. Anything recorded as
+  written off is left out. Start a listing's price guide is the same sums, so the two always agree.
+- **By number plate**, from an outside valuer, once Rory's picked one: what the plate is, down to its version, and what it's worth.
+  Only for members who've topped up, 3 each in 30 days, never past the most our team says to spend in a month. The plate's gone
+  after 30 days.
+- **Selling or buying.** Selling: start a listing with its details filled in. Buying: ones like it for sale, an inspection, a history
+  report. And what makes one worth more or less.
+- **In the menus once it's useful**: when our sales can price 20 models, or a valuer's connected, or our team turns it on (Admin →
+  Vehicle checks, which also has the valuer's cost, the month's most and what's been spent). Each make and model page links to it.
+
+On the new website and in both apps. `IVehicleValuer` (`api/src/Tyrebiter.Api/Services/PlateValues.cs`), with a made-up one for
+development; `infra/README.md` step 25.
+
+For Rory, section 115 has who to ring (InfoAgent first: one company for the records, the reports and this) and what to ask.
+
+Not yet: the valuer; Trade Me's Dealer offer (a checked dealer inspects and offers to buy a member's car), which the comparison
+didn't have and now does; the first website's and the Expo app's.
+
+Next: the comparison's twelfth build, shipping estimates and Book a courier, which wait on Decision 3.

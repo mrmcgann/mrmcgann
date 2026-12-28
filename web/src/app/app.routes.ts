@@ -84,6 +84,8 @@ export const routes: Routes = [
   { path: 'history-report', loadComponent: () => import('./pages/history-report').then((m) => m.HistoryReportPage) },
   { path: 'inspections', loadComponent: () => import('./pages/inspections').then((m) => m.InspectionsPage) },
   { path: 'mechanics', loadComponent: () => import('./pages/mechanics').then((m) => m.MechanicsPage) },
+  { path: 'value-my-car', loadComponent: () => import('./pages/value').then((m) => m.ValuePage) },
+  { path: 'value', redirectTo: 'value-my-car' },
   { path: 'compare', loadComponent: () => import('./pages/compare').then((m) => m.ComparePage) },
   { path: 'makes', loadComponent: () => import('./pages/makes').then((m) => m.MakesPage) },
   { path: 'makes/:make', loadComponent: () => import('./pages/makes').then((m) => m.MakePage) },

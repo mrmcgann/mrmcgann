@@ -347,6 +347,22 @@ history reports" and "Vehicle history report".
 In the Play Console's Data safety, a check or a report a member buys is Financial info, Purchase history: collected, not
 shared, for app functionality.
 
+## Value my car
+
+`ui/Value.kt` (migration 161; `docs/legal-basis.md` section 115; `data/CarValue.kt`): what one's worth by its make, model, year and
+kilometres, from what's sold on Tyrebiter (`GET /api/value`, no log-in), as a lower, middle and higher price with where they
+come from (`ValueWords.view()`); and by number plate while a valuer's connected (`AppConfig.value`'s `plates`; `POST
+/api/value/plate`, a member who's authenticated), sent in the request, never an address. What's asked and what came back are
+kept in `ValueModel` while the phone turns. Selling, "Start a listing" opens List an item with its details filled in
+(`Route.ListItem(start)`, `ListingStart`); buying, ones like it for sale, an inspection or a history report. It's in My
+Tyrebiter's menu and on Discover once it can price enough to be any use (`value.shown`), and any link to `/value-my-car` opens it.
+The words are shared.json's `words.value`, held by app.json's cases and `CarValueTest` (`tests/fixtures/api/car-value.json`,
+`plate-value.json`). Screenshots "Value my car" and the seven after it.
+
+In the Play Console's Data safety, a number plate a member asks us to value is Personal info, Other info: collected, not shared,
+for app functionality. The valuer looks it up for us and isn't told who asked; if its agreement lets it use the plate for
+itself, that's sharing, so read it first. We delete the plate after 30 days.
+
 ## Ads
 
 `ui/Ads.kt`: the website's ad spots where they fit on a phone (migration 121; `docs/legal-basis.md` section 69), as
@@ -387,5 +403,5 @@ report on it, and a report: `/account/disputes/…`), a member's page, List an i
 listings (`/sell/dashboard`, a tab with `?tab=`), shipping templates (`/sell/shipping-templates`), every store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`), compare (`/compare?ids=`), Help (`/help`, with
 `#section`), the legal documents (`/terms`, `/seller-agreement`, `/website-terms`, `/privacy`), finance (`/finance`,
 with `?lot=` or `?price=`), insurance (`/insurance`, with `?lot=`, `?make=`, `?model=`, `?year=`), inspections (`/inspections`, with `?lot=`), Find a
-mechanic (`/mechanics`, with `?near=` and `?within=`), the history reports they've bought (`/account/reports`, one at
+mechanic (`/mechanics`, with `?near=` and `?within=`), Value my car (`/value-my-car`, with what's asked), the history reports they've bought (`/account/reports`, one at
 `/account/reports/…`), signing in and joining. Every other page of the website opens in the phone's browser (`Browser.open`), never back into the app.

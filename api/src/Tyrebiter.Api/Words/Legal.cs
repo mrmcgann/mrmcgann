@@ -26,7 +26,7 @@ public static partial class Legal
     /// and whether there's anyone to book an inspection or a mechanic with ([[inspections]], [[mechanics]]; [[booking]] is either).
     /// </summary>
     public sealed record Site(string? LegalName, string? Abn, string? Phone, string? Email, string? SiteUrl, string? SignIn = null, bool WhatsApp = false, bool Background = false, bool Fuel = false,
-        bool Reports = false, bool Inspections = false, bool Mechanics = false);
+        bool Reports = false, bool Inspections = false, bool Mechanics = false, bool Value = false, bool Plates = false);
 
     private static readonly Dictionary<string, Raw> Docs = Load();
 
@@ -73,7 +73,9 @@ public static partial class Legal
             .. site.Fuel ? new[] { "fuel" } : [],
             // history reports, inspections and mechanics, while there are any (register section 114)
             .. site.Reports ? new[] { "reports" } : [], .. site.Inspections ? new[] { "inspections" } : [], .. site.Mechanics ? new[] { "mechanics" } : [],
-            .. site.Inspections || site.Mechanics ? new[] { "booking" } : []];
+            .. site.Inspections || site.Mechanics ? new[] { "booking" } : [],
+            // Value my car, once it's in the menus, and by number plate once a valuer's connected (register section 115)
+            .. site.Value ? new[] { "value" } : [], .. site.Plates ? new[] { "plates" } : []];
     }
 
     private static List<string[]>? TagsOf(JsonNode? v)

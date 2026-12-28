@@ -26,7 +26,7 @@ public enum Route: Hashable, Codable, Sendable {
     case fileDispute(invoice: String), dispute(id: Int64, picturesKept: Bool = true)
     /// Selling: List an item (a new listing, or a draft of theirs to finish), My listings (at a tab), one of them, and
     /// the seller's shipping templates (migration 92).
-    case listItem(id: Int64?)
+    case listItem(id: Int64?, start: String = "")
     case myListings(tab: String?)
     case myListing(id: Int64)
     case shippingTemplates
@@ -45,6 +45,8 @@ public enum Route: Hashable, Codable, Sendable {
     /// Before you buy (migration 160): the companies that do inspections (for a listing: `?lot=`), and Find a mechanic near
     /// a place (`?near=`, `?within=`).
     case inspections(lot: Int64? = nil), mechanics(near: String? = nil, within: String? = nil)
+    /// Value my car (migration 161), asked for what a link says ("make=Toyota&model=HiLux&year=2018"), or nothing yet.
+    case value(query: String = "")
 
     /// A link's value for `name`, read the way the website's URLSearchParams reads it ("+" is a space), or nil when it's
     /// missing or empty.
@@ -77,11 +79,13 @@ public enum Route: Hashable, Codable, Sendable {
         }
     }
 
-    /// Shown beside My Tyrebiter's menu in a wide window: its own pages, and Help, the legal documents and Find a mechanic
-    /// opened from it.
+    /// Shown beside My Tyrebiter's menu in a wide window: its own pages, and Help, the legal documents, Find a mechanic and
+    /// Value my car opened from it.
     public var beside: Bool {
-        if case .mechanics = self { return true }
-        return home == .account || isReading
+        switch self {
+        case .mechanics, .value: true
+        default: home == .account || isReading
+        }
     }
 
     /// The page of My Tyrebiter's menu a screen is under: a purchase is under Purchases, shipping templates under My listings.
@@ -93,6 +97,7 @@ public enum Route: Hashable, Codable, Sendable {
         case .help, .legal: .help(anchor: nil)
         case .reports, .report: .reports()
         case .mechanics: .mechanics()
+        case .value: .value()
         default: self
         }
     }
@@ -137,8 +142,9 @@ public enum Route: Hashable, Codable, Sendable {
         case let p where p.count == 2 && p[0] == "members":
             return p[1].isEmpty ? nil : .member(name: p[1])
         case ["sell", "new"]:
-            let id = URLComponents(string: url?.absoluteString ?? "")?.queryItems?.first { $0.name == "id" }?.value.flatMap { Int64($0) }
-            return .listItem(id: id.flatMap { $0 > 0 ? $0 : nil })
+            let id = (URLComponents(string: url?.absoluteString ?? "")?.queryItems?.first { $0.name == "id" }?.value.flatMap { Int64($0) }).flatMap { $0 > 0 ? $0 : nil }
+            // a new one can start with its details filled in ("title=2018+Toyota+HiLux&make=…": Value my car's)
+            return .listItem(id: id, start: id == nil ? ListingStart(query: url?.query)?.query ?? "" : "")
         case ["sell", "dashboard"]:
             let tab = URLComponents(string: url?.absoluteString ?? "")?.queryItems?.first { $0.name == "tab" }?.value
             return .myListings(tab: tab.flatMap { $0.isEmpty ? nil : $0 })
@@ -156,6 +162,7 @@ public enum Route: Hashable, Codable, Sendable {
             return .legal(doc: Route.legalDocs[p[0]]!, anchor: url?.fragment.flatMap { $0.isEmpty ? nil : $0 })
         case ["help"]: return .help(anchor: url?.fragment.flatMap { $0.isEmpty ? nil : $0 })
         case ["mechanics"]: return .mechanics(near: formValue(url, "near"), within: formValue(url, "within"))
+        case ["value-my-car"]: return .value(query: url?.query ?? "")
         case ["finance"], ["insurance"], ["inspections"]:
             func item(_ name: String) -> String? { formValue(url, name) }
             // the listing's number as the website reads it (Number(), a whole number above nought), else none

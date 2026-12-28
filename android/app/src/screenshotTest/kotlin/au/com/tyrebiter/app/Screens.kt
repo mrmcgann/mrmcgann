@@ -36,6 +36,7 @@ import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.BidSide
 import au.com.tyrebiter.app.data.CarRatings
 import au.com.tyrebiter.app.data.CarSafety
+import au.com.tyrebiter.app.data.CarValue
 import au.com.tyrebiter.app.data.ChatDoc
 import au.com.tyrebiter.app.data.DisputeForm
 import au.com.tyrebiter.app.data.DisputeView
@@ -65,6 +66,7 @@ import au.com.tyrebiter.app.data.PhotoFound
 import au.com.tyrebiter.app.data.PlanAnswer
 import au.com.tyrebiter.app.data.PlanPay
 import au.com.tyrebiter.app.data.PlanView
+import au.com.tyrebiter.app.data.PlateValue
 import au.com.tyrebiter.app.data.PriceGuide
 import au.com.tyrebiter.app.data.PriceTestSaw
 import au.com.tyrebiter.app.data.PurchaseDetail
@@ -91,6 +93,7 @@ import au.com.tyrebiter.app.data.Suggestions
 import au.com.tyrebiter.app.data.TemplateDraft
 import au.com.tyrebiter.app.data.TitleSays
 import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.data.ValueAsk
 import au.com.tyrebiter.app.data.Workshops
 import au.com.tyrebiter.app.data.parsePartners
 import au.com.tyrebiter.app.data.parseSavedSearches
@@ -186,6 +189,8 @@ import au.com.tyrebiter.app.ui.T
 import au.com.tyrebiter.app.ui.Tab
 import au.com.tyrebiter.app.ui.TemplatesModel
 import au.com.tyrebiter.app.ui.TyrebiterTheme
+import au.com.tyrebiter.app.ui.ValueContent
+import au.com.tyrebiter.app.ui.ValueModel
 import au.com.tyrebiter.app.ui.WatchActions
 import au.com.tyrebiter.app.ui.WatchlistsContent
 import coil3.asImage
@@ -1331,6 +1336,70 @@ fun InspectionsPreview() = Frame(Tab.Discover, checking) {
 fun MechanicsPreview() = Frame(Tab.Discover, checking) {
     val found = TyrebiterApi.json.decodeFromString(Workshops.serializer(), fixture("mechanics.json"))
     MechanicsContent("Toowoomba, QLD 4350", "", found, false, parsePartners(fixture("partners.json")), true, null, shared, nav) {}
+}
+
+/** What's on for Value my car (migration 161): it's in the menus, and a number plate can be typed. */
+private val valuing = AppConfig(value = AppConfig.Value(on = true, shown = true, plates = true), vehicle = AppConfig.Vehicle(report = 24.95, inspections = true, mechanics = true))
+
+/** Value my car with what's been asked and what came back (never asked for anything while it's drawn). */
+@Composable
+private fun ValueLook(member: Me? = null, fill: ValueModel.() -> Unit) = (if (member == null) Tab.Discover else Tab.Account).let { tab -> Frame(tab, checking, member, on = listOf(tab.root, Route.Value())) {
+    val session = LocalMember.current
+    val model = remember { ValueModel(session, shared.words.value).apply(fill) }
+    CompositionLocalProvider(LocalAppConfig provides valuing) { ValueContent(model, shared, nav) }
+} }
+
+/** What a 2018 HiLux is worth, from nine that sold: the API's own answer (tests/fixtures/api/car-value.json). */
+private fun ValueModel.worthIt(buying: Boolean = false) {
+    ask = ValueAsk(make = "Toyota", model = "HiLux", year = "2018", km = "84000", buying = buying)
+    worth = ask to TyrebiterApi.json.decodeFromString(CarValue.serializer(), fixture("car-value.json"))
+}
+
+/** Value my car (migration 161): what it is, what ones like it sold for, starting a listing with it, and what changes it. */
+@PreviewTest
+@Preview(name = "Value my car", widthDp = 412, heightDp = 2700, showBackground = true)
+@Preview(name = "Value my car, at night", widthDp = 412, heightDp = 1700, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Value my car, on a tablet", widthDp = 1280, heightDp = 1100, device = BIG, showBackground = true)
+@Composable
+fun ValuePreview() = ValueLook { worthIt() }
+
+/** Buying one, on a tablet held upright: ones like it for sale, and having one checked. */
+@PreviewTest
+@Preview(name = "Value my car, buying, on a tablet held upright", widthDp = 800, heightDp = 1280, device = BIG, showBackground = true)
+@Composable
+fun ValueBuyingPreview() = ValueLook(me()) { worthIt(buying = true) }
+
+/** Before anything's asked: the kind of thing it is beside the form where there's room. */
+@PreviewTest
+@Preview(name = "Value my car, before asking", widthDp = 412, heightDp = 915, showBackground = true)
+@Preview(name = "Value my car, before asking, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
+@Composable
+fun ValueStartPreview() = ValueLook { ask = ValueAsk(cat = "motorbikes") }
+
+/** By its number plate, for a member who's authenticated: what the plate belongs to and what it's worth. */
+@PreviewTest
+@Preview(name = "Value my car, by number plate", widthDp = 412, heightDp = 1900, showBackground = true)
+@Composable
+fun ValuePlatePreview() = ValueLook(me()) {
+    byPlate = true
+    plate = "482 KQT"
+    state = "QLD"
+    ask = ValueAsk(km = "84000")
+    valued = TyrebiterApi.json.decodeFromJsonElement(PlateValue.serializer(), TyrebiterApi.json.parseToJsonElement(fixture("plate-value.json")).jsonObject.getValue("value"))
+}
+
+/** By its number plate for a member who hasn't topped up yet, and one with too few sold to say. */
+@PreviewTest
+@Preview(name = "Value my car, a top-up first", widthDp = 412, heightDp = 915, showBackground = true)
+@Composable
+fun ValueTopUpPreview() = ValueLook(me().let { m -> m.copy(profile = m.profile?.copy(authenticated = false)) }) { byPlate = true }
+
+@PreviewTest
+@Preview(name = "Value my car, too few sold", widthDp = 412, heightDp = 1700, showBackground = true)
+@Composable
+fun ValueFewPreview() = ValueLook {
+    ask = ValueAsk(cat = "boats", make = "Bayliner", model = "175", year = "2015")
+    worth = ask to CarValue(how = "model", found = 2, search = "/auctions?cat=boats&make=Bayliner&model=175&ymin=2011&ymax=2019", closed = "/auctions?cat=boats&make=Bayliner&model=175&ymin=2011&ymax=2019&view=closed")
 }
 
 /** The vehicle history reports they've bought, and one of them: written off once, repaired and passed. */

@@ -20,6 +20,8 @@ export interface SiteConfig {
   /** what's on beside a vehicle (migration 160): history reports for sale, anyone to book an inspection or a mechanic with.
    *  For the menus only, a minute old at most; the pages themselves ask */
   vehicle?: { report: boolean; inspections: boolean; mechanics: boolean };
+  /** Value my car is in the menus (migration 161): it can price enough models to be any use, or our team said so */
+  value?: boolean;
 }
 
 export const SERVER_SITE_CONFIG = new InjectionToken<SiteConfig>('Tyrebiter site config, on the server');

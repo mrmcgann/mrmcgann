@@ -19,6 +19,8 @@ struct ListItemView: View {
     let draftId: Int64?
     /// The step it opens on, when that isn't where a draft's up to (the pictures').
     var opens: String?
+    /// The details a new one starts with, as a link has them ("title=2018+Toyota+HiLux&make=…": Value my car's).
+    var start = ""
 
     @State private var id: Int64?
     @State private var form = ListingForm()
@@ -748,6 +750,10 @@ struct ListItemView: View {
             }
         } else {
             form = blank()
+            // one from Value my car starts with its details filled in (migration 161): typed text like any other
+            if let s = ListingStart(query: start) {
+                for (key, text) in [("title", s.title), ("make", s.make), ("model", s.model), ("variant", s.variant), ("year", s.year), ("odometer", s.odometer)] { form.set(key, text) }
+            }
         }
         if address.isEmpty, let p = member.profile, let street = p.street, !street.isEmpty {
             address = [street, [p.suburb, p.state, p.postcode].compactMap { $0 }.joined(separator: " ")].joined(separator: ", ")

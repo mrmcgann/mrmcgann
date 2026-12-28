@@ -3111,3 +3111,50 @@ Sources:
 - Consumer Protection WA, on repairers' licences and ads: https://commerce.wa.gov.au/consumer-protection/proactive-compliance-motor-vehicle-repair-business
 - Equifax CarHistory: https://www.equifax.com.au/carhistory; Carinspect with Gumtree: https://fleetautonews.com.au/gumtree-partners-with-carinspect-to-offer-pre-purchase-inspections; AutoGuru: https://www.autoguru.com.au/memberships
 - Competition and Consumer Act 2010 (Cth), Schedule 2 (Australian Consumer Law), ss 18, 29, 36, 48, 60 to 62, 267, 268; Personal Property Securities Act 2009 (Cth), s 45; Privacy Act 1988 (Cth), Schedule 1
+
+## 115. Value my car (28 December 2026)
+
+Rory (28 December 2026 in Auckland): "Build 11 please", the comparison's eleventh. Trade Me's page asks whether you're selling
+or buying, for the number plate and, if you like, the kilometres, and shows the lowest, middle and highest prices of cars like it,
+free, for personal use; what makes one worth more or less; and where to go next (list it, get a dealer's offer, or finance). Ours
+does it two ways, for cars, utes and vans, motorbikes, trucks, caravans and boats: by make, model, year and kilometres from what's sold
+on Tyrebiter, for anyone, and by number plate from an outside valuer, for members, which is off until one's chosen (the same
+Decision 2 as sections 111 and 114).
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A price is what ones like it really sold for here, and says so: from how many sales, which years, and that each was adjusted for age and kilometres first. Never from fewer than 5, never from ones more than 4 years older or newer, and the "lower" and "higher" are the ends of the middle half, so one odd sale can't move them. With fewer than 5 it says how many have sold and gives no price. | `car_value()`, `price_guide()` (migration 161), `price_guide_limits()`; `valueView()` (`src/lib/carValue.ts`, held to both apps by app.json's cases) | ACL ss 4 (a prediction needs reasonable grounds), 18, 29(1)(a) and (i) |
+| There's one place a price is worked out, Start a listing's own price guide (section 92), so a seller is never told one figure on this page and another as they list. It gets the same two improvements: anything recorded as written off is left out, since it sells for less, and prices are moved to the listing's year and kilometres first. | `price_guide_match()`, `value_moved()`; `PRICE_GUIDE.moved` | ACL s 18 |
+| What a year and 10,000 km are worth comes from our own sales, worked out each night between ones of the same make and model, and only once 60 have sold across 12 models. Sums that come out backwards, or too steep to be true, aren't used, and a price is never moved by more than half or double. Until there's enough, prices aren't moved and nothing says they were. | `value_steps_fill()`, `value_limits()`; the DB test's block (made-up sales whose answer is known) | ACL s 18 |
+| It's an estimate, not a valuation, and that's said with every price: it can't see the condition, the history, which version it is or what's been added, and isn't for insurance, finance, tax or a settlement. | `VALUE_PAGE.isnt`, `VALUE_PLATE.isnt`; Help ("What's my car worth?") | ACL ss 18, 29(1)(a) and (b) |
+| What ones like it are for sale for is said apart from what they sold for; where there's no price to give beside it, it says that asking is often more than getting. | `VALUE_PAGE.forSale`, `.asking` | ACL s 18 |
+| It's free by make and model, with no log-in, and says so. By number plate it's for members who are authenticated (a top-up of $10 or more, which is theirs to spend), and says that before anyone types a plate. | `VALUE_PAGE.lede`, `VALUE_PLATE.topUp` | ACL ss 29(1)(i), 48 |
+| Nothing about it can run up a bill. Each number plate costs us, so none can be valued until our team types in what one costs and the most to spend in a month; when that's spent it stops until the 1st. A member has 3 in 30 days; the same plate again within 30 days is said from last time; one that isn't found or doesn't answer isn't one of theirs. It never runs by itself, or as a listing is started. | `plate_value_start()` (one at a time, so neither limit is passed), `plate_values_why_off()`; Admin → Vehicle checks | Rory's decision (section 113: "never free automatic") |
+| Nobody who sold or bought is in it: totals only, from 5 or more. What something sold for by an offer still isn't shown anywhere (section 100); it only counts in the middle of 5 or more. | `lot_sold_for()`, `price_guide_sold()` (server only) | Privacy Act 1988 (Cth) s 6; OAIC, "De-identification and the Privacy Act" |
+| A number plate goes to the valuer with its state and kilometres, never who asked. It's sent in the request, never in an address, and it isn't in our logs. The plate, who asked and the answer go after 30 days; what it cost us stays 2 years, with none of those. Someone who deletes their account isn't on it from that moment. | `/api/value/plate`, `plate_values_prune()`, `plate_values_forget()`; Privacy ("Valuing a number plate"); shown before one's typed (`plateNotes()`) | APPs 3, 5, 6 and 11.2 |
+| By make and model nothing is kept at all, and what's asked is never counted by who asked. | `/api/value` | APP 3 |
+| It stays out of the menus until it's some use: when our sales can price 20 models, or a valuer's connected, or our team says so. Before then the page still works for anyone with its address, and says how many have sold. | `car_value_state()`; `/api/app/config`'s `value.shown` | ACL s 18: not promoted as something it can't do yet |
+| What's next is each their own choice: start a listing with the details filled in (its category still theirs to pick), what it costs, ones like it for sale, what they sold for, and for a buyer an inspection or a history report while there's a company for each. | `startParams()`, `ListingStart`; `pages/value.ts`, `ui/Value.kt`, `ValueMyCarView.swift` | |
+
+**For Rory: the valuer.** By make and model it needs nobody. By number plate it needs a company that can say what a plate
+belongs to and what that's worth. From their own websites, 28 December 2026; none of them shows its price.
+
+| Who | What they say they do |
+| --- | --- |
+| InfoAgent | One look at a number plate gives the make, model, version, specifications and a value. The company we'd ask about the records and reports too (section 114), so one agreement could cover all three |
+| MotorWeb Australia | Looks a plate up in the national records and gives AutoGrab's value for it, with no subscription. The same family as the company behind Trade Me's |
+| AutoGrab | The values themselves, from the past week's asking prices by year, make, model, version, kilometres and state. It needs its own code for the vehicle, so a plate has to be looked up first |
+
+Ask each: what one number plate costs with its value, and whether there's a least to spend each month; that we can show the answer
+to a member and keep it 30 days; and whether the value is what a private sale gets, a dealer's price or a trade-in, because the page
+has to say which. Then our team types the cost and the month's most on Admin → Vehicle checks (`infra/README.md` step 25).
+
+Not yet: the valuer; and Trade Me's **Dealer offer**, found while reading its page: a seller gives their number plate,
+kilometres and suburb, Trade Me rings them and books an inspection, and a dealer it has checked makes an offer within a few days, free
+and with no obligation, in some regions. It wasn't in the comparison and isn't part of this build: it needs dealers who'd buy that way
+and someone to inspect.
+
+Sources:
+- Trade Me, "Value my car": https://www.trademe.co.nz/a/value-my-car; "What is my car worth?": https://www.trademe.co.nz/c/motors/article/what-is-my-car-worth; its car price guide: https://www.trademe.co.nz/c/motors/article/using-the-car-price-guide-to-get-a-good-deal; its dealer offer: https://www.trademe.co.nz/a/sell-my-car-to-a-dealer
+- MotorWeb Australia, vehicle valuations: https://www.motorweb.au/vehicle-valuations; AutoGrab, what its valuations are made of: https://devhub.autograb.com/my-autograb-api-doc/valuation/valuation-predict; InfoAgent, valuations and vehicle data: https://www.infoagent.com.au/vehicle-pricing-valuation-data and https://www.infoagent.com.au/passenger-vehicle-data
+- Competition and Consumer Act 2010 (Cth), Schedule 2 (Australian Consumer Law), ss 4, 18, 29, 48; Privacy Act 1988 (Cth), s 6 and Schedule 1; OAIC, "De-identification and the Privacy Act"

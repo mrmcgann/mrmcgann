@@ -8,7 +8,7 @@ export const APP_ID = "au.com.tyrebiter.app";
 export const APP_LINK_PATHS: readonly string[] = [
   "/account", "/account/balance", "/account/cards", "/account/chats", "/account/chats/", "/account/disputes/", "/account/notifications", "/account/invoices/", "/account/recently-viewed", "/account/reports", "/account/reports/", "/auctions", "/compare", "/finance", "/help",
   "/inspections", "/insurance", "/join", "/lot/", "/mechanics", "/members/", "/privacy", "/sell/dashboard", "/sell/new", "/sell/shipping-templates", "/seller-agreement", "/signin", "/stores",
-  "/stores/", "/terms", "/watchlist", "/website-terms",
+  "/stores/", "/terms", "/value-my-car", "/watchlist", "/website-terms",
 ];
 
 /** Apple's file (apple-app-site-association) for the team id, or null until it's a real one (Apple caches a bad file). */

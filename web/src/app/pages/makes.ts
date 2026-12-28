@@ -9,6 +9,7 @@ import { makeFromSlug, makeIndexable, makeName, makePath, marketMakeGroups, mode
 import { searchHref, type Facets } from '@/lib/search';
 import { breadcrumbJsonLd, itemListJsonLd } from '@/lib/seo';
 import { money } from '@/lib/format';
+import { valueParamsFor } from '@/lib/carValue';
 import { Api, type SearchResult } from '../core/api';
 import { pageMeta } from '../core/meta';
 import { Site } from '../core/site';
@@ -116,6 +117,7 @@ interface Page { make: string | null; model: string | null; live: SearchResult |
           <section style="display:flex;flex-direction:column;gap:10px;max-width:820px">
             <h2 class="d3" style="font-size:30px">{{ w.sellTitle(name) }}</h2>
             <p class="muted" style="margin:0">{{ w.sell }} <a class="blue" routerLink="/sell" style="font-weight:700">{{ w.sellLink }}</a></p>
+            @if (worth(); as q) { <a class="blue" routerLink="/value-my-car" [queryParams]="q" style="font-weight:700;align-self:flex-start" data-testid="make-value">{{ w.value(name) }}</a> }
           </section>
         </div>
       }
@@ -185,6 +187,8 @@ export class MakePage {
       code, n, name: STATE_NAMES[code] || code, route: routeOf(searchHref({ make: p.make!, ...(p.model ? { model: p.model } : {}), state: code })),
     }));
   });
+  /** Value my car for this model, while it's in the menus (migration 161) */
+  readonly worth = computed(() => { const p = this.page(); return this.site.config.value && p?.make && p.model ? valueParamsFor(p.make, p.model) : null; });
   readonly search = computed(() => { const p = this.page()!; return routeOf(searchHref({ make: p.make!, ...(p.model ? { model: p.model } : {}) })); });
   readonly crumbs = computed((): [string, string][] => {
     const p = this.page();

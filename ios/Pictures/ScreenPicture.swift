@@ -53,7 +53,8 @@ struct ScreenPicture {
     """
 
     /// What can be done before buying, all of it on (migrations 159 and 160).
-    static let beforeYouBuy = AppConfig(background: true, vehicle: AppConfig.Vehicle(check: 6.6, report: 24.95, inspections: true, mechanics: true))
+    static let beforeYouBuy = AppConfig(background: true, vehicle: AppConfig.Vehicle(check: 6.6, report: 24.95, inspections: true, mechanics: true),
+                                        value: AppConfig.Value(on: true, shown: true, plates: true))
 
     static let all: [ScreenPicture] = [
         .link("Discover"),
@@ -74,6 +75,14 @@ struct ScreenPicture {
         .link("Listing, background check", "/lot/10831", at: checking, member: true, answers: ["/api/lots/10831": "lot-background.json"]),
         .link("Inspections", "/inspections?lot=10831", at: checking, answers: ["/api/lots/10831": "lot-background.json"]) { $0.app.config = beforeYouBuy },
         .link("Find a mechanic", "/mechanics?near=Toowoomba,%20QLD%204350", at: checking, answers: ["/api/mechanics": "mechanics.json"]) { $0.app.config = beforeYouBuy },
+        // Value my car (migration 161): what one's worth, buying one, before anything's asked, and by its number plate
+        .link("Value my car", "/value-my-car?make=Toyota&model=HiLux&year=2018&km=84000", at: checking, answers: ["/api/value": "car-value.json"]) { $0.app.config = beforeYouBuy },
+        .link("Value my car, buying", "/value-my-car?make=Toyota&model=HiLux&year=2018&km=84000&for=buying", at: checking, member: true, answers: ["/api/value": "car-value.json"]) { $0.app.config = beforeYouBuy },
+        .link("Value my car, before asking", "/value-my-car?cat=motorbikes", at: checking) { $0.app.config = beforeYouBuy },
+        ScreenPicture(name: "Value my car, by number plate", at: checking, member: true) { room in
+            room.app.config = beforeYouBuy
+            return AnyView(NavigationStack { ValueMyCarView(query: "", opens: "plate") })
+        },
         .link("Listing, safety and fuel", "/lot/10726", at: checking, member: true, answers: ["/api/lots/10726": "lot-rated.json"]),
         .link("Listing, recorded as stolen", "/lot/10832", at: checking, member: true, answers: ["/api/lots/10832": "lot-stolen.json"]),
         .sheet("Make an offer, how much") { _ in

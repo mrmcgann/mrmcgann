@@ -280,17 +280,17 @@ fun LazyGridScope.across(key: Any? = null, content: @Composable LazyGridItemScop
 /**
  * Boxes in as many columns as fit, each as wide as the next (a phone's one column, a tablet's two or more), line by line and
  * each its own height; [even]: as tall as the tallest on its line, for boxes with an edge; [packed]: each under the shortest
- * column so far, for boxes nobody reads in order.
+ * column so far, for boxes nobody reads in order; [most]: never more than that many across.
  */
 @Composable
 fun CardGrid(
     modifier: Modifier = Modifier, min: Dp = Layouts.card, gap: Dp = 18.dp, rows: Dp = gap, even: Boolean = false, packed: Boolean = false,
-    content: @Composable () -> Unit,
+    most: Int = Int.MAX_VALUE, content: @Composable () -> Unit,
 ) {
     Layout(content, modifier.fillMaxWidth()) { boxes, limits ->
         val space = gap.roundToPx()
         val under = rows.roundToPx()
-        val n = ((limits.maxWidth + space) / (min.roundToPx() + space)).coerceAtLeast(1)
+        val n = ((limits.maxWidth + space) / (min.roundToPx() + space)).coerceAtLeast(1).coerceAtMost(most)
         val wide = (limits.maxWidth - space * (n - 1)) / n
         if (packed && n > 1) {
             val foot = IntArray(n)

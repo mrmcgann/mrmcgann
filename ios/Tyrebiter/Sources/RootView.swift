@@ -190,8 +190,8 @@ struct Screen: View {
             members(.account) { ChatView(chatId: id) }
         case let .lotChat(lot):
             members(.account) { ChatView(lot: lot) }
-        case let .listItem(id):
-            members(.selling) { ListItemView(draftId: id) }
+        case let .listItem(id, start):
+            members(.selling) { ListItemView(draftId: id, start: start) }
         case let .myListings(tab):
             members(.selling) { MyListingsView(tab: tab) }
         case let .myListing(id):
@@ -216,6 +216,8 @@ struct Screen: View {
             InspectionsView(lotId: lot)
         case let .mechanics(near, within):
             MechanicsView(near: near, within: within)
+        case let .value(query):
+            ValueMyCarView(query: query)
         }
     }
 

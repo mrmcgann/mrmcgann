@@ -66,10 +66,11 @@ export function directorySitemap(rows: SitemapRows, siteUrl: string): SitemapEnt
     .map((p): SitemapEntry => ({ url: `${siteUrl}${p}`, changeFrequency: "daily", priority: p === "/dealers" ? 0.6 : 0.5 }));
 }
 
-/** The new website's pages beside a vehicle (migration 160), while each is on (GET /api/app/config's vehicle): buying a
- *  history report, booking an inspection, finding a mechanic. Off, each asks not to be listed. */
-export function vehicleSitemap(v: { report?: number | null; inspections?: boolean; mechanics?: boolean } | null | undefined, siteUrl: string): SitemapEntry[] {
-  return [...(v?.report != null ? ["/history-report"] : []), ...(v?.inspections ? ["/inspections"] : []), ...(v?.mechanics ? ["/mechanics"] : [])]
+/** The new website's pages beside a vehicle (migrations 160 and 161), while each is on (GET /api/app/config's vehicle and
+ *  value): buying a history report, booking an inspection, finding a mechanic, and Value my car once it can price enough.
+ *  Off, each is left out. */
+export function vehicleSitemap(v: { report?: number | null; inspections?: boolean; mechanics?: boolean; value?: boolean } | null | undefined, siteUrl: string): SitemapEntry[] {
+  return [...(v?.report != null ? ["/history-report"] : []), ...(v?.inspections ? ["/inspections"] : []), ...(v?.mechanics ? ["/mechanics"] : []), ...(v?.value ? ["/value-my-car"] : [])]
     .map((p): SitemapEntry => ({ url: `${siteUrl}${p}`, changeFrequency: "daily", priority: 0.5 }));
 }
 

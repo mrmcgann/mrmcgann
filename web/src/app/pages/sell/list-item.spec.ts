@@ -19,15 +19,15 @@ const FORM: ListingForm = { ...BLANK_LISTING, category: 'car-parts', kind: 'engi
 const ME = { user: { id: 'u1' }, profile: { first_name: 'Tia', last_name: 'Template', membership: 'personal', mobile: '0491570096' }, missing: [] } as unknown as Me;
 
 async function open(shipTemplate: number | null = null, o: { step?: string; fresh?: boolean; me?: Me; form?: ListingForm; draft?: Record<string, unknown>; answer?: (path: string, body: Record<string, unknown>) => unknown;
-  config?: Record<string, unknown>; templates?: ShippingTemplate[] } = {}) {
+  config?: Record<string, unknown>; templates?: ShippingTemplate[]; query?: Record<string, string>; out?: string[] } = {}) {
   const sent: Record<string, unknown>[] = [];
   const paths: string[] = [];
   const me = o.me ?? ME;
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ ...(o.fresh ? {} : { id: '501' }), step: o.step ?? 'delivery' }) } } },
-      { provide: Session, useValue: { me: signal(me), member: async () => me, load: async () => me } },
+      { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(o.query ?? { ...(o.fresh ? {} : { id: '501' }), step: o.step ?? 'delivery' }) } } },
+      { provide: Session, useValue: { me: signal(me), member: async (back: string) => (o.out ? (o.out.push(back), null) : me), load: async () => me } },
       {
         provide: Api,
         useValue: {
@@ -418,6 +418,27 @@ describe('List an item: a category from its title (register section 105)', () =>
     expect(q('li-idea-cars')!.getAttribute('aria-pressed')).toBe('true');
     expect(q('li-cat-cars')!.getAttribute('aria-pressed')).toBe('true');
     expect(q('li-cat-other')).toBeNull();
+  });
+
+  it('one from Value my car starts with its details filled in, keeps them while they log in, and still leaves the category to them (migration 161)', async () => {
+    const query = { title: '2018 Toyota HiLux SR5', make: 'Toyota', model: 'HiLux', variant: 'SR5', year: '2018', km: '84,000' };
+    const { q, f, settle, sent } = await open(null, { query, answer: read });
+    await new Promise((r) => setTimeout(r, 400));
+    await settle();
+    expect((q('li-title-first') as HTMLInputElement).value).toBe('2018 Toyota HiLux SR5');
+    expect(f.componentInstance.f().category).toBe('');
+    expect(q('li-idea-cars')).not.toBeNull();
+    q('li-idea-cars')!.click();
+    await settle();
+    q('li-next')!.click();
+    await settle();
+    const form = sent.find((x) => x['op'] === 'save')!['form'] as ListingForm;
+    expect({ category: form.category, kind: form.kind, title: form.title, make: form.make, model: form.model, variant: form.variant, year: form.year, odometer: form.odometer })
+      .toEqual({ category: 'cars', kind: 'ute', title: '2018 Toyota HiLux SR5', make: 'Toyota', model: 'HiLux', variant: 'SR5', year: '2018', odometer: '84000' });
+    TestBed.resetTestingModule();
+    const out: string[] = [];
+    await open(null, { query, out });
+    expect(new URL(out[0], 'http://x').searchParams.toString()).toBe('title=2018+Toyota+HiLux+SR5&make=Toyota&model=HiLux&variant=SR5&year=2018&km=84%2C000');
   });
 
   it('a short title is never asked about, and clearing it takes the suggestions away', async () => {

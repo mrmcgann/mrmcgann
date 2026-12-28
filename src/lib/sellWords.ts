@@ -15,6 +15,7 @@ export const SELL_PAGE = {
   lede: "List anything with tyres in a few minutes. Sell it by auction (you set the start, the reserve and how long it runs) or with an asking price that buyers ring or email you about. Either way, buyers pay you directly. No commission on vehicles.",
   list: "Start a listing",
   fees: "See the fees ›",
+  value: "What's yours worth? ›",
   how: "How it works.",
   feesTitle: "The fees.",
   feesLede: "Including GST. Buyers pay nothing to Tyrebiter.",

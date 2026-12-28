@@ -775,6 +775,26 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           detail: `${plural(n("done"), "report")} in the last day.` });
   }
 
+  // ---- Value my car by number plate (migration 161): shown once a valuer's connected (by make and model it needs nobody).
+  // Its money for the month being spent isn't a problem: that's what the most to spend is for.
+  const valuer = s.marks?.car_valuer;
+  if (valuer?.at && valuer.value?.ready === true) {
+    const v = valuer.value;
+    const n = (k: string) => Math.max(0, Math.round(Number(v[k]) || 0));
+    const failed = n("failed"), done = n("done");
+    const said = typeof v.problem === "string" && v.problem ? ` The last one said: “${scrub(v.problem, 160)}”.` : "";
+    add(v.why_off === "costs" || v.why_off === "budget"
+      ? { key: "jobs.valuer", area: AREA_JOBS, status: "warn", title: "Number plates can't be valued yet",
+          detail: v.why_off === "costs" ? "A valuer is connected, but what each one costs us isn't filled in." : "A valuer is connected, but the most to spend on it in a month isn't filled in.",
+          fix: "Fill it in on Admin → Vehicle checks." }
+      : failed && failed >= done
+      ? { key: "jobs.valuer", area: AREA_JOBS, status: "warn", title: `${plural(failed, "number plate")} couldn't be valued`,
+          detail: `${done ? done.toLocaleString("en-AU") : "None"} could be, in the last day.${said}`, fix: "Check the valuer's own status page and its key." }
+      : { key: "jobs.valuer", area: AREA_JOBS, status: "ok",
+          title: v.why_off === "spent" ? "This month's money for valuing number plates is spent" : v.why_off === "team" || v.why_off === "page" ? "Valuing number plates is switched off" : "Number plates can be valued",
+          detail: `${plural(done, "number plate")} in the last day.${v.why_off === "spent" ? " It's back on the 1st, and by make and model it carries on." : ""}` });
+  }
+
   // ---- On call (migration 101): each Site health run says who's on call (oncall_tick()); nothing shows until the rota
   // has been used. Nobody on call means everyone on the team is texted, and someone without a checked mobile only emailed.
   const rota = s.marks?.oncall;

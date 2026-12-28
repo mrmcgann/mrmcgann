@@ -29,6 +29,9 @@ export interface AppEnv {
   /** before you buy, and another check (migrations 159 and 160): what one more background check and a history report cost
    *  while each can be bought, and whether there's anyone to book an inspection or a mechanic with */
   vehicle?: { check: number | null; report: number | null; inspections: boolean; mechanics: boolean } | null;
+  /** Value my car (migration 161): the page is on, it's in the menus (it can price enough models to be any use, or our team
+   *  says so), and number plates can be valued too */
+  value?: { on: boolean; shown: boolean; plates: boolean } | null;
 }
 
 type Settings = Record<string, Record<string, unknown> | undefined>;
@@ -77,6 +80,8 @@ export function appConfig(raw: Settings, env: AppEnv) {
     // what can be bought or booked before you buy, or for a listing of your own (migrations 159 and 160): a price while it's
     // for sale (null: it isn't), and whether there's anyone to book with; nothing shows for one that's off
     vehicle: { check: env.vehicle?.check ?? null, report: env.vehicle?.report ?? null, inspections: env.vehicle?.inspections === true, mechanics: env.vehicle?.mechanics === true },
+    // Value my car (migration 161): the page, its place in the menus, and by number plate too
+    value: { on: env.value?.on === true, shown: env.value?.on === true && env.value?.shown === true, plates: env.value?.on === true && env.value?.plates === true },
     // every vehicle is sold only under the hammer (no Buy Now, tenders or offers)
     liveOnly: (settings.auction as { live_only?: boolean } | undefined)?.live_only === true,
     // how the auctions run: "own" (the marketplace: each listing closes when its seller chose), "weekly" or "live"

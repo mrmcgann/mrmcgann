@@ -1,5 +1,6 @@
 package au.com.tyrebiter.app.ui
 
+import au.com.tyrebiter.app.data.ListingStart
 import java.net.URI
 import java.util.concurrent.atomic.AtomicLong
 
@@ -58,9 +59,10 @@ sealed interface Route {
 
     /**
      * Selling: List an item, a new listing or a draft of theirs to finish. Each time it's opened is its own (the nonce),
-     * so listing another starts afresh, while turning the phone or topping up on the way keeps where they were.
+     * so listing another starts afresh, while turning the phone or topping up on the way keeps where they were. A new one
+     * can [start] with its details filled in, as a link has them ("title=2018+Toyota+HiLux&make=…": Value my car's).
      */
-    data class ListItem(val id: Long? = null, val nonce: Long = Nonces.next()) : Route { override val key = "list:${id ?: ""}:$nonce" }
+    data class ListItem(val id: Long? = null, val nonce: Long = Nonces.next(), val start: String = "") : Route { override val key = "list:${id ?: ""}:$nonce:$start" }
 
     /** My listings, at a tab ("referred", the website's ?tab=) or the one that needs them first. */
     data class MyListings(val tab: String? = null) : Route { override val key = "mine:${tab.orEmpty()}" }
@@ -96,6 +98,9 @@ sealed interface Route {
     data class Inspections(val lot: Long? = null) : Route { override val key = "inspections:${lot ?: ""}" }
     data class Mechanics(val near: String? = null, val within: String? = null) : Route { override val key = "mechanics:${near.orEmpty()}\u0000${within.orEmpty()}" }
 
+    /** Value my car (migration 161), asked for what a link says ("make=Toyota&model=HiLux&year=2018"), or nothing yet. */
+    data class Value(val query: String = "") : Route { override val key = "value:$query" }
+
     // signing in, joining and a forgotten password open over the top (never on a tab's stack)
     data object SignIn : Route { override val key = "signin" }
     /** Joining at a step: 1 the account, 2 details, 3 the mobile, 4 the top-up. */
@@ -114,9 +119,9 @@ sealed interface Route {
     /** Opens over the top rather than on a tab. */
     val overlay: Boolean get() = this == SignIn || this == Forgot || this is Join
 
-    /** Shown beside My Tyrebiter's menu in a wide window: its own pages, and Help, the legal documents and Find a mechanic
-     *  opened from it. */
-    val beside: Boolean get() = home == Tab.Account || reading || this is Mechanics
+    /** Shown beside My Tyrebiter's menu in a wide window: its own pages, and Help, the legal documents, Find a mechanic and
+     *  Value my car opened from it. */
+    val beside: Boolean get() = home == Tab.Account || reading || this is Mechanics || this is Value
 
     /** Help or a legal document: read in the app, whatever's on screen (the links in their copy, and to them). */
     val reading: Boolean get() = this is Legal || this is Help
@@ -127,6 +132,7 @@ sealed interface Route {
         is Chat, is LotChat -> Chats
         is Reports, is Report -> Reports()
         is Mechanics -> Mechanics()
+        is Value -> Value()
         is MyListings, is MyListing, ShippingTemplates -> MyListings()
         is Legal, is Help -> Help()
         else -> this
@@ -152,6 +158,7 @@ sealed interface Route {
             key.startsWith("report:") -> key.removePrefix("report:").takeIf { it.isNotEmpty() }?.let(::Report)
             key.startsWith("inspections:") -> Inspections(key.removePrefix("inspections:").toLongOrNull()?.takeIf { it > 0 })
             key.startsWith("mechanics:") -> key.removePrefix("mechanics:").split('\u0000').takeIf { it.size == 2 }?.let { Mechanics(it[0].ifEmpty { null }, it[1].ifEmpty { null }) }
+            key.startsWith("value:") -> Value(key.removePrefix("value:"))
             key == "purchases" -> Purchases
             key == "chats" -> Chats
             key.startsWith("chat:") -> key.removePrefix("chat:").toIntOrNull()?.takeIf { it > 0 }?.let(::Chat)
@@ -161,8 +168,8 @@ sealed interface Route {
             key.startsWith("file-dispute:") -> key.removePrefix("file-dispute:").takeIf { it.isNotEmpty() }?.let(::FileDispute)
             key == "shipping-templates" -> ShippingTemplates
             key.startsWith("member:") -> key.removePrefix("member:").takeIf { it.isNotEmpty() }?.let(::Member)
-            key.startsWith("list:") -> key.removePrefix("list:").split(':').takeIf { it.size == 2 }?.let { (id, nonce) ->
-                nonce.toLongOrNull()?.let { ListItem(id.toLongOrNull()?.takeIf { n -> n > 0 }, it) }
+            key.startsWith("list:") -> key.removePrefix("list:").split(':', limit = 3).takeIf { it.size == 3 }?.let { (id, nonce, start) ->
+                nonce.toLongOrNull()?.let { ListItem(id.toLongOrNull()?.takeIf { n -> n > 0 }, it, start) }
             }
             key.startsWith("mine:") -> MyListings(key.removePrefix("mine:").ifEmpty { null })
             key.startsWith("my-listing:") -> key.removePrefix("my-listing:").toLongOrNull()?.takeIf { it > 0 }?.let(::MyListing)
@@ -215,10 +222,9 @@ sealed interface Route {
                 parts.size == 4 && parts[0] == "account" && parts[1] == "invoices" && parts[3] == "dispute" -> FileDispute(parts[2])
                 parts.size == 3 && parts[0] == "account" && parts[1] == "disputes" -> parts[2].toLongOrNull()?.takeIf { it > 0 }?.let(::Dispute)
                 parts.size == 2 && parts[0] == "members" -> Member(parts[1])
-                parts == listOf("sell", "new") -> ListItem(
-                    (uri.rawQuery ?: "").split('&').firstNotNullOfOrNull { p -> p.split('=', limit = 2).takeIf { it.size == 2 && it[0] == "id" }?.get(1)?.toLongOrNull() }
-                        ?.takeIf { it > 0 },
-                )
+                parts == listOf("sell", "new") -> query(uri, "id")?.toLongOrNull()?.takeIf { it > 0 }.let { id ->
+                    ListItem(id, start = if (id == null) ListingStart.from(uri.rawQuery)?.query.orEmpty() else "")
+                }
                 parts == listOf("sell", "dashboard") -> MyListings(
                     (uri.rawQuery ?: "").split('&').firstNotNullOfOrNull { p -> p.split('=', limit = 2).takeIf { it.size == 2 && it[0] == "tab" }?.get(1) }?.ifEmpty { null },
                 )
@@ -234,6 +240,7 @@ sealed interface Route {
                 parts == listOf("finance") -> Finance(lotParam(uri), query(uri, "price"))
                 parts == listOf("inspections") -> Inspections(lotParam(uri))
                 parts == listOf("mechanics") -> Mechanics(query(uri, "near"), query(uri, "within"))
+                parts == listOf("value-my-car") -> Value(uri.rawQuery ?: "")
                 parts == listOf("insurance") -> Insurance(lotParam(uri), query(uri, "make"), query(uri, "model"), query(uri, "year"))
                 else -> null
             }

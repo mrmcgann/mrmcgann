@@ -92,6 +92,7 @@
                 <data android:path="/insurance" />
                 <data android:path="/inspections" />
                 <data android:path="/mechanics" />
+                <data android:path="/value-my-car" />
                 <data android:path="/signin" />
                 <data android:path="/join" />
             </intent-filter>

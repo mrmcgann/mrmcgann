@@ -262,6 +262,10 @@ struct DiscoverView: View {
                 .font(Txt.body).foregroundStyle(.white.opacity(0.85))
             // white in both looks, on a band that's dark in both
             PillButton(title: app.words.header["list"] ?? "", kind: .white) { nav.go(.listItem(id: nil)) }.onBright()
+            // Value my car (migration 161), once it can price enough to be any use
+            if app.config?.value?.shown == true, let w = app.words.value {
+                Button(w.page["yours"]) { nav.go(.value()) }.font(Txt.strong).foregroundStyle(Palette.sun).frame(minHeight: 40)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(24)

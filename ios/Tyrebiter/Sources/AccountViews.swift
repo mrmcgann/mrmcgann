@@ -34,6 +34,8 @@ private struct MenuPage: Identifiable {
             if p.reports || on?.report != nil { out.append(MenuPage(title: w.reports["mine"], route: .reports(), icon: .doc)) }
             if on?.mechanics == true { out.append(MenuPage(title: w.mechanics["title"], route: .mechanics(), icon: .pin)) }
         }
+        // Value my car (migration 161), once it can price enough to be any use
+        if app.config?.value?.shown == true, let w = app.words.value { out.append(MenuPage(title: w.page["name"], route: .value(), icon: .truck)) }
         out.append(MenuPage(title: "Alerts", route: .alerts, icon: .chat, sub: "Choose what we send, and how"))
         out.append(MenuPage(title: "Your details", route: .details, icon: .user, sub: "Name, address, member name, password"))
         if me.config?.ownSignIn == true {

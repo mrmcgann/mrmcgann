@@ -479,5 +479,7 @@ export const MAKE_PAGE = {
   sellTitle: (name: string) => `Selling a ${name}?`,
   sell: "List it on Tyrebiter: you set the price, buyers bid or Buy Now, and they pay you directly.",
   sellLink: "Start a listing ›",
+  /** on to Value my car, by its year and kilometres (migration 161) */
+  value: (name: string) => `What's your ${name} worth? ›`,
   crumbs: { home: "Home", makes: "Makes" },
 };

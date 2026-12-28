@@ -321,6 +321,8 @@ data class AppConfig(
     val background: Checks? = null,
     /** Before you buy (migrations 159 and 160): what's on, and what each costs. */
     val vehicle: Vehicle? = null,
+    /** Value my car (migration 161): whether it's on, in the menus, and values number plates. */
+    val value: Value? = null,
 ) {
     @Serializable
     data class Checks(val on: Boolean = false)
@@ -329,6 +331,9 @@ data class AppConfig(
      *  to book an inspection or a mechanic with. */
     @Serializable
     data class Vehicle(val check: Double? = null, val report: Double? = null, val inspections: Boolean = false, val mechanics: Boolean = false)
+
+    @Serializable
+    data class Value(val on: Boolean = false, val shown: Boolean = false, val plates: Boolean = false)
 
     val minAndroid: String get() = minVersion["android"] ?: "1.0.0"
     val androidStore: String? get() = stores["android"]?.takeIf { it.isNotEmpty() }

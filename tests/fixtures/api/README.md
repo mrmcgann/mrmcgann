@@ -180,3 +180,10 @@ Before you buy (migration 160; register section 114), saved from the same API wi
   own words
 - `mechanics.json`: `GET /api/mechanics?near=Toowoomba, QLD 4350&within=50`: two businesses with a workshop, nearest first,
   one with a page of its own and one with its repairer licence
+
+Value my car (migration 161; register section 115), saved from the same API, with a made-up year of sales and the test valuer
+(`Checks:Valuer` "test"):
+
+- `car-value.json`: `GET /api/value?make=Toyota&model=HiLux&year=2018&km=84000`: from nine that sold within 4 years of it, each
+  price moved to its year and kilometres first, and what seven like it are for sale for
+- `plate-value.json`: `POST /api/value/plate` for one by its number plate: what the plate belongs to and what it's worth

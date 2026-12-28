@@ -731,6 +731,25 @@ public static partial class HealthChecks
                                 $"Each was tried 5 times in the last day, and its buyer has their money back.{said}", "Check the supplier's own status page and its key.")
                             : new("jobs.reports", AreaJobs, "ok", "History reports are being delivered", $"{Plural(Count("done"), "report")} in the last day."));
         }
+        // ---- Value my car by number plate (migration 161): shown once a valuer's connected (by make and model it needs nobody)
+        if (s["marks"]?["car_valuer"] is JsonObject cv && Js.Truthy(cv["at"]) && IsTrue((cv["value"] as JsonObject)?["ready"]))
+        {
+            const string AreaJobs = "Background jobs";
+            var v = cv["value"] as JsonObject;
+            double Count(string k) { var x = Js.Number(v?[k]); return double.IsNaN(x) ? 0 : Math.Max(0, Math.Round(x, MidpointRounding.AwayFromZero)); }
+            var (failed, done, off) = (Count("failed"), Count("done"), TextOf(v?["why_off"]));
+            var said = TextOf(v?["problem"]) is { Length: > 0 } problem ? $" The last one said: “{ErrorTrack.Scrub(problem, 160)}”." : "";
+            Add(off is "costs" or "budget"
+                ? new("jobs.valuer", AreaJobs, "warn", "Number plates can't be valued yet",
+                    off == "costs" ? "A valuer is connected, but what each one costs us isn't filled in." : "A valuer is connected, but the most to spend on it in a month isn't filled in.",
+                    "Fill it in on Admin → Vehicle checks.")
+                : failed != 0 && failed >= done
+                    ? new("jobs.valuer", AreaJobs, "warn", $"{Plural(failed, "number plate")} couldn't be valued",
+                        $"{(done == 0 ? "None" : Js.Locale(done))} could be, in the last day.{said}", "Check the valuer's own status page and its key.")
+                    : new("jobs.valuer", AreaJobs, "ok",
+                        off == "spent" ? "This month's money for valuing number plates is spent" : off is "team" or "page" ? "Valuing number plates is switched off" : "Number plates can be valued",
+                        $"{Plural(done, "number plate")} in the last day.{(off == "spent" ? " It's back on the 1st, and by make and model it carries on." : "")}"));
+        }
         // ---- On call (migration 101): each Site health run says who's on call (oncall_tick()); nothing shows until the
         // rota has been used
         if ((s["marks"] as JsonObject)?["oncall"] is JsonObject oc && Js.Truthy(oc["at"]) && IsTrue((oc["value"] as JsonObject)?["used"]))

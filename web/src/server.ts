@@ -71,9 +71,9 @@ app.get('/sitemap.xml', async (_req, res) => {
   try {
     const rows = (await (await fromApi('/api/sitemap')).json()) as SitemapRows;
     // the pages beside a vehicle, while they're on (left out when it can't be asked)
-    const on = await fromApi('/api/app/config').then((r) => r.json() as Promise<{ vehicle?: Parameters<typeof vehicleSitemap>[0] }>).catch(() => null);
+    const on = await fromApi('/api/app/config').then((r) => r.json() as Promise<{ vehicle?: Parameters<typeof vehicleSitemap>[0]; value?: { shown?: boolean } }>).catch(() => null);
     edgeFor(res, 600);
-    res.type('application/xml; charset=utf-8').send(sitemapXml([...marketSitemap(rows, publicOrigin, photo), ...directorySitemap(rows, publicOrigin), ...vehicleSitemap(on?.vehicle, publicOrigin)]));
+    res.type('application/xml; charset=utf-8').send(sitemapXml([...marketSitemap(rows, publicOrigin, photo), ...directorySitemap(rows, publicOrigin), ...vehicleSitemap(on && { ...on.vehicle, value: on.value?.shown }, publicOrigin)]));
   } catch {
     res.status(503).setHeader('Cache-Control', 'no-store');
     res.end();

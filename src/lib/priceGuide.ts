@@ -4,7 +4,9 @@
 // on Tyrebiter in the last 12 months, how many similar auctions sold and what those that sold started at, and what
 // similar listings are for sale for now, each only once there are 5 to go on, with a button to use the middle price.
 // The database works it out (price_guide(), migration 143) from sales anyone could see on the site, never who sold or
-// bought, and the API adds the searches to look at them (POST /api/listings/price-guide). These are its words and how
+// bought, and the API adds the searches to look at them (POST /api/listings/price-guide). Value my car (carValue.ts) asks
+// the same guide, so the two agree; since migration 161 a vehicle's figures are adjusted to its year and kilometres first,
+// once there are enough sales to say how, and never count one recorded as written off. These are its words and how
 // the website and both apps say it (priceGuideView(), held to the apps by app.json's cases). Pure.
 import { moneyAuto } from "./format.ts";
 import type { SaleKind } from "./listItem.ts";
@@ -31,6 +33,8 @@ export interface PriceGuide {
   why?: "category" | "details" | null;
   parts?: boolean;
   how?: GuideHow | null;
+  /** whether each price was adjusted first (migration 161): to this one's year, or its year and kilometres */
+  moved?: "both" | "year" | null;
   /** what similar listings sold for in the last 12 months: how many, the middle half's ends and the middle price */
   sold?: { n: number; low: number; mid: number; high: number } | null;
   /** similar auctions that closed: how many, how many sold, and what those that sold started at (the middle) */
@@ -63,6 +67,7 @@ export const PRICE_GUIDE = {
     words_make: "Similar means the same kind of part, for the same make, with words in common in their titles.",
     words: "Similar means the same kind of part, with words in common in their titles.",
   } as Record<GuideHow, string>,
+  moved: { both: "Each price is adjusted to your year and kilometres first.", year: "Each price is adjusted to your year first." },
   note: "It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you.",
   use: {
     start_price: "Use {money} as my starting price",
@@ -99,7 +104,7 @@ export function priceGuideView(g: PriceGuide | null | undefined, sale: SaleKind)
   }
   if (g.for_sale) lines.push(fillGuide(PRICE_GUIDE.forSale, { n: n(g.for_sale.n), low: m(g.for_sale.low), high: m(g.for_sale.high) }));
   if ((g.sold || auctions || g.for_sale) && g.how) {
-    lines.push(fillGuide(PRICE_GUIDE.how[g.how], { near: String(PRICE_GUIDE_LIMITS.yearsNear), wide: String(PRICE_GUIDE_LIMITS.yearsWide) }));
+    lines.push(fillGuide(PRICE_GUIDE.how[g.how], { near: String(PRICE_GUIDE_LIMITS.yearsNear), wide: String(PRICE_GUIDE_LIMITS.yearsWide) }) + (g.sold && g.moved ? ` ${PRICE_GUIDE.moved[g.moved]}` : ""));
     lines.push(PRICE_GUIDE.note);
   }
   const key: GuideUse["key"] = sale === "auction" ? "start_price" : sale === "classified" ? "asking_price" : "buy_now";

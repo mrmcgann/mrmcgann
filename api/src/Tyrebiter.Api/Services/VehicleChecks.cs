@@ -60,6 +60,7 @@ public sealed class CheckOptions
 {
     public string Supplier { get; set; } = "";
     public string Reports { get; set; } = "";
+    public string Valuer { get; set; } = "";
     public bool Kick { get; set; } = true;
 }
 

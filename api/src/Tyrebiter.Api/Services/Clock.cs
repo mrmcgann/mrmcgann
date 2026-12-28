@@ -29,7 +29,7 @@ public sealed class DatabaseErrorException : Exception
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
     StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, AutoPay autopay, SuggestEmails suggestEmails,
     ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails, BackgroundChecks background, FuelFigures fuel,
-    VehicleReports vehicleReports, ServiceSales services)
+    VehicleReports vehicleReports, ServiceSales services, PlateValues plateValues)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -49,6 +49,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["promotionsPrune"] = "dealer promotions tidy-up",
         ["backgroundPrune"] = "background checks tidy-up",
         ["reportsPrune"] = "history reports tidy-up",
+        ["carValue"] = "what years and kilometres are worth", ["plateValuesPrune"] = "number plate values tidy-up",
         ["fuelGuide"] = "fuel figures",
     };
 
@@ -267,6 +268,8 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
             var r = await vehicleReports.RunAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 40_000)));
             if (Js.Number(r["ready"]) + Js.Number(r["other"]) > 0) s["vehicleReports"] = r;
         });
+        // Value my car by number plate (migration 161): the database told every minute whether a valuer's connected
+        await Guard("number plate values", () => plateValues.MarkAsync());
         // the status page kept apart from the site (status.<domain>): what's posted, written there when it changes and every
         // few minutes besides (so the page can tell if this stops), and the page's own files once each time the API starts
         await Guard("status page", async () =>
@@ -492,6 +495,12 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             if (await Step("marketInsights", async () => JsonNode.Parse(await CallAsync("market_months_fill") ?? "null")?["rows"]?.DeepClone())) await Done("market_insights");
         }
+        // Value my car (migration 161): what a year and 10,000 km have been worth in our own sales, and how many models it can
+        // price (so whether it's in the menus)
+        if (Due("car_value", 1, 45) && Left() > 60_000)
+        {
+            if (await Step("carValue", async () => JsonNode.Parse(await CallAsync("value_steps_fill") ?? "null")?["models"]?.DeepClone())) await Done("car_value");
+        }
         // stock files (migration 77): finished files' actions, old files and old photos' records tidied away
         if (Due("stock_prune", 3, 40) && Left() > 60_000)
         {
@@ -553,6 +562,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("reports_prune", 5, 40) && Left() > 60_000)
         {
             if (await Step("reportsPrune", async () => JsonValue.Create(await vehicleReports.PruneAsync() + await services.PruneAsync()))) await Done("reports_prune");
+        }
+        // number plates valued (migration 161): the plate and who asked go after 30 days, what each cost us after 2 years
+        if (Due("plate_values_prune", 5, 45) && Left() > 60_000)
+        {
+            if (await Step("plateValuesPrune", async () => JsonValue.Create(await plateValues.PruneAsync()))) await Done("plate_values_prune");
         }
         // cars' fuel figures (migration 158), once the Green Vehicle Guide's connected: read again each week, tried again the
         // next day when it didn't work

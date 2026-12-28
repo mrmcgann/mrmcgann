@@ -11,12 +11,13 @@ const wait = () => new Promise((r) => setTimeout(r, 0));
 const page = (o: Partial<VehicleChecksAdmin> = {}): VehicleChecksAdmin => ({
   checks: { on: true, owing: true, wanted: true, off: null, mark: { supplier: 'Sample records' } },
   reports: { on: false, wanted: true, off: { why: 'price', prices: ['Vehicle history report'] }, mark: { supplier: 'Sample histories' } },
-  costs: { records: 2, owing: 1.5, report: 30 },
+  value: { on: true, plates: true, shown: true, models: 34, wanted: true, show: false, needed: 20, plates_wanted: true, plates_off: null, mark: { supplier: 'Sample valuer' }, spent: 12.6 },
+  costs: { records: 2, owing: 1.5, report: 30, value: 1.8, value_month: 90 },
   prices: [
     { product: 'auction.basic', name: 'Basic listing', band: 0, band_words: 'Under $5,000', amount: 29, needs: 7, spare: 19.36, covered: true, test: null },
     { product: 'service.report', name: 'Vehicle history report', band: null, band_words: null, amount: 24.95, needs: 30, spare: -7.32, covered: false, test: null },
   ],
-  months: [{ month: '2026-12', reads: [{ why: 'price', records: 1204, owing: 380, cost: 2978 }, { why: 'bought', records: 12, owing: 12, cost: 42 }], reports: { n: 3, cost: 90 },
+  months: [{ month: '2026-12', reads: [{ why: 'price', records: 1204, owing: 380, cost: 2978 }, { why: 'bought', records: 12, owing: 12, cost: 42 }], reports: { n: 3, cost: 90 }, plates: { n: 7, cost: 12.6 },
     sold: [{ kind: 'check', n: 12, refunded: 0, net: 72 }, { kind: 'report', n: 1, refunded: 1, net: 0 }] }],
   latest: [{ id: 'r1', what: 'ABC12D (QLD)', status: 'failed', at: '2026-12-28T00:10:00Z', problem: "The records don't know it", ref: 'SV-00041', amount: 24.95, refunded: true, member: { id: 'm1', name: 'Bo Buyer' } }],
   partners: { inspection: 1 }, ...o,
@@ -47,7 +48,7 @@ describe('Vehicle checks, our team\'s page (migrations 159 and 160)', () => {
     const rows = [...q('vehicle-prices')!.querySelectorAll('tbody tr')].map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent!.trim()));
     expect(rows).toEqual([['Basic listing (Under $5,000)', '$29', '$7', '$19.36'], ['Vehicle history report', '$24.95', '$30', 'Too low']]);
     const used = [...q('vehicle-used')!.querySelectorAll('tbody tr')].map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent!.trim()).join('|'));
-    expect(used).toEqual(["December 2026|Built into a listing's price|1,204|380|$2,978", 'December 2026|Bought on its own|12|12|$42', 'December 2026|History reports: 3|-|-|$90']);
+    expect(used).toEqual(["December 2026|Built into a listing's price|1,204|380|$2,978", 'December 2026|Bought on its own|12|12|$42', 'December 2026|History reports: 3|-|-|$90', 'December 2026|Number plates valued: 7|-|-|$12.60']);
     expect(q('vehicle-used')!.textContent).toContain('December 2026: 12 background checks, $72 before GST');
     expect(q('vehicle-used')!.textContent).toContain('December 2026: 1 history report, $0 before GST, 1 refunded');
     expect(q('vehicle-latest')!.textContent).toContain('SV-00041, refunded');
@@ -63,7 +64,7 @@ describe('Vehicle checks, our team\'s page (migrations 159 and 160)', () => {
     type('vehicle-cost-records', '9');
     q('vehicle-costs-check')!.click();
     await settle();
-    expect(sent[0]).toEqual(['/api/admin/vehicle-costs', { records: '9', owing: '1.5', report: '30', dry: true }]);
+    expect(sent[0]).toEqual(['/api/admin/vehicle-costs', { records: '9', owing: '1.5', report: '30', value: '1.8', value_month: '90', dry: true }]);
     expect(q('vehicle-would')!.textContent).toContain("These prices don't cover it, so checks or reports stay off until they do:");
     expect(q('vehicle-would')!.textContent).toContain('Basic listing (Under $5,000): $29 now, and it has to be at least $31.90.');
     type('vehicle-cost-records', '2');
@@ -71,7 +72,7 @@ describe('Vehicle checks, our team\'s page (migrations 159 and 160)', () => {
     expect(q('vehicle-would')).toBeNull();
     q('vehicle-costs-save')!.click();
     await settle();
-    expect(sent[1]).toEqual(['/api/admin/vehicle-costs', { records: '2', owing: '1.5', report: '30', dry: false }]);
+    expect(sent[1]).toEqual(['/api/admin/vehicle-costs', { records: '2', owing: '1.5', report: '30', value: '1.8', value_month: '90', dry: false }]);
     expect(q('vehicle-would')!.textContent!.trim()).toBe('Every price covers it.');
     expect(q('vehicle-said')!.textContent).toBe('Saved.');
   });
@@ -86,6 +87,26 @@ describe('Vehicle checks, our team\'s page (migrations 159 and 160)', () => {
     expect(q('vehicle-checks-why')!.textContent).toBe('Turned off by our team.');
     expect(q('vehicle-checks-switch')!.textContent).toBe('Turn on');
     expect(q('vehicle-said')!.textContent).toBe('Turned off.');
+  });
+
+  it('Value my car: in the menus once it can price enough, and number plates within a month\'s money (migration 161)', async () => {
+    const x = await open(page());
+    expect(x.q('vehicle-value-on')!.textContent).toBe('On');
+    expect(x.q('vehicle-value-why')!.textContent).toBe("It's in the menus. 34 models have enough sales for a price.");
+    expect(x.q('vehicle-value-show')).toBeNull();
+    expect(x.q('vehicle-plates-why')!.textContent).toBe("It's free to members, so it's only for those who are authenticated: 3 each in 30 days.");
+    expect(x.q('vehicle-plates-spent')!.textContent).toBe('$12.60 of $90 spent this month, before GST.');
+    TestBed.resetTestingModule();
+    const early = page({ value: { on: true, plates: false, shown: false, models: 1, wanted: true, show: false, needed: 20, plates_wanted: true, plates_off: 'supplier', mark: null, spent: 0 }, costs: {} });
+    const y = await open(early, ['owner'], (_, b) => of({ page: page({ value: { ...early.value, shown: true, show: true } }), note: b['on'] ? "It's in the menus now." : '' }));
+    expect(y.q('vehicle-value-why')!.textContent).toBe("The page works, but it isn't in the menus yet: 1 model has enough sales for a price. It goes in by itself at 20, or once number plates can be valued.");
+    expect(y.q('vehicle-plates-why')!.textContent).toContain("No valuer's connected yet.");
+    expect(y.q('vehicle-plates-spent')).toBeNull();
+    y.q('vehicle-value-show')!.click();
+    await y.settle();
+    expect(y.sent).toEqual([['/api/admin/vehicle-switch', { what: 'value_show', on: true }]]);
+    expect(y.q('vehicle-value-show')!.textContent).toBe('Take it out until then');
+    expect(y.q('vehicle-said')!.textContent).toBe("It's in the menus now.");
   });
 
   it('a refusal is said in the API\'s words', async () => {

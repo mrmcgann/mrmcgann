@@ -17217,6 +17217,173 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`delete from partners where slug = 'mechanic-160'`);
 }
 
+// ---------- value my car (migration 161): what one's worth by its make, model, year and kilometres, from our own sales; and by number plate, each one paid for ----------
+{
+  Object.assign(U, { CVS: 'e4e4e4e4-0000-4000-8000-000000000611', CVM: 'e4e4e4e4-0000-4000-8000-000000000612', CVN: 'e4e4e4e4-0000-4000-8000-000000000613', CVO: 'e4e4e4e4-0000-4000-8000-000000000614' });
+  for (const [k, email] of [['CVS', 'val.seller@x.example'], ['CVM', 'val.member@x.example'], ['CVN', 'val.new@x.example'], ['CVO', 'val.other@x.example']]) {
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], email]);
+    await c.query(`update profiles set details_done = true, first_name = $2, authenticated_at = case when $2 = 'CVN' then null else now() end where id = $1`, [U[k], k]);
+  }
+  const x0 = async (who, sql, params) => { const r = await as(who, sql, params); return { r, x: r.rows?.[0]?.x }; };
+  const val = async (o) => (await x0('service', `select car_value($1::jsonb) x`, [JSON.stringify(o)])).x;
+  const was = (await c.query(`select key, value from settings where key in ('vehicle_costs', 'car_value')`)).rows;
+  await c.query(`update settings set value = '{}'::jsonb where key = 'vehicle_costs'`);
+
+  // the market: 14 Valuemark models, 6 sold of each, every price made by one rule (10% a year newer as a logarithm, 2% off for each 10,000 km), and the
+  // model's own price; two more that say nothing (a write-off at a tenth of the price, one sold for $1)
+  await c.query(`set session_replication_role = replica`);
+  const put = async (o) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, kind, year, odometer, make, model, state, suburb, postcode, start_price, asking_price, current_bid, sold_price, method, seller_id, seller_type,
+        fees, published_at, starts_at, ends_at, registration, collect_from, quantity, write_off_status)
+      values ($1, $2, $3, $4, $5, $6, $7, 'Valuemark', $8, 'QLD', 'Rocklea', '4106', 1, $9, coalesce($10::numeric, 0), $10, $11, $12, 'private', '{"pay_mode": "direct"}'::jsonb,
+        now() - interval '30 days', now() - interval '30 days', now() + make_interval(days => $13::int), 'unregistered', 'seller', 1, $14)`,
+      [id, o.status || 'sold', `${o.model} for the values`, o.cat || 'cars', o.kind || 'ute', o.year ?? null, o.km ?? null, o.model, o.asking ?? null, o.sold ?? null, o.asking ? 'classified' : 'auction', U.CVS, o.ends ?? -10, o.wo || 'unknown']);
+    return id;
+  };
+  const rule = (base, year, km) => base * Math.exp(0.1 * (year - 2018) - 0.02 * (km - 100000) / 10000);
+  const SIX = [[2014, 180000], [2016, 90000], [2018, 100000], [2019, 140000], [2020, 60000], [2022, 70000]];
+  for (let i = 0; i < 14; i++) for (const [year, km] of SIX) await put({ model: `Model ${i}`, year, km, sold: Math.round(rule(20000 + 1000 * i, year, km)) });
+  await put({ model: 'Model 0', year: 2018, km: 100000, sold: 2000, wo: 'repairable' });
+  await put({ model: 'Model 0', year: 2018, km: 100000, sold: 1 });
+  // three caravans of a model (too few), and motorbikes with only their years: 12 models, 5 sold of each at 8% a year
+  for (const year of [2015, 2016, 2017]) await put({ model: 'Van', cat: 'caravans', kind: 'caravan', year, sold: 30000 });
+  for (let i = 0; i < 12; i++) for (const year of [2015, 2017, 2018, 2020, 2021]) await put({ model: `Bike ${i}`, cat: 'motorbikes', kind: 'road', year, sold: Math.round(9000 * Math.exp(0.08 * (year - 2018))) });
+  // five for sale like Model 3
+  for (const asking of [21000, 22000, 23000, 24000, 25000]) await put({ status: 'live', model: 'Model 3', year: 2018, km: 100000, asking, ends: 30 });
+  await c.query(`set session_replication_role = origin`);
+
+  // before the night's sums: the middle of what sold as it is
+  await c.query(`delete from value_steps`);
+  let x = await val({ cat: 'cars', make: 'valuemark', model: ' MODEL 0 ', year: '2018', km: '100,000' });
+  ok("value: from ones of the same make and model within 4 years, never one recorded as written off", x?.why === null && x.how === 'near' && x.found === 5 && x.sold?.n === 5 && x.moved === null && !('words' in x), JSON.stringify(x));
+
+  // the night's sums: the rule found again, for each category with enough
+  let q = await c.query(`select value_steps_fill() x`);
+  const night = q.rows[0].x;
+  q = await c.query(`select * from value_steps order by category`);
+  const car = q.rows.find((r) => r.category === 'cars'), bike = q.rows.find((r) => r.category === 'motorbikes');
+  ok("value: what a year and 10,000 km have been worth, from our own sales (one sold for $1 left out)", car && Math.abs(car.year_step - 0.1) < 0.01 && Math.abs(car.km_step + 0.02) < 0.003 && car.sales >= 84 && car.models >= 14, JSON.stringify(car));
+  ok('value: a year on its own where kilometres are never given', bike && bike.year_step === null && bike.km_step === null && Math.abs(bike.year_alone - 0.08) < 0.002, JSON.stringify(bike));
+  ok("value: nothing for a category with too few", !q.rows.some((r) => ['caravans', 'boats', 'trucks'].includes(r.category)), JSON.stringify(q.rows.map((r) => r.category)));
+  ok('value: how many models it can price, kept for the menus', night.models >= 26 && night.steps >= 2 && (await c.query(`select value from health_marks where key = 'car_value'`)).rows[0]?.value?.models === night.models, JSON.stringify(night));
+
+  // each sale moved to the year and kilometres asked about: every one of them then says the same
+  x = await val({ cat: 'cars', make: 'Valuemark', model: 'Model 3', year: '2018', km: '100000' });
+  ok('value: each price moved to its year and kilometres first', x?.moved === 'both' && x.sold?.n === 6 && x.sold.low === 23000 && x.sold.mid === 23000 && x.sold.high === 23000, JSON.stringify(x));
+  ok("value: what's for sale like it now", x?.for_sale?.n === 5 && x.for_sale.low === 22000 && x.for_sale.high === 24000, JSON.stringify(x?.for_sale));
+  x = await val({ cat: 'cars', make: 'Valuemark', model: 'Model 3', year: '2020', km: '60000' });
+  ok('value: a newer one that has done less is worth more', x?.sold?.mid === 30000 && x.moved === 'both', JSON.stringify(x));
+  x = await val({ cat: 'cars', make: 'Valuemark', model: 'Model 3', year: '2018' });
+  ok('value: without its kilometres, by its year alone', x?.moved === 'year' && x.sold?.n === 6, JSON.stringify(x));
+  x = await val({ cat: 'motorbikes', make: 'Valuemark', model: 'Bike 2', year: '2018' });
+  ok('value: a motorbike by its year', x?.how === 'model' && x.moved === 'year' && x.sold?.low === 9000 && x.sold.high === 9000, JSON.stringify(x));
+  // the guide in Start a listing says the same, and any year is never moved
+  let g = (await x0('CVM', `select price_guide($1::jsonb) x`, [JSON.stringify({ category: 'cars', make: 'Valuemark', model: 'Model 3', year: '2018', odometer: '100000' })])).x;
+  ok("value: the price guide in Start a listing says the same", g?.sold?.mid === 23000 && g.moved === 'both' && g.how === 'model', JSON.stringify(g));
+  g = (await x0('CVM', `select price_guide($1::jsonb) x`, [JSON.stringify({ category: 'cars', make: 'Valuemark', model: 'Model 3', year: '2001' })])).x;
+  ok('value: any year is what they sold for, as it was', g?.how === 'any' && g.moved === null && g.sold?.n === 6 && g.sold.low < g.sold.high, JSON.stringify(g));
+  x = await val({ cat: 'cars', make: 'Valuemark', model: 'Model 3', year: '2001' });
+  ok("value: never from any year: how many it found, and no price", x?.why === null && x.sold === null && x.found === 0 && x.how === 'model', JSON.stringify(x));
+  x = await val({ cat: 'caravans', make: 'Valuemark', model: 'Van', year: '2016' });
+  ok('value: three is too few for a price', x?.sold === null && x.found === 3, JSON.stringify(x));
+
+  // what it needs, and who can ask
+  ok('value: one of the kinds it prices, with its make, model and year', (await val({ cat: 'car-parts', make: 'a', model: 'b', year: '2018' }))?.why === 'category'
+    && (await val({ cat: 'cars', make: 'Valuemark', model: 'Model 3' }))?.why === 'details' && (await val({ cat: 'cars', make: ' ', model: 'Model 3', year: '2018' }))?.why === 'details', '');
+  for (const who of ['anon', 'CVM']) {
+    const r = await as(who, `select car_value('{}'::jsonb)`);
+    ok(`value: asked through the API only (${who})`, !!r.error?.includes('permission denied'), r.error);
+    ok(`value: a plate is the API's to ask about (${who})`, !!(await as(who, `select plate_value_start($1, '{"plate": "ABC123", "state": "QLD"}'::jsonb)`, [U.CVM])).error?.includes('permission denied')
+      && !!(await as(who, `select * from plate_values`)).error && !!(await as(who, `select * from value_steps`)).error, '');
+  }
+
+  // the menus: from 20 models, or when our team says so; off, there's no page
+  const state = async () => (await x0('service', `select car_value_state() x`)).x;
+  let s = await state();
+  ok('value: in the menus once it can price 20 models', s.on === true && s.shown === true && s.plates === false && s.models === night.models, JSON.stringify(s));
+  await c.query(`update health_marks set value = value || '{"models": 19}' where key = 'car_value'`);
+  ok('value: not before', (await state()).shown === false && (await state()).on === true, '');
+  let a = await x0('ADM', `select admin_vehicle_switch('value_show', true) x`);
+  ok('value: or when our team says so', (await state()).shown === true && a.x?.value?.show === true && a.x.value.needed === 20 && a.x.value.night?.models === 19, JSON.stringify(a.x?.value ?? a.r.error));
+  await as('ADM', `select admin_vehicle_switch('value_show', false)`);
+  await as('ADM', `select admin_vehicle_switch('value', false)`);
+  ok('value: off, nothing is said', (await val({ cat: 'cars', make: 'Valuemark', model: 'Model 3', year: '2018' })) === null && (await state()).on === false && (await state()).shown === false, JSON.stringify(await state()));
+  await as('ADM', `select admin_vehicle_switch('value', true)`);
+  ok('value: only our team changes it', !!(await as('CVM', `select admin_vehicle_switch('value', false)`)).error?.includes('not_admin'), '');
+
+  // by number plate: off until a valuer's connected, one's cost is typed, and the most to spend in a month
+  const why = async () => (await c.query(`select plate_values_why_off() x`)).rows[0].x;
+  const start = async (who, p) => (await x0('service', `select plate_value_start($1, $2::jsonb) x`, [U[who], JSON.stringify(p)]));
+  const record = async (id, p) => (await x0('service', `select plate_value_record($1, $2::jsonb) x`, [id, JSON.stringify(p)])).x;
+  const PLATE = { plate: 'abc 123', state: 'qld', km: '84,000' };
+  ok("plates: no valuer's connected", (await why()) === 'supplier' && !!(await start('CVM', PLATE)).r.error?.includes('car_value:valuing by number plate isn'), await why());
+  await as('service', `select car_valuer_mark(true, 'Test valuer')`);
+  ok('plates: what one costs first', (await why()) === 'costs', await why());
+  await as('ADM', `select admin_vehicle_costs('{"value": "1.50"}'::jsonb)`);
+  ok('plates: then the most to spend in a month', (await why()) === 'budget', await why());
+  a = await x0('ADM', `select admin_vehicle_costs('{"value": "1.50", "value_month": "7"}'::jsonb) x`);
+  ok('plates: on, and the page is in the menus', (await why()) === null && a.x?.costs?.value === 1.5 && a.x.costs.value_month === 7 && (await state()).plates === true && (await state()).shown === true, JSON.stringify(a.x));
+
+  ok("plates: a member who's authenticated", !!(await start('CVN', PLATE)).r.error?.includes('not_authenticated'), '');
+  ok('plates: a plate, its state and kilometres that make sense', !!(await start('CVM', { state: 'QLD' })).r.error?.includes('check the number plate') && !!(await start('CVM', { plate: 'ABC123', state: 'XX' })).r.error?.includes('choose the state')
+    && !!(await start('CVM', { ...PLATE, km: '123456789' })).r.error?.includes('check the kilometres'), '');
+  let one = (await start('CVM', PLATE)).x;
+  ok('plates: asked about once, tidied', one?.plate === 'ABC123' && one.state === 'QLD' && one.km === 84000 && !!one.id && Number((await c.query(`select plate_values_spent() x`)).rows[0].x) === 1.5, JSON.stringify(one));
+  x = await record(one.id, { supplier: 'Test valuer', reference: 'T-1', content: { make: 'Valuemark', model: 'Model 3', variant: 'SR5', year: 2018, low: 21340, mid: 23980, high: 26120 } });
+  ok("plates: what it is and what it's worth, rounded as the guide is", x?.status === 'ready' && x.make === 'Valuemark' && x.variant === 'SR5' && x.year === 2018 && x.low === 21000 && x.mid === 24000 && x.high === 26000, JSON.stringify(x));
+  ok('plates: an answer is kept once', (await record(one.id, { unknown: true })) === null, '');
+  x = (await start('CVO', { plate: 'ABC-123', state: 'QLD', km: '86000' })).x;
+  ok('plates: the same one again in 30 days with about the same kilometres is said again, at no cost', x?.again === true && x.mid === 24000 && Number((await c.query(`select plate_values_spent() x`)).rows[0].x) === 1.5
+    && (await c.query(`select count(*)::int n from plate_values`)).rows[0].n === 1, JSON.stringify(x));
+  one = (await start('CVM', { ...PLATE, km: '184000' })).x;
+  ok('plates: with quite different kilometres it is asked again', !!one?.id && !one.again, JSON.stringify(one));
+  x = await record(one.id, { problem: 'The valuer is down' });
+  ok("plates: no answer costs nothing, and isn't one of the member's few", x?.status === 'failed' && Number((await c.query(`select plate_values_spent() x`)).rows[0].x) === 1.5, JSON.stringify(x));
+  one = (await start('CVM', { plate: 'NOBODY', state: 'VIC' })).x;
+  x = await record(one.id, { unknown: true, supplier: 'Test valuer' });
+  ok("plates: one it doesn't know has cost us", x?.status === 'unknown' && Number((await c.query(`select plate_values_spent() x`)).rows[0].x) === 3, JSON.stringify(x));
+  one = (await start('CVM', { plate: 'BADSUM', state: 'VIC' })).x;
+  x = await record(one.id, { content: { make: 'Valuemark', model: 'Model 3', year: 2018, low: 30000, mid: 20000, high: 10000 } });
+  ok("plates: figures that make no sense aren't kept", x?.status === 'failed' && !('mid' in x), JSON.stringify(x));
+  one = (await start('CVM', { plate: 'THIRD', state: 'VIC' })).x;
+  let r = (await start('CVM', { plate: 'FOURTH', state: 'VIC' })).r;
+  ok('plates: three in 30 days for each member, and when the next can be', /car_value:you can value 3 number plates in 30 days\. Use its make and model instead, or try again from \d{1,2} [A-Z][a-z]+/.test(r.error || ''), r.error);
+  one = (await start('CVO', { plate: 'FIFTH', state: 'VIC' })).x;
+  ok("plates: another member's are their own", !!one?.id, JSON.stringify(one));
+  ok("plates: the month's money is never gone over", (await why()) === 'spent' && !!(await start('CVO', { plate: 'SIXTH', state: 'VIC' })).r.error?.includes('back at the start of next month') && Number((await c.query(`select plate_values_spent() x`)).rows[0].x) === 6,
+    await why());
+  ok('plates: what was said is still said, and the page stays in the menus', (await start('CVO', PLATE)).x?.again === true && (await state()).plates === false && (await state()).shown === true, '');
+
+  // our team's page
+  a = await x0('ADM', `select admin_vehicle_checks() x`);
+  ok("value: our team's page: how it's going, what's spent and why it's off", a.x?.value?.on === true && a.x.value.plates_off === 'spent' && Number(a.x.value.spent) === 6 && a.x.value.mark?.supplier === 'Test valuer' && a.x.checks && a.x.reports, JSON.stringify(a.x?.value ?? a.r.error));
+  ok("plates: what they've cost us is in the month's record", a.x?.months?.[0]?.plates?.n === 4 && Number(a.x.months[0].plates.cost) === 6 && a.x.months[1].plates.n === 0, JSON.stringify(a.x?.months));
+  await as('ADM', `select admin_vehicle_switch('plates', false)`);
+  ok('plates: our team turns them off', (await why()) === 'team', await why());
+  await as('ADM', `select admin_vehicle_switch('plates', true)`);
+
+  // kept 30 days, then only what it cost; an account that's deleted is taken out at once
+  await c.query(`update profiles set deleted_at = now() where id = $1`, [U.CVO]);
+  ok('plates: a deleted account is taken out of what it asked', (await c.query(`select count(*)::int n from plate_values where user_id = $1`, [U.CVO])).rows[0].n === 0, '');
+  await c.query(`update profiles set deleted_at = null where id = $1`, [U.CVO]);
+  await c.query(`update plate_values set asked_at = asked_at - interval '31 days', answered_at = answered_at - interval '31 days'`);
+  await as('service', `select plate_values_prune()`);
+  q = await c.query(`select count(*)::int n, count(plate)::int plates, count(user_id)::int users, count(*) filter (where status = 'asking')::int waiting, count(*) filter (where status = 'ready' and content = '{}')::int emptied, sum(cost)::float cost from plate_values`);
+  ok('plates: after 30 days the plate, who asked and what was said go; what it cost stays', q.rows[0].n >= 5 && q.rows[0].plates === 0 && q.rows[0].users === 0 && q.rows[0].waiting === 0 && q.rows[0].emptied === 1 && q.rows[0].cost === 6, JSON.stringify(q.rows));
+  await c.query(`update plate_values set asked_at = now() - interval '731 days'`);
+  await as('service', `select plate_values_prune()`);
+  ok('plates: and all of it after 2 years', (await c.query(`select count(*)::int n from plate_values`)).rows[0].n === 0, '');
+
+  // as it was
+  await c.query(`delete from health_marks where key in ('car_value', 'car_valuer')`);
+  await c.query(`delete from value_steps`);
+  for (const w of was) await c.query(`update settings set value = $2 where key = $1`, [w.key, w.value]);
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`delete from lots where make = 'Valuemark'`);
+  await c.query(`set session_replication_role = origin`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();
