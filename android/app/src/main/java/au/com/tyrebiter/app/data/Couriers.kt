@@ -343,6 +343,10 @@ data class CourierWords(
     /** What's ticked before it's paid for: a buyer hasn't packed it, the seller has (courierAgree()). */
     fun agreeLine(role: String): String = form[if (role == "buyer") "agreeBuyer" else "agree"]
 
+    /** Under a courier's name: how long it takes, what happens at the door, and whose printer its label needs (courierUnder()). */
+    fun under(role: String, o: CourierOption): String =
+        listOf(o.eta.orEmpty(), o.door, form[if (!o.print) "noPrint" else if (role == "buyer") "printBuyer" else "print"]).filter { it.isNotEmpty() }.joinToString(" ") { "$it." }
+
     /** A price against what the buyer paid for shipping: how much over it is, or nothing to say (courierOver()). */
     fun over(price: Double, paid: Double?): String? =
         if (paid == null || price <= paid) null else fill(form["over"], "amount" to MemberWords.moneyAuto(MemberWords.round2(price - paid)))

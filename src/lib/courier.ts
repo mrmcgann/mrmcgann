@@ -251,6 +251,9 @@ export const courierDayLine = (role: CourierForm["role"] | null | undefined, whe
   `${when ? `${fill(COURIER_FORM.dayWhen, { when })} ` : ""}${role === "buyer" ? COURIER_FORM.dayBuyer : COURIER_FORM.dayHint}`;
 /** What's ticked before it's paid for: a buyer hasn't packed it, the seller has. */
 export const courierAgree = (role: CourierForm["role"] | null | undefined): string => (role === "buyer" ? COURIER_FORM.agreeBuyer : COURIER_FORM.agree);
+/** Under a courier's name: how long it takes, what happens at the door, and whose printer its label needs. */
+export const courierUnder = (role: CourierForm["role"] | null | undefined, o: Pick<CourierOption, "eta" | "door" | "print">): string =>
+  [o.eta, o.door, o.print ? (role === "buyer" ? COURIER_FORM.printBuyer : COURIER_FORM.print) : COURIER_FORM.noPrint].filter((x) => x).map((x) => `${x}.`).join(" ");
 /** A price as it's shown, with its words. */
 export function courierOption(o: { key: string; carrier: string; service?: string | null; price: number; days?: [number, number] | null; signed?: boolean; print?: boolean; pickup: string[]; from?: string | null; to?: string | null }): CourierOption {
   return { key: o.key, carrier: o.carrier, service: o.service ?? null, price: o.price, days: o.days ?? null, signed: !!o.signed, print: o.print !== false, eta: courierEta(o.days),
@@ -305,6 +308,7 @@ export const COURIER_FORM = {
   signed: "Someone has to be there to sign for it",
   left: "Left somewhere safe if nobody's home",
   print: "You print its label",
+  printBuyer: "The seller prints its label",
   noPrint: "No printer needed",
   day: "When should they pick it up?",
   dayWhen: "They come {when}.",

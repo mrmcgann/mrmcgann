@@ -899,8 +899,7 @@ private fun Choices(p: CourierPrices, model: NewCourierModel, f: CourierForm, pa
         }
         p.options.forEach { o ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val under = listOf(o.eta.orEmpty(), o.door, w[if (o.print) "print" else "noPrint"]).filter { it.isNotEmpty() }.joinToString(" ") { "$it." }
-                RadioRow(o.name, model.picked == o.key, detail = MemberWords.moneyAuto(o.price), under = under) { model.choose(o) }
+                RadioRow(o.name, model.picked == o.key, detail = MemberWords.moneyAuto(o.price), under = c.under(f.role, o)) { model.choose(o) }
                 if (f.role == "seller" && !f.later && !f.free) c.over(o.price, f.paid)?.let { Text(it, style = T.small, modifier = Modifier.padding(start = 14.dp)) }
             }
         }

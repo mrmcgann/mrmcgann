@@ -80882,6 +80882,290 @@
       "out": ""
     }
   ],
+  "courierUnder": [
+    {
+      "role": "seller",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": [
+          1,
+          2
+        ],
+        "signed": false,
+        "print": true,
+        "eta": "1–2 business days",
+        "door": "Left somewhere safe if nobody's home",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "1–2 business days. Left somewhere safe if nobody's home. You print its label."
+    },
+    {
+      "role": "seller",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": null,
+        "signed": true,
+        "print": true,
+        "eta": null,
+        "door": "Someone has to be there to sign for it",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "Someone has to be there to sign for it. You print its label."
+    },
+    {
+      "role": "seller",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": [
+          1,
+          2
+        ],
+        "signed": false,
+        "print": false,
+        "eta": "1–2 business days",
+        "door": "Left somewhere safe if nobody's home",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "1–2 business days. Left somewhere safe if nobody's home. No printer needed."
+    },
+    {
+      "role": "seller",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": null,
+        "signed": true,
+        "print": false,
+        "eta": null,
+        "door": "Someone has to be there to sign for it",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "Someone has to be there to sign for it. No printer needed."
+    },
+    {
+      "role": "buyer",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": [
+          1,
+          2
+        ],
+        "signed": false,
+        "print": true,
+        "eta": "1–2 business days",
+        "door": "Left somewhere safe if nobody's home",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "1–2 business days. Left somewhere safe if nobody's home. The seller prints its label."
+    },
+    {
+      "role": "buyer",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": null,
+        "signed": true,
+        "print": true,
+        "eta": null,
+        "door": "Someone has to be there to sign for it",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "Someone has to be there to sign for it. The seller prints its label."
+    },
+    {
+      "role": "buyer",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": [
+          1,
+          2
+        ],
+        "signed": false,
+        "print": false,
+        "eta": "1–2 business days",
+        "door": "Left somewhere safe if nobody's home",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "1–2 business days. Left somewhere safe if nobody's home. No printer needed."
+    },
+    {
+      "role": "buyer",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": null,
+        "signed": true,
+        "print": false,
+        "eta": null,
+        "door": "Someone has to be there to sign for it",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "Someone has to be there to sign for it. No printer needed."
+    },
+    {
+      "role": "other",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": [
+          1,
+          2
+        ],
+        "signed": false,
+        "print": true,
+        "eta": "1–2 business days",
+        "door": "Left somewhere safe if nobody's home",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "1–2 business days. Left somewhere safe if nobody's home. You print its label."
+    },
+    {
+      "role": "other",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": null,
+        "signed": true,
+        "print": true,
+        "eta": null,
+        "door": "Someone has to be there to sign for it",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "Someone has to be there to sign for it. You print its label."
+    },
+    {
+      "role": "other",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": [
+          1,
+          2
+        ],
+        "signed": false,
+        "print": false,
+        "eta": "1–2 business days",
+        "door": "Left somewhere safe if nobody's home",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "1–2 business days. Left somewhere safe if nobody's home. No printer needed."
+    },
+    {
+      "role": "other",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": null,
+        "signed": true,
+        "print": false,
+        "eta": null,
+        "door": "Someone has to be there to sign for it",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "Someone has to be there to sign for it. No printer needed."
+    }
+  ],
   "courierReady": [
     {
       "role": "seller",

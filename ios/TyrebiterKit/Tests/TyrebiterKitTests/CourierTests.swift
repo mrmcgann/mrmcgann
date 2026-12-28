@@ -73,6 +73,7 @@ struct CourierTests {
         for c in MemberWordsTests.list("courierReady") {
             #expect(w.dayLine(role: c["role"]?.string ?? "", when: c["when"]?.string) == c["out"]?.string && w.agreeLine(role: c["role"]?.string ?? "") == c["agree"]?.string, "\(c)")
         }
+        for c in MemberWordsTests.list("courierUnder") { #expect(w.under(role: c["role"]?.string ?? "", try read(CourierOption.self, c["option"])) == c["out"]?.string, "\(c)") }
         for c in MemberWordsTests.list("courierOver") { #expect(w.over(c["price"]!.jsNumber, paid: c["paid"] == .null ? nil : c["paid"]!.jsNumber) == c["out"]?.string, "\(c)") }
     }
 

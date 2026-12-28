@@ -5,7 +5,7 @@
 import fs from 'fs';
 import {
   COURIER_FORM, COURIER_HELP, COURIER_LIMITS, COURIER_NEVER, COURIER_PAGE, COURIER_PLACES, COURIER_PROBLEMS, COURIER_SAID, COURIER_SALE, ESTIMATE_WORDS, PARCEL_LIMITS, PARCEL_PROBLEMS, PARCEL_WORDS,
-  courierAgree, courierDayLine, courierEndProblem, courierFacts, courierOption, courierOver, courierPickup, courierProblem, courierSaleLine, courierTodo, estimateChoices, estimatePlace, estimateTime,
+  courierAgree, courierDayLine, courierEndProblem, courierFacts, courierOption, courierOver, courierPickup, courierProblem, courierSaleLine, courierTodo, courierUnder, estimateChoices, estimatePlace, estimateTime,
   parcelDraft, parcelFrom, parcelLine, parcelProblem, withEstimate,
 } from '../../src/lib/courier.ts';
 import { SHIP_MAX, SHIP_TIMES } from '../../src/lib/shipping.ts';
@@ -134,6 +134,8 @@ same('over what the buyer paid', [courierOver(20.24, 14), courierOver(12, 14), c
 const opt = courierOption({ key: 'a', carrier: 'Swift', price: 12.74, days: [1, 2], pickup: ['2027-01-05'], from: '09:00', to: '17:00' });
 same('a price: how long, what happens at the door, and when they come', [opt.eta, opt.door, opt.when, opt.pickup[0].label, opt.print], ['1–2 business days', COURIER_FORM.left, 'between 9am and 5pm', 'Tuesday 5 January', true]);
 same('the day: who has it ready', [courierDayLine('seller', opt.when), courierDayLine('buyer', null)], [`They come between 9am and 5pm. ${COURIER_FORM.dayHint}`, COURIER_FORM.dayBuyer]);
+same('a price: whose printer its label needs', [courierUnder('seller', { eta: '1–2 business days', door: 'Left', print: true }), courierUnder('buyer', { eta: null, door: 'Left', print: true }), courierUnder('buyer', { eta: null, door: 'Left', print: false })],
+  ['1–2 business days. Left. You print its label.', 'Left. The seller prints its label.', 'Left. No printer needed.']);
 ok('the day: a buyer is never told to pack it, nor ticks that they have', /^The seller packs it/.test(COURIER_FORM.dayBuyer) && courierAgree('buyer') !== courierAgree('seller') && /checked with the seller/.test(courierAgree('buyer')) && courierAgree('other') === COURIER_FORM.agree);
 const booked = { status: 'booked', mine: true, role: 'seller', print: true, number: 'SW1', ref: 'CB-00001', day: '2027-01-05', day_from: '09:00', day_to: '17:00', cancelling: false, missed: false, line: 'Swift picks it up on Tuesday 5 January.' };
 same('what to do now: whoever hands it over packs it, labels it and puts it out', courierTodo(booked), [COURIER_PAGE.pack, COURIER_PAGE.print, `Leave it where the driver can find it on ${courierPickup('2027-01-05', '09:00', '17:00')}. You don't have to be home.`]);

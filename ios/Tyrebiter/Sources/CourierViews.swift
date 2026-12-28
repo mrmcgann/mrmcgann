@@ -781,7 +781,7 @@ struct NewCourierView: View {
             ForEach(p.options) { o in
                 VStack(alignment: .leading, spacing: 4) {
                     RadioRow(label: o.name, on: picked == o.key, detail: Words.moneyAuto(o.price),
-                             under: [o.eta ?? "", o.door, w[o.print ? "print" : "noPrint"]].filter { !$0.isEmpty }.map { $0 + "." }.joined(separator: " ")) { choose(o) }
+                             under: c.under(role: f.role, o)) { choose(o) }
                         .accessibilityIdentifier("option-\(o.key)")
                     if f.role == "seller", !f.later, !f.free, let over = c.over(o.price, paid: f.paid) { small(over).padding(.leading, 14) }
                 }

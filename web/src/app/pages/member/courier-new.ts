@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
-  BLANK_PARCEL, COURIER_FORM, COURIER_LIMITS, COURIER_NEVER, COURIER_PAGE, courierAgree, courierDayLine, courierOver, courierProblem, fillCourier, parcelDraft, parcelFrom, parcelProblem,
+  BLANK_PARCEL, COURIER_FORM, COURIER_LIMITS, COURIER_NEVER, COURIER_PAGE, courierAgree, courierDayLine, courierOver, courierProblem, courierUnder, fillCourier, parcelDraft, parcelFrom, parcelProblem,
   type CourierForm, type CourierOption, type CourierParty, type CourierPrices, type ParcelDraft,
 } from '@/lib/courier';
 import { moneyAuto } from '@/lib/format';
@@ -124,7 +124,7 @@ const KEPT = 'tb-courier';
                   <label class="cn-opt" [class.on]="picked() === o.key">
                     <input type="radio" name="courier" [checked]="picked() === o.key" (change)="choose(o)" [attr.data-testid]="'option-' + o.key" />
                     <span class="t"><b>{{ o.carrier }}@if (o.service && o.service !== o.carrier) {, {{ o.service }}}</b>
-                      <span class="muted">@if (o.eta) {{{ o.eta }}. }{{ o.door }}. {{ o.print ? w.print : w.noPrint }}.</span>
+                      <span class="muted">{{ under(o) }}</span>
                     </span>
                     <span class="p">{{ money(o.price) }}</span>
                     @if (over(o.price); as x) { <span class="over" [attr.data-testid]="'over-' + o.key">{{ x }}</span> }
@@ -249,6 +249,7 @@ export class CourierNew {
   private static sent(p: CourierParty): CourierEnd { return { name: p.name ?? null, company: p.company ?? null, line1: p.line1 ?? null, line2: p.line2 ?? null, phone: p.phone ?? null }; }
 
   /** when they come that day, said under it: the two together are too long for a phone's box */
+  under(o: CourierOption): string { return courierUnder(this.form()?.role, o); }
   hours(): string { return courierDayLine(this.form()?.role, this.option()?.when); }
   agreed(): string { return courierAgree(this.form()?.role); }
   over(price: number): string | null { const f = this.form(); return f?.role === 'seller' && !f.later && !f.free ? courierOver(price, f.paid) : null; }

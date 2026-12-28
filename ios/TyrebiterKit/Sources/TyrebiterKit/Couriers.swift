@@ -592,6 +592,10 @@ public struct CourierWords: Decodable, Sendable, Hashable {
 
     /// What's ticked before it's paid for: a buyer hasn't packed it, the seller has (courierAgree()).
     public func agreeLine(role: String) -> String { form[role == "buyer" ? "agreeBuyer" : "agree"] }
+    /// Under a courier's name: how long it takes, what happens at the door, and whose printer its label needs (courierUnder()).
+    public func under(role: String, _ o: CourierOption) -> String {
+        [o.eta ?? "", o.door, form[o.print ? (role == "buyer" ? "printBuyer" : "print") : "noPrint"]].filter { !$0.isEmpty }.map { $0 + "." }.joined(separator: " ")
+    }
 
     /// A price against what the buyer paid for shipping: how much over it is, or nothing to say (courierOver()).
     public func over(_ price: Double, paid: Double?) -> String? {

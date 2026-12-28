@@ -9698,6 +9698,7 @@
         "signed": "Someone has to be there to sign for it",
         "left": "Left somewhere safe if nobody's home",
         "print": "You print its label",
+        "printBuyer": "The seller prints its label",
         "noPrint": "No printer needed",
         "day": "When should they pick it up?",
         "dayWhen": "They come {when}.",

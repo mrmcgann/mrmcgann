@@ -5,6 +5,7 @@ import au.com.tyrebiter.app.data.AppConfig
 import au.com.tyrebiter.app.data.CourierBooking
 import au.com.tyrebiter.app.data.CourierEstimate
 import au.com.tyrebiter.app.data.CourierForm
+import au.com.tyrebiter.app.data.CourierOption
 import au.com.tyrebiter.app.data.CourierOrder
 import au.com.tyrebiter.app.data.CourierParty
 import au.com.tyrebiter.app.data.CourierPrices
@@ -146,6 +147,7 @@ class CourierTest {
         }
         for (c in list("courierPickup")) assertEquals("$c", c["out"].str(), CourierWords.pickup(c["day"].str(), c["from"].str(), c["to"].str()))
         for (c in list("courierReady")) assertEquals("$c", c["out"].str() to c["agree"].str(), w.dayLine(c["role"].str().orEmpty(), c["when"].str()) to w.agreeLine(c["role"].str().orEmpty()))
+        for (c in list("courierUnder")) assertEquals("$c", c["out"].str(), w.under(c["role"].str().orEmpty(), json.decodeFromJsonElement(CourierOption.serializer(), c.getValue("option"))))
         for (c in list("courierOver")) assertEquals("$c", c["out"].str(), w.over(c["price"].num(), c["paid"].str()?.toDouble()))
     }
 
