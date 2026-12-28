@@ -100,7 +100,7 @@ struct ScreenPicture {
         .link("Join", "/join"),
         .link("Log in", "/signin"),
         .link("My Tyrebiter, signed out", "/account"),
-        .link("My Tyrebiter", "/account", at: members, member: true),
+        .link("My Tyrebiter", "/account", at: members, member: true) { $0.app.config = beforeYouBuy },
         .link("Watchlist", "/watchlist", at: members, member: true),
         .link("Saved searches", "/watchlist#searches", member: true),
         .link("Notifications", "/account/notifications", at: members, member: true),

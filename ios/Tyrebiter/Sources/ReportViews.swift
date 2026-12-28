@@ -231,14 +231,14 @@ struct ReportView: View {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(s.title).font(Txt.small).foregroundStyle(Palette.muted)
-                    Text(s.says).font(Txt.title).foregroundStyle(Palette.ink)
+                    Text(s.says).font(Txt.title).foregroundStyle(Palette.ink).fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
                 if !s.rows.isEmpty {
                     VStack(alignment: .leading, spacing: 6) { ForEach(s.rows, id: \.self) { DetailLine(label: $0.label, value: $0.value) } }
                 }
-                ForEach(s.notes, id: \.self) { Text($0).font(Txt.muted).foregroundStyle(Palette.ink) }
+                ForEach(s.notes, id: \.self) { Text($0).font(Txt.muted).foregroundStyle(Palette.ink).fixedSize(horizontal: false, vertical: true) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

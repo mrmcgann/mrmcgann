@@ -218,6 +218,8 @@ struct DetailLine: View {
             Text(label).font(Txt.muted).foregroundStyle(Palette.muted).frame(width: 124, alignment: .leading)
             Text(value).font(Txt.jakarta("SemiBold", 15, .subheadline)).foregroundStyle(Palette.ink).frame(maxWidth: .infinity, alignment: .leading)
         }
+        // as many lines as each needs: one that only just fits is cut short otherwise ("Compliance pla…")
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
     }
 }
