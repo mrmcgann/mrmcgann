@@ -18,6 +18,10 @@ const live = (given: MyListing['given']) => ({
   sold_via: null, was_price: null, subtitle: null, given,
 }) as unknown as MyListing;
 
+/** What the plan picker reads for a live Basic listing of a vehicle (GET /api/listing-fee). */
+const PLAN = { lotId: 10717, status: 'live', state: 'NSW', band: 1, bandText: '$5,000 to $19,999', prices: {}, current: { package: 'basic', extras: [] }, paid: 39, hasPaid: true, runDays: 14, endHour: 19,
+  subtitle: null, balance: 50, authenticated: true, background: { owing: true } };
+
 async function open(listings: MyListing[], tab = 'active', posted: unknown[] = []) {
   TestBed.configureTestingModule({
     providers: [
@@ -27,7 +31,7 @@ async function open(listings: MyListing[], tab = 'active', posted: unknown[] = [
       {
         provide: Api,
         useValue: {
-          get: (path: string) => of(path === '/api/seller/listings' ? { listings, store: false } : path === '/api/seller/questions' ? { questions: [] } : { prices: null }),
+          get: (path: string) => of(path === '/api/seller/listings' ? { listings, store: false } : path === '/api/seller/questions' ? { questions: [] } : path === '/api/listing-fee' ? PLAN : { prices: null }),
           post: (path: string, body: unknown) => { posted.push([path, body]); return of({}); },
         },
       },
@@ -37,7 +41,8 @@ async function open(listings: MyListing[], tab = 'active', posted: unknown[] = [
   f.detectChanges();
   for (let i = 0; i < 4; i++) { await wait(); f.detectChanges(); }
   const el = f.nativeElement as HTMLElement;
-  return (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+  const q = (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+  return Object.assign(q, { settle: async () => { for (let i = 0; i < 4; i++) { await wait(); f.detectChanges(); } } });
 }
 
 describe('My listings: a free promotion (migration 83)', () => {
@@ -255,5 +260,20 @@ describe('My listings: offers (migration 150)', () => {
       sale: { invoice: 'inv-9', ref: 'TB-9', price: 11500, due_at: '2026-12-31T00:00:00Z', status: 'paid', buyer_says_paid_at: null, problem: null, buyer: null } }, null)], 'sold');
     expect(q('mine-10920')!.textContent).toContain('$11,500');
     expect(q('mine-10920')!.textContent).not.toContain('$9,000');
+  });
+});
+
+describe('My listings: a vehicle\'s background check (migration 157)', () => {
+  it('shows its seller\'s side, and opens the plan picker with a money owing check chosen', async () => {
+    const background = { state: 'done', at: '2026-12-28T00:10:00Z', stolen: false, written_off: 'none', registered: 'registered', rego_state: 'NSW', owing: null, owing_price: 3.3, open: true, again_left: 3 };
+    const q = await open([{ ...live(undefined), background } as unknown as MyListing]);
+    expect(q('mine-background-brief-10717')!.textContent).toBe('Nothing recorded, money owing not checked');
+    q('background-add-10717')!.click();
+    await q.settle();
+    expect((q('extra-owing') as HTMLInputElement).checked).toBe(true);
+    expect(q('plan-due')!.textContent).toBe('$3.30');
+    TestBed.resetTestingModule();
+    const none = await open([live(undefined)]);
+    expect(none('mine-background-10717')).toBeNull();
   });
 });

@@ -235,3 +235,37 @@ describe('Make an offer (migration 150)', () => {
     expect(looked()).toBe(1);
   });
 });
+
+describe('An offer on a vehicle with a background check (migration 157)', () => {
+  it('says it\'s checked again before it\'s sold, as they make one and as they accept a counter-offer', async () => {
+    let x = open();
+    x.q('make-offer-btn')!.click();
+    await x.settle();
+    expect(x.q('offer-checked')).toBeNull();
+    TestBed.resetTestingModule();
+    x = open();
+    x.f.componentRef.setInput('checked', true);
+    x.q('make-offer-btn')!.click();
+    await x.settle();
+    expect(x.q('offer-checked')!.textContent).toBe("If it's accepted, we check it again first, for stolen and money owing. If anything new turns up, the sale doesn't go ahead.");
+  });
+
+  it('a counter-offer stopped by what turned up: closed, said, and the listing read again', async () => {
+    const said = "We checked it again, and it's recorded as stolen. The sale hasn't gone ahead.";
+    const x = open({ me: me(side({ can: false, offer: theirs({ status: 'countered', counter: 300, counter_ends_at: '2026-12-28T05:42:00Z' }) })),
+      post: () => throwError(() => new HttpErrorResponse({ status: 422, error: { error: said, code: 'background' } })) });
+    x.f.componentRef.setInput('checked', true);
+    let stopped = 0;
+    x.f.componentInstance.stopped.subscribe(() => stopped++);
+    await x.settle();
+    x.q('counter-accept')!.click();
+    await x.settle();
+    expect(x.q('counter-checked')!.textContent).toContain("you don't owe anything");
+    x.q('counter-accept-yes')!.click();
+    await x.settle();
+    expect(stopped).toBe(1);
+    expect(x.looked()).toBe(0);
+    expect(x.q('counter-accept-yes')).toBeNull();
+    expect(x.q('offer-msg')!.textContent).toBe(said);
+  });
+});

@@ -183,3 +183,48 @@ describe('the listing page: making an offer (migration 150)', () => {
     expect(other.q('make-offer')).toBeNull();
   });
 });
+
+describe('LotPage: a vehicle\'s background check (migration 157)', () => {
+  const done = { state: 'done', at: '2026-12-28T00:10:00Z', owing_at: '2026-12-28T00:10:00Z', vin_end: '123456', stolen: false, written_off: 'none', registered: 'registered', rego_state: 'QLD',
+    rego_until: '2027-03-14', owing: true, owing_waiting: false } as const;
+  const checked = (background: unknown, more: Record<string, unknown> = {}) => ({ ...privately, background,
+    lot: { ...privately.lot, registration: 'registered', rego_plate: 'ABC12D', rego_state: 'QLD', write_off_status: 'none', takes_offers: true, seller_type: 'private', ...more } }) as unknown as LotBundle;
+
+  it('shows it under what it is, and in a few words where they contact the seller', async () => {
+    const { el, q } = await page(checked(done));
+    expect(q('lot-background')!.textContent).toContain('Money owing recorded');
+    expect(q('lot-check')!.textContent).toContain('Money owing recorded');
+    expect(q('lot-check')!.getAttribute('href')).toBe('/lot/10716#background');
+    const order = [...el.querySelectorAll('[data-testid="lot-background"], [data-testid="lot-details"]')].map((x) => x.getAttribute('data-testid'));
+    expect(order).toEqual(['lot-background', 'lot-details']);
+    // its plate's in the details; what's recorded of a write-off is in the check, not twice
+    expect(q('lot-details')!.textContent).toContain('ABC12D');
+    expect(q('lot-details')!.textContent).not.toContain('Write-off');
+    expect(q('lot-stolen')).toBeNull();
+    expect(q('make-offer')).not.toBeNull();
+  });
+
+  it('recorded as stolen: said in place of every way to buy it or reach its seller', async () => {
+    const { q, el } = await page(checked({ ...done, stolen: true }));
+    expect(q('lot-stolen')!.textContent).toContain("Don't buy it.");
+    // said once, not again under the line
+    expect(q('background-stolen')!.textContent!.trim()).toMatch(/Recorded as stolen$/);
+    expect(q('lot-check')).toBeNull();
+    expect(q('make-offer')).toBeNull();
+    expect(q('lot-finance')).toBeNull();
+    expect(q('safe-market')).toBeNull();
+    expect(q('safe-advice')).not.toBeNull();
+    expect(el.querySelector('tb-asking-box')).toBeNull();
+  });
+
+  it('none for a part, and no short line until it\'s been read', async () => {
+    let x = await page(checked(null));
+    expect(x.q('lot-background')).toBeNull();
+    expect(x.q('lot-check')).toBeNull();
+    TestBed.resetTestingModule();
+    x = await page(checked({ state: 'none', need: 'vin' }));
+    expect(x.q('lot-background')!.textContent).toContain("the seller hasn't given its VIN");
+    expect(x.q('lot-check')).toBeNull();
+    expect(x.q('lot-details')!.textContent).toContain('Write-off');
+  });
+});

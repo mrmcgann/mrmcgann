@@ -180,3 +180,30 @@ describe('PlanPicker, in a price test (migration 145)', () => {
     expect(q('usual-standard')).toBeNull();
   });
 });
+
+describe('PlanPicker, on a road vehicle while background checks are on (migration 157)', () => {
+  it('says what each package\'s check covers, and adds a money owing check to a Basic one', async () => {
+    let x = await open(view());
+    expect(x.q('extra-owing')).toBeNull();
+    expect(x.q('package-basic')!.textContent).not.toContain('background check');
+    TestBed.resetTestingModule();
+    x = await open(view({ background: { owing: true }, balance: 200 }));
+    expect(x.q('package-basic')!.textContent).toContain('A background check for buyers: stolen, written off and registered');
+    expect(x.q('package-standard')!.textContent).toContain('A background check for buyers, with money owing');
+    (x.q('extra-owing') as HTMLInputElement).click();
+    await x.settle();
+    expect(x.q('plan-due')!.textContent).toBe('$' + (due + 3.3).toFixed(2));
+    x.q('pay-listing-7')!.click();
+    await x.settle();
+    expect(x.sent[0]).toMatchObject({ plan: { package: 'basic', extras: ['owing'] } });
+    x.q('package-standard')!.click();
+    await x.settle();
+    expect((x.q('extra-owing') as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it('without the PPSR there\'s no money owing to add, and every package\'s covers the same', async () => {
+    const { q } = await open(view({ background: { owing: false } }));
+    expect(q('extra-owing')).toBeNull();
+    expect(q('package-premium')!.textContent).toContain('A background check for buyers: stolen, written off and registered');
+  });
+});

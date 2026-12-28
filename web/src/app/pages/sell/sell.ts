@@ -15,6 +15,8 @@ import { CarArt } from '../../shared/car-art';
 interface SellConfig {
   prices: MarketPrices;
   balance: MarketBalance;
+  /** background checks on vehicles (migration 157): on, and whether money owing can be checked */
+  background?: { on: boolean; owing: boolean };
 }
 
 /**
@@ -73,6 +75,7 @@ interface SellConfig {
               </div>
               <ul class="msell-does">@for (k of packageKeys; track k) { <li><b>{{ packages[k].name }}:</b> {{ packages[k].does.join('; ') }}.</li> }</ul>
               <p class="muted" style="margin:0">{{ w.extrasLine(f.extras) }}</p>
+              @if (f.checks) { <p style="margin:0" data-testid="sell-checks">{{ f.checks }}</p> }
               <p class="muted" style="margin:0" data-testid="sell-price-tests">{{ priceTests }}</p>
             </div>
             <div class="msell-card bg-lime">
@@ -152,7 +155,7 @@ export class SellPage {
   /** every fee, worked out from the public settings the way the first website's sell page works them out */
   readonly fees = computed(() => {
     const c = this.config();
-    return c ? marketFees(c.prices || ({} as MarketPrices), c.balance) : null;
+    return c ? marketFees(c.prices || ({} as MarketPrices), c.balance, c.background) : null;
   });
 
   /** each dealer package's price a listing (migration 75), from the same public settings */

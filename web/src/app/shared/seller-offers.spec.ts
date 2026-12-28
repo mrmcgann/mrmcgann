@@ -113,7 +113,7 @@ describe('The offers on a listing, for its seller (migration 150)', () => {
 
   it('turns offers off and on, and keeps the earlier ones with how each ended', async () => {
     const { f, q, settle, sent } = open(view({ open: [], earlier: [offer({ id: 5, status: 'declined' }), offer({ id: 4, status: 'closed', why: 'bid', from: null })] }));
-    expect(q('offers-none-901')!.textContent).toBe('No offers yet.');
+    expect(q('offers-none-901')!.textContent).toBe('No offers waiting.');
     expect([...q('offers-earlier-901')!.querySelectorAll('li')].map((x) => x.textContent)).toEqual(['Ava150 offered $250: you declined it', 'A member offered $250: it closed when bidding reached it']);
     expect(q('offers-switch-901')!.textContent).toBe('Stop taking offers');
     q('offers-switch-901')!.click();
@@ -144,5 +144,35 @@ describe('The offers on a listing, for its seller (migration 150)', () => {
     await settle();
     expect(q('offer-err-7')!.textContent).toBe('That offer has run out.');
     expect(changed()).toBe(1);
+  });
+});
+
+describe('Accepting an offer on a vehicle with a background check (migration 157)', () => {
+  it('says it\'s checked again first, and only on one that has a check', async () => {
+    let x = open(view());
+    x.q('offer-accept-7')!.click();
+    await x.settle();
+    expect(x.q('offer-checked-7')).toBeNull();
+    TestBed.resetTestingModule();
+    x = open(view());
+    x.f.componentRef.setInput('checked', true);
+    x.q('offer-accept-7')!.click();
+    await x.settle();
+    expect(x.q('offer-checked-7')!.textContent).toBe("We check it again as you accept, for stolen and money owing. If anything new turns up, the sale doesn't go ahead, and you're both told.");
+  });
+
+  it('something new: says why the sale didn\'t go ahead, though the offer\'s gone by then', async () => {
+    const said = "We checked it again, and money owing is recorded on it now. The sale hasn't gone ahead.";
+    const x = open(view(), { post: () => throwError(() => new HttpErrorResponse({ status: 422, error: { error: said, code: 'background' } })) });
+    x.f.componentRef.setInput('checked', true);
+    x.q('offer-accept-7')!.click();
+    await x.settle();
+    x.q('offer-yes-7')!.click();
+    await x.settle();
+    expect(x.changed()).toBe(1);
+    x.f.componentRef.setInput('view', view({ open: [], earlier: [offer({ status: 'closed', why: 'check' })] }));
+    await x.settle();
+    expect(x.q('offer-7')).toBeNull();
+    expect(x.q('offers-err-901')!.textContent).toBe(said);
   });
 });

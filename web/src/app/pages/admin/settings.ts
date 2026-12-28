@@ -38,6 +38,7 @@ import { StaffState } from '../../shared/staff-state';
           </tbody>
         </table>
         <span>{{ w.extras(f.extras) }}</span>
+        @if (f.checks) { <span data-testid="settings-checks">{{ f.checks }}</span> }
       </div>
       <div class="dash2">
         <div class="admin-card" style="display:flex;flex-direction:column;gap:10px" data-testid="settings-parts">
@@ -76,10 +77,10 @@ export class AdminSettingsPage {
   readonly packages = PACKAGES;
   /** the staff pages with settings of their own, with their menu names */
   readonly ownPages = SETTINGS_PAGE.ownPages.map((href) => STAFF_NAV.find(([h]) => h === href) ?? [href, href]);
-  readonly page = staffData(() => firstValueFrom(this.api.get<{ prices: MarketPrices; balance: MarketBalance }>('/api/app/config')));
+  readonly page = staffData(() => firstValueFrom(this.api.get<{ prices: MarketPrices; balance: MarketBalance; background?: { on: boolean; owing: boolean } }>('/api/app/config')));
   readonly fees = computed(() => {
     const c = this.page.data();
-    return c ? marketFees(c.prices || ({} as MarketPrices), c.balance) : null;
+    return c ? marketFees(c.prices || ({} as MarketPrices), c.balance, c.background) : null;
   });
 
   constructor() {

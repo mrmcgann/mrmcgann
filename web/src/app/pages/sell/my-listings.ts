@@ -22,6 +22,8 @@ import { MarketSale, SellerQuestions, SellerReserve, type SaleView, type SellerQ
 import { SalePrice } from '../../shared/sale-price';
 import { FixedOfferSend, type FixedOfferBrief } from '../../shared/fixed-offer-send';
 import { SellerOffersBox } from '../../shared/seller-offers';
+import { SellerBackgroundBox } from '../../shared/seller-background';
+import type { SellerBackground } from '@/lib/background';
 import { SELL_OFFERS, offersToAnswer, type SellerOffers } from '@/lib/makeOffer';
 
 /** GET /api/seller/listings: one of the seller's listings with their side of it. */
@@ -43,6 +45,8 @@ export type MyListing = CardLot & {
   fixed_offer?: FixedOfferBrief | null;
   /** the offers on one that takes them, or has had one (migration 150) */
   price_offers?: SellerOffers | null;
+  /** a vehicle's background check, with its seller's side of it (migration 157) */
+  background?: SellerBackground | null;
 };
 type Ask = { lot: number; action: string; offerId?: string; text: string };
 type Prices = Parameters<typeof classifiedDays>[0];
@@ -57,7 +61,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
  */
 @Component({
   selector: 'tb-my-listings-page',
-  imports: [RouterLink, NgTemplateOutlet, PlanPicker, FeedbackBox, MarketSale, SellerQuestions, SellerReserve, SalePrice, FixedOfferSend, SellerOffersBox],
+  imports: [RouterLink, NgTemplateOutlet, PlanPicker, FeedbackBox, MarketSale, SellerQuestions, SellerReserve, SalePrice, FixedOfferSend, SellerOffersBox, SellerBackgroundBox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" style="max-width:980px;padding:clamp(40px,6vw,72px) 16px;display:flex;flex-direction:column;gap:24px">
@@ -155,7 +159,12 @@ type Prices = Parameters<typeof classifiedDays>[0];
             }
 
             <!-- the offers on it (migration 150): whether it takes them, the ones to answer, and the earlier ones -->
-            @if (l.price_offers; as po) { <tb-seller-offers [lotId]="l.id" [view]="po" [state]="l.state" [left]="buyOnly(l) ? left(l) : 1" (changed)="load()" (sold)="soldTo(l.id)" /> }
+            @if (l.price_offers; as po) { <tb-seller-offers [lotId]="l.id" [view]="po" [state]="l.state" [left]="buyOnly(l) ? left(l) : 1" [checked]="!!l.background && l.background.state !== 'none'" (changed)="load()" (sold)="soldTo(l.id)" /> }
+
+            <!-- a vehicle's background check (migration 157): what buyers see, and what its seller can do about it -->
+            @if (l.background && (l.status === 'live' || l.status === 'scheduled')) {
+              <tb-seller-background [lotId]="l.id" [view]="l.background" (add)="addOwing(l.id)" (changed)="load()" />
+            }
 
             @switch (l.status) {
               @case ('draft') {
@@ -197,9 +206,9 @@ type Prices = Parameters<typeof classifiedDays>[0];
                 } @else if (es === 'bids' || es === 'sold') {
                   <span class="muted" [attr.data-testid]="'edit-locked-' + l.id">{{ es === 'sold' ? editSold : editBids }}</span>
                 }
-                <div data-testid="promote">
+                <div data-testid="promote" [id]="'upgrade-' + l.id" style="scroll-margin-top:96px">
                   <button type="button" class="linkbtn" style="text-align:left" (click)="flip(l.id)" [attr.data-testid]="'promote-' + l.id"><span class="muted">{{ plan(l) }}.&nbsp;</span><span class="blue" style="font-weight:700">{{ w.promote }}</span></button>
-                  @if (open().includes(l.id)) { <div style="margin-top:12px"><tb-plan-picker [lotId]="l.id" (done)="load()" /></div> }
+                  @if (open().includes(l.id)) { <div style="margin-top:12px"><tb-plan-picker [lotId]="l.id" [want]="owingFor() === l.id ? 'owing' : null" (done)="load()" /></div> }
                 </div>
                 @if (asking(l) && (store() || l.was_price != null)) { <tb-sale-price [lot]="l" (done)="load()" /> }
                 @if (asking(l)) { <span class="muted" [attr.data-testid]="'enquiries-' + l.id">{{ w.enquiriesNote }}</span> }
@@ -451,6 +460,14 @@ export class MyListingsPage {
     const k = MY_TABS.find(([, , st]) => !!l && st.includes(l.status))?.[0];
     if (k) this.pickTab(k);
     setTimeout(() => this.doc.getElementById('mine-' + lot)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
+  }
+
+  /** a money owing check on a vehicle (migration 157) is one of the plan picker's extras: opened, and brought into sight */
+  readonly owingFor = signal<number | null>(null);
+  addOwing(lot: number) {
+    this.owingFor.set(lot);
+    this.open.update((o) => (o.includes(lot) ? o : [...o, lot]));
+    setTimeout(() => this.doc.getElementById('upgrade-' + lot)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
   }
 
   /** an offer accepted: the listing read again and shown where it is now, with the buyer's details */

@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta } from '@angular/platform-browser';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import type { Lot } from '@/lib/types';
+import { BACKGROUND, BACKGROUND_BRIEF, backgroundBrief, backgroundLook, registrationLine } from '@/lib/background';
 import { km } from '@/lib/format';
 import { CAT, LICENCES, cardFacts, kindLabel, truckDetails, truckFeatures, type CategoryKey } from '@/lib/vehicles';
 import { WRITE_OFF, consumerRights, isElectrified } from '@/lib/listing';
@@ -26,6 +27,7 @@ import { FactIcon, LotCard } from '../shared/lot-card';
 import { Gallery } from '../shared/gallery';
 import { BidPanel, type LotMe } from '../shared/bid-panel';
 import { AskingBox } from '../shared/asking-box';
+import { BackgroundCheck, RecordMark } from '../shared/background-check';
 import { BuyBox } from '../shared/buy-box';
 import { FixedOfferBox } from '../shared/fixed-offer-box';
 import { OfferBox } from '../shared/offer-box';
@@ -40,10 +42,9 @@ import { StorePromos } from '../shared/store-promos';
 import { ChatCard } from '../shared/chat-card';
 import { Photo } from '../shared/photo';
 
-const shortDate = (s: string) => new Date(s).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
-
-/** The details table, by what it is (the reference site shows the same few facts for each kind). */
-function details(lot: Lot): [string, string][] {
+/** The details table, by what it is (the reference site shows the same few facts for each kind). What the records say of a
+ *  write-off is in its background check, once it has one (`checked`). */
+function details(lot: Lot, checked: boolean): [string, string][] {
   const rows: [string, unknown][] = isPartsCategory(lot.category)
     ? [...partFacts(lot), ['Listing', `#${lot.id}`]]
     : [
@@ -58,8 +59,9 @@ function details(lot: Lot): [string, string][] {
       ['Licence', lot.licence_class ? LICENCES.find((l) => l[0] === lot.licence_class)?.[1] || lot.licence_class : null],
       ['LAMS approved', lot.lams == null ? null : lot.lams ? 'Yes' : 'No'],
       ['Battery health', isElectrified(lot.fuel) && lot.ev_battery_soh != null ? `${lot.ev_battery_soh}%` : null],
-      ['Registration', lot.registration === 'registered' ? `Registered${lot.rego_state ? ` (${lot.rego_state})` : ''}${lot.rego_expiry ? `, until ${shortDate(lot.rego_expiry)}` : ''}` : lot.registration === 'unregistered' ? 'Unregistered' : null],
-      ['Write-off', lot.write_off_status && lot.write_off_status !== 'unknown' ? WRITE_OFF[lot.write_off_status as keyof typeof WRITE_OFF] : null],
+      ['Registration', registrationLine(lot)],
+      ['Number plate', lot.registration === 'registered' ? lot.rego_plate : null], ['VIN', lot.vin],
+      ['Write-off', !checked && lot.write_off_status && lot.write_off_status !== 'unknown' ? WRITE_OFF[lot.write_off_status as keyof typeof WRITE_OFF] : null],
       ['Listing', `#${lot.id}`],
     ];
   return rows.filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => [k, String(v)]);
@@ -72,7 +74,7 @@ function details(lot: Lot): [string, string][] {
  */
 @Component({
   selector: 'tb-lot',
-  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, OfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos, ChatCard, Photo],
+  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, OfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos, ChatCard, Photo, BackgroundCheck, RecordMark],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bundle(); as b) {
@@ -81,7 +83,7 @@ function details(lot: Lot): [string, string][] {
         <span class="n">{{ lot.title }}</span>
         <span style="display:flex;gap:18px;align-items:center;font-size:14px;flex-shrink:0">
           <span class="muted hide-sm">#{{ lot.id }}</span>
-          <a class="pill" href="#bid" style="background:var(--blue);color:#FFFFFF;height:34px">{{ lot.status !== 'live' ? 'Details' : asking() ? askingWords.contactSeller : lot.method === 'buynow' ? bidWords.buyNow : bidWords.placeBid }}</a>
+          <a class="pill" href="#bid" style="background:var(--blue);color:#FFFFFF;height:34px">{{ lot.status !== 'live' || stolen() ? 'Details' : asking() ? askingWords.contactSeller : lot.method === 'buynow' ? bidWords.buyNow : bidWords.placeBid }}</a>
         </span>
       </div></div>
       <div class="wrap mlot">
@@ -108,6 +110,14 @@ function details(lot: Lot): [string, string][] {
           <div class="lotmain">
             @if (keyFacts().length) {
               <div class="mlot-keyfacts" data-testid="lot-keyfacts">@for (f of keyFacts(); track f.icon) {<span class="mlot-chip"><tb-fact-icon [icon]="f.icon" />{{ f.text }}</span>}</div>
+            }
+            <!-- its background check, right under what it is, as the reference site shows one (migration 157) -->
+            @if (b.background; as bg) {
+              <div class="lotsec mlot-sec" id="background" style="scroll-margin-top:140px" data-testid="lot-background">
+                <h2 class="mlot-h">{{ bgWords.title }}</h2>
+                <!-- recorded as stolen: what that means is said where they'd bid or buy -->
+                <tb-background-check [check]="bg" [notes]="stolen() ? { stolen: '' } : {}" />
+              </div>
             }
             <div class="lotsec mlot-sec" data-testid="lot-details">
               <h2 class="mlot-h">{{ lotWords.details }}</h2>
@@ -203,7 +213,21 @@ function details(lot: Lot): [string, string][] {
           <aside class="bidcard" id="bid">
             <!-- a seller's Fixed Price Offer sent to this member, or asking the seller for one (migration 131) -->
             @if (me()?.fixed_offer || me()?.fixed_ask) { <tb-fixed-offer-box [lot]="lot" [me]="me()" [choices]="b.delivery ?? []" (changed)="reload()" /> }
-            @if (asking()) {
+            <!-- what its background check says, where they're about to bid or buy (on a phone the check itself is further down) -->
+            @if (open() && !stolen() && b.background?.state === 'done') {
+              <a class="mlot-check" [routerLink]="['/lot', lot.id]" fragment="background" data-testid="lot-check">
+                <tb-record-mark [look]="checkLook()" />
+                <span class="t"><span class="muted">{{ bgWords.title }}</span><b>{{ checkBrief() }}</b></span>
+                <span class="blue">{{ brief.see }}</span>
+              </a>
+            }
+            <!-- recorded as stolen (migration 157): nobody bids on it, buys it or is put in touch with its seller -->
+            @if (stolen()) {
+              <div class="notice bad" style="display:flex;flex-direction:column;gap:8px;padding:22px 24px" data-testid="lot-stolen">
+                <b style="font-size:22px;letter-spacing:-0.02em">{{ bgWords.stolenYes }}</b>
+                <span>{{ bgWords.stolenHelp }}</span>
+              </div>
+            } @else if (asking()) {
               <tb-asking-box [lot]="lot" [me]="me()" [listed]="listed()" [forms]="b.seller?.store?.forms ?? null" (changed)="onChanged()" />
             } @else if (buyOnly()) {
               <tb-buy-box [lot]="lot" [me]="me()" [member]="session.me()" [choices]="b.delivery ?? []" (changed)="onChanged()" (statusChanged)="reload()" />
@@ -211,12 +235,12 @@ function details(lot: Lot): [string, string][] {
               <tb-bid-panel [lot]="lot" [history]="b.history" [me]="me()" [member]="session.me()" [relist]="b.relist ?? null" [choices]="b.delivery ?? []" (changed)="onChanged()" (statusChanged)="reload()" />
             }
             <!-- making an offer on a private seller's listing that takes them, and where theirs is up to (migration 150) -->
-            @if (!me()?.is_seller && (lot.takes_offers || me()?.price_offer)) {
-              <tb-offer-box [lot]="current()" [me]="me()" [member]="session.me()" [choices]="b.delivery ?? []" (changed)="onChanged()" (look)="lookAgain()" />
+            @if (!stolen() && !me()?.is_seller && (lot.takes_offers || me()?.price_offer)) {
+              <tb-offer-box [lot]="current()" [me]="me()" [checked]="checked()" [member]="session.me()" [choices]="b.delivery ?? []" (changed)="onChanged()" (look)="lookAgain()" (stopped)="reload()" />
             }
             <!-- live chat with the business while the listing's live and it has it on (migration 137) -->
-            @if (b.seller?.store; as cs) { @if (cs.chat) { <tb-chat-card [lotId]="lot.id" [store]="cs" /> } }
-            @if (open() && !parts()) {
+            @if (b.seller?.store; as cs) { @if (cs.chat && !stolen()) { <tb-chat-card [lotId]="lot.id" [store]="cs" /> } }
+            @if (open() && !parts() && !stolen()) {
               <div class="soft finbox" data-testid="lot-finance">
                 <b style="font-size:17px">{{ fin.title }}</b>
                 @if (b.finance; as est) {
@@ -232,9 +256,9 @@ function details(lot: Lot): [string, string][] {
                 <a class="btn btn-soft" style="height:46px;font-size:15px;background:#FFFFFF" routerLink="/insurance" [queryParams]="{ lot: lot.id }">{{ fin.insurance }}</a>
               </div>
             }
-            @if (!asking()) {
+            @if (!asking() || stolen()) {
               <div class="soft" style="gap:6px">
-                <span class="muted" style="font-size:14px" data-testid="safe-market">{{ safeLine }}</span>
+                @if (!stolen()) { <span class="muted" style="font-size:14px" data-testid="safe-market">{{ safeLine }}</span> }
                 <a class="blue" routerLink="/help" fragment="h-scams" style="font-weight:700;font-size:15px" data-testid="safe-advice">{{ lotWords.safe }}</a>
                 <tb-report-button [lotId]="lot.id" />
               </div>
@@ -267,7 +291,11 @@ function details(lot: Lot): [string, string][] {
       <div class="wrap" style="padding:80px 16px" aria-busy="true"><div class="card" style="min-height:420px;background:var(--panel);border-radius:32px"></div></div>
     }
   `,
-  styles: `.mlot-own{display:flex;flex-direction:column;gap:8px}.mlot-std{padding-top:14px;border-top:1px solid var(--line)}`,
+  styles: `.mlot-check{display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap;padding:14px 18px;border-radius:22px;background:var(--panel)}
+    .mlot-check .t{display:flex;flex-direction:column;flex:1 1 180px;min-width:0;line-height:1.3}
+    .mlot-check .muted{font-size:13px;font-weight:600}
+    .mlot-check .blue{font-weight:700;font-size:15px}
+    .mlot-own{display:flex;flex-direction:column;gap:8px}.mlot-std{padding-top:14px;border-top:1px solid var(--line)}`,
 })
 export class LotPage {
   private readonly api = inject(Api);
@@ -344,6 +372,14 @@ export class LotPage {
   readonly parts = computed(() => isPartsCategory(this.lot()?.category));
   /** an asking price (migration 64): contacted, not bid on; it runs its days and its seller takes it down once it's sold */
   readonly asking = computed(() => this.lot()?.method === 'classified');
+  readonly bgWords = BACKGROUND;
+  readonly brief = BACKGROUND_BRIEF;
+  readonly checkBrief = computed(() => backgroundBrief(this.bundle()?.background));
+  readonly checkLook = computed(() => backgroundLook(this.bundle()?.background));
+  /** the records say it's stolen (migration 157), while it's still for sale */
+  readonly stolen = computed(() => this.open() && !!this.bundle()?.background?.stolen);
+  /** it's looked up by its plate or VIN, so an offer being accepted is checked again first */
+  readonly checked = computed(() => { const b = this.bundle()?.background; return !!b && b.state !== 'none'; });
   /** Buy Now only, one or several the same (migration 89): bought, not bid on */
   readonly buyOnly = computed(() => this.lot()?.method === 'buynow');
   /** the bid box or the Buy Now box, which keep the listing's price, bids and what's left current; and the listing with
@@ -354,7 +390,7 @@ export class LotPage {
   /** the asking box, so a business's services can fill in the email to it (migration 107) */
   private readonly askingBox = viewChild(AskingBox);
   /** a business's services can be asked about here: an asking price that's live, to a member who isn't its seller */
-  readonly canAsk = computed(() => this.asking() && this.lot()?.status === 'live' && !this.me()?.is_seller);
+  readonly canAsk = computed(() => this.asking() && this.lot()?.status === 'live' && !this.stolen() && !this.me()?.is_seller);
   /** "Ask about finance": the email to the business, about it (its trade-in form for trade-ins, when it takes them) */
   askService(key: DealerServiceKey) {
     const s = DEALER_SERVICES.find((x) => x.key === key);
@@ -363,7 +399,7 @@ export class LotPage {
   readonly listed = computed(() => (this.asking() ? listedAgo(this.lot()?.starts_at) : ''));
   readonly fin = FINANCE_BOX;
   readonly money = money;
-  readonly facts = computed(() => (this.lot() ? details(this.lot()) : []));
+  readonly facts = computed(() => (this.lot() ? details(this.lot(), this.bundle()?.background?.state === 'done') : []));
   readonly truck = computed(() => (this.lot()?.category === 'trucks' ? truckDetails(this.lot(), this.where() || null, 'Where it is') : []));
   readonly features = computed(() => (this.lot()?.category === 'trucks' ? truckFeatures(this.lot().features) : []));
   readonly delivery = computed(() => (this.lot() ? deliveryLines(this.lot()) : []));

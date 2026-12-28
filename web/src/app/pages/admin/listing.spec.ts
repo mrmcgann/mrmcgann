@@ -397,3 +397,48 @@ describe('a listing for staff: its offers (migration 150)', () => {
     expect(q('admin-listing-offers')).toBeNull();
   });
 });
+
+describe('a listing for staff: its background check (migration 157)', () => {
+  const asked = (more: Record<string, unknown> = {}) => ({ id: 31, why: 'listed', status: 'done', at: '2026-12-28T00:10:00Z', plate: 'ABC12D', plate_state: 'QLD', vin: 'JM0KE1072A0123456', records_at: '2026-12-28T00:10:00Z',
+    owing_at: null, matched: true, is: 'a 2018 Mazda CX-5', stolen: true, written_off: 'none', registered: 'registered', owing: null, holders: null, supplier: 'Test records', reference: 'T-31', problem: null, tries: 1,
+    copied: false, by: null, dealt: null, ...more });
+  const now = (more: Record<string, unknown> = {}) => ({ state: 'done', at: '2026-12-28T00:10:00Z', stolen: true, written_off: 'none', registered: 'registered', owing: null, open: true, ...more });
+  const with_ = (background: unknown) => listing({ background: background as StaffListing['background'] });
+
+  it('shows what buyers see, each time we asked, and says what was done about a stolen one', async () => {
+    const { q, sent, click, el } = await open([with_({ now: now(), checks: [asked()], state: { on: true, owing: true } })], { background: () => of({ ok: true, note: 'Kept. It leaves the queue.' }) });
+    expect(q('background-stolen')!.textContent).toContain('Recorded as stolen');
+    expect(q('background-asked-31')!.textContent).toContain('ABC12D (QLD)');
+    expect(q('background-asked-31')!.textContent).toContain('VIN JM0KE1072A0123456');
+    expect(q('background-asked-31')!.textContent).toContain('Test records, T-31');
+    expect(q('background-match')).toBeNull();
+    await click('background-dealt');
+    const box = q('background-dealt-open')!;
+    const why = box.querySelector('input')!;
+    why.value = 'Rang the seller: police have it as recovered';
+    why.dispatchEvent(new Event('input'));
+    box.querySelector('button')!.click();
+    for (let i = 0; i < 3; i++) await wait();
+    expect(sent.at(-1)).toEqual({ path: '/api/admin/background', body: { lotId: 10842, do: 'dealt', note: 'Rang the seller: police have it as recovered' } });
+    expect(el.textContent).toBeTruthy();
+  });
+
+  it('one the records have as something else can be said to be the right one', async () => {
+    const { q } = await open([with_({ now: { state: 'unmatched', open: true, is: 'a 2009 Holden Commodore' }, checks: [asked({ matched: false, is: 'a 2009 Holden Commodore', stolen: null, written_off: null, registered: null })], state: { on: true, owing: true } })]);
+    expect(q('background-why')!.textContent).toContain("We couldn't match it");
+    expect(q('background-asked-31')!.textContent).toContain('For something else: a 2009 Holden Commodore');
+    expect(q('background-match')).not.toBeNull();
+    expect(q('background-dealt')).toBeNull();
+  });
+
+  it('dealt with once it\'s been said, off while there\'s no supplier, and nothing for a boat', async () => {
+    let x = await open([with_({ now: now(), checks: [asked({ dealt: { at: '2026-12-28T01:00:00Z', note: 'Recovered', by: 'Ada Admin' } })], state: { on: false, owing: false } })]);
+    expect(x.q('background-off')!.textContent).toBe("Background checks aren't on now. This is the last one.");
+    expect(x.q('background-dealt')).toBeNull();
+    expect(x.q('background-again')).toBeNull();
+    expect(x.q('background-dealt-31')!.textContent).toContain('Ada Admin on');
+    TestBed.resetTestingModule();
+    x = await open([listing()]);
+    expect(x.q('admin-listing-background')).toBeNull();
+  });
+});

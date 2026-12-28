@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, comput
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { money } from '@/lib/format';
+import { BACKGROUND_OFFER } from '@/lib/background';
 import { paymentLines } from '@/lib/listItem';
 import { consumerRights } from '@/lib/listing';
 import { BUY_NOW, BUY_ONLY, leftOf } from '@/lib/buyWords';
@@ -10,7 +11,7 @@ import { MAKE_OFFER, OFFER_LIMITS, myOfferLines, offerAmount, offerHint, offerMo
 import type { DeliveryChoice } from '@/lib/shipping';
 import { Api, type CardLot } from '../core/api';
 import type { Me } from '../core/session';
-import { errorText } from '../core/errors';
+import { errorCode, errorText } from '../core/errors';
 import { Modal } from './modal';
 import { BidGate } from './bid-gate';
 import { DeliveryDraft, DeliveryPick, DeliveryTotal } from './delivery-pick';
@@ -113,6 +114,7 @@ const LOOK_EVERY = 30_000;
           <div class="hint" style="margin:0" data-testid="offer-note">{{ payNote() }}</div>
         </div>
         <p class="hint" style="margin:0">{{ rules }}</p>
+        @if (checked()) { <p class="hint" style="margin:0" data-testid="offer-checked">{{ bg.buyer }}</p> }
         <p class="hint" style="margin:0">{{ rights() }} <a class="blue" routerLink="/terms" fragment="m-rights" target="_blank">Your rights ›</a></p>
         <label style="display:flex;gap:12px;align-items:flex-start;font-size:14px">
           <input type="checkbox" [checked]="ack()" (change)="ack.set($any($event.target).checked)" style="width:20px;height:20px;flex-shrink:0" data-testid="offer-ack" />
@@ -132,9 +134,10 @@ const LOOK_EVERY = 30_000;
           <tb-delivery-total [price]="(o.counter ?? 0) * o.quantity" [choice]="chosen()" [quantity]="o.quantity" [pay]="w.pay" />
           <div class="hint" style="margin:0" data-testid="counter-note">{{ payNote() }}</div>
         </div>
+        @if (checked()) { <p class="hint" style="margin:0" data-testid="counter-checked">{{ bg.accept }}</p> }
         <p class="hint" style="margin:0">{{ rights() }} <a class="blue" routerLink="/terms" fragment="m-rights" target="_blank">Your rights ›</a></p>
         @if (msg(); as m) { @if (!m.ok) { <div class="notice bad" role="alert">{{ m.text }}</div> } }
-        <button type="button" class="btn btn-blue" [disabled]="busy()" (click)="reply('accept')" data-testid="counter-accept-yes">{{ busy() ? w.accepting : w.acceptYes }}</button>
+        <button type="button" class="btn btn-blue" [disabled]="busy()" (click)="reply('accept')" data-testid="counter-accept-yes">{{ busy() ? (checked() ? bg.checking : w.accepting) : w.acceptYes }}</button>
         <button type="button" class="btn btn-soft" [disabled]="busy()" (click)="accepting.set(false)">{{ w.cancel }}</button>
       </tb-modal>
     }
@@ -153,12 +156,17 @@ export class OfferBox {
   /** who's signed in (/api/me), for what's left before they can buy */
   readonly member = input<Me | null>(null);
   readonly choices = input<DeliveryChoice[]>([]);
+  /** a vehicle with a background check: it's checked again first as an offer on it is accepted (migration 157) */
+  readonly checked = input(false);
   /** they made one, took it back or answered: their side of it, and the header's counts, asked for again */
   readonly changed = output<void>();
   /** a waiting offer's worth another look: just their side of it */
   readonly look = output<void>();
+  /** checking it again turned something up, so the sale didn't go ahead: the listing's worth reading again */
+  readonly stopped = output<void>();
 
   readonly w = MAKE_OFFER;
+  readonly bg = BACKGROUND_OFFER;
   readonly b = BUY_ONLY;
   readonly rules = fillOffer(MAKE_OFFER.rules, { most: OFFER_LIMITS.most });
   readonly takeBackAsk = fillOffer(MAKE_OFFER.takeBackAsk, { most: OFFER_LIMITS.most });
@@ -213,7 +221,7 @@ export class OfferBox {
   }
 
   /** Someone who can't yet is asked for what's missing, or told why. */
-  private stopped(): boolean {
+  private held(): boolean {
     this.msg.set(null);
     const g = this.gate().stops();
     if (g.why) this.msg.set({ ok: false, text: g.why });
@@ -221,7 +229,7 @@ export class OfferBox {
   }
 
   open() {
-    if (this.stopped()) return;
+    if (this.held()) return;
     this.asking.set(null);
     this.ack.set(false);
     this.quantity.set(1);
@@ -240,7 +248,7 @@ export class OfferBox {
   }
 
   openAccept() {
-    if (this.stopped()) return;
+    if (this.held()) return;
     this.asking.set(null);
     this.accepting.set(true);
   }
@@ -269,7 +277,7 @@ export class OfferBox {
         return null;
       }
       this.msg.set({ ok: false, text: errorText(x) });
-      this.look.emit();
+      if (errorCode(x) === 'background') { this.accepting.set(false); this.stopped.emit(); } else this.look.emit();
       return null;
     } finally {
       this.busy.set(false);

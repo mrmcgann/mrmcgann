@@ -9,8 +9,10 @@ import { privatePage } from '../../core/page';
 import { errorText } from '../../core/errors';
 import { FeedbackBox, type SaleFeedbackView } from '../../shared/feedback-box';
 import { DeliveryDraft, DeliveryPick, DeliveryTotal } from '../../shared/delivery-pick';
+import { BackgroundCheck } from '../../shared/background-check';
 import { ARRANGE_WORDS, CANCEL_WORDS, DELIVERY_WORDS, cancelLine, cancelledLine, refundLine, sendByLine, shipToLine, shippingCell, trackingLine, type CombineWith, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
 import { DISPUTE_WORDS, disputeLine } from '@/lib/disputes';
+import { BACKGROUND, BACKGROUND_SALE, type SaleBackground } from '@/lib/background';
 import { FELL_THROUGH_BUYER, FELL_THROUGH_LIMITS, fellThroughBuyerLines, fellThroughCancelledLine, fellThroughNoteProblem, type FellThroughView } from '@/lib/fellThrough';
 import { moneyAuto } from '@/lib/format';
 
@@ -50,6 +52,8 @@ type Purchase = {
   feedback: SaleFeedbackView | null;
   /** the seller told us it isn't going ahead (migration 142): what they said, and the buyer's answer */
   problem?: FellThroughView | null;
+  /** a vehicle's background check, with its whole VIN (migration 157: sale_background()); null for anything else */
+  background?: SaleBackground | null;
 };
 
 /**
@@ -59,7 +63,7 @@ type Purchase = {
  */
 @Component({
   selector: 'tb-purchase-page',
-  imports: [RouterLink, FeedbackBox, DeliveryPick, DeliveryTotal],
+  imports: [RouterLink, FeedbackBox, DeliveryPick, DeliveryTotal, BackgroundCheck],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" style="max-width:820px">
@@ -162,7 +166,26 @@ type Purchase = {
             </div>
           }
 
-          @if (awaiting() && (c?.pay || c?.arrange)) {
+          <!-- a vehicle (migration 157): search the PPSR with its VIN just before paying, and what its background check says -->
+          @if (awaiting() && d.background; as bg) {
+            @if (bg.stolen) {
+              <div class="notice bad" style="display:flex;flex-direction:column;gap:6px;margin:0" role="alert" data-testid="purchase-stolen">
+                <b style="font-size:20px">{{ bgw.stolenYes }}</b>
+                <span>{{ bs.stolen }}</span>
+                <a class="blue" routerLink="/contact" style="font-weight:700">{{ bs.contact }} ›</a>
+              </div>
+            }
+            <div class="soft" style="gap:14px" data-testid="purchase-background">
+              <b style="font-size:20px">{{ bs.title }}</b>
+              <span>{{ bs.lead }}</span>
+              @if (bg.vin) { <span><span class="muted">{{ bs.vin }}: </span><b style="overflow-wrap:anywhere" data-testid="purchase-vin">{{ bg.vin }}</b></span> }
+              @else { <span data-testid="purchase-no-vin">{{ bs.noVin }}</span> }
+              @if (bg.state === 'none') { <a class="blue" [href]="bgw.ppsrLink" target="_blank" rel="noopener noreferrer" style="font-weight:700">{{ bgw.ppsr }}</a> }
+              @else { <tb-background-check [check]="bg" [sale]="true" [notes]="bg.stolen ? { stolen: bs.stolen } : {}" /> }
+            </div>
+          }
+
+          @if (awaiting() && !d.background?.stolen && (c?.pay || c?.arrange)) {
             <div class="soft" style="background:var(--sun);gap:14px" data-testid="pay-seller">
               <b style="font-size:22px;letter-spacing:-0.02em">{{ w.pay(who(), c?.total ?? p.price, p.due_at) }}</b>
               <!-- into the seller's account, or (migration 150) the way the two of them agree -->
@@ -187,7 +210,7 @@ type Purchase = {
               }
             </div>
           }
-          @if (awaiting() && !c?.pay && !c?.arrange) { <div class="notice">{{ w.noAccount }}</div> }
+          @if (awaiting() && !d.background?.stolen && !c?.pay && !c?.arrange) { <div class="notice">{{ w.noAccount }}</div> }
           <!-- a sale the buyer or our team cancelled (migration 96): who, and the refund the seller owes -->
           @if (p.status === 'cancelled' && c?.cancelled_by) {
             <div class="notice bad" style="display:flex;flex-direction:column;gap:6px;margin:0" data-testid="purchase-cancelled">
@@ -251,6 +274,8 @@ export class PurchasePage {
   readonly dw = DELIVERY_WORDS;
   readonly cw = CANCEL_WORDS;
   readonly dsw = DISPUTE_WORDS;
+  readonly bgw = BACKGROUND;
+  readonly bs = BACKGROUND_SALE;
   readonly money = moneyAuto;
   readonly line = shipToLine;
   readonly phoneShown = phoneShown;

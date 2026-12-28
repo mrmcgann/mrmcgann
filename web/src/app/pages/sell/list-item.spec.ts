@@ -431,3 +431,64 @@ describe('List an item: a category from its title (register section 105)', () =>
     expect(q('li-ideas-none')).toBeNull();
   });
 });
+
+describe('List an item: its number plate or VIN, while background checks are on (migration 157)', () => {
+  const CAR: ListingForm = { ...BLANK_LISTING, category: 'cars', kind: 'suv', title: '2015 Mazda CX-5 Maxx', description: 'One owner, serviced on time, a few stone chips.', year: '2015', make: 'Mazda', model: 'CX-5',
+    odometer: '148000', transmission: 'Automatic', fuel: 'Diesel', colour: 'Blue', suburb: 'Toowoomba', state: 'QLD', postcode: '4350' };
+  const ON = { background: { on: true, owing: true } };
+  const type = (el: HTMLElement | null, v: string) => { (el as HTMLInputElement).value = v; el!.dispatchEvent(new Event('input')); };
+
+  it('a registered one gives its plate and the state it\'s registered in, its own state unless they say', async () => {
+    const { q, settle, sent } = await open(null, { step: 'details', form: CAR, config: ON });
+    q('li-rego-registered')!.click();
+    await settle();
+    expect(q('li-plate-hint')!.textContent).toContain('We look it up in the national records');
+    expect(q('li-vin')).toBeNull();
+    const state = q('li-rego-state') as HTMLSelectElement;
+    expect(state.value).toBe('QLD');
+    q('li-next')!.click();
+    await settle();
+    expect(q('li-error')!.textContent).toBe('Add its number plate: we look it up in the national records for buyers.');
+    type(q('li-rego_plate'), 'ABC 12D');
+    state.value = 'NSW';
+    state.dispatchEvent(new Event('change'));
+    q('li-next')!.click();
+    await settle();
+    expect(sent.at(-1)!['form']).toMatchObject({ registration: 'registered', rego_plate: 'ABC 12D', rego_state: 'NSW', vin: '' });
+  });
+
+  it('an unregistered one gives its VIN, which goes again if it\'s registered after all', async () => {
+    const { q, settle, sent } = await open(null, { step: 'details', form: CAR, config: ON });
+    q('li-rego-unregistered')!.click();
+    await settle();
+    expect(q('li-vin-hint')!.textContent).toContain('17 letters and numbers');
+    q('li-next')!.click();
+    await settle();
+    expect(q('li-error')!.textContent).toBe("Add its VIN, or its chassis number if it's older or imported: we look it up in the national records for buyers.");
+    type(q('li-vin'), 'JM0KE1072A0123456');
+    q('li-rego-registered')!.click();
+    await settle();
+    type(q('li-rego_plate'), 'ABC12D');
+    q('li-next')!.click();
+    await settle();
+    expect(sent.at(-1)!['form']).toMatchObject({ registration: 'registered', rego_plate: 'ABC12D', vin: '' });
+  });
+
+  it('one that came with a VIN keeps a place to change it', async () => {
+    const { q } = await open(null, { step: 'details', form: { ...CAR, registration: 'registered', rego_plate: 'ABC12D', vin: 'JM0KE1072A0123456' }, config: ON });
+    expect((q('li-vin') as HTMLInputElement).value).toBe('JM0KE1072A0123456');
+  });
+
+  it('while they\'re off the plate is optional, as it was, and a boat is never asked', async () => {
+    let x = await open(null, { step: 'details', form: { ...CAR, registration: 'registered' } });
+    expect(x.q('li-rego-state')).toBeNull();
+    expect(x.q('li-plate-hint')).toBeNull();
+    x.q('li-next')!.click();
+    await x.settle();
+    expect(x.q('li-error')).toBeNull();
+    TestBed.resetTestingModule();
+    x = await open(null, { step: 'details', form: { ...CAR, category: 'boats', kind: 'tinnies' }, config: ON });
+    expect(x.q('li-rego-registered')).toBeNull();
+    expect(x.q('li-vin')).toBeNull();
+  });
+});

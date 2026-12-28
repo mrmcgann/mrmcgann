@@ -23,6 +23,7 @@ import { StaffState } from '../../shared/staff-state';
 import { ListingCorrect } from './listing-correct';
 import { ListingGive } from './listing-give';
 import { ListingChecks } from './listing-checks';
+import { ListingBackground, type StaffBackground } from './listing-background';
 import { FeeRefunds, type FeeRefundsData } from '../../shared/fee-refunds';
 import { Photo } from '../../shared/photo';
 
@@ -56,6 +57,8 @@ export interface StaffListing {
   spin_spots?: { id: number; place: string; kind: string; label: string; note: string | null; video?: string | null }[];
   /** every offer on it, with who made it (migration 150: admin_price_offers()) */
   price_offers?: (PriceOffer & { buyer: { id: string; first_name: string | null; last_name: string | null; email: string | null; member_name: string | null } | null })[] | null;
+  /** a road vehicle's background check, and each time we asked (migration 157: admin_background()) */
+  background?: StaffBackground | null;
   /** what it has, paid for or given, against what it shows (listing_entitled(), migration 83) */
   has?: { shows: Plan; shows_name: string; has: Plan | null; has_name: string | null; beyond: boolean; given: { id: number; name: string; why: string; value: number; at: string }[] } | null;
 }
@@ -70,7 +73,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
  */
 @Component({
   selector: 'tb-admin-listing',
-  imports: [RouterLink, StaffAction, StaffState, ListingCorrect, ListingGive, ListingChecks, FeeRefunds, Photo],
+  imports: [RouterLink, StaffAction, StaffState, ListingCorrect, ListingGive, ListingChecks, ListingBackground, FeeRefunds, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tb-staff-state [loading]="!one.data() && !missing()" [failed]="one.failed() && !missing()" (again)="one.load()" />
@@ -126,6 +129,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
       </div>
 
       @if (staff.can('screen')) { <tb-listing-checks [lotId]="d.lot.id" [photos]="d.photos" /> }
+      @if (d.background; as bg) { <tb-listing-background [lotId]="d.lot.id" [view]="bg" (done)="after($event)" /> }
 
       <div class="admin-card" style="display:flex;flex-direction:column;gap:10px" data-testid="admin-listing-tools">
         <h2 style="font-size:22px;font-weight:800">{{ w.tools }}</h2>
@@ -134,7 +138,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
             <tb-staff-action action="listing-withdraw" [payload]="{ lotId: d.lot.id }" [label]="w.takeDown" tone="bad" [field]="{ name: 'reason', placeholder: w.takeDownWhy }" [confirmText]="w.takeDownConfirm" testid="take-down" (done)="after($event)" />
           }
           @if (open(d) && market(d) && staff.can('listing-correct')) { <tb-listing-correct [lotId]="d.lot.id" [category]="d.lot.category" [form]="form(d)" (done)="after($event)" /> }
-          @if (givable(d) && staff.can('listing-give')) { <tb-listing-give [lotId]="d.lot.id" [has]="d.has!.has" [shows]="d.has!.shows" (done)="after($event)" /> }
+          @if (givable(d) && staff.can('listing-give')) { <tb-listing-give [lotId]="d.lot.id" [has]="d.has!.has" [shows]="d.has!.shows" [owing]="!!d.background?.state?.owing" (done)="after($event)" /> }
           @if (refundable(d) > 0 && staff.can('listing-fee-refund')) {
             <tb-staff-action action="listing-fee-refund" [payload]="{ lotId: d.lot.id }" [label]="w.refund" tone="soft" [field]="{ name: 'reason', placeholder: w.refundWhy }" [confirmText]="w.refundConfirm(money(refundable(d), true))" testid="refund-fees" (done)="after($event)" />
           }

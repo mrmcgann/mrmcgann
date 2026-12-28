@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { EXTRAS, EXTRA_KEYS, INCLUDED, PACKAGES, PACKAGE_KEYS, mergePlan, planMore, planName, type ExtraKey, type ListingPlan, type PackageKey } from '@/lib/listingPlans';
+import { CHECK_EXTRA, EXTRAS, INCLUDED, PACKAGES, PACKAGE_KEYS, PLAN_EXTRAS, mergePlan, planMore, planName, type ExtraKey, type ListingPlan, type PackageKey } from '@/lib/listingPlans';
 import { LISTING_PAGE } from '@/lib/staffWords';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
@@ -31,7 +31,7 @@ type PlanLike = { package?: unknown; extras?: unknown };
         </label>
         <div class="field" role="group" [attr.aria-label]="w.giveExtras"><span>{{ w.giveExtras }}</span>
           <span class="pill-row">
-            @for (e of extraKeys; track e) {
+            @for (e of extraKeys(); track e) {
               <label class="checkrow" [attr.data-testid]="'give-extra-' + e"><input type="checkbox" [checked]="ticked(e)" [disabled]="fixed(e)" (change)="flip(e)" />{{ extraName(e) }}@if (included(e)) {&nbsp;<span class="muted">({{ w.giveIncluded }})</span>}</label>
             }
           </span>
@@ -50,12 +50,15 @@ export class ListingGive {
   private readonly api = inject(Api);
   readonly w = LISTING_PAGE;
   readonly packages = PACKAGE_KEYS;
-  readonly extraKeys = EXTRA_KEYS;
+  /** the promotions, and a vehicle's money owing check while there is one (migration 157) */
+  readonly extraKeys = computed(() => PLAN_EXTRAS.filter((e) => e !== CHECK_EXTRA || this.owing()));
   readonly lotId = input.required<number>();
   /** what it has, paid for or given (listing_entitled()'s has; null: nothing yet) */
   readonly has = input<PlanLike | null>(null);
   /** what it shows now */
   readonly shows = input<PlanLike | null>(null);
+  /** money owing can be checked on it (migration 157) */
+  readonly owing = input(false);
   /** what the API said (its note), once it's given */
   readonly done = output<unknown>();
   readonly open = signal(false);

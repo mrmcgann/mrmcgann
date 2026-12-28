@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CAT, CATEGORIES, makesFor, modelsFor, partMakes, partModels } from '@/lib/vehicles';
 import { FUELS, TRANSMISSIONS } from '@/lib/sellForm';
+import { IDENTITY, hasBackground } from '@/lib/background';
 import { DISCOVER_ORDER, MARKET_SELLER_ACKS } from '@/lib/marketplace';
 import {
   BLANK_LISTING, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_NOTE_BUY, EDIT_WORDS, LIST_STEPS, PAY_METHODS, PICKUP, SALE_KINDS, STATES, detailFields, editLockHint, editProblem,
@@ -250,9 +251,25 @@ const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(m
                 </div>
                 @if (f().registration === 'registered') {
                   <div class="li-grid" style="margin-top:10px">
-                    <ng-container *ngTemplateOutlet="text; context: { k: 'rego_plate', label: w.plate, max: 10 }" />
+                    <ng-container *ngTemplateOutlet="text; context: { k: 'rego_plate', label: checks() ? iw.plate : w.plate, max: 10 }" />
+                    @if (checks()) {
+                      <label class="field"><span>{{ iw.plateState }}</span>
+                        <select class="input" (change)="set('rego_state', $any($event.target).value)" data-testid="li-rego-state">
+                          <option value="">{{ w.choose }}</option>
+                          @for (s of states; track s) { <option [value]="s" [selected]="(f().rego_state || f().state) === s">{{ s }}</option> }
+                        </select>
+                      </label>
+                    }
                     <label class="field"><span>{{ w.regoExpiry }}</span><input class="input" type="date" [value]="f().rego_expiry" (input)="set('rego_expiry', $any($event.target).value)" /></label>
                   </div>
+                  @if (checks()) { <span class="hint" data-testid="li-plate-hint">{{ iw.plateHint }}</span> }
+                }
+                <!-- its VIN when it has no plate to look it up by (migration 157), or when it came with one (a stock file's) -->
+                @if (checks() && (f().registration === 'unregistered' || cameWithVin())) {
+                  <div style="margin-top:10px;max-width:360px">
+                    <ng-container *ngTemplateOutlet="text; context: { k: 'vin', label: iw.vin, max: 24 }" />
+                  </div>
+                  <span class="hint" data-testid="li-vin-hint">{{ iw.vinHint }}</span>
                 }
               </div>
             }
@@ -502,6 +519,7 @@ export class ListItemPage {
   private readonly injector = inject(Injector);
 
   readonly w = LIST_WORDS;
+  readonly iw = IDENTITY;
   readonly ow = SELL_OFFERS;
   readonly page = LIST_PAGE;
   readonly tw = TEMPLATES_PAGE;
@@ -571,7 +589,13 @@ export class ListItemPage {
     return p?.membership === 'business' ? sellingAsLine(p.company_name) : null;
   });
   /** who's selling, for the rules that depend on it (a business's buyers keep their rights: migration 112) */
-  readonly seller = computed(() => ({ business: this.me()?.profile?.membership === 'business' }));
+  readonly seller = computed(() => ({ business: this.me()?.profile?.membership === 'business', identity: this.checksOn() }));
+  /** background checks are on (/api/app/config, migration 157): a road vehicle gives its number plate, or its VIN when it
+   *  isn't registered, which are looked up for its buyers */
+  private readonly checksOn = signal(false);
+  readonly checks = computed(() => this.checksOn() && hasBackground(this.f().category));
+  /** it had a VIN when it was opened (a stock file or dealer software gave it), so there's a place to change it */
+  readonly cameWithVin = signal(false);
   readonly acks = signal<string[]>([]);
   readonly agree = signal(false);
 
@@ -618,6 +642,7 @@ export class ListItemPage {
     // a private seller's new listing takes offers unless they say otherwise (migration 150), as the reference site's does
     if (!asked && !this.seller().business) this.f.update((x) => ({ ...x, takes_offers: true }));
     void this.loadTemplates();
+    const checks = firstValueFrom(this.api.get<{ background?: { on?: boolean } }>('/api/app/config')).then((c) => c?.background?.on === true, () => false);
     const want = this.query.get('step');
     const step = LIST_STEPS.some(([k]) => k === want) ? (want as Step) : 'category';
     if (asked) {
@@ -626,6 +651,7 @@ export class ListItemPage {
       // a live listing opens on its details (its category stays, and it's listed already)
       this.step.set(this.editing() && (step === 'category' || step === 'confirm') ? 'details' : step);
     }
+    this.checksOn.set(await checks);
     const p = me.profile;
     this.c.update((v) => ({ ...v, bankName: v.bankName || [p?.first_name, p?.last_name].filter(Boolean).join(' ') }));
     this.ready.set(true);
@@ -639,6 +665,7 @@ export class ListItemPage {
       this.id.set(d.id);
       this.f.set({ ...BLANK_LISTING, ...d.form });
       this.before.set({ ...BLANK_LISTING, ...d.form });
+      this.cameWithVin.set(!!d.form.vin);
       this.photos.set(d.photos || []);
       this.mediaMax.set(Number(d.mediaMax) || 10);
       this.video.set(d.video || null);
@@ -691,7 +718,9 @@ export class ListItemPage {
   set<K extends Key>(k: K, v: ListingForm[K]) {
     // its own pick-up or shipping, changed: off its template
     if (k === 'pickup' || k === 'shipping' || k === 'ship_free' || k === 'ship_arrange' || k === 'ship_per') this.tpl.set(null);
-    this.f.update((x) => ({ ...x, [k]: v }));
+    // registered after all: the VIN they'd typed is out of sight now, so it isn't kept
+    const vin = k === 'registration' && v === 'registered' && !this.cameWithVin() ? { vin: '' } : null;
+    this.f.update((x) => ({ ...x, [k]: v, ...vin }));
   }
   val(k: Key): string { const v = this.f()[k]; return v == null ? '' : String(v); }
   has(k: Key) { return this.fields().includes(k); }

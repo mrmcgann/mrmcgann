@@ -1,3 +1,4 @@
+import type { Background } from '@/lib/background';
 import type { DeliveryChoice } from '@/lib/shipping';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, InjectionToken, PLATFORM_ID, inject } from '@angular/core';
@@ -58,6 +59,8 @@ export interface LotBundle {
   insurers?: boolean;
   /** the ways a buyer can get it, in the listing's order (migration 90: lot_delivery_choices()) */
   delivery?: DeliveryChoice[];
+  /** a vehicle's background check as buyers see it (migration 157: lot_background()); null for anything else */
+  background?: Background | null;
 }
 
 /**

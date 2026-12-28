@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { BACKGROUND_OFFER } from '@/lib/background';
 import { fillOffer } from '@/lib/fixedOffers';
 import { SELL_OFFERS, acceptAskLine, counterHint, counterProblem, earlierOfferLine, offerAmount, offerMoney, offersNowLine, sellerOfferLines, type SellerOffer, type SellerOffers } from '@/lib/makeOffer';
 import { Api } from '../core/api';
@@ -60,6 +61,7 @@ type Step = 'accept' | 'decline' | 'counter' | 'back';
               @default {
                 <div class="so-ask" [attr.data-testid]="'offer-ask-' + o.id">
                   <span>{{ ask(o) }}</span>
+                  @if (step()!.do === 'accept' && checked()) { <span class="hint" style="margin:0" [attr.data-testid]="'offer-checked-' + o.id">{{ bg.seller }}</span> }
                   <span class="row">
                     <button type="button" class="btn" [class.btn-blue]="step()!.do === 'accept'" [class.btn-dark]="step()!.do !== 'accept'" [disabled]="busy()" (click)="yes(o)" [attr.data-testid]="'offer-yes-' + o.id">{{ yesLabel() }}</button>
                     <button type="button" class="btn btn-soft" [disabled]="busy()" (click)="step.set(null)">{{ step()!.do === 'accept' ? w.cancel : w.keep }}</button>
@@ -89,7 +91,7 @@ type Step = 'accept' | 'decline' | 'counter' | 'back';
           </ul>
         </details>
       }
-      @if (err()?.id === 0) { <div class="notice bad" role="alert">{{ err()!.text }}</div> }
+      @if (whole(); as e) { <div class="notice bad" role="alert" [attr.data-testid]="'offers-err-' + lotId()">{{ e }}</div> }
     </div>
   `,
 })
@@ -100,12 +102,15 @@ export class SellerOffersBox {
   readonly state = input<string | null | undefined>(null);
   /** how many are left of a Buy Now only listing (one for anything else): accepting some leaves the rest listed */
   readonly left = input(1);
+  /** a vehicle with a background check: it's checked again first as an offer on it is accepted (migration 157) */
+  readonly checked = input(false);
   /** something changed: My listings is read again */
   readonly changed = output<void>();
   /** an offer was accepted: it's a sale now */
   readonly sold = output<void>();
 
   readonly w = SELL_OFFERS;
+  readonly bg = BACKGROUND_OFFER;
   readonly now = computed(() => offersNowLine(this.view()));
   readonly earlier = earlierOfferLine;
   readonly step = signal<{ id: number; do: Step } | null>(null);
@@ -113,9 +118,11 @@ export class SellerOffersBox {
   readonly busy = signal(false);
   /** what went wrong, by the offer it was about (0: the listing's own switch) */
   readonly err = signal<{ id: number; text: string } | null>(null);
+  /** said for the whole listing: its switch, or an offer that's closed since (checked again as it was accepted, say) */
+  readonly whole = computed(() => { const e = this.err(); return e && !this.view().open.some((o) => o.id === e.id) ? e.text : null; });
   readonly yesLabel = computed(() => {
     const s = this.step()?.do;
-    return s === 'accept' ? (this.busy() ? this.w.accepting : this.w.acceptYes) : s === 'decline' ? this.w.declineYes : this.w.takeBackYes;
+    return s === 'accept' ? (this.busy() ? (this.checked() ? this.bg.checking : this.w.accepting) : this.w.acceptYes) : s === 'decline' ? this.w.declineYes : this.w.takeBackYes;
   });
 
   lines(o: SellerOffer) { return sellerOfferLines(o, this.state()); }

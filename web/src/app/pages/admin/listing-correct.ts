@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CORRECTABLE } from '@/lib/adminActions';
+import { hasBackground } from '@/lib/background';
 import { detailFields, type ListingForm } from '@/lib/listItem';
 import { CORRECT_WORDS } from '@/lib/staffWords';
 import { Api } from '../../core/api';
@@ -65,7 +66,8 @@ export class ListingCorrect {
   readonly shown = computed(() => {
     const f = this.form(), v = this.values();
     const keys = new Set<string>(['title', 'subtitle', 'description', ...detailFields(this.category()), 'suburb', 'postcode']);
-    if (v['registration'] === 'registered' || f.registration === 'registered') { keys.add('rego_plate'); keys.add('rego_expiry'); }
+    if (v['registration'] === 'registered' || f.registration === 'registered') { for (const k of ['rego_plate', 'rego_state', 'rego_expiry']) keys.add(k); }
+    if (hasBackground(this.category())) keys.add('vin');
     return Object.keys(CORRECTABLE).filter((k) => keys.has(k));
   });
 

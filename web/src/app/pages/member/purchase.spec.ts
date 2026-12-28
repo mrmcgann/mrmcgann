@@ -174,3 +174,44 @@ describe('Your purchase: one the two of you arrange (migration 150)', () => {
     expect(q('pay-arrange')).toBeNull();
   });
 });
+
+describe('Your purchase: before paying for a vehicle (migration 157)', () => {
+  const background = { state: 'done', at: '2026-12-28T00:10:00Z', owing_at: '2026-12-28T00:10:00Z', vin_end: '123456', stolen: false, written_off: 'none', registered: 'registered', owing: false, vin: 'JM0KE1072A0123456' };
+  const buying = async (b: unknown, status = 'deposit_paid') => {
+    const q = await open({ pay: { account_name: 'Tia Template', bsb: '064-000', account_number: '12345678', payid: null } }, status);
+    const page = q.fixture.componentInstance;
+    page.data.update((d) => ({ ...d!, background: b as never }));
+    q.fixture.detectChanges();
+    return q;
+  };
+
+  it('gives the whole VIN to search the PPSR by, with its check, above how to pay', async () => {
+    const q = await buying(background);
+    expect(q('purchase-vin')!.textContent).toBe('JM0KE1072A0123456');
+    expect(q('purchase-background')!.textContent).toContain('Search the PPSR yourself just before you pay, with its VIN.');
+    expect(q('background-owing')!.textContent).toContain('No money owing recorded');
+    expect(q('pay-seller')).not.toBeNull();
+    expect(q('purchase-background')!.compareDocumentPosition(q('pay-seller')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('recorded as stolen since: not to pay, and nowhere to', async () => {
+    const q = await buying({ ...background, stolen: true });
+    expect(q('purchase-stolen')!.textContent).toContain("Don't pay for it. Contact us, and we'll look into it with you.");
+    expect(q('purchase-stolen')!.querySelector('a')!.getAttribute('href')).toBe('/contact');
+    expect(q('background-note-stolen')!.textContent).toBe("Don't pay for it. Contact us, and we'll look into it with you.");
+    expect(q('pay-seller')).toBeNull();
+  });
+
+  it('without a check or a VIN, says to ask for it; once it\'s paid, or for a part, nothing', async () => {
+    let q = await buying({ state: 'none', vin: null });
+    expect(q('purchase-no-vin')!.textContent).toBe('Ask the seller for its VIN.');
+    expect(q('background-rows')).toBeNull();
+    TestBed.resetTestingModule();
+    q = await buying(background, 'paid');
+    expect(q('purchase-background')).toBeNull();
+    TestBed.resetTestingModule();
+    q = await buying(null);
+    expect(q('purchase-background')).toBeNull();
+    expect(q('pay-seller')).not.toBeNull();
+  });
+});

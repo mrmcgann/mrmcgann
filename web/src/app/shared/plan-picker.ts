@@ -1,13 +1,14 @@
-import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, afterNextRender, computed, effect, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { moneyAuto as money } from '@/lib/format';
 import {
-  DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, EXTRAS, EXTRA_KEYS, INCLUDED, PACKAGES, PACKAGE_KEYS, RUN_DAYS_MAX, RUN_DAYS_MIN, SUBTITLE_MAX, classifiedDays, cleanPlan,
+  CHECK_EXTRA, DEFAULT_END_HOUR, DEFAULT_RUN_DAYS, EXTRAS, INCLUDED, PACKAGES, PLAN_EXTRAS, PACKAGE_KEYS, RUN_DAYS_MAX, RUN_DAYS_MIN, SUBTITLE_MAX, classifiedDays, cleanPlan,
   closeAt, closeLabel, extraPrice, hourLabel, mergePlan, optionsProblem, packagePrice, planHas, planMore, planPrice,
   type ExtraKey, type ListingPlan, type PackageKey,
 } from '@/lib/listingPlans';
 import { LIST_WORDS, PLAN_WORDS, planUnder } from '@/lib/sellWords';
+import { packageCheck } from '@/lib/background';
 import { DEALER_WORDS, coveredLine, dealerName } from '@/lib/dealers';
 import { ACCOUNT_PAY } from '@/lib/billing';
 import { PAY_CARD, cardLine, payableCards, type SavedCard } from '@/lib/savedCards';
@@ -35,6 +36,9 @@ export interface PlanView {
    *  what the picker says of it */
   usualPrices?: Prices | null;
   test?: PriceTestSaw | null;
+  /** a road vehicle while background checks are on (migration 157): what each package's covers, and whether money owing
+   *  can be checked (an extra on a Basic listing, included in the others) */
+  background?: { owing: boolean } | null;
 }
 
 /**
@@ -82,7 +86,7 @@ export interface PlanView {
               <button type="button" role="radio" [attr.aria-checked]="plan().package === k" [attr.aria-disabled]="below(k)" class="plan" [class.on]="plan().package === k"
                       (click)="pickPackage(k)" [attr.data-testid]="'package-' + k">
                 <span class="plan-h"><b>{{ packages[k].name }}</b><span class="plan-price">{{ money(packagePrice(k, v.band, v.prices)) }}@if (usualPackage(k); as u) {<small class="muted" style="display:block;font-size:12px;font-weight:500;text-align:right" [attr.data-testid]="'usual-' + k">{{ u }}</small>}</span></span>
-                <ul>@for (d of packages[k].does; track d) { <li>{{ d }}</li> }</ul>
+                <ul>@for (d of does(k); track d) { <li>{{ d }}</li> }</ul>
                 @if (v.current.package === k && v.hasPaid) { <span class="tag" style="align-self:flex-start">{{ w.yours }}</span> }
               </button>
             }
@@ -91,7 +95,7 @@ export interface PlanView {
 
         <div class="choice" aria-label="Extras">
           <b>{{ w.extras }}</b>
-          @for (e of extraKeys; track e) {
+          @for (e of extraKeys(); track e) {
             @let inc = included(e);
             @let had = hadExtra(e);
             @let on = inc || had || extras().includes(e);
@@ -175,6 +179,8 @@ export class PlanPicker {
   readonly hideRun = input(false);
   /** where a top-up comes back to */
   readonly back = input('/sell/dashboard');
+  /** an extra they came for (My listings' "Add a money owing check"), ticked as it opens */
+  readonly want = input<ExtraKey | null>(null);
   /** paid for, listed or changed: the page reads the listing again */
   readonly done = output<{ live: boolean }>();
 
@@ -183,7 +189,8 @@ export class PlanPicker {
   readonly packages = PACKAGES;
   readonly packageKeys = PACKAGE_KEYS;
   readonly extrasInfo = EXTRAS;
-  readonly extraKeys = EXTRA_KEYS;
+  /** the promotions, and the money owing check where there is one (migration 157) */
+  readonly extraKeys = computed(() => PLAN_EXTRAS.filter((e) => e !== CHECK_EXTRA || !!this.view()?.background?.owing));
   readonly packagePrice = packagePrice;
   readonly extraPrice = extraPrice;
   readonly hourLabel = hourLabel;
@@ -266,6 +273,10 @@ export class PlanPicker {
 
   constructor() {
     afterNextRender(() => void this.load());
+    effect(() => {
+      const e = this.want();
+      if (e && this.view() && this.extraKeys().includes(e)) this.extras.update((x) => (x.includes(e) ? x : [...x, e]));
+    });
   }
 
   async load() {
@@ -284,6 +295,11 @@ export class PlanPicker {
     }
   }
 
+  /** what a package does, and what its background check covers where there is one */
+  does(k: PackageKey): string[] {
+    const b = this.view()?.background;
+    return b ? [...PACKAGES[k].does, packageCheck(k, b.owing)] : PACKAGES[k].does;
+  }
   below(k: PackageKey) {
     const v = this.view();
     return !!v && this.locked() && PACKAGE_KEYS.indexOf(k) < PACKAGE_KEYS.indexOf(v.current.package);
