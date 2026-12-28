@@ -1553,3 +1553,29 @@ Not yet: applying for a loan here, offers from a stock file or dealer software, 
 Expo app's.
 
 Next: the comparison's fourteenth build, price on application and prices plus GST, after a legal check of showing a price without GST.
+
+## Stage 6, part 40: a dealer's price plus GST, and price on application (built)
+
+Rory (29 December 2026 in Auckland): "Build 14 next thanks", the comparison's fourteenth build. Trade Me Motors lets its truck dealers
+show a price before GST, and its truck and boat dealers list something new as "Price on application", with every dealer package.
+Migration 164, register section 118, with the same packages.
+
+- **Plus GST**, on trucks, buses and trailers, for a business registered for GST. The dealer types the price before GST and we add it.
+  Buyers see "$45,000 + GST" and "Including GST $49,500" together, the same size: Australia's law asks for the full price wherever part
+  of one is shown. Search, sale prices, finance, offers and listing fees all go by the full price.
+- **Price on application**, on those and boats, only for something new: never registered, never used. The listing has no price, and
+  "Ask for the price" starts the email. It comes last when a search is in order of price, and a price range leaves it out.
+- **A dealer chooses it** on the Price step of List an item, on the website and in both apps, and sees what buyers will see before it
+  goes up. A stock file (its own Price before GST column, or POA), connected dealer software and our API do the same.
+- **It's shown everywhere a price is**: search cards, the listing, watchlists, Compare, finance, a dealer's own pages, staff's pages,
+  emails and alerts. A check fails if any screen ever shows a price before GST by itself.
+- **Prices that aren't the full one** are something our automatic checks look for now ("plus GST" or "POA" in the words of a listing
+  with a price, or a price of $1), for one of us to decide.
+
+It costs us nothing to run. Two things put right on the way: a truck's listing repeated its details under a second heading, and on a
+phone a long price could squeeze the words beside it.
+
+For the lawyer's final read, section 118 has one question: whether a licensed dealer's price for a used truck, bus or trailer has to have
+stamp duty and the transfer fee in it, state by state.
+
+Not yet: drive-away prices, and choosing how a price shows on the first website or in the Expo app (both show it).
