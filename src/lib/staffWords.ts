@@ -1681,7 +1681,7 @@ export const VEHICLE_CHECKS_ADMIN = {
   /** what saving it would do */
   would: { on: "Every price covers it.", off: "These prices don't cover it, so checks or reports stay off until they do:", least: "{name}{band}: {amount} now, and it has to be at least {least}." },
   prices: "What each price pays for",
-  pricesLead: "What's left of each price, before GST, once its checks are paid for.",
+  pricesLead: "What's left of each price, before GST, once its checks are paid for. When it's paid by card, Stripe's fee comes out of this too.",
   priceColumns: ["Price", "Now", "Its checks cost us", "Left"],
   band: " ({band})",
   tested: " (in a price test)",
