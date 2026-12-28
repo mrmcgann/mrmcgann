@@ -244,6 +244,17 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       The secrets check (gitleaks), Dependabot and every other check go on as they are.
     - **Who can open what.** The watcher's issue and Site health's links to a fix open only for people added to the
       repository. Anyone on call can still say they're on it by replying to the text (step 15).
+23. **Cars' ratings** (docs/legal-basis.md section 112; the reference site shows both on every car).
+    - **Fuel figures**: off until the Department agrees to us reading the Green Vehicle Guide's web service. Email
+      gvg@infrastructure.gov.au to register as a business and accept its licence, saying the figures will be shown on
+      public listings with the guide named. Then its own class beside `TestFuelGuide` in `Services/FuelGuide.cs`
+      (`IFuelGuide`: every variant it has, in our words), its key as a secret in `secrets.tf` for the API alone, and "guide"
+      as `Fuel__Guide`. The clock reads it once a week, after 4 am; a read that stops part way, or brings back less than
+      half, changes nothing. Then set each fuel's price on Admin → Car ratings (a year's cost isn't shown without one).
+      Help's question about it shows by itself.
+    - **A newer edition of the safety ratings**: its rows as a CSV file in `scripts/data`, its models in
+      `scripts/safety-ratings-sql.mjs`, then a new migration with what `node scripts/safety-ratings-sql.mjs sql` writes and
+      the settings row `ratings`' edition; and Help's words, which name the edition and credit it.
 
 ## What it costs to run
 

@@ -1389,4 +1389,31 @@ Not yet: the supplier's own part; filling a listing in from its number plate; th
 build); reading the records again when an auction closes or something is bought with Buy Now; the first website's and the
 Expo app's.
 
-Next: the comparison's ninth build, safety and fuel ratings.
+Next: the comparison's ninth build, safety and fuel ratings (part 35, below).
+
+## Stage 6, part 35: safety and fuel ratings on car listings, with a safety filter (built; fuel off until the guide says yes)
+
+Rory (28 December 2026 in Auckland, "And then build 9"): the comparison's ninth build. As Trade Me shows a car's safety stars,
+fuel use, a year's fuel cost and its emissions on its listing, with a filter for the fewest safety stars.
+
+- **On a car's listing.** Its stars from the Used Car Safety Ratings: how well it protects its driver, how well it protects
+  other people, and how well it avoids a crash against cars its size, with the model and years they're for and whether
+  its edition names it one of its Safer Picks. A car that could be either of two versions shows both. One that isn't in the
+  ratings says so and links to ANCAP. Matched by itself from the listing's make, model, year and type, and again when they
+  change.
+- **Search.** Refine has a safety rating for cars: 3 stars or more, 4 or more, or 5. "4 star safety Corolla" can be typed
+  too, a saved search keeps it, and Compare shows the ratings side by side.
+- **Fuel.** Litres (or kWh) every 100 km, a year's cost, CO2 and an electric car's range, from the government's Green
+  Vehicle Guide. Built, tested with made-up figures, and off until the Department agrees (`IFuelGuide`; `infra/README.md`
+  step 23).
+- **Staff.** Admin → Car ratings: how many cars on sale are rated, the ones that aren't, the fuel prices a year's cost is
+  worked out on, and turning the ratings off. On a car's staff page, taking wrong ratings off its listing, saying why.
+
+On the new website and in both apps. Migration 158, register section 112. The safety ratings are the 2021 edition: the newest
+published under a licence that lets a business use it, credited in Help. For Rory, two emails before launch: the Green Vehicle Guide's, and one
+for the 2026 safety ratings (section 112 has both).
+
+Not yet: those two; ratings on the makes and models pages; the first website's and the Expo app's.
+
+Next: the comparison's tenth build, the history report, the pre-purchase inspection and Find a mechanic, which starts with
+Decision 2.

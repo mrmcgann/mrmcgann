@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
@@ -71,7 +71,7 @@ fun CarRatingsBox(view: RatingsView, shared: Shared, nav: Nav, modifier: Modifie
                         Text(l.line, style = if (i == 0 && s.lead == null) T.strong else T.body, modifier = Modifier.weight(1f, fill = false).widthIn(min = 200.dp))
                     }
                 }
-                s.pick?.let { Filled(C.mint) { Text(it, style = T.strong, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) } }
+                s.pick?.let { Filled(C.mint, pad = PaddingValues(horizontal = 18.dp, vertical = 12.dp)) { Text(it, style = T.strong) } }
                 if (s.foot.isNotEmpty()) Text(s.foot, style = T.small)
                 Column {
                     TextLink(s.link, { Browser.open(context, s.href) }, Modifier.testTag("ratings-look"))

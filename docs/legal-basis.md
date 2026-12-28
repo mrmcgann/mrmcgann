@@ -2994,3 +2994,42 @@ Sources:
 - InfoAgent: https://www.infoagent.com.au/ppsr, https://www.infoagent.com.au/api and https://www.infoagent.com.au/industry-solutions
 - MotorWeb Australia: https://www.motorweb.au/products; Blue Flag: https://www.blueflag.com.au/pricing; PPSR Cloud: https://ppsrcloud.com/
 - Competition and Consumer Act 2010 (Cth), Schedule 2 (Australian Consumer Law), ss 18, 29, 36, 48, 51; Privacy Act 1988 (Cth), Schedule 1
+
+## 112. Safety and fuel ratings on car listings (28 December 2026)
+
+Rory (28 December 2026 in Auckland): "And then build 9", the comparison's ninth. Trade Me shows a car's safety rating on its
+listing (stars out of five, from Waka Kotahi, with the kind of rating named), its fuel use, what a year of it costs and its
+carbon emissions, and since May 2020 its search has a filter for the fewest safety stars to show. Ours has the same, from
+Australia's own sources: the Used Car Safety Ratings for the stars (on now), and the Green Vehicle Guide for the fuel (built
+and tested, off until the Department says yes).
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A star rating is said for what it is: the model and the years it was worked out for, which edition, and what each star is about ("2 out of 5 for protecting its driver"). Every listing says it's about the model as it was built and not the condition of the car for sale, and links to the latest ratings. | `CAR_RATINGS`, `safetyView()` (`src/lib/carRatings.ts`); terms s 4 ("Car ratings"); Help ("Car safety ratings"); `tests/unit/ratings.test.mjs` | ACL ss 18, 29(1)(a), (g) |
+| A rating is found from the make, model, year and type the seller gave, never typed in by anyone. When two versions sold that year are rated differently, buyers see both and are told to ask which it is, and the filter goes by the lower. The years one version took over from another are only used where nothing else of that name was sold. | `safety_ratings_of()`, `lot_safety()` (migration 158); `scripts/safety-ratings-sql.mjs` | ACL ss 18, 29(1)(a) |
+| A car that isn't in the ratings says so, never that it's unsafe or unrated by anyone; it points to ANCAP, which rates cars when they're new. The filter leaves it out, and says that it does. | `CAR_RATINGS.none`, `FILTER_WORDS.safetyHint` | ACL s 18 |
+| A wrong match can be taken off by our team, saying why; the seller is told. Nobody can put a better one on. | `admin_listing_ratings_set()`; Help ("The safety rating on my listing is wrong") | ACL ss 18, 29(1); fair to the seller, whose car a wrong rating could mark down |
+| The stars are used under the licence they're published with, which allows commercial use with credit: Help names who worked them out, who publishes them and where, the licence with its address, and what we changed (matched to listings, put into words; never a star). It says neither has checked or recommends any car here. | Help ("Where do the safety ratings come from?"), one tap from every rating; the script's and the migration's notes | Creative Commons Attribution 3.0 Australia, cl 4 |
+| ANCAP's stars and the ratings on howsafeisyourcar.com.au aren't copied, only linked to: their terms are for personal, non-commercial use, and ANCAP's need its written permission for anything else. | `CAR_RATINGS.ancapHref`, `latestHref` | ANCAP terms of use, cll 3.2, 3.3; How Safe Is Your Car, terms of use |
+| The edition is the 2021 one, the newest published under a licence that lets a business use it, and each listing says so. Its gaps are real: nothing newer than about 2019, and some models people list a lot aren't in it. The 2026 edition is better (574 models, with an overall rating first), but it's Monash University's work and its licence for our use isn't settled, so it waits for a written yes (below). | `settings.ratings.edition`; Admin → Car ratings lists the cars on sale that aren't rated | The same; Queensland Government copyright page; Monash's own data is non-commercial (CC BY-NC-ND) |
+| Fuel figures are the government's, for that model when it was new, and say so. They're shown only when every version the listing could be is close (the most no more than 1.3 times the least), as a range when they differ. | `fuel_figures_of()`, `rating_limits()`; `fuelView()` | ACL ss 18, 29(1)(a), (g) |
+| A year's cost is ours, not the government's: worked out from those figures at 15,000 km a year and a price our team sets for each fuel, both shown beside it. With no price set for its fuel, there's no cost. | `lot_fuel_doc()`; Admin → Car ratings | ACL ss 18, 29(1)(i): a figure we can show the working for |
+
+**Two emails before launch** (each needs a yes in writing; both can go from Rory's own address):
+- **The Green Vehicle Guide**, gvg@infrastructure.gov.au: to register as a business for its web service and accept the
+  Department's licence, saying the figures will be shown on public listings with the guide named, and a yearly cost worked
+  out from them. Until then no listing shows a fuel figure (`IFuelGuide`; `infra/README.md` step 23).
+- **The 2026 safety ratings**, Monash University's Accident Research Centre (with Queensland's Department of Transport and Main
+  Roads, which publishes the brochure): to show each model's stars on listings, with credit. Once there's a yes, the new
+  edition is loaded the way this one was, by a new migration.
+
+Not yet: both of those; ratings on the makes and models pages; and the first website's and the Expo app's.
+
+Sources:
+- Waka Kotahi NZ Transport Agency, on Trade Me's safety filter (May 2020): https://nzta.govt.nz/media-releases/safety-rating-search-filter-good-news-for-kiwi-car-buyers
+- Transport for NSW, Open Data Hub, "Used Car Safety Ratings": https://opendata.transport.nsw.gov.au/data/dataset/used-car-safety-ratings, and the same on data.gov.au (its licence, CC BY 3.0 Australia): https://data.gov.au/data/dataset/nsw-2-used-car-safety-ratings
+- Creative Commons Attribution 3.0 Australia: https://creativecommons.org/licenses/by/3.0/au/
+- Queensland, "Used Car Safety Ratings 2026": https://www.tmr.qld.gov.au/_/media/safety/vehicle-standards-and-modifications/vehicle-standards/used-car-safety-ratings/used-car-safety-ratings-2026.pdf, and its copyright page: https://www.tmr.qld.gov.au/Help/Copyright
+- ANCAP, terms of use: https://www.ancap.com.au/terms-of-use; How Safe Is Your Car: https://howsafeisyourcar.com.au/
+- Green Vehicle Guide, its web service for businesses: https://greenvehicleguide.gov.au/pages/Information/RegisterForAccount
+- Competition and Consumer Act 2010 (Cth), Schedule 2 (Australian Consumer Law), ss 18, 29

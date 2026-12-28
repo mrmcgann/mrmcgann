@@ -516,6 +516,36 @@
    ]
   ],
   [
+   "h-ratings",
+   "Car safety ratings",
+   [
+    [
+     "What do the safety stars on a car mean?",
+     "How that model has done in real crashes in Australia and New Zealand, from 1 star (worst) to 5 (best). Protecting its driver is how well it looks after the person driving in a crash. Protecting other people is how well it looks after everyone outside it: people in other cars, on bikes and on foot. Avoiding a crash is how seldom it's in one, measured only against cars of its own kind (a small car against other small cars, not against utes). The stars are for the model and years shown, as it was built. They say nothing about the condition of the one for sale, so have it looked over before you buy."
+    ],
+    [
+     "Where do the safety ratings come from?",
+     "The Used Car Safety Ratings, 2021 edition: worked out by the Monash University Accident Research Centre, and published by Transport for NSW on its Open Data Hub (opendata.transport.nsw.gov.au/data/dataset/used-car-safety-ratings) under a Creative Commons Attribution 3.0 Australia licence (creativecommons.org/licenses/by/3.0/au). We match them to each listing's make, model, year and type, and put the stars into words. Neither has checked or recommends any car on Tyrebiter. The latest ratings are at howsafeisyourcar.com.au."
+    ],
+    [
+     "Why doesn't a car have a safety rating?",
+     "The ratings go by real crashes, so a model needs to have been on the road for a while, in good numbers, to have one: new and rare models don't. That doesn't make a car unsafe. It may have an ANCAP rating from when it was new, from crash tests: look it up at ancap.com.au/safety-ratings. Only cars, utes and vans are rated, not trucks, motorbikes or anything else."
+    ],
+    [
+     "Why does a listing show two safety ratings?",
+     "More than one version of that model was sold in that year, and they're rated differently. Ask the seller which one it is."
+    ],
+    [
+     "How do I search for a safer car?",
+     "In Refine, choose Cars, then a safety rating: 3 stars or more, 4 stars or more, or 5 stars. It goes by how well a car protects its driver (the lower rating, for one that could be either of two), and cars that aren't in the ratings don't show while it's on. When you compare cars, their ratings are side by side."
+    ],
+    [
+     "The safety rating on my listing is wrong. How do I fix it?",
+     "It goes by the make, model, year and type you gave, so check those first, and correct any that's wrong in Edit listing (once you can't change it yourself, ask us to). If they're right and the rating still isn't for your car, contact us and our team will take it off your listing."
+    ]
+   ]
+  ],
+  [
    "h-scams",
    "Trading safely",
    [
