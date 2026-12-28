@@ -1495,12 +1495,13 @@ costs as they list, and books one from their sold items or to send anything else
   courier and the day they come, tick what couriers won't carry, and pay from the balance, a card or the monthly invoice. Then
   its label, what to do, its tracking number and where it's been. The sale's marked as sent when the courier has it, and the
   buyer sees where it is on their purchase.
-- **A buyer can send one** for something they bought for pick-up: the seller's told when it's coming and gets its label. Trade Me
-  doesn't have this. And any member can send anything else.
+- **A buyer can send one** for something they bought for pick-up: the seller's told when it's coming and gets its label. We
+  found nothing like it on Trade Me. And any member can send anything else.
 - **When the seller's still to send the shipping cost**, the prices are there to tell the buyer with one tap.
 - **It pays for itself.** Paid for first, at the courier's price with 10% or $1.50 on top, whichever is more; never booked for more
   than was paid; what a courier charges on top later is passed on at exactly that, and more than $50 waits for a person. Our team
-  sets what goes on top on Admin → Couriers, never below what a card payment costs us, and sees each month and each booking.
+  sets what goes on top on Admin → Couriers, never below what a card payment costs us, and sees each month and each booking. The
+  company's practice mode, which sends nobody, never takes a member's real money.
 - **When it goes wrong**: cancel it until it's picked up and get everything back; tell us from the booking; our team's queue has it
   that business day. Site health says if the courier company stops answering.
 

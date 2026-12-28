@@ -752,7 +752,8 @@ public static partial class HealthChecks
         }
         // ---- Couriers (migration 162): shown once a courier company's connected, while one's only practising on a site that takes
         // real money (it sends nobody, so none is booked), or while a booking someone's paid for waits for one
-        var practising = s["marks"]?["courier"] is JsonObject pr && pr["value"] is JsonObject pv && !IsTrue(pv["ready"]) && TextOf((pv["why_off"] as JsonObject)?["why"]) == "practice";
+        var courierMark = (s["marks"]?["courier"] as JsonObject)?["value"] as JsonObject;
+        var practising = courierMark is not null && !IsTrue(courierMark["ready"]) && TextOf((courierMark["why_off"] as JsonObject)?["why"]) == "practice";
         if (s["marks"]?["courier"] is JsonObject cr && Js.Truthy(cr["at"]) && (IsTrue((cr["value"] as JsonObject)?["ready"]) || practising || Js.Number((cr["value"] as JsonObject)?["waiting"]) > 0))
         {
             const string AreaJobs = "Background jobs";

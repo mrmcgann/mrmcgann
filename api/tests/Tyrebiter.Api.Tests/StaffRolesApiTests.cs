@@ -17,7 +17,7 @@ namespace Tyrebiter.Api.Tests;
 public sealed class StaffRolesApiTests(ApiFactory api)
 {
     private static int mobiles;
-    private static readonly string[] SupportKinds = ["dispute", "sale", "message"];
+    private static readonly string[] SupportKinds = ["dispute", "sale", "message", "courier"];
     private static readonly string[] OwnerRole = ["owner"], FinanceRole = ["finance"], SalesRole = ["sales"], SupportRole = ["support"], UnknownRole = ["chief"];
     private static readonly string[] TechFinanceUnknown = ["tech", "finance", "chief"];
 
@@ -113,7 +113,7 @@ public sealed class StaffRolesApiTests(ApiFactory api)
             """);
         var queue = await Json(await s.GetAsync("/api/admin/queue"));
         Assert.All(queue["items"]!.AsArray(), (x) => Assert.Contains((string?)x!["kind"], SupportKinds));
-        Assert.Equal(["dispute", "message", "sale"], queue["counts"]!.AsObject().Select((kv) => kv.Key).Order(StringComparer.Ordinal));
+        Assert.Equal(["courier", "dispute", "message", "sale"], queue["counts"]!.AsObject().Select((kv) => kv.Key).Order(StringComparer.Ordinal));
         Assert.Contains(queue["items"]!.AsArray(), (x) => (string?)x!["kind"] == "message");
         var theirs = await Json(await t.GetAsync("/api/admin/queue?kind=message"));
         Assert.DoesNotContain(theirs["items"]!.AsArray(), (x) => (string?)x!["kind"] == "message");

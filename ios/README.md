@@ -326,6 +326,23 @@ the kit's `CarValueTests` (`tests/fixtures/api/car-value.json`, `plate-value.jso
 In App Store Connect's App Privacy, a number plate a member asks us to value is Other Data: linked to them, for app
 functionality, not used for tracking (it goes to the valuer without saying who asked, and we delete it after 30 days).
 
+## Couriers
+
+`CourierViews.swift` (migration 162; `docs/legal-basis.md` section 116; the kit's `Couriers.swift`), on while there's a company to
+book them through (`AppConfig.couriers`). In List an item's Shipping step for parts and gear, and on a shipping template,
+`CourierEstimateBox`: a bag or a box, its size and weight, and what a courier would cost to each state, put on the listing with
+one tap. On a sale in My listings, on a purchase to be picked up, and in My Tyrebiter's Couriers, a courier to book
+(`NewCourierView`: the parcel, where it's going (a sale's is the buyer's own address), the courier and the day, what it won't
+carry, then `ServicePayView`), and one that's booked (`CourierView`: what to do, its label in Quick Look, where it's been,
+cancelling it, telling us something's wrong, an extra charge). `SaleCourier` is where it's up to, for both sides of a sale. Any
+link to `/account/couriers` opens them (`Route.couriers`, `.newCourier(sale:)`, `.courier(id:)`). The words are shared.json's
+`words.courier`, held by app.json's cases and the kit's `CourierTests`, which read the API's own answers
+(`tests/fixtures/api/courier*.json`, `seller-couriers.json`, `purchase-courier.json`, `purchase-send.json`).
+
+In App Store Connect's App Privacy, the names, addresses and phone numbers a member gives to book a courier are Contact Info
+(Name, Physical Address, Phone Number), and the booking is Purchases, Purchase History: linked to them, for app functionality, not
+used for tracking. A courier is a service for something real, so it's paid for by card, never through Apple's own system.
+
 ## Ads
 
 `AdViews.swift`: the website's ad spots where they fit on a phone (migration 121; `docs/legal-basis.md` section 69), as

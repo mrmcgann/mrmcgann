@@ -68,6 +68,10 @@
      "The listing says how: pick-up, free shipping, the seller's shipping costs, or shipping the seller arranges after the sale. When you use Buy Now or make an offer, you choose one (and for shipping, the address to send it to) before you confirm, and you see the total. Win an auction and you choose on your purchase page. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave. For shipping, the seller sends it within the handling time the listing gives (or a week, 5 business days, if it gives none) of being paid, and we tell you when they mark it as sent, with its tracking number if they give one. Your purchase page shows the day it's due to be sent by; if it isn't marked as sent by then, ask the seller what's happening. A listing with delivery times shows an estimated delivery for each way: a guide from the seller's own times, in business days. A shipping option for one state or territory goes only to an address there. In search, the cards of parts and gear show their shipping to the state you're delivering to, and when it's expected: the state of your address, or the one you choose under Refine (Shipping, then Delivering to). If the seller arranges shipping after the sale, they send the cost to your purchase page, and you pay it with the price. If the seller offers combined shipping and you've bought another item from them that isn't paid for yet, you can choose it: it's sent with that one, to the same address, for the lower price. Only the seller gets your address."
     ],
     [
+     "Can I send a courier for something I've bought?",
+     "Yes, if you bought it for pick-up and the seller has confirmed your payment. Agree the day with the seller first, and how they'll pack it, since couriers charge for a parcel's size as well as its weight. Then choose Send a courier for it on your purchase page, choose a courier and a day, and pay from your balance or by card. We tell the seller when it's coming and give them its label, and your purchase page shows where it is. Couriers take parcels of up to 25 kg and 150 cm a side: for anything bigger, ask a freight company."
+    ],
+    [
      "The seller says the sale isn't going ahead. What now?",
      "Your purchase page says what they told us. If it's right, you don't need to do anything: before you've paid, the sale is cancelled when the 3 days are up (or straight away, if you choose That's right, cancel it), and there's nothing to pay. If you still want it, choose I still want it before then and tell us in a few words what's happening (if you've paid, when and how): our team looks at both sides and tells you both what we decide. If you'd paid and you've both agreed to cancel it, confirm it there, and the seller refunds you."
     ],
@@ -131,7 +135,7 @@
    [
     [
      "What is the Tyrebiter balance?",
-     "Money you pay us in advance for our own fees: listing fees, promotions and success fees. It never pays another member, and earns no interest."
+     "Money you pay us in advance for our own fees (listing fees, promotions and success fees) and anything else you buy from us here. It never pays another member, and earns no interest."
     ],
     [
      "How much does a top-up cost?",
@@ -204,6 +208,26 @@
      "In List an item's Shipping & payment step, choose pick-up, shipping or both. For shipping, offer free shipping Australia-wide, up to 10 shipping costs of your own (a courier Australia-wide, a cheaper local one), or shipping you arrange after the sale. With several the same on a Buy Now only listing, choose whether each cost is for each item or once for the order. Your buyer chooses one as they buy, with their address, and pays you the shipping with the price. If you arrange it after the sale, send them the cost from My listings once you know it; you can change it until they've paid. Keep it fair (what it really costs to pack and send), send it within your handling time (or a week, 5 business days) of being paid, and mark it as sent in My listings, with its tracking number if it has one: we tell your buyer. We remind you on the morning it's due, and the next business day if it's late. To set it once for many listings, with your delivery times and where each cost goes, use a shipping template."
     ],
     [
+     "What would a courier cost?",
+     "In List an item's Shipping & payment step, or on a shipping template, choose Work out courier costs and say what you'll send it in: a bag (up to 45 cm a side and 5 kg) or a box (up to 150 cm a side and 25 kg), and its size and weight once it's packed. We show what a courier costs to each state, to its main city and a regional one, and you can put those prices on your listing in one go: a price for each state, main cities only, or one price Australia-wide. They're estimates from that day's prices, rounded up to the next 50 cents. When you book, you see the exact price for your buyer's address."
+    ],
+    [
+     "How do I book a courier?",
+     "Once a sale you're sending is paid for, choose Book a courier on it in My listings, on the website or in the Tyrebiter app. Your buyer's address is filled in, with what you've told us about the parcel: check it, choose a courier and the day they come, and pay from your balance, by card, or on your monthly invoice if your business has one. Pack it, stick its label on and leave it where the driver can find it: you don't have to be home. We mark the sale as sent when the courier picks it up, and you and your buyer can both see where it is. Until it's picked up you can cancel it and get everything back. To send something that isn't from a sale, open Courier bookings in My Tyrebiter and choose Send something else."
+    ],
+    [
+     "What can't I send by courier?",
+     "Airbags, and seat belts with pretensioners; batteries; fuel, oil and other fluids, and anything that's held them (an engine, a fuel tank) unless it's drained, clean and dry; anything under pressure, such as gas bottles, aerosols and fire extinguishers; paint, glue and chemicals; flares; cash; and things you couldn't replace. The whole list is on the booking page. Sending dangerous goods without saying so can be an offence, so if you're not sure, ask us before you book. Anything over 25 kg or 150 cm a side needs a freight company: offer pick-up, or shipping you arrange after the sale."
+    ],
+    [
+     "Why was I charged more for a courier?",
+     "Couriers measure and weigh parcels on the way. If yours was bigger or heavier than you said, or wasn't there when they came for it, they charge us more, and we pass on exactly that. It comes off your balance (or goes on your monthly invoice), and we tell you how much and why. If you don't think it's right, open the booking and choose Something's wrong with it: we take it up with the courier. Measuring and weighing a parcel once it's packed is the best way to avoid it."
+    ],
+    [
+     "My parcel is late, lost or damaged. What now?",
+     "Open its booking (Courier bookings in My Tyrebiter, or See the booking on the sale), choose Something's wrong with it and tell us what happened. Our team looks at it within 1 business day, asks the courier, and tells you what they say. For something damaged, keep the packing and take photos. If you bought it and the seller sent it, talk to the seller first: getting it to you is up to them, and you can file a dispute report if you can't sort it out between you. There's no insurance on a courier booking, so for something worth more than you could afford to lose, arrange your own before you send it."
+    ],
+    [
      "What's a shipping template?",
      "A way to set your pick-up and shipping once and use it on as many listings as you like. Open Shipping templates from My listings, on the website or in the Tyrebiter app: give each one a name, its pick-up and shipping, its delivery times (your handling time, your order cut-off and how long each way takes to arrive, which give buyers an estimated delivery), where each shipping cost goes (Australia-wide, or one state or territory: buyers in search see the cheapest that reaches them) and if you like combined shipping (a lower price, or none, for an item sent with another your buyer has bought from you and hasn't paid for yet). Choose one in List an item's Shipping & payment step, put it on many listings at once from the templates page, or name it in your stock file. Change a template and every listing on it that hasn't had a bid or a sale changes too; the rest keep theirs until they're relisted."
     ],
@@ -249,7 +273,15 @@
     ],
     [
      "How do I choose a price?",
-     "On the Price step of List an item, the price guide shows what similar listings sold for on Tyrebiter in the last 12 months (the middle half of their prices, and the middle price), how many similar auctions sold and what those that sold started at, and what similar listings are for sale for now, once there are at least 5 to go on. Similar means the same make and model, within a couple of years of yours and with about the same kilometres (or within a few more years, or any year, when there aren't enough), and for a part, the same kind of part with words in common in their titles. Press Use to put its price in, or look at the listings yourself. It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+     "On the Price step of List an item, the price guide shows what similar listings sold for on Tyrebiter in the last 12 months (the middle half of their prices, and the middle price), how many similar auctions sold and what those that sold started at, and what similar listings are for sale for now, once there are at least 5 to go on. Similar means the same make and model, within a couple of years of yours and with about the same kilometres (or within a few more years, or any year, when there aren't enough), and for a part, the same kind of part with words in common in their titles. Any recorded as written off are left out. Once enough have sold for us to tell how age and kilometres change a price, each one that's within a few years of yours is adjusted to your year and kilometres first, and the guide says so. Press Use to put its price in, or look at the listings yourself. It's a guide from what's sold on Tyrebiter, not a valuation: it can't see your item's condition, history or extras, and the price is up to you."
+    ],
+    [
+     "What's my car worth?",
+     "Open Value my car (at the top of our website, in the menu on a phone, or in My Tyrebiter in the app) and choose its make, model and year, with its kilometres if you know them. It shows a lower, a middle and a higher price from what ones like it sold for on Tyrebiter in the last 12 months, says how many there were, and what ones like it are for sale for now. It does motorbikes, trucks, caravans and boats too, whether you're selling yours or thinking of buying one. It's free, and you don't need to log in. It works the same way as the price guide in List an item: ones within a few years of yours, never any recorded as written off, each adjusted to your year and kilometres once enough have sold, and never a price from fewer than 5. It's an estimate, not a valuation: it can't see its condition, its history, which version it is or what's been added, so don't rely on it for insurance, finance, tax or a settlement. Like the price? Start a listing from there with its details filled in."
+    ],
+    [
+     "Can I value my car by its number plate?",
+     "Yes, once you're authenticated (you've topped up your balance with $10 or more). On Value my car, choose Number plate and enter it with the state it's registered in and its kilometres. A company that values vehicles says what it is, down to its version, and what ones like it sell for across Australia. It's free, for up to 3 number plates in 30 days, and asking about the same one again in that time, with about the same kilometres, doesn't use another. If we can't find it, check the state or use its make and model. It's still an estimate, not a valuation. We delete the number plate after 30 days."
     ],
     [
      "How do I add a video to my listing?",
@@ -560,6 +592,10 @@
     [
      "How do I spot a scam?",
      "Pay only in a way the listing offers, into the account on your purchase page, in the seller's name (for an asking-price listing, the way you agree with the seller, once you've seen it). Tyrebiter never sends bank details by email or text and never asks you to pay anyone else. Never pay a deposit to hold something you haven't seen. Sellers: never hand over or send anything until the money is in your account, and never refund an overpayment."
+    ],
+    [
+     "Someone says a Tyrebiter courier needs a payment or my card details. Is that real?",
+     "No. It's a common scam: a message, often with a link, says a courier has been booked and you need to pay for it, insure it or enter your card to get your money. The only way to pay for a courier here is to book one yourself, on our website or in our app, after logging in. We never send a link to pay for one, a courier never collects money for a seller, and nobody needs your card details to pay you. Don't open the link, and tell us."
     ],
     [
      "What's shill bidding?",
