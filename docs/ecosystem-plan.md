@@ -26,7 +26,8 @@ needs: the stages, what's built, and what Rory has decided. The rebuild onto Tra
    (deploys, the data move, switching on what's built), Zendesk, and load and security tests, before the launch gate.
 
 Still Rory's to decide (the doc's last section): 2, a parts fee for private sellers; 4, ads aimed with our own data; 5,
-outside ad networks; 7, plate lookups (which provider); 8, a standby region in Melbourne.
+outside ad networks; 7, plate lookups and background checks (which provider: both are built and wait for it, part 34); 8, a
+standby region in Melbourne.
 
 ## The stages
 
@@ -1167,9 +1168,8 @@ time, each good for 24 hours; the seller accepts it, declines it or sends one co
 for how much), and the purchase page takes over, with how to arrange it between them for an asking price. An offer
 closes by itself, saying why, when the listing sells, comes down or changes. On the new website and in both apps, with
 the offers on the listing's staff page. Migration 150, register section 100. Different on purpose: an offer (and a
-counter-offer) can be taken back until it's answered, as Australian law allows and our bids do. Not yet: checking a
-vehicle's background again as an offer on it is accepted (with build 8's background checks), and the first website's and
-the Expo app's.
+counter-offer) can be taken back until it's answered, as Australian law allows and our bids do. A vehicle's background is
+checked again as an offer on it is accepted (part 34). Not yet: the first website's and the Expo app's.
 
 Found and fixed on the way (migration 151): a marketplace seller confirming they'd been paid also set off the agent
 model's messages (that we'd been paid, a release code, storage), and bidding went up by a truck auction's $100 steps; it
@@ -1356,4 +1356,37 @@ says no).
 
 Not yet: a video on a dispute report, and changing feedback once after a dispute is sorted out, as Trade Me allows.
 
-Next: the comparison's eighth build, background checks run again when an offer is accepted.
+Next: the comparison's eighth build, background checks run again when an offer is accepted (part 34, below).
+
+## Stage 6, part 34: background checks on vehicle listings, run again when an offer is accepted (built, off until there's a supplier)
+
+Rory (28 December 2026 in Auckland, "Okay build 8 next please"): the comparison's eighth build. As Trade Me checks every car
+listed on it, a car, motorbike, truck, bus, caravan, trailer or horse float listed here shows a background check under its
+photos: whether it's recorded as stolen or written off, whether it's registered and, with Standard or Premium (or for
+$3.30 on Basic), whether money is owing on it, with the day the records were read and the end of the VIN they have. From
+Australia's records: NEVDIS, the states' own exchange, and the PPSR.
+
+- **Selling.** Start a listing asks for its number plate and state, or its VIN. My listings shows the seller what buyers
+  see, what's behind it (who money is owed to, or what vehicle the plate belongs to) and what to do; they can have it
+  checked again, or add the money owing check.
+- **Buying.** An offer or a counter-offer being accepted has it checked again first, for stolen and money owing; if
+  something new turns up there's no sale, its offers close, and both sides are told. Bought any way, the purchase page has
+  what was recorded and the whole VIN, with the PPSR search to make before paying.
+- **Recorded as stolen.** Nobody can bid on it, buy it, offer on it or reach its seller, its auction doesn't sell when it
+  closes, and our team hears straight away. Nobody, our team included, can type a result in or change one.
+- **Stock files, dealer software and the API** take the VIN and the state; the automatic parts (search's "never written
+  off", bidders told when a record changes) follow the records.
+
+On the new website, in both apps and on staff's pages. Migration 157, register section 111. It's all off until a company
+that may read the records is connected (`IVehicleChecks`; `infra/README.md` step 21): nothing's asked for, sold or shown
+until then, and it shows in development with made-up records (`Checks:Supplier` "test").
+
+For Rory, Decision 2: InfoAgent (03 9917 3716) is the one to ring first. It's an authorised NEVDIS broker with one API for
+all of this, by number plate or VIN, watches a vehicle for 14 days after a PPSR check, and has a free test environment; its
+price for each check is by quote. Section 111 has the others and what to ask for in writing.
+
+Not yet: the supplier's own part; filling a listing in from its number plate; the full history report (the comparison's tenth
+build); reading the records again when an auction closes or something is bought with Buy Now; the first website's and the
+Expo app's.
+
+Next: the comparison's ninth build, safety and fuel ratings.

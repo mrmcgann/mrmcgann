@@ -216,7 +216,20 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
     `spin_blur = false` and apply to stop offering it (the settings row `spin_blur` `{ "on": false }` stops it too,
     without a deploy). Try it once: on the dealer dashboard's 360° spins page, press Blur the
     background beside a spin, check the preview, and save it.
-21. **Making the code private** (Rory's decision, 27 December 2026: before launch). GitHub gives a public repository its
+21. **Background checks on vehicle listings** (docs/legal-basis.md section 111; the reference site checks every car listed on
+    it): off until a company that may read NEVDIS (stolen, written off, registered) and the PPSR (money owing) for us is
+    chosen. The website, both apps, the clock and the database are ready for it. Once one is:
+    - **In writing first**: that results can be shown on public listings and kept for a year after a listing ends, and that
+      the buyer can be given the whole VIN. The PPSR's own conditions don't let us read it with an account of ours and show
+      the answer.
+    - **Its own class** beside `TestVehicleChecks` in `Services/VehicleChecks.cs` (`IVehicleChecks`: ask by number plate
+      and state or by VIN, give back what's recorded; `BackgroundApiTests` has what every answer does), its key as a secret
+      in `secrets.tf` for the API alone, and its name as `Checks__Supplier`. The clock then asks about each listing as it
+      goes live, a few at a time, and an offer being accepted waits up to 8 seconds for its answer.
+    - **Try it** on a listing of our own, by plate and by VIN, before anybody else's. Site health says when checks aren't
+      running, are waiting or failing (`jobs.background`), and the settings row `background` `{ "on": false }` stops them
+      without a deploy.
+22. **Making the code private** (Rory's decision, 27 December 2026: before launch). GitHub gives a public repository its
     machines and its code scanning free, so a few things change the day it's private (Settings, General, Danger Zone):
     - **Minutes.** A free account has 2,000 a month for private repositories, then a Linux machine is US$0.006 a minute and a
       Mac US$0.062, each job rounded up to a whole minute. One set of checks on a pull request is about 36 Linux minutes
@@ -240,13 +253,15 @@ each service warm (`*_min_instances`) and adds more in a rush. The search engine
 small nodes (Elastic Cloud or OpenSearch), and only once it's set up. Fastly's Next-Gen WAF and DDoS protection are on
 Fastly's quote. The status page's load balancer is Google's minimum for forwarding rules (US$0.025 an hour, about US$18 a
 month; its two rules are within the first five), and its bucket and CDN a few cents more. The outside watcher runs on
-GitHub Actions, which is free for a public repository (about US$54 a month once the code is private: step 21); its texts
+GitHub Actions, which is free for a public repository (about US$54 a month once the code is private: step 22); its texts
 are Twilio's usual price, only when the site's down.
 The on-call number is Twilio's monthly price for an Australian mobile number, and each reply Twilio's price for a text
 received. The spin blur is Cloud Vision's price for object localization (the first 1,000 pictures a month free, then
 US$2.25 a thousand), up to 24 pictures a spin, and at most 600 spins a day across the site (`BLUR_LIMITS`). Fastly's Image
 Optimizer is billed per photo request it handles (only a listing photo or a store's picture asked for at a width; each is
-made once at the shield and kept), on Fastly's quote with the WAF and DDoS protection.
+made once at the shield and kept), on Fastly's quote with the WAF and DDoS protection. Background checks are their
+supplier's price for each check (step 21): one as a road vehicle is listed, one when its plate, VIN, make or year
+changes (10 a listing a day at most), one as an offer on it is accepted, and up to three its seller asks for.
 
 ## Checks
 

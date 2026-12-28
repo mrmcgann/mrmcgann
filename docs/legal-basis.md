@@ -2662,7 +2662,7 @@ business's).
 | Messages about an offer (one made, a counter-offer, accepted, declined, taken back, run out or closed) always go out, by email and on the app: they're about something the member did, not marketing (Spam Act 2003 (Cth) Sch 1 cl 2). An auction's bidders hear it sold as an outbid notice, by their own settings. | `queue_notice(…, 'account' or 'seller', …)` | Spam Act 2003 (Cth) s 6, Sch 1 cl 2 |
 | Kept: an offer until 90 days after it ends, or while its listing's still up; the address given with one only until it stops being an offer (a sale's is its purchase's). An account with one waiting takes it back or answers it before it's deleted. | `price_offers_tidy()`, `price_offers_prune()`, `account_deletion_blockers()` | APP 11.2 |
 | Legal copy, in the terms' version of 27 December 2026 (the site hasn't launched, so nobody has agreed to an earlier copy of it): buyer terms sections 1, 5 ("Making an offer"; an asking-price listing), 7 and 15, seller terms sections 1, 5 ("Taking offers"), 6 and 13, Help (making one, a counter-offer, why one closed, taking them as a seller, paying, a scam), Privacy ("What we collect", "Who sees what", "Writing your listing", "Decisions made with computer programs", "How long we keep it"). | `src/content/marketplace.ts`; `tests/unit/makeoffer.test.mjs` holds the numbers and the words | |
-| Not yet: checking a vehicle's background again as an offer on it is accepted (Trade Me re-runs its stolen and money-owing checks): ours comes with the background checks (the comparison's build 8). The first website and the Expo app (both being replaced) show a listing sold by an offer without a price, and don't make or answer one. | | Trade Me Help, "Make an Offer" (Motors) |
+| A vehicle's background is checked again as an offer on it is accepted, as Trade Me re-runs its stolen and money-owing checks (section 111). Not yet: the first website and the Expo app (both being replaced) show a listing sold by an offer without a price, and don't make or answer one. | | Trade Me Help, "Make an Offer" (Motors) |
 
 Two faults found while testing it, both from the agent model and both fixed (migration 151; nobody was affected, as the
 site hasn't launched):
@@ -2935,3 +2935,62 @@ Sources:
 - Gilbert + Tobin, on the orders in *Epic v Apple*: https://www.gtlaw.com.au/insights/federal-court-orders-apple-to-make-changes-to-australian-app-store-payment-restrictions-in-epic-litigation
 - Google Play, "Payments": https://support.google.com/googleplay/android-developer/answer/9858738
 - Competition and Consumer Act 2010 (Cth), Schedule 2 (Australian Consumer Law), ss 18, 29, 36, 48
+
+## 111. Background checks on vehicle listings, run again when an offer is accepted (28 December 2026)
+
+Rory (28 December 2026 in Auckland): "Okay build 8 next please", the comparison's eighth build and its Decision 2. Trade Me
+checks every car listed on it: reported stolen (the Police), a damaged import, re-registered (NZTA) and money owing (the PPSR).
+It shows the results under the photos. Standard and Premium listings get all of it; a Basic one has no money owing check
+unless its seller adds it for NZ$4. Nobody can change a result by hand, and an offer being accepted runs the stolen and
+money owing checks again, free: if something turns up the offer is declined by itself and both sides are told. Ours does the
+same with Australia's records: NEVDIS, the states' own exchange (stolen, written off, registered), and the PPSR (money owing).
+
+It's built and tested, and off. Which company reads the records for us is Decision 2 (below), so nothing's asked for, sold or
+shown until one's connected.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A check says what the records said, on the day it names, and no more: "Not recorded as written off", never that it's clear, safe or sound. It says what it can't tell: records can be late or wrong, it isn't an inspection, and which VIN it's for (its last six characters), so a buyer can match it to the one on the vehicle. Searching the PPSR just before paying stays the buyer's own job, and the check says so with a link. | `BACKGROUND` (`src/lib/background.ts`); `lot_background()`; terms ss 4 and 10; Help; `tests/unit/background.test.mjs` | ACL ss 18, 29(1); the PPSR's own disclaimers: a stolen notice, or none, isn't proof, Tasmania's stolen vehicles aren't in it, and NEVDIS isn't always there or up to date |
+| We never read the PPSR with an account of our own and show the answer. Its conditions let a search be used for your own purposes, and bar an information service unless the Act or a written approval allows it (item 8); its conditions for NEVDIS data say the same. So the records are read through a company that's allowed to, and only once it has agreed in writing to the results showing on public listings, to us keeping them, and to the buyer being given the whole VIN. | `IVehicleChecks`, `NoVehicleChecks` (`Services/VehicleChecks.cs`); `background_state()`; `infra/README.md` step 21 | PPSR general conditions of use, item 8 |
+| Nobody can type a result in or change one: not the seller, not our team, and no function takes one but the API's own answer from the supplier. A record that's wrong is put right by whoever keeps it (the police, the road authority or the lender), and then it's read again: up to 3 times, a day apart. | `background_record()` (the server's alone); `background_again()`, `admin_background_do()`; seller terms s 3; Help | Trade Me's rule; ACL ss 18, 29(1) |
+| While it's recorded as stolen nobody can bid on it, buy it, offer on it or be put in touch with its seller; if it's in an auction it doesn't sell when bidding closes; and our team hears at once. The words are that it's recorded as stolen, never that anyone stole it, and its seller is told first what puts a record right. | `background_stolen()`, `bid_guard()`, `close_one_lot()`, `background_no_contact()`; the queue's kind `background`; terms s 4, seller terms s 3 | ACL s 51 (title); ACL ss 18, 29(1) |
+| Buyers are told that money is owing, never to whom: the seller sees that, to have it taken off. | `lot_background()` (never the holders), `seller_background()` | Privacy Act 1988 (Cth), APPs 3 and 6 |
+| As an offer or a counter-offer is accepted, stolen and money owing are read again. Something new stops the sale: the offer closes, nobody owes anything, and both are told what turned up. The terms say so before anyone offers, and so does the button that accepts one. If the records don't answer in 8 seconds the sale goes ahead, and both are told if something turns up before it's paid for: a buyer of one recorded as stolen doesn't have to go through with it. | `background_sale_start()`, `price_offer_sell()`; `BACKGROUND_OFFER`; terms s 5, seller terms s 5 | Trade Me, "Make an offer with confidence"; ACL ss 18, 29(1); an agreement that depends on a condition both sides know |
+| The money owing check on a Basic listing is $3.30, GST included (Trade Me's NZ$4 at A$0.82), free with Standard and Premium, and never sold while it can't be read. | `extras.owing`; the catalogue's `extra.owing`; `background_offered()` | ACL ss 29(1)(i), 36, 48; section 29's exchange rate |
+| What's sent is the number plate and its state, or the VIN: never who's selling, and we don't ask who it's registered to. An answer is held to the make and year on the listing, so a plate typed wrong says "couldn't match it" and never shows another vehicle's record; and it's kept for what the listing said then, so a changed make or year is looked at again before anything's shown. Kept for a year after the listing ends. | `background_ask_doc()`, `VehicleAsk`, `background_key()`, `background_prune()`; Privacy ("Background checks", "How long we keep it") | APPs 1, 3, 5, 6 and 11 |
+| Stopping bids on one recorded as stolen, and a sale by an offer, are decided by a program alone, and Privacy says so with how to have a person look again. | Privacy ("Decisions made with computer programs") | APPs 1.7 and 1.8 (from 10 December 2026) |
+
+**Decision 2: who reads the records.** Compared on 28 December 2026 from their own websites. None publishes a full price list
+for what we need, so each is a phone call.
+
+| Supplier | What it gives | What we know of the price |
+| --- | --- | --- |
+| InfoAgent (recommended): an authorised NEVDIS broker, 03 9917 3716 | One API for everything here: by number plate and state or by VIN; stolen, written off, registered, and the PPSR with who's owed. It watches a vehicle for 14 days after a PPSR check, free. A free test environment. It names marketplaces among its customers. | By quote, for each check, less as there are more; no minimum |
+| MotorWeb Australia: from the same group as Trade Me's own supplier | NEVDIS and PPSR APIs | By quote |
+| Blue Flag | An API with a sandbox, no contract | For each check |
+| PPSR Cloud | An API over the PPSR | For each search |
+| The PPSR itself | A search by VIN only (so nothing by number plate), and written approvals first | $2 a search |
+
+What to ask for: the price of a check by number plate for stolen, written off and registered, and the price with money owing;
+in writing, that results can be shown on public listings and kept for a year, and that the buyer can be given the whole VIN;
+a test account; and how it tells us when something changes in its 14 days.
+
+**Still to read, before checks are switched on.** What New South Wales and Victoria ask an ad for a vehicle to show (a number
+plate, or a VIN when it isn't registered), and whether that reaches a private seller's ad on a marketplace. Ours asks a seller
+for one or the other and shows it on the listing, which is what those rules are understood to want; they haven't been read
+again for this section.
+
+Not yet: a supplier's own class behind `IVehicleChecks`; filling a listing in from its number plate; the full history report
+(the comparison's tenth build); reading the records again when an auction closes or something is bought with Buy Now; and the first
+website's and the Expo app's screens.
+
+Sources:
+- Trade Me Help, background checks: https://help.trademe.co.nz/hc/en-us/articles/13977596525711 and https://help.trademe.co.nz/hc/articles/360025583331
+- Trade Me, "Buying a car with confidence": https://www.trademe.co.nz/c/motors/article/buying-a-car-with-confidence
+- Trade Me, "Build buyer trust to sell your car": https://www.trademe.co.nz/c/motors/article/build-buyer-trust-to-sell-your-car
+- Trade Me, "Make an offer with confidence": https://www.trademe.co.nz/c/promo/make-an-offer-with-confidence
+- Trade Me, on a vehicle its check says is stolen: https://www.trademe.co.nz/c/motors/article/selling-a-vehicle-that-background-check-says-is-stolen
+- PPSR, general conditions of use: https://www.ppsr.gov.au/general-conditions-use and disclaimers: https://www.ppsr.gov.au/about-us/technical-information/conditions-and-terms-use/our-disclaimers
+- InfoAgent: https://www.infoagent.com.au/ppsr, https://www.infoagent.com.au/api and https://www.infoagent.com.au/industry-solutions
+- MotorWeb Australia: https://www.motorweb.au/products; Blue Flag: https://www.blueflag.com.au/pricing; PPSR Cloud: https://ppsrcloud.com/
+- Competition and Consumer Act 2010 (Cth), Schedule 2 (Australian Consumer Law), ss 18, 29, 36, 48, 51; Privacy Act 1988 (Cth), Schedule 1
