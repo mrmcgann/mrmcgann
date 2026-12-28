@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
 import { money } from '@/lib/format';
@@ -32,7 +32,7 @@ const FLAGS = ['active', 'accepts_leads', 'sponsored', 'sample'] as const;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
-    @if (!open()) {
+    @if (!open() && !begin()) {
       <button type="button" [class]="partner() ? 'btn btn-soft' : 'btn btn-dark'" style="height:38px;font-size:13px;padding:0 14px;align-self:flex-start" (click)="start()" [attr.data-testid]="partner() ? 'partner-edit' : 'partner-add'">{{ partner() ? w.edit : w.add }}</button>
     } @else {
       <form class="admin-card" style="display:flex;flex-direction:column;gap:12px;min-width:320px" (submit)="save($event)" novalidate data-testid="partner-editor">
@@ -79,7 +79,7 @@ const FLAGS = ['active', 'accepts_leads', 'sponsored', 'sample'] as const;
         }</div>
         @if (error(); as e) { <span class="notice bad" role="alert">{{ e }}</span> }
         <span style="display:flex;gap:8px"><button class="btn btn-blue" style="height:42px;font-size:14px" [disabled]="busy()" data-testid="partner-save">{{ busy() ? w.saving : w.save }}</button>
-          <button type="button" class="btn btn-soft" style="height:42px;font-size:14px" (click)="open.set(false)">{{ w.cancel }}</button></span>
+          <button type="button" class="btn btn-soft" style="height:42px;font-size:14px" (click)="open.set(false); closed.emit()">{{ w.cancel }}</button></span>
       </form>
     }
     <ng-template #field let-k>
@@ -96,8 +96,11 @@ export class PartnerEditor {
   readonly partner = input<Partner | null>(null);
   readonly priv = input<Priv | null>(null);
   readonly saved = output<void>();
+  /** open from the start, in a row of its own under the partner's (the page's own Edit button opens it) */
+  readonly begin = input(false);
+  readonly closed = output<void>();
   readonly open = signal(false);
-  readonly kind = signal('finance');
+  readonly kind = linkedSignal<string>(() => this.partner()?.kind ?? 'finance');
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   /** where an inspection or mechanic partner can work, and what it can look at (migration 160) */
@@ -176,12 +179,15 @@ export class PartnerEditor {
           <table class="table" data-testid="partners-table"><thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}</th> }</tr></thead>
             <tbody>@for (p of d.partners; track p.id) {
               <tr [attr.data-testid]="'partner-' + p.slug">
-                <td><b>{{ p.name }}</b>@if (p.sample) { <span class="status-pill" style="margin-left:6px">{{ w.sample }}</span> }<br /><span class="muted">{{ p.kind }} · {{ p.licence || w.noLicence }}</span></td>
+                <td><b>{{ p.name }}</b>@if (p.sample) { <span class="status-pill" style="margin-left:6px">{{ w.sample }}</span> }<br /><span class="muted">{{ kindLine(p) }}</span></td>
                 <td>{{ p.active ? w.on : w.off }}{{ p.sponsored ? w.sponsored : '' }}<br /><span class="muted">{{ shows(p) }}</span></td>
                 <td>{{ w.clicks(stat(d.last30, p.id).clicks, stat(d.last30, p.id).leads) }}<br /><span class="muted">{{ w.converted(stat(d.last30, p.id).converted, money(stat(d.last30, p.id).revenue)) }}</span></td>
                 <td>{{ w.clicks(stat(d.all, p.id).clicks, stat(d.all, p.id).leads) }}<br /><span class="muted">{{ w.converted(stat(d.all, p.id).converted, money(stat(d.all, p.id).revenue)) }}</span></td>
-                <td><tb-partner-editor [partner]="p" [priv]="privOf(d, p.id)" (saved)="done()" /></td>
+                <td>@if (editing() !== p.id) { <button type="button" class="btn btn-soft" style="height:38px;font-size:13px;padding:0 14px" (click)="editing.set(p.id)" data-testid="partner-edit">{{ w.edit }}</button> }</td>
               </tr>
+              @if (editing() === p.id) {
+                <tr><td [attr.colspan]="w.columns.length"><tb-partner-editor [partner]="p" [priv]="privOf(d, p.id)" [begin]="true" (saved)="editing.set(null); done()" (closed)="editing.set(null)" /></td></tr>
+              }
             }</tbody></table>
         }
       </div>
@@ -195,6 +201,8 @@ export class AdminPartnersPage {
   readonly page = staffData(() => firstValueFrom(this.api.get<StaffPartners>('/api/admin/partners')));
   readonly total = computed(() => (this.page.data()?.all ?? []).reduce((a, r) => a + Number(r.revenue || 0), 0));
   readonly saved = signal(false);
+  /** the partner being changed */
+  readonly editing = signal<string | null>(null);
   readonly money = (n: number | null | undefined) => money(n);
 
   constructor() {
@@ -208,6 +216,11 @@ export class AdminPartnersPage {
 
   privOf(d: StaffPartners, id: string): Priv | null {
     return d.private.find((x) => x.partner_id === id) ?? null;
+  }
+
+  /** what they do, and the licence a lender or an insurer needs */
+  kindLine(p: Partner): string {
+    return p.licence ? `${p.kind} · ${p.licence}` : p.kind === 'finance' || p.kind === 'insurance' || p.kind === 'warranty' ? `${p.kind} · ${this.w.noLicence}` : p.kind;
   }
 
   shows(p: Partner): string {

@@ -56,6 +56,8 @@ export const MECHANICS_PAGE = {
   onTyrebiter: "On Tyrebiter",
   found: "{n} within {km} km of {place}",
   none: "No businesses on Tyrebiter have a workshop within {km} km of {place} yet.",
+  // a link with a place there isn't
+  unknown: "We don't know that place. Start typing your suburb or postcode, then pick it from the list.",
   licence: "Repairer licence {number}",
   away: "{km} km away",
   near: "Under 1 km away",

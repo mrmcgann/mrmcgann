@@ -17066,9 +17066,15 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('reports: offered on a listing that gives its plate, to anyone', JSON.stringify(await one('anon', `select lot_report(${L})`)) === '{"price":24.95}');
   const NOID = await lotNew({ title: 'Mazda CX-5, nothing given' }), BOAT = await lotNew({ title: 'A boat', cat: 'boats', vin: 'AUBOAT12345' });
   ok('reports: not on one that gives nothing to look up, or a boat', (await one('anon', `select lot_report(${NOID})`)) === null && (await one('anon', `select lot_report(${BOAT})`)) === null);
+  // its background check found that its number plate belongs to something else
+  const ELSE = await lotNew({ title: 'Mazda CX-5, another car\'s plate', plate: 'ELS160' });
+  await c.query(`insert into background_checks (lot_id, seller_id, why, key, plate, plate_state, want_records, want_owing, status, done_at, records_at, matched, found_is)
+    select id, seller_id, 'staff', background_key(background_identity(l)), 'ELS160', 'QLD', true, false, 'done', now(), now(), false, 'a 2009 Holden Commodore' from lots l where id = $1`, [ELSE]);
+  ok('reports: nor on one whose plate is for something else', (await one('anon', `select lot_report(${ELSE})`)) === null);
 
   // ---- what can be asked for
-  for (const [p, said] of [[{ lot: NOID }, "report:that listing doesn't give a number plate or VIN. Ask the seller for its VIN, then buy the report with that"], [{ lot: 1 }, "report:we couldn't find that listing"],
+  for (const [p, said] of [[{ lot: NOID }, "report:that listing doesn't give a number plate or VIN. Ask the seller for its VIN, then buy the report with that"],
+    [{ lot: ELSE }, 'report:the number plate or VIN on that listing is for something else. Ask the seller for its VIN, then buy the report with that'], [{ lot: 1 }, "report:we couldn't find that listing"],
     [{}, 'report:give its number plate and state, or its VIN'], [{ plate: 'ABC123' }, "report:choose the state it's registered in"], [{ plate: 'ABCDEFGHIJ', state: 'QLD' }, "report:check the number plate: it's up to 9 letters and numbers"],
     [{ vin: 'JM0KE1072A0I23456' }, "report:check the VIN: it's 17 letters and numbers, and never has the letters I, O or Q (an older or imported one's chassis number is 5 to 20)"], [{ vin: 'ABC' }, "report:check the VIN: it's 17 letters and numbers, and never has the letters I, O or Q (an older or imported one's chassis number is 5 to 20)"]]) {
     r = await one('HRB', `select report_start($1::jsonb)`, [JSON.stringify(p)]); ok(`reports: ${JSON.stringify(p)} is refused in words`, r?.error === said, JSON.stringify(r));
@@ -17092,6 +17098,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   q = await one('HRB', `select my_report('${v.report}')`);
   ok('reports: its buyer reads what it says, with the times it\'s been listed here and never the price of one sold by an offer', q.status === 'ready' && q.content.vehicle.vin === 'JM0KE1072A0123456' && q.certificate === true && q.content.listings.length === 2
     && q.content.listings[0].state === 'now' && q.content.listings[0].km === 88000 && q.content.listings[1].state === 'sold' && q.content.listings[1].km === 61000 && q.content.listings[1].price === 15000 && q.content.listings[1].on === '2026-03-02' && !JSON.stringify(q.content.listings).includes('Sal'), JSON.stringify(q));
+  ok('reports: with what the listing said it was, to hold what the records say to', JSON.stringify([q.said.category, q.said.make, q.said.model, q.said.year]) === '["cars","Mazda","CX-5",2015]', JSON.stringify(q.said));
   ok('reports: and nobody else', (await one('HRO', `select my_report('${v.report}')`)) === null && (await one('HRS', `select my_report('${v.report}')`)) === null && (await one('HRO', `select my_report_certificate('${v.report}')`)) === null);
   ok('reports: the certificate as it came', (await one('HRB', `select my_report_certificate('${v.report}')`))?.toString() === '%PDF-1.4 sample');
   for (const who of ['anon', 'HRB']) { r = await as(who, `select * from vehicle_reports`); ok(`reports: ${who} can't read the table`, /permission denied/.test(r.error || ''), JSON.stringify(r)); }

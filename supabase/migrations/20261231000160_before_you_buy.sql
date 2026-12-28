@@ -100,6 +100,7 @@ create table if not exists public.vehicle_reports (
   -- what was asked for: a listing's, or a number plate and state, or a VIN or chassis number
   what text not null check (char_length(what) between 1 and 200),
   plate text, plate_state text check (plate_state in ('QLD', 'NSW', 'VIC', 'WA', 'SA', 'TAS', 'ACT', 'NT')), vin text,
+  said jsonb,                                                                  -- what the listing said it was then: { category, make, model, year }
   status text not null default 'unpaid' check (status in ('unpaid', 'waiting', 'ready', 'failed')),
   tries int not null default 0,
   made_at timestamptz not null default now(), next_at timestamptz not null default now(), lease_until timestamptz, ready_at timestamptz,
@@ -144,7 +145,7 @@ language plpgsql stable security definer set search_path = public as $$
 declare l lots%rowtype; v jsonb;
 begin
   select * into l from lots where id = p_lot;
-  if not found or l.status not in ('live', 'scheduled') or background_identity(l) is null then return null; end if;
+  if not found or l.status not in ('live', 'scheduled') or background_identity(l) is null or (background_result(p_lot)->>'matched')::boolean is false then return null; end if;
   v := reports_state();
   return case when (v->>'on')::boolean then jsonb_build_object('price', v->'price') end;
 end $$;
@@ -152,7 +153,7 @@ end $$;
 -- One about to be bought: on a listing ({ lot }), or by { plate, state } or { vin }. Paid for by service_paid().
 create or replace function public.report_start(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_uid uuid := auth.uid(); l lots%rowtype; j jsonb; s service_sales%rowtype; v_id uuid; v_what text;
+declare v_uid uuid := auth.uid(); l lots%rowtype; j jsonb; v_check jsonb; v_said jsonb; s service_sales%rowtype; v_id uuid; v_what text;
   v_plate text := nullif(upper(regexp_replace(coalesce(p->>'plate', ''), '[^A-Za-z0-9]', '', 'g')), ''); v_state text := upper(nullif(trim(coalesce(p->>'state', '')), ''));
   v_vin text := nullif(upper(regexp_replace(coalesce(p->>'vin', ''), '[^A-Za-z0-9]', '', 'g')), '');
 begin
@@ -163,7 +164,11 @@ begin
     if not found then raise exception 'report:we couldn''t find that listing'; end if;
     j := background_identity(l);
     if j is null then raise exception 'report:that listing doesn''t give a number plate or VIN. Ask the seller for its VIN, then buy the report with that'; end if;
-    v_plate := j->>'plate'; v_state := j->>'state'; v_vin := coalesce(j->>'vin', background_result(l.id)->>'vin'); v_what := l.title;
+    v_check := background_result(l.id);
+    -- what the listing gives is known to belong to something else, so its report would be for that
+    if (v_check->>'matched')::boolean is false then raise exception 'report:the number plate or VIN on that listing is for something else. Ask the seller for its VIN, then buy the report with that'; end if;
+    v_plate := j->>'plate'; v_state := j->>'state'; v_vin := coalesce(j->>'vin', v_check->>'vin'); v_what := l.title;
+    v_said := jsonb_build_object('category', l.category, 'make', l.make, 'model', l.model, 'year', l.year);
   elsif v_vin is not null then
     if char_length(v_vin) not between 5 and 20 or v_vin !~ '[0-9]' or (char_length(v_vin) = 17 and v_vin ~ '[IOQ]') then
       raise exception 'report:check the VIN: it''s 17 letters and numbers, and never has the letters I, O or Q (an older or imported one''s chassis number is 5 to 20)';
@@ -177,7 +182,7 @@ begin
     raise exception 'report:give its number plate and state, or its VIN';
   end if;
   s := service_start(v_uid, 'report', l.id, v_what);
-  insert into vehicle_reports (sale_id, user_id, lot_id, what, plate, plate_state, vin) values (s.id, v_uid, l.id, s.what, v_plate, v_state, v_vin) returning id into v_id;
+  insert into vehicle_reports (sale_id, user_id, lot_id, what, plate, plate_state, vin, said) values (s.id, v_uid, l.id, s.what, v_plate, v_state, v_vin, v_said) returning id into v_id;
   return service_doc(s) || jsonb_build_object('report', v_id);
 end $$;
 
@@ -252,7 +257,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 create or replace function public.my_report(p_id uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('id', r.id, 'what', r.what, 'status', r.status, 'at', coalesce(r.ready_at, s.paid_at), 'lot', r.lot_id, 'plate', r.plate, 'plate_state', r.plate_state, 'vin', r.vin,
+  select jsonb_build_object('id', r.id, 'what', r.what, 'status', r.status, 'at', coalesce(r.ready_at, s.paid_at), 'lot', r.lot_id, 'plate', r.plate, 'plate_state', r.plate_state, 'vin', r.vin, 'said', r.said,
       'reference', r.reference, 'content', r.content, 'certificate', r.certificate is not null, 'sale', service_doc(s))
     from vehicle_reports r join service_sales s on s.id = r.sale_id
    where r.id = p_id and (r.user_id = (select auth.uid()) or auth.role() = 'service_role')

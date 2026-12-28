@@ -75,6 +75,16 @@ ok('report: kilometres that go down are something to ask about, a rounded readin
   && km([{ km: 45000, on: '2020-01-01' }, { km: 44900, on: '2020-02-01' }]).look === 'ok' && odometerDrop([{ km: 45000, on: '2020-01-01' }, { km: 44899, on: '2020-02-01' }])?.b.km === 44899 && odometerDrop([{ km: 9, on: '2021-01-01' }, { km: 5000, on: '2020-01-01' }])?.a.km === 5000);
 ok('report: its listings here, each with what it showed', S(SAMPLE_REPORT.content).listings.rows[0].value === 'For sale now, $16,500, 136,200 km, Toowoomba, QLD' && S({ listings: [] }).listings.says === REPORT.listedNever);
 ok('report: what it is, and to check the VIN on it', S(SAMPLE_REPORT.content).vehicle.rows.length === 10 && S(SAMPLE_REPORT.content).vehicle.notes[0] === REPORT.vehicleHelp && S({ vehicle: { make: 'Mazda' } }).vehicle.notes.length === 0);
+{
+  const w = (...list) => S({ written_off: list }).written, off = { kind: 'repairable', on: '2018-02-01', state: 'NSW' }, passed = { kind: 'inspected', on: '2018-07-19', state: 'NSW' };
+  ok('report: repaired and passed is one write-off, and says so', w(passed, off).says === 'Written off, then repaired and inspected' && w(passed, off).rows.map((r) => r.label).join('|') === 'Recorded as a repairable write-off|Written off, then repaired and inspected' && /passed the inspection/.test(w(off, passed).notes[0]), w(passed, off));
+  ok('report: written off again since: twice, and not passed', w(off, passed, { ...off, on: '2022-03-04' }).says === 'Recorded as written off 2 times' && /not in every state/.test(w(off, passed, { ...off, on: '2022-03-04' }).notes[0]));
+  const said = (o) => reportSections(SAMPLE_REPORT.content, at, { category: 'cars', make: 'Mazda', model: 'CX-5', year: 2015, ...o });
+  ok('report: the listing said what the records say: in its usual place', said().at(-1).key === 'vehicle' && said().at(-1).look === 'none' && said({ category: 'trailers', make: 'Box' }).at(-1).look === 'none');
+  const x = said({ make: 'Ford', model: 'Ranger XLT', year: 2013 });
+  ok('report: something else altogether comes first, and says what the listing said', x[0].key === 'vehicle' && x[0].look === 'bad' && x[0].says === '2016 Mazda CX-5 Maxx Sport' && x[0].notes[0].startsWith("The listing says it's a 2013 Ford Ranger XLT. ") && x.length === keys.length
+    && reportFlags(x)[0].key === 'vehicle', x[0]);
+}
 same('report: what to look at first', reportFlags(reportSections(SAMPLE_REPORT.content, at)).map((s) => s.key), ['written']);
 ok('report: under it, when it was read and what it isn\'t', /on 12 January 2027/.test(reportFoot(at)) && /isn't an inspection/.test(reportFoot(at)) && reportFoot(null) === '');
 ok('example: made up, and says so', /made-up/.test(REPORT_PAGE.sampleNote) && /EXAMPLE/.test(SAMPLE_REPORT.content.vehicle.vin));

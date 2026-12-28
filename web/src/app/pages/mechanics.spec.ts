@@ -63,6 +63,11 @@ describe('Find a mechanic (migration 160)', () => {
     let x = await open({ near: 'Birdsville, QLD 4482', found: { within: 50, workshops: [] }, partners: [] });
     expect(x.q('mechanics-found')!.textContent).toBe('No businesses on Tyrebiter have a workshop within 50 km of Birdsville yet.');
     expect(x.q('mechanics-online')).toBeNull();
+    // a link with a place there isn't
+    TestBed.resetTestingModule();
+    x = await open({ near: 'Nowhere, QLD 0000', found: { within: 50, workshops: null }, partners: [] });
+    expect(x.q('mechanics-found')).toBeNull();
+    expect(x.q('mechanics-unknown')!.textContent).toBe("We don't know that place. Start typing your suburb or postcode, then pick it from the list.");
     TestBed.resetTestingModule();
     x = await open({ on: false, partners: [] });
     expect(x.q('mechanics-off')!.textContent).toBe("Find a mechanic isn't available yet.");

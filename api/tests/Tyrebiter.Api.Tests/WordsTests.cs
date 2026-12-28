@@ -262,9 +262,9 @@ public sealed class WordsTests
                 "serviceInvoice" => Canon(InvoiceJson(Invoices.Service(input!["d"]!.AsObject(), PaperBusinessOf(input["b"]!)))),
                 "reportSections" => Canon(new JsonObject
                 {
-                    ["sections"] = VehicleReport.Json(VehicleReport.Sections(input!["r"] as JsonObject, (string?)input["at"])), ["foot"] = VehicleReport.Foot((string?)input["at"]),
+                    ["sections"] = VehicleReport.Json(VehicleReport.Sections(input!["r"] as JsonObject, (string?)input["at"], input["said"] as JsonObject)), ["foot"] = VehicleReport.Foot((string?)input["at"]),
                 }),
-                "reportPaper" => Canon(InvoiceJson(Invoices.Report((string)input!["r"]!["ref"]!, (string)input["r"]!["what"]!, (string)input["r"]!["at"]!, input["r"]!["content"]!.AsObject(), PaperBusinessOf(input["b"]!)))),
+                "reportPaper" => Canon(InvoiceJson(Invoices.Report((string)input!["r"]!["ref"]!, (string)input["r"]!["what"]!, (string)input["r"]!["at"]!, input["r"]!["content"]!.AsObject(), PaperBusinessOf(input["b"]!), input["r"]!["said"] as JsonObject))),
                 "adjustmentNote" => Canon(InvoiceJson(Invoices.AdjustmentNote(input!["n"]!.AsObject(), PaperBusinessOf(input["b"]!)))),
                 "chargeLine" => Billing.ChargeLine(input as JsonObject),
                 "methodWords" => $"{Billing.MethodWords((string?)input!["payBy"], (string?)input["brand"], (string?)input["last4"])}|{Billing.MethodLabel((string?)input["payBy"], (string?)input["brand"], (string?)input["last4"])}",

@@ -61,7 +61,7 @@ p{margin:0}
 .badge{position:absolute;top:5px;right:3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--berry);color:var(--ink);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .pill{height:38px;padding:0 18px;border-radius:19px;border:0;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .pill-dark{background:var(--ink);color:#FFFFFF}
-.pill-soft{background:var(--panel);color:var(--ink)}
+.pill-soft{background:var(--field,var(--panel));color:var(--ink)}
 .avatar{width:28px;height:28px;border-radius:14px;background:var(--sky);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;color:var(--ink)}
 .menu-btn{display:none}
 .acct{position:relative}
@@ -286,7 +286,7 @@ section{padding-block:clamp(64px,9vw,120px) 0}
 .join .formwrap{display:flex;align-items:center;justify-content:center;padding:clamp(8px,3vw,32px)}
 .join form{width:min(500px,100%);display:flex;flex-direction:column;gap:15px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
-.chips button{height:46px;padding:0 26px;border:0;border-radius:23px;background:var(--panel);font-size:15px;font-weight:700}
+.chips button{height:46px;padding:0 26px;border:0;border-radius:23px;background:var(--field,var(--panel));font-size:15px;font-weight:700}
 @media (max-width:900px){.join{grid-template-columns:1fr}.join .side{min-height:420px}}
 
 /* watchlist */
@@ -538,7 +538,7 @@ textarea.input{height:auto;min-height:110px;padding:12px 16px;resize:vertical}
 .filters .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .filters .input{height:46px;font-size:15px;padding:0 12px;border-radius:12px}
 .chipset{display:flex;flex-wrap:wrap;gap:6px}
-.chipset button{height:36px;padding:0 12px;border-radius:18px;border:0;background:var(--panel);font-size:14px;font-weight:600;color:var(--ink2)}
+.chipset button{height:36px;padding:0 12px;border-radius:18px;border:0;background:var(--field,var(--panel));font-size:14px;font-weight:600;color:var(--ink2)}
 .chipset button.on{background:var(--ink);color:#FFFFFF}
 .chipset button small{opacity:.65;margin-left:4px}
 .checkrow{display:flex;gap:10px;align-items:center;font-size:15px;font-weight:600}

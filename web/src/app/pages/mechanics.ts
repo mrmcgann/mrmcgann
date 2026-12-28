@@ -32,7 +32,8 @@ const stateOf = (near: string): string | null => / ([A-Z]{2,3}) \d{4}$/.exec(nea
   imports: [RouterLink, NearPlace, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .fm{max-width:1080px;padding-block:clamp(36px,5vw,64px);display:flex;flex-direction:column;gap:clamp(28px,4vw,44px)}
+    .fm{max-width:1080px;padding-block:clamp(36px,5vw,64px);display:flex;flex-direction:column;gap:clamp(32px,4vw,48px)}
+    .fm section{padding-block:0;display:flex;flex-direction:column;gap:14px}
     .fm-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
     .fm-list > li{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:6px 18px;align-items:start;padding:20px 0;border-top:1px solid var(--line)}
     .fm-logo{width:56px;height:56px;border-radius:14px;object-fit:contain;background:#FFFFFF;border:1px solid var(--line)}
@@ -53,7 +54,7 @@ const stateOf = (near: string): string | null => / ([A-Z]{2,3}) \d{4}$/.exec(nea
         <div style="max-width:520px" data-testid="mechanics-near"><tb-near-place [near]="near() || undefined" [within]="within()" [everywhere]="false" (changed)="to($event)" /></div>
 
         @if (near()) {
-          <section style="display:flex;flex-direction:column;gap:14px" aria-live="polite">
+          <section aria-live="polite">
             <h2 class="d3">{{ w.onTyrebiter }}</h2>
             @if (busy()) {
               <p class="muted" aria-busy="true">Loading…</p>
@@ -80,14 +81,17 @@ const stateOf = (near: string): string | null => / ([A-Z]{2,3}) \d{4}$/.exec(nea
                       </li>
                     }
                   </ul>
+                  <p class="hint" style="margin:0">{{ w.note }}</p>
                 }
+              } @else {
+                <p class="muted" style="margin:0" data-testid="mechanics-unknown">{{ w.unknown }}</p>
               }
             }
           </section>
         }
 
         @if (partners().length) {
-          <section style="display:flex;flex-direction:column;gap:14px">
+          <section>
             <h2 class="d3">{{ w.online }}</h2>
             <div class="partners" data-testid="mechanics-online">
               @for (p of partners(); track p.id) {
@@ -103,7 +107,6 @@ const stateOf = (near: string): string | null => / ([A-Z]{2,3}) \d{4}$/.exec(nea
             <p class="hint" style="margin:0" data-testid="mechanics-note">{{ booking }}</p>
           </section>
         }
-        <p class="hint" style="margin:0">{{ w.note }}</p>
       }
     </div>
   `,

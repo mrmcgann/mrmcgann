@@ -157,8 +157,9 @@ describe('Its seller\'s side, on My listings (migrations 157 and 159)', () => {
     expect(x.changed()).toBe(1);
     expect(x.q('background-pay-901')).toBeNull();
     expect(x.q('background-said-901')!.textContent).toBe("Paid. We're checking it now: have another look in a minute.");
+    // said once: not "We're checking it now." under it too
     expect(x.q('background-buy-901')).toBeNull();
-    expect(x.q('background-why-901')!.textContent).toBe("We're checking it now.");
+    expect(x.q('background-why-901')).toBeNull();
     TestBed.resetTestingModule();
     x = box(mine(), () => throwError(() => new HttpErrorResponse({ status: 400, error: { error: "Background checks aren't available right now. Try again later." } })));
     x.q('background-buy-901')!.click();
@@ -168,6 +169,12 @@ describe('Its seller\'s side, on My listings (migrations 157 and 159)', () => {
     expect(x.q('service-error')!.textContent).toBe("Background checks aren't available right now. Try again later.");
     expect(x.changed()).toBe(0);
     expect(x.q('background-said-901')).toBeNull();
+  });
+
+  it('while one\'s on its way, there\'s nothing to buy', () => {
+    const x = box(mine({ checking: true }));
+    expect(x.q('background-buy-901')).toBeNull();
+    expect(x.q('background-why-901')!.textContent).toBe("We're checking it now.");
   });
 
   it('back from paying on Stripe\'s page, it says so, and opens', () => {

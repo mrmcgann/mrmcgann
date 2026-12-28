@@ -2723,6 +2723,7 @@
         "built": "Built",
         "complied": "Compliance plate"
       },
+      "vehicleOther": "The listing says it's {it}. The number plate or VIN it gives is for this one instead, so this report isn't about what's in the photos. Don't pay for anything until the seller can show you why.",
       "vehicleHelp": "Check the VIN on it is this one: it's on the compliance plate, and through the windscreen on most cars. If it isn't, this report is for something else.",
       "foot": "Read from the national vehicle and police records, and from the PPSR, on {day}. Records can be late or wrong, and this isn't an inspection: have it looked at before you buy it."
     },

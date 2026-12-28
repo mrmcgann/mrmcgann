@@ -133,7 +133,7 @@ public static class Invoices
 
     /// <summary>reportPaper(): a vehicle history report as a PDF (my_report(), migration 160): what it's for and when it was read, then
     /// each part in the page's own words.</summary>
-    public static (Paper Paper, string Filename) Report(string reference, string what, string at, JsonObject content, PaperBusiness b)
+    public static (Paper Paper, string Filename) Report(string reference, string what, string at, JsonObject content, PaperBusiness b, JsonObject? said = null)
     {
         ArgumentNullException.ThrowIfNull(b);
         var p = new Paper();
@@ -148,7 +148,7 @@ public static class Invoices
         p.Text($"Report {reference}  ·  Read on {Paper.Day(at)}", 50, 9, colour: Paper.Muted);
         p.Line(18);
         p.Rule();
-        foreach (var s in VehicleReport.Sections(content, at))
+        foreach (var s in VehicleReport.Sections(content, at, said))
         {
             p.Room(70);
             p.Text(s.Title, 50, 11, bold: true, colour: s.Look == "bad" ? Paper.Bad : s.Look == "note" ? Paper.Note : Paper.Ink);

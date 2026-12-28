@@ -117,9 +117,10 @@ public static class ServiceEndpoints
         if (ctx.Member() is not { } who) return Members.SignInFirst();
         if (JsonNode.Parse(await db.ScalarAsync(who, "select my_report($1)::text", [id], ctx.RequestAborted) ?? "null") is not JsonObject r) return Members.Fail(VehicleReport.Said("notFound"), 404);
         var at = (string?)r["at"];
-        r["sections"] = VehicleReport.Json(VehicleReport.Sections(r["content"] as JsonObject, at));
+        r["sections"] = VehicleReport.Json(VehicleReport.Sections(r["content"] as JsonObject, at, r["said"] as JsonObject));
         r["foot"] = r["content"] is JsonObject ? VehicleReport.Foot(at) : "";
         r.Remove("content");
+        r.Remove("said");
         return Edge.Json(r.ToJsonString());
     }
 

@@ -936,6 +936,13 @@ const reportDocs = [
     odometer: [{ km: 1000, on: '2020-01-01' }, { km: 899, on: '2021-01-01' }], listings: [{ on: '2027-01-04', state: 'sold' }] }, ''],
   [{ vehicle: { year: 1900, model: 'X' }, written_off: [{ kind: 'other' }], registration: { status: 'unregistered', state: 'QLD' }, odometer: [{ km: '45,000', on: '2020-01-01' }, { km: '45000.6', on: '2020-02-01' }, { km: -5, on: '2021-01-01' }, { km: null, on: '2021-02-01' }, { km: '', on: '2021-03-01' }, { km: 46000, on: '2021-04-00' }, { km: 44900.6, on: '2020-03-01', from: 'Inspection' }],
     listings: [{ on: '2027-01-04', km: 12.5, state: 'odd' }] }, '2027-01-12T02:30:00Z'], [null, '2027-01-12T02:30:00Z'],
+  // written off, repaired and passed: one write-off; then written off again; and one whose repair came with no day
+  [{ written_off: [{ kind: 'inspected', on: '2018-07-19', state: 'NSW' }, { kind: 'repairable', on: '2018-02-01', state: 'NSW', why: 'Impact: front left' }] }, '2027-01-12T02:30:00Z'],
+  [{ written_off: [{ kind: 'repairable', on: '2018-02-01', state: 'NSW' }, { kind: 'inspected', on: '2018-07-19', state: 'NSW' }, { kind: 'repairable', on: '2022-03-04T00:00:00Z', state: 'QLD', why: 'Water' }] }, '2027-01-12T02:30:00Z'],
+  [{ written_off: [{ kind: 'repairable', on: '2018-02-01' }, { kind: 'inspected' }, { kind: 'inspected', on: '2019-01-01' }, null] }, '2027-01-12T02:30:00Z'],
+  // bought for a listing: what it said it was, the same, near enough, something else, and one whose make is recorded any way
+  ...[{ category: 'cars', make: 'Mazda', model: 'CX-5', year: 2015 }, { category: 'cars', make: 'Ford', model: 'Ranger XLT', year: 2013 }, { category: 'cars', make: 'MAZDA', model: null, year: 2012 }, { category: 'trailers', make: 'Box', model: null, year: null },
+    { category: 'cars', make: null, model: null, year: null }, { category: 'trucks', make: 'Isuzu', model: 'NPR', year: null }, {}].map((said) => [SAMPLE_REPORT.content, SAMPLE_REPORT.at, said]),
 ];
 const payWays = [['direct_debit', null, '3456'], ['card', 'visa', '4242'], ['card', 'amex', '0005'], ['card', 'unknown_brand', '1111'], ['card', 'Mastercard', null],
   ['direct_debit', null, null], ['transfer', null, '1'], [null, null, null], ['card', 'constructor', '1']];
@@ -1265,8 +1272,8 @@ const cases = [
     const r = serviceInvoice(d, b);
     return { fn: 'serviceInvoice', input: { d, b }, expect: { filename: r.filename, ...paperOf(r.paper) } };
   })),
-  ...reportDocs.map(([r, at]) => ({ fn: 'reportSections', input: { r, at }, expect: { sections: reportSections(r, at), foot: reportFoot(at) } })),
-  ...reportDocs.filter(([r, at]) => r && at).flatMap(([content, at], i) => [{ ref: 'VS-00012', what: i ? 'VIN 6G1EXAMPLE9999999' : SAMPLE_REPORT.what, at, content }].map((r) => {
+  ...reportDocs.map(([r, at, said]) => ({ fn: 'reportSections', input: { r, at, said: said ?? null }, expect: { sections: reportSections(r, at, said), foot: reportFoot(at) } })),
+  ...reportDocs.filter(([r, at]) => r && at).flatMap(([content, at, said], i) => [{ ref: 'VS-00012', what: i ? 'VIN 6G1EXAMPLE9999999' : SAMPLE_REPORT.what, at, content, said: said ?? null }].map((r) => {
     const b = i % 2 ? shop : shopDev, x = reportPaper(r, b);
     return { fn: 'reportPaper', input: { r, b }, expect: { filename: x.filename, ...paperOf(x.paper) } };
   })),

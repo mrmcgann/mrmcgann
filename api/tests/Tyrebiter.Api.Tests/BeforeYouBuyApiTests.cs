@@ -230,11 +230,22 @@ public sealed class BeforeYouBuyApiTests(ApiFactory api)
             }
             Assert.Empty((await Get(theirs, "/api/reports"))["reports"]!.AsArray());
 
+            // for a listing whose number plate is something else's: that's said first, in its own words and on its PDF
+            var wrong = await ListedAsync(seller.Id, "2015 Mazda CX-5, another car's plate", "RPT102");
+            reports.Says["RPT102"] = (a) => FakeReports.Clean(a) with { History = FakeReports.Clean(a).History! with { Vehicle = new(2009, "HOLDEN", "Commodore", "Ute", "White", null, "6G1EXAMPLE9999999", a.Plate, a.State, null) } };
+            var not = await Json(await Post(mine, "/api/services", For(wrong)));
+            var odd = await Get(mine, $"/api/reports/{(string)not["report"]!["id"]!}");
+            Assert.Equal("vehicle|bad|2009 HOLDEN Commodore", $"{odd["sections"]![0]!["key"]}|{odd["sections"]![0]!["look"]}|{odd["sections"]![0]!["says"]}");
+            Assert.StartsWith("The listing says it's a 2015 Mazda CX-5. ", (string?)odd["sections"]![0]!["notes"]![0], StringComparison.Ordinal);
+            Assert.Null(odd["said"]);
+            Assert.Equal(HttpStatusCode.OK, (await mine.GetAsync(At($"/api/reports/{(string)not["report"]!["id"]!}/pdf"))).StatusCode);
+            Assert.Equal("30.10", await BalanceAsync(buyer.Id));
+
             // by number plate: the records don't know it, so what was paid is given back while they wait
             reports.Says["QRS77Z"] = (_) => new HistoryAnswer(null, Unknown: true);
             var unknown = await Json(await Post(mine, "/api/services", new { kind = "report", plate = "qrs 77z", state = "VIC", method = "balance" }));
             Assert.Equal("failed|refunded|QRS77Z (VIC)", $"{unknown["report"]!["status"]}|{unknown["sale"]!["status"]}|{unknown["sale"]!["what"]}");
-            Assert.Equal("55.05", await BalanceAsync(buyer.Id));
+            Assert.Equal("30.10", await BalanceAsync(buyer.Id));
             Assert.Equal("Choose the state it's registered in.", await ErrorOf(await Post(mine, "/api/services", new { kind = "report", plate = "QRS77Z", method = "balance" })));
             Assert.StartsWith("Check the VIN", await ErrorOf(await Post(mine, "/api/services", new { kind = "report", vin = "JM0KE1072AO123456", method = "balance" })), StringComparison.Ordinal);
             Assert.Equal(VehicleReport.Said("noCertificate"), await ErrorOf(await mine.GetAsync(At($"/api/reports/{unknown["report"]!["id"]}/certificate"))));
@@ -251,7 +262,7 @@ public sealed class BeforeYouBuyApiTests(ApiFactory api)
             await RunAsync(host);
             Assert.Equal("ready", (string?)(await Get(mine, $"/api/reports/{slow["report"]!["id"]}"))["status"]);
             Assert.Equal($"/account/reports/{slow["report"]!["id"]}", await Row("select link from notifications where user_id = $1 and title = 'Your vehicle history report is ready' order by created_at desc limit 1", buyer.Id));
-            Assert.Equal("30.10", await BalanceAsync(buyer.Id));
+            Assert.Equal("5.15", await BalanceAsync(buyer.Id));
         }
         finally
         {

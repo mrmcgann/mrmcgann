@@ -87,7 +87,7 @@ describe('Buying a vehicle history report (migration 160)', () => {
 
   it('a listing that gives nothing to look up asks for its VIN instead', async () => {
     const { q } = await open({ query: { lot: '7' }, lot: { lot: { id: 7, title: 'A trailer' }, report: null } });
-    expect(q('report-none')!.textContent).toBe("That listing doesn't give its number plate or VIN. Ask the seller for its VIN, then buy the report with that.");
+    expect(q('report-none')!.textContent).toBe("We can't look it up from that listing: its number plate or VIN is missing, or it's for something else. Ask the seller for its VIN, then buy the report with that.");
     expect(q('report-vin')).not.toBeNull();
     expect(q('report-for')).toBeNull();
   });

@@ -198,6 +198,27 @@ public sealed class ListingApiTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task APersonalMembershipThatHasListedItsShareHearsItBeforeItPays()
+    {
+        var seller = await MemberAsync("share@example.com");
+        var client = api.MemberClient(seller, "share@example.com");
+        var id = await SaveAsync(client);
+        // three vehicles listed in the last 12 months, however they ended
+        await api.Database.RunAsync("""
+            insert into lots (status, title, category, vehicle_type, state, suburb, postcode, start_price, ends_at, method, seller_id, published_at)
+            select 'passed', 'Ute ' || n, 'cars', 'car', 'NSW', 'Penrith', '2750', 1, now() - interval '1 day', 'auction', $1, now() - interval '2 months' from generate_series(1, 3) n
+            """, seller);
+        var refused = await ErrorOf(await Post(client, new { op = "confirm", id, acknowledgements = AllAcks, agree = true }));
+        Assert.StartsWith("Not ready to publish: a personal membership can list 3 vehicles in 12 months, and this one has listed 3", refused, StringComparison.Ordinal);
+        Assert.Contains("switch to a business membership", refused, StringComparison.Ordinal);
+        Assert.Equal(0L, await api.Database.RunAsync("select count(*) from listing_fees where lot_id = $1", id));
+        // one in trade has no such limit
+        await api.Database.RunAsync("update profiles set membership = 'business', company_name = 'Share Motors', business_since = now() where id = $1", seller);
+        await api.Database.RunAsync("update lots set seller_type = 'business' where id = $1", id);
+        Assert.StartsWith("Add the street address", await ErrorOf(await Post(client, new { op = "confirm", id, acknowledgements = AllAcks, agree = true })), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task TheSellerTermsAddressAndAccount()
     {
         var seller = await MemberAsync("terms@example.com");

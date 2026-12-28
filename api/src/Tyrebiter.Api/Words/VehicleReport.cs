@@ -24,7 +24,6 @@ public static partial class VehicleReport
     private static readonly JsonObject T = (JsonObject)Shared["words"]!;
     private static readonly JsonObject Records = (JsonObject)Shared["records"]!;
     private static readonly string[] Months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-    private static readonly string[] Worst = ["statutory", "repairable", "other", "inspected"];
 
     private static JsonObject Load()
     {
@@ -85,8 +84,9 @@ public static partial class VehicleReport
             .Where((r) => double.IsFinite(r.Km) && r.Km >= 0 && Day(r.On).Length > 0).Select((r) => (r.Km, On: r.On.Length > 10 ? r.On[..10] : r.On, r.From))
             .OrderBy((r) => r.On, StringComparer.Ordinal).ToList();
 
-    /// <summary>reportSections(): the report in words, in the order a buyer needs it. <paramref name="at"/> is when it was read.</summary>
-    public static IReadOnlyList<Section> Sections(JsonObject? r, string? at)
+    /// <summary>reportSections(): the report in words, in the order a buyer needs it. <paramref name="at"/> is when it was read;
+    /// <paramref name="said"/> what the listing it was bought for said it was.</summary>
+    public static IReadOnlyList<Section> Sections(JsonObject? r, string? at, JsonObject? said = null)
     {
         if (r is null) return [];
         var outOf = new List<Section>();
@@ -102,24 +102,25 @@ public static partial class VehicleReport
         }
         else Add("stolen", "ok", R("stolenNo"));
 
-        // each time it was written off; the worst says what it means
+        // each time it was written off, oldest first: one that was repaired and passed its inspection is one write-off, not two
         if (r["written_off"] is not JsonArray wo) Add("written", "none", W("unknown"));
         else if (wo.Count == 0) Add("written", "ok", R("writtenNo"));
         else
         {
             var words = (JsonObject)Records["written"]!;
-            var kinds = wo.Select((w) => Text((w as JsonObject)?["kind"]) is { } k && words.ContainsKey(k) ? k : "other").ToList();
-            var worst = Worst.FirstOrDefault(kinds.Contains) ?? "other";
+            var list = wo.Select((n) => n as JsonObject).Select((w) => (W: w, Kind: Text(w?["kind"]) is { } k && words.ContainsKey(k) ? k : "other", On: Text(w?["on"]) is { Length: > 10 } long10 ? long10[..10] : Text(w?["on"])))
+                .OrderBy((x) => x.On, StringComparer.Ordinal).ToList();
+            var times = Math.Max(1, list.Count((x) => x.Kind != "inspected"));
+            var now = list.Any((x) => x.Kind == "statutory") ? "statutory" : list[^1].Kind;
             var rows = new List<Row>();
-            for (var i = 0; i < wo.Count; i++)
+            foreach (var (w, kind, _) in list)
             {
-                var w = wo[i] as JsonObject;
                 string on = PlaceAndDay(w?["state"], w?["on"]), why = Text(w?["why"]);
-                if (wo.Count > 1 || on.Length > 0) rows.Add(new(wo.Count > 1 ? (string)words[kinds[i]]! : W("recorded"), on.Length > 0 ? on : W("unknown")));
+                if (list.Count > 1 || on.Length > 0) rows.Add(new(list.Count > 1 ? (string)words[kind]! : W("recorded"), on.Length > 0 ? on : W("unknown")));
                 if (why.Length > 0) rows.Add(new(W("why"), why));
             }
-            Add("written", worst == "statutory" ? "bad" : "note", wo.Count > 1 ? Fill(W("writtenMany"), ("n", wo.Count.ToString(CultureInfo.InvariantCulture))) : (string)words[kinds[0]]!, rows,
-                (string)Records["writtenHelp"]![worst]!);
+            Add("written", now == "statutory" ? "bad" : "note", times > 1 ? Fill(W("writtenMany"), ("n", times.ToString(CultureInfo.InvariantCulture))) : (string)words[now]!, rows,
+                (string)Records["writtenHelp"]![now]!);
         }
 
         var ow = r["owing"] as JsonObject;
@@ -177,7 +178,19 @@ public static partial class VehicleReport
             ("plate", plate.Length > 0 ? plate + (plateIn.Length > 0 ? $" ({plateIn})" : "") : ""), ("built", Month(v?["built"])), ("complied", Month(v?["complied"])),
         };
         var name = string.Join(' ', new[] { year, Text(v?["make"]), Text(v?["model"]) }.Where((x) => x.Length > 0));
-        Add("vehicle", "none", name.Length > 0 ? name : W("unknown"), what.Where((x) => x.Value.Length > 0).Select((x) => new Row(W("vehicle", x.Key), x.Value)), Text(v?["vin"]).Length > 0 ? [W("vehicleHelp")] : []);
+        // what the listing said it was, when the records say it's something else (sameVehicle(), as a background check's told apart)
+        var other = said is not null && !Background.SameVehicle(Text(said["category"]), Text(said["make"]), said["year"], Text(v?["make"]), v?["year"])
+            ? Background.RecordIs(said["year"], Text(said["make"]), Text(said["model"])) : null;
+        List<string> notes = [];
+        if (other is not null) notes.Add(Fill(W("vehicleOther"), ("it", other)));
+        if (Text(v?["vin"]).Length > 0) notes.Add(W("vehicleHelp"));
+        Add("vehicle", other is null ? "none" : "bad", name.Length > 0 ? name : W("unknown"), what.Where((x) => x.Value.Length > 0).Select((x) => new Row(W("vehicle", x.Key), x.Value)), [.. notes]);
+        // then it comes first: nothing else in the report is about what's for sale
+        if (other is not null)
+        {
+            outOf.Insert(0, outOf[^1]);
+            outOf.RemoveAt(outOf.Count - 1);
+        }
         return outOf;
     }
 

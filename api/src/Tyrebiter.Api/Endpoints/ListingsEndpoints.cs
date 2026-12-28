@@ -281,6 +281,15 @@ public static partial class ListingsEndpoints
         var id = Js.Id(b.Number("id"));
         if (await MineAsync(db, id, userId) is not { } lot) return Members.Fail("We couldn't find that listing in your account.", 404);
         if ((string?)lot["status"] != "draft") return Members.Fail("It's listed already.");
+        // a personal membership that's listed its share of vehicles hears it here, before it pays for one that can't go live
+        try
+        {
+            await db.ScalarAsync(Caller.Service, "select platform_listing_limit($1)", [id]);
+        }
+        catch (PostgresException e) when (e.MessageText.StartsWith("not_ready:", StringComparison.Ordinal))
+        {
+            return Members.Fail(Members.Friendly(e, Log(ctx)));
+        }
         var form = new ListItem.Form(ListItem.FormFromRow(lot));
         foreach (var each in Order.Take(Array.IndexOf(Order, "delivery") + 1))
             if (ListItem.StepProblem(each, form, business, identity) is { } problem) return Members.Fail(problem);

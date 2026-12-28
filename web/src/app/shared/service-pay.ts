@@ -27,6 +27,7 @@ const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:flex;flex-direction:column;gap:14px' },
+  styles: `.chips button{height:auto;min-height:46px;padding:10px 20px}`,
   template: `
     @if (ways(); as v) {
       <div class="chips" role="group" [attr.aria-label]="w.how" data-testid="service-how">

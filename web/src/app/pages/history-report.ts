@@ -28,14 +28,16 @@ const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .hr{max-width:1080px;padding-block:clamp(36px,5vw,64px);display:flex;flex-direction:column;gap:clamp(40px,5vw,64px)}
-    .hr-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:clamp(28px,5vw,64px);align-items:start}
-    .hr-say{display:flex;flex-direction:column;gap:18px}
+    /* buying one beside what it is; on a phone, straight after what it is, and before what's in it */
+    .hr-top{display:grid;grid-template:"say buy" auto "in buy" 1fr / minmax(0,1fr) minmax(0,440px);gap:24px clamp(28px,5vw,64px);align-items:start}
+    .hr-say,.hr-in{display:flex;flex-direction:column;gap:18px}
+    .hr-say{grid-area:say}.hr-in{grid-area:in}.hr-buy{grid-area:buy}
     .hr-has{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:9px;font-size:17px;max-width:56ch}
     .hr-buy{gap:16px}
     .hr-price{font-size:26px;font-weight:800;letter-spacing:-0.03em}
-    .hr-example{display:flex;flex-direction:column;gap:14px;scroll-margin-top:110px}
+    .hr-example{padding-block:0;display:flex;flex-direction:column;gap:14px;scroll-margin-top:110px}
     .hr-paper{border:1px solid var(--line);border-radius:28px;padding:clamp(20px,3vw,34px);max-width:760px}
-    @media (max-width:860px){.hr-top{grid-template-columns:minmax(0,1fr)}}
+    @media (max-width:860px){.hr-top{grid-template:"say" "buy" "in" / minmax(0,1fr);row-gap:28px}}
   `,
   template: `
     <div class="wrap hr">
@@ -43,7 +45,9 @@ const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}
         <div class="hr-say">
           <h1 class="d2">{{ w.title }}</h1>
           <p class="lede" style="margin:0">{{ w.lede }}</p>
-          <h2 style="font-size:20px;font-weight:800;margin:6px 0 0">{{ w.hasTitle }}</h2>
+        </div>
+        <div class="hr-in">
+          <h2 style="font-size:20px;font-weight:800;margin:0">{{ w.hasTitle }}</h2>
           <ul class="hr-has" data-testid="report-has">@for (h of w.has; track h) { <li>{{ h }}</li> }</ul>
           <a class="blue" [routerLink]="[]" queryParamsHandling="preserve" fragment="example" style="font-weight:700;align-self:flex-start" data-testid="report-sample-link">{{ w.sample }}</a>
         </div>

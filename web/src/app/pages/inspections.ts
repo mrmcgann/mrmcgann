@@ -26,6 +26,8 @@ const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .ip{max-width:1080px;padding-block:clamp(36px,5vw,64px);display:flex;flex-direction:column;gap:clamp(32px,4vw,48px)}
+    .ip section{padding-block:0;display:flex;flex-direction:column;gap:16px}
+    .ip section.ip-too{gap:10px;border-top:1px solid var(--line);padding-top:24px;max-width:760px}
     .ip-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:20px 36px}
     .ip-steps li{display:flex;flex-direction:column;gap:6px;border-top:3px solid var(--ink);padding-top:14px}
     .ip-steps b{font-size:19px;letter-spacing:-0.02em}
@@ -50,7 +52,7 @@ const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}
         @if (!anyone()) {
           <div class="empty" data-testid="inspect-off"><b style="font-size:20px">{{ w.off }}</b><span class="muted" style="max-width:52ch">{{ w.noneAny }}</span></div>
         } @else {
-          <section style="display:flex;flex-direction:column;gap:16px">
+          <section>
             <div style="display:flex;gap:14px 24px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between">
               <h2 class="d3">{{ w.who }}</h2>
               @if (!lot()) {
@@ -87,7 +89,7 @@ const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}
         <p class="muted" aria-busy="true">Loading…</p>
       }
 
-      <section style="display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:24px;max-width:760px">
+      <section class="ip-too">
         @if (config()?.report) { <span>{{ w.report }}</span><a class="blue" routerLink="/history-report" [queryParams]="lot() ? { lot: lot()!.id } : {}" style="font-weight:700" data-testid="inspect-report">{{ w.reportGo }}</a> }
         @if (config()?.mechanics) { <a class="blue" routerLink="/mechanics" [queryParams]="near()" style="font-weight:700" data-testid="inspect-mechanic">{{ w.mechanic }}</a> }
       </section>

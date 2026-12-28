@@ -4,7 +4,7 @@
 // the PDF alike, so none of them can say something the others don't. The API does the same (Words/VehicleReport.cs, held to
 // these by exported cases) and sends the sections; nothing else reads the records' own fields.
 // It says what was recorded, on the day it was read, never that a vehicle is fine.
-import { BACKGROUND, recordDay, recordPlace, type BackgroundLook } from "./background.ts";
+import { BACKGROUND, recordDay, recordIs, recordPlace, sameVehicle, type BackgroundLook } from "./background.ts";
 import { moneyAuto } from "./format.ts";
 
 /** report_limits(), word for word: how many times we try the records, how long a buyer waits on the page before we say it
@@ -27,6 +27,8 @@ export interface VehicleReport {
 }
 
 /** A part of a report in words: what it says in a line and how it looks, then its details and what to do about it. */
+/** What the listing it was bought for said it was then (vehicle_reports.said); none for one bought by a plate or VIN. */
+export interface ReportSaid { category?: string | null; make?: string | null; model?: string | null; year?: number | string | null }
 export interface ReportSection { key: string; title: string; look: BackgroundLook; says: string; rows: { label: string; value: string }[]; notes: string[] }
 
 export const REPORT = {
@@ -53,6 +55,8 @@ export const REPORT = {
   listed: "Listed here {n} times",
   listedState: { now: "For sale now", sold: "Sold", unsold: "Didn't sell" } as Record<string, string>,
   vehicle: { year: "Year", make: "Make", model: "Model", body: "Body", colour: "Colour", engine: "Engine", vin: "VIN", plate: "Number plate", built: "Built", complied: "Compliance plate" },
+  // the records are for something other than what the listing says it is, so it comes first
+  vehicleOther: "The listing says it's {it}. The number plate or VIN it gives is for this one instead, so this report isn't about what's in the photos. Don't pay for anything until the seller can show you why.",
   vehicleHelp: "Check the VIN on it is this one: it's on the compliance plate, and through the windscreen on most cars. If it isn't, this report is for something else.",
   /** under it all */
   foot: "Read from the national vehicle and police records, and from the PPSR, on {day}. Records can be late or wrong, and this isn't an inspection: have it looked at before you buy it.",
@@ -83,7 +87,7 @@ function sorted(readings: VehicleReport["odometer"]): { km: number; on: string; 
 
 /** The report in words, in the order a buyer needs it: what would stop them buying first, then its past, then what it is.
  *  `at` is when it was read. */
-export function reportSections(r: VehicleReport | null | undefined, at: string | null | undefined): ReportSection[] {
+export function reportSections(r: VehicleReport | null | undefined, at: string | null | undefined, said?: ReportSaid | null): ReportSection[] {
   if (!r) return [];
   const T = REPORT.titles, out: ReportSection[] = [];
 
@@ -92,19 +96,19 @@ export function reportSections(r: VehicleReport | null | undefined, at: string |
     : st.now ? { key: "stolen", title: T.stolen, look: "bad", says: where ? fill(REPORT.stolenWhere, { what: BACKGROUND.stolenYes, where }) : BACKGROUND.stolenYes, rows: [], notes: [REPORT.stolenHelp] }
     : { key: "stolen", title: T.stolen, look: "ok", says: BACKGROUND.stolenNo, rows: [], notes: [] });
 
-  // each time it was written off; the worst says what it means
+  // each time it was written off, oldest first: one that was repaired and passed its inspection is one write-off, not two
   const wo = r.written_off;
   if (!Array.isArray(wo)) out.push({ key: "written", title: T.written, look: "none", says: REPORT.unknown, rows: [], notes: [] });
   else if (!wo.length) out.push({ key: "written", title: T.written, look: "ok", says: BACKGROUND.writtenNo, rows: [], notes: [] });
   else {
     const W = BACKGROUND.written as Record<string, string>, H = BACKGROUND.writtenHelp as Record<string, string>;
-    const kinds = wo.map((w) => (W[text(w?.kind)] ? text(w.kind) : "other"));
-    const worst = ["statutory", "repairable", "other", "inspected"].find((k) => kinds.includes(k)) ?? "other";
-    const rows = wo.flatMap((w, i) => {
+    const list = wo.map((w, i) => ({ w, i, kind: W[text(w?.kind)] ? text(w.kind) : "other", on: text(w?.on).slice(0, 10) })).sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : a.i - b.i));
+    const times = Math.max(1, list.filter((x) => x.kind !== "inspected").length), now = list.some((x) => x.kind === "statutory") ? "statutory" : list[list.length - 1].kind;
+    const rows = list.flatMap(({ w, kind }) => {
       const on = place(w?.state, w?.on), why = text(w?.why);
-      return [...(wo.length > 1 || on ? [{ label: wo.length > 1 ? W[kinds[i]] : REPORT.recorded, value: on || REPORT.unknown }] : []), ...(why ? [{ label: REPORT.why, value: why }] : [])];
+      return [...(list.length > 1 || on ? [{ label: list.length > 1 ? W[kind] : REPORT.recorded, value: on || REPORT.unknown }] : []), ...(why ? [{ label: REPORT.why, value: why }] : [])];
     });
-    out.push({ key: "written", title: T.written, look: worst === "statutory" ? "bad" : "note", says: wo.length > 1 ? fill(REPORT.writtenMany, { n: String(wo.length) }) : W[kinds[0]], rows, notes: [H[worst]] });
+    out.push({ key: "written", title: T.written, look: now === "statutory" ? "bad" : "note", says: times > 1 ? fill(REPORT.writtenMany, { n: String(times) }) : W[now], rows, notes: [H[now]] });
   }
 
   const ow = r.owing, cert = text(ow?.certificate), certRow = cert ? [{ label: REPORT.certificate, value: cert }] : [];
@@ -144,8 +148,11 @@ export function reportSections(r: VehicleReport | null | undefined, at: string |
     [V.year, Number(v.year) > 1900 ? String(v.year) : ""], [V.make, text(v.make)], [V.model, text(v.model)], [V.body, text(v.body)], [V.colour, text(v.colour)], [V.engine, text(v.engine)],
     [V.vin, text(v.vin)], [V.plate, text(v.plate) ? text(v.plate) + (plateState ? ` (${plateState})` : "") : ""], [V.built, month(v.built)], [V.complied, month(v.complied)],
   ] as [string, string][]).filter(([, x]) => x).map(([label, value]) => ({ label, value }));
-  out.push({ key: "vehicle", title: T.vehicle, look: "none", says: [Number(v.year) > 1900 ? String(v.year) : "", text(v.make), text(v.model)].filter(Boolean).join(" ") || REPORT.unknown, rows, notes: text(v.vin) ? [REPORT.vehicleHelp] : [] });
-  return out;
+  // what the listing said it was, when the records say it's something else (sameVehicle(), as a background check's told apart)
+  const other = said && !sameVehicle({ category: text(said.category), make: said.make, year: said.year }, v) ? recordIs(said) : null;
+  const what: ReportSection = { key: "vehicle", title: T.vehicle, look: other ? "bad" : "none", says: [Number(v.year) > 1900 ? String(v.year) : "", text(v.make), text(v.model)].filter(Boolean).join(" ") || REPORT.unknown, rows,
+    notes: [...(other ? [fill(REPORT.vehicleOther, { it: other })] : []), ...(text(v.vin) ? [REPORT.vehicleHelp] : [])] };
+  return other ? [what, ...out] : [...out, what];
 }
 /** Under the sections: when it was read, and what it isn't. */
 export const reportFoot = (at: string | null | undefined): string => (recordDay(at) ? fill(REPORT.foot, { day: recordDay(at) }) : "");
@@ -175,7 +182,7 @@ export const REPORT_PAGE = {
   lede: "Its whole record, before you pay for it. Buy one for anything with a number plate or a VIN: a car, motorbike, truck, bus, caravan, trailer or horse float, whoever's selling it.",
   forListing: "For {title}",
   /** a listing with nothing to look up */
-  noneForListing: "That listing doesn't give its number plate or VIN. Ask the seller for its VIN, then buy the report with that.",
+  noneForListing: "We can't look it up from that listing: its number plate or VIN is missing, or it's for something else. Ask the seller for its VIN, then buy the report with that.",
   has: ["Whether it's reported stolen", "Every time it was written off, with where, when and why", "Whether money is owing on it, with the PPSR's own search certificate", "Where it's registered, and until when", "The kilometres recorded over time, and whether they ever go down", "Every time it's been listed on Tyrebiter", "What it is: its make, model, year, colour, engine and VIN"],
   hasTitle: "What's in it",
   sample: "See an example ›",

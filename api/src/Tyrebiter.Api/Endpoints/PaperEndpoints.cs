@@ -51,7 +51,7 @@ public static class PaperEndpoints
         if (ctx.Member() is not { } who) return Members.SignInFirst();
         if (JsonNode.Parse(await db.ScalarAsync(who, "select my_report($1)::text", [id]) ?? "null") is not JsonObject r || r["content"] is not JsonObject content)
             return Members.Fail(VehicleReport.Said("notFound"), 404);
-        var (paper, filename) = Invoices.Report(Js.String(r["sale"]?["ref"]), Js.String(r["what"]), Js.String(r["at"]), content, Business(site.Value));
+        var (paper, filename) = Invoices.Report(Js.String(r["sale"]?["ref"]), Js.String(r["what"]), Js.String(r["at"]), content, Business(site.Value), r["said"] as JsonObject);
         return Pdf(ctx, paper, filename);
     }
 

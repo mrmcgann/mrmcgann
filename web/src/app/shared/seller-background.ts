@@ -36,7 +36,7 @@ import { ServicePay, type ServiceBought } from './service-pay';
         <div class="row">
           @if (b.open && b.owing_price && b.owing === null && !b.stolen) { <button type="button" class="btn btn-soft" (click)="add.emit()" [attr.data-testid]="'background-add-' + lotId()">{{ s.owingAddGo }}</button> }
           @if (buy().go; as go) { <button type="button" class="btn btn-soft" [attr.aria-expanded]="buying()" (click)="buying.set(!buying())" [attr.data-testid]="'background-buy-' + lotId()">{{ go }}</button> }
-          @if (buy().why; as why) { <span class="muted" role="status" [attr.data-testid]="'background-why-' + lotId()">{{ why }}</span> }
+          @if (!said() && buy().why; as why) { <span class="muted" role="status" [attr.data-testid]="'background-why-' + lotId()">{{ why }}</span> }
         </div>
         @if (buying() && buy().price; as price) {
           <div class="buy" [attr.data-testid]="'background-pay-' + lotId()">

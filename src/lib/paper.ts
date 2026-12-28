@@ -8,7 +8,7 @@ import { planName } from "./listingPlans.ts";
 import { gstMonthName, gstReceiptLine, MONTH_NAMES, type GstReceiptLine } from "./balance.ts";
 import { dealerName, isDealerTier } from "./dealers.ts";
 import { ACCOUNT_INVOICE, billingDate, billingMonth, chargeLine, invoiceNumber, methodWords, type ChargeRow } from "./billing.ts";
-import { REPORT_PAGE, reportFoot, reportSections, type VehicleReport } from "./vehicleReport.ts";
+import { REPORT_PAGE, reportFoot, reportSections, type ReportSaid, type VehicleReport } from "./vehicleReport.ts";
 
 export type Colour = readonly [number, number, number];
 export const INK: Colour = [0.114, 0.114, 0.122];
@@ -317,7 +317,7 @@ export function accountInvoice(doc: AccountInvoiceRow, bank: PaperBank, b: Paper
 }
 
 /** A vehicle history report (my_report()), to put on paper. */
-export type ReportPaperRow = { ref: string; what: string; at: string; content: VehicleReport };
+export type ReportPaperRow = { ref: string; what: string; at: string; content: VehicleReport; said?: ReportSaid | null };
 /** The report as a PDF: what it's for and when it was read, then each part in the page's own words (reportSections()). */
 export function reportPaper(r: ReportPaperRow, b: PaperBusiness) {
   const p = new Paper();
@@ -326,7 +326,7 @@ export function reportPaper(r: ReportPaperRow, b: PaperBusiness) {
   for (const l of columnLines([r.what], 340, 12)) { p.text(l, 50, 12); p.line(16); }
   p.text(`Report ${r.ref}  ·  Read on ${paperDay(r.at)}`, 50, 9, { colour: MUTED }); p.line(18);
   p.rule();
-  for (const s of reportSections(r.content, r.at)) {
+  for (const s of reportSections(r.content, r.at, r.said)) {
     p.room(70);
     p.text(s.title, 50, 11, { bold: true, colour: s.look === "bad" ? BAD : s.look === "note" ? NOTE : INK });
     for (const l of columnLines([s.says], 345, 10)) { p.text(l, 200, 10); p.line(14); }
