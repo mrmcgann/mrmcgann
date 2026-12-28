@@ -257,9 +257,14 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // price tests (migration 145): planning one, and stopping or cancelling it
     "price_test",
     // plain bids and auto-bids (migration 154): one that's too high, one that Buy Now would do, and changing an auto-bid
-    "bid_rule"]) {
+    "bid_rule",
+    // vehicle checks that are paid for (migrations 159 and 160): what they cost us and the prices that have to cover it, one
+    // bought on its own, and a history report
+    "price_cost", "vehicle_costs", "service", "report"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }
   }
+  if (m.includes("service_gone")) return say("We couldn't find that. Start again.");
+  if (m.includes("service_twice")) return say("It's been paid for already.");
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");
   if (m.includes("member_not_found")) return say("We couldn't find that member.");
   if (m.includes("no_bids")) return say("That member hasn't bid on this listing.");

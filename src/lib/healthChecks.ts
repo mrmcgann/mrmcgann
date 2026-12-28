@@ -203,6 +203,15 @@ export const ago = (ms: number) => {
   return `${Math.round(ms / (24 * 60 * MIN))} days`;
 };
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-AU")} ${n === 1 ? one : many}`;
+/** Why vehicle checks or reports can't be on (background_why_off(), reports_why_off()): we haven't said what they cost us,
+ *  or a price doesn't cover it. */
+function notCovered(off: unknown): { detail: string; fix: string } | null {
+  const o = (off && typeof off === "object" ? off : {}) as { why?: unknown; prices?: unknown };
+  if (o.why === "costs") return { detail: "What the supplier charges us isn't filled in, so nothing's asked for: every check has to be paid for by a price that covers it.", fix: "Fill it in on Admin → Vehicle checks." };
+  if (o.why !== "price") return null;
+  const names = Array.isArray(o.prices) ? o.prices.map((x) => scrub(String(x), 80)).join("; ") : "";
+  return { detail: `What they cost us is more than these prices cover: ${names || "a listing's"}.`, fix: "Raise the prices on Admin → Prices, or correct what they cost us on Admin → Vehicle checks." };
+}
 const since = (iso: string | null | undefined, now: number) => (iso ? now - new Date(iso).getTime() : null);
 const gb = (bytes: number) => `${(bytes / 1024 ** 3).toFixed(bytes < 1024 ** 3 ? 2 : 1)} GB`;
 
@@ -708,8 +717,9 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           detail: `${plural(n("checked"), "check")} in the last day, ${n("flagged").toLocaleString("en-AU")} flagged for the team.` });
   }
 
-  // ---- Background checks on vehicles (migration 157): the API's clock says every minute whether a supplier's connected and
-  // what's waiting; nothing shows until it has said once.
+  // ---- Background checks on vehicles (migrations 157 and 159): the API's clock says every minute whether a supplier's
+  // connected, why they're off (what they cost us isn't filled in, or a price doesn't cover it) and what's waiting; nothing
+  // shows until it has said once.
   const looked = s.marks?.background;
   if (looked?.at) {
     const v = looked.value || {};
@@ -723,7 +733,9 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           fix: "Choose a supplier and connect it (infra/README.md, step 21)." }
       : v.off === true
       ? { key: "jobs.background", area: AREA_JOBS, status: "warn", title: "Background checks on vehicles are switched off",
-          detail: "A supplier is connected, but our team turned the checks off.", fix: "Switch them back on (the background setting)." }
+          detail: "A supplier is connected, but our team turned the checks off.", fix: "Switch them back on in Admin → Vehicle checks." }
+      : notCovered(v.why_off)
+      ? { key: "jobs.background", area: AREA_JOBS, status: "warn", title: "Background checks on vehicles are off", ...notCovered(v.why_off)! }
       : !(age <= 15 * MIN)
       ? { key: "jobs.background", area: AREA_JOBS, status: "warn", title: `Background checks haven't run for ${ago(age)}`,
           detail: "The clock runs them every minute.", fix: "If the clock is running, look for its errors below." }
@@ -736,6 +748,31 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           fix: "Check the supplier's own status page and its key, then check each one again from its listing's staff page." }
       : { key: "jobs.background", area: AREA_JOBS, status: "ok", title: "Background checks on vehicles are running",
           detail: `${plural(n("done"), "check")} in the last day${v.owing === true ? "" : ", without money owing: the supplier isn't set up for it"}.` });
+  }
+
+  // ---- Vehicle history reports (migration 160): bought ones, read as they're paid for. Off without a supplier is said
+  // above already, so this shows once there's one, or once somebody has bought one.
+  const sold = s.marks?.vehicle_reports;
+  if (sold?.at && (sold.value?.ready === true || Number(sold.value?.waiting) > 0)) {
+    const v = sold.value || {};
+    const n = (k: string) => Math.max(0, Math.round(Number(v[k]) || 0));
+    const age = now - new Date(sold.at).getTime();
+    const oldest = n("oldest"), failed = n("failed");
+    const said = typeof v.problem === "string" && v.problem ? ` The last one said: “${scrub(v.problem, 160)}”.` : "";
+    add(!(age <= 15 * MIN)
+      ? { key: "jobs.reports", area: AREA_JOBS, status: "warn", title: `History reports haven't run for ${ago(age)}`,
+          detail: "The clock looks for paid ones every minute.", fix: "If the clock is running, look for its errors below." }
+      : oldest > 900
+      ? { key: "jobs.reports", area: AREA_JOBS, status: "fail", title: `${plural(n("waiting"), "history report")} paid for and not delivered`,
+          detail: `The oldest has waited ${ago(oldest * 1000)}. Each is given back by itself after 5 tries.${said}`, fix: "Check the supplier's own status page and its key." }
+      : v.ready !== true || notCovered(v.why_off) || (v.why_off as { why?: unknown } | null)?.why === "team"
+      ? { key: "jobs.reports", area: AREA_JOBS, status: "warn", title: "History reports are off",
+          ...(notCovered(v.why_off) ?? { detail: v.ready !== true ? "No supplier is connected, so nobody can buy one." : "Our team turned them off, so nobody can buy one.", fix: v.ready !== true ? "Connect one (infra/README.md, step 21)." : "Switch them back on in Admin → Vehicle checks." }) }
+      : failed
+      ? { key: "jobs.reports", area: AREA_JOBS, status: "warn", title: `${plural(failed, "history report")} couldn't be done`,
+          detail: `Each was tried 5 times in the last day, and its buyer has their money back.${said}`, fix: "Check the supplier's own status page and its key." }
+      : { key: "jobs.reports", area: AREA_JOBS, status: "ok", title: "History reports are being delivered",
+          detail: `${plural(n("done"), "report")} in the last day.` });
   }
 
   // ---- On call (migration 101): each Site health run says who's on call (oncall_tick()); nothing shows until the rota

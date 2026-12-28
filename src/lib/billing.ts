@@ -64,6 +64,7 @@ export type ChargeRow = {
 const storeWhat = (plan: ChargeRow["plan"]) =>
   isDealerTier(plan?.plan) ? `${dealerName(plan?.plan as string)} dealer package, ${Number(plan?.limit) || 0} listings` : "Store page";
 
+const SERVICE_LINE = "Vehicle check or report";
 /** What a charge was for, in a line: "Listing: Premium, 2019 Toyota Corolla (Listing #123)". */
 export function chargeLine(c: ChargeRow | null | undefined): string {
   const x = c || {};
@@ -74,6 +75,8 @@ export function chargeLine(c: ChargeRow | null | undefined): string {
     case "upgrade": return `Listing upgrade to ${planName(x.plan || {})}, ${listing}`;
     case "raised": return `Listing: ${planName(x.plan || {})} in a higher price band, ${listing}`;
     case "success_fee": return `Success fee: ${listing}`;
+    // another background check, or a vehicle history report (migration 159): its note says which, and what it's for
+    case "service": return x.note ? String(x.note) : x.title ? (x.lot_id ? `${SERVICE_LINE}: ${x.title}` : String(x.title)) : SERVICE_LINE;
     case "store": return `${storeWhat(x.plan)}: one month${x.start ? ` from ${chargeDay(x.start)}` : ""}${store}`;
     case "store_part": return `${storeWhat(x.plan)}: the rest of the month${x.end ? ` to ${chargeDay(x.end)}` : ""}${store}`;
     case "store_setup": return `Store setup (once)${store}`;

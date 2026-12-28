@@ -10,12 +10,12 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export const STAFF_NAV: [href: string, label: string][] = [
   ["/admin", "Dashboard"], ["/admin/queue", "Queue"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/prices", "Prices"], ["/admin/invoicing", "Invoicing"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/disputes", "Dispute reports"], ["/admin/reports", "Reports"],
   ["/admin/questions", "Questions"], ["/admin/feedback", "Feedback"], ["/admin/users", "Members"], ["/admin/stores", "Stores"], ["/admin/messages", "Contact messages"], ["/admin/leads", "Leads"],
-  ["/admin/partners", "Partners"], ["/admin/car-ratings", "Car ratings"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"],
+  ["/admin/partners", "Partners"], ["/admin/car-ratings", "Car ratings"], ["/admin/vehicle-checks", "Vehicle checks"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"],
   ["/admin/health", "Site health"], ["/admin/on-call", "On call"], ["/admin/site-status", "Site status"], ["/admin/api-apps", "API applications"], ["/admin/settings", "Fees & settings"], ["/admin/staff", "Staff"], ["/admin/security", "Security"],
 ];
 
 /** The staff pages built since the move to the new website, which only it has: the first website's menu leaves them out. */
-export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes", "/admin/on-call", "/admin/site-status", "/admin/api-apps", "/admin/staff", "/admin/car-ratings"];
+export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes", "/admin/on-call", "/admin/site-status", "/admin/api-apps", "/admin/staff", "/admin/car-ratings", "/admin/vehicle-checks"];
 
 /** Around every staff page. */
 export const STAFF_SHELL = {
@@ -763,11 +763,12 @@ export const MESSAGES_PAGE = {
 
 // ---- Leads and partners ----
 
-/** The marketplace's partners are lenders and brokers, and insurers (the finance and insurance pages). */
-export const MARKET_PARTNER_KINDS: [kind: string, label: string][] = [["finance", "Finance (lender or broker)"], ["insurance", "Insurance"]];
-/** Every kind a partner can be (the agent model's inspections, transport and warranties too), for a partner already saved. */
+/** The marketplace's partners are lenders and brokers, and insurers (the finance and insurance pages), and the companies
+ *  a pre-purchase inspection or a mechanic is booked with (migration 160). */
+export const MARKET_PARTNER_KINDS: [kind: string, label: string][] = [["finance", "Finance (lender or broker)"], ["insurance", "Insurance"], ["inspection", "Pre-purchase inspections"], ["mechanic", "Find a mechanic"]];
+/** Every kind a partner can be (the agent model's transport and warranties too), for a partner already saved. */
 export const PARTNER_KIND_LABELS: Record<string, string> = {
-  finance: "Finance (lender or broker)", insurance: "Insurance", inspection: "Mobile inspection", transport: "Transport (car carrier)", warranty: "Warranty / roadside assistance",
+  finance: "Finance (lender or broker)", insurance: "Insurance", inspection: "Pre-purchase inspections", mechanic: "Find a mechanic", transport: "Transport (car carrier)", warranty: "Warranty / roadside assistance",
 };
 
 export const LEADS_PAGE = {
@@ -793,7 +794,7 @@ export const LEADS_PAGE = {
 export const PARTNERS_PAGE = {
   title: "Partners",
   heading: "Partners.",
-  lede: (total: string) => `Lenders and brokers (they need an Australian Credit Licence) and insurers (an AFS licence). A partner only shows on the site once it's switched on. Enter rates and fees exactly as the partner advertises them, and the commission note you've agreed. Fees recorded on leads: ${total} all time.`,
+  lede: (total: string) => `Lenders and brokers (they need an Australian Credit Licence), insurers (an AFS licence), and the companies people book a pre-purchase inspection or a mechanic with. A partner only shows on the site once it's switched on. Enter rates and fees exactly as the partner advertises them, and the commission note you've agreed. Fees recorded on leads: ${total} all time.`,
   columns: ["Partner", "Shows", "Last 30 days", "All time", ""],
   sample: "sample",
   noLicence: "no licence entered",
@@ -1639,4 +1640,64 @@ export const CAR_RATINGS_ADMIN = {
   save: "Save",
   saving: "Saving…",
   failed: "Couldn't save.",
+};
+
+/** Vehicle checks (/admin/vehicle-checks, migrations 159 and 160): what the supplier charges us, whether every price that has
+ *  a check built in covers it, whether checks and history reports are on, and how many we've paid for. */
+export const VEHICLE_CHECKS_ADMIN = {
+  title: "Vehicle checks",
+  heading: "Vehicle checks.",
+  lede: "Every background check and history report is paid for before we ask for it: a listing's price has its checks built in, and anything more is bought. Nothing's asked for until every price covers what it costs us.",
+  on: "On",
+  off: "Off",
+  checks: "Background checks",
+  reports: "History reports",
+  turnOn: "Turn on",
+  turnOff: "Turn off",
+  /** why one isn't on (background_why_off(), reports_why_off()) */
+  why: {
+    supplier: "No supplier's connected yet. They start by themselves once one is, as long as the costs below are filled in and every price covers them.",
+    team: "Turned off by our team.",
+    costs: "Fill in what each one costs us below. Nothing's asked for until we know.",
+    price: "These prices don't cover what they cost us: {prices}. Raise them on Prices, or change the costs below if they're wrong.",
+  } as Record<string, string>,
+  checksOn: "Listings are checked as they're paid for.",
+  checksNoOwing: "The supplier isn't set up for money owing, so no listing is checked for that.",
+  reportsOn: "Anyone can buy one, on a listing or by number plate or VIN.",
+  costs: "What each one costs us",
+  costsLead: "What the supplier charges, before GST. Leave one empty until you know it.",
+  costFields: [["records", "Vehicle and police records", "Stolen, written off and registered, each time we ask."], ["owing", "PPSR search", "Money owing, each time we ask."], ["report", "History report", "A whole report, with its PPSR certificate."]] as [key: "records" | "owing" | "report", label: string, hint: string][],
+  check: "Check it",
+  checking: "Checking…",
+  save: "Save",
+  saving: "Saving…",
+  failed: "Couldn't save.",
+  /** what saving it would do */
+  would: { on: "Every price covers it.", off: "These prices don't cover it, so checks or reports stay off until they do:", least: "{name}{band}: {amount} now, and it has to be at least {least}." },
+  prices: "What each price pays for",
+  pricesLead: "What's left of each price, before GST, once its checks are paid for.",
+  priceColumns: ["Price", "Now", "Its checks cost us", "Left"],
+  band: " ({band})",
+  tested: " (in a price test)",
+  notYet: "-",
+  short: "Too low",
+  plan: "Change a price ›",
+  used: "What we've asked for",
+  usedColumns: ["Month", "What for", "Records", "PPSR searches", "Cost us"],
+  usedNone: "Nothing yet.",
+  usedWhy: { price: "Built into a listing's price", package: "Built into a dealer package", given: "Given by our team", bought: "Bought on its own", staff: "Asked for by our team" } as Record<string, string>,
+  usedReports: "History reports",
+  sold: "Sold on their own",
+  soldLine: "{month}: {n}, {net} before GST{back}",
+  soldBack: ", {n} refunded",
+  soldNames: { check: ["background check", "background checks"], report: ["history report", "history reports"] } as Record<string, [string, string]>,
+  latest: "Latest reports",
+  latestNone: "Nobody's bought one yet.",
+  latestColumns: ["Bought", "For", "Member", "Paid", "Where it's up to"],
+  reportStatus: { waiting: "On its way", ready: "Ready", failed: "Couldn't be read" } as Record<string, string>,
+  refunded: "refunded",
+  book: "Inspections and mechanics",
+  bookLine: { inspection: ["{n} company to book an inspection with.", "{n} companies to book an inspection with."], mechanic: ["{n} company to find a mechanic with.", "{n} companies to find a mechanic with."] } as Record<string, [string, string]>,
+  bookNone: { inspection: "Nobody to book an inspection with yet.", mechanic: "Nobody to find a mechanic with yet, so the page has only the workshops on Tyrebiter." } as Record<string, string>,
+  bookGo: "Partners ›",
 };

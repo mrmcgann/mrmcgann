@@ -168,6 +168,8 @@
    "refund_live": "Only the fees of a listing that never went live, or that we took down, can be refunded.",
    "sale_not_found": "We couldn't find that sale.",
    "sale_not_running": "The sale isn't running.",
+   "service_gone": "We couldn't find that. Start again.",
+   "service_twice": "It's been paid for already.",
    "status_locked": "This vehicle has already sold or closed, so it can't be put back on sale from here.",
    "stock_full": "There's no room left in your dealer package.",
    "stock_gone": "That listing has closed, so it wasn't changed.",
@@ -736,6 +738,12 @@
     "punct": true,
     "trim": true
    },
+   "price_cost": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "price_notice": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
@@ -761,6 +769,12 @@
     "trim": true
    },
    "relist_listed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "report": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
     "punct": true,
@@ -875,6 +889,12 @@
     "trim": true
    },
    "seller_not_agreed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "service": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
     "punct": true,
@@ -1004,6 +1024,12 @@
     "bare": "Something went wrong. Please try again.",
     "empty": "That step doesn't fit where it's up to.",
     "punct": false,
+    "trim": true
+   },
+   "vehicle_costs": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
     "trim": true
    },
    "warranty_needed": {

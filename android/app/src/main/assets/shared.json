@@ -1025,11 +1025,12 @@
         "Ask sellers questions",
         "List anything for sale"
       ],
-      "pays": "Your balance pays Tyrebiter's fees: listing fees, promotions and success fees. It never pays another member: you pay a seller directly, the way the listing says.",
+      "pays": "Your balance pays Tyrebiter's fees: listing fees, promotions, success fees, and vehicle checks and reports. It never pays another member: you pay a seller directly, the way the listing says.",
       "entries": {
         "topup": "Top-up",
         "listing_fee": "Listing fee",
         "success_fee": "Success fee",
+        "service": "Vehicle check or report",
         "withdrawal": "Withdrawal",
         "withdrawal_reversed": "Withdrawal cancelled",
         "refund": "Refund",
@@ -1045,10 +1046,10 @@
         " These are Tyrebiter's own details, for your balance only. We never change them by email, text or phone. Unsure? Call us first."
       ],
       "arrives": "It's on your balance once it arrives: usually within minutes by PayID, or a business day by bank transfer. We'll let you know.",
-      "gstLine": "A tax invoice for each month's top-up, cash-out and success fees, ready once the month has ended. Listing fees, promotions and store payments have their own.",
+      "gstLine": "A tax invoice for each month's top-up, cash-out and success fees, ready once the month has ended. Listing fees, promotions, vehicle checks and reports, and store payments have their own.",
       "refunds": {
         "title": "Refunds of our fees",
-        "lede": "Fees we've given back, and where each one went. A listing fee or a store payment gets an adjustment note; a top-up, withdrawal or success fee comes off that month's GST receipt.",
+        "lede": "Fees we've given back, and where each one went. A listing fee, a vehicle check or report, or a store payment gets an adjustment note; a top-up, withdrawal or success fee comes off that month's GST receipt.",
         "none": "No refunds of our fees.",
         "to": {
           "balance": "Back on your balance",
@@ -8174,9 +8175,12 @@
         "ask": "Ask about {about}",
         "askText": "Hi, I'd like to ask about {about}.",
         "askThem": "Ask them about it",
+        "licence": "Repairer licence {number}",
         "warranty": "You don't need a warranty to keep any consumer guarantee rights you have: where they apply, they're free.",
         "link": "^https://[A-Za-z0-9.-]+\\.[A-Za-z]{2,}([/?#][A-Za-z0-9._~:/?#@!$&'()*+,;=%-]*)?$",
-        "linkMax": 200
+        "linkMax": 200,
+        "licenceRule": "^[A-Za-z0-9][A-Za-z0-9 &'().,/-]*$",
+        "licenceMax": 60
       },
       "makeCategories": [
         "cars",
@@ -9460,8 +9464,10 @@
       "unknown": "The records didn't say",
       "none": {
         "plate": "There's no background check, because the seller hasn't given its number plate.",
-        "vin": "There's no background check, because the seller hasn't given its VIN."
+        "vin": "There's no background check, because the seller hasn't given its VIN.",
+        "check": "This listing doesn't have a background check. You can ask the seller to add one."
       },
+      "old": "Its last background check was on {day}. That's too long ago to go by, so ask the seller for a new one.",
       "waiting": "We're checking it now. Have another look in a few minutes.",
       "failed": "We couldn't check this one.",
       "unmatched": "We couldn't match it to the national records, so there's no background check. Ask the seller for its VIN.",
@@ -9478,6 +9484,8 @@
       "brief": {
         "see": "See the check ›",
         "none": "None yet: it needs its number plate or VIN",
+        "noCheck": "None",
+        "old": "Too long ago to show",
         "waiting": "Being checked now",
         "failed": "Couldn't be checked",
         "unmatched": "Couldn't be matched",
@@ -9492,11 +9500,11 @@
         "suspended": "If that's wrong, ask the road authority to fix it, then check it again.",
         "owing": "Recorded for {who}. If it's been paid off, ask them to take it off the PPSR, then check it again. If it hasn't, tell buyers how you'll pay it off.",
         "owingNoName": "If it's been paid off, ask the lender to take it off the PPSR, then check it again. If it hasn't, tell buyers how you'll pay it off.",
-        "owingAdd": "Buyers see that money owing hasn't been checked. Add it for {price}, or it's free with Standard and Premium.",
+        "owingAdd": "Buyers see that money owing hasn't been checked. Add it for {price}, or it's included with Standard and Premium.",
         "owingAddGo": "Add a money owing check",
         "belongs": "The records say {what} is {is}.",
         "notFound": "We couldn't find {what} in the records.",
-        "fix": "Check it in Edit listing, and we'll look again.",
+        "fix": "Put it right in Edit listing, then check it again.",
         "fixAsk": "If it's wrong, contact us: its details can't change once it's had a bid.",
         "plate": "number plate {plate} ({state})",
         "vin": "VIN {vin}",
@@ -9504,10 +9512,13 @@
         "noneAsk": "Buyers see that there's no background check. Contact us to add its {what}: its details can't change once it's had a bid.",
         "needPlate": "number plate",
         "needVin": "VIN",
-        "again": "Check it again",
-        "checking": "We're checking it again now.",
-        "againFrom": "You can check it again from {when}.",
-        "againNone": "You've checked it again {n} times. If something's still wrong, contact us."
+        "noCheck": "Buyers see that it doesn't have a background check.",
+        "old": "Its last one was on {day}, so buyers don't see what it said any more.",
+        "checking": "We're checking it now.",
+        "buy": "Check it for {price}",
+        "buyAgain": "Check it again for {price}",
+        "buyNote": "We read the national records and the PPSR as soon as it's paid for, and buyers see what they say, whatever it is. If we can't read them, you get your money back.",
+        "bought": "Paid. We're checking it now: have another look in a minute."
       },
       "sale": {
         "title": "Before you pay",
@@ -9551,7 +9562,118 @@
         "trailers",
         "horse-floats"
       ],
-      "again": 3
+      "pays": {
+        "pays": "Its background check is built into the price: one as it's listed, and another if you accept an offer.",
+        "keeps": "Listing it again is free, so it keeps its last background check, from {day}. Another one is {price}, on My listings.",
+        "none": "Listing it again is free, so it doesn't come with a background check. Buyers see that it has none, and you can buy one for {price} on My listings."
+      }
+    },
+    "services": {
+      "names": {
+        "check": "Background check",
+        "report": "Vehicle history report"
+      },
+      "how": "How to pay",
+      "fromBalance": "From my balance ({balance})",
+      "byCard": "By card",
+      "onAccount": "On my account",
+      "go": "Pay {amount}",
+      "goAccount": "Put {amount} on my account",
+      "busy": "One moment…",
+      "gst": "Including GST, with a tax invoice.",
+      "accountNote": "It goes on your next monthly invoice.",
+      "invoice": "Tax invoice {ref}",
+      "refunded": "Refunded",
+      "later": "Your bank is still processing the payment. We'll let you know once it's through."
+    },
+    "beforeYouBuy": {
+      "rows": {
+        "inspection": "Pre-purchase inspection",
+        "inspectionLine": "An independent mechanic looks it over, where it is.",
+        "inspectionGo": "Book now ›",
+        "report": "Vehicle history report",
+        "reportLine": "Every write-off, the kilometres over time, and money owing with a PPSR certificate.",
+        "reportGo": "Buy now, {price} ›"
+      },
+      "inspections": {
+        "title": "Pre-purchase inspection",
+        "lede": "An independent mechanic looks it over where it is, before you buy it, and sends you a report.",
+        "forListing": "For {title}, in {place}",
+        "steps": [
+          {
+            "title": "Ask the seller first",
+            "text": "Find out when it can be looked at, and where. Most inspections are done at the seller's home or work."
+          },
+          {
+            "title": "Book it",
+            "text": "Choose who looks at it. You book and pay on their own site."
+          },
+          {
+            "title": "Read their report",
+            "text": "Then bid, buy it or make your offer knowing what you're getting."
+          }
+        ],
+        "ask": "Ask the seller ›",
+        "auction": "It's an auction, so have it looked at before you bid: a winning bid is a purchase.",
+        "where": "Where is it?",
+        "whereAll": "Anywhere in Australia",
+        "who": "Who can look at it",
+        "none": "Nobody we work with covers {place} yet.",
+        "noneAny": "Any mechanic you trust can do one: ask the seller if they can come and look at it.",
+        "off": "We don't have a company to book with yet.",
+        "report": "What's been recorded about it is a different check: whether it's stolen, written off or has money owing on it.",
+        "reportGo": "Vehicle history report ›",
+        "mechanic": "Find a mechanic ›"
+      },
+      "mechanics": {
+        "title": "Find a mechanic",
+        "lede": "For a service, a repair, or someone to look at it before you buy: businesses on Tyrebiter with a workshop near you.",
+        "ledePartner": "For a service, a repair, or someone to look at it before you buy.",
+        "where": "Suburb or postcode",
+        "find": "Find a mechanic",
+        "online": "Book online",
+        "onTyrebiter": "On Tyrebiter",
+        "found": "{n} within {km} km of {place}",
+        "none": "No businesses on Tyrebiter have a workshop within {km} km of {place} yet.",
+        "licence": "Repairer licence {number}",
+        "away": "{km} km away",
+        "near": "Under 1 km away",
+        "store": "See their store ›",
+        "workshop": "Their workshop ›",
+        "off": "Find a mechanic isn't available yet.",
+        "note": "Each one is a separate business that sets its own prices and is responsible for its own work."
+      },
+      "card": {
+        "from": "From {price}",
+        "ready": "Report: {when}",
+        "everywhere": "All of Australia",
+        "covers": "Covers {places}",
+        "book": "Book now",
+        "find": "Find one near you",
+        "leaving": "Opens their site",
+        "example": "Example"
+      },
+      "note": "Each one is a separate company: you book with it and pay it, and its own terms and privacy policy apply. Its report is its opinion on the day, not Tyrebiter's. We don't recommend one over another, we haven't compared every company, and we may be paid a commission, as each one says.",
+      "reports": {
+        "title": "Vehicle history report",
+        "mine": "Vehicle history reports",
+        "mineLede": "The reports you've bought. We keep them for 7 years.",
+        "empty": "You haven't bought any reports yet.",
+        "emptyGo": "Get a vehicle history report",
+        "waiting": "We're getting it now. This page shows it as soon as it's here.",
+        "slow": "The records are taking longer than usual. You don't need to wait: we'll let you know when it's ready, or give your money back if they can't be read.",
+        "failed": "We couldn't get this one, so we've given your money back.",
+        "status": {
+          "waiting": "On its way",
+          "ready": "Ready",
+          "failed": "Couldn't be read"
+        },
+        "pdf": "Download it as a PDF",
+        "certificate": "PPSR certificate (PDF)",
+        "invoice": "Tax invoice",
+        "listing": "See the listing ›",
+        "notFound": "We couldn't find that report in your account."
+      }
     },
     "carRatings": {
       "safety": "Safety rating",

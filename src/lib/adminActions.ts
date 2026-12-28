@@ -6,7 +6,8 @@ import { cleanAbn, isAbn } from "./abn.ts";
 import { money } from "./format.ts";
 import { AD_IMAGE_MAX, AD_SIZES, brisbaneEnd, brisbaneStart, fitsSize, isNative, isSize, nativeAlt, nativeCopy, sizeText, type BannerInput, type ImageInfo } from "./ads.ts";
 import { cutText } from "./askWords.ts";
-import { INSURANCE_FEATURES, WARRANTY_FEATURES } from "./finance.ts";
+import { ROAD_VEHICLES } from "./categories.ts";
+import { INSPECTION_FEATURES, INSURANCE_FEATURES, WARRANTY_FEATURES } from "./finance.ts";
 import { formFromRow, listingRow, stepProblem, type ListingForm } from "./listItem.ts";
 import { PLAN_EXTRAS } from "./listingPlans.ts";
 
@@ -158,6 +159,9 @@ export const ACTION_WORDS = {
   partnerLicenceWarranty: "Enter their AFSL (or the insurer behind the warranty) before switching them on.",
   partnerCommission: "Enter the commission note before switching them on (customers must be told).",
   partnerEmail: "Check the email address leads go to.",
+  partnerSite: "Enter the page to book on before switching them on: people book on their own site.",
+  partnerStates: "Choose the states they work in from the list.",
+  partnerCategories: "Choose what they look at from the list.",
   partnerSlugTaken: "Another partner already uses that short link name.",
   // The staff's tools for listings (migration 58)
   listingNumber: "Enter the listing's number.",
@@ -426,7 +430,7 @@ export const reportNotice = (lot: unknown, url: string) => ({ title: ACTION_WORD
 
 // ---- Partners: what shows on the finance, insurance and warranty pages, and where leads go ----
 
-export const PARTNER_KINDS = ["finance", "insurance", "inspection", "transport", "warranty"];
+export const PARTNER_KINDS = ["finance", "insurance", "inspection", "mechanic", "transport", "warranty"];
 /** The partner's text fields (blank is none) and number fields, as the editor shows them. */
 export const PARTNER_TEXTS = ["name", "slug", "licence", "blurb", "comparison_basis", "turnaround", "pds_url", "tmd_url", "privacy_url", "referral_url", "commission_note"];
 export const PARTNER_NUMBERS = ["rate_from", "comparison_rate", "establishment_fee", "monthly_fee", "min_amount", "max_amount", "min_term_months", "max_term_months", "price_from", "sort"];
@@ -436,10 +440,20 @@ const PARTNER_WHOLE = ["min_term_months", "max_term_months", "sort"];
 const PARTNER_LINKS = ["pds_url", "tmd_url", "privacy_url", "referral_url"];
 export const PARTNER_LABELS: Record<string, string> = {
   name: "Name", slug: "Short name for links (a-z, 0-9, -)", licence: "Licence (e.g. ACL 123456 or AFSL 123456)", blurb: "One line about them", comparison_basis: "Comparison rate example", turnaround: "Turnaround (inspections, quotes)",
-  pds_url: "PDS link", tmd_url: "TMD link", privacy_url: "Their privacy policy", referral_url: "Quote link ({amount} {term} {make} {model} {year} {postcode} {lot})", commission_note: "Commission note shown to customers (say how much, or how it's worked out)",
+  pds_url: "PDS link", tmd_url: "TMD link", privacy_url: "Their privacy policy", referral_url: "Quote or booking link ({amount} {term} {make} {model} {year} {postcode} {suburb} {state} {plate} {listing} {lot})", commission_note: "Commission note shown to customers (say how much, or how it's worked out)",
   rate_from: "Rate from (% p.a.)", comparison_rate: "Comparison rate (% p.a.)", establishment_fee: "Establishment fee ($)", monthly_fee: "Monthly fee ($)", min_amount: "Min loan ($)", max_amount: "Max loan ($)",
   min_term_months: "Min term (months)", max_term_months: "Max term (months)", price_from: "Inspection price from ($)", sort: "Order on the page",
 };
+/** Where a partner can say it works, and what it can say it looks at (the vehicles a background check is for). */
+export const PARTNER_STATES = ["QLD", "NSW", "VIC", "WA", "SA", "TAS", "ACT", "NT"];
+export const PARTNER_CATEGORIES: string[] = [...ROAD_VEHICLES];
+/** What was chosen from a list, once each and in the list's order (none sent: none); null when something isn't on it. */
+function chosen(v: unknown, list: string[]): string[] | null {
+  if (v == null || v === "") return [];
+  const given = Array.isArray(v) ? v.map(String) : null;
+  return given && given.every((x) => list.includes(x)) ? list.filter((x) => given.includes(x)) : null;
+}
+
 /** A new finance partner's comparison rate example, until staff change it. */
 export const PARTNER_BASIS = "$30,000 secured loan over 5 years";
 
@@ -470,7 +484,15 @@ export function partnerInput(raw: unknown): { error: string } | PartnerSave {
   row.active = b.active === true; row.sponsored = b.sponsored === true; row.accepts_leads = b.accepts_leads !== false; row.sample = b.sample === true;
   if (row.active && ["finance", "insurance", "warranty"].includes(kind) && !row.licence) return { error: kind === "warranty" ? ACTION_WORDS.partnerLicenceWarranty : ACTION_WORDS.partnerLicence };
   if (row.active && !row.commission_note) return { error: ACTION_WORDS.partnerCommission };
-  const list = kind === "insurance" ? INSURANCE_FEATURES : kind === "warranty" ? WARRANTY_FEATURES : null;
+  // booked on their own site (migration 160): where to, the states they work in and what they look at (none: all of them)
+  if (kind === "inspection" || kind === "mechanic") {
+    if (row.active && !row.referral_url) return { error: ACTION_WORDS.partnerSite };
+    const states = chosen(b.states, PARTNER_STATES), categories = chosen(b.categories, PARTNER_CATEGORIES);
+    if (!states) return { error: ACTION_WORDS.partnerStates };
+    if (!categories) return { error: ACTION_WORDS.partnerCategories };
+    row.states = states; row.categories = categories;
+  }
+  const list = kind === "insurance" ? INSURANCE_FEATURES : kind === "warranty" ? WARRANTY_FEATURES : kind === "inspection" ? INSPECTION_FEATURES : null;
   if (list) {
     const given = body(b.features), features: Record<string, unknown> = {};
     for (const [k, label] of list) {

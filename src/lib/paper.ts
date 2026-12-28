@@ -8,12 +8,16 @@ import { planName } from "./listingPlans.ts";
 import { gstMonthName, gstReceiptLine, MONTH_NAMES, type GstReceiptLine } from "./balance.ts";
 import { dealerName, isDealerTier } from "./dealers.ts";
 import { ACCOUNT_INVOICE, billingDate, billingMonth, chargeLine, invoiceNumber, methodWords, type ChargeRow } from "./billing.ts";
+import { REPORT_PAGE, reportFoot, reportSections, type VehicleReport } from "./vehicleReport.ts";
 
 export type Colour = readonly [number, number, number];
 export const INK: Colour = [0.114, 0.114, 0.122];
 export const MUTED: Colour = [0.43, 0.43, 0.45];
 export const BLUE: Colour = [0.184, 0.357, 1];
 export const RULE: Colour = [0.85, 0.85, 0.87];
+/** A report's own: what should stop someone, and what to ask about. */
+export const BAD: Colour = [0.76, 0.12, 0.16];
+export const NOTE: Colour = [0.6, 0.35, 0];
 /** A4, in points. */
 export const PAGE_SIZE = [595.28, 841.89] as const;
 
@@ -147,6 +151,28 @@ export function listingFeeInvoice(f: ListingFeeRow, who: BilledTo, earlier: numb
   p.line(10); p.rule();
   p.wrap(`Supplied by ${b.legalName} (ABN ${b.abn}), trading as Tyrebiter: listing the seller's item on the Tyrebiter marketplace. Tyrebiter doesn't sell the item or act for the seller, and the buyer pays the seller directly.`, 50, 495, 8);
   return { paper: p, filename: `Tyrebiter-${ref}.pdf` };
+}
+
+/** Another background check, or a vehicle history report (service_invoice_doc(), migration 159). */
+export type ServiceInvoiceRow = {
+  ref: string; name: string; what: string; lot?: number | string | null; amount: number | string; gst: number | string; status: string; paid_at: string | null; refunded_at?: string | null;
+  card?: { brand?: string | null; last4?: string | null } | null; who?: BilledTo;
+};
+/** The member's tax invoice for one (one on a business's account is on its monthly invoice). */
+export function serviceInvoice(d: ServiceInvoiceRow, b: PaperBusiness) {
+  const p = new Paper();
+  letterhead(p, b);
+  const who = d.who || null;
+  invoiceTop(p, d.ref, d.paid_at, [who?.company_name, fullName(who), who?.abn ? `ABN ${who.abn}` : null, who?.email], [d.name, d.what, d.lot ? `Listing #${d.lot}` : null]);
+  p.row(`${d.name}: one`, aud(Number(d.amount)));
+  p.rule();
+  p.row("Total (AUD, includes GST)", aud(Number(d.amount)), { bold: true });
+  p.row("GST included", aud(Number(d.gst)));
+  p.line(10);
+  p.row("Status", d.status === "refunded" ? `REFUNDED ${paperDay(d.refunded_at)}` : `PAID ${paperDay(d.paid_at)}`, { bold: true });
+  p.line(10); p.rule();
+  p.wrap(`Supplied by ${b.legalName} (ABN ${b.abn}), trading as Tyrebiter: what the national vehicle and police records, and the PPSR, said on the day they were read. It isn't an inspection, a certificate or a promise that nothing's wrong.`, 50, 495, 8);
+  return { paper: p, filename: `Tyrebiter-${d.ref}.pdf` };
 }
 
 /** A store's payment (store_payments), with its store. */
@@ -288,4 +314,38 @@ export function accountInvoice(doc: AccountInvoiceRow, bank: PaperBank, b: Paper
   }
   p.wrap(ACCOUNT_INVOICE.supplied(b.legalName, b.abn, month), 50, 495, 8);
   return { paper: p, filename: `Tyrebiter-${ref}.pdf` };
+}
+
+/** A vehicle history report (my_report(), or the example), to put on paper. */
+export type ReportPaperRow = { ref?: string | null; what: string; at: string; content: VehicleReport; sample?: boolean };
+/** The report as a PDF: what it's for and when it was read, then each part in the page's own words (reportSections()). */
+export function reportPaper(r: ReportPaperRow, b: PaperBusiness) {
+  const p = new Paper();
+  letterhead(p, b);
+  p.text(r.sample ? REPORT_PAGE.sampleTitle : REPORT_PAGE.title, 50, 24, { bold: true }); p.line(24);
+  for (const l of columnLines([r.what], 340, 12)) { p.text(l, 50, 12); p.line(16); }
+  p.text([r.ref ? `Report ${r.ref}` : "", `Read on ${paperDay(r.at)}`].filter(Boolean).join("  ·  "), 50, 9, { colour: MUTED }); p.line(18);
+  if (r.sample) p.wrap(REPORT_PAGE.sampleNote, 50, 495, 9);
+  p.rule();
+  for (const s of reportSections(r.content, r.at)) {
+    p.room(70);
+    p.text(s.title, 50, 11, { bold: true, colour: s.look === "bad" ? BAD : s.look === "note" ? NOTE : INK });
+    for (const l of columnLines([s.says], 345, 10)) { p.text(l, 200, 10); p.line(14); }
+    for (const x of s.rows) {
+      const lines = columnLines([x.value], 345, 9), labels = columnLines([x.label], 135, 9);
+      p.room(Math.max(lines.length, labels.length) * 12 + 2);
+      for (let k = 0; k < Math.max(lines.length, labels.length); k++) { if (labels[k]) p.text(labels[k], 62, 9, { colour: MUTED }); if (lines[k]) p.text(lines[k], 200, 9); p.line(12); }
+    }
+    for (const n of s.notes) {
+      const lines = columnLines([n], 345, 9);
+      p.room(lines.length * 12 + 2);
+      p.line(2);
+      for (const l of lines) { p.text(l, 200, 9, { colour: MUTED }); p.line(12); }
+    }
+    p.line(6); p.rule();
+  }
+  p.room(50);
+  p.wrap(reportFoot(r.at), 50, 495, 8);
+  p.wrap(`Supplied by ${b.legalName} (ABN ${b.abn}), trading as Tyrebiter.`, 50, 495, 8);
+  return { paper: p, filename: r.sample ? "Tyrebiter-example-report.pdf" : `Tyrebiter-report-${r.ref || "vehicle"}.pdf` };
 }

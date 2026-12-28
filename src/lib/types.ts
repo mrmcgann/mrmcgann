@@ -214,7 +214,7 @@ export interface LotVideo { id: string; public_path: string; title: string; appr
 export interface Consultant { id: string; name: string; title: string; phone: string | null; email: string | null; photo_path: string | null; is_default: boolean }
 
 // Finance, insurance and mobile-inspection partners (see /finance, /insurance and the listing page).
-export type PartnerKind = "finance" | "insurance" | "inspection" | "transport" | "warranty";
+export type PartnerKind = "finance" | "insurance" | "inspection" | "mechanic" | "transport" | "warranty";
 export interface Partner {
   id: string; kind: PartnerKind; slug: string; name: string; licence: string | null; blurb: string | null; logo_path: string | null;
   rate_from: number | null; comparison_rate: number | null; comparison_basis: string | null;
@@ -222,6 +222,8 @@ export interface Partner {
   min_term_months: number | null; max_term_months: number | null; price_from: number | null; turnaround: string | null;
   features: Record<string, string | number | boolean>; pds_url: string | null; tmd_url: string | null; privacy_url: string | null;
   referral_url: string | null; accepts_leads: boolean; commission_note: string | null; sponsored: boolean; sample: boolean; sort: number; active: boolean; updated_at?: string;
+  /** where it works and what it looks at (migration 160); none: everywhere, and any kind */
+  states?: string[]; categories?: string[];
 }
 export interface FinanceSettings { show_on_listings?: boolean; min_price?: number; term_months?: number; deposit_pct?: number }
 export interface LotFlaw { id: string; lot_id: number; title: string; note: string | null; photo_path: string | null; sort: number; zone?: string | null }

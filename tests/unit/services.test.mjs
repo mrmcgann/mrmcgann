@@ -1,4 +1,4 @@
-// Dealer services (migration 107; src/lib/dealerServices.ts): the reference site's Dealer Services, the six it shows in its
+// Dealer services (migrations 107 and 160; src/lib/dealerServices.ts): the reference site's Dealer Services, the six it shows in its
 // order, each one's own page on the business's website (the database's rule, word for word) or "Ask about …", where they
 // show (a branded store's listings and page), and the words, never "vehicle", saying who may show finance or insurance.
 import fs from 'fs';
@@ -14,6 +14,7 @@ let pass = 0, fail = 0;
 const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; console.error(`FAIL ${name}`, detail ?? ''); } };
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const m107 = read('supabase/migrations/20261231000107_dealer_services.sql');
+const m160 = read('supabase/migrations/20261231000160_before_you_buy.sql'); // a workshop's licence
 const fnOf = (sql, name) => new RegExp(`create or replace function public\\.${name}\\b[\\s\\S]*?\\$\\$;`).exec(sql)?.[0] || '';
 const fnAll = (sql, name) => { const i = sql.indexOf(`create or replace function public.${name}(`); return i < 0 ? '' : sql.slice(i, sql.indexOf('end $$;', i) + 7); };
 const text = (o) => JSON.stringify(o, (_, v) => (typeof v === 'function' ? v.toString() : v));
@@ -37,10 +38,19 @@ for (const [link, good] of [['https://westside.example.com.au/service', true], [
 }
 
 // refused in the database's words, word for word, with the same checks in the same order
-const raised = [...fnAll(m107, 'dealer_services_clean').matchAll(/raise exception 'dealer_services:([^']*(?:''[^']*)*)'/g)].map((m) => m[1].replace(/''/g, "'"));
+const raised = [...(fnAll(m160, 'dealer_services_clean') + fnAll(m160, 'store_services_save')).matchAll(/raise exception 'dealer_services:([^']*(?:''[^']*)*)'/g)].map((m) => m[1].replace(/''/g, "'"));
 const said = (w) => errorWords(`dealer_services:${w}`).text;
-ok('errors: each of the database\'s refusals is one of ours, as members read it', raised.length === 6
-  && raised.every((r) => Object.values(S.SERVICE_ERRORS).includes(said(r))) && Object.values(S.SERVICE_ERRORS).every((e) => raised.some((r) => said(r) === e)), raised);
+// (the last names the workshop's state: ship_place() there, the same words here)
+const errorsNow = Object.entries(S.SERVICE_ERRORS).map(([k, e]) => (k === 'licenceNeeded' ? e('%') : e));
+ok('errors: each of the database\'s refusals is one of ours, as members read it', raised.length === 8
+  && raised.every((r) => errorsNow.includes(said(r))) && errorsNow.every((e) => raised.some((r) => said(r) === e)), raised);
+// a workshop's motor vehicle repairer licence: where one's needed, and how it's written (migration 160)
+const licenceStates = /select array\[([^\]]*)\]/.exec(fnOf(m160, 'repair_licence_states'))?.[1].replace(/[\s']/g, '');
+const licenceSql = /p ~ '(\^\[A-Za-z0-9\][^\n]*?\$)'/.exec(fnOf(m160, 'repair_licence_ok'))?.[1]?.replace(/''/g, "'");
+ok("licence: New South Wales, Western Australia and the ACT, and the database's own rule", licenceStates === S.REPAIR_LICENCE_STATES.join() && licenceSql === S.REPAIR_LICENCE.source.replace(/\\\//g, '/')
+  && fnOf(m160, 'repair_licence_ok').includes(`between 3 and ${S.REPAIR_LICENCE_MAX}`), [licenceStates, licenceSql, S.REPAIR_LICENCE.source]);
+for (const [n, good] of [['MVRL 12345', true], ['MRB4821', true], ['17000123', true], ['L012345 (WA)', true], ['pending', false], ['12', false], ['', false], ['<b>12345</b>', false], [' 12345', false], ['1'.repeat(61), false]])
+  ok(`licence: ${good ? 'kept' : 'refused'} ${n.slice(0, 20)}`, S.repairLicenceOk(n) === good);
 const P = S.servicesProblem;
 ok('problems: none, or a list of them, is fine; links tidied as the database tidies them', P(null) === null && P(undefined) === null && P([]) === null
   && P([{ kind: 'workshop', link: ' https://westside.example.com.au/service\n' }, { kind: 'finance', link: '' }, { kind: 'parts', link: null }, { kind: 'insurance' }]) === null);
@@ -48,6 +58,10 @@ ok('problems: anything but a list of services', P({ workshop: true }) === S.SERV
   && P([null]) === S.SERVICE_ERRORS.shape && P([[{ kind: 'finance' }]]) === S.SERVICE_ERRORS.shape);
 ok('problems: the reference site\'s six only, each once', P([{ kind: 'detailing' }]) === S.SERVICE_ERRORS.kind && P([{ kind: 5 }]) === S.SERVICE_ERRORS.kind
   && P([{}]) === S.SERVICE_ERRORS.kind && P([{ kind: 'finance' }, { kind: 'finance', link: '' }]) === S.SERVICE_ERRORS.once);
+ok('problems: a workshop gives its licence where one is needed, and only a real one', P([{ kind: 'workshop' }], 'NSW') === S.SERVICE_ERRORS.licenceNeeded('NSW') && P([{ kind: 'workshop', licence: '  ' }], 'WA') === S.SERVICE_ERRORS.licenceNeeded('WA')
+  && P([{ kind: 'workshop' }], 'QLD') === null && P([{ kind: 'workshop' }]) === null && P([{ kind: 'parts' }], 'NSW') === null && P([{ kind: 'workshop', licence: ' MVRL  12345 ' }], 'NSW') === null
+  && P([{ kind: 'workshop', licence: 'pending' }], 'QLD') === S.SERVICE_ERRORS.licence && P([{ kind: 'parts', licence: 'pending' }], 'NSW') === null
+  && S.SERVICE_ERRORS.licenceNeeded('ACT') === 'A workshop in the Australian Capital Territory shows its motor vehicle repairer licence number, so add yours.');
 ok('problems: each link its own page, starting https://, up to 200 characters', P([{ kind: 'parts', link: 'http://x.example.com' }]) === S.SERVICE_ERRORS.link
   && P([{ kind: 'parts', link: `https://x.example.com/${'y'.repeat(200)}` }]) === S.SERVICE_ERRORS.long && P([{ kind: 'parts', link: 5 }]) === S.SERVICE_ERRORS.link);
 
@@ -57,6 +71,8 @@ const tiles = S.serviceTiles([{ kind: 'insurance', link: null }, { kind: 'detail
 ok('tiles: in the reference site\'s order, each with its name and words, a link only if it\'s one we\'d keep', JSON.stringify(tiles.map((t) => [t.key, t.name, t.about, t.link])) === JSON.stringify([
   ['workshop', 'Workshop & servicing', 'servicing', 'https://westside.example.com.au/service'], ['parts', 'Parts & accessories', 'parts and accessories', null],
   ['insurance', 'Insurance', 'insurance', null]]) && S.serviceTiles(null).length === 0 && S.serviceTiles(undefined).length === 0, tiles);
+ok("tiles: a workshop's licence, only a real one, and never another service's", JSON.stringify([[{ kind: 'workshop', licence: ' MVRL  12345 ' }], [{ kind: 'workshop', licence: 'pending' }], [{ kind: 'parts', licence: 'MVRL 12345' }]]
+  .map((l) => S.serviceTiles(l)[0].licence ?? null)) === '["MVRL 12345",null,null]');
 ok('words: "Ask about finance", the email it fills in, and asking them anywhere else', S.SERVICE_WORDS.ask('finance') === 'Ask about finance'
   && S.SERVICE_WORDS.askText('trade-ins') === "Hi, I'd like to ask about trade-ins." && S.SERVICE_WORDS.askThem === 'Ask them about it'
   && S.SERVICE_WORDS.view === 'View' && S.SERVICE_WORDS.title === 'Dealer services');
@@ -87,7 +103,7 @@ ok('menu: Dealer services after Listing text, for the owner and managers', nav.i
 ok('activity: a change to them', TW.activityLine({ who: 'Sue Staff', action: 'services', detail: { count: 4 } }) === 'Sue Staff changed the dealer services'
   && m107.includes("'spin_remove', 'services'));"));
 ok("words: who may show finance and insurance, and never \"vehicle\"", W.SERVICES_PAGE.rules.includes('need a licence') && W.SERVICES_PAGE.rules.includes('licensed lender or insurer')
-  && !/\bvehicles?\b/i.test(text(W.SERVICES_PAGE) + text(S.SERVICE_WORDS) + text(S.DEALER_SERVICES) + text(S.SERVICE_ERRORS)));
+  && !/\bvehicles?\b/i.test((text(W.SERVICES_PAGE) + text(S.SERVICE_WORDS) + text(S.DEALER_SERVICES) + text(S.SERVICE_ERRORS)).replaceAll('motor vehicle repairer licence', '')));
 
 console.log(`services: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

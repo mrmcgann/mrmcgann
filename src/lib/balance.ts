@@ -67,17 +67,17 @@ export const withdrawLine = (s?: BalanceSettings | null) =>
   `You can take what's left back to your bank at any time, less a ${cents(balanceRules(s).withdrawalFee)} fee.`;
 
 /** The balance pays only Tyrebiter's own fees (never another member): register section 27. */
-export const BALANCE_PAYS = "Your balance pays Tyrebiter's fees: listing fees, promotions and success fees. It never pays another member: you pay a seller directly, the way the listing says.";
+export const BALANCE_PAYS = "Your balance pays Tyrebiter's fees: listing fees, promotions, success fees, and vehicle checks and reports. It never pays another member: you pay a seller directly, the way the listing says.";
 
 export const ENTRY_LABEL: Record<string, string> = {
-  topup: "Top-up", listing_fee: "Listing fee", success_fee: "Success fee", withdrawal: "Withdrawal",
+  topup: "Top-up", listing_fee: "Listing fee", success_fee: "Success fee", service: "Vehicle check or report", withdrawal: "Withdrawal",
   withdrawal_reversed: "Withdrawal cancelled", refund: "Refund", adjustment: "Adjustment",
 };
 
 // Monthly GST receipts (migration 56, the reference site's way): a tax invoice for each month's fees that have no tax invoice of
 // their own (my_gst_receipts(), my_gst_receipt()); the receipt itself is drawn by gstReceipt() in src/lib/paper.ts.
 export const GST_RECEIPTS_LINE =
-  "A tax invoice for each month's top-up, cash-out and success fees, ready once the month has ended. Listing fees, promotions and store payments have their own.";
+  "A tax invoice for each month's top-up, cash-out and success fees, ready once the month has ended. Listing fees, promotions, vehicle checks and reports, and store payments have their own.";
 export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** "2026-12" as "December 2026". */
 export const gstMonthName = (month: string) => {

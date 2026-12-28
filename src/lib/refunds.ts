@@ -1,7 +1,7 @@
 // One refund flow for every fee of ours (migration 142; register section 91): a listing fee, a success fee, a store's
 // month, a top-up's or a withdrawal's fee, or a charge on a business's monthly invoice, given back in part or in full,
 // back the way it was paid (the card, the balance, or the monthly invoice). A fee with a tax invoice of its own (a
-// listing fee, a store's month) gets an adjustment note; a top-up's, withdrawal's or success fee comes off the month's
+// listing fee, a store's month, a vehicle check or report) gets an adjustment note; a top-up's, withdrawal's or success fee comes off the month's
 // GST receipt; a monthly charge's is a credit on the next monthly invoice. Pure: both websites, the API's exported cases
 // and both apps (shared.json "refunds").
 import { gstMonthName } from "./balance.ts";
@@ -12,7 +12,7 @@ import { moneyAuto, money } from "./format.ts";
  *  days of the refund (the ATO's). */
 export const FEE_REFUND_LIMITS = { whyMin: 5, whyMax: 300, noteDays: 28 } as const;
 
-export type FeeRefundKind = "listing_fee" | "success_fee" | "store" | "topup_fee" | "cashout_fee" | "billing";
+export type FeeRefundKind = "listing_fee" | "success_fee" | "store" | "service" | "topup_fee" | "cashout_fee" | "billing";
 export type FeeRefundTo = "balance" | "card" | "account";
 
 /** fee_refund_doc(): a refund, as the member and our team see it. */
@@ -41,7 +41,7 @@ export const adjustmentNumber = (id: number | string) => `AN-${String(id).padSta
 /** The member's refunds, on the Balance page. */
 export const REFUNDS_PAGE = {
   title: "Refunds of our fees",
-  lede: "Fees we've given back, and where each one went. A listing fee or a store payment gets an adjustment note; a top-up, withdrawal or success fee comes off that month's GST receipt.",
+  lede: "Fees we've given back, and where each one went. A listing fee, a vehicle check or report, or a store payment gets an adjustment note; a top-up, withdrawal or success fee comes off that month's GST receipt.",
   none: "No refunds of our fees.",
   to: { balance: "Back on your balance", card: "Back to your card", account: "Off your monthly invoice" } satisfies Record<FeeRefundTo, string>,
   pending: "On its way to your card",

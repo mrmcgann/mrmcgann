@@ -199,7 +199,7 @@ declare s service_sales%rowtype;
 begin
   select * into s from service_sales where id = p_id;
   if not found or s.status = 'started' or not (s.user_id = (select auth.uid()) or is_admin()) then return null; end if;
-  return service_doc(s) || jsonb_build_object('paid_at', s.paid_at,
+  return service_doc(s) || jsonb_build_object('paid_at', s.paid_at, 'refunded_at', s.refunded_at,
     'account', case when s.payment like 'account:%' then substr(s.payment, 9)::bigint end,
     'card', (select jsonb_build_object('brand', c.brand, 'last4', c.last4) from payment_cards c where c.kind = 'service' and c.item = s.id),
     'who', (select jsonb_build_object('first_name', p.first_name, 'last_name', p.last_name, 'email', p.email, 'company_name', p.company_name, 'abn', p.abn) from profiles p where p.id = s.user_id));

@@ -3,18 +3,21 @@
 import type { Partner, PartnerKind } from "./types";
 import { WARRANTY_RIGHTS } from "./listing.ts";
 
+/** The kinds a member can send an enquiry to: a mechanic is booked on its own site (beforeYouBuy.ts), and so is an
+ *  inspection in the marketplace. */
+export type LeadKind = Exclude<PartnerKind, "mechanic">;
 /** The kinds of enquiry a member can send a partner (/api/leads), and what each may carry to the partner: the consent
  *  text below lists the same things. */
-export const LEAD_FIELDS: Record<PartnerKind, string[]> = {
+export const LEAD_FIELDS: Record<LeadKind, string[]> = {
   finance: ["amount", "deposit", "term_months", "balloon", "frequency"],
   insurance: ["cover", "vehicle"],
   inspection: ["notes"],
   transport: ["notes"],
   warranty: ["vehicle", "odometer", "notes"],
 };
-export const LEAD_KINDS = Object.keys(LEAD_FIELDS) as PartnerKind[];
+export const LEAD_KINDS = Object.keys(LEAD_FIELDS) as LeadKind[];
 
-export const KIND_NOUN: Record<PartnerKind, string> = {
+export const KIND_NOUN: Record<LeadKind, string> = {
   finance: "finance", insurance: "an insurance quote", inspection: "a mechanical inspection of this vehicle",
   transport: "a transport quote for this vehicle", warranty: "a warranty or roadside assistance quote",
 };
@@ -31,13 +34,15 @@ export function consentText(p: Pick<Partner, "name" | "licence" | "commission_no
     : ", any notes I add, and the vehicle's location";
   const pc = p.kind === "transport" ? "the postcode I want it delivered to" : "postcode";
   const what = `my name, mobile, email, ${pc}${withVehicle ? ", the item I'm looking at" : ""}${extra}`;
-  return `I agree that Tyrebiter can share ${what} with ${who} so they can contact me by phone, SMS and email about ${KIND_NOUN[p.kind]}.${fee} ${p.name}'s privacy policy applies to what they do with my details.`;
+  return `I agree that Tyrebiter can share ${what} with ${who} so they can contact me by phone, SMS and email about ${KIND_NOUN[p.kind as LeadKind]}.${fee} ${p.name}'s privacy policy applies to what they do with my details.`;
 }
 
 export const REFERRER_NOTE = {
   finance: "Tyrebiter isn't a lender or credit broker and doesn't hold an Australian Credit Licence. We don't recommend any loan. We can refer you to the licensed lenders and brokers shown, and may receive a fee from them, as stated.",
   insurance: "Any advice here is general and doesn't take into account your objectives, financial situation or needs, so consider whether it's right for you. Tyrebiter isn't an insurer and doesn't recommend any policy. Read the Product Disclosure Statement (PDS) and Target Market Determination (TMD) before you buy. We don't compare every insurer, and may receive a commission from those shown.",
   inspection: "Inspections are done by an independent provider, not by Tyrebiter. Their report is their opinion of the vehicle's condition on the day.",
+  // booked on their own sites (migration 160): who does it, and that we may be paid for it
+  booking: "Each one is a separate company: you book with it and pay it, and its own terms and privacy policy apply. Its report is its opinion on the day, not Tyrebiter's. We don't recommend one over another, we haven't compared every company, and we may be paid a commission, as each one says.",
   transport: "Transport is arranged and carried out by an independent carrier, not by Tyrebiter. Their quote, terms and transit insurance apply. We may receive a referral fee from them, as stated.",
   warranty: `Any advice here is general and doesn't take into account your objectives, financial situation or needs. Tyrebiter doesn't sell or recommend any warranty and may receive a commission from those shown. Read the Product Disclosure Statement (PDS) or terms before you buy. ${WARRANTY_RIGHTS}`,
 } as const;

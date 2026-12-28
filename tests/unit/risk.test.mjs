@@ -100,7 +100,7 @@ ok('words: never the agent model\'s', !AGENT.test(said) && !/\blots?\b/i.test(sa
 
 // ----- what members are told -----
 const privacy = Object.fromEntries(MARKET_PRIVACY);
-ok('privacy: Stripe\'s rating of a card payment to us (migration 130: a top-up, a listing fee, a store or a monthly invoice)', /When you pay us by card \(a top-up, a listing fee or promotion, your store, or your monthly invoice\)/.test(privacy['What we collect'])
+ok('privacy: Stripe\'s rating of a card payment to us (migration 130: a top-up, a listing fee, a store or a monthly invoice)', /When you pay us by card \(a top-up, a listing fee or promotion, a vehicle check or history report, your store, or your monthly invoice\)/.test(privacy['What we collect'])
   && /how risky its fraud checks rated the payment/.test(privacy['What we collect']));
 ok('privacy: risk scores: what goes into them, that a person decides, and who sees them', /risk score/.test(privacy['Risk scores'] || '')
   && /without a person looking/.test(privacy['Risk scores']) && /Only our team sees it/.test(privacy['Risk scores'])

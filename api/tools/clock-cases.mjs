@@ -196,6 +196,7 @@ export function clockCases() {
   const tr = rng(128);
   const abr = rng(133);
   const bgr = rng(157);
+  const vrr = rng(160);
   const replyMarks = [{ last: iso(5 * 60_000) }, { last: pgIso(40 * 3600_000) }, { last: iso(10 * 60_000), refused: iso(2 * 3600_000) },
     { last: iso(3 * 3600_000), refused: iso(60_000) }, { refused: pgIso(2 * 3600_000) }, { refused: iso(24 * 3600_000) }, { refused: iso(24 * 3600_000 + 1) },
     { last: iso(60_000), refused: iso(60_000) }, { refused: iso(-5 * 60_000) }, { last: 'x', refused: 7 }, { last: '', refused: '' }, {}, 'x', [], null];
@@ -216,7 +217,14 @@ export function clockCases() {
   const backgroundMarks = [{ ready: true, owing: true, off: false, supplier: 'Records', waiting: 0, oldest: 0, done: 31, failed: 0, problem: null }, { ready: true, owing: false, done: 1, failed: 0 },
     { ready: false, owing: false, off: false, supplier: null, waiting: 0, oldest: 0, done: 0, failed: 0 }, { ready: true, off: true, waiting: 4, oldest: 90, done: 0 },
     { ready: true, owing: true, waiting: 12, oldest: 3601, done: 2, failed: 1, problem: 'It took too long to answer' }, { ready: true, owing: true, waiting: 1, oldest: 3600, done: 5, failed: 1, problem: 'Refused: call 0412 345 678' },
-    { ready: true, failed: 1300, problem: 'x'.repeat(300) }, { ready: true, waiting: 1, oldest: 9000, problem: 7 }, {}, null, 'x', { ready: 'true', done: '7' }, { ready: true, off: 'yes', oldest: -5, failed: 0.4, done: 2.5 }];
+    { ready: true, failed: 1300, problem: 'x'.repeat(300) }, { ready: true, waiting: 1, oldest: 9000, problem: 7 }, {}, null, 'x', { ready: 'true', done: '7' }, { ready: true, off: 'yes', oldest: -5, failed: 0.4, done: 2.5 },
+    // why they can't be on (migration 159)
+    { ready: true, owing: true, off: false, done: 0, why_off: { why: 'costs' } }, { ready: true, off: false, why_off: { why: 'price', prices: ['Basic listing', 'Lite dealer package (being tested)'] } }, { ready: true, why_off: { why: 'price', prices: 'x' } },
+    { ready: true, why_off: { why: 'price', prices: ['x'.repeat(200), 7, null] } }, { ready: true, off: true, why_off: { why: 'team' } }, { ready: true, done: 3, why_off: null }, { ready: true, done: 3, why_off: 'costs' }, { ready: true, done: 3, why_off: { why: 'other' } }];
+  // vehicle history reports (migration 160)
+  const reportMarks = [{ ready: true, supplier: 'Records', waiting: 0, oldest: 0, done: 4, failed: 0, problem: null, why_off: null }, { ready: false, waiting: 0, done: 0 }, { ready: false, waiting: 2, oldest: 40 }, { ready: true, waiting: 3, oldest: 901, problem: 'It took too long to answer' },
+    { ready: true, waiting: 1, oldest: 900, done: 1, failed: 2, problem: 'Refused' }, { ready: true, failed: 1 }, { ready: true, why_off: { why: 'costs' } }, { ready: true, why_off: { why: 'price', prices: ['Vehicle history report'] } }, { ready: true, why_off: { why: 'team' } },
+    { ready: 'true', waiting: 'x' }, {}, null, { ready: true, waiting: 1300, oldest: 90000 }];
   const entitlementMarks = [{ listings: 0, stores: 0, live: 120, examples: [] }, { listings: 1, stores: 0, live: 40, examples: [{ kind: 'listing', id: 10842, title: '2019 Toyota Corolla', shows: 'Premium', has: 'Standard' }] },
     { listings: 2, stores: 1, examples: [{ kind: 'listing', id: 12, title: null, shows: 'Basic + Highlight', has: null }, { kind: 'listing', id: 9, title: 'Café racer', shows: 'Standard', has: 'Basic' },
       { kind: 'store', id: 3, name: "Enid's Cars", paid_until: '2027-02-12T00:00:00+10:00', covered: null }] },
@@ -336,6 +344,11 @@ export function clockCases() {
     if (bgr() < 0.4) {
       const bgpick = (a) => a[Math.floor(bgr() * a.length)];
       s.marks = { ...(s.marks || {}), background: { at: bgpick([iso(bgpick(ages)), pgIso(bgpick(ages)), iso(15 * 60_000), iso(15 * 60_000 + 1), '', null]), value: bgpick(backgroundMarks) } };
+    }
+    // vehicle history reports (migration 160), from their own generator too
+    if (vrr() < 0.4) {
+      const vpick = (a) => a[Math.floor(vrr() * a.length)];
+      s.marks = { ...(s.marks || {}), vehicle_reports: { at: vpick([iso(vpick(ages)), pgIso(vpick(ages)), iso(15 * 60_000), iso(15 * 60_000 + 1), '', null]), value: vpick(reportMarks) } };
     }
     // staff roles (migration 128), from its own generator too
     if (tr() < 0.6) {

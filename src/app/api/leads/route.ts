@@ -8,7 +8,7 @@ import { kickOutbox } from "@/lib/notify";
 import { json, fail } from "@/lib/api";
 import { money } from "@/lib/format";
 import { env } from "@/lib/env";
-import type { PartnerKind } from "@/lib/types";
+import type { LeadKind } from "@/lib/partners";
 
 const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 
@@ -19,7 +19,7 @@ const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 // consent wording, queue an email to the partner and confirm to the member.
 export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
-  const kind = b.kind as PartnerKind;
+  const kind = b.kind as LeadKind;
   if (!LEAD_KINDS.includes(kind)) return fail("Choose what you'd like help with.");
   if (b.consent !== true) return fail("Tick the box so we can pass your details on.");
 

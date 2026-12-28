@@ -19,7 +19,7 @@ export const STAFF_ROLES: Record<StaffRole, { name: string; does: string }> = {
   owner: { name: "Owner", does: "Everything, including who's on the team and what each can do, the site's settings and the admin log. An owner's access never pauses." },
   support: { name: "Customer support", does: "Contact messages, dispute reports and sales that fell through. Looks up members and listings, corrects a listing on its seller's word and gives free promotions." },
   safety: { name: "Trust & safety", does: "Listing reports, questions, feedback reports, chats someone reported, the automatic checks, patterns and risk scores. Takes listings down, removes bidders, ends chats, and bans or suspends members or changes their membership." },
-  finance: { name: "Finance", does: "Balances, top-ups and cash-outs, refunds and adjustments, the money pages (the ledger, Stripe and the bank statement), monthly invoicing, prices and paying creators." },
+  finance: { name: "Finance", does: "Balances, top-ups and cash-outs, refunds and adjustments, the money pages (the ledger, Stripe and the bank statement), monthly invoicing, prices, what vehicle checks cost us and paying creators." },
   sales: { name: "Sales", does: "Stores and dealers, ads and campaigns, partners and leads, creators and free promotions." },
   marketing: { name: "Marketing", does: "Insights, SEO and the newsletter." },
   tech: { name: "Tech", does: "Site health and Claude Code's fixes (an owner puts a fix live), the on-call rota, the status page and more time to bid." },
@@ -44,6 +44,8 @@ export const STAFF_PAGES: Record<string, readonly StaffRole[]> = {
   creators: ["sales", "finance"],
   ads: ["sales"], partners: ["sales"], leads: ["sales"],
   "car-ratings": ["support"],
+  // what our vehicle checks cost us, what they're sold for, and turning them on and off (migration 160)
+  "vehicle-checks": ["finance", "support"],
   insights: ["marketing"], seo: ["marketing"], newsletter: ["marketing"],
   health: ["tech"], "site-status": ["tech"], "api-apps": ["tech"],
   security: [], staff: [],
@@ -69,6 +71,8 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   background: ["safety", "support"],
   // a car's safety and fuel ratings (migration 158): taken off one listing or put back, and what they're worked out on
   "listing-ratings": ["support", "safety"], "car-ratings": ["support"],
+  // vehicle checks and history reports (migration 160): what they cost us, and turning them on or off
+  "vehicle-costs": ["finance"], "vehicle-switch": ["finance", "support"],
   "remove-bidder": ["safety"], "listing-fee-refund": ["finance"],
   // refunds of our fees (migration 142): any fee, in part or in full, back the way it was paid
   "fee-refund": ["finance"],

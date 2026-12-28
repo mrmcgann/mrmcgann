@@ -19,7 +19,7 @@ import { FINANCE_PAGE, INSURANCE_PAGE, financeLink, financeStartPrice, insurance
 import { COMPARISON_WARNING, FINANCE_BALLOONS, FINANCE_BOX, FINANCE_FREQS, FINANCE_TERMS, FREQ_LABEL, PERIODS, loan } from '../../src/lib/finance.ts';
 import { LEAD_WORDS, REFERRER_NOTE, consentText, isPostcode } from '../../src/lib/partners.ts';
 import { STORE_PROMO_SECONDS, STORE_SEARCH_FROM, storeCategories, storeSearch, storeStart } from '../../src/lib/stores.ts';
-import { DEALER_SERVICES, SERVICE_LINK, SERVICE_LINK_MAX, SERVICE_WORDS, serviceTiles } from '../../src/lib/dealerServices.ts';
+import { DEALER_SERVICES, REPAIR_LICENCE, REPAIR_LICENCE_MAX, SERVICE_LINK, SERVICE_LINK_MAX, SERVICE_WORDS, serviceTiles } from '../../src/lib/dealerServices.ts';
 import { MAKE_CATEGORIES, MAKE_ERRORS, MAKE_KINDS, STORE_MAKES_MAX, authorisedSentence, makeChoices } from '../../src/lib/dealerMakes.ts';
 import { formatAbn } from '../../src/lib/abn.ts';
 import { COMPARE_MAX, COMPARE_WORDS, cleanPicks, compareIds } from '../../src/lib/compare.ts';
@@ -96,10 +96,13 @@ import { INSIDE_LIMITS, INSIDE_VIEW, INSIDE_WORDS, insideAngle, insideDrag, insi
 import { SPOT_KINDS, SPOT_KIND_KEYS, SPOT_LIMITS, SPOT_WORDS, spotAt, spotOffset } from '../../src/lib/spinSpots.ts';
 import { BLUR_LIMITS, BLUR_WORDS } from '../../src/lib/spinBlur.ts';
 import {
-  BACKGROUND, BACKGROUND_LIMITS, BACKGROUND_OFFER, BACKGROUND_PLANS, BACKGROUND_SAID, BACKGROUND_SALE, BACKGROUND_SELLER, IDENTITY, SAME_MAKES, VIN_OPTIONAL,
-  BACKGROUND_BRIEF, backgroundBrief, backgroundFoot, backgroundLook, backgroundRows, backgroundWhyNot, recordDay, recordPlace, registrationLine, sellerAgain,
+  BACKGROUND, BACKGROUND_LIMITS, BACKGROUND_OFFER, BACKGROUND_PAYS, BACKGROUND_PLANS, BACKGROUND_SAID, BACKGROUND_SALE, BACKGROUND_SELLER, IDENTITY, SAME_MAKES, VIN_OPTIONAL,
+  BACKGROUND_BRIEF, backgroundBrief, backgroundFoot, backgroundLook, backgroundRows, backgroundWhyNot, offerCheckLine, planCheckLine, recordDay, recordPlace, registrationLine, sellerCheck,
   sellerBackgroundAct, sellerBackgroundLines,
 } from '../../src/lib/background.ts';
+import { SERVICE_NAMES, SERVICE_PAY, SERVICE_SAID, serviceCan, serviceGo, serviceWay } from '../../src/lib/services.ts';
+import { REPORT as HISTORY, REPORT_LIMITS, REPORT_PAGE, REPORT_SAID, SAMPLE_REPORT } from '../../src/lib/vehicleReport.ts';
+import { BEFORE_YOU_BUY, INSPECTIONS_PAGE, MECHANICS_PAGE, PARTNER_CARD, partnerFrom, partnerPlaces, partnersFor, reportGo, workshopAway, workshopsFound } from '../../src/lib/beforeYouBuy.ts';
 import { PAGE_STATES, POST_STATUSES, STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
 import { STATUS_SITE, serverNow } from '../../src/lib/statusSite.ts';
 import { APP_STATUS, APP_STATUS_TIMES, appBanner, appReach, statusPageFor, troubled } from '../../src/lib/appStatus.ts';
@@ -451,7 +454,7 @@ const apps = {
       services: {
         kinds: DEALER_SERVICES.map(({ key, name, about }) => ({ key, name, about })),
         title: SERVICE_WORDS.title, view: SERVICE_WORDS.view, ask: SERVICE_WORDS.ask('{about}'), askText: SERVICE_WORDS.askText('{about}'),
-        askThem: SERVICE_WORDS.askThem, warranty: SERVICE_WORDS.warranty, link: SERVICE_LINK.source.replace(/\\\//g, '/'), linkMax: SERVICE_LINK_MAX,
+        askThem: SERVICE_WORDS.askThem, licence: SERVICE_WORDS.licence, warranty: SERVICE_WORDS.warranty, link: SERVICE_LINK.source.replace(/\\\//g, '/'), linkMax: SERVICE_LINK_MAX, licenceRule: REPAIR_LICENCE.source.replace(/\\\//g, '/'), licenceMax: REPAIR_LICENCE_MAX,
       },
       // the makes it's an authorised dealer for (migration 111; dealerMakes.ts): what each can be for, in the marketplace's
       // order and as a sentence says it; the line itself is held by app.json's storeAuthorised
@@ -565,10 +568,17 @@ const apps = {
     // a vehicle's background check (src/lib/background.ts, migration 157): what buyers read on a listing and a purchase, its
     // seller's side, what Start a listing asks for (the API checks it), and what's said beside an offer; sentences with
     // their blanks in braces, put together as backgroundRows(), backgroundFoot(), backgroundBrief(), sellerBackgroundLines()
-    // and sellerAgain() do it (held by app.json)
+    // and sellerCheck() do it (held by app.json)
     background: { ...BACKGROUND, brief: BACKGROUND_BRIEF, seller: BACKGROUND_SELLER, sale: BACKGROUND_SALE,
       identity: { plate: IDENTITY.plate, plateHint: IDENTITY.plateHint, plateState: IDENTITY.plateState, vin: IDENTITY.vin, vinHint: IDENTITY.vinHint }, offer: { buyer: BACKGROUND_OFFER.buyer, accept: BACKGROUND_OFFER.accept, seller: BACKGROUND_OFFER.seller, checking: BACKGROUND_OFFER.checking },
-      places: Object.fromEntries(LIST_STATES.map((k) => [k, recordPlace(k)])), categories: ROAD_VEHICLES, again: BACKGROUND_LIMITS.again },
+      places: Object.fromEntries(LIST_STATES.map((k) => [k, recordPlace(k)])), categories: ROAD_VEHICLES, pays: BACKGROUND_PAYS },
+    // what's bought on its own (src/lib/services.ts, migration 159): how it's paid for
+    services: { names: SERVICE_NAMES, ...SERVICE_PAY },
+    // before you buy (src/lib/beforeYouBuy.ts and vehicleReport.ts, migration 160): the rows under a listing's check, the
+    // inspections and mechanics screens, and the reports a member's bought (one's bought on the website; the API sends each
+    // in words)
+    beforeYouBuy: { rows: BEFORE_YOU_BUY, inspections: INSPECTIONS_PAGE, mechanics: MECHANICS_PAGE, card: PARTNER_CARD, note: REFERRER_NOTE.booking,
+      reports: Object.fromEntries(['title', 'mine', 'mineLede', 'empty', 'emptyGo', 'waiting', 'slow', 'failed', 'status', 'pdf', 'certificate', 'invoice', 'listing', 'notFound'].map((k) => [k, REPORT_PAGE[k]])) },
     // a car's safety and fuel ratings (src/lib/carRatings.ts, migration 158): sentences with their blanks in braces, put together
     // as ratingsView() does it (held by app.json), and what each size of car is called
     carRatings: { ...CAR_RATINGS, groups: RATING_GROUPS },
@@ -594,6 +604,11 @@ const RATING_DOCS = [null, {}, RATED_CAR([RATED]), RATED_CAR([RATED, { ...RATED,
   { fuel: FUEL }, { ...RATED_CAR([RATED]), fuel: { litres: [7.6, 7.6], co2: [180, 180] } }, { ...RATED_CAR([], 1985), fuel: { litres: [7, 7], cost: [1950, 1950], price: 1.859, km_year: 15000 } },
   { fuel: { kwh: [14.9, 16.2], range: [491, 602], cost: [670, 730], price: 0.3, km_year: 15000 } }, { fuel: { litres: [1.7, 1.7], kwh: [20.4, 20.4], co2: [39, 39], range: [55, 55] } }, { fuel: { co2: [180, 180] } }];
 
+// who books an inspection or a mechanic (migration 160), as GET /api/partners sends them
+const booking = (slug, kind, o = {}) => ({ id: `00000000-0000-4000-8000-0000000000${slug.length}0`, kind, slug, name: slug, active: true, referral_url: 'https://example.com/book', price_from: null, states: [], categories: [], features: {}, sort: 0, ...o });
+const BOOKING_PARTNERS = [booking('everywhere', 'inspection', { price_from: 289 }), booking('two-states', 'inspection', { states: ['QLD', 'NSW'], categories: ['cars', 'caravans'], price_from: 199.5 }), booking('one-state', 'mechanic', { states: ['VIC'] }),
+  booking('all-eight', 'mechanic', { states: ['QLD', 'NSW', 'VIC', 'WA', 'SA', 'TAS', 'ACT', 'NT'], price_from: 0 }), booking('three', 'inspection', { states: ['WA', 'NT', 'ACT'], categories: ['trucks'] }), booking('switched-off', 'inspection', { active: false }), booking('nowhere-to-book', 'mechanic', { referral_url: null }), booking('a-lender', 'finance')];
+
 // background checks (migration 157): what lot_background() and seller_background() answer
 const BG_NOW = '2026-12-28T02:00:00Z';
 const BG_DONE = { state: 'done', at: '2026-12-28T01:12:00Z', owing_at: '2026-12-28T01:12:00Z', vin_end: '123456', stolen: false, written_off: 'none', written_state: null, written_on: null, registered: 'registered',
@@ -602,14 +617,15 @@ const BG_DOCS = [BG_DONE, { ...BG_DONE, owing: null, owing_at: null }, { ...BG_D
   { ...BG_DONE, stolen: true, registered: 'suspended', rego_until: null }, { ...BG_DONE, stolen: true, written_off: 'repairable', owing: null, owing_at: null }, { ...BG_DONE, written_off: 'repairable', written_state: 'VIC', written_on: '2021-03-09', registered: 'unregistered', rego_state: null, rego_until: null },
   { ...BG_DONE, written_off: 'statutory', written_state: 'NT' }, { ...BG_DONE, written_off: 'inspected', written_on: '2019-11-30' }, { ...BG_DONE, written_off: 'other', rego_state: 'ACT', rego_until: null },
   { ...BG_DONE, stolen: null, written_off: null, registered: null, vin_end: null, rego_state: null }, { ...BG_DONE, rego_state: null }, { state: 'waiting' }, { state: 'failed' }, { state: 'unmatched' },
-  { state: 'none', need: 'plate' }, { state: 'none', need: 'vin' }];
-const BG_MINE = { ...BG_DONE, plate: 'ABC12D', plate_state: 'QLD', vin: null, is: null, holders: null, says_registered: true, can_edit: true, owing_price: null, checking: false, again_left: 3, again_at: null, open: true };
+  { state: 'none', need: 'plate' }, { state: 'none', need: 'vin' }, { state: 'none', need: 'check' }, { state: 'none', need: null }, { state: 'old', at: '2026-09-20T01:12:00Z' }, { ...BG_DONE, recheck: true }];
+const BG_MINE = { ...BG_DONE, plate: 'ABC12D', plate_state: 'QLD', vin: null, is: null, holders: null, says_registered: true, can_edit: true, owing_price: null, checking: false, open: true, check_price: 6.6 };
 const BG_SELLER = [BG_MINE, { ...BG_MINE, owing: null, owing_at: null, owing_price: 3.3 }, { ...BG_MINE, owing: null, owing_at: null, owing_waiting: true, owing_price: 3.3, checking: true },
-  { ...BG_MINE, owing: true, holders: ['Sample Finance Pty Ltd'], again_left: 2, again_at: '2026-12-29T05:40:00Z' }, { ...BG_MINE, owing: true, holders: ['A Bank', 'B Bank', 'C Finance'], again_left: 0 }, { ...BG_MINE, owing: true, holders: null },
-  { ...BG_MINE, stolen: true, again_left: 1, again_at: '2026-12-28T01:00:00Z' }, { ...BG_MINE, stolen: true, owing: null, owing_at: null, owing_price: 3.3 }, { ...BG_MINE, registered: 'suspended', rego_until: null }, { ...BG_MINE, written_off: 'repairable', registered: 'unregistered' }, { ...BG_MINE, registered: 'unregistered', can_edit: false },
+  { ...BG_MINE, owing: true, holders: ['Sample Finance Pty Ltd'] }, { ...BG_MINE, owing: true, holders: ['A Bank', 'B Bank', 'C Finance'] }, { ...BG_MINE, owing: true, holders: null },
+  { ...BG_MINE, stolen: true }, { ...BG_MINE, stolen: true, owing: null, owing_at: null, owing_price: 3.3 }, { ...BG_MINE, registered: 'suspended', rego_until: null }, { ...BG_MINE, written_off: 'repairable', registered: 'unregistered' }, { ...BG_MINE, registered: 'unregistered', can_edit: false },
   { ...BG_MINE, registered: 'unregistered', says_registered: false, owing: null }, { ...BG_MINE, open: false }, { ...BG_MINE, state: 'unmatched', is: 'a 2009 Holden Commodore' }, { ...BG_MINE, state: 'unmatched', can_edit: false },
   { ...BG_MINE, state: 'unmatched', plate: null, plate_state: null, vin: 'JM0KE1072A0123456' }, { ...BG_MINE, state: 'none', need: 'vin', plate: null }, { ...BG_MINE, state: 'none', need: 'plate', can_edit: false },
-  { ...BG_MINE, state: 'waiting', checking: true }, { ...BG_MINE, state: 'failed' }];
+  { ...BG_MINE, state: 'waiting', checking: true }, { ...BG_MINE, state: 'failed' }, { ...BG_MINE, state: 'none', need: 'check' }, { ...BG_MINE, state: 'none', need: 'check', check_price: null }, { ...BG_MINE, state: 'old', at: '2026-09-20T01:12:00Z' },
+  { ...BG_MINE, open: false, check_price: null }];
 
 // ads in the apps (migration 121): the banners /api/ads might give, in two lists (one with a spot a business has to
 // itself by the day, one with only views shared and ours), for adFor()'s cases
@@ -855,8 +871,9 @@ const appCases = {
       { kind: 'workshop', link: 'https://user@westside.example.com.au/x' }, { kind: 'insurance', link: 'https://westside.example.com.au/x\n' }],
     [{ kind: 'workshop', link: `https://westside.example.com.au/${'x'.repeat(168)}` }, { kind: 'parts', link: `https://westside.example.com.au/${'x'.repeat(169)}` },
       { kind: 'finance', link: 'https://westside.example.com.au:8443/f' }, { kind: 'insurance', link: 'https://westside.example.com.au/a b' }],
+    [{ kind: 'workshop', link: null, licence: '  MVRL  12345 ' }, { kind: 'parts', link: null, licence: 'MVRL 12345' }], [{ kind: 'workshop', link: null, licence: 'pending' }], [{ kind: 'workshop', link: null, licence: 'MRB <4821>' }], [{ kind: 'workshop', licence: '12' }],
     [], null,
-  ].map((list) => ({ list, out: serviceTiles(list).map(({ key, link }) => ({ key, link })) })),
+  ].map((list) => ({ list, out: serviceTiles(list).map(({ key, link, licence }) => ({ key, link, licence: licence ?? null })) })),
   storeStart: [{}, { cat: 'trailers' }, { cat: 'utes' }, { q: 'x'.repeat(50) }, { cat: 'boats', q: 'tinny' }, { cat: '', q: '' }]
     .map((p) => ({ params: p, out: storeStart({ get: (k) => (k in p ? p[k] : null) }) })),
   // compare (compare.ts, compareRows.ts): the picks kept on the phone, the listings from a link, and the rows, with each
@@ -1459,7 +1476,21 @@ const appCases = {
   carRatings: RATING_DOCS.map((r) => ({ r, view: ratingsView(r) })),
   safetyCell: [[null, null], [3, 3], [2, 4], [5, 5], [4, null]].map(([safety, safety_top]) => ({ safety, safety_top, out: safetyCell({ safety, safety_top }) })),
   background: BG_DOCS.map((b) => ({ b, rows: backgroundRows(b), why: backgroundWhyNot(b), foot: backgroundFoot(b), footSale: backgroundFoot(b, true), brief: backgroundBrief(b), look: backgroundLook(b) })),
-  sellerBackground: BG_SELLER.map((b) => ({ b, now: BG_NOW, lines: sellerBackgroundLines(b), again: sellerAgain(b, new Date(BG_NOW)), act: sellerBackgroundAct(b) })),
+  sellerBackground: BG_SELLER.map((b) => ({ b, lines: sellerBackgroundLines(b), check: sellerCheck(b), act: sellerBackgroundAct(b) })),
+  // what's said about its check beside an offer, and in the plan picker (migration 159)
+  offerCheck: BG_DOCS.flatMap((b) => ['buyer', 'accept', 'seller'].map((who) => ({ b, who, out: offerCheckLine(b, who) }))),
+  planCheck: [[null, 6.6], [{ owing: true, pays: true, at: null }, 6.6], [{ owing: false, pays: true, at: '2026-12-20T03:00:00Z' }, null], [{ owing: true, pays: false, at: '2026-12-20T03:00:00Z' }, 6.6], [{ owing: true, pays: false, at: null }, 6.6],
+    [{ owing: true, pays: false, at: null }, null]].map(([p, price]) => ({ p, price, out: planCheckLine(p, price) })),
+  // paying for something on its own (migration 159): what can pay, and what's chosen
+  serviceWays: [{ balance: 20, ready: true }, { balance: 5, ready: true }, { balance: -12, autopay: { on: true, room: 500 }, ready: true }, { balance: 0, autopay: { on: false, room: 500 }, ready: false },
+    { balance: 100, account: { hold: false, room: 40 }, ready: true }, { balance: 100, account: { hold: true, room: 400 }, ready: true }, { balance: 0, account: { hold: false, room: 5 }, ready: true }, { balance: 0, account: { hold: false, room: null }, ready: false }]
+    .flatMap((w) => [6.6, 24.95].flatMap((due) => [null, 'account', 'balance', 'card'].map((picked) => ({ w, due, picked, way: serviceWay(w, due, picked), can: Object.fromEntries(['account', 'balance', 'card'].map((k) => [k, serviceCan(w, due, k)])), go: serviceGo(due, serviceWay(w, due, picked)) })))),
+  // before you buy (migration 160): who can look at it, where they work and what they cost; workshops near a place
+  partnersFor: BOOKING_PARTNERS.length ? [[null, null], ['QLD', 'cars'], ['NSW', 'caravans'], ['TAS', 'boats'], [null, 'trucks'], ['vic', null]].flatMap(([state, category]) => ['inspection', 'mechanic'].map((kind) => ({ kind, state, category, out: partnersFor(BOOKING_PARTNERS, kind, state, category).map((p) => p.slug) }))) : [],
+  bookingPartners: BOOKING_PARTNERS.map((p) => ({ p, places: partnerPlaces(p), from: partnerFrom(p) })),
+  reportGo: [24.95, 30, 19.5].map((price) => ({ price, out: reportGo(price) })),
+  workshopAway: [0, 0.4, 1, 1.5, 12.49, 88].map((km) => ({ km, out: workshopAway(km) })),
+  workshopsFound: [[0, 50, 'Toowoomba, QLD 4350'], [1, 50, 'Toowoomba, QLD 4350'], [12, 250, '4350']].map(([n, km, place]) => ({ n, km, place, out: workshopsFound(n, km, place) })),
   registrationLine: [['registered', 'QLD', '2027-03-14'], ['registered', 'NSW', null], ['registered', null, '2027-11-01'], ['registered', null, null], ['unregistered', null, null], ['', null, null], [null, null, null]]
     .map(([registration, rego_state, rego_expiry]) => ({ registration, rego_state, rego_expiry, out: registrationLine({ registration, rego_state, rego_expiry }) })),
   recordDay: ['2026-12-28', '2027-03-04', '2026-12-28T13:59:59Z', '2026-12-28T14:00:00Z', '2026-13-01', '', null, 'soon'].map((when) => ({ when, out: recordDay(when) })),
@@ -1810,6 +1841,11 @@ const out = {
   // background checks (src/lib/background.ts; Words/Background.cs, migration 157): which listings have one, what's wrong with
   // a plate or VIN, the makes that go by more than one name, what's said when an offer turns something up, and the limits
   background: { categories: ROAD_VEHICLES, vinOptional: VIN_OPTIONAL, states: LIST_STATES, identity: IDENTITY, sameMakes: SAME_MAKES, offer: BACKGROUND_OFFER, said: BACKGROUND_SAID, limits: { ...BACKGROUND_LIMITS } },
+  // what's bought on its own (src/lib/services.ts; Words/Services.cs, migration 159), and vehicle history reports
+  // (src/lib/vehicleReport.ts; Words/VehicleReport.cs, migration 160): the sections' words, held by exported cases
+  services: { names: SERVICE_NAMES, said: SERVICE_SAID },
+  vehicleReport: { words: { ...HISTORY }, limits: { ...REPORT_LIMITS }, said: REPORT_SAID, title: REPORT_PAGE.title, sampleNote: REPORT_PAGE.sampleNote, sample: SAMPLE_REPORT,
+    records: Object.fromEntries(['stolenYes', 'stolenNo', 'writtenNo', 'written', 'writtenHelp', 'owingYes', 'owingNo', 'owingHelp', 'owingNotHelp', 'registered', 'registeredIn', 'registeredUntil', 'registeredNo', 'suspended', 'suspendedHelp'].map((k) => [k, BACKGROUND[k]])) },
   // live chat (src/lib/chatWords.ts; Words/Chat.cs, migration 137): its limits, and what the API says of its own
   chat: { limits: { ...CHAT_LIMITS }, said: CHAT_SAID },
   // a business's online shop (src/lib/shopWords.ts; Words/Shops.cs, migration 139): its limits, what it reads and does in

@@ -27,7 +27,9 @@ const AGENT = /\bvehicles?\b|\btrucks?\b|premium|all-in|hammer|deposit|depot|con
 
 // ----- the words, all of them -----
 for (const [name, value] of Object.entries(STAFF)) {
-  const t = text(value).replaceAll('Green Vehicle Guide', ''); // the Government's own name for it (migration 158)
+  // (the Government's own name for its guide, migration 158; and vehicle checks, which only things with a number plate or a
+  // VIN have: migration 159)
+  const t = text(value).replace(/Green Vehicle Guide|\bvehicle checks\b|\/admin\/vehicle-checks|Vehicle and police records/gi, '');
   ok(`${name}: never the agent model's words`, !AGENT.test(t), t.match(AGENT)?.[0]);
   // (a listing's own address, /lot/1234, is the site's)
   const said = t.replace(/\/lot\/\d/g, '/');
@@ -35,7 +37,7 @@ for (const [name, value] of Object.entries(STAFF)) {
 }
 
 // ----- the menu, on both websites -----
-ok('menu: the marketplace\'s thirty pages, each under /admin', STAFF_NAV.length === 30 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
+ok('menu: the marketplace\'s thirty-one pages, each under /admin', STAFF_NAV.length === 31 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
 ok('menu: Staff, before Security, on the new website only (migration 128)', STAFF_NAV.findIndex(([h]) => h === '/admin/staff') === STAFF_NAV.findIndex(([h]) => h === '/admin/security') - 1
   && STAFF.NEW_STAFF_PAGES.includes('/admin/staff') && !fs.existsSync(new URL('../../src/app/admin/staff', import.meta.url)));
 ok('menu: On call and Site status, after Site health, on the new website only (migration 101)',
@@ -209,7 +211,7 @@ ok('leads: the kinds are the API\'s', LEADS_PAGE.kinds.every(([k]) => leadKinds.
 ok('leads: open, converted, lost or all, as the API groups them', LEADS_PAGE.statuses.every(([k]) => ['open', 'converted', 'lost', 'all'].includes(k)));
 ok('leads: no mobile inspections in the marketplace', !/inspect/i.test(LEADS_PAGE.lede) && !LEADS_PAGE.kinds.some(([k]) => k === 'inspection'));
 ok('leads: a spreadsheet, not a "CSV"', /spreadsheet/.test(LEADS_PAGE.spreadsheet) && LEAD_STATUSES.length === 8);
-ok("partners: a new one is a lender, broker or insurer", MARKET_PARTNER_KINDS.map(([k]) => k).join() === 'finance,insurance' && MARKET_PARTNER_KINDS.every(([k]) => PARTNER_KINDS.includes(k)));
+ok("partners: a new one is a lender, broker or insurer, or does inspections or repairs (migration 160)", MARKET_PARTNER_KINDS.map(([k]) => k).join() === 'finance,insurance,inspection,mechanic' && MARKET_PARTNER_KINDS.every(([k]) => PARTNER_KINDS.includes(k)));
 ok('partners: every kind already saved has a label', PARTNER_KINDS.every((k) => typeof PARTNER_KIND_LABELS[k] === 'string'));
 ok('partners: credit and insurance licences named', /Australian Credit Licence/.test(PARTNERS_PAGE.lede('$0')) && /AFS licence/.test(PARTNERS_PAGE.lede('$0')) && !/inspector/.test(PARTNERS_PAGE.lede('$0')));
 ok('partners: counts read right', PARTNERS_PAGE.clicks(1, 1) === '1 click · 1 lead' && PARTNERS_PAGE.clicks(2, 0) === '2 clicks · 0 leads');
@@ -250,7 +252,7 @@ ok('creators: the first website hides the money tools in the marketplace', /!mar
 
 // ----- part 7, the information machine: Insights, SEO, Site health -----
 for (const k of MARKET_KPIS) {
-  const said = `${k.label} ${k.hint}`;
+  const said = `${k.label} ${k.hint}`.replace(/vehicle checks/gi, '');
   ok(`insights: the marketplace's "${k.label}" never in the agent model's words`, !AGENT.test(said) && !/\blots?\b/i.test(said), said.match(AGENT)?.[0] ?? said.match(/\blots?\b/i)?.[0]);
 }
 ok('insights: the marketplace leaves out the agent model\'s premium, payments, transfers, collections and appraisals',
@@ -258,10 +260,11 @@ ok('insights: the marketplace leaves out the agent model\'s premium, payments, t
   && !MARKET_KPIS.some((k) => k.group === 'After the sale' || k.group === 'Sellers'));
 ok('insights: a key both models have is the same number', MARKET_KPIS.filter((k) => KPIS.some((a) => a.key === k.key)).every((k) => k.calc === KPIS.find((a) => a.key === k.key).calc));
 const m61 = read('supabase/migrations/20261221000061_market_metrics.sql');
-const moneyNames = [...m61.slice(m61.indexOf('function public.market_daily_money'), m61.indexOf('$$;', m61.indexOf('function public.market_daily_money'))).matchAll(/select '(\w+)'/g)].map((x) => x[1]);
-ok("insights: the marketplace's money lines are the database's (migration 61)", JSON.stringify(moneyNames) === JSON.stringify(MARKET_MONEY), moneyNames);
+const m159 = read('supabase/migrations/20261231000159_paid_checks.sql'); // the money lines as they are now
+const moneyNames = [...m159.slice(m159.indexOf('function public.market_daily_money'), m159.indexOf('$$;', m159.indexOf('function public.market_daily_money'))).matchAll(/select '(\w+)'/g)].map((x) => x[1]);
+ok("insights: the marketplace's money lines are the database's (migrations 61 and 159)", JSON.stringify(moneyNames) === JSON.stringify(MARKET_MONEY), moneyNames);
 ok('insights: each money line is a Money KPI, and revenue says what it adds up', MARKET_MONEY.every((m) => MARKET_KPIS.some((k) => k.key === m && k.group === 'Money' && k.fmt === 'money'))
-  && /Listing fees and promotions, success fees, stores, and top-up and cash-out fees, ex GST, less refunds/.test(MARKET_KPIS.find((k) => k.key === 'revenue').hint));
+  && /Listing fees and promotions, vehicle checks and reports, success fees, stores, and top-up and cash-out fees, ex GST, less refunds/.test(MARKET_KPIS.find((k) => k.key === 'revenue').hint));
 ok('insights: only in the marketplace, and the totals are the server\'s alone', /if not public\.platform_mode\(\) then return v_rows; end if;/.test(m61)
   && /revoke execute on function public\.market_daily_money\(date\) from public, anon, authenticated;/.test(m61)
   && /revoke execute on function public\.compute_daily_metrics_core\(date, boolean\) from public, anon, authenticated;/.test(m61)

@@ -81,6 +81,9 @@ export const INSURANCE_FEATURES: [string, string][] = [
   ["hire_car", "Hire vehicle"], ["excess_from", "Basic excess from"], ["monthly_payments", "Pay monthly"], ["roadside", "Roadside assistance"],
 ];
 
+/** What an inspection partner looks at, as it advertises it (migration 160). */
+export const INSPECTION_FEATURES: [string, string][] = [["checks", "What's checked"], ["drive", "Test drive"], ["under", "Underneath"], ["scan", "Fault code scan"], ["paint", "Paint and panels"], ["photos", "Photos"]];
+
 /** What the warranty page compares, as the partner advertises it. */
 export const WARRANTY_FEATURES: [string, string][] = [["terms", "Cover terms"], ["roadside", "Roadside assistance"], ["claim_limit", "Claim limit"], ["excess", "Excess"], ["age_limit", "Vehicle limits"]];
 

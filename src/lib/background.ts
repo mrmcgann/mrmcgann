@@ -1,7 +1,8 @@
-// Background checks on vehicle listings (migration 157; register section 111), the way the reference site checks every car
-// listed on it: whether it's reported stolen, whether its history has a mark against it and, with its Standard and Premium
-// listings (or for a few dollars on a Basic one), whether money is owing on it; and again, free, as an offer on it is
-// accepted. Here the records are Australia's own: the national exchange of the states' vehicle and police records
+// Background checks on vehicle listings (migrations 157 and 159; register sections 111 and 113), the way the reference site
+// checks every car listed on it: whether it's reported stolen, whether its history has a mark against it and, with its
+// Standard and Premium listings (or for a few dollars on a Basic one), whether money is owing on it; and again as an offer
+// on it is accepted. Each one's paid for: a listing's price has one built in as it's listed and one as an offer's accepted,
+// and another is bought. The records are Australia's own: the national exchange of the states' vehicle and police records
 // (NEVDIS: stolen, written off, registered) and the Personal Property Securities Register (the PPSR: money owing), read by
 // number plate or VIN through a supplier (IVehicleChecks in the API). A check says what was recorded on the day it was
 // read, never that a vehicle is fine, so each line says "recorded" and buyers are told to search the PPSR themselves
@@ -14,20 +15,21 @@ import { moneyAuto } from "./format.ts";
 /** Whether a category has background checks: anything with a number plate or a VIN (background_categories()). */
 export const hasBackground = (category: string | null | undefined): boolean => (ROAD_VEHICLES as string[]).includes(String(category || ""));
 
-/** How long a check is used again for the same vehicle (a relist, say), how often a seller can ask for it again, how many a
- *  listing can need in a day as its plate, VIN, make or year changes (each is paid for), how many times we try the records,
- *  how long a sale waits for them, and how long an ended listing's are kept (background_limits(), word for word). */
-export const BACKGROUND_LIMITS = { freshDays: 14, again: 3, againHours: 24, aDay: 10, tries: 5, saleSeconds: 8, keepDays: 365, noteMin: 5, noteMax: 300 } as const;
+/** How new an answer has to be to use instead of asking again (a relist whose price pays for one), how long one's shown and
+ *  kept for a free relist, how many listings' checks a dealer package pays for in how many days (for each listing it's
+ *  for), how many times we try the records, how long a sale waits for them, and how long an ended listing's are kept
+ *  (background_limits(), word for word). */
+export const BACKGROUND_LIMITS = { freshDays: 14, shownDays: 90, packageTimes: 2, packageDays: 30, tries: 5, saleSeconds: 8, keepDays: 365, noteMin: 5, noteMax: 300 } as const;
 
 export type WrittenOff = "none" | "repairable" | "statutory" | "inspected" | "other";
-export type BackgroundState = "none" | "waiting" | "done" | "failed" | "unmatched";
+export type BackgroundState = "none" | "waiting" | "done" | "failed" | "unmatched" | "old";
 
 /** A listing's background check, as buyers see it (lot_background()). */
 export interface Background {
-  /** none: the seller hasn't given its number plate or VIN (`need`); unmatched: the records are for something else, or
-   *  don't know it; failed: they couldn't be read */
+  /** none: the seller hasn't given its number plate or VIN, or nothing's paid for one (`need`); unmatched: the records are
+   *  for something else, or don't know it; failed: they couldn't be read; old: the last was too long ago to show */
   state: BackgroundState;
-  need?: "plate" | "vin" | null;
+  need?: "plate" | "vin" | "check" | null;
   /** when the vehicle and police records were read, and the PPSR */
   at?: string | null;
   owing_at?: string | null;
@@ -43,6 +45,8 @@ export interface Background {
   /** null when it hasn't been checked */
   owing?: boolean | null;
   owing_waiting?: boolean;
+  /** its price has paid for it to be read again as an offer's accepted */
+  recheck?: boolean;
 }
 
 /** What buyers read, with blanks in {braces}. */
@@ -83,7 +87,9 @@ export const BACKGROUND = {
   none: {
     plate: "There's no background check, because the seller hasn't given its number plate.",
     vin: "There's no background check, because the seller hasn't given its VIN.",
+    check: "This listing doesn't have a background check. You can ask the seller to add one.",
   },
+  old: "Its last background check was on {day}. That's too long ago to go by, so ask the seller for a new one.",
   waiting: "We're checking it now. Have another look in a few minutes.",
   failed: "We couldn't check this one.",
   unmatched: "We couldn't match it to the national records, so there's no background check. Ask the seller for its VIN.",
@@ -179,7 +185,8 @@ export function backgroundRows(b: Background | null | undefined): BackgroundRow[
 /** Why there are no lines yet, in a sentence (null once it's done). */
 export function backgroundWhyNot(b: Background | null | undefined): string | null {
   if (!b || b.state === "done") return null;
-  if (b.state === "none") return BACKGROUND.none[b.need === "plate" ? "plate" : "vin"];
+  if (b.state === "none") return BACKGROUND.none[b.need === "plate" || b.need === "check" ? b.need : "vin"];
+  if (b.state === "old") return fill(BACKGROUND.old, { day: recordDay(b.at) });
   return b.state === "waiting" ? BACKGROUND.waiting : b.state === "failed" ? BACKGROUND.failed : BACKGROUND.unmatched;
 }
 
@@ -206,6 +213,8 @@ export const backgroundFlags = (b: Background | null | undefined): BackgroundRow
 export const BACKGROUND_BRIEF = {
   see: "See the check ›",
   none: "None yet: it needs its number plate or VIN",
+  noCheck: "None",
+  old: "Too long ago to show",
   waiting: "Being checked now",
   failed: "Couldn't be checked",
   unmatched: "Couldn't be matched",
@@ -215,7 +224,7 @@ export const BACKGROUND_BRIEF = {
 const against = (b: Background): BackgroundRow[] => backgroundFlags(b).filter((r) => r.key !== "registered" || b.registered !== "unregistered");
 export function backgroundBrief(b: Background | null | undefined): string {
   if (!b) return "";
-  if (b.state !== "done") return BACKGROUND_BRIEF[b.state];
+  if (b.state !== "done") return b.state === "none" && b.need === "check" ? BACKGROUND_BRIEF.noCheck : BACKGROUND_BRIEF[b.state];
   const flags = against(b).map((r) => r.text);
   return flags.length ? flags.join(" · ") : b.owing == null ? BACKGROUND_BRIEF.owingNot : BACKGROUND_BRIEF.clear;
 }
@@ -333,11 +342,27 @@ export const BACKGROUND_PLANS = {
 /** A package's line, once it's known whether money owing can be checked. */
 export const packageCheck = (pkg: string, owing: boolean): string => (pkg === "basic" || !owing ? BACKGROUND_PLANS.basic : BACKGROUND_PLANS.more);
 
-/** Said beside making an offer on a vehicle, and beside accepting one. */
+/** What a listing's price does about its check, in the plan picker (background_plan()): whether what's about to be paid has
+ *  one built in, or a listing that costs nothing keeps the last one read for it. */
+export interface BackgroundPlan { owing: boolean; pays: boolean; at?: string | null }
+export const BACKGROUND_PAYS = {
+  pays: "Its background check is built into the price: one as it's listed, and another if you accept an offer.",
+  keeps: "Listing it again is free, so it keeps its last background check, from {day}. Another one is {price}, on My listings.",
+  none: "Listing it again is free, so it doesn't come with a background check. Buyers see that it has none, and you can buy one for {price} on My listings.",
+} as const;
+export function planCheckLine(p: BackgroundPlan | null | undefined, price: number | null | undefined): string | null {
+  if (!p) return null;
+  if (p.pays) return BACKGROUND_PAYS.pays;
+  return price ? fill(p.at ? BACKGROUND_PAYS.keeps : BACKGROUND_PAYS.none, { day: recordDay(p.at), price: moneyAuto(price) }) : null;
+}
+
+/** Said beside making an offer on a vehicle, and beside accepting one, while its price has paid for it to be read again
+ *  then; `last` is what's said of one that's been read and won't be. */
 export const BACKGROUND_OFFER = {
   buyer: "If it's accepted, we check it again first, for stolen and money owing. If anything new turns up, the sale doesn't go ahead.",
   accept: "We check it again as you accept, for stolen and money owing. If anything new turns up, the sale doesn't go ahead and you don't owe anything.",
   seller: "We check it again as you accept, for stolen and money owing. If anything new turns up, the sale doesn't go ahead, and you're both told.",
+  last: "Its records were last read on {day}, and won't be read again as an offer's accepted. Search the PPSR yourself just before you pay.",
   checking: "Checking it again…",
   // what whoever accepted is told when it did
   stoppedSeller: "We checked it again, and {what}, so the sale hasn't gone ahead. Your buyer's been told, and buyers can see it on your listing now.",
@@ -346,6 +371,13 @@ export const BACKGROUND_OFFER = {
   written: "it's recorded as written off",
   owing: "money owing is recorded on it",
 } as const;
+/** What's said about its check beside making an offer ("buyer"), a buyer taking the seller's counter-offer ("accept"), or a
+ *  seller accepting one ("seller"): null when there's nothing to say. */
+export function offerCheckLine(b: Background | null | undefined, who: "buyer" | "accept" | "seller"): string | null {
+  if (!b) return null;
+  if (b.recheck) return BACKGROUND_OFFER[who];
+  return b.state === "done" && who !== "seller" ? fill(BACKGROUND_OFFER.last, { day: recordDay(b.at) }) : null;
+}
 /** What the API answers when an offer being accepted turns something up (background_record()'s news). */
 export function stoppedLine(side: "seller" | "buyer", news: readonly string[]): string {
   const said = (["stolen", "written", "owing"] as const).filter((k) => news.includes(k)).map((k) => BACKGROUND_OFFER[k]);
@@ -373,11 +405,11 @@ export interface SellerBackground extends Background {
   can_edit?: boolean;
   /** what a money owing check costs, when their package hasn't got one and it can be added */
   owing_price?: number | null;
-  /** it's being checked again now; how many times they can still ask, and from when */
+  /** it's being checked now */
   checking?: boolean;
-  again_left?: number;
-  again_at?: string | null;
   open?: boolean;
+  /** what another check costs, while one can be bought */
+  check_price?: number | null;
 }
 
 export const BACKGROUND_SELLER = {
@@ -388,11 +420,11 @@ export const BACKGROUND_SELLER = {
   suspended: "If that's wrong, ask the road authority to fix it, then check it again.",
   owing: "Recorded for {who}. If it's been paid off, ask them to take it off the PPSR, then check it again. If it hasn't, tell buyers how you'll pay it off.",
   owingNoName: "If it's been paid off, ask the lender to take it off the PPSR, then check it again. If it hasn't, tell buyers how you'll pay it off.",
-  owingAdd: "Buyers see that money owing hasn't been checked. Add it for {price}, or it's free with Standard and Premium.",
+  owingAdd: "Buyers see that money owing hasn't been checked. Add it for {price}, or it's included with Standard and Premium.",
   owingAddGo: "Add a money owing check",
   belongs: "The records say {what} is {is}.",
   notFound: "We couldn't find {what} in the records.",
-  fix: "Check it in Edit listing, and we'll look again.",
+  fix: "Put it right in Edit listing, then check it again.",
   fixAsk: "If it's wrong, contact us: its details can't change once it's had a bid.",
   plate: "number plate {plate} ({state})",
   vin: "VIN {vin}",
@@ -400,10 +432,14 @@ export const BACKGROUND_SELLER = {
   noneAsk: "Buyers see that there's no background check. Contact us to add its {what}: its details can't change once it's had a bid.",
   needPlate: "number plate",
   needVin: "VIN",
-  again: "Check it again",
-  checking: "We're checking it again now.",
-  againFrom: "You can check it again from {when}.",
-  againNone: "You've checked it again {n} times. If something's still wrong, contact us.",
+  noCheck: "Buyers see that it doesn't have a background check.",
+  old: "Its last one was on {day}, so buyers don't see what it said any more.",
+  checking: "We're checking it now.",
+  /** another check, bought on its own (services.ts) */
+  buy: "Check it for {price}",
+  buyAgain: "Check it again for {price}",
+  buyNote: "We read the national records and the PPSR as soon as it's paid for, and buyers see what they say, whatever it is. If we can't read them, you get your money back.",
+  bought: "Paid. We're checking it now: have another look in a minute.",
 } as const;
 
 /** What the seller can do about each line, by its key ("" is the whole check's): what their listing page says under it, in
@@ -411,7 +447,8 @@ export const BACKGROUND_SELLER = {
 export function sellerBackgroundLines(b: SellerBackground | null | undefined): { key: BackgroundRow["key"] | ""; text: string }[] {
   if (!b) return [];
   const W = BACKGROUND_SELLER, fix = b.can_edit === false ? W.fixAsk : W.fix;
-  if (b.state === "none") return [{ key: "", text: fill(b.can_edit === false ? W.noneAsk : W.none, { what: b.need === "plate" ? W.needPlate : W.needVin }) }];
+  if (b.state === "none") return [{ key: "", text: b.need === "check" ? W.noCheck : fill(b.can_edit === false ? W.noneAsk : W.none, { what: b.need === "plate" ? W.needPlate : W.needVin }) }];
+  if (b.state === "old") return [{ key: "", text: fill(W.old, { day: recordDay(b.at) }) }];
   if (b.state === "unmatched") {
     const what = b.plate ? fill(W.plate, { plate: b.plate, state: b.plate_state || "" }) : fill(W.vin, { vin: b.vin || "" });
     return [{ key: "", text: `${b.is ? fill(W.belongs, { what, is: b.is }) : fill(W.notFound, { what })} ${fix}` }];
@@ -430,20 +467,16 @@ export function sellerBackgroundLines(b: SellerBackground | null | undefined): {
 }
 /** Whether there's something for the seller to do, or to know, before a buyer asks (its box opens by itself). */
 export const sellerBackgroundAct = (b: SellerBackground | null | undefined): boolean =>
-  !!b && (b.state === "none" || b.state === "unmatched" || b.state === "failed" || (b.state === "done" && (!!b.stolen || !!b.owing || (!!b.written_off && b.written_off !== "none") || (b.registered === "unregistered" && !!b.says_registered) || b.registered === "suspended")));
+  !!b && (b.state === "none" || b.state === "unmatched" || b.state === "failed" || b.state === "old" || (b.state === "done" && (!!b.stolen || !!b.owing || (!!b.written_off && b.written_off !== "none") || (b.registered === "unregistered" && !!b.says_registered) || b.registered === "suspended")));
 
-/** Whether they can ask for it again now, or why not yet. */
-export function sellerAgain(b: SellerBackground | null | undefined, now: Date = new Date()): { can: boolean; why: string | null } {
-  if (!b || !b.open || b.state === "none" || b.state === "waiting") return { can: false, why: null };
-  if (b.checking) return { can: false, why: BACKGROUND_SELLER.checking };
-  if ((b.again_left ?? 0) <= 0) return { can: false, why: fill(BACKGROUND_SELLER.againNone, { n: String(BACKGROUND_LIMITS.again) }) };
-  if (b.again_at && Date.parse(b.again_at) > now.getTime()) return { can: false, why: fill(BACKGROUND_SELLER.againFrom, { when: recordWhen(b.again_at) }) };
-  return { can: true, why: null };
-}
-/** "3:40pm on 29 December 2026", on Brisbane's clock. */
-export function recordWhen(at: string): string {
-  const d = new Date(Date.parse(at) + 10 * 3600 * 1000), h = d.getUTCHours();
-  return `${((h + 11) % 12) + 1}:${String(d.getUTCMinutes()).padStart(2, "0")}${h < 12 ? "am" : "pm"} Brisbane time on ${recordDay(at)}`;
+/** Another check, bought on its own: what the button says and what it costs, or that one's on its way (neither while it
+ *  isn't listed, or gives nothing to look up). */
+export function sellerCheck(b: SellerBackground | null | undefined): { go: string | null; price: number | null; why: string | null } {
+  if (!b || !b.open || b.state === "waiting") return { go: null, price: null, why: null };
+  if (b.checking) return { go: null, price: null, why: BACKGROUND_SELLER.checking };
+  if (!b.check_price) return { go: null, price: null, why: null };
+  const first = b.state === "none" || b.state === "failed";
+  return { go: fill(first ? BACKGROUND_SELLER.buy : BACKGROUND_SELLER.buyAgain, { price: moneyAuto(b.check_price) }), price: b.check_price, why: null };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -471,6 +504,4 @@ export const BACKGROUND_SAID = {
   notChecked: "That kind of listing doesn't have a background check.",
   none: "Add its number plate or VIN first.",
   checking: "It's being checked now. Have another look in a few minutes.",
-  soon: "You checked it in the last day. Try again tomorrow.",
-  noMore: "You've checked it 3 times. If something's still wrong, contact us.",
 } as const;

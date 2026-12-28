@@ -1,4 +1,5 @@
-// Background checks on vehicle listings, read again as an offer is accepted (migration 157; register section 111). The limits,
+// Background checks on vehicle listings, read again as an offer is accepted (migration 157; register section 111), each one
+// paid for (migration 159, which paidchecks.test.mjs holds; register section 113). The limits,
 // the categories, every refusal and every record in words are the database's; the functions migration 157 writes out again
 // are the ones they replace with only the check added; the lines buyers and sellers read say what was recorded and no more;
 // the plan, the queue, the staff's roles, the stock file, the API and the legal copy say the same.
@@ -6,7 +7,7 @@ import fs from 'fs';
 import {
   BACKGROUND, BACKGROUND_BRIEF, BACKGROUND_LIMITS, BACKGROUND_OFFER, BACKGROUND_PLANS, BACKGROUND_SAID, BACKGROUND_SALE, BACKGROUND_SELLER, IDENTITY, SAME_MAKES, VIN_OPTIONAL,
   backgroundBrief, backgroundFlags, backgroundFoot, backgroundLook, backgroundRows, backgroundWhyNot, cleanPlate, cleanVin, hasBackground, identityProblem, packageCheck, plateProblem,
-  recordDay, recordIs, recordPlace, recordWhen, registrationLine, sameMake, sameVehicle, sellerAgain, sellerBackgroundAct, sellerBackgroundLines, stoppedLine, vinProblem,
+  recordDay, recordIs, recordPlace, registrationLine, sameMake, sameVehicle, sellerCheck, sellerBackgroundAct, sellerBackgroundLines, stoppedLine, vinProblem,
 } from '../../src/lib/background.ts';
 import { ROAD_VEHICLES } from '../../src/lib/categories.ts';
 import { MARKET_CATEGORIES } from '../../src/lib/marketplace.ts';
@@ -28,6 +29,7 @@ const MIG = 'supabase/migrations/';
 const files = fs.readdirSync(new URL(`../../${MIG}`, import.meta.url)).sort();
 const m157file = files.find((f) => f.includes('000157_background_checks'));
 const m157 = read(MIG + m157file);
+const m159 = read(MIG + files.find((f) => f.includes('000159_paid_checks')));
 const NAME = ['Trade', 'Me'].join(' ');
 const sql = (s) => s.replaceAll("'", "''");
 const text = (v) => (typeof v === 'string' ? v : typeof v === 'function' ? String(v) : v && typeof v === 'object' ? Object.values(v).map(text).join(' \n ') : '');
@@ -46,7 +48,7 @@ const before = (name) => {
 };
 
 // ---------- the limits, and which categories have one ----------
-same('limits: as background_limits()', JSON.parse(/select '(\{[^']+\})'::jsonb/.exec(fnText(m157, 'background_limits'))[1]), BACKGROUND_LIMITS);
+same('limits: as background_limits()', JSON.parse(/select '(\{[^']+\})'::jsonb/.exec(fnText(m159, 'background_limits'))[1]), BACKGROUND_LIMITS);
 same('categories: as background_categories()', [...fnText(m157, 'background_categories').matchAll(/'([a-z-]+)'/g)].map((x) => x[1]), ROAD_VEHICLES);
 ok('categories: anything with a number plate or a VIN, all of them sold here, and never a boat, an aircraft or a part', ROAD_VEHICLES.every((c) => MARKET_CATEGORIES.includes(c) && hasBackground(c))
   && !['boats', 'aircraft', 'car-parts', 'car-stereos', 'motorbike-parts', 'motorbike-gear', 'boat-parts', '', null, undefined].some(hasBackground));
@@ -65,7 +67,7 @@ ok("words: what hasn't been read, as background_text() says it", said.split(`els
 for (const k of ['stolen', 'owing']) ok(`words: ${k} in a notice, as the seller and buyer read it on the page`, fnText(m157, 'background_against').includes(`'${sql(BACKGROUND_OFFER[k])}'`));
 same("words: every write-off the database keeps", /written_off in \(([^)]+)\)\), written_state/.exec(m157)[1].match(/'(\w+)'/g).map((x) => x.slice(1, -1)), ['none', ...Object.keys(BACKGROUND.written)]);
 // every refusal, word for word but its first letter and full stop
-const raises = [...new Set([...m157.matchAll(/raise exception 'background:((?:[^']|'')+)'/g)].map((x) => x[1].replaceAll("''", "'")))];
+const raises = [...new Set([...(m157 + m159).matchAll(/raise exception 'background:((?:[^']|'')+)'/g)].map((x) => x[1].replaceAll("''", "'")))];
 const lower = (s) => s[0].toLowerCase() + s.slice(1).replace(/\.$/, '');
 for (const [k, v] of Object.entries(BACKGROUND_SAID)) ok(`refusals: ${k}, as the database says it`, raises.includes(lower(v)), v);
 ok('refusals: said as they are, with a capital and a full stop', errorWords('background:' + lower(BACKGROUND_SAID.stolen)).text === BACKGROUND_SAID.stolen, errorWords('background:' + lower(BACKGROUND_SAID.stolen)));
@@ -109,9 +111,10 @@ for (const [name, part] of Object.entries(added)) {
 }
 const written = [...m157.matchAll(/create or replace function public\.(\w+)\(/g)].map((x) => x[1]);
 same('copies: every function the migration writes out again is one of these', written.filter((n) => before(n)).sort(), [...Object.keys(copies), ...Object.keys(added)].sort());
-// (migration 158 adds a car's ratings to what the public can read: tests/unit/ratings.test.mjs holds its copy to this one)
-const later = files.filter((f) => f > m157file && !f.includes('000158_') && [...Object.keys(copies), ...Object.keys(added)].some((n) => read(MIG + f).includes(`function public.${n}(`)));
-ok('copies: nothing after migration 157 changes them again but migration 158 (or this test moves on with it)', later.length === 0, later);
+// (migration 158 adds a car's ratings to what the public can read, and 160 whether a history report's sold: ratings.test.mjs and
+// beforeyoubuy.test.mjs hold their copies to this one)
+const later = files.filter((f) => f > m157file && !/000(158|160)_/.test(f) && [...Object.keys(copies), ...Object.keys(added)].some((n) => read(MIG + f).includes(`function public.${n}(`)));
+ok('copies: nothing after migration 157 changes them again but migrations 158 and 160 (or this test moves on with it)', later.length === 0, later);
 // where a stolen one is stopped
 for (const [name, where] of [['a bid, a Buy Now or an offer', 'bid_guard'], ['an auction closing', 'close_one_lot'], ['an offer accepted', 'price_offer_sell']]) ok(`stolen: stops ${name}`, fnText(m157, where).includes('background_stolen('));
 for (const t of ['lot_calls', 'chats', 'lot_enquiries']) ok(`stolen: nobody's put in touch through ${t}`, m157.includes(`before insert on public.${t} for each row execute function background_no_contact()`));
@@ -142,8 +145,8 @@ same('lines: money owing not checked, being checked, or recorded', [texts({ ...d
 same('lines: what the records leave out is never called clear', texts({ state: 'done', at: done.at }).slice(0, 3), Array(3).fill("The records didn't say"));
 ok('lines: and never gets a tick', backgroundRows({ state: 'done', at: done.at }).every((r) => r.look === 'none'));
 same('lines: none until it\'s done', [backgroundRows(null), backgroundRows({ state: 'waiting' }), backgroundRows({ state: 'unmatched' })], [[], [], []]);
-same('why not: each way there isn\'t one', [backgroundWhyNot({ state: 'none', need: 'plate' }), backgroundWhyNot({ state: 'none', need: 'vin' }), backgroundWhyNot({ state: 'waiting' }), backgroundWhyNot({ state: 'failed' }), backgroundWhyNot({ state: 'unmatched' }), backgroundWhyNot(done), backgroundWhyNot(null)],
-  [BACKGROUND.none.plate, BACKGROUND.none.vin, BACKGROUND.waiting, BACKGROUND.failed, BACKGROUND.unmatched, null, null]);
+same('why not: each way there isn\'t one', [backgroundWhyNot({ state: 'none', need: 'plate' }), backgroundWhyNot({ state: 'none', need: 'vin' }), backgroundWhyNot({ state: 'none', need: 'check' }), backgroundWhyNot({ state: 'old', at: '2026-09-20T01:00:00Z' }), backgroundWhyNot({ state: 'waiting' }), backgroundWhyNot({ state: 'failed' }), backgroundWhyNot({ state: 'unmatched' }), backgroundWhyNot(done), backgroundWhyNot(null)],
+  [BACKGROUND.none.plate, BACKGROUND.none.vin, BACKGROUND.none.check, "Its last background check was on 20 September 2026. That's too long ago to go by, so ask the seller for a new one.", BACKGROUND.waiting, BACKGROUND.failed, BACKGROUND.unmatched, null, null]);
 same('foot: read the same day, two days, or only the one', [backgroundFoot(done)[0], backgroundFoot({ ...done, owing_at: '2026-12-29T01:00:00Z' })[0], backgroundFoot({ ...done, owing: null, owing_at: null })[0]], [
   'Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.',
   'Read from the national vehicle and police records on 28 December 2026, and from the PPSR for money owing on 29 December 2026.',
@@ -151,13 +154,12 @@ same('foot: read the same day, two days, or only the one', [backgroundFoot(done)
 ok('foot: which one it\'s for, and to search the PPSR yourself (a purchase says that above)', backgroundFoot(done)[1].includes('ending in 123456') && backgroundFoot(done)[2].endsWith(BACKGROUND.ownSearch) && !backgroundFoot(done, true)[2].includes(BACKGROUND.ownSearch));
 same('foot: recorded as stolen, nothing about paying for it', backgroundFoot({ ...done, stolen: true })[2], BACKGROUND.own);
 same('foot: without one, only that; on a purchase nothing', [backgroundFoot({ state: 'failed' }), backgroundFoot({ state: 'waiting' }), backgroundFoot({ state: 'failed' }, true), backgroundFoot(null)], [[BACKGROUND.ownSearch], [], [], []]);
-same('brief: what someone about to bid reads', [done, { ...done, owing: null }, { ...done, stolen: true, owing: true }, { ...done, registered: 'unregistered' }, { ...done, registered: 'suspended' }, { state: 'waiting' }, { state: 'none', need: 'vin' }, null].map(backgroundBrief), [
-  BACKGROUND_BRIEF.clear, BACKGROUND_BRIEF.owingNot, 'Recorded as stolen · Money owing recorded', BACKGROUND_BRIEF.clear, 'Registration suspended', BACKGROUND_BRIEF.waiting, BACKGROUND_BRIEF.none, '']);
+same('brief: what someone about to bid reads', [done, { ...done, owing: null }, { ...done, stolen: true, owing: true }, { ...done, registered: 'unregistered' }, { ...done, registered: 'suspended' }, { state: 'waiting' }, { state: 'none', need: 'vin' }, { state: 'none', need: 'check' }, { state: 'old' }, null].map(backgroundBrief), [
+  BACKGROUND_BRIEF.clear, BACKGROUND_BRIEF.owingNot, 'Recorded as stolen · Money owing recorded', BACKGROUND_BRIEF.clear, 'Registration suspended', BACKGROUND_BRIEF.waiting, BACKGROUND_BRIEF.none, BACKGROUND_BRIEF.noCheck, BACKGROUND_BRIEF.old, '']);
 same('look: a tick only once all of it has been read and nothing is against it', [done, { ...done, owing: null }, { ...done, owing: true }, { ...done, stolen: true }, { ...done, written_off: 'statutory' }, { ...done, registered: 'unregistered' }, { state: 'waiting' }].map(backgroundLook),
   ['ok', 'none', 'note', 'bad', 'bad', 'ok', 'none']);
 same('flags: only what to ask about', backgroundFlags({ ...done, written_off: 'inspected', owing: true }).map((r) => r.key), ['written', 'owing']);
 same('days: a date as written, a moment on Brisbane\'s day, and never the system\'s', [recordDay('2027-06-30'), recordDay('2026-12-27T14:30:00Z'), recordDay('2026-12-27T13:30:00Z'), recordDay('nonsense'), recordDay(null), recordDay('2027-13-01')], ['30 June 2027', '28 December 2026', '27 December 2026', '', '', '']);
-same('days: with the time', [recordWhen('2026-12-28T05:40:00Z'), recordWhen('2026-12-28T14:05:00Z')], ['3:40pm Brisbane time on 28 December 2026', '12:05am Brisbane time on 29 December 2026']);
 same('details: its registration as its seller gives it', [registrationLine({ registration: 'registered', rego_state: 'QLD', rego_expiry: '2027-03-14' }), registrationLine({ registration: 'registered' }), registrationLine({ registration: 'unregistered', rego_state: 'QLD' }), registrationLine({})],
   ['Registered (QLD), until 14 March 2027', 'Registered', 'Unregistered', null]);
 ok('places: a territory as a sentence says it', recordPlace('NT') === 'the Northern Territory' && recordPlace('act') === 'the Australian Capital Territory' && recordPlace('ZZ') === '');
@@ -189,8 +191,7 @@ same('match: what the records say it is', [recordIs({ year: 2009, make: 'HOLDEN'
   ['a 2009 Holden Commodore VE', 'an Isuzu D-MAX', 'a 2015 BMW X5', null]);
 
 // ---------- the seller's side ----------
-const mine = { ...done, open: true, can_edit: true, again_left: 3, again_at: null, plate: '1ABC2DE', plate_state: 'QLD', vin: null };
-const now = new Date('2026-12-28T02:00:00Z');
+const mine = { ...done, open: true, can_edit: true, check_price: 6.6, plate: '1ABC2DE', plate_state: 'QLD', vin: null };
 same('seller: nothing to do about a clear one', [sellerBackgroundLines(mine), sellerBackgroundAct(mine)], [[], false]);
 same('seller: what to do about each', sellerBackgroundLines({ ...mine, stolen: true, written_off: 'other', registered: 'unregistered', says_registered: true, owing: true, holders: ['ACME FINANCE', 'BANK OF X'] }).map((x) => x.key), ['stolen', 'written', 'registered', 'owing']);
 ok('seller: who it\'s owed to', sellerBackgroundLines({ ...mine, owing: true, holders: ['A', 'B', 'C'] })[0].text.startsWith('Recorded for A, B and C.') && sellerBackgroundLines({ ...mine, owing: true, holders: [] })[0].text === BACKGROUND_SELLER.owingNoName);
@@ -203,11 +204,12 @@ ok('seller: the records are for something else, or don\'t know it', sellerBackgr
 same('seller: it has no number plate or VIN to look up', [['plate', true], ['vin', true], ['vin', false]].map(([need, can_edit]) => sellerBackgroundLines({ ...mine, state: 'none', need, can_edit }).map((x) => [x.key, x.text])), [
   [['', 'Add its number plate in Edit listing, and buyers see a background check.']], [['', 'Add its VIN in Edit listing, and buyers see a background check.']],
   [['', "Buyers see that there's no background check. Contact us to add its VIN: its details can't change once it's had a bid."]]]);
-ok('seller: its box opens by itself when there\'s something to do', ['none', 'unmatched', 'failed'].every((state) => sellerBackgroundAct({ ...mine, state })) && !sellerBackgroundAct({ ...mine, state: 'waiting' }) && sellerBackgroundAct({ ...mine, owing: true }) && sellerBackgroundAct({ ...mine, registered: 'suspended' }) && !sellerBackgroundAct({ ...mine, owing: null, owing_price: null }) && !sellerBackgroundAct({ ...mine, registered: 'unregistered', says_registered: false }) && !sellerBackgroundAct(null));
-same('seller: checking it again, and why not yet', [sellerAgain(mine, now), sellerAgain({ ...mine, checking: true }, now), sellerAgain({ ...mine, again_left: 0 }, now), sellerAgain({ ...mine, again_at: '2026-12-29T01:00:00Z' }, now), sellerAgain({ ...mine, again_at: '2026-12-28T01:00:00Z' }, now), sellerAgain({ ...mine, open: false }, now), sellerAgain({ ...mine, state: 'none' }, now)], [
-  { can: true, why: null }, { can: false, why: BACKGROUND_SELLER.checking }, { can: false, why: "You've checked it again 3 times. If something's still wrong, contact us." },
-  { can: false, why: 'You can check it again from 11:00am Brisbane time on 29 December 2026.' }, { can: true, why: null }, { can: false, why: null }, { can: false, why: null }]);
-ok('limits: said as they are', BACKGROUND_SAID.noMore.includes(`${BACKGROUND_LIMITS.again} times`) && BACKGROUND_LIMITS.againHours === 24 && /last day/.test(BACKGROUND_SAID.soon));
+same('seller: nothing\'s paid for one, or the last is too old to show', [{ ...mine, state: 'none', need: 'check' }, { ...mine, state: 'old', at: '2026-09-20T01:00:00Z' }].map((b) => sellerBackgroundLines(b).map((x) => x.text)), [
+  ["Buyers see that it doesn't have a background check."], ["Its last one was on 20 September 2026, so buyers don't see what it said any more."]]);
+ok('seller: its box opens by itself when there\'s something to do', ['none', 'unmatched', 'failed', 'old'].every((state) => sellerBackgroundAct({ ...mine, state })) && !sellerBackgroundAct({ ...mine, state: 'waiting' }) && sellerBackgroundAct({ ...mine, owing: true }) && sellerBackgroundAct({ ...mine, registered: 'suspended' }) && !sellerBackgroundAct({ ...mine, owing: null, owing_price: null }) && !sellerBackgroundAct({ ...mine, registered: 'unregistered', says_registered: false }) && !sellerBackgroundAct(null));
+same('seller: another check, what it costs, and when there isn\'t one to buy', [mine, { ...mine, state: 'none', need: 'check' }, { ...mine, state: 'failed' }, { ...mine, state: 'old' }, { ...mine, checking: true }, { ...mine, open: false }, { ...mine, check_price: null }, { ...mine, state: 'waiting' }, null].map(sellerCheck), [
+  { go: 'Check it again for $6.60', price: 6.6, why: null }, { go: 'Check it for $6.60', price: 6.6, why: null }, { go: 'Check it for $6.60', price: 6.6, why: null }, { go: 'Check it again for $6.60', price: 6.6, why: null },
+  { go: null, price: null, why: BACKGROUND_SELLER.checking }, ...Array(4).fill({ go: null, price: null, why: null })]);
 
 // ---------- offers, the plan and the price ----------
 same('offers: what turned up, to each side', [stoppedLine('seller', ['stolen']), stoppedLine('buyer', ['written', 'owing'])], [
@@ -257,12 +259,12 @@ ok('words: never "no warranty" or a promise to pay', !/no warranty|refund|compen
     && /search the PPSR yourself just before you pay \(section 10\)/.test(buyer) && /doesn’t replace that/.test(buyer) && /It isn't an inspection or a promise/.test(on.help));
   ok('legal: recorded as stolen, nobody can bid on it, buy it, offer on it or reach its seller', /nobody can bid on it, buy it, make an offer on it or be put in touch with its seller through Tyrebiter, and if it’s in an auction, it doesn’t sell when bidding closes/.test(buyer)
     && /nobody can bid on it, buy it or be put in touch with you through its listing, its auction closes without a sale/.test(seller));
-  ok('legal: checked again as an offer is accepted, for both sides, with nobody owing anything', /we check it again as an offer or a counter-offer on it is accepted, for stolen and money owing/.test(buyer) && /there’s no sale: the offer closes, nobody owes anything, and we tell you both/.test(buyer)
-    && /we check it again as an offer or a counter-offer is accepted, for stolen and money owing: if that shows something new against it, there’s no sale, your open offers close, and we tell you both/.test(seller));
+  ok('legal: checked again as an offer is accepted, for both sides, with nobody owing anything', /Where a listing’s price has paid for it, we check its background again \(section 4\) as an offer or a counter-offer on it is accepted, for stolen and money owing/.test(buyer) && /there’s no sale: the offer closes, nobody owes anything, and we tell you both/.test(buyer)
+    && /Where your listing’s price has a background check built in \(section 3\), we check it again as an offer or a counter-offer is accepted, for stolen and money owing: if that shows something new against it, there’s no sale, your open offers close, and we tell you both/.test(seller));
   ok('legal: and what happens when the records are too slow', /If the records can’t be read in time, the sale goes ahead, and we tell you both if they show something new before it’s paid for/.test(buyer));
-  ok('legal: nobody can change a result by hand, and how often a seller can ask again', /Nobody can change a result by hand, our team included/.test(seller) && /Nobody can change a result by hand, our team included/.test(on.help)
-    && [seller, on.help].every((d) => d.includes(`up to ${BACKGROUND_LIMITS.again} times, a day apart`)) && BACKGROUND_LIMITS.againHours === 24);
-  ok('legal: free with Standard and Premium, and what adding it to Basic costs, from the settings', on['seller-terms'].includes('you can add that to Basic for $3.30') && on.help.includes('with Basic you can add it for $3.30')
+  ok('legal: nobody can change a result by hand, and a check is never free or asked for by itself', /Nobody can change a result by hand, our team included/.test(seller) && /Nobody can change a result by hand, our team included/.test(on.help)
+    && !/up to 3 times|a day apart/.test(seller + on.help));
+  ok('legal: included with Standard and Premium, and what adding it to Basic costs, from the settings', on['seller-terms'].includes('you can add that to Basic for $3.30') && on.help.includes('with Basic you can add it for $3.30')
     && docs(true, { selling: { model: 'platform', extras: { owing: 4 } } }).help.includes('with Basic you can add it for $4'));
   ok('legal: privacy: what\'s sent and what isn\'t, who sees what, and how long it\'s kept', /Nothing else goes with it: not your name, your account or where it is, and we don't ask who it's registered to/.test(on.privacy)
     && on.privacy.includes('the last six characters of the VIN the records have') && /right\([^)]*, 6\)/.test(fnText(m157, 'lot_background')) && /buyers see only that it is/.test(on.privacy)

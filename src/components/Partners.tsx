@@ -4,13 +4,14 @@ import { Modal } from "@/components/Modal";
 import { useViewer } from "@/components/Viewer";
 import { LEAD_WORDS as W, consentText, isPostcode, REFERRER_NOTE } from "@/lib/partners";
 import { money } from "@/lib/format";
-import type { Partner, PartnerKind } from "@/lib/types";
+import type { Partner } from "@/lib/types";
+import type { LeadKind } from "@/lib/partners";
 
 // "Have them contact me": a signed-in member with a verified mobile agrees, in so many words, to
 // us passing their verified details to one named partner. Sent through /api/leads. Used for
 // finance, insurance and mechanical inspections (inspections also need a fully verified account).
 export function LeadForm({ partner, kind, lotId, details, needPostcode, vehicle, onClose }: {
-  partner: Partner; kind: PartnerKind; lotId?: number; details?: Record<string, string | number>; needPostcode?: boolean; vehicle?: string; onClose: () => void;
+  partner: Partner; kind: LeadKind; lotId?: number; details?: Record<string, string | number>; needPostcode?: boolean; vehicle?: string; onClose: () => void;
 }) {
   const v = useViewer();
   const p = v.profile;
@@ -109,7 +110,7 @@ export function MechanicalInspection({ lotId, partner, vehicle, consultantPhone,
 
 // A "Have them contact me" button for one partner (finance and insurance pages).
 export function LeadButton({ partner, kind, lotId, details, vehicle, label, needPostcode, className = "btn btn-soft" }: {
-  partner: Partner; kind: PartnerKind; lotId?: number; details?: Record<string, string | number>; vehicle?: string; label: string; needPostcode?: boolean; className?: string;
+  partner: Partner; kind: LeadKind; lotId?: number; details?: Record<string, string | number>; vehicle?: string; label: string; needPostcode?: boolean; className?: string;
 }) {
   const [open, setOpen] = useState(false);
   return (

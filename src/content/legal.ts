@@ -537,10 +537,12 @@ const aud = (n: unknown) => `$${Number(n || 0).toLocaleString("en-AU", { maximum
  *  they're set. `signin` is who signs members in ("own": ours, whose second steps the copy marked [[signin]] describes;
  *  the first website's Supabase otherwise), `whatsApp` whether log-in codes can go by
  *  WhatsApp ([[whatsapp]]), `background` whether vehicles' background checks are on ([[background]]), and `fuel` whether
- *  cars show the Green Vehicle Guide's fuel figures ([[fuel]]). */
+ *  cars show the Green Vehicle Guide's fuel figures ([[fuel]]); and before you buy (register section 114): `reports` whether
+ *  vehicle history reports are sold ([[reports]]), `inspections` and `mechanics` whether there's a company to book one with, or
+ *  a workshop to find ([[inspections]], [[mechanics]]; [[booking]] is either). */
 export interface LegalSite {
   legalName?: string | null; abn?: string | null; phone?: string | null; email?: string | null; siteUrl?: string | null;
-  signin?: string | null; whatsApp?: boolean | null; background?: boolean | null; fuel?: boolean | null;
+  signin?: string | null; whatsApp?: boolean | null; background?: boolean | null; fuel?: boolean | null; reports?: boolean | null; inspections?: boolean | null; mechanics?: boolean | null;
 }
 function envSite(): LegalSite {
   const e = (typeof process === "undefined" ? {} : process.env) as Record<string, string | undefined>;
@@ -686,7 +688,10 @@ export function fillLegal<T>(content: T, settings: Settings, opts: { text?: bool
     // vehicles' background checks, while they're on (register section 111)
     ...(opts.site?.background === true ? ["background"] : []),
     // cars' fuel figures, once the Green Vehicle Guide is connected (register section 112)
-    ...(opts.site?.fuel === true ? ["fuel"] : [])];
+    ...(opts.site?.fuel === true ? ["fuel"] : []),
+    // history reports, inspections and mechanics, while there are any (register section 114)
+    ...(opts.site?.reports === true ? ["reports"] : []), ...(opts.site?.inspections === true ? ["inspections"] : []), ...(opts.site?.mechanics === true ? ["mechanics"] : []),
+    ...(opts.site?.inspections === true || opts.site?.mechanics === true ? ["booking"] : [])];
   const picked = Array.isArray(content) ? forSettings(content, ctx)
     : Object.fromEntries(Object.entries(content as Record<string, unknown>).map(([k, x]) => [k, forSettings(x, ctx)]));
   // The copy is shown as HTML, so values from settings and the environment are escaped first: a licence number or

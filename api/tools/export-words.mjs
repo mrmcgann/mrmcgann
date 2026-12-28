@@ -35,7 +35,8 @@ import { mailCards, mailHtmlFor, mailFor, smsText } from '../../src/lib/outboxWo
 import { sizedPhoto } from '../../src/lib/photoSizes.ts';
 import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAppAgent, regionOf, cleanQuery, browserOf, personClicked } from '../../src/lib/traffic.ts';
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise } from '../../src/lib/errorTrack.ts';
-import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, storeInvoice, gstReceipt, accountInvoice, adjustmentNote } from '../../src/lib/paper.ts';
+import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, storeInvoice, gstReceipt, accountInvoice, adjustmentNote, serviceInvoice, reportPaper } from '../../src/lib/paper.ts';
+import { SAMPLE_REPORT, reportFoot, reportSections } from '../../src/lib/vehicleReport.ts';
 import { billingDate, chargeLine, methodLabel, methodWords } from '../../src/lib/billing.ts';
 import { closeLabel } from '../../src/lib/listingPlans.ts';
 import { weekTag, newsletterTitle, newsletterBody } from '../../src/lib/newsletterWords.ts';
@@ -905,7 +906,34 @@ const charges = [
   { kind: 'credit', amount: -44.55, at: '2027-01-02T00:00:00Z', note: 'the sale fell through', of: { kind: 'success_fee', title: 'Four alloy wheels', lot_id: 9 } },
   { kind: 'credit', amount: -69, at: '2027-01-03T00:00:00Z', note: null, of: { kind: 'listing', title: '2019 Toyota Corolla', lot_id: 10842, plan: { package: 'standard' } } },
   { kind: 'credit', amount: -1, at: '2027-01-03T00:00:00Z', note: 'Odd', of: { kind: 'credit' } },
+  // another background check, and a history report (migration 159)
+  { kind: 'service', amount: 6.6, at: '2027-01-04T00:00:00Z', lot_id: 10842, title: '2019 Toyota Corolla', note: 'Background check: 2019 Toyota Corolla (Listing #10842)' },
+  { kind: 'service', amount: 24.95, at: '2027-01-04T00:00:00Z', lot_id: null, title: 'Vehicle history report: VIN ending 0123456', note: null }, { kind: 'service', lot_id: 9, title: 'HiLux', note: '' }, { kind: 'service' },
+  { kind: 'credit', amount: -6.6, at: '2027-01-05T00:00:00Z', note: "the records couldn't be read", of: { kind: 'service', title: '2019 Toyota Corolla', lot_id: 10842 } },
+  { kind: 'credit', amount: -24.95, at: '2027-01-05T00:00:00Z', note: null, of: { kind: 'service', title: 'Vehicle history report: VIN ending 0123456', lot_id: null } },
   { kind: 'something_new', amount: 5, at: null }, { kind: null }, null, {},
+];
+// what's bought on its own (serviceInvoice(); Invoices.Service), and vehicle history reports (src/lib/vehicleReport.ts and
+// reportPaper(); Words/VehicleReport.cs): a clean one, everything wrong at once, nothing said at all, odd and missing parts
+const serviceDocs = [
+  { ref: 'VS-00012', name: 'Vehicle history report', what: 'VIN ending 0123456', lot: null, amount: 24.95, gst: 2.27, status: 'paid', paid_at: '2027-01-12T02:30:00Z', refunded_at: null, card: { brand: 'visa', last4: '4242' }, who: gstWho },
+  { ref: 'VS-00013', name: 'Background check', what: '2019 Toyota Corolla Ascent Sport with a very long name that has to go over more than one line', lot: 10842, amount: '6.60', gst: '0.60', status: 'refunded', paid_at: '2026-12-31T13:59:00Z', refunded_at: '2027-01-01T01:00:00Z', card: null,
+    who: { first_name: 'Billie', last_name: 'Bizz', email: 'billie@example.com', company_name: 'Billie Bizz Wreckers Pty Ltd', abn: '51824753556' } },
+  { ref: 'VS-00014', name: 'Background check', what: '#9', lot: '9', amount: 6.6, gst: 0.6, status: 'paid', paid_at: null, who: null },
+];
+const reportDocs = [
+  [SAMPLE_REPORT.content, SAMPLE_REPORT.at],
+  [{ vehicle: { year: 2009, make: 'HOLDEN', model: 'Commodore SV6', body: ' ute ', colour: null, engine: '', vin: '6G1EXAMPLE9999999', plate: 'ABC12D', plate_state: 'NSW', built: '2009-13', complied: 'late 2009' }, stolen: { now: true, on: '2026-11-03', state: 'VIC' },
+    written_off: [{ kind: 'repairable', on: '2014-02-01', state: 'NSW', why: 'Impact: front left' }, { kind: 'statutory', on: '2020-06-30', state: 'VIC', why: ' Water:   to the seats ' }, { kind: 'something', on: null, state: null, why: '' }],
+    owing: { any: true, items: [{ holder: 'Sample Finance Pty Ltd', what: 'Motor vehicle', since: '2023-04-12' }, { holder: 'A Bank', since: null }, { holder: ' ' }, null], certificate: '1234 5678 9012 3456' },
+    registration: { status: 'suspended', state: 'VIC', until: '2027-01-01' }, odometer: [{ km: 201400, on: '2019-05-01', from: 'Registration' }, { km: 98200, on: '2021-08-09', from: 'Listing' }, { km: 98150, on: '2021-08-10' }],
+    listings: [{ on: '2027-01-04', title: 'Commodore', km: 0, where: 'Penrith, NSW', how: 'auction', price: null, state: 'now' }, { on: '2026-09-04', title: 'Commodore', km: 99000, where: null, how: 'classified', price: 8999.5, state: 'unsold' }, { on: '2025-01-01', state: 'sold', price: 7500 }, { on: 'x' }] }, '2027-01-12T13:59:59Z'],
+  [{}, '2027-01-12T14:00:00Z'], [{ vehicle: null, stolen: { now: null }, written_off: null, owing: { any: null }, registration: { status: 'other' }, odometer: [], listings: [] }, null],
+  [{ vehicle: { make: 'Iveco' }, stolen: { now: true }, written_off: [], owing: { any: false }, registration: { status: 'registered' }, odometer: [{ km: 12, on: '2026-01-02' }], listings: [{ on: '2027-01-04', state: 'now' }] }, '2027-01-12T02:30:00Z'],
+  [{ vehicle: { year: '2016', make: 'Mazda' }, stolen: { now: true, on: '2026-02-30' }, written_off: [{ kind: 'inspected', state: 'NT' }], owing: { any: true, items: null }, registration: { status: 'registered', state: 'NT', until: 'soon' },
+    odometer: [{ km: 1000, on: '2020-01-01' }, { km: 899, on: '2021-01-01' }], listings: [{ on: '2027-01-04', state: 'sold' }] }, ''],
+  [{ vehicle: { year: 1900, model: 'X' }, written_off: [{ kind: 'other' }], registration: { status: 'unregistered', state: 'QLD' }, odometer: [{ km: '45,000', on: '2020-01-01' }, { km: '45000.6', on: '2020-02-01' }, { km: -5, on: '2021-01-01' }, { km: 44900.6, on: '2020-03-01', from: 'Inspection' }],
+    listings: [{ on: '2027-01-04', km: 12.5, state: 'odd' }] }, '2027-01-12T02:30:00Z'], [null, '2027-01-12T02:30:00Z'],
 ];
 const payWays = [['direct_debit', null, '3456'], ['card', 'visa', '4242'], ['card', 'amex', '0005'], ['card', 'unknown_brand', '1111'], ['card', 'Mastercard', null],
   ['direct_debit', null, null], ['transfer', null, '1'], [null, null, null], ['card', 'constructor', '1']];
@@ -1219,6 +1247,15 @@ const cases = [
     return { fn: 'adjustmentNote', input: { n, b }, expect: { filename: r.filename, ...paperOf(r.paper) } };
   })),
   ...charges.map((input) => ({ fn: 'chargeLine', input, expect: chargeLine(input) })),
+  ...serviceDocs.flatMap((d) => [shop, shopDev].map((b) => {
+    const r = serviceInvoice(d, b);
+    return { fn: 'serviceInvoice', input: { d, b }, expect: { filename: r.filename, ...paperOf(r.paper) } };
+  })),
+  ...reportDocs.map(([r, at]) => ({ fn: 'reportSections', input: { r, at }, expect: { sections: reportSections(r, at), foot: reportFoot(at) } })),
+  ...reportDocs.filter(([r, at]) => r && at).flatMap(([content, at], i) => [{ ref: 'VS-00012', what: i ? 'VIN ending 9999999' : SAMPLE_REPORT.what, at, content }, { ref: null, what: SAMPLE_REPORT.what, at, content, sample: true }].map((r, j) => {
+    const b = (i + j) % 2 ? shop : shopDev, x = reportPaper(r, b);
+    return { fn: 'reportPaper', input: { r, b }, expect: { filename: x.filename, ...paperOf(x.paper) } };
+  })),
   ...payWays.map(([payBy, brand, last4]) => ({ fn: 'methodWords', input: { payBy, brand, last4 }, expect: `${methodWords(payBy, brand, last4)}|${methodLabel(payBy, brand, last4)}` })),
   ...billDays.flatMap((input) => [false, true].map((weekday) => ({ fn: 'billingDate', input: { day: input, weekday }, expect: billingDate(input, weekday) }))),
   ...invoiceDocs.flatMap((doc, i) => billBanks.map((bank, j) => {
