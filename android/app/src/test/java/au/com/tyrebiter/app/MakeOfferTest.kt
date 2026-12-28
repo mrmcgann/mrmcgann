@@ -82,7 +82,7 @@ class MakeOfferTest {
 
     @Test fun theBuyersLinesAreTheWebsites() {
         val w = shared.words.buy.makeOffer
-        assertTrue(w["title"] == "Make an offer" && w.list("ack").size == 3 && w.map("why").size == 11)
+        assertTrue(w["title"] == "Make an offer" && w.list("ack").size == 3 && w.map("why").size == 13)
         assertTrue(list("myOfferLines").size >= 30)
         for (c in list("myOfferLines")) {
             val m = json.decodeFromJsonElement(MyPriceOffer.serializer(), c.getValue("m"))

@@ -31,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import au.com.tyrebiter.app.data.AdLines
 import au.com.tyrebiter.app.data.AdsData
+import au.com.tyrebiter.app.data.AppConfig
 import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.BidSide
 import au.com.tyrebiter.app.data.ChatDoc
@@ -118,6 +119,7 @@ import au.com.tyrebiter.app.ui.ListItemModel
 import au.com.tyrebiter.app.ui.ListingBody
 import au.com.tyrebiter.app.ui.Load
 import au.com.tyrebiter.app.ui.LocalAds
+import au.com.tyrebiter.app.ui.LocalAppConfig
 import au.com.tyrebiter.app.ui.LocalAppWindow
 import au.com.tyrebiter.app.ui.LocalMember
 import au.com.tyrebiter.app.ui.LocalNow
@@ -138,6 +140,7 @@ import au.com.tyrebiter.app.ui.PhotoActions
 import au.com.tyrebiter.app.ui.PhotoNote
 import au.com.tyrebiter.app.ui.PhotoPages
 import au.com.tyrebiter.app.ui.PhotoSearchPanel
+import au.com.tyrebiter.app.ui.PlanPicker
 import au.com.tyrebiter.app.ui.PlanState
 import au.com.tyrebiter.app.ui.PriceGuidePanel
 import au.com.tyrebiter.app.ui.PurchaseContent
@@ -204,6 +207,8 @@ private val browsing = Instant.parse("2026-12-12T06:00:00Z")
 private val members = Instant.parse("2026-12-18T06:00:00Z")
 // and the Saturday afternoon the stores' and compare's were
 private val shopping = Instant.parse("2026-12-19T06:00:00Z")
+// and the Monday lunchtime the vehicles' background checks were
+private val checking = Instant.parse("2026-12-28T02:00:00Z")
 
 /** The member the answers were saved for (Tia, authenticated, with $20 on her balance), or nobody. */
 private fun me(): Me = TyrebiterApi.json.decodeFromString(Me.serializer(), fixture("me.json"))
@@ -554,6 +559,27 @@ fun MakeOfferPreview() = Frame(Tab.Discover, members) {
     ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav)
 }
 
+/** A private seller's Ranger with its background check (migration 157), as the API answered it: written off once and back on the road, money owing not checked. */
+@PreviewTest
+@Preview(name = "Listing, background check", widthDp = 412, heightDp = 2700, showBackground = true)
+@Preview(name = "Listing, background check, at night", widthDp = 412, heightDp = 2700, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Listing, background check, on a tablet", widthDp = 1280, heightDp = 1300, device = BIG, showBackground = true)
+@Composable
+fun BackgroundPreview() = Frame(Tab.Discover, checking, me()) {
+    val listing = TyrebiterApi.parseListing(fixture("lot-background.json"))
+    ListingBody(listing, remember { BidModel(api, listing) { checking } }, shared, nav)
+}
+
+/** One the police's records say is stolen, while it's still listed: no way to bid on it, buy it or reach its seller. */
+@PreviewTest
+@Preview(name = "Listing, recorded as stolen", widthDp = 412, heightDp = 1500, showBackground = true)
+@Preview(name = "Listing, recorded as stolen, at night", widthDp = 412, heightDp = 1500, showBackground = true, uiMode = NIGHT)
+@Composable
+fun StolenPreview() = Frame(Tab.Discover, checking, me()) {
+    val listing = TyrebiterApi.parseListing(fixture("lot-stolen.json"))
+    ListingBody(listing, remember { BidModel(api, listing) { checking } }, shared, nav)
+}
+
 /** The step an offer's made in (it opens over the listing): how much, how they'd get it, what it comes to and the rules. */
 @PreviewTest
 @Preview(name = "Make an offer, how much", widthDp = 412, heightDp = 1100, showBackground = true)
@@ -780,6 +806,15 @@ fun PurchaseArrangedPreview() = Frame(Tab.Account, members, me()) {
 }
 
 @PreviewTest
+@Preview(name = "Purchase, a vehicle", widthDp = 412, heightDp = 2100, showBackground = true)
+@Preview(name = "Purchase, a vehicle, at night", widthDp = 412, heightDp = 2100, showBackground = true, uiMode = NIGHT)
+@Composable
+fun PurchaseBackgroundPreview() = Frame(Tab.Account, checking, me()) {
+    // before it's paid for (migration 157): search the PPSR with its whole VIN, and what its background check says
+    PurchaseContent(TyrebiterApi.json.decodeFromString(PurchaseDetail.serializer(), fixture("purchase-background.json")), shared, nav, {}, changed = {})
+}
+
+@PreviewTest
 @Preview(name = "Purchase, the seller says it isn't going ahead", widthDp = 412, heightDp = 1700, showBackground = true)
 @Composable
 fun PurchaseFellThroughPreview() = Frame(Tab.Account, Instant.parse("2026-12-21T01:00:00Z"), me()) {
@@ -897,7 +932,7 @@ private fun paying(): Me = me().let { it.copy(config = it.config!!.copy(stripe =
 
 /** Tia listing her ute with an asking price (migration 64), at a step: what she's typed so far. */
 @Composable
-private fun Listing(step: String, plan: PlanView? = null, business: Boolean = false) = Frame(Tab.Account, members, if (business) paying() else me()) {
+private fun Listing(step: String, plan: PlanView? = null, business: Boolean = false, also: (ListingForm) -> ListingForm = { it }) = Frame(Tab.Account, members, if (business) paying() else me()) {
     val session = LocalMember.current
     val scope = rememberCoroutineScope()
     val words = shared.words.sell
@@ -907,7 +942,7 @@ private fun Listing(step: String, plan: PlanView? = null, business: Boolean = fa
             loaded = true
             this.step = step
             form = ListingForm(words.blank).with("category", "cars").with("kind", "ute").with("state", "QLD").with("suburb", "Toowoomba")
-                .with("sale", "classified").with("asking_price", "24500").with("near_offer", true).with("show_phone", true)
+                .with("sale", "classified").with("asking_price", "24500").with("near_offer", true).with("show_phone", true).let(also)
             if (plan != null) {
                 confirmed = true
                 this.plan = PlanState(session, words, 10600, scope).also { it.show(plan) }
@@ -996,6 +1031,37 @@ fun ListItemPayPreview() = Listing("confirm", planViewOf(TyrebiterApi.json.decod
 @Preview(name = "List an item, covered by a dealer package", widthDp = 412, heightDp = 1650, showBackground = true)
 @Composable
 fun ListItemCoveredPreview() = Listing("confirm", planViewOf(TyrebiterApi.json.decodeFromString(PlanAnswer.serializer(), fixture("plan-covered.json"))), business = true)
+
+/** A live listing's plan picker from its seller's "Add a money owing check" (migration 157; tests/fixtures/api/plan-background.json): what each package's check covers, and the extra ticked on her Basic. */
+@PreviewTest
+@Preview(name = "Promote it, a money owing check", widthDp = 412, heightDp = 1550, showBackground = true)
+@Composable
+fun PlanBackgroundPreview() = Frame(Tab.Account, checking, me()) {
+    val session = LocalMember.current
+    val scope = rememberCoroutineScope()
+    val plan = remember {
+        PlanState(session, shared.words.sell, 10831, scope).also {
+            it.want("owing")
+            it.show(planViewOf(TyrebiterApi.json.decodeFromString(PlanAnswer.serializer(), fixture("plan-background.json"))))
+        }
+    }
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) { PlanPicker(plan, shared, nav) { _, _ -> } }
+}
+
+/** Its details while background checks are on: the number plate and its state, or the VIN of one that isn't registered. */
+@PreviewTest
+@Preview(name = "List an item, its number plate", widthDp = 412, heightDp = 2600, showBackground = true)
+@Composable
+fun ListItemPlatePreview() = Checks { Listing("details", also = { it.with("registration", "registered").with("rego_plate", "SAMPLE2").with("make", "Ford").with("model", "Ranger") }) }
+
+@PreviewTest
+@Preview(name = "List an item, its VIN", widthDp = 412, heightDp = 2600, showBackground = true)
+@Composable
+fun ListItemVinPreview() = Checks { Listing("details", also = { it.with("registration", "unregistered").with("make", "Ford").with("model", "Ranger") }) }
+
+@Composable
+private fun Checks(content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalAppConfig provides AppConfig(background = AppConfig.Checks(on = true)), content = content)
 
 /** A seller's shipping templates (migrations 92 to 94), as the API answered (tests/fixtures/api/shipping-templates.json). */
 private fun templates() = TyrebiterApi.json.decodeFromString(ShippingTemplates.serializer(), fixture("shipping-templates.json"))
@@ -1176,6 +1242,26 @@ fun MyListingFixedOfferPreview() = Frame(Tab.Account, members, me()) {
 /** A private seller's listings that take offers (migration 150), as the API answered them. */
 private fun offered(): List<MyListing> = TyrebiterApi.json.parseToJsonElement(fixture("seller-offers.json")).jsonObject.getValue("listings")
     .let { TyrebiterApi.json.decodeFromJsonElement(ListSerializer(MyListing.serializer()), it) }
+
+/** A seller's vehicles and their background checks (migration 157), as the API answered them. */
+private fun checked(title: String): MyListing = TyrebiterApi.json.parseToJsonElement(fixture("seller-background.json")).jsonObject.getValue("listings")
+    .let { TyrebiterApi.json.decodeFromJsonElement(ListSerializer(MyListing.serializer()), it) }.first { title in it.title }
+
+@PreviewTest
+@Preview(name = "My listing, background check", widthDp = 412, heightDp = 1700, showBackground = true)
+@Preview(name = "My listing, background check, at night", widthDp = 412, heightDp = 1700, showBackground = true, uiMode = NIGHT)
+@Composable
+fun MyListingBackgroundPreview() = Frame(Tab.Account, checking, me()) {
+    // written off once, and money owing not checked: what she can do about each, and having it checked again
+    MyListingContent(checked("Ranger"), emptyList(), SellingDays(), shared, nav, MineActions())
+}
+
+@PreviewTest
+@Preview(name = "My listing, a number plate that isn't its own", widthDp = 412, heightDp = 1100, showBackground = true)
+@Composable
+fun MyListingUnmatchedPreview() = Frame(Tab.Account, checking, me()) {
+    MyListingContent(checked("X-Trail"), emptyList(), SellingDays(), shared, nav, MineActions())
+}
 
 @PreviewTest
 @Preview(name = "My listings, offers to answer", widthDp = 412, heightDp = 1300, showBackground = true)

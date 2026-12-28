@@ -38,6 +38,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -61,7 +63,9 @@ import au.com.tyrebiter.app.data.MineLines
 import au.com.tyrebiter.app.data.MineWords
 import au.com.tyrebiter.app.data.MyListing
 import au.com.tyrebiter.app.data.Relisted
+import au.com.tyrebiter.app.data.Plans
 import au.com.tyrebiter.app.data.SellLines
+import au.com.tyrebiter.app.data.SellerBackground
 import au.com.tyrebiter.app.data.SellerOffer
 import au.com.tyrebiter.app.data.SellerQuestion
 import au.com.tyrebiter.app.data.SellerSale
@@ -74,6 +78,7 @@ import au.com.tyrebiter.app.data.WordSet
 import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.data.answerOffer
 import au.com.tyrebiter.app.data.answerQuestion
+import au.com.tyrebiter.app.data.checkAgain
 import au.com.tyrebiter.app.data.checkFixedOffer
 import au.com.tyrebiter.app.data.confirmPaid
 import au.com.tyrebiter.app.data.decide
@@ -134,6 +139,8 @@ class MineActions(
     val checkFixedOffer: suspend (lotId: Long, offer: FixedOfferInput) -> FixedOfferCheck? = { _, _ -> null },
     val sendFixedOffer: suspend (lotId: Long, offer: FixedOfferInput) -> Unit = { _, _ -> },
     val withdrawFixedOffer: suspend (lotId: Long) -> Unit = {},
+    /** Its background check looked at again (migration 157: three times, a day apart). */
+    val checkAgain: suspend (lotId: Long) -> SellerBackground? = { null },
     /** An offer on it (migration 150): accepted, declined, answered with a counter-offer, or that counter taken back. */
     val answerOffer: suspend (offerId: Long, op: String, amount: Double?) -> Unit = { _, _, _ -> },
     /** Whether it takes offers. */
@@ -164,6 +171,7 @@ private fun mineActions(member: MemberSession, context: Context, reload: suspend
     withdrawFixedOffer = { member.api.withdrawFixedOffer(it) },
     answerOffer = { offer, op, amount -> member.api.answerOffer(offer, op, amount) },
     takeOffers = { lot, on -> member.api.takeOffers(lot, on) },
+    checkAgain = { member.api.checkAgain(it) },
     reload = reload,
 )
 
@@ -472,6 +480,12 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var planOpen by remember(l.id) { mutableStateOf(false) }
+    // the plan picker opened for a money owing check (migration 157), ticked as it opens; and where the picker is
+    var forOwing by remember(l.id) { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    val planAt = remember(l.id) { FloatArray(2) }
+    val planBox = Modifier.onPlaced { planAt[0] = it.positionInParent().y }
+    val planLine = Modifier.onPlaced { planAt[1] = it.positionInParent().y }
     var deleting by remember(l.id) { mutableStateOf(false) }
     var ending by remember(l.id) { mutableStateOf<String?>(null) }
     var deciding by remember(l.id) { mutableStateOf<Decision?>(null) }
@@ -505,7 +519,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = Shape.gutter, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Header(l, shared, nav)
@@ -536,13 +550,23 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
         if ((l.status == "live" || l.status == "scheduled") && l.hasReserve) ReserveBox(l, shared, actions)
         // the offers on it (migration 150): whether it takes them, the ones to answer, and the earlier ones
         l.priceOffers?.let { SellerOffersBox(l, it, shared, nav, actions) }
+        // a vehicle's background check (migration 157): what buyers see, and what its seller can do about it
+        if (l.status == "live" || l.status == "scheduled") l.background?.let { check ->
+            SellerBackgroundBox(l.id, check, shared, nav, actions) {
+                forOwing = true
+                planOpen = true
+                scope.launch { scroll.animateScrollTo(planAt.sum().toInt()) }
+            }
+        }
 
         val plan: @Composable () -> Unit = {
             val holder = remember(l.id) { PlanState(member, shared.words.sell, l.id, scope) }
             LaunchedEffect(holder) { holder.load() }
+            LaunchedEffect(holder, forOwing) { if (forOwing) holder.want(Plans.CHECK_EXTRA) }
             PlanPicker(holder, shared, nav) { live, message ->
                 said = message to live
                 planOpen = false
+                forOwing = false
                 scope.launch { actions.reload() }
             }
         }
@@ -564,8 +588,8 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                 }
             }
             "scheduled" -> if (l.feePaid) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LinkLine(MineLines.paidFor(planName(l, shared), run(l, shared, days)) + " ", words["change"]) { planOpen = !planOpen }
+                Column(planBox, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(planLine) { LinkLine(MineLines.paidFor(planName(l, shared), run(l, shared, days)) + " ", words["change"]) { planOpen = !planOpen; forOwing = false } }
                     if (planOpen) plan()
                 }
             } else {
@@ -575,13 +599,13 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
                     plan()
                 }
             }
-            "live" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            "live" -> Column(planBox, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (l.editState(now())) {
                     "open" -> PillButton(words["edit"], { nav.push(Route.ListItem(l.id)) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
                     "bids" -> Text(w.edit["edit_bids"].orEmpty(), style = T.muted)
                     "sold" -> Text(w.edit["edit_sold"].orEmpty(), style = T.muted)
                 }
-                LinkLine(planName(l, shared) + ". ", words["promote"]) { planOpen = !planOpen }
+                Box(planLine) { LinkLine(planName(l, shared) + ". ", words["promote"]) { planOpen = !planOpen; forOwing = false } }
                 if (planOpen) plan()
                 if (l.asking) Text(words["enquiriesNote"], style = T.muted)
                 if (l.asking || l.bidCount == 0) {

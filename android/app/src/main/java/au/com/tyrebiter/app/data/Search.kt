@@ -314,7 +314,12 @@ data class AppConfig(
     val photoSearch: Boolean = false,
     /** Whether writing a listing's description is set up (register section 92): List an item shows "Write it for me" only then. */
     val describe: Boolean = false,
+    /** Background checks (migration 157): List an item asks for a vehicle's number plate, or its VIN, only while they're on. */
+    val background: Checks? = null,
 ) {
+    @Serializable
+    data class Checks(val on: Boolean = false)
+
     val minAndroid: String get() = minVersion["android"] ?: "1.0.0"
     val androidStore: String? get() = stores["android"]?.takeIf { it.isNotEmpty() }
     /** The status page, only ever a web page of our own. */

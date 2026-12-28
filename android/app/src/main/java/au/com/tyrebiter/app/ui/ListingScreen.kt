@@ -38,7 +38,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -48,6 +52,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
@@ -57,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import au.com.tyrebiter.app.BuildConfig
 import au.com.tyrebiter.app.data.AdLines
+import au.com.tyrebiter.app.data.BackgroundWords
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.FavouriteState
 import au.com.tyrebiter.app.data.Listing
@@ -141,10 +147,19 @@ fun ListingBody(
     val facts = listing.facts
     val buy = shared.words.buy
     val photos = listing.bundle.photos.mapNotNull { it.url }
+    val open = lot.status in listOf("live", "scheduled", "referred", "offers")
+    // its background check (migration 157). Recorded as stolen while it's still for sale: nobody bids on it, buys it or
+    // reaches its seller
+    val check = listing.bundle.background
+    val stolen = open && check?.isStolen == true
+    // where the check is down the page, for the short line of it by the price
+    val checkAt = remember(lot.id) { FloatArray(1) }
+    val down = rememberCoroutineScope()
+    val air = with(LocalDensity.current) { 12.dp.toPx() }
     // a business's service tile asking about it (migration 107), for the asking box: on an asking price that's live, to a
     // member who isn't its seller (its trade-in form for trade-ins, when it takes them); nothing to press anywhere else
     var ask by remember(lot.id) { mutableStateOf<AskRequest?>(null) }
-    val askService: ((ServiceTile) -> Unit)? = if (lot.isAsking && lot.status == "live" && bid.me?.isSeller != true) {
+    val askService: ((ServiceTile) -> Unit)? = if (lot.isAsking && lot.status == "live" && !stolen && bid.me?.isSeller != true) {
         { t -> ask = AskRequest(if (t.key == "trade_ins") "trade_in" else "general", shared.words.stores.services.askText(t.about)) }
     } else {
         null
@@ -218,7 +233,11 @@ fun ListingBody(
 
         // a seller's Fixed Price Offer for the member, or asking for one, once it's closed (migration 131)
         if (!lot.isAsking) FixedOfferBox(listing, bid, shared, nav, pad)
-        if (lot.isAsking) {
+        // what its background check says, where they're about to bid or buy (the check itself is further down)
+        if (open && !stolen && check?.state == "done") BackgroundLine(check, shared, pad) { down.launch { scroll.animateScrollTo((checkAt[0] - air).toInt().coerceAtLeast(0)) } }
+        if (stolen) {
+            StolenBox(shared.words.background["stolenHelp"], shared, pad)
+        } else if (lot.isAsking) {
             // an asking price (migration 64): contacted, not bid on
             AskingBox(listing, bid.me, shared, nav, pad, enquiry, ask)
         } else if (lot.isBuyOnly) {
@@ -228,16 +247,21 @@ fun ListingBody(
             BidPanel(listing, bid, shared, nav, pad)
         }
         // making an offer on a private seller's listing that takes them, and where theirs is up to (migration 150)
-        if (bid.me?.isSeller != true) OfferBox(listing, bid, shared, nav, pad, reload)
+        if (!stolen && bid.me?.isSeller != true) OfferBox(listing, bid, shared, nav, pad, reload)
         if (!lot.isAsking && !lot.isBuyOnly) BidHistory(bid.history, shared, pad)
         // live chat with the business on its live listing (migration 137), while it has it on
-        if (lot.status == "live") ChatCard(listing, shared, nav, pad)
+        if (lot.status == "live" && !stolen) ChatCard(listing, shared, nav, pad)
         // finance and insurance while it's for sale (parts aren't financed)
-        if (lot.status in listOf("live", "scheduled", "referred", "offers") && shared.category(lot.category)?.parts != true) FinanceBox(listing, shared.words.finance, nav, pad)
+        if (open && !stolen && shared.category(lot.category)?.parts != true) FinanceBox(listing, shared.words.finance, nav, pad)
     }
 
     val about = @Composable {
         val pad = Modifier.padding(horizontal = Shape.gutter)
+        // its background check, above its details, as the reference site shows one (migration 157)
+        if (check != null) Section(shared.words.background["title"], pad.onPlaced { checkAt[0] = it.positionInParent().y }.testTag("background")) {
+            // recorded as stolen: what that means is said where they'd bid or buy
+            BackgroundCheck(check, shared, nav, notes = if (stolen) mapOf("stolen" to "") else emptyMap())
+        }
         // the details
         // parts and gear by their condition and type, then what they suit, or their own brand, model and size (migration 155)
         val rows = shared.category(lot.category)?.takeIf { it.parts }?.let { Words.partFacts(lot, facts.variant, it) } ?: listOfNotNull(
@@ -251,6 +275,9 @@ fun ListingBody(
             lot.fuel?.let { "Fuel" to it },
             shared.kindLabel(lot.category, lot.kind)?.let { "Kind" to it },
             facts.colour?.let { "Colour" to it },
+            BackgroundWords.registrationLine(lot.registration, facts.regoState, facts.regoExpiry)?.let { "Registration" to it },
+            facts.regoPlate?.takeIf { it.isNotEmpty() && lot.registration == "registered" }?.let { "Number plate" to it },
+            facts.vin?.takeIf { it.isNotEmpty() }?.let { "VIN" to it },
         )
         if (rows.isNotEmpty()) Section(buy.lot["details"], pad) {
             // one under the other, or in columns where they'd be too far from their names
@@ -296,7 +323,7 @@ fun ListingBody(
                 }
                 HorizontalDivider(color = C.line)
             }
-            QuestionBox(lot.id, lot.status in listOf("live", "scheduled", "referred", "offers"), bid.me?.questions.orEmpty(), shared, nav) {
+            QuestionBox(lot.id, open, bid.me?.questions.orEmpty(), shared, nav) {
                 bid.loadMe(member.signedIn)
             }
         }
@@ -308,11 +335,11 @@ fun ListingBody(
             AdSpot("lot", shared, nav, pad, AdLines.listingContext(lot.category, lot.state, lot.currentBid, lot.startPrice))
         }
 
-        if (lot.isAsking) {
+        if (lot.isAsking && !stolen) {
             AskingSafe(lot.id, shared, nav, pad)
         } else {
             Filled(C.panel, pad.fillMaxWidth(), gap = 6.dp) {
-                Text(buy.safe, style = T.small)
+                if (!stolen) Text(buy.safe, style = T.small)
                 TextLink(buy.lot["safe"], { nav.go(Route.Help("h-scams")) })
                 ReportButton(lot.id, shared, nav)
             }
@@ -440,7 +467,7 @@ private fun Section(title: String, modifier: Modifier, content: @Composable () -
 private fun FactRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, style = T.muted, modifier = Modifier.padding(end = 12.dp))
-        Text(value, style = T.strong.copy(fontSize = 15.sp))
+        Text(value, style = T.strong.copy(fontSize = 15.sp, textAlign = TextAlign.End))
     }
 }
 

@@ -64,7 +64,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** What a text box is for: its keyboard, whether it hides what's typed, and what the phone can fill in. */
-enum class FieldKind { Text, Email, Password, NewPassword, Phone, Number, Decimal, Code, Name, GivenName, FamilyName, Street, Suburb, Postcode, Url }
+enum class FieldKind { Text, Email, Password, NewPassword, Phone, Number, Decimal, Code, Name, GivenName, FamilyName, Street, Suburb, Postcode, Url, Plate }
 
 /** The website's colour names in its words ("var(--mint)", "#FFFFFF"), as the watchlist's states say them. */
 object Tone {
@@ -138,6 +138,7 @@ private fun keyboard(kind: FieldKind): KeyboardType = when (kind) {
 private fun capitals(kind: FieldKind): KeyboardCapitalization = when (kind) {
     FieldKind.Name, FieldKind.GivenName, FieldKind.FamilyName, FieldKind.Street, FieldKind.Suburb -> KeyboardCapitalization.Words
     FieldKind.Text -> KeyboardCapitalization.Sentences
+    FieldKind.Plate -> KeyboardCapitalization.Characters
     else -> KeyboardCapitalization.None
 }
 

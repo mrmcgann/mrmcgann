@@ -468,6 +468,8 @@ data class SharedWords(
     val listHelp: ListHelpWords = ListHelpWords(),
     /** Hotspots on 360° spins (migration 144): each kind's name and colour, and the viewer's words. */
     val spots: SpotWords = SpotWords(),
+    /** A vehicle's background check (migration 157): a listing's, its seller's, a purchase's, and what a listing asks for. */
+    val background: BackgroundWords = BackgroundWords(),
 ) {
     /** One of the 360° spin's words ("hint"), with its blanks filled ("{title}"). */
     fun spin(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(spins[key] ?: "", blanks)
@@ -612,6 +614,11 @@ data class ListingFacts(
     @SerialName("pay_note") val payNote: String? = null,
     /** How many people have looked at it (one a visitor a day), for "Seller located in … · 40 views". */
     val views: Int = 0,
+    /** A registered vehicle's number plate, its state and until when, as its seller gave them; and its VIN. */
+    @SerialName("rego_plate") val regoPlate: String? = null,
+    @SerialName("rego_state") val regoState: String? = null,
+    @SerialName("rego_expiry") val regoExpiry: String? = null,
+    val vin: String? = null,
 )
 
 /** A listing: GET /api/lots/{id}. */
@@ -635,6 +642,8 @@ data class LotBundle(
     val spin: ListingSpin? = null,
     /** How a buyer can get it (migration 90: lot_delivery_choices()), in the order to choose from. */
     val delivery: List<DeliveryChoice> = emptyList(),
+    /** A vehicle's background check (migration 157: lot_background()); null while there's nothing to say. */
+    val background: Background? = null,
 )
 
 /**

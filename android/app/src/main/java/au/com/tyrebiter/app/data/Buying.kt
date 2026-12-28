@@ -363,6 +363,8 @@ data class PurchaseDetail(
     val feedback: SaleFeedback? = null,
     /** The seller told us it isn't going ahead (migration 142): what they said, and the buyer's answer. */
     val problem: FellThroughView? = null,
+    /** A vehicle's background check, with its whole VIN (migration 157: sale_background()); null for anything else. */
+    val background: SaleBackground? = null,
 ) {
     val awaiting: Boolean get() = purchase.status == "deposit_paid"
     val paid: Boolean get() = purchase.status == "paid"

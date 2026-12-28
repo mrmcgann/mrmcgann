@@ -48,7 +48,11 @@ data class SellerAck(val key: String = "", val text: String = "")
 
 /** A package (what it does, and the extras it includes) and an extra. */
 @Serializable
-data class PackageWords(val key: String = "", val name: String = "", val does: List<String> = emptyList(), val includes: List<String> = emptyList())
+data class PackageWords(
+    val key: String = "", val name: String = "", val does: List<String> = emptyList(), val includes: List<String> = emptyList(),
+    /** What its background check covers on a vehicle (migration 157). */
+    val check: String? = null,
+)
 
 @Serializable
 data class ExtraWords(val key: String = "", val name: String = "", val does: String = "")
@@ -127,6 +131,14 @@ data class SellWords(
     /** Listing it again free, and an asking price's renewal, with their blanks (RELIST_WORDS). */
     val relist: WordSet = WordSet(),
 ) {
+    /** What a package does, with what its background check covers on a vehicle while they're on (migration 157): money owing
+     *  too with Standard and Premium, while it can be read (packageCheck()). */
+    fun does(p: PackageWords, checks: PlanChecks?): List<String> {
+        if (checks == null) return p.does
+        return p.does + listOfNotNull(if (checks.owing) p.check else packages.firstOrNull { it.key == "basic" }?.check)
+    }
+    /** The extras a listing is offered: the promotions, and the money owing check where there is one. */
+    fun offered(checks: PlanChecks?): List<ExtraWords> = extras.filter { it.key != Plans.CHECK_EXTRA || checks?.owing == true }
     /** The extras a package already includes (listing_included()). */
     fun included(pkg: String): List<String> = packages.firstOrNull { it.key == pkg }?.includes ?: emptyList()
     /** A step's label ("Pick-up & payment"). */
@@ -256,7 +268,12 @@ internal data class PlanAnswer(
     val packagePrices: Map<String, JsonElement> = emptyMap(), val extraPrices: Map<String, JsonElement> = emptyMap(), val prices: JsonObject? = null,
     val autopay: JsonObject? = null, val usualPackagePrices: Map<String, JsonElement>? = null, val usualExtraPrices: Map<String, JsonElement>? = null,
     val test: PriceTestSaw? = null, val cards: List<SavedCard> = emptyList(), val account: PlanAccount? = null, val covered: PlanCovered? = null,
+    val background: PlanChecks? = null,
 )
+
+/** Whether money owing can be read for a vehicle's background check (an extra on Basic, included in the others: migration 157). */
+@Serializable
+data class PlanChecks(val owing: Boolean = false)
 
 /** Monthly invoicing (migration 82), for a business that has it: whether it's on hold, and what's left before its limit
  *  (null: no limit). */
@@ -285,6 +302,8 @@ data class PlanView(
     val cards: List<SavedCard> = emptyList(),
     val account: PlanAccount? = null,
     val covered: PlanCovered? = null,
+    /** A vehicle while background checks are on (migration 157); null for anything else. */
+    val checks: PlanChecks? = null,
 ) {
     /** Never moved down: what it has, it keeps (it's live, paid for, or its dealer package's). */
     val locked: Boolean get() = status == "live" || hasPaid || covered?.now == true
@@ -323,7 +342,9 @@ private fun amount(e: JsonElement?): Double? = (e as? JsonPrimitive)?.let { p ->
 /** The plan rules the picker adds up with (listingPlans.ts' cleanPlan, planPrice, planHas, planMore, mergePlan). */
 object Plans {
     val packageKeys = listOf("basic", "standard", "premium")
-    val extraKeys = listOf("subtitle", "highlight", "feature")
+    /** The extra that isn't a promotion: whether money's owing on it, in its background check (migration 157). */
+    const val CHECK_EXTRA = "owing"
+    val extraKeys = listOf("subtitle", "highlight", "feature", CHECK_EXTRA)
 
     /** A known package, and only the extras it doesn't already include, once each, in order. */
     fun clean(p: ListingPlan, included: (String) -> List<String>): ListingPlan {
@@ -456,7 +477,7 @@ object SellLines {
     fun fromBalance(balance: String) = "From my balance ($balance)"
     fun balanceShort(balance: String) = "Your balance has $balance."
     fun go(due: Double, fromBalance: Boolean, live: Boolean): String =
-        if (due > 0) "Pay ${MemberWords.moneyAuto(due)}${if (fromBalance) " from my balance" else " by card"}${if (live) " to promote it" else " and list it"}"
+        if (due > 0) "Pay ${MemberWords.moneyAuto(due)}${if (fromBalance) " from my balance" else " by card"}${if (live) " to upgrade it" else " and list it"}"
         else if (live) "Save the subtitle" else "List it now"
     fun notLive(why: String) = "Paid. It isn't live yet: $why"
 }
@@ -562,7 +583,7 @@ internal fun planViewOf(a: PlanAnswer): PlanView {
         autopayRoom = autopayRoom(a.autopay),
         usualPackagePrices = a.usualPackagePrices?.mapNotNull { (k, v) -> amount(v)?.let { k to it } }?.toMap(),
         usualExtraPrices = a.usualExtraPrices?.mapNotNull { (k, v) -> amount(v)?.let { k to it } }?.toMap(),
-        test = a.test, cards = CardLines.payable(a.cards), account = a.account, covered = a.covered,
+        test = a.test, cards = CardLines.payable(a.cards), account = a.account, covered = a.covered, checks = a.background,
     )
 }
 

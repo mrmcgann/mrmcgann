@@ -230,6 +230,8 @@ data class MyListing(
     @SerialName("fixed_offer") val fixedOffer: FixedOfferBrief? = null,
     /** The offers on one that takes them, or has had one (migration 150). */
     @SerialName("price_offers") val priceOffers: ListingOffers? = null,
+    /** A vehicle's background check, with its seller's side of it (migration 157: seller_background()). */
+    val background: SellerBackground? = null,
 ) {
     /** An asking price (migration 64): its price, marked sold or taken down by its seller, renewed when it runs its time. */
     val asking: Boolean get() = method == "classified"

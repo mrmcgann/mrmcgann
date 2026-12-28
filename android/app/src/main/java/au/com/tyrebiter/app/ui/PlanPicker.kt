@@ -75,6 +75,20 @@ class PlanState(private val member: MemberSession, val w: SellWords, val lotId: 
 
     private val included: (String) -> List<String> = { w.included(it) }
 
+    /** An extra they came for (My listing's "Add a money owing check"), until it's ticked: once, and only one the listing's offered. */
+    private var want: String? = null
+
+    fun want(extra: String) {
+        want = extra
+        view?.let(::tick)
+    }
+
+    private fun tick(v: PlanView) {
+        val extra = want ?: return
+        want = null
+        if (extra !in extras && w.offered(v.checks).any { it.key == extra }) extras = extras + extra
+    }
+
     /** Shows the listing's view; the first time, what it already has is what's chosen. */
     fun show(v: PlanView) {
         if (view == null) {
@@ -84,6 +98,7 @@ class PlanState(private val member: MemberSession, val w: SellWords, val lotId: 
         }
         view = v
         loadProblem = null
+        tick(v)
     }
 
     suspend fun load() {
@@ -302,12 +317,12 @@ private fun PlanBody(plan: PlanState, v: PlanView, shared: Shared, nav: Nav, onD
                         }
                     }
                 }
-                p.does.forEach { d -> Text("• $d", style = T.small.copy(color = C.muted.copy(alpha = alpha))) }
+                w.does(p, v.checks).forEach { d -> Text("• $d", style = T.small.copy(color = C.muted.copy(alpha = alpha))) }
                 if (v.current.pkg == p.key && v.hasPaid) Text(w.plan["yours"], style = T.label)
             }
         }
         Text(w.plan["extras"], style = T.title)
-        w.extras.forEach { e ->
+        w.offered(v.checks).forEach { e ->
             val inPackage = plan.includes(chosen.pkg, e.key)
             val had = v.locked && Plans.has(v.current, e.key) { plan.w.included(it) }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

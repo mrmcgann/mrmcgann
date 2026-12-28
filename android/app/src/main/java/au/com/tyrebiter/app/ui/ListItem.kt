@@ -192,6 +192,9 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
     val folded: Boolean get() = !listOpen && says?.ideas.orEmpty().any { it.category == form.category }
     val typedTitle: String get() = form.text("title").trim()
 
+    /** It had a VIN when it was opened (a stock file or dealer software gave it), so there's a place to change it (migration 157). */
+    var cameWithVin by mutableStateOf(false)
+
     /** Their shipping templates (migration 92), and the one it's on: its pick-up and shipping, until they change either. */
     var templates by mutableStateOf<List<ShippingTemplate>>(emptyList())
     var template by mutableStateOf<Long?>(null)
@@ -222,6 +225,7 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
                 val d = api.listingDraft(draftId)
                 id = d.id
                 form = d.form
+                cameWithVin = d.form.text("vin").isNotEmpty()
                 photos = d.photos
                 mediaMax = d.mediaMax
                 video = d.video
@@ -251,6 +255,7 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
     private fun reset(profile: Profile?) {
         id = null
         form = blank(profile)
+        cameWithVin = false
         photos = emptyList()
         mediaMax = 10
         video = null
@@ -855,9 +860,23 @@ private fun DetailsStep(model: ListItemModel, shared: Shared, nav: Nav) {
             }
         }
         w.fields[form.category].orEmpty().forEach { f -> DetailField(model, f, shared) }
+        // background checks (migration 157), while they're on for what it is: a registered one gives its number plate, an
+        // unregistered one its VIN, which are looked up for its buyers
+        val checks = shared.words.background.takeIf { LocalAppConfig.current?.background?.on == true && it.covers(form.category) }
         if (form.text("registration") == "registered") {
-            Field(w.list["plate"], form.text("rego_plate"), set("rego_plate"))
+            Field(
+                checks?.identity("plate") ?: w.list["plate"], form.text("rego_plate"), set("rego_plate"), Modifier.testTag("list-plate"),
+                hint = checks?.identity("plateHint"), kind = FieldKind.Plate,
+            )
+            if (checks != null) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(checks.identity("plateState"), style = T.label)
+                ChipRow(w.states.map { it to it }, form.text("rego_state").ifEmpty { form.text("state") }, edges = true) { model.form = model.form.with("rego_state", it) }
+            }
             Field(w.list["regoExpiry"], form.text("rego_expiry"), set("rego_expiry"), placeholder = "YYYY-MM-DD")
+        }
+        // its VIN when it has no plate to look it up by, or when it came with one
+        if (checks != null && (form.text("registration") == "unregistered" || model.cameWithVin)) {
+            Field(checks.identity("vin"), form.text("vin"), set("vin"), Modifier.testTag("list-vin"), hint = checks.identity("vinHint"), kind = FieldKind.Plate)
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Field(w.list["title"], form.text("title"), set("title"), hint = w.list["titleHint"], placeholder = SellLines.titleExample(w.titleExamples[form.category], suggestion))
@@ -892,7 +911,11 @@ private fun DetailField(model: ListItemModel, f: ListField, shared: Shared) {
     if (f.input == "choice") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(f.label, style = T.label)
-            ChipRow(f.choices.map { it.id to it.label }, value, enabled = !locked, edges = true) { model.form = model.form.with(f.key, it) }
+            ChipRow(f.choices.map { it.id to it.label }, value, enabled = !locked, edges = true) {
+                model.form = model.form.with(f.key, it)
+                // registered after all: the VIN they'd typed is out of sight now, so it isn't kept
+                if (f.key == "registration" && it == "registered" && !model.cameWithVin) model.form = model.form.with("vin", "")
+            }
             if (locked) Text(lockHint(shared, f.key), style = T.small)
         }
     } else {

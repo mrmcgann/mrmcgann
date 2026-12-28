@@ -128,7 +128,7 @@ class SellingTest {
         assertTrue(words.fields.getValue("cars").first { it.key == "transmission" }.choices.isNotEmpty())
         assertTrue(words.kinds.getValue("cars").isNotEmpty() && words.ones["cars"] == "car")
         assertTrue(words.acks.size >= 4 && words.acks.all { it.text.isNotEmpty() })
-        assertEquals(listOf("subtitle", "highlight", "feature"), words.included("premium"))
+        assertEquals(listOf("subtitle", "highlight", "feature", "owing"), words.included("premium"))
         assertTrue(words.included("basic").isEmpty())
         assertEquals("How do you want to sell it?", words.list["saleHow"])
         assertEquals(3, words.list.list("terms").size)

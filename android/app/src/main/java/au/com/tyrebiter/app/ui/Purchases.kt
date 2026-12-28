@@ -209,11 +209,15 @@ fun PurchaseContent(
         if (!d.cancelled && (d.contacts?.delivery != null || (d.awaiting && d.choices.isNotEmpty()))) {
             PurchaseDelivery(d, words.delivery, chooseDelivery, cancelWords = words.cancel, cancel = cancelSale) { member.words(it) }
         }
+        // a vehicle (migration 157): search the PPSR with its VIN just before paying, and what its background check says
+        val background = d.background?.takeIf { d.awaiting }
+        background?.let { PurchaseBackground(it, shared, nav) }
+        val stolen = background?.check?.isStolen == true
         // the seller's account to pay into; or, when the two of them arrange it (migration 150: an asking price sold by an
         // offer, or neither a bank transfer nor PayID taken), how that goes
         val pay = d.contacts?.pay
         val arrange = words.arrange.takeIf { pay == null && d.contacts?.arrange == true }
-        if (d.awaiting && (pay != null || arrange != null)) {
+        if (d.awaiting && !stolen && (pay != null || arrange != null)) {
             Filled(C.sun, Modifier.fillMaxWidth(), pad = PaddingValues(20.dp), gap = 14.dp) {
                 Text(BuyLines.purchasePay(d.who, d.toPay, p.dueAt), style = T.h)
                 if (arrange != null) Text(arrange["lead"], style = T.body, modifier = Modifier.testTag("pay-arrange"))
@@ -262,7 +266,7 @@ fun PurchaseContent(
                 }
             }
         }
-        if (d.awaiting && pay == null && arrange == null) Notice(w["noAccount"])
+        if (d.awaiting && !stolen && pay == null && arrange == null) Notice(w["noAccount"])
         // a sale the buyer or our team cancelled (migration 96): who, and the refund the seller owes
         val c = d.contacts
         if (d.cancelled && c?.cancelledBy != null) {
