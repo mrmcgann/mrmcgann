@@ -8,10 +8,6 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.put
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -21,17 +17,20 @@ import java.time.ZonedDateTime
  * whether it's recorded as stolen, written off, registered, and whether money owing is recorded on it, read from the
  * national records by its number plate or VIN, shown above its details; its seller's side of it on My listings; and its
  * whole VIN on a purchase, before it's paid for. A check says what was recorded on the day it was read, never that a
- * vehicle is fine. The words are shared.json's words.background; the lines are held to the website's by
- * tests/fixtures/words/app.json's background, sellerBackground, recordDay and registrationLine cases.
+ * vehicle is fine. None is ever free (migration 159; register section 113): a listing's own price pays for one as it's
+ * listed and one as an offer's accepted, and another is bought on its own (Services.kt). The words are shared.json's
+ * words.background; the lines are held to the website's by tests/fixtures/words/app.json's background, sellerBackground,
+ * offerCheck, planCheck, recordDay and registrationLine cases.
  */
 
 /** A listing's background check, as buyers see it (lot_background()). */
 @Serializable
 data class Background(
-    /** "none" (the seller hasn't given its number plate or VIN: [need]), "waiting", "done", "failed" (the records couldn't be
-     *  read) or "unmatched" (they're for something else, or don't know it). */
+    /** "none" (the seller hasn't given its number plate or VIN, or nothing's paid for one: [need]), "waiting", "done",
+     *  "failed" (the records couldn't be read), "unmatched" (they're for something else, or don't know it) or "old" (its last
+     *  one, read [at], is too long ago to go by). */
     val state: String = "none",
-    /** "plate" or "vin". */
+    /** "plate", "vin" or "check". */
     val need: String? = null,
     /** When the vehicle and police records were read, and the PPSR. */
     val at: String? = null,
@@ -50,11 +49,11 @@ data class Background(
     /** Null when it hasn't been checked. */
     val owing: Boolean? = null,
     @SerialName("owing_waiting") val owingWaiting: Boolean = false,
+    /** Its listing's price has paid for it to be read again first, as an offer on it is accepted. */
+    val recheck: Boolean = false,
 ) {
     /** Recorded as stolen: nobody can bid on it, buy it or be put in touch with its seller. */
     val isStolen: Boolean get() = state == "done" && stolen == true
-    /** It's looked up by its number plate or VIN, so it's checked again first as an offer on it is accepted. */
-    val isChecked: Boolean get() = state != "none"
 }
 
 /** Reads what buyers see and, from the same object, what's beside it. */
@@ -70,7 +69,7 @@ internal abstract class BesideCheck<T> : KSerializer<T> {
 }
 
 /** A listing's background check as its seller sees it (seller_background()): what buyers see ([check]), and besides, what
- *  was looked up, what the records say it is, who's owed, and checking it again ([side]). */
+ *  was looked up, what the records say it is, who's owed, and what another costs ([side]). */
 @Serializable(with = SellerBackground.Reader::class)
 data class SellerBackground(val check: Background = Background(), val side: Side = Side()) {
     @Serializable
@@ -89,11 +88,11 @@ data class SellerBackground(val check: Background = Background(), val side: Side
         @SerialName("can_edit") val canEdit: Boolean = true,
         /** What a money owing check costs, when it hasn't got one and it can be added. */
         @SerialName("owing_price") val owingPrice: Double? = null,
-        /** It's being checked again now; how many times they can still ask, and from when. */
+        /** It's being checked now. */
         val checking: Boolean = false,
-        @SerialName("again_left") val againLeft: Int = 0,
-        @SerialName("again_at") val againAt: String? = null,
         val open: Boolean = false,
+        /** What another check costs, while one can be bought. */
+        @SerialName("check_price") val checkPrice: Double? = null,
     )
 
     /** A money owing check can be added to it (a stolen one has more to sort out first). */
@@ -126,6 +125,14 @@ data class BackgroundRow(val key: String, val label: String, val look: Backgroun
 /** What a seller can do about a line, by its key ("" is the whole check's). */
 data class SellerBackgroundLine(val key: String, val text: String)
 
+/** Another check for a listing: what the button says ([go]) and what it costs, or why there isn't one ([why]: it's being
+ *  checked now). */
+data class AnotherCheck(val go: String? = null, val price: Double? = null, val why: String? = null)
+
+/** Whose offer it is that says what happens to its check: making one, a buyer taking a counter-offer, or a seller
+ *  accepting one. */
+enum class OfferSide(val key: String) { Buyer("buyer"), Accept("accept"), Seller("seller") }
+
 /** Background checks' words (shared.json's words.background), and the lines put together from them. */
 @Serializable(with = BackgroundWords.Reader::class)
 data class BackgroundWords(private val words: WordSet = WordSet()) {
@@ -136,8 +143,6 @@ data class BackgroundWords(private val words: WordSet = WordSet()) {
     }
 
     operator fun get(key: String): String = words[key]
-    /** How many times a seller can have it checked again. */
-    private val again: Int get() = (words.all["again"] as? JsonPrimitive)?.intOrNull ?: 3
 
     /** A check in a few words ("see", "clear"…), its seller's side, a purchase's, Start a listing's, and an offer's. */
     fun brief(key: String): String = words.map("brief")[key].orEmpty()
@@ -149,7 +154,8 @@ data class BackgroundWords(private val words: WordSet = WordSet()) {
     /** Whether a category has background checks: anything with a number plate or a VIN. */
     fun covers(category: String?): Boolean = category != null && category in words.list("categories")
 
-    private fun place(state: String?): String = words.map("places")[state.orEmpty().uppercase()].orEmpty()
+    /** A state as a sentence says it ("Queensland", "the Northern Territory"), or nothing (recordPlace()). */
+    fun place(state: String?): String = words.map("places")[state.orEmpty().uppercase()].orEmpty()
     private fun fill(key: String, vararg blanks: Pair<String, String>) = MemberWords.fill(words[key], mapOf(*blanks))
 
     // ---- what buyers read
@@ -201,7 +207,8 @@ data class BackgroundWords(private val words: WordSet = WordSet()) {
     /** Why there are no lines yet, in a sentence; null once it's done (backgroundWhyNot()). */
     fun whyNot(b: Background?): String? = when (b?.state) {
         null, "done" -> null
-        "none" -> words.map("none")[if (b.need == "plate") "plate" else "vin"]
+        "none" -> words.map("none")[if (b.need == "plate" || b.need == "check") b.need else "vin"]
+        "old" -> fill("old", "day" to day(b.at))
         "waiting" -> words["waiting"]
         "failed" -> words["failed"]
         else -> words["unmatched"]
@@ -228,7 +235,7 @@ data class BackgroundWords(private val words: WordSet = WordSet()) {
     /** A check in a few words, where a buyer's about to bid or buy (backgroundBrief()). */
     fun briefOf(b: Background?): String {
         if (b == null) return ""
-        if (b.state != "done") return brief(b.state)
+        if (b.state != "done") return brief(if (b.state == "none" && b.need == "check") "noCheck" else b.state)
         val flags = against(b).map { it.text }
         return if (flags.isNotEmpty()) flags.joinToString(" · ") else brief(if (b.owing == null) "owingNot" else "clear")
     }
@@ -254,8 +261,10 @@ data class BackgroundWords(private val words: WordSet = WordSet()) {
         val side = s.side
         val fix = seller(if (side.canEdit) "fix" else "fixAsk")
         if (b.state == "none") {
-            return listOf(SellerBackgroundLine("", seller(if (side.canEdit) "none" else "noneAsk", mapOf("what" to seller(if (b.need == "plate") "needPlate" else "needVin")))))
+            val what = mapOf("what" to seller(if (b.need == "plate") "needPlate" else "needVin"))
+            return listOf(SellerBackgroundLine("", if (b.need == "check") seller("noCheck") else seller(if (side.canEdit) "none" else "noneAsk", what)))
         }
+        if (b.state == "old") return listOf(SellerBackgroundLine("", seller("old", mapOf("day" to day(b.at)))))
         if (b.state == "unmatched") {
             val what = side.plate?.let { seller("plate", mapOf("plate" to it, "state" to side.plateState.orEmpty())) } ?: seller("vin", mapOf("vin" to side.vin.orEmpty()))
             val says = side.found?.let { seller("belongs", mapOf("what" to what, "is" to it)) } ?: seller("notFound", mapOf("what" to what))
@@ -279,13 +288,37 @@ data class BackgroundWords(private val words: WordSet = WordSet()) {
         }
     }
 
-    /** Whether they can ask for it again now, or why not yet (sellerAgain()). */
-    fun canAsk(s: SellerBackground?, now: Instant = Instant.now()): Pair<Boolean, String?> {
-        if (s == null || !s.side.open || s.check.state == "none" || s.check.state == "waiting") return false to null
-        if (s.side.checking) return false to seller("checking")
-        if (s.side.againLeft <= 0) return false to seller("againNone", mapOf("n" to "$again"))
-        val from = Words.instant(s.side.againAt)
-        return if (from != null && from.isAfter(now)) false to seller("againFrom", mapOf("when" to moment(from))) else true to null
+    /** Another check, bought on its own: what the button says and what it costs, or that one's on its way (neither while it
+     *  isn't listed, or gives nothing to look up) (sellerCheck()). */
+    fun another(s: SellerBackground?): AnotherCheck {
+        if (s == null || !s.side.open || s.check.state == "waiting") return AnotherCheck()
+        if (s.side.checking) return AnotherCheck(why = seller("checking"))
+        val price = s.side.checkPrice?.takeIf { it > 0 } ?: return AnotherCheck()
+        val first = s.check.state == "none" || s.check.state == "failed"
+        return AnotherCheck(seller(if (first) "buy" else "buyAgain", mapOf("price" to MemberWords.moneyAuto(price))), price)
+    }
+
+    // ---- an offer, and a listing's price
+
+    /** What's said about its check beside making an offer, taking a counter-offer or accepting one: that it's read again
+     *  first, while its price has paid for that, else to a buyer when it was last read; null when there's nothing to say
+     *  (offerCheckLine()). */
+    fun offerLine(b: Background?, side: OfferSide): String? = when {
+        b == null -> null
+        b.recheck -> offer(side.key)
+        b.state == "done" && side != OfferSide.Seller -> MemberWords.fill(offer("last"), mapOf("day" to day(b.at)))
+        else -> null
+    }
+
+    /** What a listing's price does about its check, in the plan picker: it's built in, or a listing that costs nothing keeps
+     *  its last one; null for one that's listed already (planCheckLine()). */
+    fun planLine(p: PlanChecks?, price: Double? = p?.price): String? {
+        val pays = p?.pays ?: return null
+        val said = words.map("pays")
+        if (pays) return said["pays"]
+        if (price == null || price <= 0) return null
+        val at = p.at?.takeIf { it.isNotEmpty() }
+        return MemberWords.fill(said[if (at != null) "keeps" else "none"].orEmpty(), mapOf("day" to day(at), "price" to MemberWords.moneyAuto(price)))
     }
 
     companion object {
@@ -305,12 +338,6 @@ data class BackgroundWords(private val words: WordSet = WordSet()) {
         }
         private fun day(at: Instant): String = brisbane(at).let { "${it.dayOfMonth} ${MONTHS[it.monthValue - 1]} ${it.year}" }
 
-        /** "3:40pm Brisbane time on 29 December 2026" (recordWhen()). */
-        private fun moment(at: Instant): String {
-            val t = brisbane(at)
-            return "${(t.hour + 11) % 12 + 1}:${t.minute.toString().padStart(2, '0')}${if (t.hour < 12) "am" else "pm"} Brisbane time on ${day(at)}"
-        }
-
         /** When it was written off, to the month: "March 2021". */
         private fun month(on: String?): String = Regex("""^(\d{4})-(\d{2})""").find(on.orEmpty())?.let {
             MONTHS.getOrNull(it.groupValues[2].toInt() - 1)?.let { name -> "$name ${it.groupValues[1]}" }
@@ -320,7 +347,7 @@ data class BackgroundWords(private val words: WordSet = WordSet()) {
          *  (sellerBackgroundAct()). */
         fun needsLook(s: SellerBackground?): Boolean {
             val b = s?.check ?: return false
-            if (b.state in listOf("none", "unmatched", "failed")) return true
+            if (b.state in listOf("none", "unmatched", "failed", "old")) return true
             return b.state == "done" && (b.stolen == true || b.owing == true || writtenOff(b) || (b.registered == "unregistered" && s.side.saysRegistered) || b.registered == "suspended")
         }
 
@@ -332,10 +359,4 @@ data class BackgroundWords(private val words: WordSet = WordSet()) {
             else -> null
         }
     }
-}
-
-/** The seller has one of their listings checked again (background_again(): 3 times, a day apart): its check as it is now. */
-suspend fun TyrebiterApi.checkAgain(lotId: Long): SellerBackground? {
-    val text = call("POST", "/api/seller/background", buildJsonObject { put("lotId", lotId) })
-    return if (text.trim() == "null" || text.isBlank()) null else TyrebiterApi.json.decodeFromString(SellerBackground.serializer(), text)
 }

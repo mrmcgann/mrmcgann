@@ -98,7 +98,10 @@ public static class ServiceEndpoints
         var b = await Body.ReadAsync(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
         var (id, error) = await sales.ConfirmAsync(b.Text("sessionId"), b.Text("intentId"), who.UserId!.Value);
-        if (id is not { } paid) return Members.Fail(error switch { "service_twice" or "service_gone" => ServiceWords.Said("gaveBack"), null => ServiceWords.Said("notPaid"), _ => ErrorWords.Friendly(error).Text }, 409);
+        // given straight back, which is final; or not in yet (an app asks again for a moment: Stripe's only just taken it)
+        if (id is not { } paid)
+            return ServiceSales.GaveBack(error) ? Results.Json(new { error = ServiceWords.Said("gaveBack"), code = "given_back" }, statusCode: 409)
+                : Members.Fail(error is null ? ServiceWords.Said("notPaid") : ErrorWords.Friendly(error).Text, 409);
         outbox.Kick(ctx);
         return Edge.Json((await sales.AnswerAsync(who, paid, ctx.RequestAborted)).ToJsonString());
     }

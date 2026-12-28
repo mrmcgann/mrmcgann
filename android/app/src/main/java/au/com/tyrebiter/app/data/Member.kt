@@ -68,6 +68,8 @@ data class Profile(
     @SerialName("gst_registered") val gstRegistered: Boolean = false,
     /** Monthly invoicing (migration 82), once a business has asked for it: where it's up to, and why it's on hold. */
     val invoicing: InvoicingState? = null,
+    /** They've bought a vehicle history report (migration 160): in their menu from then on. */
+    val reports: Boolean = false,
 ) {
     val fullName: String get() = listOfNotNull(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
 

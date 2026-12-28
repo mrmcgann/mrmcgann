@@ -43,6 +43,8 @@ export const REFERRER_NOTE = {
   inspection: "Inspections are done by an independent provider, not by Tyrebiter. Their report is their opinion of the vehicle's condition on the day.",
   // booked on their own sites (migration 160): who does it, and that we may be paid for it
   booking: "Each one is a separate company: you book with it and pay it, and its own terms and privacy policy apply. Its report is its opinion on the day, not Tyrebiter's. We don't recommend one over another, we haven't compared every company, and we may be paid a commission, as each one says.",
+  // and a company that books a workshop: there's no report in it
+  mechanic: "Each one is a separate company: you book with it and pay it, and its own terms and privacy policy apply. We don't recommend one over another, we haven't compared every company, and we may be paid a commission, as each one says.",
   transport: "Transport is arranged and carried out by an independent carrier, not by Tyrebiter. Their quote, terms and transit insurance apply. We may receive a referral fee from them, as stated.",
   warranty: `Any advice here is general and doesn't take into account your objectives, financial situation or needs. Tyrebiter doesn't sell or recommend any warranty and may receive a commission from those shown. Read the Product Disclosure Statement (PDS) or terms before you buy. ${WARRANTY_RIGHTS}`,
 } as const;

@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -42,7 +43,6 @@ import au.com.tyrebiter.app.data.planView
 import kotlin.math.max
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -124,8 +124,8 @@ class PlanState(private val member: MemberSession, val w: SellWords, val lotId: 
     fun showSub(v: PlanView): Boolean = Plans.has(plan(v), "subtitle", included)
     fun includes(pkg: String, extra: String): Boolean = extra in included(pkg)
 
-    /** Cards are set up here: Stripe with the key its sheet needs, or test mode. */
-    val byCard: Boolean get() = member.me?.config?.let { it.testMode || (it.stripe && !it.stripeKey.isNullOrEmpty()) } == true
+    /** Cards are set up here. */
+    val byCard: Boolean get() = member.byCard
 
     /** Every way there is to pay, the likeliest first: a business's account, the balance, their saved cards (the one used last first), a new card. */
     fun ways(v: PlanView): List<PlanPay> = buildList {
@@ -230,9 +230,7 @@ class PlanState(private val member: MemberSession, val w: SellWords, val lotId: 
         }
         val secret = started.clientSecret ?: return started
         val intent = started.intentId ?: return started
-        val config = member.me?.config
-        val key = config?.stripeKey.orEmpty()
-        when (val outcome = if (started.authenticate) payer.authenticate(key, secret) else payer.pay(key, secret, config?.googlePayOn)) {
+        when (val outcome = member.withStripe(payer, secret, started.authenticate)) {
             CardOutcome.Cancelled -> return null
             is CardOutcome.Failed -> {
                 problem = outcome.message
@@ -241,17 +239,8 @@ class PlanState(private val member: MemberSession, val w: SellWords, val lotId: 
             CardOutcome.Paid -> Unit
         }
         // Stripe has it: recorded and listed now, a moment later, or by Stripe's own message to us
-        repeat(4) { again ->
-            if (again > 0) delay(1_500)
-            val c = try {
-                member.api.confirmPlan(lotId, intent)
-            } catch (x: CancellationException) {
-                throw x
-            } catch (_: Exception) {
-                null
-            }
-            if (c?.ok == true) return PlanPaid(paid = true, live = c.live, liveError = c.liveError)
-        }
+        val c = untilItsIn { member.api.confirmPlan(lotId, intent).takeIf { it.ok } }
+        if (c != null) return PlanPaid(paid = true, live = c.live, liveError = c.liveError)
         note = cards.payWord("through")
         return null
     }
@@ -359,6 +348,8 @@ private fun PlanBody(plan: PlanState, v: PlanView, shared: Shared, nav: Nav, onD
             }
             SellLines.planUnder(due, way == PlanPay.Account, v, w).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small) }
         }
+        // what the price does about its background check (migration 159): it's built in, or it costs nothing and there isn't one
+        shared.words.background.planLine(v.checks)?.let { Text(it, style = T.small, modifier = Modifier.testTag("plan-check")) }
         if (!v.authenticated) {
             Text(w.plan["authenticate"], style = T.muted.copy(color = C.ink))
             PillButton(w.plan["topUp"], { nav.push(Route.Balance) }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)

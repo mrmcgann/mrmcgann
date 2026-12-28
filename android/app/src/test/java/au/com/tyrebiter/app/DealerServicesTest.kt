@@ -36,11 +36,12 @@ class DealerServicesTest {
         assertEquals("Hi, I'd like to ask about trade-ins.", words.askText("trade-ins"))
         assertTrue(words.warranty.startsWith("You don't need a warranty"))
         val all = cases.getValue("serviceTiles").jsonArray.map { it.jsonObject }
-        assertEquals(6, all.size)
+        assertEquals(10, all.size)
+        assertEquals("Repairer licence MVRL 12345", words.licence("MVRL 12345"))
         for (c in all) {
-            val list = (c["list"] as? JsonArray)?.map { it.jsonObject }?.map { DealerService(it.str("kind") ?: "", it.str("link")) } ?: emptyList()
-            val want = c.getValue("out").jsonArray.map { it.jsonObject }.map { "${it.str("key")}:${it.str("link") ?: "-"}" }
-            assertEquals("$c", want, words.tiles(list).map { "${it.key}:${it.link ?: "-"}" })
+            val list = (c["list"] as? JsonArray)?.map { it.jsonObject }?.map { DealerService(it.str("kind") ?: "", it.str("link"), it.str("licence")) } ?: emptyList()
+            val want = c.getValue("out").jsonArray.map { it.jsonObject }.map { "${it.str("key")}:${it.str("link") ?: "-"}:${it.str("licence") ?: "-"}" }
+            assertEquals("$c", want, words.tiles(list).map { "${it.key}:${it.link ?: "-"}:${it.licence ?: "-"}" })
         }
     }
 

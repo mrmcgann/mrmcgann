@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import au.com.tyrebiter.app.data.ApiFailure
+import au.com.tyrebiter.app.data.AppConfig
 import au.com.tyrebiter.app.data.Details
 import au.com.tyrebiter.app.data.Me
 import au.com.tyrebiter.app.data.MemberWords
@@ -113,7 +114,8 @@ private class MenuItem(val title: String, val route: Route?, val icon: Ico, val 
 }
 
 /** Every page My Tyrebiter's menu leads to, in order. */
-private fun menuItems(me: Me, p: Profile, shared: Shared, unread: Int): List<MenuItem> {
+private fun menuItems(me: Me, p: Profile, shared: Shared, unread: Int, vehicle: AppConfig.Vehicle?): List<MenuItem> {
+    val before = shared.words.beforeYouBuy
     val cards = shared.words.cards
     val chat = shared.words.chat
     val recent = shared.words.recent
@@ -128,6 +130,9 @@ private fun menuItems(me: Me, p: Profile, shared: Shared, unread: Int): List<Men
         MenuItem("Purchases", Route.Purchases, Ico.Tag, shared.words.account.purchasesTitle),
         MenuItem(chat.word("chats"), Route.Chats, Ico.Chat, chat.word("menuSub")),
         MenuItem(recent.word("title"), Route.RecentlyViewed, Ico.Clock, recent.keepLine(recent.limits.max, recent.limits.days)),
+        // the history reports they've bought (migration 160): while they're sold, and for anyone who has one
+        MenuItem(before.reports["mine"], Route.Reports(), Ico.Doc).takeIf { p.reports || vehicle?.report != null },
+        MenuItem(before.mechanics["title"], Route.Mechanics(), Ico.Pin).takeIf { vehicle?.mechanics == true },
         MenuItem("Alerts", Route.Alerts, Ico.Chat, "Choose what we send, and how"),
         MenuItem("Your details", Route.Details, Ico.User, "Name, address, member name, password"),
         MenuItem(shared.words.security("title"), Route.Security, Ico.Check, shared.words.security("stepsHeading")).takeIf { me.config?.ownSignIn == true },
@@ -157,7 +162,7 @@ fun AccountMenu(at: Route, shared: Shared, nav: Nav) {
             Text(Tab.Account.title, style = T.h, modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 10.dp).semantics { heading() })
             SideItem("Overview", Ico.Home, at == Route.Account) { open(Route.Account) }
             SideItem("My listings", Ico.Truck, at.menu == Route.MyListings()) { open(Route.MyListings()) }
-            menuItems(me, p, shared, member.unread).filter { it.route == null || it.route.home == Tab.Account }.forEach { m ->
+            menuItems(me, p, shared, member.unread, LocalAppConfig.current?.vehicle).filter { it.route == null || it.route.beside }.forEach { m ->
                 SideItem(m.title, m.icon, m.route != null && at.menu == m.route, value = m.sub.takeIf { m.route == Route.Balance }) { m.open(nav, open) }
             }
             HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = C.line)
@@ -216,7 +221,7 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
         // the menu, unless it's beside the page already (a wide window)
         val beside = LocalMenuBeside.current
         if (!beside) Column {
-            menuItems(me, p, shared, unread).forEach { m -> MenuRow(m.title, { m.open(nav, nav.go) }, sub = m.sub, icon = m.icon, badge = m.badge) }
+            menuItems(me, p, shared, unread, LocalAppConfig.current?.vehicle).forEach { m -> MenuRow(m.title, { m.open(nav, nav.go) }, sub = m.sub, icon = m.icon, badge = m.badge) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Selling.", style = T.d3, modifier = Modifier.semantics { heading() })

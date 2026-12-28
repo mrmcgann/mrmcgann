@@ -32,7 +32,7 @@ export type AccountPage = 'account' | 'advertising' | 'api' | 'autopay' | 'balan
       <a routerLink="/watchlist" fragment="searches">Saved searches</a>
       <a routerLink="/watchlist" fragment="sellers">Favourite sellers</a>
       <a routerLink="/account/recently-viewed" [class.on]="current() === 'recent'" data-testid="nav-recent">{{ recent }}</a>
-      @if (reportsOn || current() === 'reports') { <a routerLink="/account/reports" [class.on]="current() === 'reports'" data-testid="nav-reports">{{ reports }}</a> }
+      @if (reportsOn || profile()?.reports || current() === 'reports') { <a routerLink="/account/reports" [class.on]="current() === 'reports'" data-testid="nav-reports">{{ reports }}</a> }
       <span class="h">Selling</span>
       <a routerLink="/sell/dashboard">My listings</a>
       <a routerLink="/sell">List an item</a>
@@ -73,7 +73,7 @@ export class AccountNav {
   readonly chats = CHAT_WORDS.chats;
   /** the listings they've looked at while logged in (migration 122), as the reference site's Buying menu has them */
   readonly recent = RECENT_PAGE.title;
-  /** the vehicle history reports they've bought (migration 160), while they're sold */
+  /** the vehicle history reports they've bought (migration 160): while they're sold, and for anyone who has one */
   readonly reports = 'Vehicle history reports';
   readonly reportsOn = !!inject(Site).config.vehicle?.report;
   /** the cards they've saved to pay Tyrebiter's fees with (migration 132), the reference site's Payment methods */

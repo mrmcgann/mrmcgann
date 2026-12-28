@@ -102,7 +102,7 @@ import {
 } from '../../src/lib/background.ts';
 import { DEFAULT_SERVICE_PRICES, SERVICE_NAMES, SERVICE_PAY, SERVICE_SAID, serviceCan, serviceGo, serviceWay } from '../../src/lib/services.ts';
 import { REPORT as HISTORY, REPORT_LIMITS, REPORT_PAGE, REPORT_SAID } from '../../src/lib/vehicleReport.ts';
-import { BEFORE_YOU_BUY, INSPECTIONS_PAGE, MECHANICS_PAGE, PARTNER_CARD, partnerFrom, partnerPlaces, partnersFor, reportGo, workshopAway, workshopsFound } from '../../src/lib/beforeYouBuy.ts';
+import { BEFORE_YOU_BUY, INSPECTIONS_PAGE, MECHANICS_PAGE, PARTNER_CARD, inspectorFacts, nearState, partnerFrom, partnerPlaces, partnersFor, reportGo, workshopAway, workshopsFound } from '../../src/lib/beforeYouBuy.ts';
 import { PAGE_STATES, POST_STATUSES, STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
 import { STATUS_SITE, serverNow } from '../../src/lib/statusSite.ts';
 import { APP_STATUS, APP_STATUS_TIMES, appBanner, appReach, statusPageFor, troubled } from '../../src/lib/appStatus.ts';
@@ -570,15 +570,15 @@ const apps = {
     // their blanks in braces, put together as backgroundRows(), backgroundFoot(), backgroundBrief(), sellerBackgroundLines()
     // and sellerCheck() do it (held by app.json)
     background: { ...BACKGROUND, brief: BACKGROUND_BRIEF, seller: BACKGROUND_SELLER, sale: BACKGROUND_SALE,
-      identity: { plate: IDENTITY.plate, plateHint: IDENTITY.plateHint, plateState: IDENTITY.plateState, vin: IDENTITY.vin, vinHint: IDENTITY.vinHint }, offer: { buyer: BACKGROUND_OFFER.buyer, accept: BACKGROUND_OFFER.accept, seller: BACKGROUND_OFFER.seller, checking: BACKGROUND_OFFER.checking },
+      identity: { plate: IDENTITY.plate, plateHint: IDENTITY.plateHint, plateState: IDENTITY.plateState, vin: IDENTITY.vin, vinHint: IDENTITY.vinHint }, offer: { buyer: BACKGROUND_OFFER.buyer, accept: BACKGROUND_OFFER.accept, seller: BACKGROUND_OFFER.seller, last: BACKGROUND_OFFER.last, checking: BACKGROUND_OFFER.checking },
       places: Object.fromEntries(LIST_STATES.map((k) => [k, recordPlace(k)])), categories: ROAD_VEHICLES, pays: BACKGROUND_PAYS },
     // what's bought on its own (src/lib/services.ts, migration 159): how it's paid for
     services: { names: SERVICE_NAMES, ...SERVICE_PAY },
     // before you buy (src/lib/beforeYouBuy.ts and vehicleReport.ts, migration 160): the rows under a listing's check, the
     // inspections and mechanics screens, and the reports a member's bought (one's bought on the website; the API sends each
     // in words)
-    beforeYouBuy: { rows: BEFORE_YOU_BUY, inspections: INSPECTIONS_PAGE, mechanics: MECHANICS_PAGE, card: PARTNER_CARD, note: REFERRER_NOTE.booking,
-      reports: Object.fromEntries(['title', 'mine', 'mineLede', 'empty', 'emptyGo', 'waiting', 'slow', 'failed', 'status', 'pdf', 'certificate', 'invoice', 'listing', 'notFound'].map((k) => [k, REPORT_PAGE[k]])) },
+    beforeYouBuy: { rows: BEFORE_YOU_BUY, inspections: INSPECTIONS_PAGE, mechanics: MECHANICS_PAGE, card: PARTNER_CARD, note: REFERRER_NOTE.booking, mechanicNote: REFERRER_NOTE.mechanic, features: INSPECTION_FEATURES.map(([key, label]) => ({ key, label })),
+      waitSeconds: REPORT_LIMITS.waitSeconds, reports: Object.fromEntries(['title', 'mine', 'mineLede', 'empty', 'emptyGo', 'waiting', 'slow', 'failed', 'status', 'pdf', 'certificate', 'invoice', 'listing', 'notFound'].map((k) => [k, REPORT_PAGE[k]])) },
     // a car's safety and fuel ratings (src/lib/carRatings.ts, migration 158): sentences with their blanks in braces, put together
     // as ratingsView() does it (held by app.json), and what each size of car is called
     carRatings: { ...CAR_RATINGS, groups: RATING_GROUPS },
@@ -606,7 +606,7 @@ const RATING_DOCS = [null, {}, RATED_CAR([RATED]), RATED_CAR([RATED, { ...RATED,
 
 // who books an inspection or a mechanic (migration 160), as GET /api/partners sends them
 const booking = (slug, kind, o = {}) => ({ id: `00000000-0000-4000-8000-0000000000${slug.length}0`, kind, slug, name: slug, active: true, referral_url: 'https://example.com/book', price_from: null, states: [], categories: [], features: {}, sort: 0, ...o });
-const BOOKING_PARTNERS = [booking('everywhere', 'inspection', { price_from: 289 }), booking('two-states', 'inspection', { states: ['QLD', 'NSW'], categories: ['cars', 'caravans'], price_from: 199.5 }), booking('one-state', 'mechanic', { states: ['VIC'] }),
+const BOOKING_PARTNERS = [booking('everywhere', 'inspection', { price_from: 289, turnaround: 'Within 24 hours', features: { checks: '200 points', drive: 'Where it can be', photos: 'Yes', paint: '', other: 'Not one of ours' } }), booking('two-states', 'inspection', { states: ['QLD', 'NSW'], categories: ['cars', 'caravans'], price_from: 199.5 }), booking('one-state', 'mechanic', { states: ['VIC'] }),
   booking('all-eight', 'mechanic', { states: ['QLD', 'NSW', 'VIC', 'WA', 'SA', 'TAS', 'ACT', 'NT'], price_from: 0 }), booking('three', 'inspection', { states: ['WA', 'NT', 'ACT'], categories: ['trucks'] }), booking('switched-off', 'inspection', { active: false }), booking('nowhere-to-book', 'mechanic', { referral_url: null }), booking('a-lender', 'finance')];
 
 // background checks (migration 157): what lot_background() and seller_background() answer
@@ -1487,7 +1487,8 @@ const appCases = {
     .flatMap((w) => [6.6, 24.95].flatMap((due) => [null, 'account', 'balance', 'card'].map((picked) => ({ w, due, picked, way: serviceWay(w, due, picked), can: Object.fromEntries(['account', 'balance', 'card'].map((k) => [k, serviceCan(w, due, k)])), go: serviceGo(due, serviceWay(w, due, picked)) })))),
   // before you buy (migration 160): who can look at it, where they work and what they cost; workshops near a place
   partnersFor: BOOKING_PARTNERS.length ? [[null, null], ['QLD', 'cars'], ['NSW', 'caravans'], ['TAS', 'boats'], [null, 'trucks'], ['vic', null]].flatMap(([state, category]) => ['inspection', 'mechanic'].map((kind) => ({ kind, state, category, out: partnersFor(BOOKING_PARTNERS, kind, state, category).map((p) => p.slug) }))) : [],
-  bookingPartners: BOOKING_PARTNERS.map((p) => ({ p, places: partnerPlaces(p), from: partnerFrom(p) })),
+  bookingPartners: BOOKING_PARTNERS.map((p) => ({ p, places: partnerPlaces(p), from: partnerFrom(p), facts: inspectorFacts(p) })),
+  nearState: ['Toowoomba, QLD 4350', 'Mount Isa, QLD 4825', 'Barton, ACT 2600', '4350', '', 'Toowoomba', 'Toowoomba QLD 4350', null].map((near) => ({ near, out: nearState(near) })),
   reportGo: [24.95, 30, 19.5].map((price) => ({ price, out: reportGo(price) })),
   workshopAway: [0, 0.4, 1, 1.5, 12.49, 88].map((km) => ({ km, out: workshopAway(km) })),
   workshopsFound: [[0, 50, 'Toowoomba, QLD 4350'], [1, 50, 'Toowoomba, QLD 4350'], [12, 250, '4350']].map(([n, km, place]) => ({ n, km, place, out: workshopsFound(n, km, place) })),

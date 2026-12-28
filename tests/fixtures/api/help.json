@@ -213,7 +213,7 @@
     ],
     [
      "Does a background check cost anything?",
-     "Not for stolen, written off and registered: every car, motorbike, truck, bus, caravan, trailer and horse float you list has that check for its buyers, at no extra cost. Whether money is owing on it is included with Standard and Premium, and with Basic you can add it for $3.30, as you list or later from My listings (Add a money owing check)."
+     "It's built into the price of your listing: one check as it's listed, and another as you accept an offer. Every car, motorbike, truck, bus, caravan, trailer and horse float you pay to list has one, for stolen, written off and registered. Whether money is owing on it is included with Standard and Premium, and with Basic you can add it for $3.30, as you list or later from My listings (Add a money owing check). We don't run it again by ourselves. Listing it again free keeps its last check, for up to 90 days. If you change its number plate or VIN, or a record's been put right, another check is $6.60 from the listing in My listings, paid from your balance or by card."
     ],
     [
      "Why is my price different from the fees page?",
@@ -411,7 +411,7 @@
     ],
     [
      "What are dealer services?",
-     "The services a business offers beside what it sells: workshop and servicing, parts and accessories, trade-ins, finance, warranties and insurance. With an Enhanced, Premium or Ultimate dealer package, they show on the business's store page and every one of its listings: View opens its own page about one, or ask it about one in your email from its listing. They're the business's own services, not ours, so ask it about anything you'd like to know. For your business: choose yours on the dealer dashboard's Dealer services page (you or a manager), and show only what you really offer and are allowed to arrange: finance, insurance and some warranties need a licence."
+     "The services a business offers beside what it sells: workshop and servicing, parts and accessories, trade-ins, finance, warranties and insurance. With an Enhanced, Premium or Ultimate dealer package, they show on the business's store page and every one of its listings: View opens its own page about one, or ask it about one in your email from its listing. A workshop shows its repairer licence number where its state asks for one. They're the business's own services, not ours, so ask it about anything you'd like to know. For your business: choose yours on the dealer dashboard's Dealer services page (you or a manager), and show only what you really offer and are allowed to arrange: finance, insurance and some warranties need a licence."
     ],
     [
      "How do I find a dealer near me?",
@@ -432,6 +432,14 @@
     [
      "What are a store's other locations?",
      "Other stores on Tyrebiter that a business has linked with its own, such as its other yards. Each one sells its own listings, and buying from it works as it does anywhere on Tyrebiter. For your business: if each of your locations has a store of its own, link them on the dealer dashboard's Other locations page (you or a manager): enter the other store's page address and ask, and its owner or a manager accepts it on theirs within 14 days. Each store's page then lists the others. Link only your own business's locations, or those of businesses in your group. A store is in one group at a time, of up to 20 locations, and can unlink whenever you like."
+    ],
+    [
+     "How do I find a mechanic?",
+     "Open Find a mechanic in the menu and enter your suburb or postcode: you see the businesses on Tyrebiter with a workshop near you, how far away each is and how to reach it, and any company we work with that books a mechanic online. Each one is a separate business that sets its own prices and is responsible for its own work."
+    ],
+    [
+     "How does my workshop get into Find a mechanic?",
+     "Show Workshop & servicing on your dealer dashboard's Dealer services page: it comes with an Enhanced, Premium or Ultimate dealer package, while your store is on show. Your store's suburb and postcode say where you are. In New South Wales, Western Australia and the Australian Capital Territory, add your motor vehicle repairer licence number: it shows with your workshop, as those places ask of a repairer's ads."
     ],
     [
      "What are a store's top picks?",
@@ -563,7 +571,19 @@
     ],
     [
      "What's a background check?",
-     "On the listing of a car, motorbike, truck, bus, caravan, trailer or horse float, it says what the national records had for it on the day shown: whether it's recorded as stolen or written off, whether it's registered and, where the seller's listing includes it, whether money is owing on it (from the PPSR, the national register of money owing on things). A tick means nothing was recorded against it. It isn't an inspection or a promise: records can be late or wrong, and a number plate can be swapped, so match the last six characters of the VIN on the check to the VIN on the vehicle. Look it over, and search the PPSR yourself just before you pay (a few dollars at ppsr.gov.au). Once you've bought it on Tyrebiter, its whole VIN is on your purchase page. Where it says Not checked, that part hasn't been looked at."
+     "On the listing of a car, motorbike, truck, bus, caravan, trailer or horse float, it says what the national records had for it on the day shown: whether it's recorded as stolen or written off, whether it's registered and, where the seller's listing includes it, whether money is owing on it (from the PPSR, the national register of money owing on things). A tick means nothing was recorded against it. It's read when the listing is paid for, not every day, so go by the day it shows. It isn't an inspection or a promise: records can be late or wrong, and a number plate can be swapped, so match the last six characters of the VIN on the check to the VIN on the vehicle. Look it over, and search the PPSR yourself just before you pay (a few dollars at ppsr.gov.au). Once you've bought it on Tyrebiter, its whole VIN is on your purchase page. Where it says Not checked, that part hasn't been looked at."
+    ],
+    [
+     "What's a vehicle history report?",
+     "Everything the national records have on one vehicle, in one place: whether it's reported stolen, every time it was written off (where, when and why), whether money is owing on it with the PPSR's own search certificate, where it's registered, the kilometres recorded over time, the times it's been listed on Tyrebiter, and what it is. It's $24.95, including GST. Buy one from a listing (Buy now, under its background check), or for any vehicle from Vehicle history reports in the menu, with its number plate or VIN. It's usually ready in under a minute, on our website and in the Tyrebiter app under My Tyrebiter, and we keep it for you for 7 years. If the records can't be read, or don't know the vehicle, you get your money back. It isn't an inspection, so have the vehicle looked at too."
+    ],
+    [
+     "Is a history report enough to protect me from money owing?",
+     "It has a PPSR search certificate. If the search found nothing, you buy the vehicle that day or the day after, its VIN is the one on the certificate, and you don't know of money owing on it, the lender generally can't take it from you. If you buy it later than that, search the PPSR again first (a few dollars at ppsr.gov.au), and keep the certificate with your receipt."
+    ],
+    [
+     "How do I have something looked at before I buy it?",
+     "Ask the seller when and where it can be seen, then choose Book now under the listing's background check, or Pre-purchase inspections in the menu, and pick who looks at it. You book with that company and pay it on its own site: it's independent of Tyrebiter and of the seller, and its report is its opinion on the day. On an auction, have it looked at before you bid. Any mechanic you trust can do one too."
     ],
     [
      "What does written off mean?",
@@ -571,11 +591,11 @@
     ],
     [
      "My listing's background check is wrong. How do I fix it?",
-     "Open the listing in My listings, then Background check: it says what's recorded and what you can do. If we looked up the wrong number plate or VIN, change it in Edit listing and we look again. Otherwise the record itself has to be put right by whoever keeps it: the police for one that's been found, the road authority that recorded a write-off, or the lender for money you've paid off (they take it off the PPSR). Then choose Check it again, up to 3 times, a day apart. Nobody can change a result by hand, our team included. While it's recorded as stolen, nobody can bid on it or buy it."
+     "Open the listing in My listings, then Background check: it says what's recorded and what you can do. If we looked up the wrong number plate or VIN, put it right in Edit listing. Otherwise the record itself has to be put right by whoever keeps it: the police for one that's been found, the road authority that recorded a write-off, or the lender for money you've paid off (they take it off the PPSR). Then choose Check it again ($6.60, because we read the records again each time; if they can't be read, you get your money back). Nobody can change a result by hand, our team included. While it's recorded as stolen, nobody can bid on it or buy it."
     ],
     [
      "Why didn't a sale go ahead when an offer was accepted?",
-     "When an offer or a counter-offer is accepted on a listing with a background check, we check it again first, for stolen and money owing. If something new has been recorded against it since the check buyers saw, there's no sale: the offer closes, nobody owes anything, and we tell the buyer and the seller. The listing shows what's recorded now, and the buyer can offer again if they still want it (nobody can while it's recorded as stolen)."
+     "When an offer or a counter-offer is accepted on a listing whose price has a background check built in, we check it again first, for stolen and money owing. If something new has been recorded against it since the check buyers saw, there's no sale: the offer closes, nobody owes anything, and we tell the buyer and the seller. The listing shows what's recorded now, and the buyer can offer again if they still want it (nobody can while it's recorded as stolen)."
     ],
     [
      "How do you check listings?",

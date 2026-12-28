@@ -232,6 +232,7 @@
   "owing": null,
   "state": "done",
   "stolen": false,
+  "recheck": true,
   "vin_end": "145946",
   "owing_at": null,
   "registered": "registered",
@@ -272,5 +273,9 @@
   "seller_fee_rate": 0,
   "storage_per_day": 50,
   "premium_rate_high": 0
- }
+ },
+ "report": {
+  "price": 24.95
+ },
+ "inspect": true
 }

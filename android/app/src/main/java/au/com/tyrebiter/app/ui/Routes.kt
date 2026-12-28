@@ -35,6 +35,10 @@ sealed interface Route {
     data object RecentlyViewed : Route { override val key = "recently-viewed" }
     /** The cards they pay Tyrebiter's fees with (migration 132), as the reference site's Payment methods. */
     data object SavedCards : Route { override val key = "saved-cards" }
+    /** The vehicle history reports they've bought (migration 160): back from Stripe's page in the phone's browser ([session]),
+     *  the one that's just been paid for. And one of them, read here. */
+    data class Reports(val session: String? = null) : Route { override val key = "reports:${session.orEmpty()}" }
+    data class Report(val id: String) : Route { override val key = "report:$id" }
 
     // buying: the member's purchases, one of them (paying the seller, pick-up, feedback), and a member's public page
     data object Purchases : Route { override val key = "purchases" }
@@ -87,6 +91,11 @@ sealed interface Route {
         override val key = "insurance:${lot ?: ""}\u0000${make.orEmpty()}\u0000${model.orEmpty()}\u0000${year.orEmpty()}"
     }
 
+    /** Before you buy (migration 160): booking an inspection, for a listing or anywhere, and finding a mechanic near a place
+     *  ("Toowoomba, QLD 4350"). */
+    data class Inspections(val lot: Long? = null) : Route { override val key = "inspections:${lot ?: ""}" }
+    data class Mechanics(val near: String? = null, val within: String? = null) : Route { override val key = "mechanics:${near.orEmpty()}\u0000${within.orEmpty()}" }
+
     // signing in, joining and a forgotten password open over the top (never on a tab's stack)
     data object SignIn : Route { override val key = "signin" }
     /** Joining at a step: 1 the account, 2 details, 3 the mobile, 4 the top-up. */
@@ -97,7 +106,7 @@ sealed interface Route {
     val home: Tab? get() = when (this) {
         Notifications -> Tab.Notifications
         Watchlists, SavedSearches -> Tab.Watchlists
-        Account, Details, Alerts, Balance, DeleteAccount, Security, RecentlyViewed, SavedCards, Purchases, is Purchase, is Dispute, is FileDispute,
+        Account, Details, Alerts, Balance, DeleteAccount, Security, RecentlyViewed, SavedCards, is Reports, is Report, Purchases, is Purchase, is Dispute, is FileDispute,
         is MyListings, is MyListing, ShippingTemplates, Chats, is Chat -> Tab.Account
         else -> null
     }
@@ -105,8 +114,9 @@ sealed interface Route {
     /** Opens over the top rather than on a tab. */
     val overlay: Boolean get() = this == SignIn || this == Forgot || this is Join
 
-    /** Shown beside My Tyrebiter's menu in a wide window: its own pages, and Help and the legal documents opened from it. */
-    val beside: Boolean get() = home == Tab.Account || reading
+    /** Shown beside My Tyrebiter's menu in a wide window: its own pages, and Help, the legal documents and Find a mechanic
+     *  opened from it. */
+    val beside: Boolean get() = home == Tab.Account || reading || this is Mechanics
 
     /** Help or a legal document: read in the app, whatever's on screen (the links in their copy, and to them). */
     val reading: Boolean get() = this is Legal || this is Help
@@ -115,6 +125,8 @@ sealed interface Route {
     val menu: Route get() = when (this) {
         is Purchase, is FileDispute -> Purchases
         is Chat, is LotChat -> Chats
+        is Reports, is Report -> Reports()
+        is Mechanics -> Mechanics()
         is MyListings, is MyListing, ShippingTemplates -> MyListings()
         is Legal, is Help -> Help()
         else -> this
@@ -136,6 +148,10 @@ sealed interface Route {
             key == "security" -> Security
             key == "recently-viewed" -> RecentlyViewed
             key == "saved-cards" -> SavedCards
+            key.startsWith("reports:") -> Reports(key.removePrefix("reports:").ifEmpty { null })
+            key.startsWith("report:") -> key.removePrefix("report:").takeIf { it.isNotEmpty() }?.let(::Report)
+            key.startsWith("inspections:") -> Inspections(key.removePrefix("inspections:").toLongOrNull()?.takeIf { it > 0 })
+            key.startsWith("mechanics:") -> key.removePrefix("mechanics:").split('\u0000').takeIf { it.size == 2 }?.let { Mechanics(it[0].ifEmpty { null }, it[1].ifEmpty { null }) }
             key == "purchases" -> Purchases
             key == "chats" -> Chats
             key.startsWith("chat:") -> key.removePrefix("chat:").toIntOrNull()?.takeIf { it > 0 }?.let(::Chat)
@@ -191,6 +207,8 @@ sealed interface Route {
                 parts == listOf("account", "security") -> Security
                 parts == listOf("account", "recently-viewed") -> RecentlyViewed
                 parts == listOf("account", "cards") -> SavedCards
+                parts == listOf("account", "reports") -> Reports(query(uri, "session")?.takeIf { Regex("cs_[A-Za-z0-9_]+").matches(it) })
+                parts.size == 3 && parts[0] == "account" && parts[1] == "reports" -> Report(parts[2])
                 parts == listOf("account", "chats") -> Chats
                 parts.size == 3 && parts[0] == "account" && parts[1] == "chats" -> parts[2].toIntOrNull()?.takeIf { it > 0 }?.let(::Chat)
                 parts.size == 3 && parts[0] == "account" && parts[1] == "invoices" -> Purchase(parts[2])
@@ -214,6 +232,8 @@ sealed interface Route {
                 parts.size == 1 && parts[0] in LEGAL_DOCS -> Legal(LEGAL_DOCS.getValue(parts[0]), uri.rawFragment?.ifEmpty { null })
                 parts == listOf("help") -> Help(uri.rawFragment?.ifEmpty { null })
                 parts == listOf("finance") -> Finance(lotParam(uri), query(uri, "price"))
+                parts == listOf("inspections") -> Inspections(lotParam(uri))
+                parts == listOf("mechanics") -> Mechanics(query(uri, "near"), query(uri, "within"))
                 parts == listOf("insurance") -> Insurance(lotParam(uri), query(uri, "make"), query(uri, "model"), query(uri, "year"))
                 else -> null
             }

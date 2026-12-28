@@ -285,7 +285,8 @@ public static partial class MemberEndpoints
             {
                 ["user"] = null, ["profile"] = null, ["memberName"] = null, ["missing"] = new JsonArray([.. AllSteps.Select((n) => (JsonNode)n)]), ["watched"] = new JsonArray(), ["config"] = meConfig,
             }.ToJsonString());
-        var profileJson = await db.ScalarAsync(who, "select me()::text");
+        // (and whether they've bought a vehicle history report, migration 160: they're in the menu then, on or off)
+        var profileJson = await db.ScalarAsync(who, "select (me() || jsonb_build_object('reports', jsonb_array_length(my_reports()) > 0))::text");
         var profile = profileJson is null ? null : JsonNode.Parse(profileJson)!.AsObject();
         var watched = ctx.Request.Query["watched"] == "1"
             ? await db.ScalarAsync(who, "select coalesce(jsonb_agg(lot_id order by created_at desc), '[]')::text from (select lot_id, created_at from watchlist where user_id = auth.uid() order by created_at desc limit 1000) w")

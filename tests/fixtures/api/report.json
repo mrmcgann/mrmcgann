@@ -1,0 +1,163 @@
+{
+ "at": "2026-12-28T01:12:00+00:00",
+ "id": "00000000-0000-4000-8000-000000001601",
+ "lot": 10830,
+ "vin": null,
+ "sale": {
+  "at": "2026-12-28T01:12:00+00:00",
+  "id": 14,
+  "gst": 2.27,
+  "how": "balance",
+  "lot": 10830,
+  "ref": "VS-00014",
+  "kind": "report",
+  "name": "Vehicle history report",
+  "what": "2016 Mazda CX-5 Maxx Sport",
+  "amount": 24.95,
+  "status": "paid"
+ },
+ "what": "2016 Mazda CX-5 Maxx Sport",
+ "plate": "SAMPLE2",
+ "status": "ready",
+ "reference": "TEST-00000014",
+ "certificate": true,
+ "plate_state": "QLD",
+ "sections": [
+  {
+   "key": "stolen",
+   "title": "Reported stolen",
+   "look": "ok",
+   "says": "Not recorded as stolen",
+   "rows": [],
+   "notes": []
+  },
+  {
+   "key": "written",
+   "title": "Written off",
+   "look": "note",
+   "says": "Written off, then repaired and inspected",
+   "rows": [
+    {
+     "label": "Recorded as a repairable write-off",
+     "value": "New South Wales, 1 February 2018"
+    },
+    {
+     "label": "Damage",
+     "value": "Impact: front left"
+    },
+    {
+     "label": "Written off, then repaired and inspected",
+     "value": "New South Wales, 19 July 2018"
+    }
+   ],
+   "notes": [
+    "It was written off, then passed the inspection to be registered again. Ask the seller for the repair records."
+   ]
+  },
+  {
+   "key": "owing",
+   "title": "Money owing",
+   "look": "ok",
+   "says": "No money owing recorded",
+   "rows": [
+    {
+     "label": "PPSR certificate",
+     "value": "0000 0000 0000 0000"
+    }
+   ],
+   "notes": [
+    "A clear search protects you if you buy it on 28 December 2026 or the day after, as long as this is its VIN and you don't know of money owing on it. Buying it later? Search the PPSR again first."
+   ]
+  },
+  {
+   "key": "registered",
+   "title": "Registered",
+   "look": "ok",
+   "says": "Registered in Queensland until 28 June 2027",
+   "rows": [],
+   "notes": []
+  },
+  {
+   "key": "km",
+   "title": "Kilometres",
+   "look": "ok",
+   "says": "2 readings, none lower than the one before",
+   "rows": [
+    {
+     "label": "14 May 2018",
+     "value": "24,150 km, Registration"
+    },
+    {
+     "label": "19 November 2024",
+     "value": "118,900 km, Registration"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "key": "listings",
+   "title": "Listed on Tyrebiter",
+   "look": "none",
+   "says": "This is the first time it's been listed here",
+   "rows": [
+    {
+     "label": "26 December 2026",
+     "value": "For sale now, $16,900, 148,000 km, Toowoomba, QLD"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "key": "vehicle",
+   "title": "What it is",
+   "look": "none",
+   "says": "2016 Mazda CX-5 Maxx Sport",
+   "rows": [
+    {
+     "label": "Year",
+     "value": "2016"
+    },
+    {
+     "label": "Make",
+     "value": "Mazda"
+    },
+    {
+     "label": "Model",
+     "value": "CX-5 Maxx Sport"
+    },
+    {
+     "label": "Body",
+     "value": "Wagon"
+    },
+    {
+     "label": "Colour",
+     "value": "Red"
+    },
+    {
+     "label": "Engine",
+     "value": "2.5 L petrol"
+    },
+    {
+     "label": "VIN",
+     "value": "TESTVEHCLE0123456"
+    },
+    {
+     "label": "Number plate",
+     "value": "SAMPLE2 (Queensland)"
+    },
+    {
+     "label": "Built",
+     "value": "March 2016"
+    },
+    {
+     "label": "Compliance plate",
+     "value": "May 2016"
+    }
+   ],
+   "notes": [
+    "Check the VIN on it is this one: it's on the compliance plate, and through the windscreen on most cars. If it isn't, this report is for something else."
+   ]
+  }
+ ],
+ "foot": "Read from the national vehicle and police records, and from the PPSR, on 28 December 2026. Records can be late or wrong, and this isn't an inspection: have it looked at before you buy it."
+}

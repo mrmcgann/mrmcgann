@@ -54,6 +54,7 @@ private fun ServiceTileView(t: ServiceTile, words: ServiceWords, onAsk: ((Servic
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(t.name, style = T.strong)
+        t.licence?.let { Text(words.licence(it), style = T.small) }
         val link = t.link
         when {
             link != null -> TextLink("${words.view} ›", { Browser.open(context, link) })

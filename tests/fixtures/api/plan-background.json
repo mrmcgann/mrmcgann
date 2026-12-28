@@ -61,6 +61,10 @@
     89
    ]
   },
+  "services": {
+   "check": 6.6,
+   "report": 24.95
+  },
   "viewings": true,
   "categories": [
    "aircraft",
@@ -156,7 +160,10 @@
  "usualExtraPrices": null,
  "test": null,
  "background": {
-  "owing": true
+  "at": null,
+  "pays": null,
+  "owing": true,
+  "price": 6.6
  },
  "covered": null,
  "cards": [],

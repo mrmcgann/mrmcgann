@@ -9539,6 +9539,7 @@
         "buyer": "If it's accepted, we check it again first, for stolen and money owing. If anything new turns up, the sale doesn't go ahead.",
         "accept": "We check it again as you accept, for stolen and money owing. If anything new turns up, the sale doesn't go ahead and you don't owe anything.",
         "seller": "We check it again as you accept, for stolen and money owing. If anything new turns up, the sale doesn't go ahead, and you're both told.",
+        "last": "Its records were last read on {day}, and won't be read again as an offer's accepted. Search the PPSR yourself just before you pay.",
         "checking": "Checking it again…"
       },
       "places": {
@@ -9651,15 +9652,45 @@
       },
       "card": {
         "from": "From {price}",
-        "ready": "Report: {when}",
+        "price": "Price",
+        "report": "Report",
         "everywhere": "All of Australia",
         "covers": "Covers {places}",
         "book": "Book now",
         "find": "Find one near you",
         "leaving": "Opens their site",
-        "example": "Example"
+        "example": "Example",
+        "sponsored": "Sponsored"
       },
       "note": "Each one is a separate company: you book with it and pay it, and its own terms and privacy policy apply. Its report is its opinion on the day, not Tyrebiter's. We don't recommend one over another, we haven't compared every company, and we may be paid a commission, as each one says.",
+      "mechanicNote": "Each one is a separate company: you book with it and pay it, and its own terms and privacy policy apply. We don't recommend one over another, we haven't compared every company, and we may be paid a commission, as each one says.",
+      "features": [
+        {
+          "key": "checks",
+          "label": "What's checked"
+        },
+        {
+          "key": "drive",
+          "label": "Test drive"
+        },
+        {
+          "key": "under",
+          "label": "Underneath"
+        },
+        {
+          "key": "scan",
+          "label": "Fault code scan"
+        },
+        {
+          "key": "paint",
+          "label": "Paint and panels"
+        },
+        {
+          "key": "photos",
+          "label": "Photos"
+        }
+      ],
+      "waitSeconds": 20,
       "reports": {
         "title": "Vehicle history report",
         "mine": "Vehicle history reports",

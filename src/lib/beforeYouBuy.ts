@@ -6,6 +6,7 @@
 // workshop in New South Wales, Western Australia or the ACT has to show. Pure: the website's words, and both apps'
 // (shared.json's words.beforeYouBuy).
 import { recordPlace } from "./background.ts";
+import { INSPECTION_FEATURES } from "./finance.ts";
 import { moneyAuto } from "./format.ts";
 import type { Partner } from "./types.ts";
 
@@ -70,13 +71,16 @@ export const MECHANICS_PAGE = {
 /** What an inspection or mechanic partner's card says. */
 export const PARTNER_CARD = {
   from: "From {price}",
-  ready: "Report: {when}",
+  // the facts it's compared by: what it costs, how soon its report comes, then what it says it checks (INSPECTION_FEATURES)
+  price: "Price",
+  report: "Report",
   everywhere: "All of Australia",
   covers: "Covers {places}",
   book: "Book now",
   find: "Find one near you",
   leaving: "Opens their site",
   example: "Example",
+  sponsored: "Sponsored",
 } as const;
 
 const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}/g, (all, k: string) => blanks[k] ?? all);
@@ -99,6 +103,18 @@ export function partnerPlaces(p: Pick<Partner, "states">): string {
 }
 /** "From $289", or nothing when they haven't said. */
 export const partnerFrom = (p: Pick<Partner, "price_from">): string | null => (Number(p.price_from) > 0 ? fill(PARTNER_CARD.from, { price: moneyAuto(Number(p.price_from)) }) : null);
+/** What an inspector's compared by, label by label: its price, how soon its report comes, and what it says it checks (only
+ *  what it gives us). */
+export function inspectorFacts(p: Pick<Partner, "price_from" | "turnaround" | "features">): { label: string; value: string }[] {
+  const from = partnerFrom(p);
+  return [
+    ...(from ? [{ label: PARTNER_CARD.price, value: from }] : []),
+    ...(p.turnaround ? [{ label: PARTNER_CARD.report, value: p.turnaround }] : []),
+    ...INSPECTION_FEATURES.flatMap(([key, label]) => { const v = p.features?.[key]; return v ? [{ label, value: String(v) }] : []; }),
+  ];
+}
+/** The state a place is in ("Toowoomba, QLD 4350"), or none for a postcode on its own: which companies cover it. */
+export const nearState = (near: string | null | undefined): string | null => /, ([A-Z]{2,3}) \d{4}$/.exec(near || "")?.[1] ?? null;
 /** The row's link: "Buy now, $24.95 ›". */
 export const reportGo = (price: number): string => fill(BEFORE_YOU_BUY.reportGo, { price: moneyAuto(price) });
 
@@ -109,5 +125,7 @@ export interface Workshop {
 }
 /** How far one is: "12 km away". */
 export const workshopAway = (km: number): string => (km < 1 ? MECHANICS_PAGE.near : fill(MECHANICS_PAGE.away, { km: String(Math.round(km)) }));
-/** What was found: "4 within 50 km of Toowoomba", or that nobody was. */
-export const workshopsFound = (n: number, km: number, place: string): string => fill(n ? MECHANICS_PAGE.found : MECHANICS_PAGE.none, { n: String(n), km: String(km), place });
+/** What was found: "4 within 50 km of Toowoomba", or that nobody was (`near` as it's looked up: "Toowoomba, QLD 4350", or a
+ *  postcode). */
+export const workshopsFound = (n: number, km: number, near: string): string =>
+  fill(n ? MECHANICS_PAGE.found : MECHANICS_PAGE.none, { n: String(n), km: String(km), place: near.replace(/, [A-Z]{2,3} \d{4}$/, "") });

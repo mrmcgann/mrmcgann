@@ -94,8 +94,9 @@ own `seller.store` has); the other saved cards were saved before it and leave it
 - `compare.json`: `GET /api/lots/cards?ids=10599,10432,10633` (two auctions and one with Buy Now)
 
 The legal documents and Help as the API serves them (`GET /api/legal/{doc}`), saved from the same API: its business
-details weren't set, so the copy shows the placeholders in [brackets] that the live site fills in. Background checks were on
-(the test supplier: `Checks:Supplier` "test"), so Help and Privacy say what one is.
+details weren't set, so the copy shows the placeholders in [brackets] that the live site fills in. Background checks and
+vehicle history reports were on (the test suppliers: `Checks:Supplier` and `Checks:Reports` "test"), with the sample
+inspectors and mechanics below, so Help and Privacy say what each of them is.
 
 - `legal-terms.json`: `GET /api/legal/terms` (with bold)
 - `legal-website-terms.json`: `GET /api/legal/website-terms` (with links to our own pages)
@@ -105,7 +106,8 @@ details weren't set, so the copy shows the placeholders in [brackets] that the l
 Finance and insurance, saved from the same API in test mode (`Site:TestMode`, so the seed's sample partners show: three
 lenders and brokers, three insurers and the rest, each a made-up "Sample" business with `example.com` links):
 
-- `partners.json`: `GET /api/partners`
+- `partners.json`: `GET /api/partners` (with where each works and what it looks at, `states` and `categories`, empty for
+  everywhere and everything; two inspectors and a company that finds mechanics have somewhere to book: `referral_url`)
 - `lot-finance.json`: `GET /api/lots/10599` (a live auction, with its finance estimate at the lowest advertised rate)
 
 The ads, as `GET /api/ads` answers them (migration 121: each banner's pictures as full addresses in `urls`), made from
@@ -148,18 +150,33 @@ mobiles from the range kept for fiction, the emails on `example.com` or `.exampl
   room, and two saved cards
 - `plan-covered.json`: the same car covered by the business's Premium dealer package, its account on hold
 
-Background checks (migration 157; register section 111), saved from the API on a private seller's sample vehicles with
+Background checks (migrations 157 and 159; register sections 111 and 113), saved from the API on a private seller's sample
+vehicles with
 the test supplier (`Checks:Supplier` "test"), at midday on Monday 28 December 2026 in Brisbane: the ids and number plates
 stand-ins ("SAMPLE1"), the VINs made up ("TEST9EAANS6187553"), the lender "Sample Finance Pty Ltd":
 
-- `lot-background.json`: `GET /api/lots/{id}`, an asking price with its check (`background`): written off once, registered,
-  money owing not checked
+- `lot-background.json`: `GET /api/lots/{id}`, an asking price with its check (`background`: `recheck` while its price
+  still covers the one read as an offer's accepted): written off once, registered, money owing not checked; and what can be
+  done before buying it (`report`, a history report's price, and `inspect`)
 - `lot-stolen.json`: the same for one recorded as stolen, so there's nothing to bid, buy or ask with
 - `lot-rated.json`: `GET /api/lots/{id}`, a car with its safety stars and, the fuel guide's sample figures loaded, what it uses
   and a year's cost (`ratings`: migration 158)
 - `seller-background.json`: `GET /api/seller/listings`: money owing (and to whom), the written-off one, the stolen one, a
   number plate the records say is something else's, one with no VIN to look up, and a clear one, each with its seller's side
-  (`background`: what was looked up, whether it can be checked again, and what adding a money owing check costs)
+  (`background`: what was looked up, what buying another check costs (`check_price`, null with nothing to look up), and
+  what adding a money owing check costs)
 - `purchase-background.json`: `GET /api/purchases/{id}` for a clear one sold by an offer: its check and its whole VIN
 - `plan-background.json`: `GET /api/listing-fee?lotId=` for the written-off one, live on Basic: a money owing check can be
-  added (`background.owing`, `extraPrices.owing`)
+  added (`background.owing`, `extraPrices.owing`). `background.pays` is null once it's listed; a draft's says whether its
+  price pays for its check
+- `service-check.json`: `POST /api/services` for another check of the one whose number plate wasn't its own, paid from the
+  balance: the sale, and its check on its way
+
+Before you buy (migration 160; register section 114), saved from the same API with the test supplier (`Checks:Reports`
+"test") for a buyer in Toowoomba:
+
+- `reports.json`: `GET /api/reports`: one on its way, one ready, and one that couldn't be read, refunded
+- `report.json`: `GET /api/reports/{id}`: the ready one, a car written off once, repaired and passed, in the API's
+  own words
+- `mechanics.json`: `GET /api/mechanics?near=Toowoomba, QLD 4350&within=50`: two businesses with a workshop, nearest first,
+  one with a page of its own and one with its repairer licence

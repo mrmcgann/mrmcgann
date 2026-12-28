@@ -43,7 +43,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import au.com.tyrebiter.app.data.ApiFailure
-import au.com.tyrebiter.app.data.BackgroundWords
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.BuyWords
 import au.com.tyrebiter.app.data.CombineWith
@@ -55,6 +54,7 @@ import au.com.tyrebiter.app.data.MakeOffer
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.MyListing
 import au.com.tyrebiter.app.data.MyOfferLines
+import au.com.tyrebiter.app.data.OfferSide
 import au.com.tyrebiter.app.data.OfferToAnswer
 import au.com.tyrebiter.app.data.PriceOffer
 import au.com.tyrebiter.app.data.Shared
@@ -104,8 +104,9 @@ fun OfferBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
     val offer = mine?.offer
     // open to one from this visitor: what the listing says, then (once it's read) what the database says of this member
     val taking = MakeOffer.takes(lot, clock()) && (model.me == null || mine?.can == true)
-    // looked up by its number plate or VIN, so it's checked again first as an offer on it is accepted (migration 157)
-    val checks = shared.words.background.takeIf { listing.bundle.background?.isChecked == true }
+    // whether its records are read again first as an offer on it is accepted, which its price paid for (migration 159)
+    val checks = shared.words.background
+    val check = listing.bundle.background
     var asking by remember(id) { mutableStateOf<OfferAsk?>(null) }
     var sheet by remember(id) { mutableStateOf<OfferSheet?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -229,7 +230,7 @@ fun OfferBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
                 lot.title, listing.trade.sellerType, MakeOffer.range(lot), if (lot.isBuyOnly) maxOf(lot.left, 1) else 1, payNote,
                 // making another while a counter-offer waits answers it, so the step says so
                 offer?.takeIf { it.status == "countered" }?.let { MemberWords.fill(w["replaces"], mapOf("counter" to MakeOffer.money(it.counter ?: 0.0, it.quantity))) },
-                buy, nav, close = { sheet = null }, choices = listing.bundle.delivery, last = model.me?.shipTo, combine = model.me?.combine, checked = checks?.offer("buyer"),
+                buy, nav, close = { sheet = null }, choices = listing.bundle.delivery, last = model.me?.shipTo, combine = model.me?.combine, checked = checks.offerLine(check, OfferSide.Buyer),
             ) { amount, quantity, delivery ->
                 try {
                     model.api.makeOffer(id, amount, quantity, delivery)
@@ -252,7 +253,10 @@ fun OfferBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
         OfferSheet.Accepting -> if (offer != null) {
             val total = (offer.counter ?: 0.0) * offer.quantity
             SheetDialog(MemberWords.fill(w["acceptTitle"], mapOf("counter" to Words.money(total))), { sheet = null }) {
-                CounterOfferForm(lot.title, listing.trade.sellerType, offer, payNote, buy, nav, checks, close = { sheet = null }) {
+                CounterOfferForm(
+                    lot.title, listing.trade.sellerType, offer, payNote, buy, nav,
+                    checks.offerLine(check, OfferSide.Accept), checks.offer("checking").takeIf { check?.recheck == true }, close = { sheet = null },
+                ) {
                     try {
                         val done = model.api.replyToOffer(id, "accept")
                         sheet = null
@@ -337,7 +341,7 @@ fun MakeOfferForm(
     range: MakeOffer.Range,
     stock: Int, payNote: String, replaces: String?, buy: BuyWords, nav: Nav, close: () -> Unit,
     choices: List<DeliveryChoice> = emptyList(), last: ShipTo? = null, combine: CombineWith? = null, start: String = "",
-    /** It has a background check: that it's checked again first if the seller accepts. */
+    /** What happens to its background check if the seller accepts: read again first, or last read when. */
     checked: String? = null,
     /** An error message to show here, or nothing (sent), given how much for each, how many and the way chosen. */
     send: suspend (Double, Int, Map<String, JsonElement>) -> String?,
@@ -399,8 +403,8 @@ fun MakeOfferForm(
 @Composable
 private fun CounterOfferForm(
     title: String, sellerType: String?, offer: PriceOffer, payNote: String, buy: BuyWords, nav: Nav,
-    /** It has a background check, so it's checked again first as they accept. */
-    checks: BackgroundWords?, close: () -> Unit,
+    /** What happens to its background check as they accept, and what's said while it's read again (or nothing). */
+    checked: String?, checking: String?, close: () -> Unit,
     /** An error message to show here, or nothing (bought). */
     accept: suspend () -> String?,
 ) {
@@ -414,10 +418,10 @@ private fun CounterOfferForm(
             DeliveryTotals((offer.counter ?: 0.0) * offer.quantity, offer.delivery, buy.delivery, offer.quantity, w["pay"])
             Text(payNote, style = T.small)
         }
-        checks?.let { Text(it.offer("accept"), style = T.small) }
+        checked?.let { Text(it, style = T.small) }
         Text(linked(listOf(buy.rightsFor(sellerType) + " ", "Your rights ›")) { nav.web("/terms#m-rights") }, style = T.small)
         error?.let { Notice(it) }
-        PillButton(if (busy) checks?.offer("checking") ?: w["accepting"] else w["acceptYes"], {
+        PillButton(if (busy) checking ?: w["accepting"] else w["acceptYes"], {
             busy = true
             scope.launch {
                 try {
@@ -478,8 +482,9 @@ fun SellerOffersBox(l: MyListing, offers: ListingOffers, shared: Shared, nav: Na
     val zone = shared.zone(l.state)
     // how many are left of a Buy Now only listing (one for anything else): accepting some leaves the rest listed
     val left = if (l.buyOnly) l.left else 1
-    // looked up by its number plate or VIN, so it's checked again first as an offer on it is accepted (migration 157)
-    val checks = shared.words.background.takeIf { l.background?.check?.isChecked == true }
+    // whether its records are read again first as an offer on it is accepted, which its price paid for (migration 159)
+    val checks = shared.words.background
+    val check = l.background?.check
     var step by remember(l.id) { mutableStateOf<Pair<Long, SellerAsk>?>(null) }
     var amount by remember(l.id) { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -557,10 +562,10 @@ fun SellerOffersBox(l: MyListing, offers: ListingOffers, shared: Shared, nav: Na
                             else -> MemberWords.fill(w["takeBackAsk"], mapOf("counter" to MakeOffer.money(o.counter ?: 0.0, o.quantity)))
                         }
                         Text(question, style = T.body)
-                        if (asked == SellerAsk.Accept) checks?.let { Text(it.offer("seller"), style = T.muted) }
+                        if (asked == SellerAsk.Accept) checks.offerLine(check, OfferSide.Seller)?.let { Text(it, style = T.muted) }
                         PillButton(
                             when (asked) {
-                                SellerAsk.Accept -> if (busy) checks?.offer("checking") ?: w["accepting"] else w["acceptYes"]
+                                SellerAsk.Accept -> if (!busy) w["acceptYes"] else if (check?.recheck == true) checks.offer("checking") else w["accepting"]
                                 SellerAsk.Decline -> w["declineYes"]
                                 else -> w["takeBackYes"]
                             },

@@ -261,6 +261,10 @@ fun ListingBody(
         if (check != null) Section(shared.words.background["title"], pad.onPlaced { checkAt[0] = it.positionInParent().y }.testTag("background")) {
             // recorded as stolen: what that means is said where they'd bid or buy
             BackgroundCheck(check, shared, nav, notes = if (stolen) mapOf("stolen" to "") else emptyMap())
+            // then booking an inspection and buying its history report (migration 160), as the reference site has them
+            if (open && !stolen) BeforeYouBuyRows(listing, shared, nav, Modifier.padding(top = 6.dp))
+        } else if (open && (listing.bundle.inspect || listing.bundle.report != null)) {
+            Section(shared.words.beforeYouBuy.rows["title"], pad) { BeforeYouBuyRows(listing, shared, nav) }
         }
         // the details
         // parts and gear by their condition and type, then what they suit, or their own brand, model and size (migration 155)

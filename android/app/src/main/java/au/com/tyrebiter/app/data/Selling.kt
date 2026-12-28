@@ -271,9 +271,12 @@ internal data class PlanAnswer(
     val background: PlanChecks? = null,
 )
 
-/** Whether money owing can be read for a vehicle's background check (an extra on Basic, included in the others: migration 157). */
+/** What a listing's price does about a vehicle's background check: whether money owing can be read for it (an extra on
+ *  Basic, included in the others: migration 157), and whether what's about to be paid has a check built in ([pays]), or it
+ *  costs nothing and keeps its last one, read [at] (migration 159; null for one that's listed already). [price] is what
+ *  another one costs. */
 @Serializable
-data class PlanChecks(val owing: Boolean = false)
+data class PlanChecks(val owing: Boolean = false, val pays: Boolean? = null, val at: String? = null, val price: Double? = null)
 
 /** Monthly invoicing (migration 82), for a business that has it: whether it's on hold, and what's left before its limit
  *  (null: no limit). */

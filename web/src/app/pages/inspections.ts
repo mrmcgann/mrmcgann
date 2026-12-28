@@ -3,8 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { recordPlace } from '@/lib/background';
-import { INSPECTIONS_PAGE, PARTNER_CARD, partnerFrom, partnerPlaces, partnersFor } from '@/lib/beforeYouBuy';
-import { INSPECTION_FEATURES } from '@/lib/finance';
+import { INSPECTIONS_PAGE, PARTNER_CARD, inspectorFacts, partnerPlaces, partnersFor } from '@/lib/beforeYouBuy';
 import { REFERRER_NOTE } from '@/lib/partners';
 import { STATE_PLACES } from '@/lib/stores';
 import type { Partner } from '@/lib/types';
@@ -69,11 +68,10 @@ const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}
                   <article class="partner" [attr.data-testid]="'inspector-' + p.slug">
                     <div class="ph-head">
                       <span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:20px">{{ p.name }}</b><span class="muted" style="font-size:14px">{{ places(p) }}</span></span>
-                      @if (p.sample) { <span class="tag" style="background:var(--panel)">{{ card.example }}</span> } @else if (p.sponsored) { <span class="tag" style="background:var(--panel)">Sponsored</span> }
+                      @if (p.sample) { <span class="tag" style="background:var(--panel)">{{ card.example }}</span> } @else if (p.sponsored) { <span class="tag" style="background:var(--panel)">{{ card.sponsored }}</span> }
                     </div>
                     @if (p.blurb) { <span>{{ p.blurb }}</span> }
-                    @if (from(p) || p.turnaround) { <div class="feat">@if (from(p); as f) { <div><span>Price</span><b>{{ f }}</b></div> }@if (p.turnaround) { <div><span>Report</span><b>{{ p.turnaround }}</b></div> }
-                      @for (f of features; track f[0]) { @if (p.features[f[0]]; as v) { <div><span>{{ f[1] }}</span><b>{{ v }}</b></div> } }</div> }
+                    @if (facts(p); as all) { @if (all.length) { <div class="feat">@for (f of all; track f.label) { <div><span>{{ f.label }}</span><b>{{ f.value }}</b></div> }</div> } }
                     <div class="acts"><a class="btn btn-blue" [href]="go(p)" target="_blank" rel="sponsored noopener" [attr.data-testid]="'inspect-book-' + p.slug">{{ card.book }}</a></div>
                     <span class="hint" style="margin:0">{{ card.leaving }}.{{ p.commission_note ? ' ' + p.commission_note : '' }}</span>
                   </article>
@@ -100,11 +98,10 @@ export class InspectionsPage {
   private readonly api = inject(Api);
   readonly w = INSPECTIONS_PAGE;
   readonly card = PARTNER_CARD;
-  readonly features = INSPECTION_FEATURES;
+  readonly facts = inspectorFacts;
   readonly note = REFERRER_NOTE.booking;
   readonly states = Object.entries(STATE_PLACES);
   readonly places = partnerPlaces;
-  readonly from = partnerFrom;
   readonly config = vehicleConfig();
   readonly lot = toSignal<CardLot | null>(inject(ActivatedRoute).queryParamMap.pipe(
     map((q) => Number(q.get('lot'))),

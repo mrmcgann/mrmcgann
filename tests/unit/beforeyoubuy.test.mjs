@@ -4,7 +4,7 @@
 // where they work and who they are; and the legal copy says the same.
 import fs from 'fs';
 import { REPORT, REPORT_LIMITS, REPORT_PAGE, REPORT_SAID, SAMPLE_REPORT, odometerDrop, reportFlags, reportFoot, reportSections } from '../../src/lib/vehicleReport.ts';
-import { BEFORE_YOU_BUY, INSPECTIONS_PAGE, MECHANICS_PAGE, PARTNER_CARD, partnerCovers, partnerFrom, partnerPlaces, partnersFor, reportGo, workshopAway, workshopsFound } from '../../src/lib/beforeYouBuy.ts';
+import { BEFORE_YOU_BUY, INSPECTIONS_PAGE, MECHANICS_PAGE, PARTNER_CARD, inspectorFacts, nearState, partnerCovers, partnerFrom, partnerPlaces, partnersFor, reportGo, workshopAway, workshopsFound } from '../../src/lib/beforeYouBuy.ts';
 import { ROAD_VEHICLES } from '../../src/lib/categories.ts';
 import { NEAR_WITHIN } from '../../src/lib/places.ts';
 import { vehicleSitemap } from '../../src/lib/sitemap.ts';
@@ -101,8 +101,12 @@ same('partners: where they work, and what they look at', [partnerCovers(P(), 'TA
   [true, true, false, true, false, true]);
 same('partners: only ones with somewhere to book', partnersFor([P(), P({ slug: 'none', referral_url: null }), P({ slug: 'off', active: false }), P({ slug: 'm', kind: 'mechanic' })], 'inspection').map((p) => p.slug), ['x']);
 same('partners: in words', [partnerPlaces(P()), partnerPlaces(P({ states: ['QLD', 'NT'] })), partnerPlaces(P({ states: ['VIC'] })), partnerFrom(P({ price_from: 289 })), partnerFrom(P())], ['All of Australia', 'Covers Queensland and the Northern Territory', 'Covers Victoria', 'From $289', null]);
-ok('partners: who does it, that we may be paid, and that we haven\'t compared everyone', /separate company/.test(REFERRER_NOTE.booking) && /we may be paid a commission/.test(REFERRER_NOTE.booking) && /haven't compared every company/.test(REFERRER_NOTE.booking));
-same('workshops: how far, and how many', [workshopAway(0.3), workshopAway(12.4), workshopsFound(3, 50, 'Toowoomba'), workshopsFound(0, 50, 'Toowoomba'), reportGo(24.95)], ['Under 1 km away', '12 km away', '3 within 50 km of Toowoomba', 'No businesses on Tyrebiter have a workshop within 50 km of Toowoomba yet.', 'Buy now, $24.95 ›']);
+ok('partners: who does it, that we may be paid, and that we haven\'t compared everyone', /separate company/.test(REFERRER_NOTE.booking) && /we may be paid a commission/.test(REFERRER_NOTE.booking) && /haven't compared every company/.test(REFERRER_NOTE.booking)
+  && REFERRER_NOTE.mechanic === REFERRER_NOTE.booking.replace(" Its report is its opinion on the day, not Tyrebiter's.", ''));
+same('partners: what an inspector\'s compared by, only what it gives', [inspectorFacts(P({ price_from: 289, turnaround: 'Within 24 hours', features: { photos: 'Yes', checks: '200 points', drive: '' } })), inspectorFacts(P({ features: {} }))],
+  [[{ label: 'Price', value: 'From $289' }, { label: 'Report', value: 'Within 24 hours' }, { label: "What's checked", value: '200 points' }, { label: 'Photos', value: 'Yes' }], []]);
+same('workshops: which state a place is in', ['Toowoomba, QLD 4350', '4350', 'Toowoomba', null].map(nearState), ['QLD', null, null, null]);
+same('workshops: how far, and how many', [workshopAway(0.3), workshopAway(12.4), workshopsFound(3, 50, 'Toowoomba, QLD 4350'), workshopsFound(0, 50, 'Toowoomba, QLD 4350'), reportGo(24.95)], ['Under 1 km away', '12 km away', '3 within 50 km of Toowoomba', 'No businesses on Tyrebiter have a workshop within 50 km of Toowoomba yet.', 'Buy now, $24.95 ›']);
 ok('workshops: the same distances as search', NEAR_WITHIN.length > 3 && fnText(sql, 'workshops_near').includes('search_within(p_within)'));
 ok('workshops: only a branded store on show, and only with its licence where one is needed', ['store_live(s)', 'store_branded(s.id)', "x.sv->>'licence' is not null or not (s.state = any (repair_licence_states()))"].every((x) => fnText(sql, 'workshops_near').includes(x)));
 

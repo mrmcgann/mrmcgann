@@ -316,6 +316,34 @@ listing opened from the page and back keeps them), the partners come from `GET /
 `tests/fixtures/words/app.json` and `FinanceTest`, which reads the API's own answers (`partners.json`,
 `lot-finance.json`).
 
+## Vehicle checks, history reports, inspections and mechanics
+
+Background checks (migrations 157 and 159; `docs/legal-basis.md` sections 111 and 113; `ui/Background.kt`,
+`data/Background.kt`) are off until the API says a supplier's connected. A listing shows what the records say
+(`BackgroundCheckBox`), and My listing shows the seller theirs (`SellerBackgroundBox`): what each answer means, and what to
+do about it. No check is ever free: a listing's price pays for one as it's listed and one as an offer's accepted (the plan
+picker says so: `BackgroundWords.planLine`), and any other is bought. Buying another is in place (`ServicePay`,
+`ui/ServicePay.kt`, `data/Services.kt`): what it costs, then a business's account, the balance, a saved card (after the
+phone has checked it's them) or a new one in Stripe's sheet: `POST /api/services` `{ kind: "check", lotId, method, card,
+app: true }`, then `/api/services/confirm` `{ intentId }`, asked up to 4 times; a payment the API gave straight back
+(`code` "given_back") is final and says so. Screenshots "Listing, background check", "My listing, background check" and
+"My listing, another background check".
+
+Before you buy (migration 160; `docs/legal-basis.md` section 114; `ui/BeforeYouBuy.kt`, `ui/Reports.kt`,
+`data/BeforeYouBuy.kt`): under the check, a listing's rows open a vehicle history report and booking an inspection. An
+inspection (`InspectionsScreen`, `/inspections?lot=`) is with the companies that would look at that listing where it is,
+each on its own site through `/go`; Find a mechanic (`MechanicsScreen`, `/mechanics`, from My Tyrebiter) is the businesses
+on Tyrebiter with a workshop near a suburb or postcode, nearest first, each with its repairer licence where its state wants
+one, then the companies that book one online. A history report is **bought on the website**, in the phone's browser
+(`/history-report?lot=`), never in the app: it's digital content, which Google Play and Apple want sold through their own
+billing (section 114 says what to check before the app is sent to them). It's read here: `/account/reports?session=…`,
+where Stripe sends them back, opens the app, which confirms the payment and opens the report (`ReportsScreen`,
+`ReportScreen`: waited for while the records are read, then each part in the API's own words, its PDF and the PPSR's
+certificate in the phone's PDF viewer). The words are shared.json's `words.beforeYouBuy` and `words.services`, held by
+app.json's cases, `BackgroundTest` and `BeforeYouBuyTest`, which read the API's own answers (`service-check.json`,
+`reports.json`, `report.json`, `mechanics.json`, `partners.json`). Screenshots "Inspections", "Find a mechanic", "Vehicle
+history reports" and "Vehicle history report".
+
 ## Ads
 
 `ui/Ads.kt`: the website's ad spots where they fit on a phone (migration 121; `docs/legal-basis.md` section 69), as
@@ -355,5 +383,6 @@ needs `ANDROID_CERT_SHA256`): a listing, a search, the watchlist, the account's 
 report on it, and a report: `/account/disputes/…`), a member's page, List an item (`/sell/new`, a draft with `?id=`), My
 listings (`/sell/dashboard`, a tab with `?tab=`), shipping templates (`/sell/shipping-templates`), every store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`), compare (`/compare?ids=`), Help (`/help`, with
 `#section`), the legal documents (`/terms`, `/seller-agreement`, `/website-terms`, `/privacy`), finance (`/finance`,
-with `?lot=` or `?price=`), insurance (`/insurance`, with `?lot=`, `?make=`, `?model=`, `?year=`), signing in and
-joining. Every other page of the website opens in the phone's browser (`Browser.open`), never back into the app.
+with `?lot=` or `?price=`), insurance (`/insurance`, with `?lot=`, `?make=`, `?model=`, `?year=`), inspections (`/inspections`, with `?lot=`), Find a
+mechanic (`/mechanics`, with `?near=` and `?within=`), the history reports they've bought (`/account/reports`, one at
+`/account/reports/…`), signing in and joining. Every other page of the website opens in the phone's browser (`Browser.open`), never back into the app.

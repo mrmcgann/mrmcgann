@@ -1,0 +1,31 @@
+{
+ "ok": true,
+ "paid": true,
+ "background": {
+  "is": null,
+  "vin": null,
+  "open": true,
+  "plate": "SAMPLE5",
+  "state": "waiting",
+  "holders": null,
+  "can_edit": true,
+  "checking": true,
+  "check_price": 6.6,
+  "owing_price": null,
+  "plate_state": "QLD",
+  "says_registered": true
+ },
+ "sale": {
+  "at": "2026-12-28T01:12:00+00:00",
+  "id": 12,
+  "gst": 0.6,
+  "how": "balance",
+  "lot": 10834,
+  "ref": "VS-00012",
+  "kind": "check",
+  "name": "Background check",
+  "what": "2010 Nissan X-Trail",
+  "amount": 6.6,
+  "status": "paid"
+ }
+}

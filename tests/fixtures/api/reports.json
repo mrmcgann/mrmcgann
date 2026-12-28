@@ -1,0 +1,64 @@
+{
+ "reports": [
+  {
+   "at": "2026-12-28T01:12:00+00:00",
+   "id": "00000000-0000-4000-8000-000000001603",
+   "lot": null,
+   "sale": {
+    "at": "2026-12-28T01:12:00+00:00",
+    "id": 16,
+    "gst": 2.27,
+    "how": "balance",
+    "lot": null,
+    "ref": "VS-00016",
+    "kind": "report",
+    "name": "Vehicle history report",
+    "what": "2018 Mitsubishi Triton GLX",
+    "amount": 24.95,
+    "status": "paid"
+   },
+   "what": "2018 Mitsubishi Triton GLX",
+   "status": "waiting"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000001601",
+   "what": "2016 Mazda CX-5 Maxx Sport",
+   "status": "ready",
+   "at": "2026-12-28T01:12:00+00:00",
+   "lot": 10830,
+   "sale": {
+    "at": "2026-12-28T01:12:00+00:00",
+    "id": 14,
+    "gst": 2.27,
+    "how": "balance",
+    "lot": 10830,
+    "ref": "VS-00014",
+    "kind": "report",
+    "name": "Vehicle history report",
+    "what": "2016 Mazda CX-5 Maxx Sport",
+    "amount": 24.95,
+    "status": "paid"
+   }
+  },
+  {
+   "at": "2026-12-28T01:12:00+00:00",
+   "id": "00000000-0000-4000-8000-000000001602",
+   "lot": null,
+   "sale": {
+    "at": "2026-12-28T01:12:00+00:00",
+    "id": 13,
+    "gst": 2.27,
+    "how": "balance",
+    "lot": null,
+    "ref": "VS-00013",
+    "kind": "report",
+    "name": "Vehicle history report",
+    "what": "Number plate SAMPLE9 (QLD)",
+    "amount": 24.95,
+    "status": "refunded"
+   },
+   "what": "Number plate SAMPLE9 (QLD)",
+   "status": "failed"
+  }
+ ]
+}

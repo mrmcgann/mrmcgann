@@ -72,6 +72,8 @@
                 <data android:path="/account/chats" />
                 <data android:pathPrefix="/account/chats/" />
                 <data android:path="/account/recently-viewed" />
+                <data android:path="/account/reports" />
+                <data android:pathPrefix="/account/reports/" />
                 <data android:pathPrefix="/account/invoices/" />
                 <data android:pathPrefix="/account/disputes/" />
                 <data android:pathPrefix="/members/" />
@@ -88,6 +90,8 @@
                 <data android:path="/privacy" />
                 <data android:path="/finance" />
                 <data android:path="/insurance" />
+                <data android:path="/inspections" />
+                <data android:path="/mechanics" />
                 <data android:path="/signin" />
                 <data android:path="/join" />
             </intent-filter>

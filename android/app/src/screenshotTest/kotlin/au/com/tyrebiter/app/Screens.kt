@@ -71,6 +71,8 @@ import au.com.tyrebiter.app.data.PurchaseDetail
 import au.com.tyrebiter.app.data.PurchaseItem
 import au.com.tyrebiter.app.data.ReachBanner
 import au.com.tyrebiter.app.data.RecentlyViewed
+import au.com.tyrebiter.app.data.ReportDoc
+import au.com.tyrebiter.app.data.ReportRow
 import au.com.tyrebiter.app.data.SafetyModel
 import au.com.tyrebiter.app.data.SavedCards
 import au.com.tyrebiter.app.data.SavedSeen
@@ -79,6 +81,7 @@ import au.com.tyrebiter.app.data.SecurityFactor
 import au.com.tyrebiter.app.data.SecurityPage
 import au.com.tyrebiter.app.data.SellerQuestion
 import au.com.tyrebiter.app.data.SellingDays
+import au.com.tyrebiter.app.data.ServiceWays
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.ShippingTemplates
 import au.com.tyrebiter.app.data.Spots
@@ -88,6 +91,7 @@ import au.com.tyrebiter.app.data.Suggestions
 import au.com.tyrebiter.app.data.TemplateDraft
 import au.com.tyrebiter.app.data.TitleSays
 import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.data.Workshops
 import au.com.tyrebiter.app.data.parsePartners
 import au.com.tyrebiter.app.data.parseSavedSearches
 import au.com.tyrebiter.app.data.planViewOf
@@ -97,6 +101,7 @@ import au.com.tyrebiter.app.ui.AppFrame
 import au.com.tyrebiter.app.ui.AuthFlow
 import au.com.tyrebiter.app.ui.BalanceContent
 import au.com.tyrebiter.app.ui.BidModel
+import au.com.tyrebiter.app.ui.C
 import au.com.tyrebiter.app.ui.CarRatingsBox
 import au.com.tyrebiter.app.ui.ChatContent
 import au.com.tyrebiter.app.ui.CompareContent
@@ -114,6 +119,7 @@ import au.com.tyrebiter.app.ui.FilterPanel
 import au.com.tyrebiter.app.ui.FinanceContent
 import au.com.tyrebiter.app.ui.Front
 import au.com.tyrebiter.app.ui.HelpContent
+import au.com.tyrebiter.app.ui.InspectionsContent
 import au.com.tyrebiter.app.ui.InsuranceContent
 import au.com.tyrebiter.app.ui.JoinFlow
 import au.com.tyrebiter.app.ui.Layouts
@@ -129,6 +135,7 @@ import au.com.tyrebiter.app.ui.LocalMember
 import au.com.tyrebiter.app.ui.LocalNow
 import au.com.tyrebiter.app.ui.LocalZone
 import au.com.tyrebiter.app.ui.MakeOfferForm
+import au.com.tyrebiter.app.ui.MechanicsContent
 import au.com.tyrebiter.app.ui.MemberProfileContent
 import au.com.tyrebiter.app.ui.MemberSession
 import au.com.tyrebiter.app.ui.MineActions
@@ -152,6 +159,8 @@ import au.com.tyrebiter.app.ui.PurchasesContent
 import au.com.tyrebiter.app.ui.Raised
 import au.com.tyrebiter.app.ui.RecentAsk
 import au.com.tyrebiter.app.ui.RecentlyViewedContent
+import au.com.tyrebiter.app.ui.ReportContent
+import au.com.tyrebiter.app.ui.ReportsContent
 import au.com.tyrebiter.app.ui.ResultsActions
 import au.com.tyrebiter.app.ui.ResultsContent
 import au.com.tyrebiter.app.ui.ResultsView
@@ -161,6 +170,7 @@ import au.com.tyrebiter.app.ui.SavedSearchesContent
 import au.com.tyrebiter.app.ui.SecurityActions
 import au.com.tyrebiter.app.ui.SecurityContent
 import au.com.tyrebiter.app.ui.SecurityState
+import au.com.tyrebiter.app.ui.SellerBackgroundBox
 import au.com.tyrebiter.app.ui.SheetPage
 import au.com.tyrebiter.app.ui.ShippingTemplatesContent
 import au.com.tyrebiter.app.ui.SignInForm
@@ -1290,6 +1300,55 @@ fun MyListingBackgroundPreview() = Frame(Tab.Account, checking, me()) {
 @Composable
 fun MyListingUnmatchedPreview() = Frame(Tab.Account, checking, me()) {
     MyListingContent(checked("X-Trail"), emptyList(), SellingDays(), shared, nav, MineActions())
+}
+
+/** Buying another check for it (migration 159), never free: what it costs and how to pay, a saved card first in the queue
+ *  after a balance that's short. */
+@PreviewTest
+@Preview(name = "My listing, another background check", widthDp = 412, heightDp = 1300, showBackground = true)
+@Preview(name = "My listing, another background check, at night", widthDp = 412, heightDp = 1300, showBackground = true, uiMode = NIGHT)
+@Composable
+fun AnotherCheckPreview() = Frame(Tab.Account, checking, me()) {
+    val ways = TyrebiterApi.json.decodeFromString(ServiceWays.serializer(), fixture("cards.json")).copy(balance = 5.15, ready = true)
+    Column(Modifier.background(C.bg).padding(20.dp)) {
+        SellerBackgroundBox(10831, checked("Ranger").background!!, shared, nav, MineActions(), ways = ways) {}
+    }
+}
+
+/** Booking an inspection of that Ranger (migration 160): ask the seller, then the companies that would look at it. */
+@PreviewTest
+@Preview(name = "Inspections", widthDp = 412, heightDp = 2000, showBackground = true)
+@Composable
+fun InspectionsPreview() = Frame(Tab.Discover, checking) {
+    val on = AppConfig.Vehicle(check = 6.6, report = 24.95, inspections = true, mechanics = true)
+    InspectionsContent(TyrebiterApi.parseListing(fixture("lot-background.json")).bundle.lot, parsePartners(fixture("partners.json")), false, "", {}, on, shared, nav)
+}
+
+/** The workshops near Toowoomba, nearest first, and a company that books one online. */
+@PreviewTest
+@Preview(name = "Find a mechanic", widthDp = 412, heightDp = 1900, showBackground = true)
+@Composable
+fun MechanicsPreview() = Frame(Tab.Discover, checking) {
+    val found = TyrebiterApi.json.decodeFromString(Workshops.serializer(), fixture("mechanics.json"))
+    MechanicsContent("Toowoomba, QLD 4350", "", found, false, parsePartners(fixture("partners.json")), true, null, shared, nav) {}
+}
+
+/** The vehicle history reports they've bought, and one of them: written off once, repaired and passed. */
+@PreviewTest
+@Preview(name = "Vehicle history reports", widthDp = 412, heightDp = 915, showBackground = true)
+@Composable
+fun ReportsPreview() = Frame(Tab.Account, checking, me()) {
+    val mine = TyrebiterApi.json.parseToJsonElement(fixture("reports.json")).jsonObject.getValue("reports")
+    ReportsContent(TyrebiterApi.json.decodeFromJsonElement(ListSerializer(ReportRow.serializer()), mine), false, false, null, true, shared, nav)
+}
+
+@PreviewTest
+@Preview(name = "Vehicle history report", widthDp = 412, heightDp = 2600, showBackground = true)
+@Preview(name = "Vehicle history report, at night", widthDp = 412, heightDp = 1400, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Vehicle history report, on a tablet", widthDp = 1280, heightDp = 1500, device = BIG, showBackground = true)
+@Composable
+fun ReportPreview() = Frame(Tab.Account, checking, me(), on = listOf(Route.Account, Route.Report("1"))) {
+    ReportContent(TyrebiterApi.json.decodeFromString(ReportDoc.serializer(), fixture("report.json")), false, false, null, shared, nav)
 }
 
 @PreviewTest

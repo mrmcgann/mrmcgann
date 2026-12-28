@@ -319,9 +319,16 @@ data class AppConfig(
     val describe: Boolean = false,
     /** Background checks (migration 157): List an item asks for a vehicle's number plate, or its VIN, only while they're on. */
     val background: Checks? = null,
+    /** Before you buy (migrations 159 and 160): what's on, and what each costs. */
+    val vehicle: Vehicle? = null,
 ) {
     @Serializable
     data class Checks(val on: Boolean = false)
+
+    /** What another background check and a vehicle history report cost, while each can be bought, and whether there's anyone
+     *  to book an inspection or a mechanic with. */
+    @Serializable
+    data class Vehicle(val check: Double? = null, val report: Double? = null, val inspections: Boolean = false, val mechanics: Boolean = false)
 
     val minAndroid: String get() = minVersion["android"] ?: "1.0.0"
     val androidStore: String? get() = stores["android"]?.takeIf { it.isNotEmpty() }

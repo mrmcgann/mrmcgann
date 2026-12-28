@@ -373,6 +373,8 @@ private fun Screen(route: Route, api: TyrebiterApi, shared: Shared, nav: Nav) {
         Route.Security -> Members(SignedOutKind.Account, shared, nav) { SecurityScreen(shared, nav) }
         Route.RecentlyViewed -> Members(SignedOutKind.Account, shared, nav) { RecentlyViewedScreen(shared, nav) }
         Route.SavedCards -> Members(SignedOutKind.Account, shared, nav) { SavedCardsScreen(shared, nav) }
+        is Route.Reports -> Members(SignedOutKind.Account, shared, nav) { ReportsScreen(route, shared, nav) }
+        is Route.Report -> Members(SignedOutKind.Account, shared, nav) { ReportScreen(route.id, shared, nav) }
         Route.Chats -> Members(SignedOutKind.Account, shared, nav) { ChatsScreen(shared, nav) }
         is Route.Chat -> Members(SignedOutKind.Account, shared, nav) { ChatScreen(route.id, null, shared, nav) }
         is Route.LotChat -> Members(SignedOutKind.Account, shared, nav) { ChatScreen(null, route.lot, shared, nav) }
@@ -392,6 +394,8 @@ private fun Screen(route: Route, api: TyrebiterApi, shared: Shared, nav: Nav) {
         is Route.Help -> HelpScreen(route, api, shared, nav)
         is Route.Finance -> FinanceScreen(route, api, shared, nav)
         is Route.Insurance -> InsuranceScreen(route, api, shared, nav)
+        is Route.Inspections -> InspectionsScreen(route, api, shared, nav)
+        is Route.Mechanics -> MechanicsScreen(route, api, shared, nav)
         // these open over the top; a restored stack lands here
         Route.SignIn, Route.Forgot, is Route.Join -> SignedOut(SignedOutKind.Account, shared, nav)
     }

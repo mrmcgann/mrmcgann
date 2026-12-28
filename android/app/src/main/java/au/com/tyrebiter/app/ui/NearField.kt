@@ -42,6 +42,9 @@ import kotlinx.coroutines.launch
 @Composable
 fun NearField(
     words: NearWords, near: String?, within: String?, places: (suspend (String) -> List<Place>)?, nearMe: NearMe? = null,
+    /** It narrows a search, so there's Pick-up near me, and the place can be taken off; not where a place is what's asked
+     *  for (Find a mechanic). */
+    search: Boolean = true,
     change: (Map<String, String>) -> Unit,
 ) {
     var text by remember(near) { mutableStateOf(near ?: "") }
@@ -69,7 +72,7 @@ fun NearField(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
+        if (search) Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp).background(C.soft, RoundedCornerShape(Shape.field))
                 .clickable(enabled = !locating, role = Role.Button) {
                     val me = nearMe ?: return@clickable
@@ -107,7 +110,7 @@ fun NearField(
             Text(said, style = T.small, color = C.ink)
             if (off && nearMe != null) TextLink(words.me("settings"), { nearMe.settings() })
         }
-        Text(words.me("note"), style = T.small)
+        if (search) Text(words.me("note"), style = T.small)
         Field(words["title"], text, { text = it; typed = true }, placeholder = words["placeholder"], kind = FieldKind.Suburb)
         if (found.isNotEmpty()) {
             Column(Modifier.fillMaxWidth().background(C.soft, RoundedCornerShape(Shape.field))) {
@@ -132,7 +135,7 @@ fun NearField(
                 chosen = v
                 if (near != null) change(mapOf("within" to if (v == words.defaultWithin) "" else v))
             }
-            if (near != null) TextLink(words["clear"], { text = ""; found = emptyList(); change(mapOf("near" to "", "within" to "")) })
+            if (near != null && search) TextLink(words["clear"], { text = ""; found = emptyList(); change(mapOf("near" to "", "within" to "")) })
         }
         Text(words["hint"], style = T.small)
     }

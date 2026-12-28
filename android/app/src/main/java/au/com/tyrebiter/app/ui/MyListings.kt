@@ -62,6 +62,7 @@ import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.MineLines
 import au.com.tyrebiter.app.data.MineWords
 import au.com.tyrebiter.app.data.MyListing
+import au.com.tyrebiter.app.data.PlanPay
 import au.com.tyrebiter.app.data.Relisted
 import au.com.tyrebiter.app.data.Plans
 import au.com.tyrebiter.app.data.SellLines
@@ -70,6 +71,7 @@ import au.com.tyrebiter.app.data.SellerOffer
 import au.com.tyrebiter.app.data.SellerQuestion
 import au.com.tyrebiter.app.data.SellerSale
 import au.com.tyrebiter.app.data.SellingDays
+import au.com.tyrebiter.app.data.ServiceBought
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.ShipLines
 import au.com.tyrebiter.app.data.ToSend
@@ -78,7 +80,7 @@ import au.com.tyrebiter.app.data.WordSet
 import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.data.answerOffer
 import au.com.tyrebiter.app.data.answerQuestion
-import au.com.tyrebiter.app.data.checkAgain
+import au.com.tyrebiter.app.data.buyCheck
 import au.com.tyrebiter.app.data.checkFixedOffer
 import au.com.tyrebiter.app.data.confirmPaid
 import au.com.tyrebiter.app.data.decide
@@ -139,8 +141,8 @@ class MineActions(
     val checkFixedOffer: suspend (lotId: Long, offer: FixedOfferInput) -> FixedOfferCheck? = { _, _ -> null },
     val sendFixedOffer: suspend (lotId: Long, offer: FixedOfferInput) -> Unit = { _, _ -> },
     val withdrawFixedOffer: suspend (lotId: Long) -> Unit = {},
-    /** Its background check looked at again (migration 157: three times, a day apart). */
-    val checkAgain: suspend (lotId: Long) -> SellerBackground? = { null },
+    /** Another background check for it, bought on its own (migration 159). */
+    val buyCheck: suspend (lotId: Long, how: PlanPay) -> ServiceBought = { _, _ -> ServiceBought() },
     /** An offer on it (migration 150): accepted, declined, answered with a counter-offer, or that counter taken back. */
     val answerOffer: suspend (offerId: Long, op: String, amount: Double?) -> Unit = { _, _, _ -> },
     /** Whether it takes offers. */
@@ -164,21 +166,22 @@ private fun mineActions(member: MemberSession, context: Context, reload: suspend
     end = { lot, reason -> member.api.endListing(lot, reason) },
     relist = { member.api.relistListing(it) },
     delete = { member.api.deleteListing(it) },
-    invoice = { openPdf(context, member.api.listingFeeInvoice(it), it) },
+    invoice = { openPdf(context, member.api.listingFeeInvoice(it), "tyrebiter-tax-invoice-$it") },
     fixedOffer = { member.api.fixedOffer(it) },
     checkFixedOffer = { lot, offer -> member.api.checkFixedOffer(lot, offer) },
     sendFixedOffer = { lot, offer -> member.api.sendFixedOffer(lot, offer) },
     withdrawFixedOffer = { member.api.withdrawFixedOffer(it) },
     answerOffer = { offer, op, amount -> member.api.answerOffer(offer, op, amount) },
     takeOffers = { lot, on -> member.api.takeOffers(lot, on) },
-    checkAgain = { member.api.checkAgain(it) },
+    buyCheck = { lot, how -> member.api.buyCheck(lot, how) },
     reload = reload,
 )
 
-/** A tax invoice's PDF in the phone's PDF viewer, read through the app's own file provider (never the whole cache). */
-private suspend fun openPdf(context: Context, pdf: ByteArray, id: Long) {
+/** A PDF of theirs (a tax invoice, a history report) in the phone's PDF viewer, read through the app's own file provider
+ *  (never the whole cache). */
+suspend fun openPdf(context: Context, pdf: ByteArray, name: String) {
     val file = withContext(Dispatchers.IO) {
-        File(context.cacheDir, "invoices").apply { mkdirs() }.resolve("tyrebiter-tax-invoice-$id.pdf").apply { writeBytes(pdf) }
+        File(context.cacheDir, "invoices").apply { mkdirs() }.resolve("$name.pdf").apply { writeBytes(pdf) }
     }
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.photos", file)
     val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

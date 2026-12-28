@@ -145,7 +145,7 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
         }
         catch (PostgresException e)
         {
-            if (Unwanted().IsMatch(e.MessageText) && intent.StartsWith("pi_", StringComparison.Ordinal))
+            if (GaveBack(e.MessageText) && intent.StartsWith("pi_", StringComparison.Ordinal))
                 log.LogWarning("A payment for check or report {Id} ({Why}) is given back: {Done}", id, e.MessageText, await payments.RefundAsync(intent, $"service-refund-{intent}"));
             return (false, e.MessageText);
         }
@@ -205,6 +205,9 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
     }
 
     public async Task<int> PruneAsync() => int.Parse(await db.ScalarAsync(Caller.Service, "select services_prune()::text") ?? "0", CultureInfo.InvariantCulture);
+
+    /// <summary>Whether a payment was one we didn't want, so it went straight back to the card (service_paid()'s refusals).</summary>
+    public static bool GaveBack(string? error) => error is not null && Unwanted().IsMatch(error);
 
     [GeneratedRegex("service_twice|service_gone|service_amount")] private static partial Regex Unwanted();
     [GeneratedRegex("^cs_[A-Za-z0-9_]+\\z")] private static partial Regex SessionId();

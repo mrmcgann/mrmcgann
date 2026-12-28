@@ -99,6 +99,7 @@
   "owing": false,
   "state": "done",
   "stolen": false,
+  "recheck": false,
   "vin_end": "187553",
   "owing_at": "2026-12-28T01:12:00+00:00",
   "registered": "registered",

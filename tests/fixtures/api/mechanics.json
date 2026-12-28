@@ -1,0 +1,33 @@
+{
+ "within": 50,
+ "workshops": [
+  {
+   "link": "https://example.com/service",
+   "name": "Range Autos",
+   "slug": "range-autos",
+   "phone": "07 4600 0000",
+   "state": "QLD",
+   "colour": "#0B6E4F",
+   "street": "1 Ruthven Street",
+   "suburb": "Toowoomba",
+   "licence": null,
+   "distance": 0,
+   "logo_url": null,
+   "postcode": "4350"
+  },
+  {
+   "link": null,
+   "name": "Highfields Mechanical",
+   "slug": "highfields-mechanical",
+   "phone": "07 4615 0000",
+   "state": "QLD",
+   "colour": "#7A2E8E",
+   "street": "12 Highfields Road",
+   "suburb": "Highfields",
+   "licence": "MVRL 12345",
+   "distance": 11,
+   "logo_url": null,
+   "postcode": "4352"
+  }
+ ]
+}

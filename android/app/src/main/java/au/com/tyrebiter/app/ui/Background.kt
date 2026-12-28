@@ -44,8 +44,8 @@ import au.com.tyrebiter.app.data.BackgroundRow
 import au.com.tyrebiter.app.data.BackgroundWords
 import au.com.tyrebiter.app.data.SaleBackground
 import au.com.tyrebiter.app.data.SellerBackground
+import au.com.tyrebiter.app.data.ServiceWays
 import au.com.tyrebiter.app.data.Shared
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 // A vehicle's background check (migration 157; register section 111), as the website shows it: the four lines on a listing, a
@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
 /** How a line of a check looks: a tick, an exclamation mark, a cross, or a dash when there's nothing to go on (decoration:
  *  the words beside it say it all). */
 @Composable
-private fun RecordMark(look: BackgroundLook, modifier: Modifier = Modifier) {
+fun RecordMark(look: BackgroundLook, modifier: Modifier = Modifier) {
     val fill = when (look) {
         BackgroundLook.OK -> C.mint
         BackgroundLook.NOTE -> C.sun
@@ -162,12 +162,14 @@ fun StolenBox(text: String, shared: Shared, modifier: Modifier = Modifier, more:
 /**
  * One of a seller's vehicles' check on its page in My listings, as the website's SellerBackgroundBox: in a few words, opened
  * to what buyers see and, line by line, what the seller can do about it (put a record right, say what a wrong plate belongs
- * to, add a money owing check); and having it looked at again, three times, a day apart. Open from the start when there's
- * something to do.
+ * to, add a money owing check). Another check is bought here, never given (migration 159): its price on the button, then how
+ * to pay. Open from the start when there's something to do.
  */
 @Composable
 fun SellerBackgroundBox(
     lotId: Long, view: SellerBackground, shared: Shared, nav: Nav, actions: MineActions, modifier: Modifier = Modifier,
+    /** What they can pay for another with, once it's known (the screenshots give it). */
+    ways: ServiceWays? = null,
     /** They'd like a money owing check: the plan picker, where it's an extra. */
     add: () -> Unit,
 ) {
@@ -176,30 +178,13 @@ fun SellerBackgroundBox(
     val w = shared.words.background
     // opened or closed by the seller; until then it's open when there's something to do
     var opened by rememberSaveable(lotId) { mutableStateOf<Boolean?>(null) }
-    // what the API answered when they asked again, until My listing is read again
+    // what the API answered when they bought another, until My listing is read again
     var asked by remember(view) { mutableStateOf<SellerBackground?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var problem by remember { mutableStateOf<String?>(null) }
-    val open = opened ?: BackgroundWords.needsLook(view)
+    var buying by rememberSaveable(lotId) { mutableStateOf(ways != null) }
+    var bought by remember(lotId) { mutableStateOf(false) }
+    val pay = remember(lotId) { ServicePayState(member, scope).apply { ways?.let(::show) } }
+    val open = opened ?: (BackgroundWords.needsLook(view) || bought || ways != null)
     val s = asked ?: view
-
-    fun ask() {
-        if (busy) return
-        busy = true
-        problem = null
-        scope.launch {
-            try {
-                asked = actions.checkAgain(lotId) ?: asked
-                actions.reload()
-            } catch (c: CancellationException) {
-                throw c
-            } catch (x: Exception) {
-                problem = member.words(x)
-            } finally {
-                busy = false
-            }
-        }
-    }
 
     Filled(C.panel, modifier.fillMaxWidth().testTag("mine-background"), gap = 14.dp) {
         Row(
@@ -214,7 +199,7 @@ fun SellerBackgroundBox(
         }
         if (open) {
             val lines = w.lines(s)
-            val (can, why) = w.canAsk(s, LocalNow.current())
+            val another = w.another(s)
             if (s.check.state == "done") Text(w.seller("lead"), style = T.muted)
             val whole = lines.filter { it.key.isEmpty() }
             // what buyers see, unless what they read isn't for its seller ("Ask the seller for its VIN")
@@ -223,11 +208,20 @@ fun SellerBackgroundBox(
             if (s.canAddOwing) {
                 PillButton(w.seller("owingAddGo"), add, Modifier.fillMaxWidth().testTag("background-add"), kind = ButtonKind.Soft, height = 48.dp)
             }
-            if (can) {
-                PillButton(w.seller("again"), ::ask, Modifier.fillMaxWidth().testTag("background-again"), kind = ButtonKind.Soft, enabled = !busy, height = 48.dp)
+            val price = another.price
+            another.go?.let { go ->
+                PillButton(go, { buying = !buying }, Modifier.fillMaxWidth().testTag("background-buy"), kind = ButtonKind.Soft, height = 48.dp)
             }
-            why?.let { Text(it, style = T.muted) }
-            problem?.let { Notice(it) }
+            if (buying && price != null) {
+                Text(w.seller("buyNote"), style = T.muted)
+                ServicePay(pay, price, shared, nav, buy = { actions.buyCheck(lotId, it) }) { done ->
+                    asked = done.background ?: asked
+                    buying = false
+                    bought = true
+                    scope.launch { actions.reload() }
+                }
+            }
+            if (bought) Notice(w.seller("bought"), ok = true) else another.why?.let { Text(it, style = T.muted) }
         }
     }
 }

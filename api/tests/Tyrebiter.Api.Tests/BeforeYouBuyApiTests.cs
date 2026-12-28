@@ -212,6 +212,8 @@ public sealed class BeforeYouBuyApiTests(ApiFactory api)
             Assert.Equal("2015 Mazda CX-5 Akera|ready|true|", $"{r["what"]}|{r["status"]}|{r["certificate"]}|{r["content"]}");
             Assert.Contains("isn't", (string?)r["foot"], StringComparison.Ordinal);
             Assert.Equal(id, (string?)(await Get(mine, "/api/reports"))["reports"]!.AsArray().Single()!["id"]);
+            // in their menu from now on, whether reports are still sold or not
+            Assert.True((bool)(await Get(mine, "/api/me"))["profile"]!["reports"]!);
             var pdf = await mine.GetAsync(At($"/api/reports/{id}/pdf"));
             Assert.Equal("application/pdf", pdf.Content.Headers.ContentType!.MediaType);
             Assert.Contains($"Tyrebiter-report-{got["sale"]!["ref"]}.pdf", pdf.Content.Headers.ContentDisposition!.ToString(), StringComparison.Ordinal);
@@ -229,6 +231,7 @@ public sealed class BeforeYouBuyApiTests(ApiFactory api)
                 Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync(At(path))).StatusCode);
             }
             Assert.Empty((await Get(theirs, "/api/reports"))["reports"]!.AsArray());
+            Assert.False((bool)(await Get(theirs, "/api/me"))["profile"]!["reports"]!);
 
             // for a listing whose number plate is something else's: that's said first, in its own words and on its PDF
             var wrong = await ListedAsync(seller.Id, "2015 Mazda CX-5, another car's plate", "RPT102");
@@ -313,7 +316,10 @@ public sealed class BeforeYouBuyApiTests(ApiFactory api)
             Assert.Equal("4242|normal", await Row("select last4 || '|' || risk from payment_cards where kind = 'service' and intent = 'pi_report_1'"));
             // paid twice (two pages open): the second goes straight back
             stripe.Known["cs_report_1b"] = new(true, sent.Metadata, "pi_report_1b", 2495);
-            Assert.Equal((HttpStatusCode.Conflict, ServiceWords.Said("gaveBack")), await Refused(await Post(mine, "/api/services/confirm", new { sessionId = "cs_report_1b" })));
+            var again = await Post(mine, "/api/services/confirm", new { sessionId = "cs_report_1b" });
+            // its code tells an app it's final (it asks again while a payment isn't in yet)
+            Assert.Contains("\"code\":\"given_back\"", await again.Content.ReadAsStringAsync());
+            Assert.Equal((HttpStatusCode.Conflict, ServiceWords.Said("gaveBack")), await Refused(again));
             Assert.Equal("pi_report_1b", stripe.Refunds.Single().Intent);
 
             // only Stripe's message, the page closed on the way back: the clock gets the report

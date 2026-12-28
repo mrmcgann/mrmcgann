@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
-import { MECHANICS_PAGE, PARTNER_CARD, partnerFrom, partnersFor, workshopAway, workshopsFound, type Workshop } from '@/lib/beforeYouBuy';
+import { MECHANICS_PAGE, PARTNER_CARD, nearState, partnerFrom, partnersFor, workshopAway, workshopsFound, type Workshop } from '@/lib/beforeYouBuy';
 import { phoneHref } from '@/lib/dealerDirectory';
 import { cleanNear, nearWithin } from '@/lib/places';
 import type { SearchFilters } from '@/lib/search';
@@ -19,8 +19,6 @@ import { Photo } from '../shared/photo';
 interface Found { within: number | null; workshops: Workshop[] | null }
 
 const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}/g, (all, k: string) => blanks[k] ?? all);
-/** "/mechanics?near=": the state a place is in ("Toowoomba, QLD 4350") */
-const stateOf = (near: string): string | null => / ([A-Z]{2,3}) \d{4}$/.exec(near)?.[1] ?? null;
 
 /**
  * Find a mechanic (/mechanics; migration 160), as the reference site offers one: the businesses on Tyrebiter that do
@@ -96,7 +94,7 @@ const stateOf = (near: string): string | null => / ([A-Z]{2,3}) \d{4}$/.exec(nea
             <div class="partners" data-testid="mechanics-online">
               @for (p of partners(); track p.id) {
                 <article class="partner">
-                  <div class="ph-head"><b style="font-size:20px">{{ p.name }}</b>@if (p.sample) { <span class="tag" style="background:var(--panel)">{{ card.example }}</span> } @else if (p.sponsored) { <span class="tag" style="background:var(--panel)">Sponsored</span> }</div>
+                  <div class="ph-head"><b style="font-size:20px">{{ p.name }}</b>@if (p.sample) { <span class="tag" style="background:var(--panel)">{{ card.example }}</span> } @else if (p.sponsored) { <span class="tag" style="background:var(--panel)">{{ card.sponsored }}</span> }</div>
                   @if (p.blurb) { <span>{{ p.blurb }}</span> }
                   @if (from(p); as f) { <b>{{ f }}</b> }
                   <div class="acts"><a class="btn btn-blue" [href]="'/go/' + p.slug + '?src=mechanics'" target="_blank" rel="sponsored noopener" [attr.data-testid]="'mechanic-book-' + p.slug">{{ card.find }}</a></div>
@@ -117,7 +115,7 @@ export class MechanicsPage {
   private readonly route = inject(ActivatedRoute);
   readonly w = MECHANICS_PAGE;
   readonly card = PARTNER_CARD;
-  readonly booking = REFERRER_NOTE.booking;
+  readonly booking = REFERRER_NOTE.mechanic;
   readonly from = partnerFrom;
   readonly away = workshopAway;
   readonly tel = phoneHref;
@@ -136,7 +134,7 @@ export class MechanicsPage {
 
   /** the companies that book one online; those that work where they're looking, once a place is given */
   private readonly all = toSignal(this.api.get<{ partners: Partner[] }>('/api/partners').pipe(map((r) => r.partners || []), catchError(() => of([] as Partner[]))), { initialValue: null });
-  readonly partners = computed(() => partnersFor(this.all(), 'mechanic', stateOf(this.near())));
+  readonly partners = computed(() => partnersFor(this.all(), 'mechanic', nearState(this.near())));
   private readonly on = toSignal(this.api.get<{ vehicle?: { mechanics?: boolean } }>('/api/app/config').pipe(map((c) => c.vehicle?.mechanics === true), catchError(() => of(false))), { initialValue: null });
   readonly off = computed(() => this.on() === false);
 
@@ -156,7 +154,7 @@ export class MechanicsPage {
     void this.router.navigate([], { relativeTo: this.route, queryParams: q, queryParamsHandling: 'merge' });
   }
 
-  said(n: number, km: number): string { return workshopsFound(n, km, this.near().replace(/, [A-Z]{2,3} \d{4}$/, '')); }
+  said(n: number, km: number): string { return workshopsFound(n, km, this.near()); }
   licence(number: string): string { return fill(MECHANICS_PAGE.licence, { number }); }
   address(m: Workshop): string { return storeAddress(m); }
 }

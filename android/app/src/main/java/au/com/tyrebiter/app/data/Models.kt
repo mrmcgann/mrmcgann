@@ -26,6 +26,7 @@ data class CardLot(
     val status: String,
     val category: String? = null,
     val suburb: String? = null,
+    val postcode: String? = null,
     val state: String? = null,
     val backdrop: String? = null,
     @SerialName("vehicle_type") val vehicleType: String? = null,
@@ -470,6 +471,10 @@ data class SharedWords(
     val spots: SpotWords = SpotWords(),
     /** A vehicle's background check (migration 157): a listing's, its seller's, a purchase's, and what a listing asks for. */
     val background: BackgroundWords = BackgroundWords(),
+    /** Paying for something bought on its own (migration 159): another background check, or a history report. */
+    val services: ServicePayWords = ServicePayWords(),
+    /** Before you buy (migration 160): booking an inspection, finding a mechanic, and the history reports they've bought. */
+    val beforeYouBuy: BeforeYouBuyWords = BeforeYouBuyWords(),
     /** A car's safety and fuel ratings on its listing (migration 158). */
     val carRatings: CarRatingsWords = CarRatingsWords(),
 ) {
@@ -648,7 +653,15 @@ data class LotBundle(
     val background: Background? = null,
     /** A car's safety and fuel ratings (migration 158: lot_ratings()); null for anything else. */
     val ratings: CarRatings? = null,
+    /** Before you buy (migration 160): what its vehicle history report costs, while one can be bought, and whether there's a
+     *  company that would look it over where it is. */
+    val report: ReportOffer? = null,
+    val inspect: Boolean = false,
 )
+
+/** What a listing's vehicle history report costs (lot_report()). */
+@Serializable
+data class ReportOffer(val price: Double = 0.0)
 
 /**
  * A listing page: the bundle plus the listing's own facts and what bidding and buying need (who leads, the seller's

@@ -300,7 +300,7 @@ private fun PartnerHead(p: Partner, sponsored: String) {
 
 /** A partner's card, white with a soft grey edge. */
 @Composable
-private fun PartnerCard(content: @Composable () -> Unit) {
+fun PartnerCard(content: @Composable () -> Unit) {
     Column(
         Modifier.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(Shape.card)).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),

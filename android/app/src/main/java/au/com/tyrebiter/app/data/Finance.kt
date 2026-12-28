@@ -46,6 +46,15 @@ data class Partner(
     @SerialName("accepts_leads") val acceptsLeads: Boolean = false,
     @SerialName("commission_note") val commissionNote: String? = null,
     val sponsored: Boolean = false,
+    /** An example, for testing: never on the live site. */
+    val sample: Boolean = false,
+    val active: Boolean = true,
+    /** Someone who looks a vehicle over, or finds a mechanic (migration 160): what they charge from, how soon their report
+     *  comes, and where they work and on what (none: everywhere, and anything). */
+    @SerialName("price_from") val priceFrom: Double? = null,
+    val turnaround: String? = null,
+    val states: List<String> = emptyList(),
+    val categories: List<String> = emptyList(),
 )
 
 /**
