@@ -325,8 +325,9 @@ public static class PublicApiEndpoints
         if (fields is null) return bad!;
         var form = ListItem.Form.From(fields);
         var identity = await checks.OnAsync();
+        var ways = await ListingsEndpoints.WaysAsync(db, who.Caller.UserId!.Value, form, null);
         foreach (var step in ListItem.Steps.TakeWhile((s) => s != "confirm"))
-            if (ListItem.StepProblem(step, form, business: true, identity) is { } problem) return Fail("bad_request", problem, 400, ("step", step));
+            if (ListItem.StepProblem(step, form, business: true, identity, ways) is { } problem) return Fail("bad_request", problem, 400, ("step", step));
         return Results.Json(new JsonObject { ["ok"] = true });
     }
 

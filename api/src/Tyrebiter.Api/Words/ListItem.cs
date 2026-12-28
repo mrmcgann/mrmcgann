@@ -202,7 +202,7 @@ public static partial class ListItem
     /// <summary>stepProblem(): what's wrong with a step, or null. A business seller's buyers keep their rights whatever its
     /// listing says (migration 112: its membership, or a stock file's, which is always a business's). While background
     /// checks are on (identity: migration 157), a road vehicle gives its number plate or its VIN.</summary>
-    public static string? StepProblem(string step, Form f, bool business = false, bool identity = false)
+    public static string? StepProblem(string step, Form f, bool business = false, bool identity = false, IReadOnlyCollection<string>? ways = null)
     {
         var category = f.S("category");
         Shared.Categories.TryGetValue(category, out var cat);
@@ -266,6 +266,8 @@ public static partial class ListItem
                 if (IsText(f["sale"], "classified"))
                 {
                     if (category.Length == 0 || IsParts(category)) return "Parts and gear sell by auction (or Buy Now), not with an asking price.";
+                    // plus GST, or on application (migration 164): who can, for what, and the price before GST
+                    if (PriceWays.Special(f["price_type"])) return PriceWays.Problem(f, ways);
                     var asking = Whole(f.S("asking_price"));
                     if (asking is null || asking < 1) return "Set the asking price.";
                     if (asking > 10_000_000) return "Check the asking price.";
@@ -335,17 +337,21 @@ public static partial class ListItem
         var payNote = Js.Trim(f.S("pay_note"));
         var must = IsText(f["pickup"], "must");
         var shipFree = Js.Truthy(f["ship_free"]);
+        // the full price whichever way it shows, and none on application (migration 164)
+        var way = asking ? PriceWays.TypeOf(f) : PriceWays.Asking;
+        var poa = way == PriceWays.Application;
+        var price = !asking || poa ? null : way == PriceWays.PlusGst ? PriceWays.FullPrice(Whole(f.S("price_before_gst")), Whole(f.S("asking_price"))) : Whole(f.S("asking_price"));
         return new JsonObject
         {
             ["method"] = asking ? "classified" : buyOnly ? "buynow" : "auction",
-            ["asking_price"] = asking ? Number(Whole(f.S("asking_price"))) : null, ["near_offer"] = asking && Js.Truthy(f["near_offer"]),
+            ["asking_price"] = Number(price), ["price_type"] = way, ["near_offer"] = asking && !poa && Js.Truthy(f["near_offer"]),
             ["show_phone"] = !IsFalse(f["show_phone"]),
             // buyers can make an offer (migration 150): a private seller's choice; the database keeps a business's off
             ["takes_offers"] = Js.Truthy(f["takes_offers"]),
             ["category"] = f["category"]?.DeepClone(), ["kind"] = Js.Truthy(f["kind"]) ? f["kind"]!.DeepClone() : null,
             ["vehicle_type"] = c?.Silhouette ?? "car", ["backdrop"] = c?.Backdrop ?? "sun",
             ["title"] = Js.Trim(f.S("title")), ["subtitle"] = OrNull(Js.Trim(f.S("subtitle"))), ["take"] = Js.Trim(f.S("description")),
-            ["condition"] = parts && Js.Truthy(f["condition"]) ? f["condition"]!.DeepClone() : null,
+            ["condition"] = parts && Js.Truthy(f["condition"]) ? f["condition"]!.DeepClone() : poa && f.S("condition") == "new" ? "new" : null,
             ["make"] = OrNull(Js.Trim(f.S("make"))), ["model"] = OrNull(Js.Trim(f.S("model"))), ["variant"] = DetailFields(category).Contains("variant") ? OrNull(Js.Trim(f.S("variant"))) : null,
             ["year"] = parts ? null : Number(Whole(f.S("year"))), ["odometer"] = parts ? null : Number(Whole(f.S("odometer"))), ["hours"] = parts ? null : Number(Whole(f.S("hours"))),
             ["transmission"] = Js.Truthy(f["transmission"]) ? f["transmission"]!.DeepClone() : null, ["fuel"] = Js.Truthy(f["fuel"]) ? f["fuel"]!.DeepClone() : null,
@@ -358,7 +364,7 @@ public static partial class ListItem
             ["vin"] = IsRoad(category) ? OrNull(Background.CleanVin(f.S("vin"))) : null,
             ["rego_expiry"] = registered && IsoDate().IsMatch(f.S("rego_expiry")) ? f.S("rego_expiry") : null,
             ["suburb"] = Js.Trim(f.S("suburb")), ["state"] = f["state"]?.DeepClone(), ["postcode"] = Js.Trim(f.S("postcode")),
-            ["start_price"] = Number((asking ? Whole(f.S("asking_price")) : buyOnly ? Whole(f.S("buy_now")) : Whole(f.S("start_price"))) ?? 1),
+            ["start_price"] = Number((asking ? price : buyOnly ? Whole(f.S("buy_now")) : Whole(f.S("start_price"))) ?? (poa ? 0 : 1)),
             ["buy_now_price"] = asking ? null : Number(Whole(f.S("buy_now"))),
             ["quantity"] = buyOnly ? Number(Whole(f.S("quantity")) ?? 1) : 1,
             ["run_days"] = asking ? null : Number(Whole(f.S("run_days"))), ["end_hour"] = asking ? null : Number(Whole(f.S("end_hour"))),
@@ -388,6 +394,8 @@ public static partial class ListItem
         var buyOnly = IsText(l["method"], "buynow");
         f["sale"] = classified ? "classified" : buyOnly ? "buynow" : "auction";
         f["near_offer"] = Js.Truthy(l["near_offer"]);
+        f["price_type"] = PriceWays.Special(l["price_type"]) ? l["price_type"]!.DeepClone() : PriceWays.Asking;
+        f["price_before_gst"] = IsText(l["price_type"], PriceWays.PlusGst) && l["asking_price"] is { } kept && Js.Number(kept) > 0 ? Js.NumberToString(PriceWays.BeforeGst(Js.Number(kept))) : "";
         f["show_phone"] = !IsFalse(l["show_phone"]);
         f["takes_offers"] = Js.Truthy(l["takes_offers"]);
         if (classified || buyOnly) f["start_price"] = "";

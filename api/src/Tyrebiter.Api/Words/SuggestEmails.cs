@@ -72,7 +72,8 @@ public static partial class SuggestEmailWords
             var ask = Num(l["asking_price"]);
             if (ask == 0) ask = Num(l["start_price"]);
             var was = Num(l["was_price"]);
-            price = [$"asking price {MoneyAuto(ask)}{(l["near_offer"] is JsonValue no && no.GetValueKind() == JsonValueKind.True ? " or near offer" : "")}{(was > ask ? $" (was {MoneyAuto(was)})" : "")}"];
+            // none: its price is on application (migration 164)
+            price = [ask <= 0 ? PriceWays.OnApplication : $"asking price {MoneyAuto(ask)}{(l["near_offer"] is JsonValue no && no.GetValueKind() == JsonValueKind.True ? " or near offer" : "")}{(was > ask ? $" (was {MoneyAuto(was)})" : "")}"];
         }
         else if (Is(l["method"], "buynow"))
         {

@@ -27,10 +27,11 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoC
 
     private static double NowMs() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
-    /// <summary>stock_store(): the business, its package, its stock settings and what stops it, if anything; and whether
-    /// background checks are on (migration 157), so a vehicle added without a plate or VIN is told what it's missing.</summary>
+    /// <summary>stock_store(): the business, its package, its stock settings and what stops it, if anything; whether background
+    /// checks are on (migration 157), so a vehicle added without a plate or VIN is told what it's missing; and how its
+    /// prices can show (migration 164).</summary>
     public async Task<JsonObject> StoreAsync(Guid seller, CancellationToken ct = default) =>
-        JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select (stock_store($1, $2) || jsonb_build_object('checks', (background_state()->>'on')::boolean))::text",
+        JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select (stock_store($1, $2) || jsonb_build_object('checks', (background_state()->>'on')::boolean, 'price_ways', to_jsonb(seller_price_ways($1))))::text",
             [seller, ListItem.TermsVersion], ct) ?? "{}") as JsonObject ?? [];
 
     private async Task<JsonNode?> CallAsync(string sql, object?[] args, CancellationToken ct = default) =>
@@ -52,6 +53,9 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoC
         var place = store["settings"] as JsonObject;
         // the business's shipping templates, by name, for the rows that name one (migration 92)
         var byName = Stock.Templates(templates);
+        // how its prices can show (migration 164): plus GST only while its stock settings say it's registered for it too
+        var can = (store["price_ways"] as JsonArray ?? []).Select((x) => Js.String(x))
+            .Where((x) => x != PriceWays.PlusGst || Js.Truthy(place?["gst"])).ToArray();
         var open = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
         foreach (var l in current.OfType<JsonObject>())
             if (l["stock_ref"] is JsonValue v) open.TryAdd(v.GetValue<string>().ToLowerInvariant(), l);
@@ -66,7 +70,9 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoC
             var key = r.Ref.ToLowerInvariant();
             open.TryGetValue(key, out var lot);
             var was = lot is null ? null : ListItem.FormFromRow(lot);
-            var form = Stock.Form(r, was, place, byName);
+            // a listing keeps the way it shows its price already, whatever happens to the package
+            var ways = lot is not null && PriceWays.Special(lot["price_type"]) ? [.. can, Js.String(lot["price_type"])] : can;
+            var form = Stock.Form(r, was, place, byName, ways);
             var title = form.S("title") is { Length: > 0 } t ? t : r.Ref;
             void Problem(string why) => problems.Add(new JsonObject { ["n"] = r.Line, ["ref"] = r.Ref, ["title"] = title, ["why"] = why });
             // its video (migration 126): a cell that isn't a YouTube link leaves the listing's video as it is, and says so
@@ -97,7 +103,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoC
                 else skipped++;
                 continue;
             }
-            var problem = Stock.Problem(r, form, byName, shop);
+            var problem = Stock.Problem(r, form, byName, shop, ways);
             // the template a part's row puts its listing on (its id), to link once it's added or changed
             var template = parts && Stock.TemplateOf(r, byName) is { } tpl ? (long?)(long)Js.Number(tpl["id"]) : null;
             // a Buy Now only listing that has sold some: only how many are left changes (the reference site's rule; migration 89)

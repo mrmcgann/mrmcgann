@@ -32,7 +32,7 @@ public sealed class Newsletter(Db db, IOptions<SiteOptions> site)
     private async Task<(List<JsonObject> Fresh, List<JsonObject> Ending)> ListsAsync(DateTimeOffset now, CancellationToken ct = default)
     {
         var lists = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
-            with l as (select id, title, suburb, state, current_bid, start_price, bid_count, buy_now_price, ends_at, published_at
+            with l as (select id, title, suburb, state, current_bid, start_price, bid_count, buy_now_price, ends_at, published_at, method, asking_price, price_type, near_offer
                        from lots where status = 'live' and fees->>'pay_mode' = 'direct')
             select jsonb_build_object(
               'fresh', (select coalesce(jsonb_agg(to_jsonb(f) order by f.published_at desc), '[]') from

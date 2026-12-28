@@ -28,15 +28,18 @@ public static class NewsletterWords
     private static double Amount(JsonNode? n) => Js.Truthy(n) ? Js.Number(n) : 0;
 
     // a listing: where it is, the current bid or the starting price, Buy Now if there is one, and when it closes on its
-    // own clock (anything it doesn't have is left out)
-    private static string Line(JsonObject l, string siteUrl) => string.Join(" · ", new[]
+    // own clock (anything it doesn't have is left out); an asking price (migration 64) as just that
+    private static string Line(JsonObject l, string siteUrl) => string.Join(" · ", (Js.Truthy(l["method"]) && Js.String(l["method"]) == "classified" ? new[]
+    {
+        Str(l["title"]), string.Join(", ", new[] { Str(l["suburb"]), Str(l["state"]) }.Where((x) => x is not null)), PriceWays.Line(l),
+    } : new[]
     {
         Str(l["title"]),
         string.Join(", ", new[] { Str(l["suburb"]), Str(l["state"]) }.Where((x) => x is not null)),
         $"{(Js.Truthy(l["bid_count"]) ? "current bid" : "starting price")} {ErrorWords.Money(Math.Max(Amount(l["current_bid"]), Amount(l["start_price"])))}",
         Js.Truthy(l["buy_now_price"]) ? $"Buy Now {ErrorWords.Money(Js.Number(l["buy_now_price"]))}" : null,
         Str(l["ends_at"]) is { } ends ? $"closes {Plans.CloseLabel(DateTimeOffset.Parse(ends, CultureInfo.InvariantCulture), l["state"] is null ? null : Js.String(l["state"]))}" : null,
-    }.Where((x) => !string.IsNullOrEmpty(x))) + $"\n{siteUrl}/lot/{Js.String(l["id"])}";
+    }).Where((x) => !string.IsNullOrEmpty(x))) + $"\n{siteUrl}/lot/{Js.String(l["id"])}";
 
     /// <summary>newsletterBody() in the marketplace: new this week, then closing soon (the sender adds our details and the unsubscribe link).</summary>
     public static string Body(IReadOnlyList<JsonObject> fresh, IReadOnlyList<JsonObject> ending, string siteUrl)

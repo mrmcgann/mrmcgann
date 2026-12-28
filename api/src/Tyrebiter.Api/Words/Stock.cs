@@ -26,7 +26,8 @@ public static partial class Stock
 
     private sealed record Value(string[] Yes, string[] No, string[] Sold, string[] Off, Dictionary<string, string> Categories,
         Dictionary<string, Dictionary<string, string>> Kinds, Dictionary<string, string[]> Fuels, Dictionary<string, string[]> Transmissions,
-        Dictionary<string, string> States, Dictionary<string, string[]> Conditions, string[] PickupOnly, string[] ShipFree, string[] ShipNone, string[] ShipLater);
+        Dictionary<string, string> States, Dictionary<string, string[]> Conditions, string[] PickupOnly, string[] ShipFree, string[] ShipNone, string[] ShipLater,
+        string[] Poa, string[] PlusGst, string[] WithGst, string[] PriceMore, string[] PriceCharges, string[] PriceIncluded);
 
     private sealed record Lists(Limit Limits, Column[] Columns, JsonObject PhotoColumn, Value Values, CategoryWords[] Categories, string[] Acks, JsonObject Words);
 
@@ -128,7 +129,7 @@ public static partial class Stock
         }
         if (at.Count == 0 && photoAt.Count == 0) return (null, "noHead");
         if (!at.ContainsKey("stock_ref")) return (null, "noRefColumn");
-        if (!at.ContainsKey("asking_price")) return (null, "noPriceColumn");
+        if (!at.ContainsKey("asking_price") && !at.ContainsKey("price_before_gst")) return (null, "noPriceColumn");
         if (rows.Count - 1 > Shared.Limits.Rows) return (null, "tooMany");
         if (rows.Count == 1) return (null, "empty");
         photoAt = [.. photoAt.OrderBy((p) => p.Number).ThenBy((p) => p.Index)];
@@ -292,9 +293,68 @@ public static partial class Stock
     /// <summary>The year in a cell ("2019", "06/2019", "2019 model"), or the cell as it is.</summary>
     private static string Year(string cell) => YearIn().Match(cell) is { Success: true } m ? m.Value : cell;
 
-    /// <summary>Whole dollars from a price as dealer software writes it ("$52,990.00"), or the cell as it is.</summary>
-    private static string Dollars(string cell) =>
-        BankStatement.Money(cell) is { } d && d > 0 ? decimal.Round(d, 0, MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture) : cell;
+    /// <summary>
+    /// What a price cell says (migration 164): <see cref="Way"/>, on application, before its GST ("$45,000 + GST") or with it in ("inc GST"),
+    /// null when it doesn't say; its amount, if it has one; and whether there's <see cref="More"/> to pay on top ("$45,000 + on road costs").
+    /// </summary>
+    public sealed record PriceCell(string? Way, decimal? Amount, bool More);
+
+    /// <summary>A price as dealer software (or a person) writes it.</summary>
+    public static PriceCell Price(string cell)
+    {
+        var v = Shared.Values;
+        if (v.Poa.Contains(Norm(cell), StringComparer.Ordinal)) return new(PriceWays.Application, null, false);
+        if (BankStatement.Money(cell) is { } plain) return new(null, plain > 0 ? plain : null, false);
+        // the amount (the one after a $, else the first), then what's said beside it: a + is "plus", and GST is 10%
+        var m = PriceAfterDollar().Match(cell) is { Success: true } marked ? marked : PriceNumber().Match(cell);
+        if (!m.Success || !decimal.TryParse(m.Groups[1].Value.Replace(",", "", StringComparison.Ordinal).Replace(" ", "", StringComparison.Ordinal),
+                NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount) || amount <= 0) return new(null, null, false);
+        if (m.Groups[2].Success) amount *= 1000;
+        var rest = $" {Norm(cell.Remove(m.Index, m.Length).Replace("+", " plus ", StringComparison.Ordinal).Replace("10%", " ", StringComparison.Ordinal))} ";
+        string? way = null;
+        foreach (var (kind, says) in new[] { (PriceWays.Asking, v.WithGst), (PriceWays.PlusGst, v.PlusGst) })
+        {
+            if (says.OrderByDescending((x) => x.Length).FirstOrDefault((x) => rest.Contains($" {x} ", StringComparison.Ordinal)) is not { } said) continue;
+            way = kind;
+            rest = rest.Replace($" {said} ", " ", StringComparison.Ordinal);
+            break;
+        }
+        bool Says(string[] list) => list.Any((x) => rest.Contains($" {x} ", StringComparison.Ordinal));
+        return new(way, amount, Says(v.PriceMore) || (Says(v.PriceCharges) && way != PriceWays.Asking && !Says(v.PriceIncluded)));
+    }
+
+    /// <summary>
+    /// What a row's price columns come to: how it shows (null: a number that doesn't say) and the full price a buyer pays, or
+    /// the word for why it can't be listed at it. Null when the row gives no price.
+    /// </summary>
+    private sealed record RowPrice(string? Way, decimal? Full, string? Problem = null, decimal Before = 0);
+
+    private static decimal Round(decimal d) => decimal.Round(d, 0, MidpointRounding.AwayFromZero);
+
+    /// <summary>The full price of one before its GST: whole dollars as the listing form does them; one with cents, to the nearest dollar.</summary>
+    private static decimal FullOf(decimal before) => before == decimal.Truncate(before) ? (decimal)PriceWays.WithGst((double)before) : Round(before * 1.1m);
+
+    private static RowPrice? PriceOf(Row r, string category, IReadOnlyCollection<string>? ways)
+    {
+        var cell = r.Cells.TryGetValue("asking_price", out var p) ? Price(p) : null;
+        var ex = r.Cells.TryGetValue("price_before_gst", out var b) ? Price(b) : null;
+        if (cell is null && ex is null) return null;
+        var plus = PriceWays.Sells(PriceWays.PlusGst, category);
+        var said = cell ?? ex!;
+        if (said.More) return new(null, null, "priceMore");
+        if (said.Way == PriceWays.Application)
+            return PriceWays.Sells(PriceWays.Application, category) ? new(PriceWays.Application, null) : new(null, null, "poaNew");
+        var full = cell is not null && cell.Way != PriceWays.PlusGst ? cell.Amount : null;
+        var before = cell?.Way == PriceWays.PlusGst ? cell.Amount : ex?.Amount;
+        if (before is not { } net) return new(cell?.Way, full is { } f ? Round(f) : null);
+        // a price before GST where it can't show: the full price when there's one beside it, else that's what's asked for
+        if (!plus || ways?.Contains(PriceWays.PlusGst, StringComparer.Ordinal) != true)
+            return full is { } whole ? new(cell?.Way, Round(whole)) : new(null, null, plus ? "priceGst" : "priceFull");
+        // two prices are the same one: the full price is the other with its GST, to the dollar
+        var other = full ?? (cell is not null && ex?.Amount is { } again ? FullOf(again) : null);
+        if (other is { } two && Math.Abs(two - net * 1.1m) >= 1) return new(null, null, "priceMatch", net);
+        return new(PriceWays.PlusGst, full is { } kept ? Round(kept) : FullOf(net));
+    }
 
     /// <summary>An engine's size in cc: given in litres (under 30) it's made cc.</summary>
     private static string Cc(string cell) =>
@@ -315,7 +375,8 @@ public static partial class Stock
     /// the row says changes it) or a new listing's (the blank form, with an asking price and the stock settings' place for
     /// a row that doesn't say where).
     /// </summary>
-    public static ListItem.Form Form(Row r, JsonObject? current, JsonObject? place, IReadOnlyDictionary<string, JsonObject>? templates = null)
+    public static ListItem.Form Form(Row r, JsonObject? current, JsonObject? place, IReadOnlyDictionary<string, JsonObject>? templates = null,
+        IReadOnlyCollection<string>? ways = null)
     {
         var f = current is not null ? (JsonObject)current.DeepClone() : ListItem.Form.From(null).Values;
         if (current is null && place is not null)
@@ -371,17 +432,27 @@ public static partial class Stock
         if (C("suburb") is { } sub) f["suburb"] = sub;
         if (C("state") is { } st) f["state"] = Shared.Values.States.TryGetValue(Norm(st), out var code) ? code : st;
         if (C("postcode") is { } pc) f["postcode"] = pc;
-        if (C("asking_price") is { } price)
+        if (PriceOf(r, Js.String(f["category"]), ways) is { Problem: null } price)
         {
-            if (parts) f["buy_now"] = Dollars(price);
-            else f["asking_price"] = Dollars(price);
+            // one that isn't a number is left for List an item's own check to refuse
+            var dollars = price.Full is { } full ? full.ToString(CultureInfo.InvariantCulture) : price.Way == PriceWays.Application ? "" : C("asking_price") ?? "";
+            if (parts) f["buy_now"] = dollars;
+            else
+            {
+                // a plain number is the full price of one shown plus GST already, and gives one on application its price
+                var way = price.Way ?? (Js.String(f["price_type"]) == PriceWays.PlusGst ? PriceWays.PlusGst : PriceWays.Asking);
+                f["price_type"] = way;
+                f["asking_price"] = dollars;
+                f["price_before_gst"] = way == PriceWays.PlusGst && price.Full is { } whole ? Js.NumberToString(PriceWays.BeforeGst((double)whole)) : "";
+            }
         }
+        // new or used: a part's, and for anything else what a price on application needs (it's kept for nothing else)
+        if (C("condition") is { } cond) f["condition"] = Condition(cond) ?? "";
         if (C("near_offer") is { } ono && YesNo(ono) is { } near) f["near_offer"] = near;
         if (parts)
         {
             // how many: one the file can't say (a minus, a word) is left empty, which List an item's own check refuses
             if (C("quantity") is { } q) f["quantity"] = Quantity(q) is { } n ? n.ToString(CultureInfo.InvariantCulture) : "";
-            if (C("condition") is { } cond) f["condition"] = Condition(cond) ?? "";
             if (C("ship_per") is { } per && YesNo(per) is { } each) f["ship_per"] = each ? "item" : "order";
             if (C("shipping") is { } ship && Shipping(ship) is { } s)
             {
@@ -412,7 +483,8 @@ public static partial class Stock
     /// stock number like SHOP-123 is an online shop's product's own (migration 139): only the shop's own rows
     /// (<paramref name="shop"/>) have one.
     /// </summary>
-    public static string? Problem(Row r, ListItem.Form f, IReadOnlyDictionary<string, JsonObject>? templates = null, bool shop = false)
+    public static string? Problem(Row r, ListItem.Form f, IReadOnlyDictionary<string, JsonObject>? templates = null, bool shop = false,
+        IReadOnlyCollection<string>? ways = null)
     {
         if (r.Ref.Length == 0) return Words("noRef");
         if (r.Ref.Length > Shared.Limits.RefChars || r.Ref.Any(char.IsControl)) return Words("longRef");
@@ -425,12 +497,16 @@ public static partial class Stock
             var template = TemplateOf(r, templates);
             if (r.Cells.TryGetValue("ship_template", out var named) && named.Trim().Length > 0 && template is null) return Words("noTemplate", ("name", named.Trim()));
             if (template is null && r.Cells.TryGetValue("pickup", out var pu) && Pickup(pu) is null) return Words("badPickup");
-            if (r.Cells.TryGetValue("asking_price", out var price) && BankStatement.Money(price) is { } d && d != decimal.Truncate(d)) return Words("wholeDollars");
+            if (r.Cells.TryGetValue("asking_price", out var price) && Price(price).Amount is { } d && d != decimal.Truncate(d)) return Words("wholeDollars");
             if (template is null && r.Cells.TryGetValue("shipping", out var ship) && Shipping(ship) is null) return Words("badShipping");
         }
+        // its price (migration 164): always the full one a buyer pays, and one on application only for something new
+        if (PriceOf(r, f.S("category"), ways) is { Problem: { } wrong } said)
+            return Words(wrong, ("ex", ErrorWords.Money((double)said.Before)), ("full", ErrorWords.Money((double)FullOf(said.Before))));
+        if (PriceWays.TypeOf(f) == PriceWays.Application && f.S("condition") != "new") return Words("poaNew");
         // a stock file is a business's (its store's), so its buyers' rights are checked too (migration 112)
         foreach (var step in new[] { "category", "details", "price", "delivery" })
-            if (ListItem.StepProblem(step, f, business: true) is { } p) return p;
+            if (ListItem.StepProblem(step, f, business: true, ways: ways) is { } p) return p;
         return null;
     }
 
@@ -476,7 +552,7 @@ public static partial class Stock
     {
         static string Key(string column) => column switch
         {
-            "take" => "description", "registration" => "registered", "start_price" or "buy_now_price" => "asking_price",
+            "take" => "description", "registration" => "registered", "start_price" or "buy_now_price" or "price_type" => "asking_price",
             "vehicle_type" or "backdrop" => "category", "ship_free" or "ship_arrange" => "shipping", _ => column,
         };
         return before.Select((kv) => kv.Key).Union(after.Select((kv) => kv.Key))
@@ -489,4 +565,7 @@ public static partial class Stock
     [GeneratedRegex("[;|\\s]+|,(?=\\s*https?://)", RegexOptions.IgnoreCase)] private static partial Regex AddressSplit();
     [GeneratedRegex("(?<![0-9])(19|20)[0-9]{2}(?![0-9])")] private static partial Regex YearIn();
     [GeneratedRegex("[;|\\n]+")] private static partial Regex ShipSplit();
+    // an amount ("45,000", "45 000", "45000.50"), and the k of "$45k"
+    [GeneratedRegex("([0-9]{1,3}(?:[, ][0-9]{3})+(?:\\.[0-9]+)?|[0-9]+(?:\\.[0-9]+)?)([kK](?![a-zA-Z]))?")] private static partial Regex PriceNumber();
+    [GeneratedRegex("\\$\\s*([0-9]{1,3}(?:[, ][0-9]{3})+(?:\\.[0-9]+)?|[0-9]+(?:\\.[0-9]+)?)([kK](?![a-zA-Z]))?")] private static partial Regex PriceAfterDollar();
 }

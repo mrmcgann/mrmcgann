@@ -94,7 +94,9 @@ public static partial class ListingsEndpoints
                          from seller_bank where seller_id = $2),
               'media_max', lot_media_max($1),
               -- a listing's video (migration 124): parts and gear have one from a business with a store on show
-              'video_store', exists (select 1 from stores st where st.owner_id = $2 and store_live(st)))::text
+              'video_store', exists (select 1 from stores st where st.owner_id = $2 and store_live(st)),
+              -- how this seller's asking prices can show (migration 164): in full, or a dealer's other ways
+              'price_ways', to_jsonb(seller_price_ways($2)))::text
             """, [id, who.UserId!.Value, site.Value.PhotoBase]) ?? "{}")!;
         var priv = extra["priv"] as JsonObject;
         double? reserve = priv?["reserve_price"] is { } r ? Js.Number(r) : null;
@@ -116,6 +118,7 @@ public static partial class ListingsEndpoints
             ["bank"] = extra["bank"]?.DeepClone(), ["mediaMax"] = Js.Truthy(extra["media_max"]) ? extra["media_max"]!.DeepClone() : 10,
             // its YouTube video (migration 124), and whether this seller can add one to parts and gear
             ["video"] = lot["youtube"]?.DeepClone(), ["videoStore"] = Js.Truthy(extra["video_store"]),
+            ["priceWays"] = Ways(extra["price_ways"], lot),
             ["edit"] = state is null ? null : new JsonObject
             {
                 ["state"] = state, ["locks"] = new JsonArray([.. ListItem.EditLocks(lot, now).Select((x) => (JsonNode?)x)]), ["closes"] = lot["ends_at"]?.DeepClone(),
@@ -174,17 +177,24 @@ public static partial class ListingsEndpoints
         await ParcelOkAsync(db, b, who);
         var form = ListItem.Form.From(b.Truthy("form") ? b["form"] : null);
         var step = b.Text("step") is { } s && Order.Contains(s) ? s : "category";
+        var idNum = b.Number("id");
+        long? id = null;
+        JsonObject? lot = null;
+        if (!double.IsNaN(idNum) && idNum != 0)
+        {
+            id = Js.Id(idNum);
+            lot = await MineAsync(db, id, userId);
+            if (lot is null) return Members.Fail("We couldn't find that listing in your account.", 404);
+            if ((string?)lot["status"] != "draft") return Members.Fail("It's listed now, so it can't be changed here. Ask us if something needs correcting.");
+        }
+        var ways = await WaysAsync(db, userId, form, lot);
         foreach (var each in Order.Take(Array.IndexOf(Order, step) + 1))
-            if (ListItem.StepProblem(each, form, business, identity) is { } problem) return Members.Fail(problem);
+            if (ListItem.StepProblem(each, form, business, identity, ways) is { } problem) return Members.Fail(problem);
         var row = ListItem.ListingRow(form);
         var reserve = ReserveOf(form);
         var cols = Columns(row);
-        var idNum = b.Number("id");
-        if (!double.IsNaN(idNum) && idNum != 0)
+        if (lot is not null)
         {
-            var id = Js.Id(idNum);
-            if (await MineAsync(db, id, userId) is not { } lot) return Members.Fail("We couldn't find that listing in your account.", 404);
-            if ((string?)lot["status"] != "draft") return Members.Fail("It's listed now, so it can't be changed here. Ask us if something needs correcting.");
             await db.ScalarAsync(Caller.Service, $"update lots set ({cols}) = (select {cols} from jsonb_populate_record(null::lots, $1)) where id = $2 and status = 'draft'",
                 [Db.Json(row.ToJsonString()), id]);
             await TemplateAsync(db, b, userId, id!.Value);
@@ -228,6 +238,23 @@ public static partial class ListingsEndpoints
         if (b.Has("parcel")) await db.ScalarAsync(who, "select parcel_set('lot', $1, $2::jsonb)::text", [id, Db.Json(b["parcel"]?.ToJsonString() ?? "null")]);
     }
 
+    /// <summary>
+    /// How this seller's asking prices can show (migration 164; seller_price_ways()), with the way the listing shows its own
+    /// already: it keeps that whatever happens to the package. Asked only when the form's price shows some other way than in full.
+    /// </summary>
+    internal static async Task<string[]?> WaysAsync(Db db, Guid userId, ListItem.Form form, JsonObject? lot) =>
+        PriceWays.Special(form["price_type"])
+            ? Ways(JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select to_jsonb(seller_price_ways($1))::text", [userId]) ?? "[]"), lot).Select((x) => (string)x!).ToArray()
+            : null;
+
+    /// <summary>seller_price_ways()' answer, and the listing's own way when it isn't among them.</summary>
+    private static JsonArray Ways(JsonNode? ways, JsonObject? lot)
+    {
+        var all = new JsonArray([.. (ways as JsonArray ?? []).Select((x) => x?.DeepClone())]);
+        if (lot is not null && PriceWays.Special(lot["price_type"]) && !all.Any((x) => (string?)x == (string?)lot["price_type"])) all.Add(lot["price_type"]!.DeepClone());
+        return all;
+    }
+
     /// <summary>The reserve as the website reads it: its digits and dots, rounded (anything that isn't a number is none).</summary>
     private static double? ReserveOf(ListItem.Form form) =>
         Js.Truthy(form["reserve"]) && Js.Trim(Js.String(form["reserve"])).Length > 0
@@ -255,8 +282,9 @@ public static partial class ListingsEndpoints
         // whether it takes offers (migration 150) is changed on its own, as the seller can any time; a form that doesn't say leaves it
         bool? offers = sent is JsonObject said && said.ContainsKey("takes_offers") && Js.Truthy(said["takes_offers"]) != Js.Truthy(lot["takes_offers"])
             ? Js.Truthy(said["takes_offers"]) : null;
+        var ways = await WaysAsync(db, userId, form, lot);
         foreach (var each in Order)
-            if (ListItem.StepProblem(each, form, business, identity) is { } problem) return Members.Fail(problem);
+            if (ListItem.StepProblem(each, form, business, identity, ways) is { } problem) return Members.Fail(problem);
         await ParcelOkAsync(db, b, who);
         var before = await db.ScalarAsync(Caller.Service, "select reserve_price::text from lot_private where lot_id = $1", [id]);
         var was = new ListItem.Form(ListItem.FormFromRow(lot, before is null ? null : Js.StringToNumber(before)));
@@ -311,8 +339,9 @@ public static partial class ListingsEndpoints
             return Members.Fail(Members.Friendly(e, Log(ctx)));
         }
         var form = new ListItem.Form(ListItem.FormFromRow(lot));
+        var ways = await WaysAsync(db, userId, form, lot);
         foreach (var each in Order.Take(Array.IndexOf(Order, "delivery") + 1))
-            if (ListItem.StepProblem(each, form, business, identity) is { } problem) return Members.Fail(problem);
+            if (ListItem.StepProblem(each, form, business, identity, ways) is { } problem) return Members.Fail(problem);
         var ticked = b["acknowledgements"] as JsonArray;
         var acks = ListItem.SellerAcks
             .Where((k) => ticked?.Any((x) => x is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>() == k) == true).ToArray();

@@ -200,7 +200,8 @@ public static partial class EngineQuery
         JsonObject[] order = Str(g, "sort") switch
         {
             "price" => [Asc(price)],
-            "price_desc" => [Desc(price)],
+            // one with its price on application (migration 164) has none, so it comes last either way
+            "price_desc" => [Desc(price, nullsLast: true)],
             "newest" => [Desc("published_at", nullsLast: true)],
             "buynow" => [Asc("buy_now_price")],
             "buynow_desc" => [Desc("buy_now_price", nullsLast: true)],
