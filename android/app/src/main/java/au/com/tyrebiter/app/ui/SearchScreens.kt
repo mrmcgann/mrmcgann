@@ -649,6 +649,11 @@ private fun FilterGroup(
             // only what can be picked up (migration 125: the reference site's; Pick-up near me turns it on)
             FilterTick(f, change, words["pickup"], "pickup")
         }
+        // a car's safety stars (migration 158): cars in the Used Car Safety Ratings only
+        "safety" -> FilterSection(words["safety"]) {
+            FilterChips(f, change, words["any"], words.safetyRatings, "safety", null)
+            Text(words["safetyHint"], style = T.small)
+        }
         "seller" -> FilterSection(words["seller"]) { FilterChips(f, change, words["any"], words.sellers, "seller", null) }
         "rego" -> FilterSection(words["rego"]) { FilterChips(f, change, words["any"], words.regos, "rego", null) }
         "wo" -> FilterSection(words["writeOff"]) { FilterChips(f, change, words["any"], words.writeOffs, "wo", null) }

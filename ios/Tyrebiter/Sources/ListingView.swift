@@ -188,6 +188,8 @@ struct ListingBody: View {
             section(words["title"]) { BackgroundCheckView(check: check, notes: stolen ? ["stolen": ""] : [:]) }.id("background")
         }
         details
+        // a car's safety stars and what it uses (migration 158)
+        if let ratings = app.words.carRatings?.view(listing.ratings) { section(ratings.title) { CarRatingsView(view: ratings) } }
         if let take = listing.facts.take, !take.isEmpty {
             section(buy?.lot["description"] ?? "") {
                 Group {

@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
@@ -173,6 +174,13 @@ object Compare {
             Row("Fuel", lots.map { shown(it["fuel"]) }),
             Row("Drive", lots.map { shown(it["drive"]) }),
             Row("Engine", lots.map(::engine)),
+        )
+        // a row when any of them is rated (migration 158)
+        if (lots.any { truthy(it["safety"]) }) {
+            fun stars(e: JsonElement?) = (e as? JsonPrimitive)?.doubleOrNull?.toInt()
+            rows += Row(shared.words.carRatings["safety"], lots.map { shared.words.carRatings.cell(stars(it["safety"]), stars(it["safety_top"])) })
+        }
+        rows += listOf(
             Row("Seller", lots.map { l -> if (truthy(l["seller_type"])) words.sellerTypes[text(l["seller_type"]) ?: ""] else null }),
             Row("Location", lots.map(::place)),
             Row("Pick-up and shipping", lots.map(::delivery)),

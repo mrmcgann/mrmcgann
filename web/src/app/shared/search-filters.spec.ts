@@ -40,6 +40,23 @@ describe('SearchFilterPanel', () => {
     expect(changed.at(-1)).toEqual({ state: '', district: '' });
   });
 
+  it("Cars have a safety rating to choose, for the ones in the ratings (migration 158)", async () => {
+    expect((await panel({ cat: 'boats' })).groups).not.toContain('Safety rating');
+    expect((await panel({})).groups).not.toContain('Safety rating');
+    const { el, groups, changed } = await panel({ cat: 'cars', safety: '4' });
+    expect(groups.indexOf('Safety rating')).toBe(groups.indexOf('Seller type') - 1);
+    const row = Array.from(el.querySelectorAll('details.rf')).find((d) => d.querySelector('.rf-name')?.textContent?.trim() === 'Safety rating')!;
+    expect(row.querySelector('.rf-val')!.textContent!.trim()).toBe('4 stars or more');
+    const chips = Array.from(row.querySelectorAll('.chipset button')) as HTMLButtonElement[];
+    expect(chips.map((b) => b.textContent!.trim())).toEqual(['Any', '3 stars or more', '4 stars or more', '5 stars']);
+    expect(chips[2].getAttribute('aria-pressed')).toBe('true');
+    expect(row.querySelector('[data-testid="filter-safety-hint"]')!.textContent).toBe('Shows only cars in the Used Car Safety Ratings.');
+    chips[3].click();
+    expect(changed.at(-1)).toEqual({ safety: '5' });
+    chips[0].click();
+    expect(changed.at(-1)).toEqual({ safety: '' });
+  });
+
   it("Location has a state's districts once it's chosen, A to Z with their counts (migration 127)", async () => {
     expect((await panel({})).el.querySelector('[data-testid="filter-district"]')).toBeNull();
     // the ACT has only one, so there's nothing to choose
@@ -153,7 +170,7 @@ describe('SearchFilterPanel', () => {
     const select = el.querySelector('[aria-label="Category"]') as HTMLSelectElement;
     select.value = 'boats';
     select.dispatchEvent(new Event('change'));
-    expect(changed.at(-1)).toEqual({ cat: 'boats', type: '', lams: '', lic: '', berths: '', ccmin: '', ccmax: '', lenmin: '', lenmax: '', hrs: '', km: '' });
+    expect(changed.at(-1)).toEqual({ cat: 'boats', type: '', safety: '', lams: '', lic: '', berths: '', ccmin: '', ccmax: '', lenmin: '', lenmax: '', hrs: '', km: '' });
   });
 
   it('lists the makes with listings first, with their counts', async () => {

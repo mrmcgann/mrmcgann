@@ -69,6 +69,8 @@ data class SearchWords(
     val drives: List<FilterOption> = emptyList(),
     val licences: List<FilterOption> = emptyList(),
     val writeOffs: List<FilterOption> = emptyList(),
+    /** The fewest safety stars to show (migration 158), on cars. */
+    val safetyRatings: List<FilterOption> = emptyList(),
     val endings: List<FilterOption> = emptyList(),
     val yearSpan: Int = 45,
     val noFuel: List<String> = emptyList(),
@@ -129,6 +131,7 @@ data class SearchWords(
             if (vehicle && key !in noTrans) add("trans")
             if ("lic" in extras) add("lic")
             if (vehicle && (c == null || "drive" in extras)) add("drive")
+            if (cat == "cars") add("safety")
             add("seller"); add("how")
             if (vehicle) add("rego")
             if (vehicle && key !in noWriteOff) add("wo")

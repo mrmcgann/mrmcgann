@@ -155,6 +155,8 @@ stand-ins ("SAMPLE1"), the VINs made up ("TEST9EAANS6187553"), the lender "Sampl
 - `lot-background.json`: `GET /api/lots/{id}`, an asking price with its check (`background`): written off once, registered,
   money owing not checked
 - `lot-stolen.json`: the same for one recorded as stolen, so there's nothing to bid, buy or ask with
+- `lot-rated.json`: `GET /api/lots/{id}`, a car with its safety stars and, the fuel guide's sample figures loaded, what it uses
+  and a year's cost (`ratings`: migration 158)
 - `seller-background.json`: `GET /api/seller/listings`: money owing (and to whom), the written-off one, the stolen one, a
   number plate the records say is something else's, one with no VIN to look up, and a clear one, each with its seller's side
   (`background`: what was looked up, whether it can be checked again, and what adding a money owing check costs)

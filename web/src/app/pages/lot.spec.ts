@@ -228,3 +228,22 @@ describe('LotPage: a vehicle\'s background check (migration 157)', () => {
     expect(x.q('lot-details')!.textContent).toContain('Write-off');
   });
 });
+
+describe("LotPage: a car's safety stars (migration 158)", () => {
+  const rated = (ratings: unknown) => ({ ...privately, ratings }) as unknown as LotBundle;
+  const model = { name: 'Mazda CX-5', series: null, from: 2012, to: 2017, overall: null, driver: 4, others: 4, avoid: 4, group: 'SUV - Medium', pick: false };
+
+  it('shows them after its details', async () => {
+    const { el, q } = await page(rated({ safety: { edition: 2021, year: 2015, model: 'CX-5', models: [model] } }));
+    expect(q('lot-ratings')!.querySelector('h2')!.textContent).toBe('Safety rating');
+    expect(q('lot-ratings')!.textContent).toContain('4 out of 5 for protecting its driver');
+    const order = [...el.querySelectorAll('[data-testid="lot-details"], [data-testid="lot-ratings"], [data-testid="lot-description"]')].map((x) => x.getAttribute('data-testid'));
+    expect(order).toEqual(['lot-details', 'lot-ratings', 'lot-description']);
+  });
+
+  it("nothing for anything else, or a car too old to have any", async () => {
+    expect((await page(rated(null))).q('lot-ratings')).toBeNull();
+    TestBed.resetTestingModule();
+    expect((await page(rated({ safety: { edition: 2021, year: 1985, model: 'Corona', models: [] } }))).q('lot-ratings')).toBeNull();
+  });
+});

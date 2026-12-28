@@ -187,6 +187,12 @@ public enum Compare {
             Row(label: "Fuel", cells: lots.map { text($0["fuel"]) }),
             Row(label: "Drive", cells: lots.map { text($0["drive"]) }),
             Row(label: "Engine", cells: lots.map(engine)),
+        ]
+        // a row when any of them is rated (migration 158)
+        if let rated = shared.words.carRatings, lots.contains(where: { truthy($0["safety"]) }) {
+            rows.append(Row(label: rated["safety"], cells: lots.map { l in rated.cell(l["safety"]?.number.map(Int.init), l["safety_top"]?.number.map(Int.init)) }))
+        }
+        rows += [
             Row(label: "Seller", cells: lots.map { l in truthy(l["seller_type"]) ? words.sellerTypes[l["seller_type"]!.jsString] : nil }),
             Row(label: "Location", cells: lots.map(place)),
             Row(label: "Pick-up and shipping", cells: lots.map(delivery)),

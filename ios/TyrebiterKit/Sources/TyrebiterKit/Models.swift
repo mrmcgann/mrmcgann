@@ -487,4 +487,6 @@ public struct Listing: Sendable {
     public var video: String?
     /// A vehicle's background check (migration 157: lot_background()); nil while there's nothing to say.
     public var background: Background?
+    /// A car's safety and fuel ratings (migration 158: lot_ratings()); nil for anything else.
+    public var ratings: CarRatings?
 }

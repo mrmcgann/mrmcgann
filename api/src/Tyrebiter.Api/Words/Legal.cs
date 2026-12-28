@@ -21,9 +21,10 @@ public static partial class Legal
     /// <summary>
     /// The business's own details (the API's Site options; blank ones show the copy's placeholders), who signs members in
     /// ("own": ours, whose second steps the copy marked [[signin]] describes), whether log-in codes can go by WhatsApp
-    /// ([[whatsapp]]) and whether vehicles' background checks are on ([[background]]).
+    /// ([[whatsapp]]), whether vehicles' background checks are on ([[background]]) and whether cars show the Green Vehicle
+    /// Guide's fuel figures ([[fuel]]).
     /// </summary>
-    public sealed record Site(string? LegalName, string? Abn, string? Phone, string? Email, string? SiteUrl, string? SignIn = null, bool WhatsApp = false, bool Background = false);
+    public sealed record Site(string? LegalName, string? Abn, string? Phone, string? Email, string? SiteUrl, string? SignIn = null, bool WhatsApp = false, bool Background = false, bool Fuel = false);
 
     private static readonly Dictionary<string, Raw> Docs = Load();
 
@@ -65,7 +66,9 @@ public static partial class Legal
         var own = site.SignIn == "own";
         return [pay, auction, unreg ? "unreg" : "rego", own ? "signin" : "supabase", .. own && site.WhatsApp ? new[] { "whatsapp" } : [],
             // vehicles' background checks, while they're on (register section 111)
-            .. site.Background ? new[] { "background" } : []];
+            .. site.Background ? new[] { "background" } : [],
+            // cars' fuel figures, once the Green Vehicle Guide is connected (register section 112)
+            .. site.Fuel ? new[] { "fuel" } : []];
     }
 
     private static List<string[]>? TagsOf(JsonNode? v)

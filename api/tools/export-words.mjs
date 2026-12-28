@@ -949,6 +949,8 @@ const legals = [
   [{}, { ...liveSite, signin: 'supabase', whatsApp: true }],
   // vehicles' background checks while they're on (register section 111)
   [{ selling: { model: 'platform', extras: { owing: '4.4' } } }, { ...liveSite, background: true }],
+  // cars' fuel figures, once the Green Vehicle Guide is connected (register section 112)
+  [{}, { ...liveSite, fuel: true }],
 ];
 
 // search by photo (register section 82): what Claude's answers become, with the plain-English reader's own reading of

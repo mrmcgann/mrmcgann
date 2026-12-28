@@ -536,10 +536,11 @@ const aud = (n: unknown) => `$${Number(n || 0).toLocaleString("en-AU", { maximum
  *  first website's NEXT_PUBLIC_* environment when not. Blank ones fall back to the placeholders the copy shows until
  *  they're set. `signin` is who signs members in ("own": ours, whose second steps the copy marked [[signin]] describes;
  *  the first website's Supabase otherwise), `whatsApp` whether log-in codes can go by
- *  WhatsApp ([[whatsapp]]), and `background` whether vehicles' background checks are on ([[background]]). */
+ *  WhatsApp ([[whatsapp]]), `background` whether vehicles' background checks are on ([[background]]), and `fuel` whether
+ *  cars show the Green Vehicle Guide's fuel figures ([[fuel]]). */
 export interface LegalSite {
   legalName?: string | null; abn?: string | null; phone?: string | null; email?: string | null; siteUrl?: string | null;
-  signin?: string | null; whatsApp?: boolean | null; background?: boolean | null;
+  signin?: string | null; whatsApp?: boolean | null; background?: boolean | null; fuel?: boolean | null;
 }
 function envSite(): LegalSite {
   const e = (typeof process === "undefined" ? {} : process.env) as Record<string, string | undefined>;
@@ -683,7 +684,9 @@ export function fillLegal<T>(content: T, settings: Settings, opts: { text?: bool
     // our own sign-in (register section 87): its second steps, and WhatsApp codes while they're on
     opts.site?.signin === "own" ? "signin" : "supabase", ...(opts.site?.signin === "own" && opts.site.whatsApp === true ? ["whatsapp"] : []),
     // vehicles' background checks, while they're on (register section 111)
-    ...(opts.site?.background === true ? ["background"] : [])];
+    ...(opts.site?.background === true ? ["background"] : []),
+    // cars' fuel figures, once the Green Vehicle Guide is connected (register section 112)
+    ...(opts.site?.fuel === true ? ["fuel"] : [])];
   const picked = Array.isArray(content) ? forSettings(content, ctx)
     : Object.fromEntries(Object.entries(content as Record<string, unknown>).map(([k, x]) => [k, forSettings(x, ctx)]));
   // The copy is shown as HTML, so values from settings and the environment are escaped first: a licence number or

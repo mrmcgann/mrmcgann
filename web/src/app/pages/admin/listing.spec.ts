@@ -442,3 +442,35 @@ describe('a listing for staff: its background check (migration 157)', () => {
     expect(x.q('admin-listing-background')).toBeNull();
   });
 });
+
+describe('a listing for staff: its safety and fuel ratings (migration 158)', () => {
+  const model = { name: 'Ford Falcon', series: 'FG/FG-X', from: 2008, to: 2016, overall: null, driver: 5, others: 3, avoid: 1, group: 'Large', pick: false };
+  const with_ = (ratings: unknown) => listing({ ratings: ratings as StaffListing['ratings'] });
+
+  it('shows what buyers see, and takes them off saying why', async () => {
+    const { q, sent, click } = await open([with_({ off: false, safety: { edition: 2021, year: 2010, model: 'Falcon', models: [model] } })], { 'listing-ratings': () => of({ ok: true, note: "The ratings are off the listing. The seller's been told why." }) });
+    expect(q('admin-listing-ratings')!.textContent).toContain('5 out of 5 for protecting its driver');
+    expect(q('ratings-put-back')).toBeNull();
+    await click('ratings-take-off');
+    const box = q('ratings-take-off-open')!;
+    const why = box.querySelector('input')!;
+    why.value = "It's a Falcon from Argentina";
+    why.dispatchEvent(new Event('input'));
+    box.querySelector('button')!.click();
+    for (let i = 0; i < 3; i++) await wait();
+    expect(sent.at(-1)).toEqual({ path: '/api/admin/listing-ratings', body: { lotId: 10842, off: true, why: "It's a Falcon from Argentina" } });
+  });
+
+  it('puts them back, says when there are none, and nothing for a boat', async () => {
+    let x = await open([with_({ off: true })]);
+    expect(x.q('ratings-off')!.textContent).toContain('Our team took the ratings off');
+    expect(x.q('ratings-put-back')).not.toBeNull();
+    TestBed.resetTestingModule();
+    x = await open([with_({ off: false })]);
+    expect(x.q('ratings-none')).not.toBeNull();
+    expect(x.q('ratings-take-off')).toBeNull();
+    TestBed.resetTestingModule();
+    x = await open([listing()]);
+    expect(x.q('admin-listing-ratings')).toBeNull();
+  });
+});

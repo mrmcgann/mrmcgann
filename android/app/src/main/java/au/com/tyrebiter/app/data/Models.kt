@@ -470,6 +470,8 @@ data class SharedWords(
     val spots: SpotWords = SpotWords(),
     /** A vehicle's background check (migration 157): a listing's, its seller's, a purchase's, and what a listing asks for. */
     val background: BackgroundWords = BackgroundWords(),
+    /** A car's safety and fuel ratings on its listing (migration 158). */
+    val carRatings: CarRatingsWords = CarRatingsWords(),
 ) {
     /** One of the 360° spin's words ("hint"), with its blanks filled ("{title}"). */
     fun spin(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(spins[key] ?: "", blanks)
@@ -644,6 +646,8 @@ data class LotBundle(
     val delivery: List<DeliveryChoice> = emptyList(),
     /** A vehicle's background check (migration 157: lot_background()); null while there's nothing to say. */
     val background: Background? = null,
+    /** A car's safety and fuel ratings (migration 158: lot_ratings()); null for anything else. */
+    val ratings: CarRatings? = null,
 )
 
 /**

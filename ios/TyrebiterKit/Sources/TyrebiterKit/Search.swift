@@ -62,6 +62,8 @@ public struct SearchWords: Decodable, Sendable, Hashable {
     public var drives: [FilterOption]
     public var licences: [FilterOption]
     public var writeOffs: [FilterOption]
+    /// The fewest safety stars to show (migration 158), on cars.
+    public var safetyRatings: [FilterOption]
     public var endings: [FilterOption]
     public var yearSpan: Int
     public var noFuel: [String]
@@ -93,7 +95,7 @@ public struct SearchWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case keys, sorts, prices, kms, bigKms, bigKmCategories, hours, ccs, lengths, berths, states, stateNames, sellers, regos, trans, fuels, drives
-        case licences, writeOffs, endings, yearSpan, noFuel, noTrans, noWriteOff, shipFilter, listingTypes, vehicleSorts, categoryClears, chipTakes, categories, makes
+        case licences, writeOffs, safetyRatings, endings, yearSpan, noFuel, noTrans, noWriteOff, shipFilter, listingTypes, vehicleSorts, categoryClears, chipTakes, categories, makes
         case parts, also, goesWith, words, save, near, districts
     }
 
@@ -123,6 +125,7 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         drives = pairs(.drives)
         licences = pairs(.licences)
         writeOffs = pairs(.writeOffs)
+        safetyRatings = pairs(.safetyRatings)
         endings = pairs(.endings)
         yearSpan = c.or(.yearSpan, 45)
         noFuel = c.or(.noFuel, [])
@@ -177,6 +180,7 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         if vehicle && !noTrans.contains(key) { g.append("trans") }
         if extras.contains("lic") { g.append("lic") }
         if vehicle && (c == nil || extras.contains("drive")) { g.append("drive") }
+        if cat == "cars" { g.append("safety") }
         g += ["seller", "how"]
         if vehicle { g.append("rego") }
         if vehicle && !noWriteOff.contains(key) { g.append("wo") }

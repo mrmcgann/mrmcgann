@@ -262,6 +262,7 @@ public struct TyrebiterAPI: Sendable {
             var spin: ListingSpin?
             var delivery: [DeliveryChoice]?
             var background: Background?
+            var ratings: CarRatings?
         }
         struct Facts: Decodable { var lot: ListingFacts }
         struct Trade: Decodable { var lot: ListingTrade }
@@ -278,6 +279,7 @@ public struct TyrebiterAPI: Sendable {
         listing.spin = b.spin.flatMap { $0.urls.isEmpty ? nil : $0 }
         listing.delivery = b.delivery ?? []
         listing.background = b.background
+        listing.ratings = b.ratings
         // only as YouTube's ids are written (the database keeps nothing else)
         listing.video = (try? JSONDecoder().decode(Video.self, from: data).lot.youtube).flatMap { $0 }.flatMap { $0.range(of: #"^[A-Za-z0-9_-]{11}$"#, options: .regularExpression) != nil ? $0 : nil }
         return listing

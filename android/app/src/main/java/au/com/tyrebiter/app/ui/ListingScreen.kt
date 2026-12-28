@@ -283,6 +283,8 @@ fun ListingBody(
             // one under the other, or in columns where they'd be too far from their names
             CardGrid(min = 260.dp, gap = 40.dp, rows = 8.dp) { rows.forEach { (k, v) -> FactRow(k, v) } }
         }
+        // a car's safety stars and what it uses (migration 158)
+        shared.words.carRatings.view(listing.bundle.ratings)?.let { Section(it.title, pad.testTag("ratings")) { CarRatingsBox(it, shared, nav) } }
         if (!facts.take.isNullOrBlank()) Section(buy.lot["description"], pad.widthIn(max = Spread.Page.max)) {
             Text(facts.take, style = T.body)
             // its business's standard text at the end of every listing's description (migration 86)

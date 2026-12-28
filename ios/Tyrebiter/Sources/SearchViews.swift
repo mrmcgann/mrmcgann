@@ -682,6 +682,12 @@ struct FilterGroups: View {
                 // only what can be picked up (migration 125: the reference site's; Pick-up near me turns it on)
                 tick(words["pickup"], "pickup", f)
             }
+        case "safety":
+            // a car's safety stars (migration 158): cars in the Used Car Safety Ratings only
+            section(words["safety"]) {
+                chips(words.safetyRatings, "safety", f, counts: nil)
+                Text(words["safetyHint"]).font(Txt.small).foregroundStyle(Palette.muted)
+            }
         case "seller":
             section(words["seller"]) { chips(words.sellers, "seller", f, counts: nil) }
         case "rego":

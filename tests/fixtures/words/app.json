@@ -10825,6 +10825,30 @@
         "a": "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists, on the website and in our iPhone and Android apps (all but beside search results). A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose. You can also have a native ad among the listings in search results, laid out like a listing with your picture, headline, words and button; it's bought by the thousand views and can be aimed the same way. So is the first ad place there on desktops and tablets: a large banner (640 × 360), or a video of up to 30 seconds that plays with the sound off until someone turns it on, with the banner in its place whenever it can't play. Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page (and a video's plays, how far through people watched and the seconds watched), and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. A business with its store on show can also book Dealer Ads: its own ads on the home page and in search results, shown to people in the postcodes it chooses and to members who looked at its listings, or listings like them, from $1,230 + GST, and at least $410 + GST a month. See Advertise with us at the bottom of any page."
       },
       {
+        "q": "What do the safety stars on a car mean?",
+        "a": "How that model has done in real crashes in Australia and New Zealand, from 1 star (worst) to 5 (best). Protecting its driver is how well it looks after the person driving in a crash. Protecting other people is how well it looks after everyone outside it: people in other cars, on bikes and on foot. Avoiding a crash is how seldom it's in one, measured only against cars of its own kind (a small car against other small cars, not against utes). The stars are for the model and years shown, as it was built. They say nothing about the condition of the one for sale, so have it looked over before you buy."
+      },
+      {
+        "q": "Where do the safety ratings come from?",
+        "a": "The Used Car Safety Ratings, 2021 edition: worked out by the Monash University Accident Research Centre, and published by Transport for NSW on its Open Data Hub (opendata.transport.nsw.gov.au/data/dataset/used-car-safety-ratings) under a Creative Commons Attribution 3.0 Australia licence (creativecommons.org/licenses/by/3.0/au). We match them to each listing's make, model, year and type, and put the stars into words. Neither has checked or recommends any car on Tyrebiter. The latest ratings are at howsafeisyourcar.com.au."
+      },
+      {
+        "q": "Why doesn't a car have a safety rating?",
+        "a": "The ratings go by real crashes, so a model needs to have been on the road for a while, in good numbers, to have one: new and rare models don't. That doesn't make a car unsafe. It may have an ANCAP rating from when it was new, from crash tests: look it up at ancap.com.au/safety-ratings. Only cars, utes and vans are rated, not trucks, motorbikes or anything else."
+      },
+      {
+        "q": "Why does a listing show two safety ratings?",
+        "a": "More than one version of that model was sold in that year, and they're rated differently. Ask the seller which one it is."
+      },
+      {
+        "q": "How do I search for a safer car?",
+        "a": "In Refine, choose Cars, then a safety rating: 3 stars or more, 4 stars or more, or 5 stars. It goes by how well a car protects its driver (the lower rating, for one that could be either of two), and cars that aren't in the ratings don't show while it's on. When you compare cars, their ratings are side by side."
+      },
+      {
+        "q": "The safety rating on my listing is wrong. How do I fix it?",
+        "a": "It goes by the make, model, year and type you gave, so check those first, and correct any that's wrong in Edit listing (once you can't change it yourself, ask us to). If they're right and the rating still isn't for your car, contact us and our team will take it off your listing."
+      },
+      {
         "q": "How do I spot a scam?",
         "a": "Pay only in a way the listing offers, into the account on your purchase page, in the seller's name (for an asking-price listing, the way you agree with the seller, once you've seen it). Tyrebiter never sends bank details by email or text and never asks you to pay anyone else. Never pay a deposit to hold something you haven't seen. Sellers: never hand over or send anything until the money is in your account, and never refund an overpayment."
       },
@@ -11409,6 +11433,18 @@
         },
         {
           "text": " The listing of a car, motorbike, truck, bus, caravan, trailer or horse float can show a background check: what the national vehicle and police records, and the PPSR where money owing is checked, had for the number plate or VIN its seller gave, on the day the check says. We show what those records said when we read them. It isn’t an inspection, a certificate or our word that the vehicle is sound or clear: records can be late, incomplete or wrong, and a number plate or VIN can be the wrong one. So match the end of the VIN on the check to the one on the vehicle, and search the PPSR yourself just before you pay (section 10). While a vehicle is recorded as stolen, nobody can bid on it, buy it, make an offer on it or be put in touch with its seller through Tyrebiter, and if it’s in an auction, it doesn’t sell when bidding closes."
+        }
+      ]
+    },
+    {
+      "html": "<b>Car ratings.</b> A car’s listing can show public ratings of its make, model and year: how the Used Car Safety Ratings rate it and, where we have them, the government’s figures for its fuel use. We find them from the details the seller gave. They’re about that model as it was built, not the condition of the car for sale, and ratings can change from one edition to the next. So if a rating matters to you, check which version of the model it is, and look it up yourself, before you buy.",
+      "runs": [
+        {
+          "text": "Car ratings.",
+          "bold": true
+        },
+        {
+          "text": " A car’s listing can show public ratings of its make, model and year: how the Used Car Safety Ratings rate it and, where we have them, the government’s figures for its fuel use. We find them from the details the seller gave. They’re about that model as it was built, not the condition of the car for sale, and ratings can change from one edition to the next. So if a rating matters to you, check which version of the model it is, and look it up yourself, before you buy."
         }
       ]
     },

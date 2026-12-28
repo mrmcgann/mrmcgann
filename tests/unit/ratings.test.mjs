@@ -8,6 +8,7 @@ import { readTitle } from '../../src/lib/titleCategory.ts';
 import { MAKES } from '../../src/lib/vehicles.ts';
 import { MODELS, readCsv, ratingRows, ratingsSql } from '../../scripts/safety-ratings-sql.mjs';
 import { errorWords } from '../../src/lib/errorWords.ts';
+import { legalDoc } from '../../src/content/marketplace.ts';
 
 let pass = 0; const fails = [];
 const ok = (cond, name, extra = '') => { if (cond) pass++; else fails.push(`${name} ${extra}`); };
@@ -87,6 +88,20 @@ const say = (m) => errorWords(m).text;
 ok(say("car_ratings:we couldn't find that car's listing") === "We couldn't find that car's listing.", 'its refusals come through in words', say("car_ratings:we couldn't find that car's listing"));
 // what the filter goes by is the fewest stars, never the most
 ok(/l\.safety >= /.test(M) && !/l\.safety_top >= /.test(M), 'one that could be either of two is found by the lower');
+
+// ---- Help and the terms: the link from a listing lands on them, the ratings' owner is credited as their licence asks (who,
+// where, which licence, what we changed), and the fuel figures are only there once they're on listings
+const help = (site = {}) => legalDoc('help', {}, { legalName: 'Tyrebiter', siteUrl: 'https://www.tyrebiter.com.au', ...site }).sections;
+const mine = (site) => help(site).find(([id]) => id === CAR_RATINGS.aboutHref.split('#')[1])?.[2] || [];
+const edition = MODELS && Number(/"edition": (\d{4})/.exec(M)?.[1]);
+const from = mine().find(([q]) => q.startsWith('Where do the safety ratings come from'))?.[1] || '';
+ok(CAR_RATINGS.aboutHref.startsWith('/help#h-') && mine().length >= 5, 'a listing links to its own section of Help', String(mine().length));
+ok(edition > 2000 && from.includes(`${edition} edition`) && from.includes('Transport for NSW') && from.includes('opendata.transport.nsw.gov.au/data/dataset/used-car-safety-ratings')
+  && from.includes('Creative Commons Attribution 3.0 Australia licence (creativecommons.org/licenses/by/3.0/au)') && from.includes('We match them'), 'credited as the licence asks, for the edition we show', from);
+ok(!mine().some(([q, a]) => /fuel|green vehicle/i.test(q + a)) && mine({ fuel: true }).some(([q, a]) => q === 'What are the fuel figures on a car?' && a.includes('greenvehicleguide.gov.au')), 'fuel once it is connected');
+ok([{}, { fuel: true }].every((site) => !/\[\[[a-z]/.test(JSON.stringify(help(site)))), 'no tag is ever shown');
+const terms = JSON.stringify(legalDoc('terms', {}, {}).sections);
+ok(terms.includes('<b>Car ratings.</b>') && terms.includes('not the condition of the car for sale'), 'and the terms say what a rating is');
 
 console.log(`ratings: ${pass} passed, ${fails.length} failed`);
 for (const x of fails) console.log(`FAIL: ${x}`);

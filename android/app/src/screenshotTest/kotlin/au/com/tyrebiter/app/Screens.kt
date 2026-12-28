@@ -34,6 +34,8 @@ import au.com.tyrebiter.app.data.AdsData
 import au.com.tyrebiter.app.data.AppConfig
 import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.BidSide
+import au.com.tyrebiter.app.data.CarRatings
+import au.com.tyrebiter.app.data.CarSafety
 import au.com.tyrebiter.app.data.ChatDoc
 import au.com.tyrebiter.app.data.DisputeForm
 import au.com.tyrebiter.app.data.DisputeView
@@ -69,6 +71,7 @@ import au.com.tyrebiter.app.data.PurchaseDetail
 import au.com.tyrebiter.app.data.PurchaseItem
 import au.com.tyrebiter.app.data.ReachBanner
 import au.com.tyrebiter.app.data.RecentlyViewed
+import au.com.tyrebiter.app.data.SafetyModel
 import au.com.tyrebiter.app.data.SavedCards
 import au.com.tyrebiter.app.data.SavedSeen
 import au.com.tyrebiter.app.data.SearchPage
@@ -94,6 +97,7 @@ import au.com.tyrebiter.app.ui.AppFrame
 import au.com.tyrebiter.app.ui.AuthFlow
 import au.com.tyrebiter.app.ui.BalanceContent
 import au.com.tyrebiter.app.ui.BidModel
+import au.com.tyrebiter.app.ui.CarRatingsBox
 import au.com.tyrebiter.app.ui.ChatContent
 import au.com.tyrebiter.app.ui.CompareContent
 import au.com.tyrebiter.app.ui.ConfirmBidForm
@@ -568,6 +572,31 @@ fun MakeOfferPreview() = Frame(Tab.Discover, members) {
 fun BackgroundPreview() = Frame(Tab.Discover, checking, me()) {
     val listing = TyrebiterApi.parseListing(fixture("lot-background.json"))
     ListingBody(listing, remember { BidModel(api, listing) { checking } }, shared, nav)
+}
+
+/** A car's safety stars on its listing (migration 158): with what it uses; one that could be either of two; one of the
+ *  ratings' Safer Picks; and one they don't have. */
+@PreviewTest
+@Preview(name = "Listing, safety and fuel", widthDp = 412, heightDp = 1750, showBackground = true)
+@Preview(name = "Listing, safety and fuel, at night", widthDp = 412, heightDp = 1750, showBackground = true, uiMode = NIGHT)
+@Composable
+fun CarRatingsPreview() = Frame(Tab.Discover, checking, me()) {
+    val w = shared.words.carRatings
+    val corolla = SafetyModel("Toyota Corolla", null, 2007, 2013, null, 2, 3, 3, "Small")
+    val forester = SafetyModel("Subaru Forester", null, 2012, 2018, null, 5, null, 5, "SUV - Medium", true)
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(36.dp)) {
+        for (r in listOf(
+            TyrebiterApi.parseListing(fixture("lot-rated.json")).bundle.ratings,
+            CarRatings(CarSafety(2021, 2013, "Corolla", listOf(corolla, corolla.copy(from = 2012, to = 2019, driver = 3)))),
+            CarRatings(CarSafety(2021, 2015, "Forester", listOf(forester))),
+            CarRatings(CarSafety(2021, 2021, "Model 3", emptyList())),
+        )) w.view(r)?.let { v ->
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(v.title, style = T.h)
+                CarRatingsBox(v, shared, nav)
+            }
+        }
+    }
 }
 
 /** One the police's records say is stolen, while it's still listed: no way to bid on it, buy it or reach its seller. */

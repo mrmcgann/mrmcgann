@@ -62,7 +62,8 @@ public sealed class WordsTests
                     (bool?)input["env"]!["describe"] ?? false, (bool?)input["env"]!["background"]?["on"] ?? false, (bool?)input["env"]!["background"]?["owing"] ?? false))),
                 "legal" => Canon(Legal.Doc((string)input!["doc"]!, Services.AppConfig.Overlay(input["settings"]!.AsObject()), new Legal.Site(
                     (string?)input["site"]!["legalName"], (string?)input["site"]!["abn"], (string?)input["site"]!["phone"], (string?)input["site"]!["email"],
-                    (string?)input["site"]!["siteUrl"], (string?)input["site"]!["signin"], (bool?)input["site"]!["whatsApp"] ?? false, (bool?)input["site"]!["background"] ?? false))),
+                    (string?)input["site"]!["siteUrl"], (string?)input["site"]!["signin"], (bool?)input["site"]!["whatsApp"] ?? false, (bool?)input["site"]!["background"] ?? false,
+                    (bool?)input["site"]!["fuel"] ?? false))),
                 "cleanPlan" => Plans.Clean(input).ToJson().ToJsonString(),
                 "planName" => Plans.Name(input),
                 "optionsProblem" => Plans.OptionsProblem(input!.AsObject()),

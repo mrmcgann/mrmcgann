@@ -69,6 +69,7 @@ struct ScreenPicture {
         .link("Listing, Buy Now only", "/lot/10760", at: members, member: true, answers: ["/api/lots/10760": "lot-buynow.json", "/api/lots/10760/me": "lot-me-buynow.json"]),
         .link("Listing, make an offer", "/lot/10820", at: members, member: true, answers: ["/api/lots/10820": "lot-offers.json", "/api/lots/10820/me": "lot-me-offers.json"]),
         .link("Listing, background check", "/lot/10831", at: checking, member: true, answers: ["/api/lots/10831": "lot-background.json"]),
+        .link("Listing, safety and fuel", "/lot/10726", at: checking, member: true, answers: ["/api/lots/10726": "lot-rated.json"]),
         .link("Listing, recorded as stolen", "/lot/10832", at: checking, member: true, answers: ["/api/lots/10832": "lot-stolen.json"]),
         .sheet("Make an offer, how much") { _ in
             MakeOfferSheet(title: "Warn 12V winch", sellerType: "private", range: (min: 1, max: 499), stock: 3, payNote: "You pay the seller directly: Bank transfer.",
