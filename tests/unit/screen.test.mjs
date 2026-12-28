@@ -11,6 +11,7 @@ import { MARKET_CATEGORIES } from '../../src/lib/marketplace.ts';
 import { ACTION_WORDS } from '../../src/lib/adminActions.ts';
 import { AUDIT_TARGETS, auditTarget } from '../../src/lib/adminWords.ts';
 import { errorWords } from '../../src/lib/errorWords.ts';
+import { functionBefore } from './copies.mjs';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL ' + name + (extra ? ' ' + extra : '')); } };
@@ -18,7 +19,8 @@ const m98 = fs.readFileSync(new URL('../../supabase/migrations/20261231000098_au
 const shared = JSON.parse(fs.readFileSync(new URL('../../api/src/Tyrebiter.Api/Search/shared.json', import.meta.url), 'utf8'));
 
 // ----- the rules: the database's, in its order, and every one in the prompt -----
-const reasons = JSON.parse(m98.match(/function public\.screen_reasons\(\)[\s\S]*?select '(\{[^']+\})'::jsonb/)[1]);
+// (as the last migration to add one left them: 164 added a price that isn't the full one)
+const reasons = JSON.parse(functionBefore('screen_reasons').match(/select '(\{[^']+\})'::jsonb/)[1]);
 ok('rules: a listing\'s, as screen_reasons() has them', JSON.stringify(reasons.listing) === JSON.stringify(screenReasonsFor('listing')), JSON.stringify(reasons.listing));
 ok('rules: a question\'s, as screen_reasons() has them', JSON.stringify(reasons.question) === JSON.stringify(screenReasonsFor('question')), JSON.stringify(reasons.question));
 ok('rules: each has its name for staff and its rule for Claude', SCREEN_REASONS.every((r) => r.label && r.rule.length > 30 && r.on.length > 0));
@@ -44,6 +46,8 @@ ok('prompt: not flagged for being cheap, old, damaged or hard to check', /Never 
 ok('prompt: Australian English, a short note, the photos by number', /Australian English/.test(SCREEN_PROMPT) && /numbers of any photos/.test(SCREEN_PROMPT));
 ok('prompt: the marketplace\'s own words', /vehicles, boats, aircraft, caravans, trailers, horse floats, parts for cars, motorbikes and boats, motorbike helmets and clothing, and car stereos/.test(SCREEN_PROMPT)
   && /by auction, with an asking price, or Buy Now/.test(SCREEN_PROMPT));
+ok('price: the ways a dealer\'s price can lawfully show, and what a buyer pays someone else, are no problem by themselves', ((r) => /plus GST gives the full price too/.test(r)
+  && /one on application has none/.test(r) && /shipping, or what a buyer pays their state/.test(r) && /With an asking price or a Buy Now price/.test(r))(SCREEN_REASONS.find((r) => r.key === 'price').rule));
 ok('rights: only a business can\'t take away the consumer guarantees; a private seller may sell as is',
   /From a business seller only/.test(SCREEN_REASONS.find((r) => r.key === 'rights').rule) && /A private seller may sell as is/.test(SCREEN_REASONS.find((r) => r.key === 'rights').rule));
 ok('the database says who\'s selling, so Claude can tell', /'Seller: ' \|\| case when l\.seller_type = 'business' then 'a business' else 'a private seller' end/.test(m98));

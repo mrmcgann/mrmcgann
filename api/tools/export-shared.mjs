@@ -102,6 +102,7 @@ import {
 } from '../../src/lib/background.ts';
 import { COURIER_FORM, COURIER_HELP, COURIER_LIMITS, COURIER_NEVER, COURIER_PAGE, COURIER_PLACES, COURIER_PROBLEMS, COURIER_SAID, COURIER_SALE, ESTIMATE_WORDS, PARCEL_LIMITS, PARCEL_PROBLEMS, PARCEL_WORDS, courierAnswer, courierAsked, courierFacts, courierOver, courierAgree, courierDayLine, courierOption, courierUnder, courierPickup, courierProblem, courierSaleLine, courierTodo, estimatePlace, parcelDraft, parcelFrom, parcelLine, parcelProblem, parcelStarted, withEstimate } from '../../src/lib/courier.ts';
 import { DEFAULT_SERVICE_PRICES, SERVICE_NAMES, SERVICE_PAY, SERVICE_SAID, serviceCan, serviceGo, serviceWay } from '../../src/lib/services.ts';
+import { ASKING_MAX, PRICE_STEP, PRICE_TYPES, PRICE_WAYS, PRICE_WAY_CATEGORIES, PRICE_WAY_ERRORS, askingShort, askingText, askingView, beforeGst, fullPrice, priceShows, priceTypesFor, saleShows, withGst } from '../../src/lib/priceWays.ts';
 import { COMPARISON_BASES, OFFER_PICTURE, OFFER_PICTURE_SIZE, OFFER_VIEW } from '../../src/lib/listingOffers.ts';
 import { REPORT as HISTORY, REPORT_LIMITS, REPORT_PAGE, REPORT_SAID } from '../../src/lib/vehicleReport.ts';
 import { BEFORE_YOU_BUY, INSPECTIONS_PAGE, MECHANICS_PAGE, PARTNER_CARD, inspectorFacts, nearState, partnerFrom, partnerPlaces, partnersFor, reportGo, workshopAway, workshopsFound } from '../../src/lib/beforeYouBuy.ts';
@@ -350,6 +351,9 @@ const apps = {
       // the seller told us the sale isn't going ahead (migration 142): what they say, and the buyer's answer; sentences
       // with blanks ({note}, {when}, {money}, {max}) filled as fellThroughBuyerLines() fills them (app.json's cases)
       fellThrough: { ...FELL_THROUGH_BUYER, limits: FELL_THROUGH_LIMITS },
+      // how an asking price shows (migration 164; priceWays.ts): plus GST with the full price beside it, or on application;
+      // sentences with their blanks ({money}, {plus}), filled as askingView() and askingText() fill them (app.json's cases)
+      priceWays: { ...PRICE_WAYS },
       lot: LOT_WORDS, asking: ASKING_WORDS, enquiry: ENQUIRY_WORDS, enquiryKinds: ENQUIRY_KINDS.map(([kind, label]) => ({ kind, label })), onSale: ON_SALE, seePurchase: SEE_PURCHASE, reserveNote: MARKET_RESERVE_NOTE, safe: MARKET_SAFE_LINE, paySteps: PAY_SELLER_STEPS, payWarning: PAY_SELLER_WARNING,
       rights: { private: consumerRights('market', 'private'), business: consumerRights('market', 'business') },
       rightsLine: { private: rightsLine('market', 'private'), business: rightsLine('market', 'business') },
@@ -366,6 +370,9 @@ const apps = {
       list: statics(LIST_WORDS), plan: statics(PLAN_WORDS), relist: RELIST_WORDS, gate: LIST_GATE, done: LIST_DONE, photos: LIST_PHOTOS, page: LIST_PAGE,
       steps: LIST_STEPS.map(([key, label]) => ({ key, label })),
       saleKinds: SALE_KINDS.map(([key, label, detail]) => ({ key, label, detail })),
+      // how an asking price shows, for a dealer's (migration 164): each way with its line, what it's for, and the step's words
+      priceStep: { kinds: PRICE_TYPES.map((key) => ({ key, label: PRICE_STEP.kinds[key], detail: PRICE_STEP.lines[key] })), categories: PRICE_WAY_CATEGORIES, max: ASKING_MAX,
+        words: Object.fromEntries(Object.entries(PRICE_STEP).filter(([, v]) => typeof v === 'string')) },
       // the kinds each sells by (saleKindsFor()): parts and accessories by auction or Buy Now only, the rest by auction or
       // with an asking price; and the most a Buy Now only listing holds (migration 89)
       kindsFor: { parts: saleKindsFor('car-parts'), other: saleKindsFor('cars') }, quantityMax: QUANTITY_MAX,
@@ -927,7 +934,10 @@ const appCases = {
     const byOffer = { ...sold, id: 5, sold_price: null };
     // cars with a safety rating (migration 158), one that could be either of two and one that isn't rated
     const rated = { ...auction, id: 31, safety: 2, safety_top: 4 };
-    return [[auction, asking], [rated, { ...auction, id: 32, safety: 5, safety_top: 5 }, auction, asking], [auction, asking, fresh, sold], [fresh, empty], [byOffer, sold], others.slice(0, 4), [others[4], auction, { ...auction, id: 30, buy_now_price: 12000 }]]
+    // plus GST, with the full price beside it, and on application, with none (migration 164)
+    const plus = { ...asking, id: 33, category: 'trucks', kind: 'tipper', price_type: 'plus_gst', asking_price: 49500, start_price: 49500 };
+    const poa = { ...asking, id: 34, price_type: 'poa', asking_price: null, start_price: 0, near_offer: false, condition: 'new' };
+    return [[auction, asking], [plus, poa, asking], [rated, { ...auction, id: 32, safety: 5, safety_top: 5 }, auction, asking], [auction, asking, fresh, sold], [fresh, empty], [byOffer, sold], others.slice(0, 4), [others[4], auction, { ...auction, id: 30, buy_now_price: 12000 }]]
       .map((lots) => ({ lots, rows: marketCompareRows(lots, when) }));
   })(),
   // the legal documents' pages and Help (pageWords.ts): each page's lines with and without a version, Help's sentences,
@@ -960,7 +970,7 @@ const appCases = {
     [1999999, 5.25, 84, 'weekly', 0, 0, 0], [25000, 9, 1, 'monthly', 0, 0, 0]]
     .map(([amount, rate, months, freq, balloon, est, monthly]) => ({ amount, rate, months, freq, balloon, est, monthly, out: loan(amount, rate, months, freq, balloon, est, monthly) })),
   financeLines: [
-    ...[[10716, true, false], [10716, false, false], [9, false, true], [9, true, true]].map(([id, buyNow, asking]) => ({ id, buyNow, asking, listing: FINANCE_PAGE.listing(id, buyNow, asking) })),
+    ...[[10716, true, false, false], [10716, false, false, false], [9, false, true, false], [9, true, true, false], [9, false, true, true]].map(([id, buyNow, asking, poa]) => ({ id, buyNow, asking, poa, listing: FINANCE_PAGE.listing(id, buyNow, asking, poa) })),
     ...[1, 2, 7].map((n) => ({ n, years: FINANCE_PAGE.years(n), interest: FINANCE_PAGE.interest(n) })),
     ...[true, false].map((lowest) => ({ lowest, rateHint: FINANCE_PAGE.rateHint(lowest) })),
     ...['week', 'fortnight', 'month'].map((freq) => ({ freq, perPeriod: FINANCE_PAGE.perPeriod(freq) })),
@@ -978,7 +988,8 @@ const appCases = {
   financeStart: [[null, null], [null, '500'], [null, '9000000'], [null, 'x'], [null, '37650.6'], [null, ''],
     [{ method: 'classified', asking_price: 18500, start_price: 18000 }, '5'], [{ method: 'classified', asking_price: null, start_price: 18000 }, null],
     [{ buy_now_price: 9000, current_bid: 4000 }, null], [{ buy_now_price: null, current_bid: 4000.4, start_price: 5000 }, null], [{ buy_now_price: 0, current_bid: 0, start_price: 0 }, null],
-    [{ current_bid: 4500.5, start_price: 100 }, null]].map(([lot, price]) => ({ lot, price, out: financeStartPrice(lot, price) })),
+    [{ current_bid: 4500.5, start_price: 100 }, null], [{ method: 'classified', asking_price: null, start_price: 0 }, null], [{ method: 'classified', asking_price: null, start_price: 0 }, '40000']]
+    .map(([lot, price]) => ({ lot, price, out: financeStartPrice(lot, price) })),
   financeLinks: [
     { slug: 'sample-lender-a', amount: 25000, months: 60, lot: null },
     { slug: 'l', amount: 9000, months: 36, lot: { id: 7, make: 'Toyota', model: 'HiLux SR5', year: 2018 } },
@@ -1420,6 +1431,17 @@ const appCases = {
     { status: 'deposit_paid', buyer_says_paid_at: null }, { status: 'pending' }].map((p) => ({ ...p, out: purchaseTag(p) })),
   // an asking-price listing (migration 64): its price in a line, and when it went up (the API gives the seller's number ready to show)
   askingLine: [[12500, true], [12500, false], [9, false], [1250000, true]].map(([price, near]) => ({ price, near, out: askingLine(price, near) })),
+  // how it shows (priceWays.ts, migration 164): the full price, plus GST with the full price beside it, or on application
+  askingView: [
+    { price_type: 'asking', asking_price: 49500, near_offer: true }, { price_type: 'plus_gst', asking_price: 49500, near_offer: true }, { price_type: 'plus_gst', asking_price: 49501, near_offer: false },
+    { price_type: 'plus_gst', asking_price: 12, near_offer: false }, { price_type: 'plus_gst', asking_price: 9999999, near_offer: false }, { price_type: 'poa', asking_price: null, start_price: 0, near_offer: false },
+    { price_type: 'poa', asking_price: null, start_price: 0, near_offer: true }, { price_type: null, asking_price: null, start_price: 0 }, { price_type: null, asking_price: 18500, near_offer: true }, { asking_price: null, start_price: 18500 },
+  ].map((l) => ({ l, out: askingView(l), text: askingText(l), near: askingText(l, true), short: askingShort(l) })),
+  // its GST, in whole dollars each way, and what a dealer reads as they type
+  gst: [1, 7, 10, 45000, 45001, 45455, 124990, 9090909].map((before) => ({ before, out: withGst(before), shows: priceShows(before) }))
+    .concat([[45000, 49500], [45454, 50000], [45000, 50000], [45454, 49999]].map(([before, kept]) => ({ before, kept, out: fullPrice(before, kept), shows: priceShows(before, kept) }))),
+  beforeGst: [11, 12, 49500, 49999, 50000, 50001, 9999999].map((full) => ({ full, out: beforeGst(full), sale: saleShows(full) })),
+  priceTypes: [...MARKET_CATEGORIES, 'utes', ''].flatMap((cat) => [['asking'], ['asking', 'poa'], ['asking', 'plus_gst', 'poa'], null].map((ways) => ({ cat, ways, out: priceTypesFor(cat, ways) }))),
   // Log-in and security's lines (authWords.ts): each second step named, and when it was added and last used (Brisbane's day)
   stepName: [['passkey', 'Chrome on Mac', null, null], ['passkey', 'A passkey', null, null], ['passkey', '', null, null], ['totp', 'Authenticator app', null, null],
     ['sms', null, '•••• ••• 678', 'sms'], ['sms', null, null, 'sms'], ['sms', 'WhatsApp', '•••• ••• 678', 'whatsapp'], ['sms', null, null, 'whatsapp'], ['sms', null, '•••• ••• 678', null]]
@@ -1646,6 +1668,8 @@ const appCases = {
     { kind: 'discount', price: null, was: 32500, asking: 32500, extra: null, last_day: '2026-12-24', state: null },
     { kind: 'discount', price: 30500, was: 32500, asking: 32500, extra: null, last_day: '2027-02-29', state: 'XX' },
     { kind: 'discount', price: 30500, was: 32500, asking: 32500, extra: null, last_day: 'not a day', state: '' },
+    // on one with its price on application (migration 164)
+    { kind: 'extra', price: null, was: null, asking: null, extra: 'A free first service', last_day: '2026-12-24', state: 'QLD' },
   ].map((o, i) => ({ ...o, id: i + 1, store: i === 6 ? 'A & B {Motors}' : 'Westside Trucks', slug: 'westside-trucks', ends_at: '2026-12-24T14:00:00Z' }))
     .map((o) => ({ o, out: watchOfferLines(o) })),
   seeAllLine: [8, 1, 0, 2.5, -3, null].map((n) => ({ n, out: seeAllLine(n) })),
@@ -1675,6 +1699,8 @@ const appCases = {
     { method: 'classified', asking_price: 9000, was_price: null, sale_ends_at: null },
     { method: 'auction', asking_price: null, was_price: 10000, sale_ends_at: '2027-01-02T09:00:00Z' },
     { method: 'classified', asking_price: 9000, was_price: 10000, sale_ends_at: 'not a date' },
+    // plus GST (migration 164): which of its two prices that was
+    { method: 'classified', price_type: 'plus_gst', asking_price: 49500, was_price: 55000, sale_ends_at: '2027-01-02T09:00:00Z' },
   ].map((lot) => ({ lot, now: '2026-12-18T05:00:00Z', out: saleLines(lot, Date.parse('2026-12-18T05:00:00Z')) })),
   // white or dark words on a store's own colour
   // help writing a listing (register section 92): what each category's seller can pick (describeTagsFor()), and the price
@@ -1938,6 +1964,8 @@ const out = {
   // what's bought on its own (src/lib/services.ts; Words/ServiceWords.cs, migration 159), and vehicle history reports
   // (src/lib/vehicleReport.ts; Words/VehicleReport.cs, migration 160): the sections' words, held by exported cases
   services: { names: SERVICE_NAMES, said: SERVICE_SAID, prices: DEFAULT_SERVICE_PRICES },
+  // how an asking price shows (src/lib/priceWays.ts; Words/PriceWays.cs, migration 164): what each way's for, and what's wrong
+  priceWays: { categories: PRICE_WAY_CATEGORIES, max: ASKING_MAX, errors: PRICE_WAY_ERRORS, words: { ...PRICE_WAYS } },
   // special and finance offers on a business's listings (src/lib/listingOffers.ts; Words/ListingOffers.cs, migration 163): the
   // buyer's sentences with their blanks, the loans a comparison rate's worked out on, its warning, and a picture's size
   listingOffers: { view: { ...OFFER_VIEW }, bases: COMPARISON_BASES, warning: COMPARISON_WARNING, picture: { ...OFFER_PICTURE_SIZE, said: OFFER_PICTURE } },

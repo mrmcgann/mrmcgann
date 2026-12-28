@@ -132,7 +132,7 @@ ok('the website picks nothing: a category is set by a tap on a suggestion or the
   && /\(click\)="pickListed\(c\.key\)"/.test(page) && /\(click\)="picked\.emit\(x\)"/.test(box) && (box.match(/picked\.emit/g) || []).length === 1);
 const swift = read('ios/Tyrebiter/Sources/ListItemView.swift'), kotlin = read('android/app/src/main/java/au/com/tyrebiter/app/ui/ListItem.kt');
 ok('nor does either app', (swift.match(/form\.set\("category"/g) || []).length === 1 && (swift.match(/\bchoose\(c\)/g) || []).length === 2
-  && (kotlin.match(/form\.with\("category"/g) || []).length === 1 && (kotlin.match(/pickIdea\(/g) || []).length === 2 && (kotlin.match(/pickListed\(/g) || []).length === 2,
+  && (kotlin.match(/\.with\("category"/g) || []).length === 1 && (kotlin.match(/pickIdea\(/g) || []).length === 2 && (kotlin.match(/pickListed\(/g) || []).length === 2,
 JSON.stringify([swift.match(/\bchoose\(c\)/g)?.length, kotlin.match(/pickIdea\(/g)?.length, kotlin.match(/pickListed\(/g)?.length]));
 const KEYS = ['whatHint', 'whatExample', 'ideas', 'ideasNone', 'orChoose', 'chooseOther', 'fromTitle'];
 for (const app of ['ios/Tyrebiter/Resources/shared.json', 'android/app/src/main/assets/shared.json']) {

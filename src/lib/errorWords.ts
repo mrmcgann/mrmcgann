@@ -157,6 +157,7 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("watch_offer_listing")) return say("An offer goes on one of your business's live asking-price listings.");
   if (m.includes("watch_offer_kind")) return say("Choose a discount or something extra.");
   if (m.includes("watch_offer_days")) return say("An offer runs for the rest of today and 1 to 7 more days.");
+  if (m.includes("watch_offer_poa")) return say("Its price is on application, so there's no price to take a discount off. Offer something extra instead.");
   if (m.includes("watch_offer_amount")) return say("A discount is in whole dollars, less than the asking price.");
   if (m.includes("watch_offer_extra")) return say("Say what's included in 3 to 50 characters, with no phone numbers, emails, websites or quote marks.");
   if (m.includes("watch_offer_watchers")) return say("Nobody's watching that listing yet, so there's no one to send it to.");
@@ -204,6 +205,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     "dealer_services", "top_picks", "store_locations", "store_makes",
     // its special and finance offers, and its lenders (migration 163)
     "listing_offer", "store_lender",
+    // how an asking price shows (migration 164): plus GST or on application, who can and what for
+    "price_way",
     // personal and business memberships (migration 87): a business's details, switching, and our team's changes
     "membership",
     // 360° spins (migration 88): who can make one, of which listing, and its pictures

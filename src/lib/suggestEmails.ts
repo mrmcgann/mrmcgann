@@ -9,6 +9,7 @@
 // Pure, so the API reads these through shared.json ("suggestEmail").
 import { moneyAuto as money } from "./format.ts";
 import { closeLabel } from "./listingPlans.ts";
+import { PRICE_WAYS } from "./priceWays.ts";
 
 /** suggest_email_limits() in migration 135: how many listings an email holds and the fewest worth sending, how many days
  *  back a listing counts as new, how recently a member must have looked at, watched or bid on something (days), the day
@@ -79,7 +80,8 @@ export function suggestEmailLine(l: SuggestEmailLot): string {
   let price: string[];
   if (l.method === "classified") {
     const ask = num(l.asking_price) || num(l.start_price);
-    price = [`asking price ${money(ask)}${l.near_offer === true ? " or near offer" : ""}${num(l.was_price) > ask ? ` (was ${money(num(l.was_price))})` : ""}`];
+    // none: its price is on application (migration 164)
+    price = [ask <= 0 ? PRICE_WAYS.poa.toLowerCase() : `asking price ${money(ask)}${l.near_offer === true ? " or near offer" : ""}${num(l.was_price) > ask ? ` (was ${money(num(l.was_price))})` : ""}`];
   } else if (l.method === "buynow") {
     price = [`Buy Now ${money(num(l.buy_now_price))}${num(l.quantity) > 1 ? " each" : ""}`];
   } else {

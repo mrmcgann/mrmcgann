@@ -89,6 +89,7 @@ export const DEALER_PERKS: string[] = [
   "No listing fee for each listing up to your package's number at once",
   "Asking-price listings stay up while your package does: no relisting",
   "Your store page, included",
+  "Trucks, buses and trailers priced plus GST, and price on application for new ones and new boats",
   "Change it whenever you like: more starts straight away, less with your next month",
 ];
 

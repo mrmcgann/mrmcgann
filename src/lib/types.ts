@@ -138,6 +138,9 @@ export interface Lot {
   method?: "auction" | "tender" | "classified" | "buynow";
   /** an asking-price listing's price, whether the seller is open to offers, and whether their number shows */
   asking_price?: number | null;
+  /** how it shows (migration 164; priceWays.ts): the full price, plus GST (the full price beside it), or on application (no
+   *  price at all) */
+  price_type?: "asking" | "plus_gst" | "poa";
   /** when it was taken down (migration 58: by our team; migration 64: by its seller too) */
   withdrawn_at?: string | null;
   near_offer?: boolean;

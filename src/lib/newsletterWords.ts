@@ -6,6 +6,7 @@ import { money } from "./format.ts";
 import { lotFees, priceBreakdown } from "./fees.ts";
 import { closeLabel } from "./listingPlans.ts";
 import { NO_BUYER_FEES } from "./marketplace.ts";
+import { PRICE_WAYS, askingText, askingView } from "./priceWays.ts";
 import type { Fees, Lot } from "./types.ts";
 
 const brisbane = (d: Date) => new Date(d.toLocaleString("en-US", { timeZone: "Australia/Brisbane" }));
@@ -31,7 +32,7 @@ const agentLine = (l: NewsletterLot, fees: Fees, siteUrl: string) =>
 // the marketplace's: where it is, the current bid or the starting price, Buy Now if there is one, and when it closes on
 // the listing's own clock (anything it doesn't have is left out); an asking price (migration 64) as just that
 const marketLine = (l: NewsletterLot, siteUrl: string) => (l.method === "classified" ? [
-  l.title, [l.suburb, l.state].filter(Boolean).join(", "), `asking price ${money(Number(l.asking_price ?? l.start_price) || 0)}${l.near_offer ? " or near offer" : ""}`,
+  l.title, [l.suburb, l.state].filter(Boolean).join(", "), askingView(l).poa ? PRICE_WAYS.poa.toLowerCase() : `asking price ${askingText(l, true)}`,
 ] : [
   l.title, [l.suburb, l.state].filter(Boolean).join(", "), `${l.bid_count ? "current bid" : "starting price"} ${money(priceOf(l))}`,
   l.buy_now_price ? `Buy Now ${money(l.buy_now_price)}` : "", l.ends_at ? `closes ${closeLabel(l.ends_at, l.state)}` : "",

@@ -302,7 +302,8 @@ export const FINANCE_PAGE = {
   heading: "Finance it your way.",
   lede: "Work out your repayments, then compare lenders and brokers side by side. Get pre-approved before you bid, so you know exactly what you can spend.",
   listingLabel: "Listing:",
-  listing: (id: number, buyNow: boolean, asking = false) => `(Listing #${id}). The price shown is its ${asking ? "asking price" : buyNow ? "Buy Now price" : "current bid"}. You pay the seller directly: there are no buyer fees.`,
+  listing: (id: number, buyNow: boolean, asking = false, poa = false) =>
+    `(Listing #${id}). ${poa ? "Its price is on application, so put in the one the seller gives you." : `The price shown is its ${asking ? "asking price" : buyNow ? "Buy Now price" : "current bid"}.`} You pay the seller directly: there are no buyer fees.`,
   price: "Price",
   priceLabel: "Price in dollars",
   deposit: "Deposit or trade-in",
@@ -364,12 +365,14 @@ export function partnerFees(p: Pick<Partner, "establishment_fee" | "monthly_fee"
     .filter(Boolean).join(", ") || FINANCE_PAGE.feesNone;
 }
 /** Where the finance page starts: a listing's price (an asking price; an auction's Buy Now, else its bid or starting
- *  price), else ?price= (between $1,000 and $2,000,000), else $25,000. */
+ *  price), else ?price= (between $1,000 and $2,000,000), else $25,000. One with its price on application has none to start
+ *  from (migration 164). */
 export function financeStartPrice(
   lot: { method?: string | null; asking_price?: number | null; start_price?: number | null; buy_now_price?: number | null; current_bid?: number | null } | null,
   price: string | null,
 ): number {
-  if (lot) return Math.round(lot.method === "classified" ? Number(lot.asking_price ?? lot.start_price ?? 0) : lot.buy_now_price || Math.max(lot.current_bid || 0, lot.start_price || 0));
+  const own = lot ? Math.round(lot.method === "classified" ? Number(lot.asking_price ?? lot.start_price ?? 0) : lot.buy_now_price || Math.max(lot.current_bid || 0, lot.start_price || 0)) : 0;
+  if (own > 0) return own;
   return Math.round(Math.min(Math.max(Number(price) || 25000, 1000), 2000000));
 }
 type LinkLot = { id: number; make?: string | null; model?: string | null; year?: number | null } | null;

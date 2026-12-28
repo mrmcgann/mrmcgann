@@ -87,7 +87,8 @@ ok("grants: every other function the server's alone", serverFns.every((f) => new
 
 // ---- the functions migration 141 copies, held to the ones they replace (only the market added)
 const copied = { dealer_stock: '000137_', dealer_stock_csv: '000137_' };
-const later = files.filter((f) => f > m141file && new RegExp(`function public\\.(${Object.keys(copied).join('|')})\\(`).test(read(MIG + f)));
+// (migration 164 adds how a listing's price shows to both: priceways.test.mjs holds its copies to these)
+const later = files.filter((f) => f > m141file && !f.includes('000164_') && new RegExp(`function public\\.(${Object.keys(copied).join('|')})\\(`).test(read(MIG + f)));
 ok('copies: nothing after migration 141 changes them again (or this test moves on with it)', later.length === 0, later);
 const undo = {
   dealer_stock: (t) => t.replace(' v_platform boolean := platform_mode(); v_market jsonb;', ' v_platform boolean := platform_mode();')

@@ -6,10 +6,11 @@ import { CAT, kindLabel } from "./vehicles.ts";
 import { SELLER_TYPE, type SellerType } from "./listing.ts";
 import { deliveryLines, paymentLines } from "./listItem.ts";
 import { CAR_RATINGS, safetyCell } from "./carRatings.ts";
+import { askingText, askingView } from "./priceWays.ts";
 
 export interface CompareLot {
   id: number; status: string; current_bid?: number | null; start_price?: number | null; buy_now_price?: number | null; sold_price?: number | null;
-  method?: string | null; asking_price?: number | null; near_offer?: boolean | null;
+  method?: string | null; asking_price?: number | null; price_type?: string | null; near_offer?: boolean | null;
   bid_count?: number | null; has_reserve?: boolean | null; reserve_met?: boolean | null; ends_at?: string | null;
   year?: number | null; category: string; kind?: string | null; odometer?: number | null; hours?: number | null;
   transmission?: string | null; fuel?: string | null; drive?: string | null; engine?: string | null; engine_cc?: number | null;
@@ -25,7 +26,8 @@ const n = (v: number | string | null | undefined) => Number(v) || 0;
  *  or its asking price. */
 export function comparePrice(l: CompareLot): string {
   if (l.status === "sold") return n(l.sold_price) > 0 ? `${money(n(l.sold_price))} (sold)` : "Sold";
-  if (l.method === "classified") return `${money(n(l.asking_price ?? l.start_price))} (asking${l.near_offer ? ", or near offer" : ""})`;
+  // plus GST, the full price is beside it; on application, there's none (migration 164)
+  if (l.method === "classified") return askingView(l).poa ? askingText(l) : `${askingText(l)} (asking${l.near_offer ? ", or near offer" : ""})`;
   return n(l.bid_count) > 0 ? `${money(n(l.current_bid))} (current bid)` : `${money(Math.max(n(l.current_bid), n(l.start_price)))} (starting price)`;
 }
 

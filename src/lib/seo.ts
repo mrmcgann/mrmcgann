@@ -4,6 +4,7 @@
 import { CAT, PARTS_CATEGORIES, STATE_NAMES, canonicalMake, modelsFor } from "./vehicles.ts";
 import { CHECK_KEYS } from "./listing.ts";
 import type { Lot } from "./types";
+import { askingText, askingView } from "./priceWays.ts";
 
 export const SITE_NAME = "Tyrebiter";
 /** Sales in the last 18 months count towards a make or model page (same window as the price range). */
@@ -18,7 +19,7 @@ export const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(
 
 type SeoLot = Pick<Lot, "id" | "title" | "status" | "year" | "make" | "model" | "variant" | "odometer" | "hours" | "transmission" | "fuel" | "suburb" | "state" | "current_bid" | "start_price" | "ends_at" | "sold_price" | "category" | "bid_count"> &
   Partial<Pick<Lot, "body" | "colour" | "drive" | "engine" | "seats" | "registration" | "runs" | "take" | "subtitle" | "verified" | "ppsr_checked_at" | "buy_now_price" | "condition">>
-  & { method?: string | null; asking_price?: number | null; near_offer?: boolean | null };
+  & { method?: string | null; asking_price?: number | null; price_type?: string | null; near_offer?: boolean | null };
 
 /** What we can truthfully say this listing was checked for (only what's recorded on it). */
 export function checkedClaim(l: Pick<SeoLot, "verified" | "ppsr_checked_at">): string {
@@ -51,7 +52,8 @@ export function lotSeoDescription(l: SeoLot, allIn: number | null, market = fals
   let money = "";
   if (market && l.method === "classified") {
     // an asking price (migration 64): just that, with no close (it's an advertisement, not an auction)
-    if (l.status === "live" && Number(l.asking_price ?? l.start_price) > 0) money = `Asking ${aud(Number(l.asking_price ?? l.start_price))}${l.near_offer ? " or near offer" : ""}.`;
+    // (plus GST with the full price beside it, or on application: migration 164)
+    if (l.status === "live") money = askingView(l).poa ? `${askingText(l)}.` : `Asking ${askingText(l, true)}.`;
   } else if (market) {
     const buyNow = l.status === "live" && Number(l.buy_now_price) > 0 ? `, Buy Now ${aud(Number(l.buy_now_price))}` : "";
     if (l.status === "sold" && l.sold_price) money = `Sold for ${aud(l.sold_price)}.`;

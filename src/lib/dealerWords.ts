@@ -47,6 +47,8 @@ export interface StockRow {
   id: number; stock_ref?: string | null; title: string; category: string; make: string | null; model: string | null; year: number | null;
   status: string; method: string | null; package: string | null; covered: boolean; tier: string | null;
   price: number | null; was_price: number | null; bid_count: number | null; cover_url?: string | null;
+  /** how an asking price shows (migration 164): asking, plus_gst (its price is the full one) or poa (none) */
+  price_type?: string | null;
   published_at: string | null; ends_at: string | null; age: number | null; aged: "aged" | "soon" | null;
   views: number; views_total: number; watchers: number; emails: number; chats: number; calls: number; questions: number; bidders: number; offers: number;
   photos: number; words: number; ended: string | null; rating: Rating | null;
@@ -469,7 +471,7 @@ export interface DealerOffer {
   emails: number; calls: number;
 }
 export interface OfferListing {
-  id: number; title: string; asking_price: number; state: string | null; stock_ref: string | null; cover_path: string | null; cover_url?: string | null; watchers: number;
+  id: number; title: string; asking_price: number | null; price_type?: string | null; state: string | null; stock_ref: string | null; cover_path: string | null; cover_url?: string | null; watchers: number;
   running: { id: number; kind: "discount" | "extra"; amount: number | null; price: number | null; was: number; extra: string | null; last_day: string; ends_at: string; sent_to: number } | null;
   next_at: string | null;
 }
@@ -509,7 +511,8 @@ export const OFFERS_PAGE = {
     `Our team has stopped your business sending watchlist offers: ${String(why ?? "").trim().replace(/[.!? ]+$/, "")}. Offers you've already sent run to their end, so honour them for any member who takes one up.`,
   contact: "Contact us",
   listings: "Your asking-price listings",
-  listing: (id: number, asking: string, ref: string | null) => `Listing ${id}${ref ? `, stock number ${ref}` : ""}, asking ${asking}`,
+  /** (its price, or that it's on application: migration 164) */
+  listing: (id: number, asking: string | null, ref: string | null) => `Listing ${id}${ref ? `, stock number ${ref}` : ""}, ${asking ? `asking ${asking}` : "price on application"}`,
   none: "No live asking-price listings yet. Offers go on an asking-price listing.",
   watching: (n: number) => (n === 1 ? "1 member watching" : `${n} members watching`),
   nobody: "Nobody's watching it yet.",
@@ -520,6 +523,8 @@ export const OFFERS_PAGE = {
   kinds: [["discount", "A lower price"], ["extra", "Something extra"]] as [string, string][],
   amount: "How much off",
   amountHint: (asking: string) => `In whole dollars, off its asking price of ${asking}.`,
+  /** one with no price to take anything off (migration 164) */
+  extraOnly: "Its price is on application, so an offer on it is something extra.",
   extra: "What's included",
   extraHint: "Up to 50 characters, like: Free rego transfer and a full tank.",
   days: "How long it runs",

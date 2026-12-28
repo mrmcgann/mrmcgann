@@ -6,7 +6,7 @@
 // Pure: no Node or framework imports.
 
 export type ScreenKind = "listing" | "question";
-export type ScreenReason = "contact" | "prohibited" | "scam" | "rights" | "offensive" | "photos" | "category" | "other";
+export type ScreenReason = "contact" | "prohibited" | "scam" | "rights" | "price" | "offensive" | "photos" | "category" | "other";
 
 /** Each rule a check can flag, what staff see it as, and what it's checked against (on listings, questions or both). */
 export const SCREEN_REASONS: { key: ScreenReason; label: string; rule: string; on: ScreenKind[] }[] = [
@@ -18,6 +18,8 @@ export const SCREEN_REASONS: { key: ScreenReason; label: string; rule: string; o
     rule: "Signs of a scam: asking for payment by gift card, cryptocurrency or a money transfer service, or to anyone but the seller; a shipping or escrow agent; a seller who can't meet or show the item (overseas, deployed or moving away); a deposit asked for before anyone has seen it; or a price far too low with pressure to pay fast." },
   { key: "rights", label: "Takes away buyers' rights", on: ["listing"],
     rule: "From a business seller only: words telling buyers they have no right to a refund, repair or replacement (such as \"no refunds\", \"no returns\" or \"sold as is, no warranty\"), which the consumer guarantees give them. A private seller may sell as is." },
+  { key: "price", label: "Not the full price", on: ["listing"],
+    rule: "With an asking price or a Buy Now price: words that ask for more than the listing's price (GST on top of it, or a fee every buyer pays), that give a different price or say to ask for it (such as \"POA\"), or a price that's only a placeholder, such as $1. A listing whose price is plus GST gives the full price too, and one on application has none: neither is a problem by itself. Nor is shipping, or what a buyer pays their state to register or transfer it." },
   { key: "offensive", label: "Offensive", on: ["listing", "question"],
     rule: "Offensive, abusive, threatening, discriminatory, sexual or violent words or pictures." },
   { key: "photos", label: "Photos", on: ["listing"],

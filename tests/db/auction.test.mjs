@@ -17909,6 +17909,161 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`update stores set status = 'draft', paid_until = null where id = ${ST}`); await c.query(`update lots set status = 'cancelled' where seller_id = '${U.LOO}'`);
 }
 
+// ---------- how an asking price shows (migration 164): in full, plus GST with the full price beside it, or on application for something new ----------
+{
+  let q, r, v;
+  Object.assign(U, { PWD: '1640aaaa-0000-4000-8000-000000000164', PWN: '1640bbbb-0000-4000-8000-000000000164', PWP: '1640cccc-0000-4000-8000-000000000164', PWB: '1640dddd-0000-4000-8000-000000000164' });
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  for (const [k, first, mobile, email, company, gst] of [['PWD', 'Gwen', '0491570164', 'gwen@x.example', 'Saltbush Trucks Pty Ltd', true], ['PWN', 'Nora', '0491570174', 'nora@x.example', 'Nora Trucks Pty Ltd', false],
+    ['PWP', 'Pat', '0491570184', 'pat@x.example', null, false], ['PWB', 'Bill', '0491570194', 'bill@x.example', null, false]]) {
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], email]);
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Price', mobile = $3, mobile_verified = true, authenticated_at = now(), terms_version = $4,
+      company_name = $5, abn = case when $5::text is not null then '51824753556' end, gst_registered = $6, state = 'QLD' where id = $1`, [U[k], first, mobile, TERMS, company, gst]);
+  }
+  const one = async (sql, params) => (await c.query(sql, params)).rows[0]?.x;
+  const said = (e) => { const t = String(e ?? '').split('price_way:')[1]?.split('\n')[0].trim(); return t ?? (e ? `(${e})` : null); };
+  const store = async (who, slug, name, plan) => {
+    const id = Number(await one(`insert into stores (owner_id, slug, name, state, suburb, status, approval, paid_until) values ('${U[who]}', $1, $2, 'QLD', 'Yatala', 'active', 'approved', now() + interval '20 days') returning id x`, [slug, name]));
+    await c.query(`insert into store_private (store_id, plan, listing_limit) values (${id}, $1::text, case when $1::text <> 'store' then 30 end) on conflict (store_id) do update set plan = excluded.plan, listing_limit = excluded.listing_limit`, [plan]);
+    return id;
+  };
+  const ways = async (who) => (await one(`select seller_price_ways('${U[who]}') x`)).join();
+
+  // ---- the sums, and how they're said
+  q = (await c.query(`select count(*) filter (where before_gst(with_gst(n)) <> n)::int back, count(*) filter (where with_gst(n) < n * 1.1 or with_gst(n) - 1 >= n * 1.1)::int near from generate_series(1, 200000) n`)).rows[0];
+  ok('price ways: the full price is the price before GST with its GST, never under it, for every whole dollar to $200,000', q.back === 0 && q.near === 0, JSON.stringify(q));
+  q = (await c.query(`select asking_price_words('asking', 49500) a, asking_price_words('plus_gst', 49500) b, asking_price_words('poa', null) c`)).rows[0];
+  ok('price ways: said in full, plus GST with the full price, or on application', q.a === '$49,500' && q.b === '$45,000 + GST ($49,500 including GST)' && q.c === 'price on application', JSON.stringify(q));
+
+  // ---- who has them: a dealer package's, while its store's on show; plus GST once the business is registered for it
+  ok('price ways: a person, and a business without a package, show the full price', await ways('PWP') === 'asking' && await ways('PWD') === 'asking');
+  const ST = await store('PWD', 'saltbush-164', 'Saltbush Trucks', 'store');
+  ok('price ways: a store on its own too', await ways('PWD') === 'asking', await ways('PWD'));
+  const each = [];
+  for (const plan of ['lite', 'standard', 'enhanced', 'premium', 'ultimate']) { await c.query(`update store_private set plan = $1, listing_limit = 30 where store_id = ${ST}`, [plan]); each.push(await ways('PWD')); }
+  ok('price ways: every dealer package has both', each.length === 5 && each.every((x) => x === 'asking,plus_gst,poa'), each.join(' | '));
+  await store('PWN', 'nora-164', 'Nora Trucks', 'lite');
+  ok("price ways: a business that isn't registered for GST has only price on application", await ways('PWN') === 'asking,poa', await ways('PWN'));
+  await c.query(`update stores set approval = 'asked' where id = ${ST}`); const hidden = await ways('PWD'); await c.query(`update stores set approval = 'approved' where id = ${ST}`);
+  ok("price ways: and nothing while its store isn't on show", hidden === 'asking', hidden);
+  r = await as('PWD', `select seller_price_ways('${U.PWD}')`); ok("price ways: asked by the API alone", /permission denied/.test(r.error || ''), JSON.stringify(r));
+
+  // ---- a listing: its price kept as the way it shows says, and checked as it goes up
+  const put = async (o) => {
+    const id = Number(await one(`select nextval('lot_number_seq')::bigint x`)), who = o.who ?? 'PWD';
+    await c.query(`insert into lots (id, status, title, category, vehicle_type, kind, make, model, year, odometer, state, suburb, postcode, method, price_type, asking_price, start_price, near_offer, seller_id, gst_status, condition, registration, pickup, shipping, pay_methods, take)
+      values ($1, 'draft', $2, $3, 'truck', $4, 'Isuzu', $5, 2027, 12, 'QLD', 'Yatala', '4207', $6, $7, $8::numeric::int, coalesce($8::numeric, 0), $9, $10, $11, $12, $13, 'allowed', '[]', '{bank}', 'Factory body with a towbar and a toolbox.')`,
+    [id, o.title, o.cat ?? 'trucks', o.kind ?? 'tipper', o.model ?? 'FRR 110-240', o.method ?? 'classified', o.type ?? 'asking', o.price ?? null, o.near ?? false, U[who], o.gst ?? 'inc', o.condition ?? null, o.rego ?? 'unregistered']);
+    await c.query(`insert into lot_private (lot_id, seller_address) values ($1, '9 Sample Road, Yatala QLD 4207')`, [id]);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Gwen Price', '{}', '{}')`, [id, U[who]]);
+    return id;
+  };
+  const cover = async (id, who = 'PWD') => { const p = await as('service', `select apply_listing_plan(${id}, '${U[who]}', '{"package":"basic"}') q`); return p.error ? p : as('service', `update lots set status = 'live', published_at = now() where id = ${id} returning status`); };
+  const row = async (id) => (await c.query(`select price_type t, asking_price::float a, start_price::float s, near_offer n, condition c, status from lots where id = $1`, [id])).rows[0];
+  const P1 = await put({ title: 'Tipper, plus GST', type: 'plus_gst', price: 49500, near: true }), A1 = await put({ title: 'Tipper, on application', type: 'poa', price: 49500, near: true, condition: 'new' });
+  const F1 = await put({ title: 'Tipper, the full price', price: 60000 });
+  q = [await row(P1), await row(A1)];
+  ok('price ways: plus GST keeps the full price, and on application keeps none, nor an offer near it', q[0].a === 49500 && q[0].s === 49500 && q[0].n === true && q[1].a === null && q[1].s === 0 && q[1].n === false, JSON.stringify(q));
+  r = [await cover(P1), await cover(A1), await cover(F1)];
+  ok('price ways: each goes up under a dealer package', r.every((x) => x.rows?.[0]?.status === 'live'), JSON.stringify(r));
+  const NOT = [
+    ['a used one', { type: 'poa', condition: 'used' }, "price on application is only for something new. Say it's new, or give it a price"], ["one that doesn't say", { type: 'poa' }, "price on application is only for something new. Say it's new, or give it a price"],
+    ['one with a number plate', { type: 'poa', condition: 'new', rego: 'registered' }, "something that's been registered isn't new, so give it a price"], ['a car', { type: 'poa', condition: 'new', cat: 'cars', kind: 'ute' }, 'price on application is for trucks, buses, trailers and boats'],
+    ['a boat plus GST', { type: 'plus_gst', price: 49500, cat: 'boats', kind: 'tinny' }, 'prices plus GST are for trucks, buses and trailers'], ["plus GST when its GST isn't said", { type: 'plus_gst', price: 49500, gst: 'private' }, 'a price plus GST is for a business registered for GST. Add it to your business details first'],
+    ["plus GST from a business that isn't registered", { type: 'plus_gst', price: 49500, who: 'PWN' }, 'a price plus GST is for a business registered for GST. Add it to your business details first'],
+  ];
+  for (const [what, o, want] of NOT) { const id = await put({ title: `Not ${what}`, ...o }), g = await cover(id, o.who); ok(`price ways: not ${what}`, said(g.error) === want, `${g.error ?? 'went live'}`); }
+  {
+    const id = await put({ title: "A person's", who: 'PWP', type: 'poa', condition: 'new' });
+    await c.query(`insert into listing_fees (lot_id, seller_id, kind, amount, gst, reason, plan) values ($1, $2, 'credit', 49, 0, 'Test', '{"package":"basic"}')`, [id, U.PWP]);
+    const g = await as('service', `update lots set status = 'live', published_at = now() where id = ${id} returning status`);
+    ok("price ways: not a person's", said(g.error) === 'prices plus GST and price on application come with a dealer package, while your store is on show', g.error);
+  }
+  for (const [what, sql] of [['a price on one on application', `update lots set price_type = 'poa', asking_price = null, start_price = 0 where id = ${F1}`], ['another way', `update lots set price_type = 'offers' where id = ${F1}`]]) {
+    await c.query('savepoint s').catch(() => {}); const g = await as('service', sql); ok(`price ways: not ${what}`, !!g.error, 'taken');
+  }
+  {
+    const id = await put({ title: 'An auction', method: 'auction', type: 'plus_gst', price: 5000 });
+    ok('price ways: an auction never has one', (await row(id)).t === 'asking', JSON.stringify(await row(id)));
+  }
+  ok('price ways: one on application is in the highest price band, and plus GST goes by the full price', Number(await one(`select listing_lot_band(${A1}) x`)) === 6 && Number(await one(`select listing_lot_band(${P1}) x`)) === 6
+    && Number(await one(`select listing_lot_band(${await put({ title: 'In between', type: 'plus_gst', price: 20000 })}) x`)) === 6 && Number(await one(`select listing_lot_band(${await put({ title: 'Under it', type: 'plus_gst', price: 19999 })}) x`)) === 5);
+
+  // ---- what a price sorts, counts and says
+  const found = async (f) => { const g = await as('anon', `select id from search_lots($1::jsonb, 100, 0)`, [JSON.stringify({ cat: 'trucks', make: 'Isuzu', ...f })]); return (g.rows ?? []).map((x) => Number(x.id)).filter((id) => [P1, A1, F1].includes(id)); };
+  const [dear, cheap] = [await found({ sort: 'price_desc' }), await found({ sort: 'price' })];
+  ok('price ways: one with no price comes last, dearest or cheapest first', dear.join() === [F1, P1, A1].join() && cheap.join() === [P1, F1, A1].join(), JSON.stringify([dear, cheap]));
+  ok('price ways: and is in no price range', (await found({ min: '1' })).sort().join() === [P1, F1].sort().join() && (await found({ max: '49500' })).join() === String(P1) && (await found({ max: '49499' })).length === 0 && !(await found({ cat: 'cheap' })).includes(A1));
+  q = (await c.query(`select id, search_doc(l)->>'price_live' p, search_doc(l) ? 'price_live' h from lots l where id = any($1) order by id`, [[P1, A1]])).rows;
+  ok('price ways: the search engine is told the full price, or none', Number(q[0].p) === 49500 && q[1].h === false, JSON.stringify(q));
+  q = (await c.query(`select id, lot_price_line(method, asking_price, near_offer, bid_count, current_bid, start_price) w, dealer_price_of(l)::float d, screen_listing_doc(id)::text s from lots l where id = any($1) order by id`, [[P1, A1]])).rows;
+  ok('price ways: messages say the full price, or that it\'s on application', q[0].w.includes('$49,500') && q[1].w === 'Price on application.' && q[0].d === 49500 && q[1].d === null, JSON.stringify(q.map((x) => [x.w, x.d])));
+  ok('price ways: and so does what the automatic checks read', q[0].s.includes('$45,000 + GST ($49,500 including GST)') && q[1].s.includes('price on application, which is only for something new'), q[1].s.slice(0, 400));
+  {
+    // words that give another price than the listing's are flagged for a person, on a listing and never on a question
+    const k = (await c.query(`insert into screen_checks (kind, item, lot_id, fingerprint, current) values ('listing', $1::text, $1::bigint, 'price-ways', false) returning id`, [String(P1)])).rows[0].id;
+    const r = await as('service', `select screen_record($1, '{"verdict": "flag", "reasons": ["price"], "photos": [], "note": "The words say to add GST to its price."}'::jsonb, 'claude-haiku-5-5', '{}'::uuid[]) x`, [k]);
+    const w = (await c.query(`select screen_reasons()->'question' ? 'price' q`)).rows[0];
+    ok('price ways: words that give another price are flagged for a person', !r.error && r.rows[0].x?.verdict === 'flag' && r.rows[0].x.reasons.join() === 'price' && w.q === false, r.error || JSON.stringify([r.rows, w]));
+    await c.query(`delete from screen_checks where id = $1`, [k]);
+  }
+  {
+    // a saved search hears of each, by its price if it asks for one
+    await c.query(`insert into saved_searches (user_id, label, query) values ('${U.PWB}', 'All of them', '{"cat": "trucks", "make": "Isuzu"}'), ('${U.PWB}', 'Priced', '{"cat": "trucks", "make": "Isuzu", "min": "1000"}')`);
+    const N1 = await put({ title: 'Tipper, new today', type: 'poa', condition: 'new' }), N2 = await put({ title: 'Tipper, plus GST today', type: 'plus_gst', price: 88000 });
+    await cover(N1); await cover(N2);
+    await as('service', `select queue_search_alerts()`);
+    const n = (await c.query(`select title, body from notifications where user_id = '${U.PWB}'`)).rows, all = JSON.stringify(n);
+    ok('price ways: a saved search says how each is priced, and one asking for a price never finds one without', n.length > 0 && all.includes('$80,000 + GST ($88,000 including GST)') && /price on application/i.test(all)
+      && !/\$0\b/.test(all) && !n.some((x) => /Priced/.test(x.title + x.body) && /new today/.test(x.body)), all.slice(0, 900));
+    await c.query(`update lots set status = 'passed', ends_at = now() where id = any($1)`, [[N1, N2]]);
+  }
+
+  // ---- the dealer's side
+  q = (await c.query(`select partner_stock_doc(l, '${U.PWD}') p, api_listing_doc(l) a from lots l where id = any($1) order by id`, [[P1, A1]]).catch((e) => ({ rows: [{ error: e.message }] }))).rows;
+  ok('price ways: its software reads how each shows', q[0].p?.price_type === 'plus_gst' && Number(q[0].p.price) === 49500 && Number(q[0].p.price_before_gst) === 45000 && q[1].p?.price_type === 'poa' && q[1].p.price === null && q[1].p.price_before_gst === null
+    && q[0].a?.price_type === 'plus_gst' && Number(q[0].a.asking_price) === 49500 && q[1].a?.price_type === 'poa', JSON.stringify(q).slice(0, 700));
+  v = (await as('PWD', `select dealer_stock(30) x`)).rows?.[0]?.x; const mine = (id) => (v?.listings ?? v ?? []).find?.((l) => Number(l.id) === id);
+  ok('price ways: its stock list says how each shows', mine(P1)?.price_type === 'plus_gst' && mine(A1)?.price_type === 'poa' && mine(A1)?.price == null, JSON.stringify([mine(P1)?.price_type, mine(A1)]).slice(0, 400));
+  v = JSON.stringify((await as('PWD', `select dealer_stock_csv(30) x`)).rows?.[0]?.x ?? '');
+  ok('price ways: and so does its spreadsheet', v.includes('Asking price, shown plus GST') && v.includes('Price on application'), v.slice(0, 300));
+  await c.query(`insert into watchlist (user_id, lot_id) values ('${U.PWB}', ${A1}), ('${U.PWB}', ${P1}) on conflict do nothing`);
+  await c.query(`update store_private set plan = 'premium' where store_id = ${ST}`);
+  const offer = (id, kind, amount, extra, dry = true) => as('PWD', `select watch_offer_send(${id}, $1, $2::numeric, $3, 3, ${dry}) x`, [kind, amount, extra]);
+  r = await offer(A1, 'discount', 500, null); ok('price ways: no discount off a price that isn\'t given', /watch_offer_poa/.test(r.error || ''), JSON.stringify(r).slice(0, 300));
+  r = await offer(A1, 'extra', null, 'A free first service'); v = JSON.stringify(r.rows?.[0]?.x ?? r.error);
+  ok('price ways: something extra goes to its watchers, and says no price', /something extra/.test(v) && !/asking price|\$[0-9]/.test(v), v.slice(0, 500));
+  r = await offer(P1, 'discount', 500, null); v = JSON.stringify(r.rows?.[0]?.x ?? r.error); ok('price ways: a discount is off the full price', v.includes('$49,000'), v.slice(0, 500));
+  r = await as('PWD', `select seller_sale_price(${A1}, 1000, 7) x`); ok('price ways: nothing to put on sale without a price', !!r.error, JSON.stringify(r).slice(0, 200));
+  q = (await c.query(`select id, listing_offer_for(l.id, 'finance')::text f from lots l where id = ${A1}`)).rows[0]; ok('price ways: nor to work finance out on', q.f === null, JSON.stringify(q));
+
+  // ---- changed while it's up
+  const edit = (id, change) => as('service', `select seller_edit_listing(${id}, '${U.PWD}', (select jsonb_object_agg(k, to_jsonb(l)->k) from lots l, unnest(stock_row_columns()) k where l.id = ${id}) || $1::jsonb, null, null) x`, [JSON.stringify(change)]);
+  await c.query(`delete from notifications where user_id = '${U.PWB}'`);
+  r = await edit(F1, { price_type: 'plus_gst' }); ok('price ways: a full price shown plus GST instead is the same price', !r.error && (await row(F1)).t === 'plus_gst' && (await row(F1)).a === 60000, r.error);
+  r = await edit(A1, { price_type: 'asking', asking_price: 72000 }); ok('price ways: one on application is given its price', !r.error && (await row(A1)).a === 72000 && (await row(A1)).s === 72000, r.error);
+  ok('price ways: and nobody watching is told its price dropped', Number(await one(`select count(*) x from notifications where user_id = '${U.PWB}' and (title ilike '%price%' or body ilike '%lower%')`)) === 0);
+  r = await edit(A1, { price_type: 'poa', asking_price: null }); ok('price ways: back again, while it\'s still new', !r.error && (await row(A1)).t === 'poa' && (await row(A1)).a === null, r.error);
+  r = await edit(F1, { price_type: 'poa', asking_price: null }); ok('price ways: never one that isn\'t', /only for something new/.test(r.error || ''), r.error);
+  // a package that ends: one that's up keeps the way it shows; nothing else can have it
+  await c.query(`update stores set paid_until = now() - interval '9 days' where id = ${ST}`);
+  r = await as('service', `update lots set title = 'Tipper, plus GST, one owner' where id = ${P1} returning price_type`);
+  ok('price ways: a listing that\'s up keeps the way its price shows, whatever becomes of the package', r.rows?.[0]?.price_type === 'plus_gst', r.error);
+  await c.query(`update lots set price_type = 'asking' where id = ${F1}`);
+  r = await as('service', `update lots set price_type = 'plus_gst' where id = ${F1}`); ok('price ways: but it isn\'t taken up again without one', /come with a dealer package/.test(r.error || ''), r.error);
+  await c.query(`update stores set paid_until = now() + interval '20 days' where id = ${ST}`);
+
+  // ---- what the market's figures are made of
+  await as('service', `select market_months_fill((now() at time zone 'Australia/Brisbane')::date)`);
+  q = (await c.query(`select coalesce(sum(for_sale), 0)::int n, coalesce(sum(priced), 0)::int p, coalesce(sum(price_sum), 0)::float s from market_months where make = 'isuzu' and model like 'frr%'`)).rows[0];
+  ok("price ways: the market's figures leave out one with no price", q.n === q.p && q.n >= 2 && q.s === 49500 + 60000, JSON.stringify(q));
+  await as('PWD', `select seller_end_listing(${A1}, 'sold')`);
+  q = (await c.query(`select count(*)::int n from market_sold(now() - interval '1 day', now() + interval '1 day') s where s.lot_id = ${A1}`).catch((e) => ({ rows: [{ error: e.message }] }))).rows[0];
+  ok("price ways: and its sale isn't counted at a price nobody saw", q.n === 0, JSON.stringify(q));
+  await c.query(`update lots set status = 'passed', ends_at = now() where id = any($1)`, [[P1, F1]]);
+  await c.query(`delete from saved_searches where user_id = '${U.PWB}'`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

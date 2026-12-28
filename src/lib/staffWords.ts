@@ -125,6 +125,8 @@ export const LISTING_PAGE = {
   takenDown: (who: string, when: string, why: string) => `Taken down by ${who} on ${when}. Why (the seller was told): ${why}`,
   listing: "The listing",
   start: "Starting price",
+  /** an asking price (migration 64), as buyers see it (migration 164) */
+  asking: "Asking price",
   reserve: "Reserve (private)",
   none: "None",
   buyNow: "Buy Now",

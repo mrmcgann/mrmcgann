@@ -27,6 +27,8 @@ export const WATCH_OFFER = {
   price: "Your price",
   off: (amount: string) => `${amount} off the asking price`,
   extra: "With it, at the asking price",
+  /** on a listing with its price on application (migration 164): there's no price to say it's at */
+  withIt: "With it",
   ends: (day: string, city: string) => `Until the end of ${day} (${city} time).`,
   note: "For the members watching this listing. It ends early if the listing comes down.",
   ask: "Ask about this offer",
@@ -36,13 +38,13 @@ export const WATCH_OFFER = {
 /** The member's own offer on a listing (lot_watch_offer(), on /api/lots/{id}/me as watch_offer): a discount's price, or
  *  what's included at the asking price, until the end of its last day on the listing's clock. */
 export interface WatchOfferView {
-  id: number; store: string; slug: string | null; kind: "discount" | "extra"; price: number | null; was: number; asking: number;
+  id: number; store: string; slug: string | null; kind: "discount" | "extra"; price: number | null; was: number | null; asking: number | null;
   extra: string | null; last_day: string; ends_at: string; state: string | null;
 }
 
 /** An offer's lines on the listing: the price and how much off the asking price it is now, or what's included; when it
  *  ends; and what "Ask about this offer" fills the email with. */
-export function watchOfferLines(o: WatchOfferView): { title: string; price: string | null; off: string | null; extra: string | null; ends: string; ask: string } {
+export function watchOfferLines(o: WatchOfferView): { title: string; price: string | null; off: string | null; extra: string | null; extraLabel: string; ends: string; ask: string } {
   const discount = o.kind === "discount" && o.price != null;
   const off = discount ? Number(o.asking) - Number(o.price) : 0;
   return {
@@ -50,6 +52,7 @@ export function watchOfferLines(o: WatchOfferView): { title: string; price: stri
     price: discount ? money(o.price) : null,
     off: discount && off > 0 ? WATCH_OFFER.off(money(off)) : null,
     extra: discount ? null : o.extra,
+    extraLabel: o.asking == null ? WATCH_OFFER.withIt : WATCH_OFFER.extra,
     ends: WATCH_OFFER.ends(enquiryDay(o.last_day), zoneCity(o.state)),
     ask: WATCH_OFFER.askText(discount ? money(o.price) : `"${o.extra ?? ""}"`),
   };
@@ -98,10 +101,11 @@ export function saleOn(lot: { method?: string | null; asking_price?: number | st
   const off = Math.floor(((was - price) * 100) / was);
   return { was, off: off >= 5 ? off : null, ends: String(lot.sale_ends_at) };
 }
-/** What a listing on sale shows beside its price: "Was $10,000", "10% off" (from 5%) and "Sale ends Saturday 3 January". */
-export function saleLines(lot: Parameters<typeof saleOn>[0], now = Date.now()): { was: string; off: string | null; ends: string } | null {
+/** What a listing on sale shows beside its price: "Was $10,000", "10% off" (from 5%) and "Sale ends Saturday 3 January". One
+ *  whose price is plus GST (migration 164) says which of its two prices that was: the full one. */
+export function saleLines(lot: Parameters<typeof saleOn>[0] & { price_type?: string | null }, now = Date.now()): { was: string; off: string | null; ends: string } | null {
   const s = saleOn(lot, now);
-  return s ? { was: `Was ${money(s.was)}`, off: s.off ? `${s.off}% off` : null, ends: `Sale ends ${dateLong(s.ends)}` } : null;
+  return s ? { was: `Was ${money(s.was)}${lot.price_type === "plus_gst" ? " including GST" : ""}`, off: s.off ? `${s.off}% off` : null, ends: `Sale ends ${dateLong(s.ends)}` } : null;
 }
 /** The card's mark for a listing on sale. */
 export const ON_SALE = "On sale";

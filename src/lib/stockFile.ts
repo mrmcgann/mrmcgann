@@ -41,7 +41,7 @@ export const STOCK_COLUMNS: StockColumn[] = [
   { key: "variant", head: "Variant", example: "SR5", names: ["badge", "trim", "grade", "model variant", "series", "size", "clothing size", "helmet size"], what: "The badge or trim. For motorbike gear, its size." },
   { key: "year", head: "Year", need: true, example: "2019", names: ["build year", "year built", "year of manufacture", "model year", "build date"], what: "The year it was built (not for parts and gear)." },
   { key: "condition", head: "Condition", example: "", names: ["item condition", "new or used", "new used", "is new"],
-    what: "For parts and gear: New or Used." },
+    what: "For parts and gear: New or Used. And New for anything whose price is on application." },
   { key: "odometer", head: "Kilometres", example: "84500", names: ["odometer", "kms", "km", "kilometers", "odometer km", "mileage", "odo"], what: "Its odometer reading, in kilometres." },
   { key: "hours", head: "Hours", example: "", names: ["engine hours", "hours used", "hour meter"], what: "For a boat, aircraft or machine: its hours." },
   { key: "transmission", head: "Transmission", example: "Automatic", names: ["gearbox", "trans", "transmission type"], what: "Automatic or Manual." },
@@ -63,7 +63,11 @@ export const STOCK_COLUMNS: StockColumn[] = [
   { key: "postcode", head: "Postcode", example: "4009", names: ["post code", "postal code", "zip"], what: "Where it is, 4 digits." },
   { key: "asking_price", head: "Price", need: true, example: "52990",
     names: ["drive away price", "driveaway price", "drive away", "asking price", "buy now price", "buy now", "price", "sale price", "retail price", "advertised price", "list price"],
-    what: "The single price a buyer pays for it, in whole dollars, including every charge they must pay to buy it. For parts and gear, the Buy Now price for one (shipping is shown beside it)." },
+    what: "The single price a buyer pays for it, in whole dollars, including every charge they must pay to buy it. For parts and gear, the Buy Now price for one (shipping is shown beside it). For a new truck, bus, trailer or boat, POA if its price is on application." },
+  // plus GST (migration 164): dealer software gives a truck's price before it
+  { key: "price_before_gst", head: "Price before GST", example: "",
+    names: ["price ex gst", "price excl gst", "price excluding gst", "price exc gst", "price plus gst", "price exgst", "ex gst price", "ex gst", "excl gst price", "excluding gst price", "gst exclusive price", "price gst exclusive"],
+    what: "For a truck, bus or trailer whose price shows plus GST: its price before GST, in whole dollars. Buyers see it with the full price beside it. Given with Price, it's the same price before its GST." },
   { key: "quantity", head: "Quantity", example: "",
     names: ["qty", "quantity available", "available quantity", "qty available", "stock level", "stock on hand", "soh", "stock amount", "stock qty", "units", "units available"],
     what: "For parts and gear: how many identical ones you have for sale now, up to 1,000 (one, if it's empty). 0 takes the listing down." },
@@ -176,6 +180,16 @@ export const STOCK_VALUES = {
     auto: ["automatic", "auto", "cvt", "dct", "dual clutch", "sports automatic", "sports auto", "tiptronic", "semi automatic", "automated manual", "constantly variable", "continuous variable", "auto transmission"],
     manual: ["manual", "man", "manual transmission", "stick"],
   } as Record<string, string[]>,
+  /** a price cell that says the price is on application (migration 164) */
+  poa: ["poa", "p o a", "price on application", "on application", "price on request", "price on enquiry", "on request", "por", "contact for price", "contact us for price", "call for price", "ask for price", "price upon application"],
+  /** what follows a price that's before its GST ("$45,000 + GST", "45000 ex GST"), or says it's in it ("$49,500 inc GST") */
+  plusGst: ["gst", "plus gst", "ex gst", "excl gst", "exc gst", "excluding gst", "exgst", "before gst", "gst exclusive", "gst excl"],
+  withGst: ["inc gst", "incl gst", "including gst", "gst inc", "gst incl", "gst included", "gst inclusive", "inclusive of gst"],
+  /** and what says there's more to pay on top of it ("$45,000 + on road costs", "45,000 excl. charges"): it isn't the full price */
+  priceMore: ["plus", "ex", "excl", "exc", "excluding", "exclusive", "egc"],
+  /** charges named without saying they're in it ("$45,000 ORC"), and the words that say they are ("inc. on road costs", "drive away") */
+  priceCharges: ["orc", "orcs", "on road", "on roads", "onroad", "onroads", "govt charges", "government charges"],
+  priceIncluded: ["inc", "incl", "including", "includes", "included", "inclusive", "with", "no", "nil", "drive away", "driveaway"],
   /** parts' and gear's condition: new or used (the reference site's is_new: Yes or No) */
   conditions: {
     new: ["new", "brand new", "new in box", "new old stock", "nos", "unused", "sealed"],
@@ -202,7 +216,7 @@ export const STOCK_CATEGORY_WORDS = CATEGORIES.filter((c) => MARKET_CATEGORIES.i
  *  single prices (register section 31). The seller terms apply to each listing as to one listed by hand. */
 export const DEALER_STOCK_ACKS: [key: string, text: string][] = [
   ["stock", "Everything my business lists from a file is its own stock (or its own equipment), sold by my business for itself, not for anyone else, and my business holds any licence its state requires to sell it."],
-  ["price", "Each price is the single price a buyer pays for it, including every charge they must pay to buy it (shipping aside: each listing shows its shipping costs beside it). Each quantity is how many we really have."],
+  ["price", "Each price is the single price a buyer pays for it, including every charge they must pay to buy it (shipping aside: each listing shows its shipping costs beside it), a price before GST is given only as one, and anything with its price on application is new. Each quantity is how many we really have."],
   ["duties", "Where my business holds a licence to sell what it lists, it meets every duty that licence brings on each sale: a statutory warranty, a cooling-off period and the notices that go with them where its state's law requires them, and its licence number in each listing where its state requires it in an advertisement."],
   ["true", "What our file says about each one is true, including the faults we know about. When one sells or changes, we update our file straight away, or take its listing down or correct it on Tyrebiter."],
   ["handover", "We'll answer buyers through Tyrebiter, honestly, and hand each one over only once it's paid for."],
@@ -219,6 +233,13 @@ export const STOCK_WORDS = {
   noHead: "The first row needs each column's name: Stock number, Make, Price and so on. Start from our template.",
   noRefColumn: "Add a Stock number column: it's how we match each row to its listing.",
   noPriceColumn: "Add a Price column: each listing has an asking price (for parts and gear, the Buy Now price).",
+  /** the full price a buyer pays, always (migration 164): one that says there's more to pay is never listed as it is */
+  priceMore: "Its price says there's more to pay on top. Give the full price a buyer pays, with every charge they must pay to buy it.",
+  priceFull: "Its price is before GST. Only trucks, buses and trailers show their price plus GST, so give the full price, with the GST in it.",
+  priceGst: "Its price is before GST, but your business isn't registered for GST here. Give the full price, or say it's registered in your account details and your stock settings.",
+  priceMatch: "Its two prices don't match: {ex} plus GST is {full}. Fix one, or leave one out.",
+  /** and one on application is for something new, of a kind that's often built to order */
+  poaNew: "Only a new truck, bus, trailer or boat can have its price on application. Put New in its Condition column, or give its price.",
   // a row
   noRef: "Add its stock number.",
   longRef: "Its stock number is up to 40 characters.",

@@ -7,6 +7,7 @@ import { RUN_DAYS_MIN, RUN_DAYS_MAX, DEFAULT_RUN_DAYS, DEFAULT_END_HOUR } from "
 import { LISTING_WORDS, excludesRights, listingWordsProblem, rightsProblem } from "./listingWords.ts";
 import { moneyAuto } from "./format.ts";
 import { cleanPlate, cleanVin, identityProblem } from "./background.ts";
+import { beforeGst, fullPrice, priceTypeOf, priceWayProblem, type PriceType } from "./priceWays.ts";
 import { SHIP_DESTS, SHIP_MAX, SHIP_WORDS, combineLine, destOnly, dispatchLine, pickupFrom, shipTimeLabel, type ShipPer } from "./shipping.ts";
 
 export type Pickup = "allowed" | "must" | "none";
@@ -35,6 +36,9 @@ export interface ListingForm {
   rego_state: string; vin: string;
   suburb: string; state: string; postcode: string;
   sale: SaleKind; asking_price: string; near_offer: boolean; show_phone: boolean;
+  /** how an asking price shows (migration 164; priceWays.ts): the full price; plus GST, when the dealer gives the price
+   *  before it (asking_price is still the full price, GST in it); or on application, for something new (`condition`) */
+  price_type: PriceType; price_before_gst: string;
   /** buyers can make an offer (migration 150): a private seller's choice; a business's listing never takes them */
   takes_offers: boolean;
   start_price: string; reserve: string; buy_now: string;
@@ -54,7 +58,7 @@ export const BLANK_LISTING: ListingForm = {
   engine_cc: "", gvm_kg: "", berths: "", length_m: "", lams: "",
   registration: "", rego_plate: "", rego_expiry: "", rego_state: "", vin: "",
   suburb: "", state: "", postcode: "",
-  sale: "auction", asking_price: "", near_offer: false, show_phone: true, takes_offers: false,
+  sale: "auction", asking_price: "", near_offer: false, show_phone: true, takes_offers: false, price_type: "asking", price_before_gst: "",
   start_price: "", reserve: "", buy_now: "", quantity: "1",
   run_days: String(DEFAULT_RUN_DAYS), end_hour: String(DEFAULT_END_HOUR),
   pickup: "allowed", shipping: [], ship_arrange: false, ship_free: false, ship_per: "item", pay_methods: ["bank"], pay_note: "",
@@ -196,6 +200,9 @@ export interface ListingSeller {
   /** background checks are on, so a road vehicle gives its number plate or its VIN (migration 157: the websites', apps' and
    *  business API's listings; a stock file's row without one is listed, and its buyers are told there's no check) */
   identity?: boolean;
+  /** the ways this seller's asking prices can show (seller_price_ways(): a dealer package's, migration 164); only the full
+   *  price when it isn't given */
+  ways?: readonly string[] | null;
 }
 
 /** What's wrong with a step (null when it's fine). The server checks every step before saving or listing. */
@@ -250,6 +257,9 @@ export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm
     }
     if (f.sale === "classified") {
       if (!canAsk(f.category)) return "Parts and gear sell by auction (or Buy Now), not with an asking price.";
+      // plus GST, or on application (migration 164): who can, for what, and the price before GST
+      const way = priceWayProblem(f, seller?.ways);
+      if (way || f.price_type === "plus_gst" || f.price_type === "poa") return way;
       const asking = whole(f.asking_price);
       if (asking == null || asking < 1) return "Set the asking price.";
       if (asking > 10_000_000) return "Check the asking price.";
@@ -304,13 +314,16 @@ export function listingRow(f: ListingForm) {
   const reg = !parts && isRoadVehicle(f.category) ? f.registration || null : null;
   const asking = f.sale === "classified" && !parts;
   const buyOnly = f.sale === "buynow" && parts;
+  // the full price whichever way it shows, and none on application (migration 164)
+  const way = asking ? priceTypeOf(f) : "asking", poa = way === "poa";
+  const price = !asking || poa ? null : way === "plus_gst" ? fullPrice(whole(f.price_before_gst), whole(f.asking_price)) : whole(f.asking_price);
   return {
     method: asking ? "classified" : buyOnly ? "buynow" : "auction",
-    asking_price: asking ? whole(f.asking_price) : null, near_offer: asking && !!f.near_offer, show_phone: f.show_phone !== false,
+    asking_price: price, price_type: way, near_offer: asking && !poa && !!f.near_offer, show_phone: f.show_phone !== false,
     takes_offers: !!f.takes_offers,
     category: f.category, kind: f.kind || null, vehicle_type: c?.silhouette || "car", backdrop: c?.backdrop || "sun",
     title: f.title.trim(), subtitle: f.subtitle.trim() || null, take: f.description.trim(),
-    condition: parts ? f.condition || null : null,
+    condition: parts ? f.condition || null : poa && f.condition === "new" ? "new" : null,
     make: f.make.trim() || null, model: f.model.trim() || null, variant: detailFields(f.category).includes("variant") ? f.variant.trim() || null : null,
     year: parts ? null : whole(f.year), odometer: parts ? null : whole(f.odometer), hours: parts ? null : whole(f.hours),
     transmission: f.transmission || null, fuel: f.fuel || null, colour: f.colour.trim() || null,
@@ -318,7 +331,7 @@ export function listingRow(f: ListingForm) {
     registration: reg, rego_plate: reg === "registered" ? cleanPlate(f.rego_plate) || null : null,
     rego_state: reg === "registered" ? f.rego_state || f.state : null, vin: isRoadVehicle(f.category) ? cleanVin(f.vin) || null : null, rego_expiry: reg === "registered" && /^\d{4}-\d{2}-\d{2}$/.test(f.rego_expiry) ? f.rego_expiry : null,
     suburb: f.suburb.trim(), state: f.state, postcode: f.postcode.trim(),
-    start_price: (asking ? whole(f.asking_price) : buyOnly ? whole(f.buy_now) : whole(f.start_price)) ?? 1, buy_now_price: asking ? null : whole(f.buy_now),
+    start_price: (asking ? price : buyOnly ? whole(f.buy_now) : whole(f.start_price)) ?? (poa ? 0 : 1), buy_now_price: asking ? null : whole(f.buy_now),
     quantity: buyOnly ? whole(f.quantity) ?? 1 : 1,
     run_days: asking ? null : whole(f.run_days), end_hour: asking ? null : whole(f.end_hour),
     pickup: f.pickup,
@@ -343,6 +356,8 @@ export function formFromRow(l: Record<string, unknown>, reserve?: number | null)
     rego_state: s(l.rego_state), vin: s(l.vin),
     suburb: s(l.suburb), state: s(l.state), postcode: s(l.postcode),
     sale: l.method === "classified" ? "classified" : l.method === "buynow" ? "buynow" : "auction", asking_price: s(l.asking_price), near_offer: !!l.near_offer, show_phone: l.show_phone !== false,
+    price_type: l.price_type === "plus_gst" || l.price_type === "poa" ? l.price_type : "asking",
+    price_before_gst: l.price_type === "plus_gst" && Number(l.asking_price) > 0 ? String(beforeGst(Number(l.asking_price))) : "",
     takes_offers: !!l.takes_offers,
     start_price: l.method === "classified" || l.method === "buynow" ? "" : s(l.start_price), reserve: reserve == null ? "" : String(reserve), buy_now: s(l.buy_now_price),
     quantity: s(l.quantity) || "1",

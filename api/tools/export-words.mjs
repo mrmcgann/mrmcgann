@@ -588,6 +588,7 @@ const suggestLots = [
   { id: 205, title: 'Quintrex tinny', suburb: 'Darwin', state: 'NT', method: 'classified', asking_price: null, start_price: 4000, near_offer: false, was_price: 3000,
     photo: 'https://cdn.example/has "quote".jpg' },
   { id: 206, title: 'Kenworth T909', suburb: 'Mackay', state: 'qld', method: 'buynow', buy_now_price: 185000, quantity: 1, photo: 'https://x.example/k.jpg' },
+  { id: 208, title: '2027 Isuzu FRR 110-240 tipper', suburb: 'Yatala', state: 'QLD', method: 'classified', asking_price: null, start_price: 0, near_offer: false, was_price: null, photo: null },
   { id: 207, title: 'Odd one', suburb: 7, state: 'SA', method: null, current_bid: '5', start_price: 100, bid_count: '2', buy_now_price: 0, ends_at: '' },
 ];
 // a business's first place (migration 148): marked sponsored with its store, and odd values that aren't
@@ -744,7 +745,11 @@ const mailLots = [
 ];
 const mailSites = ['https://tyrebiter.com.au', 'http://localhost:3000'];
 
-const mails = [[mailLots, []], [[], mailLots.slice(1, 3)], [mailLots.slice(0, 1), mailLots.slice(3)], [[], []]];
+// asking prices (migrations 64 and 164): the full price, plus GST, and on application
+const mailAsks = [{ id: 41, title: 'Jayco Starcraft', suburb: 'Ballarat', state: 'VIC', method: 'classified', price_type: 'asking', asking_price: 29500, start_price: 29500, near_offer: true, bid_count: 0, ends_at: '2027-03-01T00:00:00+00:00' },
+  { id: 42, title: 'Isuzu FRR tipper', suburb: 'Yatala', state: 'QLD', method: 'classified', price_type: 'plus_gst', asking_price: 49500, start_price: 49500, near_offer: false },
+  { id: 43, title: 'New Stabicraft 1850', suburb: null, state: 'TAS', method: 'classified', price_type: 'poa', asking_price: null, start_price: 0, near_offer: false }, { id: 44, title: 'Older', method: 'classified', asking_price: null, start_price: 4000 }];
+const mails = [[mailAsks, mailLots.slice(0, 1)], [mailLots, []], [[], mailLots.slice(1, 3)], [mailLots.slice(0, 1), mailLots.slice(3)], [[], []]];
 
 // the plain-English search reader (parseQuery() in src/lib/search.ts; Search/Reader.cs): makes, models and their
 // nicknames, prices, years (never one that becomes valid with time: the reader allows up to next year), distances,
@@ -1099,6 +1104,19 @@ const describeAnswers = ['## A great ute\r\n\r\n\r\n**One owner**, well kept.  \
   'A tidy ute, sold as is, where is.', 'A tidy ute with one owner, a towbar and a canopy, well looked after.', '\u00a0\ufeff  ### \t Headline\nText  \t', 'x'.repeat(7000),
   '***bold***\n\n\n\n- item', 42, null, ''];
 
+// how an asking price shows (migration 164; src/lib/priceWays.ts): each way, in categories that can and can't, for what's new and
+// what isn't, with the ways its seller has; and rows back into the form
+const priceForms = ['trucks', 'boats', 'cars', 'car-parts', 'buses', 'trailers', ''].flatMap((category) => [
+  { price_type: 'plus_gst', price_before_gst: '45000' }, { price_type: 'plus_gst', price_before_gst: '45,000.40', asking_price: '49500', near_offer: true }, { price_type: 'plus_gst', price_before_gst: '45454', asking_price: '50000' },
+  { price_type: 'plus_gst', price_before_gst: '45455', asking_price: '50000' }, { price_type: 'plus_gst', price_before_gst: '' }, { price_type: 'plus_gst', price_before_gst: '0' }, { price_type: 'plus_gst', price_before_gst: '9090910' },
+  { price_type: 'plus_gst', price_before_gst: '9090909' }, { price_type: 'plus_gst', asking_price: '49500' }, { price_type: 'poa' }, { price_type: 'poa', condition: 'new', near_offer: true, asking_price: '49500' },
+  { price_type: 'poa', condition: 'used' }, { price_type: 'poa', condition: 'new', registration: 'registered', rego_plate: 'ABC123' }, { price_type: 'poa', condition: 'new', registration: 'unregistered' },
+  { price_type: 'asking', asking_price: '49500', condition: 'new', price_before_gst: '45000' }, { price_type: 'nope', asking_price: '49500' }, { price_type: null, asking_price: '49500' }, { price_type: ['poa'], asking_price: 5 },
+].map((f) => ({ ...BLANK_LISTING, category, kind: 'x', title: 'A tidy one to test', sale: 'classified', ...f })));
+const priceWaysOf = [null, ['asking'], ['asking', 'poa'], ['asking', 'plus_gst', 'poa']];
+const priceRows = [{ price_type: 'plus_gst', asking_price: 49500, condition: null }, { price_type: 'plus_gst', asking_price: 50001 }, { price_type: 'poa', asking_price: null, start_price: 0, condition: 'new' },
+  { price_type: 'plus_gst', asking_price: null }, { price_type: 'asking', asking_price: 49500 }, { price_type: 'nope', asking_price: '49500' }].map((r) => ({ category: 'trucks', kind: 'tipper', title: 'A tipper', method: 'classified', ...r }));
+
 const cases = [
   ...legals.flatMap(([settings, site]) => LEGAL_DOC_NAMES.map((doc) => ({ fn: 'legal', input: { doc, settings, site }, expect: legalDoc(doc, marketplaceSettings(settings), site) }))),
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
@@ -1152,6 +1170,9 @@ const cases = [
   ...wordParts.map(([title, subtitle, description, business]) => ({ fn: 'listingWordsProblem', input: { title, subtitle, description, business },
     expect: listingWordsProblem(title, subtitle, description, business) })),
   ...forms.map((form) => ({ fn: 'listingRow', input: form, expect: listingRow(form) })),
+  ...priceForms.flatMap((form) => priceWaysOf.map((ways) => ({ fn: 'stepProblem', input: { step: 'price', form, ways }, expect: stepProblem('price', form, { business: true, ways }) }))),
+  ...priceForms.map((form) => ({ fn: 'listingRow', input: form, expect: listingRow(form) })),
+  ...priceRows.map((row) => ({ fn: 'formFromRow', input: { row, reserve: null }, expect: formFromRow(row, null) })),
   ...liveLots.flatMap((lot) => [EDIT_NOW, EDIT_NOW + 30 * 24 * H].map((now) => ({ fn: 'editState', input: { lot, now }, expect: editState(lot, now) }))),
   ...liveLots.map((lot) => ({ fn: 'editLocks', input: { lot, now: EDIT_NOW }, expect: editLocks(lot, EDIT_NOW) })),
   ...editPairs.map(([before, after, locks]) => ({ fn: 'editProblem', input: { before, after, locks }, expect: editProblem(before, after, locks) })),
