@@ -357,7 +357,7 @@ language plpgsql security definer set search_path = public as $$
 declare v_lim jsonb := value_limits(); n int;
 begin
   update plate_values set status = 'failed', answered_at = now(), problem = 'No answer' where status = 'asking' and asked_at < now() - interval '1 day';
-  update plate_values set user_id = null, plate = null, plate_state = null, km = null, reference = null, content = case when status = 'ready' then '{}'::jsonb end
+  update plate_values set user_id = null, plate = null, plate_state = null, km = null, reference = null, problem = null, content = case when status = 'ready' then '{}'::jsonb end
    where asked_at < now() - make_interval(days => (v_lim->>'plateDays')::int) and (plate is not null or user_id is not null);
   get diagnostics n = row_count;
   delete from plate_values where asked_at < now() - make_interval(days => (v_lim->>'keepDays')::int);
