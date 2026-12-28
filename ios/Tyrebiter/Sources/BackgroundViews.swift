@@ -1,8 +1,9 @@
 import SwiftUI
 import TyrebiterKit
 
-// A vehicle's background check (migration 157; register section 111), as the website shows it: the four lines on a listing, a
-// short one where a buyer's about to bid or buy, its seller's side on My listing, and before it's paid for on a purchase.
+// A vehicle's background check (migrations 157 and 159; register sections 111 and 113), as the website shows it: the four
+// lines on a listing, a short one where a buyer's about to bid or buy, its seller's side on My listing (where another can be
+// bought: none is ever free), and before it's paid for on a purchase.
 // Every word is the website's (shared.json "words.background"); the lines are put together by the kit's BackgroundWords.
 
 /// How a line of a check looks: a tick, an exclamation mark, a cross, or a dash when there's nothing to go on (decoration:
@@ -153,28 +154,29 @@ extension StolenBox where More == EmptyView {
 
 /// One of a seller's vehicles' check on its page in My listings, as the website's SellerBackgroundBox: in a few words,
 /// opened to what buyers see and, line by line, what the seller can do about it (put a record right, say what a wrong plate
-/// belongs to, add a money owing check); and having it looked at again, three times, a day apart. Open from the start when
-/// there's something to do.
+/// belongs to, add a money owing check); and buying another check, in place (migration 159). Open from the start when there's
+/// something to do.
 struct SellerBackgroundBox: View {
     @Environment(AppModel.self) private var app
-    @Environment(MemberSession.self) private var member
     let lotId: Int64
     let view: SellerBackground
     /// They'd like a money owing check: the plan picker, where it's an extra.
     let add: () -> Void
-    /// It's being checked again: My listing read again.
+    /// One's been bought: My listing read again.
     var changed: () async -> Void = {}
+    /// How to pay for another shown from the start (a picture of it).
+    var paying = false
     /// Opened or closed by the seller; until then it's open when there's something to do.
     @State private var open: Bool?
-    /// What the API answered when they asked again, until My listing is read again.
+    /// What the API answered when they bought another, until My listing is read again.
     @State private var asked: SellerBackground?
-    @State private var busy = false
-    @State private var problem: String?
+    @State private var buying: Bool?
+    @State private var bought = false
 
     var body: some View {
         if let w = app.words.background {
-            let s = asked ?? view, lines = w.lines(s), again = w.canAsk(s, now: app.now())
-            DisclosureGroup(isExpanded: Binding(get: { open ?? BackgroundWords.needsLook(view) }, set: { open = $0 })) {
+            let s = asked ?? view, lines = w.lines(s), another = w.another(s)
+            DisclosureGroup(isExpanded: Binding(get: { open ?? (BackgroundWords.needsLook(view) || bought || paying) }, set: { open = $0 })) {
                 VStack(alignment: .leading, spacing: 14) {
                     if s.check.state == "done" { Text(w.seller("lead")).font(Txt.muted).foregroundStyle(Palette.muted) }
                     let whole = lines.filter(\.key.isEmpty)
@@ -186,13 +188,23 @@ struct SellerBackgroundBox: View {
                     if s.canAddOwing {
                         PillButton(title: w.seller("owingAddGo"), kind: .soft, wide: true, height: 48, action: add).accessibilityIdentifier("background-add")
                     }
-                    if again.can {
-                        PillButton(title: w.seller("again"), kind: .soft, wide: true, height: 48) { Task { await ask() } }
-                            .disabled(busy)
-                            .accessibilityIdentifier("background-again")
+                    if let go = another.go {
+                        PillButton(title: go, kind: .soft, wide: true, height: 48) { buying = !(buying ?? paying) }.accessibilityIdentifier("background-buy")
                     }
-                    if let why = again.why { Text(why).font(Txt.muted).foregroundStyle(Palette.muted) }
-                    if let problem { NoticeBox(text: problem) }
+                    if buying ?? paying, let price = another.price {
+                        Text(w.seller("buyNote")).font(Txt.muted).foregroundStyle(Palette.muted)
+                        ServicePay(due: price) { try await app.api.buyCheck(lotId, how: $0) } done: { sold in
+                            asked = sold.background ?? asked
+                            buying = false
+                            bought = true
+                            await changed()
+                        }
+                    }
+                    if bought {
+                        NoticeBox(text: w.seller("bought"), ok: true)
+                    } else if let why = another.why {
+                        Text(why).font(Txt.muted).foregroundStyle(Palette.muted)
+                    }
                 }
                 .padding(.top, 14)
             } label: {
@@ -206,18 +218,6 @@ struct SellerBackgroundBox: View {
             .filled(Palette.panel, radius: Metrics.soft)
             .onChange(of: view) { asked = nil }
             .accessibilityIdentifier("mine-background")
-        }
-    }
-
-    private func ask() async {
-        busy = true
-        problem = nil
-        defer { busy = false }
-        do {
-            asked = try await app.api.checkAgain(lotId) ?? asked
-            await changed()
-        } catch {
-            problem = member.words(error)
         }
     }
 }

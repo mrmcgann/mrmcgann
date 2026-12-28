@@ -504,10 +504,15 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var background: BackgroundWords?
     /// A car's safety and fuel ratings on its listing (migration 158).
     public var carRatings: CarRatingsWords?
+    /// What's bought on its own (migration 159): how it's paid for.
+    public var services: ServicePayWords?
+    /// Before you buy (migration 160): the rows under a listing's check, the inspections and mechanics screens, and the
+    /// vehicle history reports a member's bought.
+    public var beforeYouBuy: BeforeYouBuyWords?
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background, carRatings
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background, carRatings, services, beforeYouBuy
     }
 
     public init(from decoder: Decoder) throws {
@@ -560,6 +565,8 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         spots = c.maybe(.spots)
         background = c.maybe(.background)
         carRatings = c.maybe(.carRatings)
+        services = c.maybe(.services)
+        beforeYouBuy = c.maybe(.beforeYouBuy)
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").

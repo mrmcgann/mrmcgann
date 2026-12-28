@@ -170,6 +170,10 @@ struct Screen: View {
             members(.account) { RecentlyViewedView() }
         case .savedCards:
             members(.account) { SavedCardsView() }
+        case let .reports(session):
+            members(.account) { ReportsView(session: session) }
+        case let .report(id):
+            members(.account) { ReportView(id: id) }
         case .purchases:
             members(.account) { PurchasesView() }
         case let .purchase(id):
@@ -208,6 +212,10 @@ struct Screen: View {
             FinanceView(lotId: lot, startPrice: price)
         case let .insurance(lot, make, model, year):
             InsuranceView(lotId: lot, startMake: make, startModel: model, startYear: year)
+        case let .inspections(lot):
+            InspectionsView(lotId: lot)
+        case let .mechanics(near, within):
+            MechanicsView(near: near, within: within)
         }
     }
 

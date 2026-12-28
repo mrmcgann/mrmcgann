@@ -344,6 +344,9 @@ app.json's cases, `BackgroundTest` and `BeforeYouBuyTest`, which read the API's 
 `reports.json`, `report.json`, `mechanics.json`, `partners.json`). Screenshots "Inspections", "Find a mechanic", "Vehicle
 history reports" and "Vehicle history report".
 
+In the Play Console's Data safety, a check or a report a member buys is Financial info, Purchase history: collected, not
+shared, for app functionality.
+
 ## Ads
 
 `ui/Ads.kt`: the website's ad spots where they fit on a phone (migration 121; `docs/legal-basis.md` section 69), as

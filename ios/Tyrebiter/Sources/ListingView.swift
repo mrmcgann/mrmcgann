@@ -185,7 +185,14 @@ struct ListingBody: View {
         // its background check, above its details, as the reference site shows one (migration 157)
         if let check = listing.background, let words = app.words.background {
             // recorded as stolen: what that means is said where they'd bid or buy
-            section(words["title"]) { BackgroundCheckView(check: check, notes: stolen ? ["stolen": ""] : [:]) }.id("background")
+            section(words["title"]) {
+                BackgroundCheckView(check: check, notes: stolen ? ["stolen": ""] : [:])
+                // then booking an inspection and buying its history report (migration 160), as the reference site has them
+                if open && !stolen { BeforeYouBuyRows(listing: listing) }
+            }
+            .id("background")
+        } else if open && (listing.inspect || listing.report != nil) {
+            section(app.words.beforeYouBuy?.rows["title"] ?? "") { BeforeYouBuyRows(listing: listing) }
         }
         details
         // a car's safety stars and what it uses (migration 158)

@@ -27,9 +27,19 @@ public struct Partner: Decodable, Sendable, Hashable, Identifiable {
     public var acceptsLeads: Bool
     public var commissionNote: String?
     public var sponsored: Bool
+    /// A company that inspects or books a mechanic (migration 160): an example while we're testing, whether it's switched on,
+    /// what it charges from and how soon its report comes, and the states it works in and the categories it looks at (none
+    /// given: all of them).
+    public var sample: Bool
+    public var active: Bool
+    public var priceFrom: Double?
+    public var turnaround: String?
+    public var states: [String]
+    public var categories: [String]
 
     enum CodingKeys: String, CodingKey {
-        case id, kind, slug, name, licence, blurb, features, sponsored
+        case id, kind, slug, name, licence, blurb, features, sponsored, sample, active, turnaround, states, categories
+        case priceFrom = "price_from"
         case rateFrom = "rate_from", comparisonRate = "comparison_rate", comparisonBasis = "comparison_basis"
         case establishmentFee = "establishment_fee", monthlyFee = "monthly_fee", minAmount = "min_amount", maxAmount = "max_amount"
         case minTermMonths = "min_term_months", maxTermMonths = "max_term_months"
@@ -62,6 +72,12 @@ public struct Partner: Decodable, Sendable, Hashable, Identifiable {
         acceptsLeads = c.or(.acceptsLeads, false)
         commissionNote = c.maybe(.commissionNote)
         sponsored = c.or(.sponsored, false)
+        sample = c.or(.sample, false)
+        active = c.or(.active, true)
+        priceFrom = c.amount(.priceFrom)
+        turnaround = c.maybe(.turnaround)
+        states = c.or(.states, [])
+        categories = c.or(.categories, [])
     }
 
     public init(id: String = "", kind: String, slug: String = "", name: String, licence: String? = nil, blurb: String? = nil, commissionNote: String? = nil) {
@@ -69,6 +85,7 @@ public struct Partner: Decodable, Sendable, Hashable, Identifiable {
         rateFrom = nil; comparisonRate = nil; comparisonBasis = nil; establishmentFee = nil; monthlyFee = nil
         minAmount = nil; maxAmount = nil; minTermMonths = nil; maxTermMonths = nil; features = [:]
         pdsURL = nil; tmdURL = nil; privacyURL = nil; referralURL = nil; acceptsLeads = false; self.commissionNote = commissionNote; sponsored = false
+        sample = false; active = true; priceFrom = nil; turnaround = nil; states = []; categories = []
     }
 }
 

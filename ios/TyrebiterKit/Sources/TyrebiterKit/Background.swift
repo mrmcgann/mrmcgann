@@ -4,15 +4,18 @@ import Foundation
 // whether it's recorded as stolen, written off, registered, and whether money owing is recorded on it, read from the
 // national records by its number plate or VIN, shown under what it is; its seller's side of it on My listings; and its
 // whole VIN on a purchase, before it's paid for. A check says what was recorded on the day it was read, never that a
-// vehicle is fine. The words are shared.json's words.background; the lines are held to the website's by
-// tests/fixtures/words/app.json's background, sellerBackground, recordDay and registrationLine cases.
+// vehicle is fine. None is ever free (migration 159; register section 113): a listing's own price pays for one as it's
+// listed and one as an offer's accepted, and another is bought on its own (Services.swift). The words are shared.json's
+// words.background; the lines are held to the website's by tests/fixtures/words/app.json's background, sellerBackground,
+// offerCheck, planCheck, recordDay and registrationLine cases.
 
 /// A listing's background check, as buyers see it (lot_background()).
 public struct Background: Decodable, Sendable, Hashable {
-    /// "none" (the seller hasn't given its number plate or VIN: `need`), "waiting", "done", "failed" (the records couldn't
-    /// be read) or "unmatched" (they're for something else, or don't know it).
+    /// "none" (the seller hasn't given its number plate or VIN, or nothing's paid for one: `need`), "waiting", "done",
+    /// "failed" (the records couldn't be read), "unmatched" (they're for something else, or don't know it) or "old" (its
+    /// last one, read `at`, is too long ago to go by).
     public var state: String
-    /// "plate" or "vin".
+    /// "plate", "vin" or "check".
     public var need: String?
     /// When the vehicle and police records were read, and the PPSR.
     public var at: String?
@@ -31,19 +34,21 @@ public struct Background: Decodable, Sendable, Hashable {
     /// Nil when it hasn't been checked.
     public var owing: Bool?
     public var owingWaiting: Bool
+    /// Its listing's price has paid for it to be read again first, as an offer on it is accepted.
+    public var recheck: Bool
 
     enum CodingKeys: String, CodingKey {
-        case state, need, at, stolen, registered, owing
+        case state, need, at, stolen, registered, owing, recheck
         case owingAt = "owing_at", vinEnd = "vin_end", writtenOff = "written_off", writtenState = "written_state", writtenOn = "written_on"
         case regoState = "rego_state", regoUntil = "rego_until", owingWaiting = "owing_waiting"
     }
 
     public init(state: String, need: String? = nil, at: String? = nil, owingAt: String? = nil, vinEnd: String? = nil, stolen: Bool? = nil,
                 writtenOff: String? = nil, writtenState: String? = nil, writtenOn: String? = nil, registered: String? = nil,
-                regoState: String? = nil, regoUntil: String? = nil, owing: Bool? = nil, owingWaiting: Bool = false) {
+                regoState: String? = nil, regoUntil: String? = nil, owing: Bool? = nil, owingWaiting: Bool = false, recheck: Bool = false) {
         self.state = state; self.need = need; self.at = at; self.owingAt = owingAt; self.vinEnd = vinEnd; self.stolen = stolen
         self.writtenOff = writtenOff; self.writtenState = writtenState; self.writtenOn = writtenOn; self.registered = registered
-        self.regoState = regoState; self.regoUntil = regoUntil; self.owing = owing; self.owingWaiting = owingWaiting
+        self.regoState = regoState; self.regoUntil = regoUntil; self.owing = owing; self.owingWaiting = owingWaiting; self.recheck = recheck
     }
 
     public init(from decoder: Decoder) throws {
@@ -62,16 +67,15 @@ public struct Background: Decodable, Sendable, Hashable {
         regoUntil = c.maybe(.regoUntil)
         owing = c.maybe(.owing)
         owingWaiting = c.or(.owingWaiting, false)
+        recheck = c.or(.recheck, false)
     }
 
     /// Recorded as stolen: nobody can bid on it, buy it or be put in touch with its seller.
     public var isStolen: Bool { state == "done" && stolen == true }
-    /// It's looked up by its number plate or VIN, so it's checked again first as an offer on it is accepted.
-    public var isChecked: Bool { state != "none" }
 }
 
 /// A listing's background check as its seller sees it (seller_background()): what buyers see, and besides, what was looked
-/// up, what the records say it is, who's owed, and checking it again.
+/// up, what the records say it is, who's owed, and what another costs.
 public struct SellerBackground: Decodable, Sendable, Hashable {
     public var check: Background
     /// The number plate or VIN we looked up, as they gave it.
@@ -88,24 +92,24 @@ public struct SellerBackground: Decodable, Sendable, Hashable {
     public var canEdit: Bool
     /// What a money owing check costs, when it hasn't got one and it can be added.
     public var owingPrice: Double?
-    /// It's being checked again now; how many times they can still ask, and from when.
+    /// It's being checked now.
     public var checking: Bool
-    public var againLeft: Int
-    public var againAt: String?
     public var open: Bool
+    /// What another check costs, while one can be bought.
+    public var checkPrice: Double?
 
     enum CodingKeys: String, CodingKey {
         case plate, vin, holders, checking, open
         case found = "is", plateState = "plate_state", saysRegistered = "says_registered", canEdit = "can_edit", owingPrice = "owing_price"
-        case againLeft = "again_left", againAt = "again_at"
+        case checkPrice = "check_price"
     }
 
     public init(check: Background, plate: String? = nil, plateState: String? = nil, vin: String? = nil, found: String? = nil, holders: [String] = [],
-                saysRegistered: Bool = false, canEdit: Bool = true, owingPrice: Double? = nil, checking: Bool = false, againLeft: Int = 0,
-                againAt: String? = nil, open: Bool = true) {
+                saysRegistered: Bool = false, canEdit: Bool = true, owingPrice: Double? = nil, checking: Bool = false, open: Bool = true,
+                checkPrice: Double? = nil) {
         self.check = check; self.plate = plate; self.plateState = plateState; self.vin = vin; self.found = found; self.holders = holders
         self.saysRegistered = saysRegistered; self.canEdit = canEdit; self.owingPrice = owingPrice; self.checking = checking
-        self.againLeft = againLeft; self.againAt = againAt; self.open = open
+        self.open = open; self.checkPrice = checkPrice
     }
 
     public init(from decoder: Decoder) throws {
@@ -120,9 +124,8 @@ public struct SellerBackground: Decodable, Sendable, Hashable {
         canEdit = c.or(.canEdit, true)
         owingPrice = c.amount(.owingPrice)
         checking = c.or(.checking, false)
-        againLeft = Int(c.amount(.againLeft) ?? 0)
-        againAt = c.maybe(.againAt)
         open = c.or(.open, false)
+        checkPrice = c.amount(.checkPrice)
     }
 
     /// A money owing check can be added to it (a stolen one has more to sort out first).
@@ -171,20 +174,27 @@ public struct SellerBackgroundLine: Sendable, Hashable {
     public init(key: String, text: String) { self.key = key; self.text = text }
 }
 
+/// Another check for a listing: what the button says (`go`) and what it costs, or why there isn't one (`why`: it's being
+/// checked now).
+public struct AnotherCheck: Sendable, Hashable {
+    public var go: String?
+    public var price: Double?
+    public var why: String?
+
+    public init(go: String? = nil, price: Double? = nil, why: String? = nil) { self.go = go; self.price = price; self.why = why }
+}
+
+/// Whose offer it is that says what happens to its check: making one, a buyer taking a counter-offer, or a seller
+/// accepting one.
+public enum OfferSide: String, Sendable, Hashable { case buyer, accept, seller }
+
 /// Background checks' words (shared.json's words.background), and the lines put together from them.
 public struct BackgroundWords: Decodable, Sendable, Hashable {
     private var words: WordSet
-    /// How many times a seller can have it checked again.
-    public var again: Int
 
-    enum CodingKeys: String, CodingKey { case again }
+    public init(words: WordSet = WordSet()) { self.words = words }
 
-    public init(words: WordSet = WordSet(), again: Int = 3) { self.words = words; self.again = again }
-
-    public init(from decoder: Decoder) throws {
-        words = try WordSet(from: decoder)
-        again = Int(try decoder.container(keyedBy: CodingKeys.self).amount(.again) ?? 3)
-    }
+    public init(from decoder: Decoder) throws { words = try WordSet(from: decoder) }
 
     public subscript(_ key: String) -> String { words[key] }
     /// A check in a few words ("see", "clear"…), its seller's side, a purchase's, Start a listing's, and an offer's.
@@ -204,7 +214,7 @@ public struct BackgroundWords: Decodable, Sendable, Hashable {
     private static func brisbane(_ at: Date) -> DateComponents {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(secondsFromGMT: 10 * 3_600)!
-        return cal.dateComponents([.year, .month, .day, .hour, .minute], from: at)
+        return cal.dateComponents([.year, .month, .day], from: at)
     }
 
     /// "2027-03-14" as its numbers.
@@ -225,20 +235,14 @@ public struct BackgroundWords: Decodable, Sendable, Hashable {
         return "\(c.day ?? 1) \(months[(c.month ?? 1) - 1]) \(c.year ?? 0)"
     }
 
-    /// "3:40pm Brisbane time on 29 December 2026" (recordWhen()).
-    static func moment(_ iso: String?) -> String {
-        guard let at = Words.instant(iso) else { return "" }
-        let c = brisbane(at), h = c.hour ?? 0
-        return "\((h + 11) % 12 + 1):\(String(format: "%02d", c.minute ?? 0))\(h < 12 ? "am" : "pm") Brisbane time on \(day(iso))"
-    }
-
     /// When it was written off, to the month: "March 2021".
     private static func month(_ on: String?) -> String {
         guard let (y, m, _) = date(on, day: false), (1...12).contains(m) else { return "" }
         return "\(months[m - 1]) \(y)"
     }
 
-    private func place(_ state: String?) -> String { words.map("places")[(state ?? "").uppercased()] ?? "" }
+    /// A state as a sentence says it ("Queensland", "the Northern Territory"), or nothing (recordPlace()).
+    public func place(_ state: String?) -> String { words.map("places")[(state ?? "").uppercased()] ?? "" }
     private func fill(_ key: String, _ blanks: [String: String]) -> String { Words.fill(words[key], blanks) }
 
     // MARK: what buyers read
@@ -290,7 +294,8 @@ public struct BackgroundWords: Decodable, Sendable, Hashable {
     public func whyNot(_ b: Background?) -> String? {
         switch b?.state {
         case nil, "done": nil
-        case "none": words.map("none")[b?.need == "plate" ? "plate" : "vin"]
+        case "none": words.map("none")[b?.need == "plate" || b?.need == "check" ? b?.need ?? "" : "vin"]
+        case "old": fill("old", ["day": Self.day(b?.at)])
         case "waiting": words["waiting"]
         case "failed": words["failed"]
         default: words["unmatched"]
@@ -320,7 +325,7 @@ public struct BackgroundWords: Decodable, Sendable, Hashable {
     /// A check in a few words, where a buyer's about to bid or buy (backgroundBrief()).
     public func brief(of b: Background?) -> String {
         guard let b else { return "" }
-        guard b.state == "done" else { return brief(b.state) }
+        guard b.state == "done" else { return brief(b.state == "none" && b.need == "check" ? "noCheck" : b.state) }
         let flags = against(b).map(\.text)
         return !flags.isEmpty ? flags.joined(separator: " · ") : brief(b.owing == nil ? "owingNot" : "clear")
     }
@@ -339,8 +344,10 @@ public struct BackgroundWords: Decodable, Sendable, Hashable {
         guard let s else { return [] }
         let b = s.check, fix = seller(s.canEdit ? "fix" : "fixAsk")
         if b.state == "none" {
-            return [SellerBackgroundLine(key: "", text: seller(s.canEdit ? "none" : "noneAsk", ["what": seller(b.need == "plate" ? "needPlate" : "needVin")]))]
+            let what = ["what": seller(b.need == "plate" ? "needPlate" : "needVin")]
+            return [SellerBackgroundLine(key: "", text: b.need == "check" ? seller("noCheck") : seller(s.canEdit ? "none" : "noneAsk", what))]
         }
+        if b.state == "old" { return [SellerBackgroundLine(key: "", text: seller("old", ["day": Self.day(b.at)]))] }
         if b.state == "unmatched" {
             let what = s.plate.map { seller("plate", ["plate": $0, "state": s.plateState ?? ""]) } ?? seller("vin", ["vin": s.vin ?? ""])
             let says = s.found.map { seller("belongs", ["what": what, "is": $0]) } ?? seller("notFound", ["what": what])
@@ -369,18 +376,42 @@ public struct BackgroundWords: Decodable, Sendable, Hashable {
     public static func needsLook(_ s: SellerBackground?) -> Bool {
         guard let s else { return false }
         let b = s.check
-        if ["none", "unmatched", "failed"].contains(b.state) { return true }
+        if ["none", "unmatched", "failed", "old"].contains(b.state) { return true }
         guard b.state == "done" else { return false }
         return b.stolen == true || b.owing == true || (b.writtenOff.map { !$0.isEmpty && $0 != "none" } ?? false) || (b.registered == "unregistered" && s.saysRegistered) || b.registered == "suspended"
     }
 
-    /// Whether they can ask for it again now, or why not yet (sellerAgain()).
-    public func canAsk(_ s: SellerBackground?, now: Date = Date()) -> (can: Bool, why: String?) {
-        guard let s, s.open, s.check.state != "none", s.check.state != "waiting" else { return (false, nil) }
-        if s.checking { return (false, seller("checking")) }
-        if s.againLeft <= 0 { return (false, seller("againNone", ["n": String(again)])) }
-        if let from = Words.instant(s.againAt), from > now { return (false, seller("againFrom", ["when": Self.moment(s.againAt)])) }
-        return (true, nil)
+    /// Another check, bought on its own: what the button says and what it costs, or that one's on its way (neither while it
+    /// isn't listed, or gives nothing to look up) (sellerCheck()).
+    public func another(_ s: SellerBackground?) -> AnotherCheck {
+        guard let s, s.open, s.check.state != "waiting" else { return AnotherCheck() }
+        if s.checking { return AnotherCheck(why: seller("checking")) }
+        guard let price = s.checkPrice, price > 0 else { return AnotherCheck() }
+        let first = s.check.state == "none" || s.check.state == "failed"
+        return AnotherCheck(go: seller(first ? "buy" : "buyAgain", ["price": Words.moneyAuto(price)]), price: price)
+    }
+
+    // MARK: an offer, and a listing's price
+
+    /// What's said about its check beside making an offer, taking a counter-offer or accepting one: that it's read again
+    /// first, while its price has paid for that, else to a buyer when it was last read; nil when there's nothing to say
+    /// (offerCheckLine()).
+    public func offerLine(_ b: Background?, _ side: OfferSide) -> String? {
+        guard let b else { return nil }
+        if b.recheck { return offer(side.rawValue) }
+        return b.state == "done" && side != .seller ? Words.fill(offer("last"), ["day": Self.day(b.at)]) : nil
+    }
+
+    /// What a listing's price does about its check, in the plan picker: it's built in, or a listing that costs nothing keeps
+    /// its last one; nil for one that's listed already (planCheckLine()). `price` is what another costs.
+    public func planLine(_ p: PlanChecks?) -> String? { planLine(p, price: p?.price) }
+    func planLine(_ p: PlanChecks?, price: Double?) -> String? {
+        guard let p, let pays = p.pays else { return nil }
+        let said = words.map("pays")
+        if pays { return said["pays"] }
+        guard let price, price > 0 else { return nil }
+        let at = (p.at ?? "").isEmpty ? nil : p.at
+        return Words.fill(said[at == nil ? "none" : "keeps"] ?? "", ["day": Self.day(at), "price": Words.moneyAuto(price)])
     }
 }
 
@@ -392,13 +423,5 @@ extension Words {
         guard registration == "registered" else { return nil }
         let day = BackgroundWords.day(until)
         return "Registered" + (state.flatMap { $0.isEmpty ? nil : " (\($0))" } ?? "") + (day.isEmpty ? "" : ", until \(day)")
-    }
-}
-
-extension TyrebiterAPI {
-    /// The seller has one of their listings checked again (background_again(): 3 times, a day apart): its check as it is now.
-    public func checkAgain(_ lotId: Int64) async throws -> SellerBackground? {
-        let data = try await call("POST", "/api/seller/background", body: ["lotId": .number(Double(lotId))])
-        return try JSONDecoder().decode(SellerBackground?.self, from: data)
     }
 }

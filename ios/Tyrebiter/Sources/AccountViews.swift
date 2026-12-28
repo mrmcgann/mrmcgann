@@ -28,6 +28,12 @@ private struct MenuPage: Identifiable {
         if let w = app.words.recent {
             out.append(MenuPage(title: w.word("title"), route: .recentlyViewed, icon: .clock, sub: w.keepLine(max: w.limits.max, days: w.limits.days)))
         }
+        // the history reports they've bought (migration 160): while they're sold, and for anyone who has one
+        if let w = app.words.beforeYouBuy {
+            let on = app.config?.vehicle
+            if p.reports || on?.report != nil { out.append(MenuPage(title: w.reports["mine"], route: .reports(), icon: .doc)) }
+            if on?.mechanics == true { out.append(MenuPage(title: w.mechanics["title"], route: .mechanics(), icon: .pin)) }
+        }
         out.append(MenuPage(title: "Alerts", route: .alerts, icon: .chat, sub: "Choose what we send, and how"))
         out.append(MenuPage(title: "Your details", route: .details, icon: .user, sub: "Name, address, member name, password"))
         if me.config?.ownSignIn == true {
@@ -55,7 +61,7 @@ struct AccountMenu: View {
                         .padding(.leading, 12).padding(.top, 4).padding(.bottom, 10)
                     item("Overview", .home, .account)
                     item("My listings", .truck, .myListings(tab: nil))
-                    ForEach(MenuPage.all(me, p, app, unread: member.unread).filter { $0.route == nil || $0.route?.home == .account }) { m in
+                    ForEach(MenuPage.all(me, p, app, unread: member.unread).filter { $0.route?.beside != false }) { m in
                         if let route = m.route {
                             item(m.title, m.icon, route, value: route == .balance ? m.sub : nil)
                         } else if let web = m.web {

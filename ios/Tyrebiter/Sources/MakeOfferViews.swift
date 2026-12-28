@@ -36,8 +36,10 @@ struct OfferBox: View {
     private var zone: Zone { app.shared.zone(listing.lot.state) }
     /// The listing with its price and bids as they are now.
     private var lot: CardLot { listing.lot.now(model.box.live) }
-    /// It's looked up by its number plate or VIN, so it's checked again first as an offer on it is accepted (migration 157).
-    private var checked: Bool { listing.background?.isChecked == true }
+    /// What happens to its background check as an offer's accepted: read again first, while its price has paid for that
+    /// (migration 159), else when it was last read; and what's said while it's read again.
+    private func checked(_ side: OfferSide) -> String? { app.words.background?.offerLine(listing.background, side) }
+    private var checking: String? { listing.background?.recheck == true ? app.words.background?.offer("checking") : nil }
     private var mine: MyPriceOffer? { model.me?.priceOffer }
     private var waiting: Bool { mine?.offer?.waiting == true }
     /// Open to one from this visitor: what the listing says, then (once it's read) what the database says of this member.
@@ -67,12 +69,13 @@ struct OfferBox: View {
             switch which {
             case .making:
                 MakeOfferSheet(title: listing.lot.title, sellerType: listing.trade.sellerType, range: MakeOffer.range(lot), stock: stock, payNote: payNote,
-                               replaces: replaces, checked: checked, choices: listing.delivery, last: model.me?.shipTo, combine: model.me?.combine) { amount, quantity, delivery in
+                               replaces: replaces, checked: checked(.buyer), choices: listing.delivery, last: model.me?.shipTo, combine: model.me?.combine) { amount, quantity, delivery in
                     await send(amount, quantity, delivery)
                 } close: { sheet = nil }
             case .accepting:
                 if let o = mine?.offer {
-                    CounterOfferSheet(title: listing.lot.title, sellerType: listing.trade.sellerType, offer: o, payNote: payNote, checked: checked) { await accept() } close: { sheet = nil }
+                    CounterOfferSheet(title: listing.lot.title, sellerType: listing.trade.sellerType, offer: o, payNote: payNote,
+                                      checked: checked(.accept), checking: checking) { await accept() } close: { sheet = nil }
                 }
             case .gate:
                 GateSheet(missing: member.leftToJoin) {
@@ -298,8 +301,8 @@ struct MakeOfferSheet: View {
     let payNote: String
     /// Making another while a counter-offer waits answers it, so it says so.
     var replaces: String?
-    /// It has a background check, so it's checked again first if the seller accepts.
-    var checked = false
+    /// What happens to its background check if the seller accepts: read again first, or last read when.
+    var checked: String?
     var choices: [DeliveryChoice] = []
     var last: ShipTo?
     var combine: CombineWith?
@@ -331,7 +334,7 @@ struct MakeOfferSheet: View {
                 Text(payNote).font(Txt.small).foregroundStyle(Palette.muted)
             }
             Text(Words.fill(w["rules"], ["most": "\(MakeOffer.most)"])).font(Txt.small).foregroundStyle(Palette.muted)
-            if checked { Text(app.words.background?.offer("buyer") ?? "").font(Txt.small).foregroundStyle(Palette.muted) }
+            if let checked { Text(checked).font(Txt.small).foregroundStyle(Palette.muted) }
             Text(app.linked([(app.words.buy?.rights(sellerType) ?? "") + " ", "Your rights ›"], "/terms#m-rights"))
                 .font(Txt.small).foregroundStyle(Palette.muted).tint(Palette.blue)
             TickRow(on: $ack, text: app.linked(w.list("ack"), "/terms"))
@@ -370,8 +373,9 @@ struct CounterOfferSheet: View {
     let sellerType: String?
     let offer: PriceOffer
     let payNote: String
-    /// It has a background check, so it's checked again first as they accept.
-    var checked = false
+    /// What happens to its background check as they accept, and what's said while it's read again (or nothing).
+    var checked: String?
+    var checking: String?
     /// An error message to show here, or nothing (bought).
     let accept: () async -> String?
     let close: () -> Void
@@ -387,11 +391,11 @@ struct CounterOfferSheet: View {
                 DeliveryTotals(price: total, choice: offer.delivery, quantity: offer.quantity, pay: w["pay"])
                 Text(payNote).font(Txt.small).foregroundStyle(Palette.muted)
             }
-            if checked { Text(app.words.background?.offer("accept") ?? "").font(Txt.small).foregroundStyle(Palette.muted) }
+            if let checked { Text(checked).font(Txt.small).foregroundStyle(Palette.muted) }
             Text(app.linked([(app.words.buy?.rights(sellerType) ?? "") + " ", "Your rights ›"], "/terms#m-rights"))
                 .font(Txt.small).foregroundStyle(Palette.muted).tint(Palette.blue)
             if let error { NoticeBox(text: error) }
-            PillButton(title: busy ? (checked ? app.words.background?.offer("checking") : nil) ?? w["accepting"] : w["acceptYes"], wide: true) {
+            PillButton(title: busy ? checking ?? w["accepting"] : w["acceptYes"], wide: true) {
                 Task {
                     busy = true
                     error = await accept()
@@ -470,8 +474,6 @@ struct SellerOffersBox: View {
     private var zone: Zone { app.shared.zone(listing.state) }
     /// How many are left of a Buy Now only listing (one for anything else): accepting some leaves the rest listed.
     private var left: Int { listing.buyOnly ? listing.left : 1 }
-    /// It's looked up by its number plate or VIN, so it's checked again first as an offer on it is accepted (migration 157).
-    private var checked: Bool { listing.background?.check.isChecked == true }
     /// Said for the whole listing: its switch, or an offer that's closed since (checked again as it was accepted, say).
     private var whole: String? { problem.flatMap { p in offers.open.contains { $0.id == p.id } ? nil : p.text } }
 
@@ -569,11 +571,13 @@ struct SellerOffersBox: View {
         let price = MakeOffer.money(o.amount, o.quantity)
         let question = what == .accept ? MakeOffer.acceptAsk(o, left: left, words: w)
             : what == .decline ? Words.fill(w["declineAsk"], ["price": price]) : Words.fill(w["takeBackAsk"], ["counter": MakeOffer.money(o.counter ?? 0, o.quantity)])
-        let check = checked && what == .accept ? app.words.background : nil
-        let yes = what == .accept ? (busy ? check?.offer("checking") ?? w["accepting"] : w["acceptYes"]) : w[what == .decline ? "declineYes" : "takeBackYes"]
+        // its records are read again first as they accept, while its price has paid for that (migration 159)
+        let checks = what == .accept ? app.words.background : nil, check = listing.background?.check
+        let accepting = check?.recheck == true ? checks?.offer("checking") : nil
+        let yes = what == .accept ? (busy ? accepting ?? w["accepting"] : w["acceptYes"]) : w[what == .decline ? "declineYes" : "takeBackYes"]
         return VStack(alignment: .leading, spacing: 10) {
             Text(question).font(Txt.body).foregroundStyle(Palette.ink)
-            if let check { Text(check.offer("seller")).font(Txt.muted).foregroundStyle(Palette.muted) }
+            if let line = checks?.offerLine(check, .seller) { Text(line).font(Txt.muted).foregroundStyle(Palette.muted) }
             PillButton(title: yes, kind: what == .accept ? .blue : .dark, wide: true) {
                 Task { await answer(o, op: what == .accept ? "accept" : what == .decline ? "decline" : "take-back") }
             }

@@ -13,6 +13,9 @@ public enum Route: Hashable, Codable, Sendable {
     /// My Tyrebiter's own screens (`security`: Log-in and security, while our own sign-in is on; `recentlyViewed`: the
     /// listings they've looked at, migration 122; `savedCards`: the cards they pay Tyrebiter's fees with, migration 132).
     case details, alerts, balance, deleteAccount, security, recentlyViewed, savedCards
+    /// The vehicle history reports they've bought (migration 160), opened by Stripe's page once one's paid for (`session`),
+    /// and one of them.
+    case reports(session: String? = nil), report(id: String)
     /// Buying: the member's purchases, one of them (paying the seller, pick-up, feedback), and a member's public page.
     case purchases, purchase(id: String), member(name: String)
     /// Live chat (migration 137): the member's chats with businesses, one of them, and a listing's (their open one about
@@ -39,6 +42,9 @@ public enum Route: Hashable, Codable, Sendable {
     /// listing (`?lot=`), a price (`?price=`) or what's being insured (`?make=&model=&year=`).
     case finance(lot: Int64?, price: String?)
     case insurance(lot: Int64?, make: String?, model: String?, year: String?)
+    /// Before you buy (migration 160): the companies that do inspections (for a listing: `?lot=`), and Find a mechanic near
+    /// a place (`?near=`, `?within=`).
+    case inspections(lot: Int64? = nil), mechanics(near: String? = nil, within: String? = nil)
 
     /// A link's value for `name`, read the way the website's URLSearchParams reads it ("+" is a space), or nil when it's
     /// missing or empty.
@@ -54,7 +60,7 @@ public enum Route: Hashable, Codable, Sendable {
         switch self {
         case .notifications: .notifications
         case .watchlists, .savedSearches: .watchlists
-        case .account, .details, .alerts, .balance, .deleteAccount, .security, .recentlyViewed, .savedCards, .purchases, .purchase, .fileDispute, .dispute, .myListings,
+        case .account, .details, .alerts, .balance, .deleteAccount, .security, .recentlyViewed, .savedCards, .reports, .report, .purchases, .purchase, .fileDispute, .dispute, .myListings,
              .myListing, .shippingTemplates, .chats, .chat: .account
         default: nil
         }
@@ -71,8 +77,12 @@ public enum Route: Hashable, Codable, Sendable {
         }
     }
 
-    /// Shown beside My Tyrebiter's menu in a wide window: its own pages, and Help and the legal documents opened from it.
-    public var beside: Bool { home == .account || isReading }
+    /// Shown beside My Tyrebiter's menu in a wide window: its own pages, and Help, the legal documents and Find a mechanic
+    /// opened from it.
+    public var beside: Bool {
+        if case .mechanics = self { return true }
+        return home == .account || isReading
+    }
 
     /// The page of My Tyrebiter's menu a screen is under: a purchase is under Purchases, shipping templates under My listings.
     public var menu: Route {
@@ -81,6 +91,8 @@ public enum Route: Hashable, Codable, Sendable {
         case .chat, .lotChat: .chats
         case .myListings, .myListing, .shippingTemplates: .myListings(tab: nil)
         case .help, .legal: .help(anchor: nil)
+        case .reports, .report: .reports()
+        case .mechanics: .mechanics()
         default: self
         }
     }
@@ -107,6 +119,9 @@ public enum Route: Hashable, Codable, Sendable {
         case ["account", "security"]: return .security
         case ["account", "recently-viewed"]: return .recentlyViewed
         case ["account", "cards"]: return .savedCards
+        case ["account", "reports"]:
+            return .reports(session: formValue(url, "session").flatMap { $0.range(of: "^cs_[A-Za-z0-9_]+$", options: .regularExpression) != nil ? $0 : nil })
+        case let p where p.count == 3 && p[0] == "account" && p[1] == "reports": return .report(id: p[2])
         case ["account", "chats"]: return .chats
         case let p where p.count == 3 && p[0] == "account" && p[1] == "chats":
             guard let id = Int(p[2]), id > 0 else { return nil }
@@ -140,13 +155,15 @@ public enum Route: Hashable, Codable, Sendable {
         case let p where p.count == 1 && Route.legalDocs[p[0]] != nil:
             return .legal(doc: Route.legalDocs[p[0]]!, anchor: url?.fragment.flatMap { $0.isEmpty ? nil : $0 })
         case ["help"]: return .help(anchor: url?.fragment.flatMap { $0.isEmpty ? nil : $0 })
-        case ["finance"], ["insurance"]:
+        case ["mechanics"]: return .mechanics(near: formValue(url, "near"), within: formValue(url, "within"))
+        case ["finance"], ["insurance"], ["inspections"]:
             func item(_ name: String) -> String? { formValue(url, name) }
             // the listing's number as the website reads it (Number(), a whole number above nought), else none
             let lot = item("lot").flatMap { s -> Int64? in
                 let n = JSON.string(s).jsNumber
                 return n.isFinite && n > 0 && n.rounded() == n && n <= 9_007_199_254_740_991 ? Int64(n) : nil
             }
+            if parts[0] == "inspections" { return .inspections(lot: lot) }
             return parts[0] == "finance" ? .finance(lot: lot, price: item("price"))
                 : .insurance(lot: lot, make: item("make"), model: item("model"), year: item("year"))
         default: return nil

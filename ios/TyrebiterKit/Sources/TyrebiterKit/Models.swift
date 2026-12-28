@@ -8,6 +8,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     public var category: String?
     public var suburb: String?
     public var state: String?
+    public var postcode: String?
     public var backdrop: String?
     public var vehicleType: String?
     public var currentBid: Double?
@@ -77,7 +78,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     public var rev: Int64
 
     enum CodingKeys: String, CodingKey {
-        case id, title, status, category, suburb, state, backdrop, year, make, model, odometer, hours, transmission, fuel
+        case id, title, status, category, suburb, state, postcode, backdrop, year, make, model, odometer, hours, transmission, fuel
         case lams, berths, kind, condition, subtitle, featured, highlighted, registration, method
         case askingPrice = "asking_price", nearOffer = "near_offer", showPhone = "show_phone", startsAt = "starts_at", publishedAt = "published_at"
         case takesOffers = "takes_offers", sellerType = "seller_type"
@@ -106,6 +107,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         category = try c.decodeIfPresent(String.self, forKey: .category)
         suburb = try c.decodeIfPresent(String.self, forKey: .suburb)
         state = try c.decodeIfPresent(String.self, forKey: .state)
+        postcode = c.maybe(.postcode)
         backdrop = try c.decodeIfPresent(String.self, forKey: .backdrop)
         vehicleType = try c.decodeIfPresent(String.self, forKey: .vehicleType)
         currentBid = try c.decodeIfPresent(Double.self, forKey: .currentBid)
@@ -489,4 +491,8 @@ public struct Listing: Sendable {
     public var background: Background?
     /// A car's safety and fuel ratings (migration 158: lot_ratings()); nil for anything else.
     public var ratings: CarRatings?
+    /// Before you buy (migration 160): what its vehicle history report costs, while one can be bought (lot_report()), and
+    /// whether there's a company that would look it over where it is.
+    public var report: Double?
+    public var inspect = false
 }

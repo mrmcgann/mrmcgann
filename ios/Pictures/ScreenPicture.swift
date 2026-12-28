@@ -52,6 +52,9 @@ struct ScreenPicture {
     "photos":[],"confirmed":false,"address":"","addressNotes":"","bank":null,"mediaMax":10,"video":null,"videoStore":false,"shipTemplate":null,"edit":null}
     """
 
+    /// What can be done before buying, all of it on (migrations 159 and 160).
+    static let beforeYouBuy = AppConfig(background: true, vehicle: AppConfig.Vehicle(check: 6.6, report: 24.95, inspections: true, mechanics: true))
+
     static let all: [ScreenPicture] = [
         .link("Discover"),
         .link("Discover, for a member", member: true),
@@ -69,6 +72,8 @@ struct ScreenPicture {
         .link("Listing, Buy Now only", "/lot/10760", at: members, member: true, answers: ["/api/lots/10760": "lot-buynow.json", "/api/lots/10760/me": "lot-me-buynow.json"]),
         .link("Listing, make an offer", "/lot/10820", at: members, member: true, answers: ["/api/lots/10820": "lot-offers.json", "/api/lots/10820/me": "lot-me-offers.json"]),
         .link("Listing, background check", "/lot/10831", at: checking, member: true, answers: ["/api/lots/10831": "lot-background.json"]),
+        .link("Inspections", "/inspections?lot=10831", at: checking, answers: ["/api/lots/10831": "lot-background.json"]) { $0.app.config = beforeYouBuy },
+        .link("Find a mechanic", "/mechanics?near=Toowoomba,%20QLD%204350", at: checking, answers: ["/api/mechanics": "mechanics.json"]) { $0.app.config = beforeYouBuy },
         .link("Listing, safety and fuel", "/lot/10726", at: checking, member: true, answers: ["/api/lots/10726": "lot-rated.json"]),
         .link("Listing, recorded as stolen", "/lot/10832", at: checking, member: true, answers: ["/api/lots/10832": "lot-stolen.json"]),
         .sheet("Make an offer, how much") { _ in
@@ -113,6 +118,8 @@ struct ScreenPicture {
         .link("Purchase, to pay", "/account/invoices/1", at: members, member: true, answers: ["/api/purchases/1": "purchase.json"]),
         .link("Purchase, shipping", "/account/invoices/1", at: "2026-12-21T01:00:00Z", member: true, answers: ["/api/purchases/1": "purchase-shipping.json"]),
         .link("Purchase, a vehicle", "/account/invoices/1", at: checking, member: true, answers: ["/api/purchases/1": "purchase-background.json"]),
+        .link("Vehicle history reports", "/account/reports", at: checking, member: true, answers: ["/api/reports": "reports.json"]) { $0.app.config = beforeYouBuy },
+        .link("Vehicle history report", "/account/reports/1", at: checking, member: true, answers: ["/api/reports/1": "report.json"]),
         .link("File a dispute report", "/account/invoices/5a0c0f1e/dispute", at: reporting, member: true, answers: ["/api/purchases/5a0c0f1e/dispute": "dispute-form.json"]),
         .link("A dispute report", "/account/disputes/31", at: reporting, member: true, answers: ["/api/disputes/31": "dispute.json"]),
         .link("A dispute report, closed", "/account/disputes/31", at: reporting, member: true, answers: ["/api/disputes/31": "dispute-closed.json"]),
@@ -133,6 +140,14 @@ struct ScreenPicture {
         .link("My listing, live auction", at: members, member: true) { $0.nav.go(.myListing(id: 10717)) },
         .link("My listing, sold", at: members, member: true) { $0.nav.go(.myListing(id: 10719)) },
         .link("My listing, background check", at: checking, member: true, answers: ["/api/seller/listings": "seller-background.json"]) { $0.nav.go(.myListing(id: 10831)) },
+        ScreenPicture(name: "My listing, another background check", at: checking, member: true, answers: ["/api/services": """
+        {"balance":5.15,"ready":true,"account":null,"autopay":null,"cards":[{"id":1,"brand":"visa","last4":"4242","name":"Visa ending 4242","exp_month":12,"exp_year":2028,"state":"ok"}]}
+        """]) { room in
+            struct Mine: Decodable { var listings: [MyListing] }
+            let mine = try JSONDecoder().decode(Mine.self, from: room.answer("seller-background.json")).listings
+            guard let check = mine.first(where: { $0.id == 10831 })?.background else { return AnyView(EmptyView()) }
+            return AnyView(ScrollView { SellerBackgroundBox(lotId: 10831, view: check, add: {}, paying: true).padding(Metrics.gutter) }.background(Palette.bg))
+        },
         .link("My listing, a number plate that isn't its own", at: checking, member: true, answers: ["/api/seller/listings": "seller-background.json"]) { $0.nav.go(.myListing(id: 10834)) },
         .link("Stores", "/stores", at: shopping),
         .link("A store", "/stores/westside-trucks", at: shopping),

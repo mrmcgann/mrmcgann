@@ -7,7 +7,7 @@ func storeFill(_ hex: String?) -> Color { Words.rgb(hex).map { Color(red: $0.0, 
 func storeInk(_ hex: String?) -> Color { Words.textOn(hex) == "#FFFFFF" ? .white : Palette.brightInk }
 
 /// A store's picture at the size it's drawn (RemotePhoto), or its colour while it loads (or when there isn't one).
-private struct Picture: View {
+struct Picture: View {
     let url: String?
     var colour: Color = Palette.panel
 

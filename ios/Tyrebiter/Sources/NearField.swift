@@ -16,6 +16,9 @@ struct NearField: View {
     /// the place the search is near (its link's near), and its distance
     let near: String?
     let within: String?
+    /// It narrows a search, so there's Pick-up near me, and the place can be taken off; not where a place is what's asked for
+    /// (Find a mechanic).
+    var search = true
     let set: ([String: String?]) -> Void
 
     @State private var text = ""
@@ -33,7 +36,7 @@ struct NearField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            nearMe
+            if search { nearMe }
             Text(words["title"]).font(Txt.label).foregroundStyle(Palette.ink)
             TextField(words["placeholder"], text: $text)
                 .font(Txt.body)
@@ -66,7 +69,7 @@ struct NearField: View {
                     chosen = v
                     if near != nil { set(["within": v == words.defaultWithin ? "" : v]) }
                 }
-                if near != nil {
+                if near != nil && search {
                     Button(words["clear"]) {
                         text = ""
                         places = []

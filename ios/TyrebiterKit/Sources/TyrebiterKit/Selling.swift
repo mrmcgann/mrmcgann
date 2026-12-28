@@ -606,15 +606,26 @@ public struct PlanView: Decodable, Sendable {
     }
 }
 
-/// Whether money owing can be read for a listing's background check (an extra on Basic, included in the others).
+/// A vehicle's background check in the plan picker: whether money owing can be read too (an extra on Basic, included in the
+/// others: migration 157), and whether what's about to be paid has a check built in (`pays`), or it costs nothing and keeps
+/// its last one, read `at` (migration 159; nil for one that's listed already). `price` is what another one costs.
 public struct PlanChecks: Decodable, Sendable, Hashable {
     public var owing: Bool
+    public var pays: Bool?
+    public var at: String?
+    public var price: Double?
 
-    enum CodingKeys: String, CodingKey { case owing }
+    enum CodingKeys: String, CodingKey { case owing, pays, at, price }
 
-    public init(owing: Bool) { self.owing = owing }
+    public init(owing: Bool, pays: Bool? = nil, at: String? = nil, price: Double? = nil) { self.owing = owing; self.pays = pays; self.at = at; self.price = price }
 
-    public init(from decoder: Decoder) throws { owing = try decoder.container(keyedBy: CodingKeys.self).or(.owing, false) }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        owing = c.or(.owing, false)
+        pays = c.maybe(.pays)
+        at = c.maybe(.at)
+        price = c.amount(.price)
+    }
 }
 
 /// What paying for a plan did: live now, or paid and not live yet (and why). By card: the payment for Stripe's card sheet

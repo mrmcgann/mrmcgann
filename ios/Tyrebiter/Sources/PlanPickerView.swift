@@ -29,11 +29,7 @@ struct PlanPickerView: View {
 
     private var w: SellWords? { app.words.sell }
     private func included(_ k: String) -> [String] { w?.included(k) ?? [] }
-    /// Cards are set up here: Stripe with the key its sheet needs, or test mode.
-    private var byCard: Bool {
-        guard let c = member.me?.config else { return false }
-        return c.testMode || (c.stripe && !(c.stripeKey ?? "").isEmpty)
-    }
+    private var byCard: Bool { member.byCard }
 
     var body: some View {
         Group {
@@ -182,6 +178,10 @@ struct PlanPickerView: View {
             }
             .padding(16)
             .filled(Palette.panel, radius: 18)
+            // what the price does about its background check (migration 159): it's built in, or it costs nothing and there isn't one
+            if let line = app.words.background?.planLine(v.checks) {
+                Text(line).font(Txt.small).foregroundStyle(Palette.muted).accessibilityIdentifier("plan-check")
+            }
             if !v.authenticated {
                 Text(w?.plan["authenticate"] ?? "").font(Txt.muted).foregroundStyle(Palette.ink)
                 PillButton(title: w?.plan["topUp"] ?? "", kind: .soft, wide: true) { nav.push(.balance) }
@@ -307,12 +307,7 @@ struct PlanPickerView: View {
             return nil
         }
         guard let secret = started.clientSecret, let intent = started.intentId else { return started }
-        guard let config = member.me?.config, let key = config.stripeKey, !key.isEmpty else {
-            problem = APIFailure.offline.message
-            return nil
-        }
-        let outcome = started.authenticate ? await CardSheet.authenticate(secret, key: key) : await CardSheet.pay(secret, key: key, applePay: config.applePay)
-        switch outcome {
+        switch await member.withStripe(secret, authenticate: started.authenticate) {
         case .paid: break
         case .cancelled: return nil
         case let .failed(message):
@@ -320,10 +315,11 @@ struct PlanPickerView: View {
             return nil
         }
         // Stripe has it: recorded and listed now, a moment later, or by Stripe's own message to us
-        for again in 0..<4 {
-            if again > 0 { try? await Task.sleep(for: .milliseconds(1500)) }
-            if let c = try? await app.api.confirmPlan(lotId: lotId, intentId: intent), c.ok { return PlanPaid(live: c.live, liveError: c.liveError) }
+        let listed = try? await untilItsIn { () -> PlanPaid? in
+            let c = try await app.api.confirmPlan(lotId: lotId, intentId: intent)
+            return c.ok ? PlanPaid(live: c.live, liveError: c.liveError) : nil
         }
+        if let listed { return listed }
         note = app.words.cards?.payWord("through")
         return nil
     }
