@@ -500,14 +500,21 @@ begin
   update courier_bookings set status = 'failed', problem = left(p_why, 300), next_at = null, lease_until = null where id = p_id and status = 'waiting' returning * into b;
   if found then perform service_refund(b.sale_id, 'We couldn''t book the courier. ' || p_why); end if;
 end $$;
--- Cancelled before it was picked up, and given back in full.
+-- Cancelled before it was picked up, and given back in full. A seller who was told their buyer's courier was coming is told it isn't, so
+-- nothing's left out for a courier who never comes.
 create or replace function public.courier_cancelled(p_id bigint, p_why text) returns void
 language plpgsql security definer set search_path = public as $$
-declare b courier_bookings%rowtype;
+declare b courier_bookings%rowtype; i record;
 begin
   update courier_bookings set status = 'cancelled', cancelled_at = now(), next_at = null, lease_until = null, problem = left(p_why, 300),
       trouble = case when trouble = 'cancel' then null else trouble end where id = p_id and status in ('waiting', 'booked') returning * into b;
-  if found then perform service_refund(b.sale_id, p_why); end if;
+  if not found then return; end if;
+  perform service_refund(b.sale_id, p_why);
+  if b.role = 'buyer' and b.booked_at is not null then
+    select l.seller_id, l.title, inv.status into i from invoices inv join lots l on l.id = inv.lot_id where inv.id = b.invoice_id;
+    perform queue_notice(i.seller_id, 'account', 'No courier''s coming for the ' || i.title, 'The one your buyer booked for ' || to_char(b.day, 'FMDay FMDD FMMonth') || ' has been cancelled, so don''t leave it out.'
+      || case when i.status = 'cancelled' then '' else ' They can send another, or pick it up.' end, '/sell/dashboard', 'courier-not-coming:' || b.id);
+  end if;
 end $$;
 
 -- The courier company has it ready to book, for this much now: never for more than was paid.
@@ -541,10 +548,15 @@ declare b courier_bookings%rowtype; i record; v_by text;
 begin
   update courier_bookings c set status = 'collected', collected_at = courier_scanned(c, false), cancel_asked_at = null, trouble = case when trouble in ('missed', 'cancel') and dealt_at is null then null else trouble end
    where id = p_id and status = 'booked' returning * into b;
-  if not found or b.invoice_id is null or b.role <> 'seller' then return; end if;
+  if not found or b.invoice_id is null or b.role = 'other' then return; end if;
   select inv.id, inv.buyer_id, inv.status, inv.sent_at, inv.sent_number, l.title into i from invoices inv join lots l on l.id = inv.lot_id where inv.id = b.invoice_id for update of inv;
-  if i.status <> 'paid' then return; end if;
   v_by := left(regexp_replace(b.carrier, '[^A-Za-z0-9 &''.()-]', '', 'g'), 40);
+  -- one a buyer sent for something they'd have picked up: nobody marks that as sent
+  if b.role = 'buyer' then
+    perform queue_notice(b.user_id, 'account', 'Picked up: the ' || i.title, 'Your courier has it, and it''s on its way to you.' || coalesce(' ' || ship_tracking_line(v_by, regexp_replace(b.number, '[^A-Za-z0-9-]', '', 'g')), ''), '/account/invoices/' || i.id, 'courier-has:' || b.id);
+    return;
+  end if;
+  if i.status <> 'paid' then return; end if;
   update invoices set sent_at = coalesce(sent_at, b.collected_at), sent_courier = v_by, sent_number = coalesce(regexp_replace(b.number, '[^A-Za-z0-9-]', '', 'g'), sent_number) where id = i.id;
   if i.sent_at is null then
     perform queue_notice(i.buyer_id, 'account', 'Sent: the ' || i.title, 'The courier has picked it up, and it''s on its way to the address you gave.' || coalesce(' ' || ship_tracking_line(v_by, regexp_replace(b.number, '[^A-Za-z0-9-]', '', 'g')), ''),
@@ -643,8 +655,12 @@ begin
     elsif jsonb_typeof(p->'cancelled') = 'boolean' then
       update courier_bookings set cancel_asked_at = null, cancel_sent_at = null, problem = 'It was too late to cancel it' where id = p_id returning * into b;
       update courier_bookings set next_at = courier_next(b) where id = p_id;
-      perform queue_notice(b.user_id, 'account', 'It was too late to cancel the courier', courier_ref(b.id) || ', ' || b.route || ': ' || b.carrier || ' says it''s already on its way to pick it up.' || case when b.cancel_why = 'The sale was cancelled' then ' The sale was cancelled, so don''t hand it over.' else '' end,
+      perform queue_notice(b.user_id, 'account', 'It was too late to cancel the courier', courier_ref(b.id) || ', ' || b.route || ': ' || b.carrier || ' says it''s already on its way to pick it up.' || case when b.cancel_why = 'The sale was cancelled' and b.role = 'seller' then ' The sale was cancelled, so don''t hand it over.' else '' end,
         '/account/couriers/' || b.id, 'courier-kept:' || b.id);
+      if b.role = 'buyer' and b.cancel_why = 'The sale was cancelled' then
+        select l.seller_id, l.title into i from invoices inv join lots l on l.id = inv.lot_id where inv.id = b.invoice_id;
+        perform queue_notice(i.seller_id, 'account', 'A courier may still come for the ' || i.title, 'The sale was cancelled, and it was too late to cancel the courier your buyer booked for ' || to_char(b.day, 'FMDay FMDD FMMonth') || '. Don''t hand it over.', '/sell/dashboard', 'courier-refuse:' || b.id);
+      end if;
     else
       -- they're looking at it: asked again in a while, and a person after a day
       update courier_bookings set cancel_sent_at = coalesce(cancel_sent_at, now()), next_at = now() + interval '2 hours' where id = p_id;
@@ -680,7 +696,7 @@ begin
     -- nobody's scanned it by the end of the business day after it was due: they may never have come
     if b.status = 'booked' and b.trouble is null and now() > ((ship_add_days(b.day, 1, b.send_from->>'state') + time '18:00') at time zone state_tz(b.send_from->>'state')) then
       perform courier_trouble(p_id, 'missed', 'The courier hasn''t scanned it since it was due to be picked up on ' || to_char(b.day, 'FMDay FMDD FMMonth') || '.');
-      perform queue_notice(b.user_id, 'account', 'Has the courier been?', courier_ref(b.id) || ', ' || b.route || ': ' || b.carrier || ' hasn''t scanned it since it was due to be picked up on ' || to_char(b.day, 'FMDay FMDD FMMonth') || '. If it''s still with you, tell us on the booking.', '/account/couriers/' || b.id, 'courier-missed:' || b.id);
+      perform queue_notice(b.user_id, 'account', 'Has the courier been?', courier_ref(b.id) || ', ' || b.route || ': ' || b.carrier || ' hasn''t scanned it since it was due to be picked up on ' || to_char(b.day, 'FMDay FMDD FMMonth') || case when b.role = 'buyer' then '. Ask the seller if it''s still there, and if it is, tell us on the booking.' else '. If it''s still with you, tell us on the booking.' end, '/account/couriers/' || b.id, 'courier-missed:' || b.id);
     end if;
     if b.status = 'collected' and b.collected_at < now() - interval '45 days' and b.trouble is null then perform courier_trouble(p_id, 'problem', 'No news of it for 45 days.'); end if;
     update courier_bookings set next_at = courier_next(b) where id = p_id;

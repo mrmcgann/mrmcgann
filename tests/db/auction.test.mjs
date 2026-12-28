@@ -3229,7 +3229,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
   await c.query(`update settings set value = value || '{"model": "platform", "require_checks": false, "unregistered_only": true}' where key = 'selling'`);
   await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
-  ok('marketplace: new terms (28 December 2026: background checks on vehicles), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-28' && TERMS_REAL.seller_version === '2026-12-28', JSON.stringify(TERMS_REAL));
+  ok('marketplace: new terms (29 December 2026: couriers), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-29' && TERMS_REAL.seller_version === '2026-12-29', JSON.stringify(TERMS_REAL));
   { const t0 = await as('A', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_A')`);
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
@@ -17662,9 +17662,20 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   v = [await alone({ from: {} }), await alone({ from: { line1: '9 Told St', name: 'Not Them', phone: '0491570159' } })];
   ok('courier: a street the listing never gave is the buyer\'s to say, and only that', v[0]?.error?.includes('courier:add the street address for the pick-up') && JSON.stringify(await one(`select jsonb_build_array(send_from->'line1', send_from->'name', send_from->'phone') x from courier_bookings where id = ${v[1]?.booking}`)) === JSON.stringify(['9 Told St', 'Cass Carter', '0491570156']), JSON.stringify(v));
   await c.query(`update lot_private set seller_address = 'Unit 4, 12 Sample Street, Eagle Farm QLD 4009' where lot_id = ${L}`);
+  // one that's booked and then cancelled: the seller hears both, so nothing's left out for a courier who never comes
+  S = await booked('CBB', { from: {}, to: { ...ADDR, phone: '0491570157' } }, 'T-6a');
+  await c.query(`update courier_bookings set day = day - 14, next_at = now() where id = ${S.booking}`); await progress(S.booking, { state: 'booked' });
+  ok('courier: one that never came is the seller\'s to see, so its buyer\'s told to ask them', (await notices('CBB')).some((n) => n.title === 'Has the courier been?' && n.body.endsWith("Ask the seller if it's still there, and if it is, tell us on the booking.")), JSON.stringify((await notices('CBB')).slice(-1)));
+  await as('CBB', `select courier_cancel(${S.booking})`); await c.query(`update courier_bookings set cancel_why = 'The sale was cancelled' where id = ${S.booking}`); await as('service', `select courier_take(1, ${S.booking})`); await as('service', `select courier_record(${S.booking}, '{"cancelled": false}')`);
+  ok('courier: too late to stop one for a sale that\'s off: the seller\'s told not to hand it over', (await notices('CBS')).some((n) => n.title === 'A courier may still come for the Brembo brake calipers, front pair' && n.body.endsWith("Don't hand it over.")) && (await notices('CBB')).some((n) => n.title === 'It was too late to cancel the courier' && !/hand it over/.test(n.body)));
+  await as('CBB', `select courier_cancel(${S.booking})`); await c.query(`update courier_bookings set next_at = now() where id = ${S.booking}`); await as('service', `select courier_take(1, ${S.booking})`); await as('service', `select courier_record(${S.booking}, '{"cancelled": true}')`);
+  v = (await notices('CBS')).filter((n) => n.link === '/sell/dashboard' && /^(Your buyer's sending|No courier's coming)/.test(n.title)).map((n) => `${n.title}|${n.body}`);
+  ok('courier: a seller told their buyer\'s courier is coming is told when it isn\'t', v.length === 2 && v[0].startsWith("Your buyer's sending a courier for the Brembo brake calipers, front pair|") && /^No courier's coming for the Brembo brake calipers, front pair\|The one your buyer booked for \w+day \d+ \w+ has been cancelled, so don't leave it out\. They can send another, or pick it up\.$/.test(v[1]), JSON.stringify(v));
+  Q = await quote('CBB', { invoice: I2, from: {}, to: { ...ADDR, business: false }, parcel: BOX });
   S = await booked('CBB', { from: {}, to: { ...ADDR, phone: '0491570157' } }, 'T-6');
   ok('courier: the seller\'s told it\'s coming, and has its label', (await notices('CBS')).some((n) => n.title === "Your buyer's sending a courier for the Brembo brake calipers, front pair") && (await x('CBS', `select courier_label(${S.booking}) x`)) === 'T-6' && (await x('CBS', `select sale_contacts('${I2}') x`))?.courier?.label === true);
   await c.query(`update courier_bookings set next_at = now() where id = ${S.booking}`); await progress(S.booking, { state: 'collected' });
+  ok('courier: its buyer hears the courier has it', (await notices('CBB')).some((n) => n.title === 'Picked up: the Brembo brake calipers, front pair' && /^Your courier has it, and it's on its way to you\. .*NT-6/.test(n.body) && n.link === `/account/invoices/${I2}`), JSON.stringify((await notices('CBB')).slice(-2)));
   ok('courier: and a pick-up is never marked as sent', (await one(`select sent_at x from invoices where id = '${I2}'`)) === null && (await one(`select status x from courier_bookings where id = ${S.booking}`)) === 'collected');
   Q = await quote('CBS', { from: FROM, to: { suburb: 'Geelong', state: 'VIC', postcode: '3220' }, parcel: { ...BOX, count: 2 } });
   S = await book('CBS', { to: { name: 'Aunty Jo', line1: '9 Bay Rd', phone: '03 5221 0000' } });
