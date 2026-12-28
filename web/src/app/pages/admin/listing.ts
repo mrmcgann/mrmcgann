@@ -24,6 +24,7 @@ import { ListingCorrect } from './listing-correct';
 import { ListingGive } from './listing-give';
 import { ListingChecks } from './listing-checks';
 import { ListingBackground, type StaffBackground } from './listing-background';
+import { ListingRatings, type StaffRatings } from './listing-ratings';
 import { FeeRefunds, type FeeRefundsData } from '../../shared/fee-refunds';
 import { Photo } from '../../shared/photo';
 
@@ -59,6 +60,8 @@ export interface StaffListing {
   price_offers?: (PriceOffer & { buyer: { id: string; first_name: string | null; last_name: string | null; email: string | null; member_name: string | null } | null })[] | null;
   /** a road vehicle's background check, and each time we asked (migration 157: admin_background()) */
   background?: StaffBackground | null;
+  /** a car's safety and fuel ratings, and whether our team took them off (migration 158: admin_listing_ratings()) */
+  ratings?: StaffRatings | null;
   /** what it has, paid for or given, against what it shows (listing_entitled(), migration 83) */
   has?: { shows: Plan; shows_name: string; has: Plan | null; has_name: string | null; beyond: boolean; given: { id: number; name: string; why: string; value: number; at: string }[] } | null;
 }
@@ -73,7 +76,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
  */
 @Component({
   selector: 'tb-admin-listing',
-  imports: [RouterLink, StaffAction, StaffState, ListingCorrect, ListingGive, ListingChecks, ListingBackground, FeeRefunds, Photo],
+  imports: [RouterLink, StaffAction, StaffState, ListingCorrect, ListingGive, ListingChecks, ListingBackground, ListingRatings, FeeRefunds, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tb-staff-state [loading]="!one.data() && !missing()" [failed]="one.failed() && !missing()" (again)="one.load()" />
@@ -130,6 +133,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
 
       @if (staff.can('screen')) { <tb-listing-checks [lotId]="d.lot.id" [photos]="d.photos" /> }
       @if (d.background; as bg) { <tb-listing-background [lotId]="d.lot.id" [view]="bg" (done)="after($event)" /> }
+      @if (d.ratings; as rt) { <tb-listing-ratings [lotId]="d.lot.id" [ratings]="rt" (done)="after($event)" /> }
 
       <div class="admin-card" style="display:flex;flex-direction:column;gap:10px" data-testid="admin-listing-tools">
         <h2 style="font-size:22px;font-weight:800">{{ w.tools }}</h2>

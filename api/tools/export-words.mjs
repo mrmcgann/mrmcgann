@@ -69,7 +69,7 @@ const filters = [{}, { cat: 'cars' }, { cat: 'cars', make: 'Toyota' }, { make: '
   { km: '150000' }, { hrs: '2500' }, { ccmin: '250', ccmax: '660' }, { ccmax: '660' }, { ccmin: '1000' }, { lams: '1' }, { lic: 'C' }, { lic: 'LR' },
   { berths: '4' }, { lenmin: '4.5', lenmax: '6' }, { lenmax: '5.2' }, { lenmin: '3' }, { fuel: 'diesel' }, { fuel: 'steam' }, { trans: 'manual' },
   { drive: '4WD' }, { state: 'QLD' }, { seller: 'private' }, { seller: 'business' }, { rego: 'registered' }, { rego: 'unregistered' }, { runs: 'drives' },
-  { inspected: '1' }, { wo: 'writeoff' }, { wo: 'clear' }, { how: 'live' }, { sale: '12' }, { nores: '1' }, { buynow: '1' }, { ending: 'today' },
+  { inspected: '1' }, { wo: 'writeoff' }, { wo: 'clear' }, { safety: '3' }, { cat: 'cars', make: 'Mazda', safety: '5' }, { safety: '2' }, { how: 'live' }, { sale: '12' }, { nores: '1' }, { buynow: '1' }, { ending: 'today' },
   { ending: 'never' }, { grade: 'A' }, { grade: 'C' }, { q: 'bull bar' },
   // near a place (migration 123): with and without a distance, a postcode alone, a distance on its own (nothing)
   { near: 'Toowoomba, QLD 4350' }, { near: '4350', within: '100' }, { within: '25' }, { state: 'QLD', near: 'Fortitude Valley, QLD 4006', within: '10', cat: 'cars' },
@@ -772,7 +772,7 @@ const reads = ['', '   ', 'hilux', 'Toyota HiLux', 'hilux under 30k in qld diese
   'jayco starcraft pop top sleeps 4 2016 under 40k', 'quintrex 420 hornet tinny 4.2m', 'kenworth t909 prime mover 2015', 'hino 500 tipper diesel manual',
   'cat 320 excavator 5000 hrs', 'toyota hiace van diesel', 'isuzu dmax 4x4 dual cab ute', 'd-max', 'ranger wildtrak', 'ford ranger wildtrak 2020 auto 4x4 qld under 50k',
   'mercedes sprinter', 'merc sprinter', 'benz', 'range rover sport', 'landrover defender', 'land rover defender 110', 'defender', 'ranger', 'polaris ranger',
-  'chief', 'indian chief', 'indian', 'scout', 'can am', 'sea doo', 'seadoo spark', 'yamaha waverunner', 'write off hilux', 'hilux write off qld',
+  'ford 4 star safety', 'five star safety rated suv', '3 star safety rating under $10k', '5 star mags', '4 star', 'safety boots', 'chief', 'indian chief', 'indian', 'scout', 'can am', 'sea doo', 'seadoo spark', 'yamaha waverunner', 'write off hilux', 'hilux write off qld',
   'great wall', 'haval h6', 'ram 1500', 'man tgx', 'international', 'international prostar', 'toyota landcruiser prado 150 series'];
 
 // a category from a listing's title (readTitle() in src/lib/titleCategory.ts; Search/TitleReader.cs, register section 105):

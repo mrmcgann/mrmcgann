@@ -180,7 +180,7 @@ public sealed class SearchEngineTests(ApiFactory api)
                 ("min", "1000"), ("max", "5000"), ("max", "20000"), ("ymin", "2010"), ("ymax", "2015"), ("km", "150000"), ("hrs", "500"), ("ccmin", "250"), ("ccmax", "1000"),
                 ("berths", "2"), ("lenmin", "4.5"), ("lenmax", "7"), ("lic", "C"), ("lic", "HR"), ("lams", "1"), ("nores", "1"), ("buynow", "1"), ("free", "1"), ("rego", "registered"),
                 ("rego", "unregistered"), ("runs", "drives"), ("inspected", "1"), ("wo", "clear"), ("wo", "writeoff"), ("how", "auction"), ("how", "classified"),
-                ("how", "timed"), ("how", "live"), ("how", "tender"), ("seller", "private"), ("seller", "business"), ("grade", "C"), ("ending", "1h"), ("ending", "today"),
+                ("how", "timed"), ("how", "live"), ("how", "tender"), ("safety", "3"), ("safety", "4"), ("safety", "5"), ("seller", "private"), ("seller", "business"), ("grade", "C"), ("ending", "1h"), ("ending", "today"),
                 ("ending", "3d"), ("sale", "1"),
             })
                 searches.Add(new() { [k] = v });
@@ -279,6 +279,7 @@ public sealed class SearchEngineTests(ApiFactory api)
                 Assert.Equal("geo_point", mapping["properties"]!["location"]!["type"]!.ToString());
                 Assert.Equal("boolean", mapping["properties"]!["pickup_ok"]!["type"]!.ToString());
                 Assert.Equal("keyword", mapping["properties"]!["district"]!["type"]!.ToString());
+                Assert.Equal("integer", mapping["properties"]!["safety"]!["type"]!.ToString());
                 Assert.Equal(EngineQuery.IndexVersion, (int)mapping["_meta"]!["version"]!);
             }
             // once it's up to date, there's nothing to do

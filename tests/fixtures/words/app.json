@@ -94,6 +94,7 @@
         "kms",
         "trans",
         "drive",
+        "safety",
         "seller",
         "how",
         "rego",
@@ -9173,6 +9174,283 @@
         {
           "label": "Payment",
           "cells": [
+            "Bank transfer, Cash on pick-up",
+            "Bank transfer, PayID"
+          ]
+        }
+      ]
+    },
+    {
+      "lots": [
+        {
+          "id": 31,
+          "status": "live",
+          "current_bid": 12500,
+          "start_price": 5000,
+          "buy_now_price": 20000,
+          "bid_count": 3,
+          "has_reserve": true,
+          "reserve_met": false,
+          "ends_at": "2026-12-21T09:00:00Z",
+          "year": 2018,
+          "category": "cars",
+          "kind": "ute",
+          "odometer": 142000,
+          "transmission": "Automatic",
+          "fuel": "Diesel",
+          "drive": "4WD",
+          "engine": "2.8L turbo diesel",
+          "engine_cc": 2755,
+          "seller_type": "private",
+          "suburb": "Fortitude Valley",
+          "state": "QLD",
+          "pickup": "allowed",
+          "pay_methods": [
+            "bank",
+            "cash"
+          ],
+          "safety": 2,
+          "safety_top": 4
+        },
+        {
+          "id": 32,
+          "status": "live",
+          "current_bid": 12500,
+          "start_price": 5000,
+          "buy_now_price": 20000,
+          "bid_count": 3,
+          "has_reserve": true,
+          "reserve_met": false,
+          "ends_at": "2026-12-21T09:00:00Z",
+          "year": 2018,
+          "category": "cars",
+          "kind": "ute",
+          "odometer": 142000,
+          "transmission": "Automatic",
+          "fuel": "Diesel",
+          "drive": "4WD",
+          "engine": "2.8L turbo diesel",
+          "engine_cc": 2755,
+          "seller_type": "private",
+          "suburb": "Fortitude Valley",
+          "state": "QLD",
+          "pickup": "allowed",
+          "pay_methods": [
+            "bank",
+            "cash"
+          ],
+          "safety": 5,
+          "safety_top": 5
+        },
+        {
+          "id": 1,
+          "status": "live",
+          "current_bid": 12500,
+          "start_price": 5000,
+          "buy_now_price": 20000,
+          "bid_count": 3,
+          "has_reserve": true,
+          "reserve_met": false,
+          "ends_at": "2026-12-21T09:00:00Z",
+          "year": 2018,
+          "category": "cars",
+          "kind": "ute",
+          "odometer": 142000,
+          "transmission": "Automatic",
+          "fuel": "Diesel",
+          "drive": "4WD",
+          "engine": "2.8L turbo diesel",
+          "engine_cc": 2755,
+          "seller_type": "private",
+          "suburb": "Fortitude Valley",
+          "state": "QLD",
+          "pickup": "allowed",
+          "pay_methods": [
+            "bank",
+            "cash"
+          ]
+        },
+        {
+          "id": 2,
+          "status": "live",
+          "method": "classified",
+          "asking_price": 18500,
+          "start_price": 18500,
+          "near_offer": true,
+          "bid_count": 0,
+          "year": 2016,
+          "category": "boats",
+          "kind": "mystery",
+          "hours": 1234.5,
+          "seller_type": "business",
+          "suburb": "Hobart",
+          "state": "TAS",
+          "pickup": "must",
+          "pay_methods": [
+            "bank",
+            "payid"
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "label": "Price",
+          "cells": [
+            "$12,500 (current bid)",
+            "$12,500 (current bid)",
+            "$12,500 (current bid)",
+            "$18,500 (asking, or near offer)"
+          ]
+        },
+        {
+          "label": "Buy Now",
+          "cells": [
+            "$20,000",
+            "$20,000",
+            "$20,000",
+            "No"
+          ]
+        },
+        {
+          "label": "Buyer fees",
+          "cells": [
+            "None",
+            "None",
+            "None",
+            "None"
+          ]
+        },
+        {
+          "label": "Status",
+          "cells": [
+            "Closes at 2026-12-21T09:00:00Z",
+            "Closes at 2026-12-21T09:00:00Z",
+            "Closes at 2026-12-21T09:00:00Z",
+            "For sale: contact the seller"
+          ]
+        },
+        {
+          "label": "Reserve",
+          "cells": [
+            "Reserve not met",
+            "Reserve not met",
+            "Reserve not met",
+            "None (asking price)"
+          ]
+        },
+        {
+          "label": "Bids",
+          "cells": [
+            "3",
+            "3",
+            "3",
+            "No bidding"
+          ]
+        },
+        {
+          "label": "Year",
+          "cells": [
+            "2018",
+            "2018",
+            "2018",
+            "2016"
+          ]
+        },
+        {
+          "label": "Type",
+          "cells": [
+            "Ute",
+            "Ute",
+            "Ute",
+            "mystery"
+          ]
+        },
+        {
+          "label": "Odometer",
+          "cells": [
+            "142,000 km",
+            "142,000 km",
+            "142,000 km",
+            "1,234.5 hrs"
+          ]
+        },
+        {
+          "label": "Transmission",
+          "cells": [
+            "Automatic",
+            "Automatic",
+            "Automatic",
+            null
+          ]
+        },
+        {
+          "label": "Fuel",
+          "cells": [
+            "Diesel",
+            "Diesel",
+            "Diesel",
+            null
+          ]
+        },
+        {
+          "label": "Drive",
+          "cells": [
+            "4WD",
+            "4WD",
+            "4WD",
+            null
+          ]
+        },
+        {
+          "label": "Engine",
+          "cells": [
+            "2.8L turbo diesel · 2,755 cc",
+            "2.8L turbo diesel · 2,755 cc",
+            "2.8L turbo diesel · 2,755 cc",
+            null
+          ]
+        },
+        {
+          "label": "Safety rating",
+          "cells": [
+            "2 to 4 out of 5",
+            "5 out of 5",
+            "Not rated",
+            "Not rated"
+          ]
+        },
+        {
+          "label": "Seller",
+          "cells": [
+            "Private seller",
+            "Private seller",
+            "Private seller",
+            "Business seller"
+          ]
+        },
+        {
+          "label": "Location",
+          "cells": [
+            "Fortitude Valley, QLD",
+            "Fortitude Valley, QLD",
+            "Fortitude Valley, QLD",
+            "Hobart, TAS"
+          ]
+        },
+        {
+          "label": "Pick-up and shipping",
+          "cells": [
+            "Pick-up from Fortitude Valley, QLD",
+            "Pick-up from Fortitude Valley, QLD",
+            "Pick-up from Fortitude Valley, QLD",
+            "The buyer must pick it up from Hobart, TAS"
+          ]
+        },
+        {
+          "label": "Payment",
+          "cells": [
+            "Bank transfer, Cash on pick-up",
+            "Bank transfer, Cash on pick-up",
             "Bank transfer, Cash on pick-up",
             "Bank transfer, PayID"
           ]
@@ -77801,6 +78079,896 @@
       "quantity": 1,
       "left": 5,
       "out": "Accept $30? That's a sale at that price, and the rest stay listed."
+    }
+  ],
+  "carRatings": [
+    {
+      "r": null,
+      "view": null
+    },
+    {
+      "r": {},
+      "view": null
+    },
+    {
+      "r": {
+        "safety": {
+          "edition": 2021,
+          "year": 2010,
+          "model": "Corolla",
+          "models": [
+            {
+              "name": "Toyota Corolla",
+              "series": null,
+              "from": 2007,
+              "to": 2013,
+              "overall": null,
+              "driver": 2,
+              "others": 3,
+              "avoid": 3,
+              "group": "Small",
+              "pick": false
+            }
+          ]
+        }
+      },
+      "view": {
+        "title": "Safety rating",
+        "safety": {
+          "of": "Toyota Corolla, 2007 to 2013",
+          "lead": null,
+          "lines": [
+            {
+              "stars": 2,
+              "line": "2 out of 5 for protecting its driver"
+            },
+            {
+              "stars": 3,
+              "line": "3 out of 5 for protecting other people"
+            },
+            {
+              "stars": 3,
+              "line": "3 out of 5 for avoiding a crash, against other small cars"
+            }
+          ],
+          "pick": null,
+          "foot": "Used Car Safety Ratings, 2021 edition: stars worked out from real crashes in Australia and New Zealand. They're for this model as it was built, not this car's condition.",
+          "link": "Check the latest ratings ›",
+          "href": "https://howsafeisyourcar.com.au/"
+        },
+        "fuel": null
+      }
+    },
+    {
+      "r": {
+        "safety": {
+          "edition": 2021,
+          "year": 2013,
+          "model": "Corolla",
+          "models": [
+            {
+              "name": "Toyota Corolla",
+              "series": null,
+              "from": 2007,
+              "to": 2013,
+              "overall": null,
+              "driver": 2,
+              "others": 3,
+              "avoid": 3,
+              "group": "Small",
+              "pick": false
+            },
+            {
+              "name": "Toyota Corolla",
+              "series": null,
+              "from": 2012,
+              "to": 2019,
+              "overall": null,
+              "driver": 3,
+              "others": 3,
+              "avoid": 3,
+              "group": "Small",
+              "pick": false
+            }
+          ]
+        }
+      },
+      "view": {
+        "title": "Safety rating",
+        "safety": {
+          "of": null,
+          "lead": "More than one Corolla was sold in 2013, and they're rated differently. Ask the seller which this one is.",
+          "lines": [
+            {
+              "stars": 2,
+              "line": "Toyota Corolla, 2007 to 2013: 2 out of 5 for protecting its driver"
+            },
+            {
+              "stars": 3,
+              "line": "Toyota Corolla, 2012 to 2019: 3 out of 5 for protecting its driver"
+            }
+          ],
+          "pick": null,
+          "foot": "Used Car Safety Ratings, 2021 edition: stars worked out from real crashes in Australia and New Zealand. They're for this model as it was built, not this car's condition.",
+          "link": "Check the latest ratings ›",
+          "href": "https://howsafeisyourcar.com.au/"
+        },
+        "fuel": null
+      }
+    },
+    {
+      "r": {
+        "safety": {
+          "edition": 2021,
+          "year": 2007,
+          "model": "Corolla",
+          "models": [
+            {
+              "name": "Toyota Corolla",
+              "series": null,
+              "from": 2002,
+              "to": 2013,
+              "overall": null,
+              "driver": 2,
+              "others": 3,
+              "avoid": 3,
+              "group": "Small",
+              "pick": false
+            },
+            {
+              "name": "Toyota Corolla",
+              "series": null,
+              "from": 2007,
+              "to": 2013,
+              "overall": null,
+              "driver": 2,
+              "others": 4,
+              "avoid": 3,
+              "group": "Small",
+              "pick": true
+            }
+          ]
+        }
+      },
+      "view": {
+        "title": "Safety rating",
+        "safety": {
+          "of": "Toyota Corolla, 2002 to 2013",
+          "lead": null,
+          "lines": [
+            {
+              "stars": 2,
+              "line": "2 out of 5 for protecting its driver"
+            },
+            {
+              "stars": 3,
+              "line": "3 out of 5 for avoiding a crash, against other small cars"
+            }
+          ],
+          "pick": null,
+          "foot": "Used Car Safety Ratings, 2021 edition: stars worked out from real crashes in Australia and New Zealand. They're for this model as it was built, not this car's condition.",
+          "link": "Check the latest ratings ›",
+          "href": "https://howsafeisyourcar.com.au/"
+        },
+        "fuel": null
+      }
+    },
+    {
+      "r": {
+        "safety": {
+          "edition": 2021,
+          "year": 2010,
+          "model": "Corolla",
+          "models": [
+            {
+              "name": "Toyota Corolla",
+              "series": null,
+              "from": 2007,
+              "to": 2013,
+              "overall": null,
+              "driver": 5,
+              "others": 5,
+              "avoid": 5,
+              "group": "SUV - Medium",
+              "pick": true
+            }
+          ]
+        }
+      },
+      "view": {
+        "title": "Safety rating",
+        "safety": {
+          "of": "Toyota Corolla, 2007 to 2013",
+          "lead": null,
+          "lines": [
+            {
+              "stars": 5,
+              "line": "5 out of 5 for protecting its driver"
+            },
+            {
+              "stars": 5,
+              "line": "5 out of 5 for protecting other people"
+            },
+            {
+              "stars": 5,
+              "line": "5 out of 5 for avoiding a crash, against other medium SUVs"
+            }
+          ],
+          "pick": "The 2021 edition names it one of its Safer Picks.",
+          "foot": "Used Car Safety Ratings, 2021 edition: stars worked out from real crashes in Australia and New Zealand. They're for this model as it was built, not this car's condition.",
+          "link": "Check the latest ratings ›",
+          "href": "https://howsafeisyourcar.com.au/"
+        },
+        "fuel": null
+      }
+    },
+    {
+      "r": {
+        "safety": {
+          "edition": 2021,
+          "year": 2010,
+          "model": "Corolla",
+          "models": [
+            {
+              "name": "Toyota Corolla",
+              "series": null,
+              "from": 2007,
+              "to": 2013,
+              "overall": 4,
+              "driver": 2,
+              "others": 3,
+              "avoid": 3,
+              "group": "Small",
+              "pick": false
+            }
+          ]
+        }
+      },
+      "view": {
+        "title": "Safety rating",
+        "safety": {
+          "of": "Toyota Corolla, 2007 to 2013",
+          "lead": null,
+          "lines": [
+            {
+              "stars": 4,
+              "line": "4 out of 5 overall"
+            },
+            {
+              "stars": 2,
+              "line": "2 out of 5 for protecting its driver"
+            },
+            {
+              "stars": 3,
+              "line": "3 out of 5 for protecting other people"
+            },
+            {
+              "stars": 3,
+              "line": "3 out of 5 for avoiding a crash, against other small cars"
+            }
+          ],
+          "pick": null,
+          "foot": "Used Car Safety Ratings, 2021 edition: stars worked out from real crashes in Australia and New Zealand. They're for this model as it was built, not this car's condition.",
+          "link": "Check the latest ratings ›",
+          "href": "https://howsafeisyourcar.com.au/"
+        },
+        "fuel": null
+      }
+    },
+    {
+      "r": {
+        "safety": {
+          "edition": 2021,
+          "year": 2010,
+          "model": "Corolla",
+          "models": [
+            {
+              "name": "Toyota Corolla",
+              "series": null,
+              "from": 2007,
+              "to": 2013,
+              "overall": 4,
+              "driver": null,
+              "others": 3,
+              "avoid": null,
+              "group": null,
+              "pick": false
+            }
+          ]
+        }
+      },
+      "view": {
+        "title": "Safety rating",
+        "safety": {
+          "of": "Toyota Corolla, 2007 to 2013",
+          "lead": null,
+          "lines": [
+            {
+              "stars": 4,
+              "line": "4 out of 5 overall"
+            },
+            {
+              "stars": 3,
+              "line": "3 out of 5 for protecting other people"
+            }
+          ],
+          "pick": null,
+          "foot": "Used Car Safety Ratings, 2021 edition: stars worked out from real crashes in Australia and New Zealand. They're for this model as it was built, not this car's condition.",
+          "link": "Check the latest ratings ›",
+          "href": "https://howsafeisyourcar.com.au/"
+        },
+        "fuel": null
+      }
+    },
+    {
+      "r": {
+        "safety": {
+          "edition": 2021,
+          "year": 2010,
+          "model": "Corolla",
+          "models": [
+            {
+              "name": "Toyota Corolla",
+              "series": null,
+              "from": 2007,
+              "to": 2013,
+              "overall": null,
+              "driver": 2,
+              "others": 3,
+              "avoid": 4,
+              "group": null,
+              "pick": false
+            }
+          ]
+        }
+      },
+      "view": {
+        "title": "Safety rating",
+        "safety": {
+          "of": "Toyota Corolla, 2007 to 2013",
+          "lead": null,
+          "lines": [
+            {
+              "stars": 2,
+              "line": "2 out of 5 for protecting its driver"
+            },
+            {
+              "stars": 3,
+              "line": "3 out of 5 for protecting other people"
+            },
+            {
+              "stars": 4,
+              "line": "4 out of 5 for avoiding a crash"
+            }
+          ],
+          "pick": null,
+          "foot": "Used Car Safety Ratings, 2021 edition: stars worked out from real crashes in Australia and New Zealand. They're for this model as it was built, not this car's condition.",
+          "link": "Check the latest ratings ›",
+          "href": "https://howsafeisyourcar.com.au/"
+        },
+        "fuel": null
+      }
+    },
+    {
+      "r": {
+        "safety": {
+          "edition": 2021,
+          "year": 2010,
+          "model": "Corolla",
+          "models": [
+            {
+              "name": "Toyota Corolla",
+              "series": null,
+              "from": 2007,
+              "to": 2013,
+              "overall": null,
+              "driver": 2,
+              "others": 3,
+              "avoid": 4,
+              "group": "Something else",
+              "pick": false
+            }
+          ]
+        }
+      },
+      "view": {
+        "title": "Safety rating",
+        "safety": {
+          "of": "Toyota Corolla, 2007 to 2013",
+          "lead": null,
+          "lines": [
+            {
+              "stars": 2,
+              "line": "2 out of 5 for protecting its driver"
+            },
+            {
+              "stars": 3,
+              "line": "3 out of 5 for protecting other people"
+            },
+            {
+              "stars": 4,
+              "line": "4 out of 5 for avoiding a crash"
+            }
+          ],
+          "pick": null,
+          "foot": "Used Car Safety Ratings, 2021 edition: stars worked out from real crashes in Australia and New Zealand. They're for this model as it was built, not this car's condition.",
+          "link": "Check the latest ratings ›",
+          "href": "https://howsafeisyourcar.com.au/"
+        },
+        "fuel": null
+      }
+    },
+    {
+      "r": {
+        "safety": {
+          "edition": 2021,
+          "year": 2006,
+          "model": null,
+          "models": [
+            {
+              "name": "Holden Commodore",
+              "series": "VY/VZ",
+              "from": 2007,
+              "to": 2013,
+              "overall": null,
+              "driver": 2,
+              "others": 3,
+              "avoid": 3,
+              "group": "Small",
+              "pick": false
+            },
+            {
+              "name": "Holden Commodore",
+              "series": "VE",
+              "from": 2006,
+              "to": 2013,
+              "overall": null,
+              "driver": 2,
+              "others": 3,
+              "avoid": 3,
+              "group": "Small",
+              "pick": false
+            }
+          ]
+        }
+      },
+      "view": {
+        "title": "Safety rating",
+        "safety": {
+          "of": "Holden Commodore VY/VZ/VE, 2006 to 2013",
+          "lead": null,
+          "lines": [
+            {
+              "stars": 2,
+              "line": "2 out of 5 for protecting its driver"
+            },
+            {
+              "stars": 3,
+              "line": "3 out of 5 for protecting other people"
+            },
+            {
+              "stars": 3,
+              "line": "3 out of 5 for avoiding a crash, against other small cars"
+            }
+          ],
+          "pick": null,
+          "foot": "Used Car Safety Ratings, 2021 edition: stars worked out from real crashes in Australia and New Zealand. They're for this model as it was built, not this car's condition.",
+          "link": "Check the latest ratings ›",
+          "href": "https://howsafeisyourcar.com.au/"
+        },
+        "fuel": null
+      }
+    },
+    {
+      "r": {
+        "safety": {
+          "edition": 2021,
+          "year": 2010,
+          "model": "Falcon",
+          "models": [
+            {
+              "name": "Ford Falcon",
+              "series": "FG/FG-X",
+              "from": 2007,
+              "to": 2013,
+              "overall": null,
+              "driver": 2,
+              "others": 3,
+              "avoid": 3,
+              "group": "Small",
+              "pick": false
+            },
+            {
+              "name": "Ford Falcon ute",
+              "series": null,
+              "from": 2007,
+              "to": 2013,
+              "overall": null,
+              "driver": 2,
+              "others": 3,
+              "avoid": 3,
+              "group": "Small",
+              "pick": false
+            }
+          ]
+        }
+      },
+      "view": {
+        "title": "Safety rating",
+        "safety": {
+          "of": "Ford Falcon FG/FG-X / Ford Falcon ute, 2007 to 2013",
+          "lead": null,
+          "lines": [
+            {
+              "stars": 2,
+              "line": "2 out of 5 for protecting its driver"
+            },
+            {
+              "stars": 3,
+              "line": "3 out of 5 for protecting other people"
+            },
+            {
+              "stars": 3,
+              "line": "3 out of 5 for avoiding a crash, against other small cars"
+            }
+          ],
+          "pick": null,
+          "foot": "Used Car Safety Ratings, 2021 edition: stars worked out from real crashes in Australia and New Zealand. They're for this model as it was built, not this car's condition.",
+          "link": "Check the latest ratings ›",
+          "href": "https://howsafeisyourcar.com.au/"
+        },
+        "fuel": null
+      }
+    },
+    {
+      "r": {
+        "safety": {
+          "edition": 2021,
+          "year": 2006,
+          "model": null,
+          "models": [
+            {
+              "name": "Holden Commodore",
+              "series": "VY/VZ",
+              "from": 2007,
+              "to": 2013,
+              "overall": null,
+              "driver": 2,
+              "others": 3,
+              "avoid": 3,
+              "group": "Small",
+              "pick": false
+            },
+            {
+              "name": "Holden Commodore",
+              "series": "VE",
+              "from": 2006,
+              "to": 2013,
+              "overall": null,
+              "driver": 4,
+              "others": 3,
+              "avoid": 3,
+              "group": "Small",
+              "pick": false
+            }
+          ]
+        }
+      },
+      "view": {
+        "title": "Safety rating",
+        "safety": {
+          "of": null,
+          "lead": "More than one Holden Commodore was sold in 2006, and they're rated differently. Ask the seller which this one is.",
+          "lines": [
+            {
+              "stars": 2,
+              "line": "Holden Commodore VY/VZ, 2007 to 2013: 2 out of 5 for protecting its driver"
+            },
+            {
+              "stars": 4,
+              "line": "Holden Commodore VE, 2006 to 2013: 4 out of 5 for protecting its driver"
+            }
+          ],
+          "pick": null,
+          "foot": "Used Car Safety Ratings, 2021 edition: stars worked out from real crashes in Australia and New Zealand. They're for this model as it was built, not this car's condition.",
+          "link": "Check the latest ratings ›",
+          "href": "https://howsafeisyourcar.com.au/"
+        },
+        "fuel": null
+      }
+    },
+    {
+      "r": {
+        "safety": {
+          "edition": 2021,
+          "year": 2021,
+          "model": "Model 3",
+          "models": []
+        }
+      },
+      "view": {
+        "title": "Safety rating",
+        "safety": {
+          "of": null,
+          "lead": "This one isn't in the Used Car Safety Ratings, 2021 edition. It may have an ANCAP safety rating from when it was new.",
+          "lines": [],
+          "pick": null,
+          "foot": "",
+          "link": "Look it up at ANCAP ›",
+          "href": "https://www.ancap.com.au/safety-ratings"
+        },
+        "fuel": null
+      }
+    },
+    {
+      "r": {
+        "safety": {
+          "edition": 2021,
+          "year": 1993,
+          "model": "Corolla",
+          "models": []
+        }
+      },
+      "view": {
+        "title": "Safety rating",
+        "safety": {
+          "of": null,
+          "lead": "This one isn't in the Used Car Safety Ratings, 2021 edition. It may have an ANCAP safety rating from when it was new.",
+          "lines": [],
+          "pick": null,
+          "foot": "",
+          "link": "Look it up at ANCAP ›",
+          "href": "https://www.ancap.com.au/safety-ratings"
+        },
+        "fuel": null
+      }
+    },
+    {
+      "r": {
+        "safety": {
+          "edition": 2021,
+          "year": 1992,
+          "model": "Corolla",
+          "models": []
+        }
+      },
+      "view": null
+    },
+    {
+      "r": {
+        "fuel": {
+          "litres": [
+            7.1,
+            8.3
+          ],
+          "co2": [
+            186,
+            218
+          ],
+          "grade": "diesel",
+          "price": 1.95,
+          "km_year": 15000,
+          "cost": [
+            2080,
+            2430
+          ]
+        }
+      },
+      "view": {
+        "title": "Fuel use",
+        "safety": null,
+        "fuel": {
+          "lines": [
+            "7.1 to 8.3 litres every 100 km",
+            "About $2,080 to $2,430 of fuel a year, if it's driven 15,000 km a year, at $1.95 a litre",
+            "186 to 218 g of CO2 a kilometre"
+          ],
+          "foot": "From the Australian Government's Green Vehicle Guide, for this model when it was new. What it uses on the road depends on how and where it's driven."
+        }
+      }
+    },
+    {
+      "r": {
+        "safety": {
+          "edition": 2021,
+          "year": 2010,
+          "model": "Corolla",
+          "models": [
+            {
+              "name": "Toyota Corolla",
+              "series": null,
+              "from": 2007,
+              "to": 2013,
+              "overall": null,
+              "driver": 2,
+              "others": 3,
+              "avoid": 3,
+              "group": "Small",
+              "pick": false
+            }
+          ]
+        },
+        "fuel": {
+          "litres": [
+            7.6,
+            7.6
+          ],
+          "co2": [
+            180,
+            180
+          ]
+        }
+      },
+      "view": {
+        "title": "Safety and fuel",
+        "safety": {
+          "of": "Toyota Corolla, 2007 to 2013",
+          "lead": null,
+          "lines": [
+            {
+              "stars": 2,
+              "line": "2 out of 5 for protecting its driver"
+            },
+            {
+              "stars": 3,
+              "line": "3 out of 5 for protecting other people"
+            },
+            {
+              "stars": 3,
+              "line": "3 out of 5 for avoiding a crash, against other small cars"
+            }
+          ],
+          "pick": null,
+          "foot": "Used Car Safety Ratings, 2021 edition: stars worked out from real crashes in Australia and New Zealand. They're for this model as it was built, not this car's condition.",
+          "link": "Check the latest ratings ›",
+          "href": "https://howsafeisyourcar.com.au/"
+        },
+        "fuel": {
+          "lines": [
+            "7.6 litres every 100 km",
+            "180 g of CO2 a kilometre"
+          ],
+          "foot": "From the Australian Government's Green Vehicle Guide, for this model when it was new. What it uses on the road depends on how and where it's driven."
+        }
+      }
+    },
+    {
+      "r": {
+        "safety": {
+          "edition": 2021,
+          "year": 1985,
+          "model": "Corolla",
+          "models": []
+        },
+        "fuel": {
+          "litres": [
+            7,
+            7
+          ],
+          "cost": [
+            1950,
+            1950
+          ],
+          "price": 1.859,
+          "km_year": 15000
+        }
+      },
+      "view": {
+        "title": "Fuel use",
+        "safety": null,
+        "fuel": {
+          "lines": [
+            "7.0 litres every 100 km",
+            "About $1,950 of fuel a year, if it's driven 15,000 km a year, at $1.86 a litre"
+          ],
+          "foot": "From the Australian Government's Green Vehicle Guide, for this model when it was new. What it uses on the road depends on how and where it's driven."
+        }
+      }
+    },
+    {
+      "r": {
+        "fuel": {
+          "kwh": [
+            14.9,
+            16.2
+          ],
+          "range": [
+            491,
+            602
+          ],
+          "cost": [
+            670,
+            730
+          ],
+          "price": 0.3,
+          "km_year": 15000
+        }
+      },
+      "view": {
+        "title": "Fuel use",
+        "safety": null,
+        "fuel": {
+          "lines": [
+            "14.9 to 16.2 kWh every 100 km",
+            "About $670 to $730 of electricity a year, if it's driven 15,000 km a year, at $0.30 a kWh",
+            "Up to 602 km on a full charge when it was new"
+          ],
+          "foot": "From the Australian Government's Green Vehicle Guide, for this model when it was new. What it uses on the road depends on how and where it's driven."
+        }
+      }
+    },
+    {
+      "r": {
+        "fuel": {
+          "litres": [
+            1.7,
+            1.7
+          ],
+          "kwh": [
+            20.4,
+            20.4
+          ],
+          "co2": [
+            39,
+            39
+          ],
+          "range": [
+            55,
+            55
+          ]
+        }
+      },
+      "view": {
+        "title": "Fuel use",
+        "safety": null,
+        "fuel": {
+          "lines": [
+            "1.7 litres every 100 km",
+            "20.4 kWh every 100 km",
+            "39 g of CO2 a kilometre",
+            "Up to 55 km on a full charge when it was new"
+          ],
+          "foot": "From the Australian Government's Green Vehicle Guide, for this model when it was new. What it uses on the road depends on how and where it's driven."
+        }
+      }
+    },
+    {
+      "r": {
+        "fuel": {
+          "co2": [
+            180,
+            180
+          ]
+        }
+      },
+      "view": null
+    }
+  ],
+  "safetyCell": [
+    {
+      "safety": null,
+      "safety_top": null,
+      "out": "Not rated"
+    },
+    {
+      "safety": 3,
+      "safety_top": 3,
+      "out": "3 out of 5"
+    },
+    {
+      "safety": 2,
+      "safety_top": 4,
+      "out": "2 to 4 out of 5"
+    },
+    {
+      "safety": 5,
+      "safety_top": 5,
+      "out": "5 out of 5"
+    },
+    {
+      "safety": 4,
+      "safety_top": null,
+      "out": "4 out of 5"
     }
   ],
   "background": [

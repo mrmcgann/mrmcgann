@@ -41,7 +41,7 @@ public static partial class Words
 
     private sealed record Labels(Dictionary<string, string> Categories, Dictionary<string, Dictionary<string, string>> Kinds,
         Dictionary<string, string> Fuels, Dictionary<string, string> Trans, Dictionary<string, string> WriteOffs,
-        Dictionary<string, string> HowSold, Dictionary<string, string> Endings)
+        Dictionary<string, string> SafetyRatings, Dictionary<string, string> HowSold, Dictionary<string, string> Endings)
     {
         public static Labels Load()
         {
@@ -50,7 +50,7 @@ public static partial class Words
             static Dictionary<string, string> Map(JsonNode? n) => n!.AsObject().ToDictionary((kv) => kv.Key, (kv) => (string)kv.Value!);
             // kinds keep the categories' order: an unknown category's kind is looked for in each in turn (kindLabel())
             var kinds = l["kinds"]!.AsArray().ToDictionary((k) => (string)k!["cat"]!, (k) => Map(k!["kinds"]));
-            return new(Map(l["categories"]), kinds, Map(l["fuels"]), Map(l["trans"]), Map(l["writeOffs"]), Map(l["howSold"]), Map(l["endings"]));
+            return new(Map(l["categories"]), kinds, Map(l["fuels"]), Map(l["trans"]), Map(l["writeOffs"]), Map(l["safetyRatings"]), Map(l["howSold"]), Map(l["endings"]));
         }
     }
 
@@ -141,6 +141,7 @@ public static partial class Words
         if (G("runs") is not null) p.Add("Starts and drives");
         if (G("inspected") is not null) p.Add("Inspected by a mechanic");
         if (G("wo") is { } wo) p.Add(Named.WriteOffs.GetValueOrDefault(wo) ?? "");
+        if (G("safety") is { } safety) p.Add($"Safety rating: {Named.SafetyRatings.GetValueOrDefault(safety) ?? safety}");
         if (G("how") is { } how) p.Add(Named.HowSold.GetValueOrDefault(how) ?? "");
         if (G("sale") is not null) p.Add("In one sale");
         if (G("nores") is not null) p.Add("No reserve");

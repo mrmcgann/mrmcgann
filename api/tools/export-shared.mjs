@@ -3,7 +3,7 @@
 // the API's filter checks (api/src/Tyrebiter.Api/Search/shared.json) and the apps' categories, in the reference site's order
 // (android/app/src/main/assets/shared.json, ios/Tyrebiter/Resources/shared.json). CI fails if any is out of date.
 import fs from 'node:fs';
-import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, ENDINGS, LISTING_TYPES, VEHICLE_SORTS, NO_TRANS_CATEGORIES, NO_WRITE_OFF_CATEGORIES, SHIP_FILTER_CATEGORIES, sortsFor, saveLabel } from '../../src/lib/search.ts';
+import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, SAFETY_RATINGS, ENDINGS, LISTING_TYPES, VEHICLE_SORTS, NO_TRANS_CATEGORIES, NO_WRITE_OFF_CATEGORIES, SHIP_FILTER_CATEGORIES, sortsFor, saveLabel } from '../../src/lib/search.ts';
 import {
   BIG_KM_CATEGORIES, CATEGORY_CLEARS, CHIP_TAKES, FILTER_BERTHS, FILTER_BIG_KMS, FILTER_CCS, FILTER_HOURS, FILTER_KMS, FILTER_LENGTHS, FILTER_PRICES,
   FILTER_REGOS, FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, FILTER_YEAR_SPAN, NO_FUEL_CATEGORIES, SAVE_SEARCH, filterCount, filterGroups, filterMakes,
@@ -24,6 +24,7 @@ import { MAKE_CATEGORIES, MAKE_ERRORS, MAKE_KINDS, STORE_MAKES_MAX, authorisedSe
 import { formatAbn } from '../../src/lib/abn.ts';
 import { COMPARE_MAX, COMPARE_WORDS, cleanPicks, compareIds } from '../../src/lib/compare.ts';
 import { marketCompareRows } from '../../src/lib/compareRows.ts';
+import { CAR_RATINGS, RATING_GROUPS, ratingsView, safetyCell } from '../../src/lib/carRatings.ts';
 import { SELLER_TYPE } from '../../src/lib/listing.ts';
 import { DRIVES } from '../../src/lib/vehicles.ts';
 import { NEAR_DEFAULT, NEAR_ME, NEAR_SORT, NEAR_WITHIN, NEAR_WORDS, distanceLine, nearLine, nearMeRound, placeLine } from '../../src/lib/places.ts';
@@ -409,7 +410,7 @@ const apps = {
       keys: FILTER_KEYS, sorts: SORTS.map(([key, label]) => ({ key, label })),
       prices: FILTER_PRICES, kms: FILTER_KMS, bigKms: FILTER_BIG_KMS, bigKmCategories: BIG_KM_CATEGORIES, hours: FILTER_HOURS, ccs: FILTER_CCS,
       lengths: FILTER_LENGTHS, berths: FILTER_BERTHS, states: FILTER_STATES, stateNames: STATE_NAMES, sellers: FILTER_SELLERS, regos: FILTER_REGOS,
-      trans: TRANS, fuels: FUELS, drives: DRIVES, licences: LICENCES, writeOffs: WRITE_OFFS, endings: ENDINGS, yearSpan: FILTER_YEAR_SPAN,
+      trans: TRANS, fuels: FUELS, drives: DRIVES, licences: LICENCES, writeOffs: WRITE_OFFS, safetyRatings: SAFETY_RATINGS, endings: ENDINGS, yearSpan: FILTER_YEAR_SPAN,
       noFuel: NO_FUEL_CATEGORIES, noTrans: NO_TRANS_CATEGORIES, noWriteOff: NO_WRITE_OFF_CATEGORIES, shipFilter: SHIP_FILTER_CATEGORIES, categoryClears: CATEGORY_CLEARS, chipTakes: CHIP_TAKES,
       // Refine's Listing type (auctions or classifieds) and the orders only a vehicle has (sortsFor())
       listingTypes: LISTING_TYPES, vehicleSorts: VEHICLE_SORTS,
@@ -568,6 +569,9 @@ const apps = {
     background: { ...BACKGROUND, brief: BACKGROUND_BRIEF, seller: BACKGROUND_SELLER, sale: BACKGROUND_SALE,
       identity: { plate: IDENTITY.plate, plateHint: IDENTITY.plateHint, plateState: IDENTITY.plateState, vin: IDENTITY.vin, vinHint: IDENTITY.vinHint }, offer: { buyer: BACKGROUND_OFFER.buyer, accept: BACKGROUND_OFFER.accept, seller: BACKGROUND_OFFER.seller, checking: BACKGROUND_OFFER.checking },
       places: Object.fromEntries(LIST_STATES.map((k) => [k, recordPlace(k)])), categories: ROAD_VEHICLES, again: BACKGROUND_LIMITS.again },
+    // a car's safety and fuel ratings (src/lib/carRatings.ts, migration 158): sentences with their blanks in braces, put together
+    // as ratingsView() does it (held by app.json), and what each size of car is called
+    carRatings: { ...CAR_RATINGS, groups: RATING_GROUPS },
     // help writing a listing (src/lib/describe.ts and priceGuide.ts, register section 92): the description panel's words,
     // what the API says, its limits and what can be picked, by group, with the categories each is for (describeTagsFor(),
     // held by app.json's describeTags); the price guide's sentences with their blanks ({n}, {low}, {mid}, {high}, {sold},
@@ -578,6 +582,17 @@ const apps = {
     },
   },
 };
+
+// a car's ratings (migration 158): what lot_ratings() answers
+const RATED = { name: 'Toyota Corolla', series: null, from: 2007, to: 2013, overall: null, driver: 2, others: 3, avoid: 3, group: 'Small', pick: false };
+const RATED_CAR = (models, year = 2010, model = 'Corolla') => ({ safety: { edition: 2021, year, model, models } });
+const FUEL = { litres: [7.1, 8.3], co2: [186, 218], grade: 'diesel', price: 1.95, km_year: 15000, cost: [2080, 2430] };
+const RATING_DOCS = [null, {}, RATED_CAR([RATED]), RATED_CAR([RATED, { ...RATED, from: 2012, to: 2019, driver: 3 }], 2013), RATED_CAR([{ ...RATED, from: 2002 }, { ...RATED, from: 2007, others: 4, pick: true }], 2007),
+  RATED_CAR([{ ...RATED, pick: true, driver: 5, others: 5, avoid: 5, group: 'SUV - Medium' }]), RATED_CAR([{ ...RATED, overall: 4 }]), RATED_CAR([{ ...RATED, overall: 4, driver: null, avoid: null, group: null }]),
+  RATED_CAR([{ ...RATED, avoid: 4, group: null }]), RATED_CAR([{ ...RATED, avoid: 4, group: 'Something else' }]), RATED_CAR([{ ...RATED, name: 'Holden Commodore', series: 'VY/VZ' }, { ...RATED, name: 'Holden Commodore', series: 'VE', from: 2006 }], 2006, null), RATED_CAR([{ ...RATED, name: 'Ford Falcon', series: 'FG/FG-X' }, { ...RATED, name: 'Ford Falcon ute', series: null }], 2010, 'Falcon'),
+  RATED_CAR([{ ...RATED, name: 'Holden Commodore', series: 'VY/VZ' }, { ...RATED, name: 'Holden Commodore', series: 'VE', from: 2006, driver: 4 }], 2006, null), RATED_CAR([], 2021, 'Model 3'), RATED_CAR([], 1993), RATED_CAR([], 1992),
+  { fuel: FUEL }, { ...RATED_CAR([RATED]), fuel: { litres: [7.6, 7.6], co2: [180, 180] } }, { ...RATED_CAR([], 1985), fuel: { litres: [7, 7], cost: [1950, 1950], price: 1.859, km_year: 15000 } },
+  { fuel: { kwh: [14.9, 16.2], range: [491, 602], cost: [670, 730], price: 0.3, km_year: 15000 } }, { fuel: { litres: [1.7, 1.7], kwh: [20.4, 20.4], co2: [39, 39], range: [55, 55] } }, { fuel: { co2: [180, 180] } }];
 
 // background checks (migration 157): what lot_background() and seller_background() answer
 const BG_NOW = '2026-12-28T02:00:00Z';
@@ -866,7 +881,9 @@ const appCases = {
     const empty = { id: 20, status: 'live', category: 'aircraft', bid_count: 0, current_bid: null, start_price: null };
     // sold by an offer (migration 150): no price
     const byOffer = { ...sold, id: 5, sold_price: null };
-    return [[auction, asking], [auction, asking, fresh, sold], [fresh, empty], [byOffer, sold], others.slice(0, 4), [others[4], auction, { ...auction, id: 30, buy_now_price: 12000 }]]
+    // cars with a safety rating (migration 158), one that could be either of two and one that isn't rated
+    const rated = { ...auction, id: 31, safety: 2, safety_top: 4 };
+    return [[auction, asking], [rated, { ...auction, id: 32, safety: 5, safety_top: 5 }, auction, asking], [auction, asking, fresh, sold], [fresh, empty], [byOffer, sold], others.slice(0, 4), [others[4], auction, { ...auction, id: 30, buy_now_price: 12000 }]]
       .map((lots) => ({ lots, rows: marketCompareRows(lots, when) }));
   })(),
   // the legal documents' pages and Help (pageWords.ts): each page's lines with and without a version, Help's sentences,
@@ -1438,6 +1455,9 @@ const appCases = {
   acceptAsk: [[250, 1, 1], [30, 2, 5], [30, 5, 5], [30, 1, 5]].map(([amount, quantity, left]) => ({ amount, quantity, left, out: acceptAskLine({ amount, quantity }, left) })),
   // a vehicle's background check (migration 157): what buyers read, line by line, why there's none, what's under it, and its
   // seller's own lines and whether they can ask again
+  // (and a car's ratings: migration 158)
+  carRatings: RATING_DOCS.map((r) => ({ r, view: ratingsView(r) })),
+  safetyCell: [[null, null], [3, 3], [2, 4], [5, 5], [4, null]].map(([safety, safety_top]) => ({ safety, safety_top, out: safetyCell({ safety, safety_top }) })),
   background: BG_DOCS.map((b) => ({ b, rows: backgroundRows(b), why: backgroundWhyNot(b), foot: backgroundFoot(b), footSale: backgroundFoot(b, true), brief: backgroundBrief(b), look: backgroundLook(b) })),
   sellerBackground: BG_SELLER.map((b) => ({ b, now: BG_NOW, lines: sellerBackgroundLines(b), again: sellerAgain(b, new Date(BG_NOW)), act: sellerBackgroundAct(b) })),
   registrationLine: [['registered', 'QLD', '2027-03-14'], ['registered', 'NSW', null], ['registered', null, '2027-11-01'], ['registered', null, null], ['unregistered', null, null], ['', null, null], [null, null, null]]
@@ -1914,7 +1934,7 @@ const out = {
   labels: {
     categories: Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])),
     kinds: CATEGORIES.map((c) => ({ cat: c.key, kinds: Object.fromEntries(c.kinds) })),
-    fuels: Object.fromEntries(FUELS), trans: Object.fromEntries(TRANS), writeOffs: Object.fromEntries(WRITE_OFFS),
+    fuels: Object.fromEntries(FUELS), trans: Object.fromEntries(TRANS), writeOffs: Object.fromEntries(WRITE_OFFS), safetyRatings: Object.fromEntries(SAFETY_RATINGS),
     howSold: Object.fromEntries(HOW_SOLD), endings: Object.fromEntries(ENDINGS),
   },
 };

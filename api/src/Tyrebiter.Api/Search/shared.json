@@ -31,6 +31,7 @@
     "runs",
     "inspected",
     "wo",
+    "safety",
     "how",
     "nores",
     "buynow",
@@ -9954,6 +9955,132 @@
         "salvage",
         {
           "wo": "writeoff"
+        }
+      ],
+      [
+        "5 star safety",
+        {
+          "cat": "cars",
+          "safety": "5"
+        }
+      ],
+      [
+        "5 star safety rating",
+        {
+          "cat": "cars",
+          "safety": "5"
+        }
+      ],
+      [
+        "5 star safety rated",
+        {
+          "cat": "cars",
+          "safety": "5"
+        }
+      ],
+      [
+        "five star safety",
+        {
+          "cat": "cars",
+          "safety": "5"
+        }
+      ],
+      [
+        "five star safety rating",
+        {
+          "cat": "cars",
+          "safety": "5"
+        }
+      ],
+      [
+        "five star safety rated",
+        {
+          "cat": "cars",
+          "safety": "5"
+        }
+      ],
+      [
+        "4 star safety",
+        {
+          "cat": "cars",
+          "safety": "4"
+        }
+      ],
+      [
+        "4 star safety rating",
+        {
+          "cat": "cars",
+          "safety": "4"
+        }
+      ],
+      [
+        "4 star safety rated",
+        {
+          "cat": "cars",
+          "safety": "4"
+        }
+      ],
+      [
+        "four star safety",
+        {
+          "cat": "cars",
+          "safety": "4"
+        }
+      ],
+      [
+        "four star safety rating",
+        {
+          "cat": "cars",
+          "safety": "4"
+        }
+      ],
+      [
+        "four star safety rated",
+        {
+          "cat": "cars",
+          "safety": "4"
+        }
+      ],
+      [
+        "3 star safety",
+        {
+          "cat": "cars",
+          "safety": "3"
+        }
+      ],
+      [
+        "3 star safety rating",
+        {
+          "cat": "cars",
+          "safety": "3"
+        }
+      ],
+      [
+        "3 star safety rated",
+        {
+          "cat": "cars",
+          "safety": "3"
+        }
+      ],
+      [
+        "three star safety",
+        {
+          "cat": "cars",
+          "safety": "3"
+        }
+      ],
+      [
+        "three star safety rating",
+        {
+          "cat": "cars",
+          "safety": "3"
+        }
+      ],
+      [
+        "three star safety rated",
+        {
+          "cat": "cars",
+          "safety": "3"
         }
       ],
       [
@@ -20564,6 +20691,9 @@
         "leads": [
           "sales"
         ],
+        "car-ratings": [
+          "support"
+        ],
         "insights": [
           "marketing"
         ],
@@ -20640,6 +20770,13 @@
         ],
         "background": [
           "safety",
+          "support"
+        ],
+        "listing-ratings": [
+          "support",
+          "safety"
+        ],
+        "car-ratings": [
           "support"
         ],
         "remove-bidder": [
@@ -21020,6 +21157,11 @@
         "backgroundAgain": "It's being checked again now. Have another look in a minute.",
         "backgroundMatch": "Buyers see its background check now.",
         "backgroundDealt": "Noted. It's off the queue, and its listing still says what's recorded.",
+        "ratingsDo": "Say whether to take the ratings off or put them back.",
+        "ratingsWhy": "Say why, in 5 to 300 characters: the seller is told.",
+        "ratingsOff": "The ratings are off the listing. The seller's been told why.",
+        "ratingsOn": "The ratings are back on the listing.",
+        "ratingsSaved": "Saved.",
         "giveWhy": "Say why, in a few words: the seller is told.",
         "given": "Given: {plan}, free. The seller's been told.",
         "givenSomething": "a promotion"
@@ -22716,6 +22858,11 @@
     "writeOffs": {
       "clear": "Never written off",
       "writeoff": "Write-offs and salvage"
+    },
+    "safetyRatings": {
+      "3": "3 stars or more",
+      "4": "4 stars or more",
+      "5": "5 stars"
     },
     "howSold": {
       "auction": "Auctions",

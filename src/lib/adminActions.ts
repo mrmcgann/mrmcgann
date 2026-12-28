@@ -184,6 +184,12 @@ export const ACTION_WORDS = {
   backgroundAgain: "It's being checked again now. Have another look in a minute.",
   backgroundMatch: "Buyers see its background check now.",
   backgroundDealt: "Noted. It's off the queue, and its listing still says what's recorded.",
+  // A car's safety and fuel ratings (migration 158)
+  ratingsDo: "Say whether to take the ratings off or put them back.",
+  ratingsWhy: "Say why, in 5 to 300 characters: the seller is told.",
+  ratingsOff: "The ratings are off the listing. The seller's been told why.",
+  ratingsOn: "The ratings are back on the listing.",
+  ratingsSaved: "Saved.",
   // A free promotion (migration 83)
   giveWhy: "Say why, in a few words: the seller is told.",
   given: "Given: {plan}, free. The seller's been told.",

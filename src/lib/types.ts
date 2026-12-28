@@ -157,6 +157,9 @@ export interface Lot {
   build_date?: string | null;
   compliance_date?: string | null;
   gvm_kg?: number | null;
+  /** a car's safety rating (migration 158): its fewest stars, and its most when it could be either of two models */
+  safety?: number | null;
+  safety_top?: number | null;
   write_off_status?: "none" | "repairable" | "statutory" | "unknown";
   stolen_clear?: boolean | null;
   ppsr_cert_no?: string | null;

@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { CAT, DRIVES, FUELS, LICENCES, STATE_NAMES, TRANS, type CategoryKey } from '@/lib/vehicles';
 import {
   BIG_KM_CATEGORIES, CATEGORY_CLEARS, ENDINGS, FILTER_BERTHS, FILTER_BIG_KMS, FILTER_CCS, FILTER_HOURS, FILTER_KMS, FILTER_LENGTHS, FILTER_PRICES, FILTER_REGOS,
-  FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, GROUP_KEYS, LISTING_TYPES, WRITE_OFFS, filterAnyMake, filterCount, filterDistricts, filterGroups, filterMakeTitle,
+  FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, GROUP_KEYS, LISTING_TYPES, SAFETY_RATINGS, WRITE_OFFS, filterAnyMake, filterCount, filterDistricts, filterGroups, filterMakeTitle,
   filterMakes, filterModels, filterYears, groupTitle, groupValue, type Facets, type FilterGroup, type SearchFilters,
 } from '@/lib/search';
 import { DISCOVER_ORDER } from '@/lib/marketplace';
@@ -120,6 +120,11 @@ import { NearPlace } from './near-place';
         @case ('fuel') { <ng-container *ngTemplateOutlet="chipset; context: { key: 'fuel', opts: fuels, counts: fc?.fuels }" /> }
         @case ('trans') { <ng-container *ngTemplateOutlet="chipset; context: { key: 'trans', opts: trans, counts: fc?.trans }" /> }
         @case ('drive') { <ng-container *ngTemplateOutlet="chipset; context: { key: 'drive', opts: drives, counts: fc?.drives }" /> }
+        <!-- a car's safety stars (migration 158): cars in the Used Car Safety Ratings only -->
+        @case ('safety') {
+          <ng-container *ngTemplateOutlet="chipset; context: { key: 'safety', opts: safetyRatings, any: w.any }" />
+          <small class="hint" style="margin:0;font-weight:500" data-testid="filter-safety-hint">{{ w.safetyHint }}</small>
+        }
         @case ('seller') { <ng-container *ngTemplateOutlet="chipset; context: { key: 'seller', opts: sellers }" /> }
         @case ('how') { <ng-container *ngTemplateOutlet="chipset; context: { key: 'how', opts: listingTypes }" /> }
         @case ('rego') { <ng-container *ngTemplateOutlet="chipset; context: { key: 'rego', opts: regos }" /> }
@@ -138,9 +143,9 @@ import { NearPlace } from './near-place';
       <select class="input" [attr.aria-label]="label" (change)="setKey(key, val($event))"><option value="" [selected]="!get(key)">{{ any }}</option>@for (o of opts; track o[0]) {<option [value]="o[0]" [selected]="o[0] === get(key)">{{ o[1] }}</option>}</select>
     </ng-template>
 
-    <ng-template #chipset let-key="key" let-opts="opts" let-counts="counts">
+    <ng-template #chipset let-key="key" let-opts="opts" let-counts="counts" let-any="any">
       <div class="chipset">
-        <button type="button" [class.on]="!get(key)" (click)="setKey(key, '')">{{ w.all }}</button>
+        <button type="button" [class.on]="!get(key)" (click)="setKey(key, '')">{{ any || w.all }}</button>
         @for (o of opts; track o[0]) {
           <button type="button" [class.on]="get(key) === o[0]" [attr.aria-pressed]="get(key) === o[0]" (click)="setKey(key, get(key) === o[0] ? '' : o[0])">{{ o[1] }}@if (counts) {<small>{{ (counts[o[0]] || 0).toLocaleString('en-AU') }}</small>}</button>
         }
@@ -162,7 +167,7 @@ export class SearchFilterPanel {
   readonly cats = (DISCOVER_ORDER as readonly string[]).map((k) => CAT[k as CategoryKey]).filter(Boolean);
   readonly years = filterYears(); readonly prices = FILTER_PRICES; readonly hours = FILTER_HOURS; readonly ccs = FILTER_CCS; readonly lengths = FILTER_LENGTHS;
   readonly berths = FILTER_BERTHS; readonly licences = LICENCES; readonly trans = TRANS; readonly fuels = FUELS; readonly drives = DRIVES;
-  readonly writeOffs = WRITE_OFFS; readonly endings = ENDINGS; readonly states = FILTER_STATES;
+  readonly writeOffs = WRITE_OFFS; readonly safetyRatings = SAFETY_RATINGS; readonly endings = ENDINGS; readonly states = FILTER_STATES;
   readonly sellers = FILTER_SELLERS; readonly regos = FILTER_REGOS; readonly listingTypes = LISTING_TYPES;
 
   readonly cat = computed(() => { const k = this.filters().cat; return k && k !== 'cheap' ? CAT[k as CategoryKey] || null : null; });

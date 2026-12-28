@@ -5,6 +5,7 @@ import { Meta } from '@angular/platform-browser';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import type { Lot } from '@/lib/types';
 import { BACKGROUND, BACKGROUND_BRIEF, backgroundBrief, backgroundLook, registrationLine } from '@/lib/background';
+import { ratingsView } from '@/lib/carRatings';
 import { km } from '@/lib/format';
 import { CAT, LICENCES, cardFacts, kindLabel, truckDetails, truckFeatures, type CategoryKey } from '@/lib/vehicles';
 import { WRITE_OFF, consumerRights, isElectrified } from '@/lib/listing';
@@ -29,6 +30,7 @@ import { BidPanel, type LotMe } from '../shared/bid-panel';
 import { AskingBox } from '../shared/asking-box';
 import { BackgroundCheck, RecordMark } from '../shared/background-check';
 import { BuyBox } from '../shared/buy-box';
+import { CarRatingsBox } from '../shared/car-ratings';
 import { FixedOfferBox } from '../shared/fixed-offer-box';
 import { OfferBox } from '../shared/offer-box';
 import { QuestionBox } from '../shared/question-box';
@@ -74,7 +76,7 @@ function details(lot: Lot, checked: boolean): [string, string][] {
  */
 @Component({
   selector: 'tb-lot',
-  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, OfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos, ChatCard, Photo, BackgroundCheck, RecordMark],
+  imports: [RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, OfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos, ChatCard, Photo, BackgroundCheck, RecordMark, CarRatingsBox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bundle(); as b) {
@@ -132,6 +134,14 @@ function details(lot: Lot, checked: boolean): [string, string][] {
               }
               @if (features().length) { <div class="tfeat" data-testid="truck-features">@for (f of features(); track f) { <span>{{ f }}</span> }</div> }
             </div>
+
+            <!-- a car's safety stars and what it uses (migration 158) -->
+            @if (ratings(); as rv) {
+              <div class="lotsec mlot-sec" id="ratings" style="scroll-margin-top:140px" data-testid="lot-ratings">
+                <h2 class="mlot-h">{{ rv.title }}</h2>
+                <tb-car-ratings [view]="rv" />
+              </div>
+            }
 
             <div class="lotsec mlot-sec" data-testid="lot-description">
               <h2 class="mlot-h">{{ lotWords.description }}</h2>
@@ -400,6 +410,7 @@ export class LotPage {
   readonly fin = FINANCE_BOX;
   readonly money = money;
   readonly facts = computed(() => (this.lot() ? details(this.lot(), this.bundle()?.background?.state === 'done') : []));
+  readonly ratings = computed(() => ratingsView(this.bundle()?.ratings));
   readonly truck = computed(() => (this.lot()?.category === 'trucks' ? truckDetails(this.lot(), this.where() || null, 'Where it is') : []));
   readonly features = computed(() => (this.lot()?.category === 'trucks' ? truckFeatures(this.lot().features) : []));
   readonly delivery = computed(() => (this.lot() ? deliveryLines(this.lot()) : []));

@@ -14607,6 +14607,29 @@
   {
    "fn": "describe",
    "input": {
+    "safety": "3"
+   },
+   "expect": "Safety rating: 3 stars or more"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "cat": "cars",
+    "make": "Mazda",
+    "safety": "5"
+   },
+   "expect": "Mazda · Cars · Safety rating: 5 stars"
+  },
+  {
+   "fn": "describe",
+   "input": {
+    "safety": "2"
+   },
+   "expect": "Safety rating: 2"
+  },
+  {
+   "fn": "describe",
+   "input": {
     "how": "live"
    },
    "expect": "Live auction"
@@ -15067,6 +15090,29 @@
    "fn": "searchHeading",
    "input": {
     "wo": "clear"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "safety": "3"
+   },
+   "expect": "Everything for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "cat": "cars",
+    "make": "Mazda",
+    "safety": "5"
+   },
+   "expect": "Mazda for sale"
+  },
+  {
+   "fn": "searchHeading",
+   "input": {
+    "safety": "2"
    },
    "expect": "Everything for sale"
   },
@@ -15790,6 +15836,48 @@
     [
      "wo",
      "Never written off"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "safety": "3"
+   },
+   "expect": [
+    [
+     "safety",
+     "Safety rating: 3 stars or more"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "cat": "cars",
+    "make": "Mazda",
+    "safety": "5"
+   },
+   "expect": [
+    [
+     "make",
+     "Mazda"
+    ],
+    [
+     "safety",
+     "Safety rating: 5 stars"
+    ]
+   ]
+  },
+  {
+   "fn": "searchChips",
+   "input": {
+    "safety": "2"
+   },
+   "expect": [
+    [
+     "safety",
+     "Safety rating: 2"
     ]
    ]
   },
@@ -139244,6 +139332,98 @@
      "Polaris Ranger"
     ],
     "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "ford 4 star safety",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "make": "Ford",
+     "safety": "4"
+    },
+    "parts": [
+     "Ford",
+     "Cars",
+     "Safety rating: 4 stars or more"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "five star safety rated suv",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "type": "suv",
+     "safety": "5"
+    },
+    "parts": [
+     "SUV",
+     "Safety rating: 5 stars"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "3 star safety rating under $10k",
+   "expect": {
+    "f": {
+     "cat": "cars",
+     "max": "10000",
+     "safety": "3"
+    },
+    "parts": [
+     "Cars",
+     "Under $10,000",
+     "Safety rating: 3 stars or more"
+    ],
+    "rest": ""
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "5 star mags",
+   "expect": {
+    "f": {
+     "q": "5 star",
+     "cat": "car-parts",
+     "type": "wheels-tyres"
+    },
+    "parts": [
+     "Wheels & tyres",
+     "“5 star”"
+    ],
+    "rest": "5 star"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "4 star",
+   "expect": {
+    "f": {
+     "q": "4 star"
+    },
+    "parts": [
+     "“4 star”"
+    ],
+    "rest": "4 star"
+   }
+  },
+  {
+   "fn": "parseQuery",
+   "input": "safety boots",
+   "expect": {
+    "f": {
+     "q": "safety boots"
+    },
+    "parts": [
+     "“safety boots”"
+    ],
+    "rest": "safety boots"
    }
   },
   {

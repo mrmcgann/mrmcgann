@@ -27,7 +27,7 @@ const AGENT = /\bvehicles?\b|\btrucks?\b|premium|all-in|hammer|deposit|depot|con
 
 // ----- the words, all of them -----
 for (const [name, value] of Object.entries(STAFF)) {
-  const t = text(value);
+  const t = text(value).replaceAll('Green Vehicle Guide', ''); // the Government's own name for it (migration 158)
   ok(`${name}: never the agent model's words`, !AGENT.test(t), t.match(AGENT)?.[0]);
   // (a listing's own address, /lot/1234, is the site's)
   const said = t.replace(/\/lot\/\d/g, '/');
@@ -35,7 +35,7 @@ for (const [name, value] of Object.entries(STAFF)) {
 }
 
 // ----- the menu, on both websites -----
-ok('menu: the marketplace\'s twenty-nine pages, each under /admin', STAFF_NAV.length === 29 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
+ok('menu: the marketplace\'s thirty pages, each under /admin', STAFF_NAV.length === 30 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
 ok('menu: Staff, before Security, on the new website only (migration 128)', STAFF_NAV.findIndex(([h]) => h === '/admin/staff') === STAFF_NAV.findIndex(([h]) => h === '/admin/security') - 1
   && STAFF.NEW_STAFF_PAGES.includes('/admin/staff') && !fs.existsSync(new URL('../../src/app/admin/staff', import.meta.url)));
 ok('menu: On call and Site status, after Site health, on the new website only (migration 101)',

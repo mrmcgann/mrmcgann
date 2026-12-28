@@ -1388,7 +1388,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await c.query(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute') order by 1`);
   const ANON_OK = new Set(['auction_calendar', 'bid_history', 'deposit_for', 'is_admin', 'lot_facets', 'lot_videos_public', 'lot_watchers', 'pay_mode', 'price_estimate', 'sale_stats', 'search_lots',
-    'member_profile', 'lot_seller_card', 'store_page', 'status_page', 'ad_served', 'lot_background']);
+    'member_profile', 'lot_seller_card', 'store_page', 'status_page', 'ad_served', 'lot_background', 'lot_ratings']);
   const extra = r.rows.map((x) => x.proname).filter((n) => !ANON_OK.has(n));
   ok('functions open to the public are only the reviewed ones', extra.length === 0, 'review and add to ANON_OK if safe: ' + [...new Set(extra)].join(', '));
   r = await c.query(`select public_function_allowlist() l`);
@@ -16720,6 +16720,195 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
 
   await c.query(`delete from health_marks where key = 'background'`);
   await c.query(`update settings set value = jsonb_set(value, '{private_limit}', $1::jsonb) where key = 'selling'`, [JSON.stringify(LIMIT ?? 3)]);
+}
+
+// ---------- safety and fuel ratings on car listings (migration 158): which model a car is, what buyers see, the safety filter, fuel use once it's connected ----------
+{
+  Object.assign(U, { RTS: 'a1580000-0000-4000-8000-000000000001', RTB: 'a1580000-0000-4000-8000-000000000002' });
+  await c.query(`insert into auth.users (id, email) values ($1, 'sam.158@x.example'), ($2, 'bo.158@x.example')`, [U.RTS, U.RTB]);
+  for (const [k, first, mobile] of [['RTS', 'Sam', '0491570361'], ['RTB', 'Bo', '0491570362']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Rated', mobile = $3, mobile_verified = true, authenticated_at = now() where id = $1`, [U[k], first, mobile]);
+  }
+  await c.query(`select setval('lot_number_seq', greatest((select max(id) from lots), (select last_value from lot_number_seq)) + 100)`);
+  let r, q;
+
+  // ---- the ratings themselves
+  q = (await c.query(`select count(*)::int n, count(distinct code)::int codes, min(driver) lo, max(driver) hi, count(*) filter (where sold_from > sold_to or first_year < sold_from or last_year > sold_to)::int bad,
+    count(*) filter (where driver is null)::int unrated, count(*) filter (where edition <> 2021)::int other, count(distinct make)::int makes from safety_ratings`)).rows[0];
+  ok('ratings: the 2021 edition, each model as one of ours', q.n > 550 && q.codes > 330 && q.lo === 1 && q.hi === 5 && q.bad === 0 && q.other === 0 && q.unrated < 10 && q.makes >= 25, JSON.stringify(q));
+  // one a kind of car can be is one or two generations, the second only in the year they changed over
+  q = (await c.query(`select x.make_key, x.model_key, y, k, count(*)::int n from safety_ratings x cross join generate_series(1980, 2021) y cross join unnest(array['sedan','hatch','wagon','coupe','convertible','suv','ute','van','people']) k
+    where y between x.first_year and x.last_year and not x.must and (x.kinds is null or k = any (x.kinds)) group by 1, 2, 3, 4 having count(distinct x.driver) > 2 or count(*) > 3`)).rows;
+  ok('ratings: never more than two answers for one car', q.length === 0, JSON.stringify(q.slice(0, 8)));
+  const of = async (make, model, kind, year, words = '') => (await as('anon', `select coalesce(string_agg(driver::text, '-' order by sold_from), 'none') s from safety_ratings_of($1, $2, $3, $4, $5, 2021)`, [make, model, kind, year, words])).rows?.[0]?.s;
+  const examples = [
+    ['a Commodore that says its series', '4', 'Holden', 'Commodore', 'sedan', 2006, 'VE Omega'],
+    ['the one before it, in the same year', '2', 'Holden', 'Commodore', 'sedan', 2006, 'VZ Executive'],
+    ['either, when it doesn\'t say', '2-4', 'Holden', 'Commodore', 'sedan', 2006, 'Executive'],
+    ['a year nobody sold that series', 'none', 'Holden', 'Commodore', 'sedan', 2010, 'VZ'],
+    ['a ute by its own rating', '4', 'Ford', 'Falcon', 'ute', 2010], ['and the sedan by its', '5', 'Ford', 'Falcon', 'sedan', 2010],
+    ['a wagon still the series before', 'none', 'Ford', 'Falcon', 'wagon', 2009, 'BF Mk III'],
+    ['an Accord Euro in its words', '3', 'Honda', 'Accord', 'sedan', 2010, 'Euro Luxury'], ['an Accord that isn\'t one', '4', 'Honda', 'Accord', 'sedan', 2010, 'VTi'], ['an Accord Euro as a model', '3', 'Honda', 'Accord Euro', 'sedan', 2010],
+    ['a 200 Series LandCruiser', '3', 'Toyota', 'LandCruiser', 'suv', 2010, '200 Series GXL'], ['a 70 Series isn\'t in it', 'none', 'Toyota', 'LandCruiser', 'suv', 2010, '76 Series GXL'],
+    ['newer than the edition', 'none', 'Toyota', 'Corolla', 'hatch', 2022], ['older than any', 'none', 'Toyota', 'Corolla', 'sedan', 1978],
+    ['a make written another way', '3', 'mazda', 'MAZDA 3', 'hatch', 2011], ['and by its number', '3', 'Mazda', '3', 'hatch', 2011], ['a make the ratings don\'t have', 'none', 'Tesla', 'Model 3', 'sedan', 2021],
+    ['a kind of car we don\'t know yet', '3-4', 'Subaru', 'Forester', null, 2008], ['a make on its own', 'none', 'Toyota', null, 'sedan', 2010], ['no make at all', 'none', null, null, null, 2010]];
+  for (const [name, want, ...a] of examples) { const got = await of(...a); ok(`ratings: ${name}`, got === want, `${JSON.stringify(a)}: ${got}, not ${want}`); }
+  // a word inside another isn't a series ("VEHICLE" isn't a VE), nor is one with its hyphen somewhere else missed
+  ok('ratings: a series is a word of its own', (await of('Holden', 'Commodore', 'sedan', 2006, 'Vehicle in great shape')) === '2-4' && (await of('Holden', 'Commodore', 'sedan', 2006, 'Omega (VE), one owner')) === '4');
+  for (const who of ['anon', 'RTS']) {
+    r = await as(who, `select count(*)::int n from safety_ratings`); ok(`ratings: ${who} can read them`, r.rows?.[0]?.n > 550, r.error);
+    r = await as(who, `update safety_ratings set driver = 5`); ok(`ratings: ${who} can't change them`, /permission denied/.test(r.error || ''), JSON.stringify(r));
+  }
+
+  // ---- on a listing: worked out as it's written, and never typed in
+  const put = async (o) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, kind, year, make, model, variant, registration, state, suburb, postcode, start_price, current_bid, seller_id, seller_type, starts_at, ends_at, published_at, pickup, shipping,
+        fuel, transmission, drive, engine, engine_cc, fees)
+      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'unregistered', 'QLD', 'Rocklea', '4106', 5000, 0, $10, 'private', now() - interval '1 day', now() + interval '6 days', now(), 'must', '[]', $11, $12, $13, $14, $15, '{"pay_mode":"direct"}')`,
+    [id, o.status ?? 'live', o.title ?? `${o.year ?? 2010} ${o.make ?? 'Toyota'} ${o.model ?? 'Corolla'}`, o.cat ?? 'cars', o.kind === undefined ? 'sedan' : o.kind, o.year === undefined ? 2010 : o.year, o.make ?? 'Toyota', o.model ?? 'Corolla', o.variant ?? null,
+      o.seller ?? U.RTS, o.fuel ?? null, o.trans ?? null, o.drive ?? null, o.engine ?? null, o.cc ?? null]);
+    return id;
+  };
+  const stars = async (id) => { const x = (await c.query(`select safety, safety_top from lots where id = $1`, [id])).rows[0]; return `${x.safety}/${x.safety_top}`; };
+  const doc = async (id, who = 'anon') => (await as(who, `select lot_ratings(${id}) d`)).rows?.[0]?.d;
+  const A = await put({ year: 2010 }), B2 = await put({ make: 'Ford', model: 'Falcon', year: 2010 }), E = await put({ make: 'Holden', model: 'Commodore', year: 2006, variant: 'Executive', title: '2006 Commodore, Holden' });
+  const X = await put({ make: 'Tesla', model: 'Model 3', year: 2021 }), T = await put({ cat: 'boats', kind: null, make: 'Quintrex', model: 'Hornet', year: 2010 }), D = await put({ status: 'draft', year: 2010 });
+  ok('ratings: a car\'s are worked out as it\'s listed', (await stars(A)) === '2/2' && (await stars(B2)) === '5/5' && (await stars(D)) === '2/2', [await stars(A), await stars(B2)].join());
+  ok('ratings: one that could be either keeps both', (await stars(E)) === '2/4', await stars(E));
+  ok('ratings: none for one that isn\'t rated, or isn\'t a car', (await stars(X)) === 'null/null' && (await stars(T)) === 'null/null');
+  await c.query(`update lots set safety = 5, safety_top = 5 where id = $1`, [A]);
+  ok('ratings: nobody can write one in', (await stars(A)) === '2/2', await stars(A));
+  await c.query(`update lots set variant = 'VE Omega' where id = $1`, [E]);
+  ok('ratings: worked out again when its words say which', (await stars(E)) === '4/4', await stars(E));
+  await c.query(`update lots set variant = 'Executive', title = '2006 Holden Commodore VZ' where id = $1`, [E]);
+  ok('ratings: in its title too', (await stars(E)) === '2/2', await stars(E));
+  await c.query(`update lots set title = '2006 Holden Commodore' where id = $1`, [E]);
+  await c.query(`update lots set year = 2013 where id = $1`, [A]);
+  ok('ratings: and when its year changes', (await stars(A)) === '2/3', await stars(A));
+  await c.query(`update lots set year = 2010 where id = $1`, [A]);
+  await c.query(`update lots set category = 'wrecked-cars' where id = $1`, [D]);
+  ok('ratings: only cars, never a wreck', (await stars(D)) === 'null/null', await stars(D));
+  await c.query(`update lots set category = 'cars' where id = $1`, [D]);
+
+  // ---- what buyers see
+  let d = await doc(A);
+  ok('ratings: buyers see its stars, the model and years they\'re for', d?.safety?.edition === 2021 && d.safety.year === 2010 && d.safety.model === 'Corolla' && d.safety.models.length === 1 && d.safety.models[0].name === 'Toyota Corolla'
+    && d.safety.models[0].from === 2007 && d.safety.models[0].to === 2013 && d.safety.models[0].driver === 2 && d.safety.models[0].overall === null && d.safety.models[0].group === 'Small' && d.fuel === undefined, JSON.stringify(d));
+  d = await doc(E);
+  ok('ratings: both models when it could be either, named by series', d?.safety?.models?.length === 2 && d.safety.models[0].name === 'Holden Commodore' && d.safety.models[0].series === 'VY/VZ' && d.safety.models[1].series === 'VE', JSON.stringify(d));
+  d = await doc(X); ok('ratings: one that isn\'t rated says so', d?.safety?.models?.length === 0 && d.safety.year === 2021, JSON.stringify(d));
+  ok('ratings: nothing for a boat, a draft or a listing there isn\'t', (await doc(T)) === null && (await doc(D)) === null && (await doc(999999999)) === null);
+  const EU = await put({ make: 'Honda', model: 'Accord', year: 2010, variant: 'Euro Luxury' }), M3 = await put({ make: 'Mazda', model: 'Mazda3', year: 2011, kind: 'hatch' }), FU = await put({ make: 'Ford', model: 'Falcon', year: 2010, kind: 'ute' });
+  ok('ratings: each named the way people say it', JSON.stringify([await doc(EU), await doc(M3), await doc(FU)].map((x) => [x?.safety?.models?.[0]?.name, x?.safety?.models?.[0]?.series])) === '[["Honda Accord","Euro"],["Mazda3",null],["Ford Falcon ute","FG/FG-X"]]',
+    JSON.stringify([await doc(EU), await doc(M3), await doc(FU)].map((x) => x?.safety?.models?.[0])));
+
+  // ---- the safety filter: by the fewest stars it could have
+  const mine = [A, B2, E, X, T, EU, M3, FU];
+  const found = async (f) => { const x = await as('anon', `select array_agg(id order by id) ids from search_lots($1::jsonb, 200, 0)`, [JSON.stringify(f)]); return x.error ? x.error : (x.rows[0].ids || []).map(Number).filter((i) => mine.includes(i)); };
+  const is = (got, ...want) => JSON.stringify(got) === JSON.stringify(want.sort((a, b) => a - b));
+  ok('ratings filter: 5 stars', is(await found({ safety: '5' }), B2), JSON.stringify(await found({ safety: '5' })));
+  ok('ratings filter: 4 or more, by the lower of two', is(await found({ safety: '4', cat: 'cars' }), B2, FU), JSON.stringify(await found({ safety: '4' })));
+  ok('ratings filter: 3 or more', is(await found({ safety: '3' }), B2, EU, M3, FU), JSON.stringify(await found({ safety: '3' })));
+  ok('ratings filter: anything else is no filter', is(await found({ safety: '9' }), ...mine) && is(await found({ safety: "5' or '1'='1" }), ...mine), JSON.stringify(await found({ safety: '9' })));
+  r = await as('anon', `select (lot_facets('{"safety":"5"}'::jsonb)->>'total')::int n, (select count(*)::int from lots where status = 'live' and safety >= 5) m`);
+  ok('ratings filter: the counts beside the filters go by it', r.rows?.[0]?.n === r.rows?.[0]?.m && r.rows[0].n >= 1, JSON.stringify(r));
+  r = await as('service', `select search_doc(l)->'safety' s from lots l where id in (${B2}, ${X}) order by id`);
+  ok('ratings filter: the search engine is given it', r.rows?.[0]?.s === 5 && r.rows[1].s === null, JSON.stringify(r));
+  // a saved search's alerts keep to it, and one with something else in its place is told of them all
+  const past = `now() - interval '1 hour'`;
+  await c.query(`insert into saved_searches (user_id, label, query, created_at, last_notified_at) values ($1, 'Five stars', $2, ${past}, ${past}), ($1, 'Three stars or more', $3, ${past}, ${past}), ($1, 'Any', $4, ${past}, ${past})`,
+    [U.RTB, { q: 'numbatwagen', safety: '5' }, { q: 'numbatwagen', safety: '3' }, { q: 'numbatwagen', safety: 'nope' }]);
+  await c.query(`update lots set title = title || ' Numbatwagen' where id = any($1::bigint[])`, [[A, B2, E, X, EU]]);
+  await as('service', `select queue_search_alerts() n`);
+  q = (await c.query(`select title from notifications where user_id = $1 and kind = 'searches' order by title`, [U.RTB])).rows.map((x) => x.title);
+  ok('ratings alerts: a saved search hears only of cars with the stars it asks for', JSON.stringify(q) === JSON.stringify(['1 new match for “Five stars”', '2 new matches for “Three stars or more”', '5 new matches for “Any”']), JSON.stringify(q));
+
+  // ---- our team takes them off one listing, and puts them back
+  r = await as('RTS', `select admin_listing_ratings_set(${B2}, true, 'It is a different model.')`); ok('ratings staff: only our team', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_listing_ratings_set(${B2}, true, ' no ')`); ok('ratings staff: saying why', r.error?.includes('reason_needed'), r.error);
+  r = await as('ADM', `select admin_listing_ratings_set(${T}, true, 'It is a boat, not a car.')`); ok('ratings staff: a car\'s listing', r.error?.includes('car_ratings:we couldn\'t find that car'), r.error);
+  r = await as('ADM', `select admin_listing_ratings_set(${B2}, true, ' It is a   Falcon from the UK. ') s`);
+  ok('ratings staff: taken off', r.rows?.[0]?.s?.off === true && (await stars(B2)) === 'null/null' && (await doc(B2)) === null && is(await found({ safety: '5' })), JSON.stringify(r));
+  q = (await c.query(`select kind, title, body, link from notifications where user_id = $1 order by created_at desc, id desc limit 1`, [U.RTS])).rows[0];
+  ok('ratings staff: the seller\'s told why, and that nothing else changed', q?.kind === 'seller' && q.title === "We've taken the ratings off your listing" && q.body.includes(': It is a Falcon from the UK. Nothing else') && q.link === '/sell/dashboard', JSON.stringify(q));
+  await c.query(`update lots set variant = 'XR6' where id = $1`, [B2]);
+  ok('ratings staff: a change to the listing doesn\'t bring them back', (await stars(B2)) === 'null/null');
+  q = (await c.query(`select count(*)::int n from notifications where user_id = $1`, [U.RTS])).rows[0].n;
+  r = await as('ADM', `select admin_listing_ratings_set(${B2}, false, null) s`);
+  ok('ratings staff: put back, and nobody\'s bothered', r.rows?.[0]?.s?.off === false && r.rows[0].s.safety.models.length === 1 && (await stars(B2)) === '5/5' && (await c.query(`select count(*)::int n from notifications where user_id = $1`, [U.RTS])).rows[0].n === q, JSON.stringify(r));
+  r = await as('ADM', `select admin_listing_ratings(${T}) t, admin_listing_ratings(${D}) d`); ok('ratings staff: a draft\'s too, never a boat\'s', r.rows?.[0]?.t === null && r.rows[0].d?.safety?.models?.length === 1, JSON.stringify(r));
+
+  // ---- the Ratings page and its settings
+  r = await as('RTS', `select admin_ratings()`); ok('ratings page: only our team', r.error?.includes('not_admin'), r.error);
+  r = await as('RTS', `select admin_ratings_set('{"safety":false}')`); ok('ratings page: nor its settings', r.error?.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_ratings() a`); let a = r.rows?.[0]?.a;
+  ok('ratings page: how many cars have one, and the ones that don\'t', a?.safety === true && a.edition === 2021 && a.models > 330 && a.cars > a.rated && a.rated >= 5 && a.unrated.some((x) => x.make === 'Tesla' && x.model === 'Model 3' && x.n === 1 && Number(x.lot) === X)
+    && a.fuel.models === 0 && a.fuel.at === null && a.km_year === 15000 && JSON.stringify(a.prices) === '{}', JSON.stringify(a)?.slice(0, 600));
+  for (const [p, why] of [['{"km_year":"500"}', 'kilometres a year'], ['{"km_year":"70000"}', 'kilometres a year'], ['{"km_year":"12.5"}', 'kilometres a year'], ['{"km_year":"lots"}', 'kilometres a year'],
+    ['{"prices":{"91":"0"}}', 'a price is in dollars'], ['{"prices":{"91":"12"}}', 'a price is in dollars'], ['{"prices":{"diesel":"cheap"}}', 'a price is in dollars'], ['{"prices":{"diesel":"-1"}}', 'a price is in dollars']]) {
+    r = await as('ADM', `select admin_ratings_set($1::jsonb)`, [p]); ok(`ratings page: ${p} isn't taken`, r.error?.includes(`car_ratings:${why}`), r.error || 'it was');
+  }
+  r = await as('ADM', `select admin_ratings_set('{"safety":false}') a`);
+  ok('ratings page: turned off, no listing has one', r.rows?.[0]?.a?.safety === false && r.rows[0].a.changed >= 7 && (await stars(B2)) === 'null/null' && (await doc(A)) === null && is(await found({ safety: '3' })), JSON.stringify(r)?.slice(0, 400));
+  ok('ratings page: nor a new one', (await stars(await put({ year: 2010, status: 'draft' }))) === 'null/null');
+  r = await as('ADM', `select admin_ratings_set('{"safety":true}') a`);
+  ok('ratings page: and on again, each has its own back', r.rows?.[0]?.a?.changed >= 8 && (await stars(B2)) === '5/5' && (await stars(E)) === '2/4', JSON.stringify(r)?.slice(0, 200));
+  r = await as('service', `select ratings_refresh() n`); ok('ratings: worked out again, nothing changes', r.rows?.[0]?.n === 0, JSON.stringify(r));
+
+  // ---- fuel use, once the guide's connected
+  for (const f of ['fuel_load(\'[]\', 1)', `fuel_figures_of((select l from lots l where id = ${A}))`, `lot_ratings_doc((select l from lots l where id = ${A}))`, 'ratings_refresh()', 'ratings_state()']) {
+    r = await as('RTS', `select ${f}`); ok(`ratings: a member can't use ${f.split('(')[0]}`, /permission denied/.test(r.error || ''), JSON.stringify(r));
+  }
+  r = await as('anon', `select * from fuel_figures`); ok('fuel: the guide\'s own figures aren\'t given out', /permission denied/.test(r.error || ''), JSON.stringify(r));
+  const F = (id, o) => ({ id, make: 'Toyota', model: 'Corolla', variant: null, first_year: 2007, last_year: 2013, kind: null, fuel: 'petrol', grade: '91', trans: null, drive: null, engine_cc: null, litres: null, kwh: null, co2: null, range_km: null, ...o });
+  const load = (rows, run, done = true) => as('service', `select fuel_load($1::jsonb, $2, $3) r`, [JSON.stringify(rows), run, done]);
+  const corollas = [F('c1', { variant: 'Ascent', trans: 'manual', engine_cc: 1798, litres: 7.3, co2: 173, kind: 'sedan' }), F('c2', { variant: 'Ascent', trans: 'auto', engine_cc: 1798, litres: 7.7, co2: 182, kind: 'sedan' }),
+    F('c3', { variant: 'Levin ZR', trans: 'manual', engine_cc: 1798, litres: 7.4, co2: 175, kind: 'hatch' }), F('c4', { variant: 'Ultima', trans: 'auto', engine_cc: 2362, litres: 11.2, co2: 265, grade: '95', kind: 'sedan' })];
+  const evs = [F('t1', { make: 'Tesla', model: 'Model 3', first_year: 2019, last_year: 2030, fuel: 'electric', grade: 'electric', kwh: 14.9, co2: 0, range_km: 491 }),
+    F('t2', { make: 'Tesla', model: 'Model 3', first_year: 2019, last_year: 2030, fuel: 'electric', grade: 'electric', kwh: 16.2, co2: 0, range_km: 602 }),
+    F('h1', { make: 'Mitsubishi', model: 'Outlander', first_year: 2014, last_year: 2021, fuel: 'hybrid', litres: 1.7, kwh: 13.4, co2: 41, range_km: 54, kind: 'suv' })];
+  r = await load([...corollas, ...evs], 100);
+  ok('fuel: a read of the guide', r.rows?.[0]?.r?.models === 7 && r.rows[0].r.gone === 0 && (await c.query(`select value->>'models' m from health_marks where key = 'fuel_guide'`)).rows[0]?.m === '7', JSON.stringify(r));
+  ok('fuel: nothing for a car that doesn\'t say its fuel', (await doc(A)).fuel === undefined);
+  await c.query(`update lots set fuel = 'Petrol' where id = $1`, [A]);
+  ok('fuel: too far apart to mean anything isn\'t shown', (await doc(A)).fuel === undefined, JSON.stringify((await doc(A)).fuel));
+  await c.query(`update lots set engine = '1.8L petrol' where id = $1`, [A]);
+  d = (await doc(A)).fuel;
+  ok('fuel: the least to the most, of the ones it could be', JSON.stringify(d?.litres) === '[7.3,7.7]' && JSON.stringify(d.co2) === '[173,182]' && d.grade === '91' && d.cost === undefined && d.price === undefined, JSON.stringify(d));
+  await c.query(`update lots set transmission = 'Manual' where id = $1`, [A]);
+  ok('fuel: narrowed by its gearbox and kind', JSON.stringify((await doc(A)).fuel.litres) === '[7.3,7.3]', JSON.stringify((await doc(A)).fuel));
+  await c.query(`update lots set kind = null, variant = 'Levin ZR', transmission = null where id = $1`, [A]);
+  ok('fuel: and by its variant\'s name', JSON.stringify((await doc(A)).fuel?.litres) === '[7.4,7.4]', JSON.stringify((await doc(A)).fuel));
+  await c.query(`update lots set drive = '4WD' where id = $1`, [A]);
+  ok('fuel: something the guide doesn\'t say narrows nothing', JSON.stringify((await doc(A)).fuel?.litres) === '[7.4,7.4]');
+  r = await as('ADM', `select admin_ratings_set('{"prices":{"91":"1.859","diesel":" 1.95 ","electric":"0.30","98":""},"km_year":"12,000"}') a`);
+  ok('fuel: kilometres a year without a comma', r.error?.includes('car_ratings:kilometres'), r.error || JSON.stringify(r));
+  r = await as('ADM', `select admin_ratings_set('{"prices":{"91":"1.859","diesel":" 1.95 ","electric":"0.30","98":"","petrol":"2"},"km_year":"12000"}') a`);
+  ok('fuel: our team\'s prices, only for what we know', JSON.stringify(r.rows?.[0]?.a?.prices) === '{"91":1.859,"diesel":1.95,"electric":0.30}' || JSON.stringify(r.rows?.[0]?.a?.prices) === '{"91":1.859,"diesel":1.95,"electric":0.3}', JSON.stringify(r)?.slice(0, 300));
+  d = (await doc(A)).fuel;
+  ok('fuel: a year\'s, from the litres, our price and kilometres', JSON.stringify(d.cost) === '[1650,1650]' && d.price === 1.859 && d.km_year === 12000, JSON.stringify(d)); // 7.4 / 100 × 12,000 × 1.859 = 1,650.79
+  await c.query(`update lots set fuel = 'Electric' where id = $1`, [X]);
+  d = await doc(X);
+  ok('fuel: an electric car\'s power, range and yearly cost', d.safety.models.length === 0 && JSON.stringify(d.fuel?.kwh) === '[14.9,16.2]' && JSON.stringify(d.fuel.range) === '[491,602]' && JSON.stringify(d.fuel.cost) === '[540,580]' && d.fuel.litres === undefined && d.fuel.co2 === undefined, JSON.stringify(d)); // 14.9 / 100 × 12,000 × 0.30 = 536.4
+  const H = await put({ make: 'Mitsubishi', model: 'Outlander', year: 2018, kind: 'suv', fuel: 'Hybrid' }); d = (await doc(H)).fuel;
+  ok('fuel: a plug-in\'s both, and no yearly cost', JSON.stringify(d?.litres) === '[1.7,1.7]' && JSON.stringify(d.kwh) === '[13.4,13.4]' && d.cost === undefined, JSON.stringify(d));
+  // a read that's short changes nothing it had; the next whole one takes away what's gone
+  r = await load([F('c1', { litres: 7.3 }), F('c2', { litres: 7.7 })], 200);
+  ok('fuel: less than half of what we had isn\'t the guide', r.error?.includes('fuel_guide_short') && (await c.query(`select count(*)::int n from fuel_figures`)).rows[0].n === 7, JSON.stringify(r));
+  await load(corollas.slice(0, 2), 300, false); r = await load([...corollas.slice(2), ...evs.slice(0, 1)], 300);
+  ok('fuel: read in batches, and what the guide no longer has goes', r.rows?.[0]?.r?.models === 5 && r.rows[0].r.gone === 2 && (await c.query(`select string_agg(id, ',' order by id) s from fuel_figures`)).rows[0].s === 'c1,c2,c3,c4,t1', JSON.stringify(r));
+  r = await as('ADM', `select admin_ratings() a`); ok('fuel: the page says how many, and when', r.rows?.[0]?.a?.fuel?.models === 5 && !!r.rows[0].a.fuel.at, JSON.stringify(r.rows?.[0]?.a?.fuel));
+  // a relist keeps what our team decided
+  await c.query(`update lots set ratings_off = true where id = $1`, [A]);
+  const copy = Number((await c.query(`select relist_core($1) n`, [A]).catch(() => ({ rows: [{ n: null }] }))).rows[0].n);
+  if (copy) ok('ratings: listed again, still off', (await c.query(`select ratings_off o, safety s from lots where id = $1`, [copy])).rows[0].o === true && (await stars(copy)) === 'null/null');
+
+  await c.query(`update settings set value = '{"safety": true, "edition": 2021, "km_year": 15000, "prices": {}}' where key = 'ratings'`);
+  await c.query(`delete from fuel_figures`); await c.query(`delete from health_marks where key = 'fuel_guide'`);
+  await c.query(`delete from saved_searches where user_id = $1`, [U.RTB]);
+  await c.query(`update lots set status = 'cancelled' where seller_id = $1`, [U.RTS]);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

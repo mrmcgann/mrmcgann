@@ -236,6 +236,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     "price_offer",
     // a vehicle's background check (migration 157)
     "background",
+    // a car's safety and fuel ratings (migration 158): taking them off a listing, and what they're worked out on
+    "car_ratings",
     // staff notes on a member (migration 129): writing, pinning and removing one
     "member_note",
     // saved cards (migration 132): saving one, paying with one, and removing one

@@ -109,6 +109,9 @@ public sealed class EngineQueryTests
         // pick-up available (migration 125): the seller lets you pick it up (search_doc()'s pickup_ok), only for "1"
         Assert.Contains("""{"term":{"pickup_ok":true}}""", Q("""{"pickup":"1"}"""), StringComparison.Ordinal);
         Assert.DoesNotContain("pickup_ok", Q("""{"pickup":"yes"}"""), StringComparison.Ordinal);
+        // a car's safety stars (migration 158): this many or more, only for 3, 4 or 5
+        Assert.Contains("""{"range":{"safety":{"gte":4}}}""", Q("""{"safety":"4"}"""), StringComparison.Ordinal);
+        Assert.DoesNotContain("safety", Q("""{"safety":"2"}"""), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -206,7 +209,8 @@ public sealed class EngineQueryTests
         Assert.Equal("geo_point", (string?)props["location"]!["type"]);
         Assert.Equal("boolean", (string?)props["pickup_ok"]!["type"]);
         Assert.Equal("keyword", (string?)props["district"]!["type"]);
-        Assert.Equal(5, EngineQuery.IndexVersion);
+        Assert.Equal("integer", (string?)props["safety"]!["type"]);
+        Assert.Equal(6, EngineQuery.IndexVersion);
         Assert.Equal(0, (int)EngineQuery.IndexDefinition(0)["settings"]!["number_of_replicas"]!);
         Assert.Equal(1, (int)EngineQuery.IndexDefinition(1)["settings"]!["number_of_replicas"]!);
     }

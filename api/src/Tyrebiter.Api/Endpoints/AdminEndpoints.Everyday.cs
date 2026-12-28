@@ -49,6 +49,7 @@ public static partial class AdminEndpoints
         MapListings(app);
         MapMoney(app);
         MapPrices(app);
+        MapCarRatings(app);
         MapInvoicing(app);
         MapDisputes(app);
         MapQueue(app);
@@ -319,6 +320,10 @@ public static partial class AdminEndpoints
                 // ---- The partners editor and the staff's tools for listings (migration 58; AdminEndpoints.Listings.cs) ----
                 case "partner-save" or "listing-withdraw" or "listing-correct" or "listing-fee-refund" or "listing-give" or "listing-video-off" or "spin-spot-off" or "background" or "remove-bidder":
                     return await ListingToolsAsync(ctx, db, who, action, b, Friendly);
+
+                // ---- A car's safety and fuel ratings: one listing's taken off or put back, and what they're worked out on (migration 158; AdminEndpoints.CarRatings.cs) ----
+                case "listing-ratings" or "car-ratings":
+                    return await CarRatingsActionAsync(ctx, db, who, action, b);
 
                 // ---- Money: an account's Xero code, the ledger's check, matching with Stripe (migrations 71 and 72; AdminEndpoints.Money.cs) ----
                 case "ledger-account" or "ledger-check" or "stripe-match" or "stripe-resolve" or "bank-statement" or "bank-resolve":

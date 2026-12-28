@@ -1,0 +1,379 @@
+code,make,model,years,latest,group,driver,pick,others,both,avoid
+AUD C01,Audi,A4,95-01,2001,Medium,2,,5,3,3
+AUD C02,Audi,A4,01-08,2008,Medium,4,,4,4,2
+AUD C03,Audi,A4/S4/RS4/AllRoad B8,08-15,2015,Medium,5,Safer Pick,5,5,4
+AUD D02,Audi,A3,04-13,2013,Small,5,Safer Pick,5,5,4
+AUD D03,Audi,A3/RS3/S3,13-19,2019,Small,5,Safer Pick,,5,5
+AUD G01,Audi,Q7,06-14,2014,SUV - Large,5,Safer Pick,,5,3
+AUD J01,Audi,Q5/SQ5,09-16,2016,SUV - Medium,5,Safer Pick,,5,5
+BMW 101,BMW,1 Series,04-13,2013,Small,4,,5,5,4
+BMW 102,BMW,1 Series,11-19,2019,Small,5,Safer Pick,,5,5
+BMW 301,BMW,3 Series,82-91,1991,Medium,1,,,,
+BMW 302,BMW,3 Series,92-98,1998,Medium,1,,,,
+BMW 303,BMW,3 Series,99-06,2006,Medium,2,,3,2,2
+BMW 304,BMW,3 Series,05-13,2013,Medium,4,,4,4,3
+BMW 503,BMW,5 Series,96-03,2003,Large,4,,4,4,2
+BMW 504,BMW,5 Series,03-10,2010,Large,4,,,4,3
+BMWX302,BMW,X3,10-17,2017,SUV - Medium,5,Safer Pick,,5,5
+BMWX501,BMW,X5,01-06,2006,SUV - Large,5,Safer Pick,,5,4
+BMWX502,BMW,X5,07-13,2013,SUV - Large,5,Safer Pick,,5,4
+DAE B01,Daewoo,Cielo,95-97,1997,Small,1,,,,
+DAE D01,Daewoo,Nubira,97-03,2003,Small,1,,4,1,2
+DAE E01,Daewoo,Lanos,97-03,2003,Small,1,,3,1,3
+DAI A02,Daihatsu,Charade,87-92,1992,Light,1,,,,
+DAI A03,Daihatsu,Charade,93-00,2000,Light,1,,4,1,4
+DAI F01,Daihatsu,Applause,89-99,1999,Small,1,,,,
+DAI L01,Daihatsu,Sirion/Storia,98-04,2004,Light,1,,5,1,1
+FOR G01,Ford,Laser,91-94,1994,Small,1,,,,
+FOR G02,Ford,Laser,95-97,1997,Small,1,,,,
+FOR J01,Ford,Festiva,94-01,2001,Light,1,,3,1,3
+FOR J02,Ford,Fiesta,04-08,2008,Light,1,,3,2,3
+FOR J03,Ford,Fiesta,09-18,2018,Light,2,,4,3,4
+FOR K01,Ford,Mondeo,95-01,2001,Medium,2,,3,2,2
+FOR K02,Ford,Mondeo,07-15,2015,Medium,4,,2,3,2
+FOR O01,Ford,Falcon XE/XF,82-88,1988,Large,1,,,,
+FOR O02,Ford,Falcon EA / Falcon EB Series I,88-Mar 92,1992,Large,1,,,,
+FOR O03,Ford,Falcon EB Series II / Falcon ED,Apr 92-94,1994,Large,1,,,,
+FOR O04,Ford,Falcon EF/EL,94-98,1998,Large,1,,,,
+FOR O05,Ford,Falcon AU,98-02,2002,Large,1,,1,1,1
+FOR O06,Ford,Falcon BA/BF,02-08,2008,Large,3,,1,2,1
+FOR O07,Ford,Falcon FG / FG-X,08-16,2016,Large,5,,3,4,1
+FOR P01,Ford,Falcon Panel Van,82-95,1995,Commercial - Van,1,,,,
+FOR Q01,Ford/Nissan,Falcon Ute / XFN Ute,82-95,1995,Commercial - Ute,1,,,,
+FOR Q02,Ford,Falcon Ute XH,96-99,1999,Commercial - Ute,0,,,,
+FOR Q03,Ford,Falcon Ute AU,00-02,2002,Commercial - Ute,2,,1,1,1
+FOR Q04,Ford,Falcon Ute BA/BF,03-08,2008,Commercial - Ute,3,,2,3,1
+FOR Q05,Ford,Falcon Ute FG / FG-X,08-16,2016,Commercial - Ute,4,,2,3,1
+FOR R01,Ford,Fairlane Z & LTD F,82-87,1987,Large,1,,,,
+FOR R02,Ford,Fairlane N & LTD D,88-94,1994,Large,1,,,,
+FOR R03,Ford,Fairlane N & LTD D,95-98,1998,Large,1,,,,
+FOR R04,Ford,Fairlane & LTD AU,99-02,2002,Large,1,,3,1,
+FOR R05,Ford,Fairlane & LTD BA/BF,03-07,2007,Large,2,,2,3,
+FOR S02,Ford,Transit,01-07,2007,Commercial - Van,4,,,3,1
+FOR U01,Ford,Territory,04-10,2010,SUV - Medium,4,,1,3,4
+FOR U02,Ford,Territory,11-16,2016,SUV - Medium,5,,3,4,5
+FOR V01,Ford,Focus,02-05,2005,Small,2,,3,2,1
+FOR V02,Ford,Focus,05-12,2012,Small,3,,3,3,3
+FOR V04,Ford,Focus,12-18,2018,Small,4,,3,4,4
+FOR W02,Ford,Kuga,13-16,2016,SUV - Medium,5,Safer Pick,,5,5
+HOL C01,Holden,Gemini,82-84,1984,Small,1,,,,
+HOL D03,Holden,Stateman/Caprice VR/VS,94-98,1998,Large,1,,,,
+HOL D04,Holden,Statesman/Caprice WH,99-03,2003,Large,1,,1,1,1
+HOL D05,Holden,Statesman/Caprice WK/WL,03-06,2006,Large,3,,,3,1
+HOL D06,Holden,Statesman/Caprice WM/WN,06-17,2017,Large,4,,3,4,
+HOL E01,Holden,Commodore VB/VL,82-88,1988,Large,1,,,,
+HOL E02,Holden/Toyota,Commodore VN/VP/ Lexcen,89-93,1993,Large,1,,,,
+HOL E03,Holden/Toyota,Commodore VR/VS/ Lexcen,93-97,1997,Large,1,,,,
+HOL E04,Holden,Commodore VT/VX,97-02,2002,Large,1,,1,1,1
+HOL E05,Holden,Commodore VY/VZ,02-07,2007,Large,2,,1,1,1
+HOL E06,Holden,Commodore VE,06-13,2013,Large,4,,2,3,2
+HOL E07,Holden,Commodore VF,13-17,2017,Large,5,,4,4,2
+HOL F02,Holden,Commodore Ute VR/VS,94-00,2000,Commercial - Ute,1,,1,1,4
+HOL F03,Holden,Commodore VU Ute,00-02,2002,Commercial - Ute,1,,1,1,1
+HOL F04,Holden,Commodore VY/VZ Ute,02-07,2007,Commercial - Ute,3,,1,1,1
+HOL F05,Holden,Commodore VE Ute,07-13,2013,Commercial - Ute,4,,1,3,2
+HOL G03,Holden/Isuzu,Rodeo/Pickup,89-95,1995,Commercial - Ute,1,,,,
+HOL G04,Holden,Rodeo,96-98,1998,Commercial - Ute,1,,,,
+HOL G05,Holden,Rodeo,99-02,2002,Commercial - Ute,1,,1,1,2
+HOL G06,Holden,Rodeo,03-08,2008,Commercial - Ute,2,,1,1,1
+HOL H01,Holden/Isuzu,Colorado/D-Max,08-11,2011,Commercial - Ute,3,,1,2,3
+HOL H02,Holden,Colorado,12-19,2019,Commercial - Ute,5,,2,4,3
+HOL I01,Holden,Camira,82-89,1989,Medium,1,,,,
+HOL J02,Holden/Isuzu,Jackaroo/Bighorn,92-97,1997,SUV - Medium,1,,,,
+HOL J03,Holden/Isuzu,Jackaroo/Bighorn,98-02,2002,SUV - Medium,2,,,1,4
+HOL N01,Holden,Barina,95-00,2000,Light,1,,4,1,4
+HOL N02,Holden,Barina,05-11,2011,Light,1,,4,2,3
+HOL N04,Holden,Barina,11-18,2018,Light,2,,5,3,4
+HOL O01,Holden,Barina XC/Combo,01-12,2012,Light,1,,3,2,3
+HOL Q01,Holden,Astra,96-98,1998,Small,1,,,,
+HOL Q02,Holden,Astra,98-06,2006,Small,1,,3,2,2
+HOL Q03,Holden,Astra,04-09,2009,Small,2,,3,2,3
+HOL R01,Holden,Vectra,97-03,2003,Medium,1,,2,1,2
+HOL R02,Holden,Vectra,03-05,2005,Medium,3,,,3,3
+HOL S01,Holden,Monaro,01-05,2005,Large,2,,,1,4
+HOL U02,Holden,Cruze,09-16,2016,Small,3,,3,3,3
+HOL W01,Holden,Viva,05-09,2009,Small,2,,4,3,1
+HOL Y01,Holden,Captiva,06-18,2018,SUV - Medium,3,,2,3,4
+HON A02,Honda,Prelude,83-91,1991,Medium,1,,,,
+HON A03,Honda,Prelude,92-96,1996,Medium,1,,,,
+HON B02,Honda,Civic/Ballade/Shuttle,84-87,1987,Small,1,,,,
+HON B03,Honda,Civic/Shuttle,88-91,1991,Small,1,,,,
+HON B04,Honda,Civic,92-95,1995,Small,1,,,,
+HON B05,Honda,Civic,96-00,2000,Small,1,,4,1,2
+HON B06,Honda,Civic,01-05,2005,Small,2,,4,2,1
+HON B07,Honda,Civic,06-11,2011,Small,3,,4,3,2
+HON B08,Honda,Civic,12-16,2016,Small,2,,5,3,3
+HON D01,Honda,Accord,82-85,1985,Medium,1,,,,
+HON D02,Honda,Accord,86-90,1990,Medium,1,,,,
+HON D03,Honda,Accord,91-93,1993,Medium,1,,,,
+HON D04,Honda,Accord,94-98,1998,Medium,1,,,,
+HON D05,Honda,Accord,99-02,2002,Medium,3,,3,3,1
+HON D06,Honda,Accord,03-07,2007,Medium,3,,3,3,1
+HON D07,Honda,Accord,08-13,2013,Medium,4,,,3,2
+HON E01,Honda,Accord Euro,03-08,2008,Medium,3,,3,3,2
+HON E02,Honda,Accord Euro,08-15,2015,Medium,3,,5,4,3
+HON G02,Honda,City,09-13,2013,Light,4,,,5,1
+HON H03,Honda,Integra,93-01,2001,Small,1,,3,1,5
+HON L01,Honda,Odyssey,95-00,2000,People Mover,2,,,2,3
+HON L03,Honda,Odyssey,04-09,2009,People Mover,4,,4,4,2
+HON M01,Honda,CR-V,97-01,2001,SUV - Medium,2,,3,3,3
+HON M02,Honda,CR-V,02-06,2006,SUV - Medium,4,,4,3,3
+HON M03,Honda,CR-V,07-12,2012,SUV - Medium,4,,3,4,4
+HON M04,Honda,CR-V,12-17,2017,SUV - Medium,4,,5,4,4
+HON P01,Honda,Jazz/Fit,02-08,2008,Light,2,,4,2,2
+HON P02,Honda,Jazz/Fit,08-14,2014,Light,2,,5,4,3
+HYU A02,Hyundai,Excel,90-94,1994,Small,1,,,,
+HYU A03,Hyundai,Excel/Accent,95-00,2000,Small,1,,3,1,2
+HYU B01,Hyundai,Sonata,89-97,1997,Medium,1,,,,
+HYU B02,Hyundai,Sonata,98-01,2001,Medium,1,,3,2,1
+HYU E02,Hyundai,Lantra,96-00,2000,Small,1,,3,1,1
+HYU G01,Hyundai,Elantra,00-06,2006,Small,1,,3,1,1
+HYU G02,Hyundai,Elantra,06-11,2011,Small,2,,4,3,
+HYU G03,Hyundai,Elantra,11-15,2015,Small,2,,5,3,2
+HYU I01,Hyundai,Santa Fe,00-06,2006,SUV - Medium,4,,,3,2
+HYU I02,Hyundai,Santa Fe,06-12,2012,SUV - Medium,5,,,3,4
+HYU I03,Hyundai,Santa Fe,12-18,2018,SUV - Medium,5,Safer Pick,,5,4
+HYU K01,Hyundai,Accent,00-06,2006,Small,1,,3,1,1
+HYU K03,Hyundai,Accent,11-19,2019,Small,3,,4,3,2
+HYU N01,Hyundai,Getz/TB,02-11,2011,Light,1,,3,1,4
+HYU O01,Hyundai,Tucson,04-10,2010,SUV - Small,2,,2,2,3
+HYU O02,Hyundai,ix35,10-15,2015,SUV - Small,4,,4,4,4
+HYU O03,Hyundai,Tucson,15-19,2019,SUV - Small,4,,,5,3
+HYU P01,Hyundai,i30,07-12,2012,Small,3,,4,3,4
+HYU P02,Hyundai,i30,12-17,2017,Small,3,,5,4,4
+HYU R01,Hyundai,iLoad,08-19,2019,Commercial - Van,5,,1,4,1
+HYU U01,Hyundai,i20,10-15,2015,Light,2,,5,3,4
+ISU B01,Isuzu,MU-X,13-19,2019,SUV - Large,5,Safer Pick,,5,5
+JAG H02,Jaguar,XJ/XJR,10-19,2019,Large,2,,1,2,5
+JEE A01,Jeep,Cherokee,96-00,2000,SUV - Medium,2,,1,1,3
+JEE A02,Jeep,Cherokee,01-07,2007,SUV - Medium,4,,,4,3
+JEE B04,Jeep,Grand Cherokee,10-19,2019,SUV - Large,5,Safer Pick,,5,4
+JEE C02,Jeep,Wrangler,07-18,2018,SUV - Medium,4,,,4,4
+JEE F01,Jeep,Compass,07-17,2017,SUV - Small,5,,,5,2
+KIA A01,Kia,Sportage,98-03,2003,SUV - Small,1,,,1,3
+KIA A03,Kia,Sportage,10-15,2015,SUV - Small,4,,,5,4
+KIA E01,Kia,Rio,00-05,2005,Light,1,,4,1,2
+KIA E02,Kia,Rio,05-11,2011,Light,1,,4,2,3
+KIA E03,Kia,Rio,11-16,2016,Light,3,,5,4,4
+KIA G01,Kia,Carnival,99-06,2006,People Mover,3,,,2,5
+KIA G02,Kia,Carnival,06-11,2011,People Mover,4,,,4,4
+KIA G03,Kia,Carnival,14-19,2019,People Mover,5,,,5,5
+KIA L01,Kia,Sorento,03-09,2009,SUV - Large,3,,,3,2
+KIA M01,Kia,Cerato,04-08,2008,Small,1,,3,2,1
+KIA M02,Kia,Cerato,09-13,2013,Small,2,,5,4,3
+KIA M03,Kia,Cerato,13-18,2018,Small,4,,5,4,3
+LDR B01,Land Rover,Discovery,91-02,2002,SUV - Large,3,,2,2,4
+LDR B04,Land Rover,Discovery 4 / Discovery,09-16,2016,SUV - Large,5,,,5,5
+LEX D01,Lexus,IS200/300,99-04,2004,Medium,3,,3,3,3
+LEX I02,Lexus,RX270/350/400h/450h,09-15,2015,SUV - Medium,5,,,5,3
+LEX K01,Lexus,IS350/IS250/IS F,05-13,2013,Medium,4,,5,5,3
+MAZ A01,Ford/Mazda,Laser/323/Familia,82-88,1988,Small,1,,,,
+MAZ A02,Mazda,323/Familia/Lantis,90-93,1993,Small,1,,,,
+MAZ A03,Mazda,323/Familia/Lantis,95-98,1998,Small,1,,,,
+MAZ A04,Ford/Mazda,Laser/323,99-03,2003,Small,1,,3,2,2
+MAZ B01,Ford/Mazda,Telstar/626/MX6/Capella,83-86,1986,Medium,1,,,,
+MAZ B02,Ford/Mazda,Telstar/626/MX6/Capella,88-91,1991,Medium,1,,,,
+MAZ B03,Ford/Mazda,Telstar/626/MX6/Capella/Cronos,92-97,1997,Medium,1,,,,
+MAZ B04,Mazda,626,98-02,2002,Medium,1,,4,2,1
+MAZ D01,Mazda,929/Luce,82-90,1990,Large,1,,,,
+MAZ F01,Ford/Mazda,Festiva WA / 121,87-90,1990,Light,1,,,,
+MAZ F02,Mazda,121 / Autozam Review,94-96,1996,Light,1,,,,
+MAZ F03,Mazda,121 Metro / Demio,97-02,2002,Light,1,,4,1,1
+MAZ K01,Ford/Mazda,Courier/B-Series/Bounty,98-02,2002,Commercial - Ute,2,,1,1,3
+MAZ K02,Ford/Mazda,Courier/Bravo/Bounty,03-06,2006,Commercial - Ute,2,,2,1,3
+MAZ M01,Ford/Mazda,Escape/Tribute,01-06,2006,SUV - Medium,2,,2,2,2
+MAZ M02,Ford/Mazda,Escape/Tribute,06-12 / 06-08,2008,SUV - Medium,2,,,3,3
+MAZ N01,Mazda,2/Demio,02-07,2007,Light,1,,4,2,2
+MAZ N02,Mazda,2/Demio,07-14,2014,Light,2,,4,3,4
+MAZ O01,Mazda,6/Atenza,02-07,2007,Medium,2,,4,3,3
+MAZ O02,Mazda,6/Atenza,08-11,2011,Medium,3,,4,4,3
+MAZ Q01,Mazda,3/Axela,03-09,2009,Small,3,,4,3,3
+MAZ Q02,Mazda,3/Axela,09-13,2013,Small,3,,4,3,3
+MAZ Q03,Mazda,3/Axela,13-19,2019,Small,4,,5,4,2
+MAZ R01,Ford/Mazda,Ranger/BT-50,06-11,2011,Commercial - Ute,3,,1,2,1
+MAZ R02,Ford/Mazda,Ranger/BT-50,11-15,2015,Commercial - Ute,5,,1,3,3
+MAZ S01,Mazda,CX-7,06-12,2012,SUV - Medium,4,,4,4,3
+MAZ T01,Mazda,CX-9,07-15,2015,SUV - Large,4,,,4,2
+MAZ U01,Mazda,CX-5,12-17,2017,SUV - Medium,4,,4,4,4
+MER A02,Mercedes Benz,E-Class W124,86-94,1994,Large,1,,,,
+MER A03,Mercedes Benz,E-Class W210,96-02,2002,Large,3,,3,3,2
+MER A04,Mercedes Benz,E-Class W211,02-09,2009,Large,5,,,4,2
+MER A05,Mercedes Benz,E-Class W212/C207/A207,09-16,2016,Large,5,Safer Pick,,5,3
+MER D02,Mercedes Benz,C-Class W202,94-00,2000,Medium,2,,5,3,2
+MER D03,Mercedes Benz,C-Class W203,00-10,2010,Medium,2,,4,3,2
+MER D04,Mercedes Benz,C-Class W204/C204,07-15,2015,Medium,4,,4,4,3
+MER D05,Mercedes Benz,C-Class W205/S205/C205/A205,14-19,2019,Medium,5,Safer Pick,,5,4
+MER E02,Mercedes Benz,CLK C209,03-09,2009,Medium,5,Safer Pick,,5,3
+MER H03,Mercedes Benz,A-Class W176,12-18,2018,Small,5,Safer Pick,,5,5
+MER I01,Mercedes Benz,ML-Class W163,98-05,2005,SUV - Large,5,Safer Pick,,5,3
+MER I02,Mercedes Benz,ML/GL-Class W164/X164,05-11,2011,SUV - Large,5,Safer Pick,,5,4
+MER I03,Mercedes Benz,ML/GL/GLE/GLS-Class W166/X166/C292,12-19,2019,SUV - Large,5,Safer Pick,,5,5
+MER J01,Mercedes Benz,Sprinter,98-06,2006,Commercial - Van,4,,,3,4
+MER J02,Mercedes Benz,Sprinter,06-18,2018,Commercial - Van,4,,,3,1
+MER L02,Mercedes Benz,Vito/Viano/Valente,04-15,2015,Commercial - Van,5,,,4,2
+MER O02,Mercedes Benz,B-Class W246,12-18,2018,Small,5,,,5,5
+MIT A01,Mitsubishi,Sigma/Galant/Sapporo/Lambda,82-84,1984,Medium,1,,,,
+MIT B02,Mitsubishi,Starwagon/Delica Starwagon,87-93,1993,People Mover,1,,,,
+MIT D01,Mitsubishi,Mirage/Colt,82-88,1988,Light,1,,,,
+MIT D02,Mitsubishi,Colt,04-11,2011,Light,1,,5,2,1
+MIT F01,Mitsubishi,Pajero,82-90,1990,SUV - Medium,1,,,,
+MIT F02,Mitsubishi,Pajero,92-99,1999,SUV - Medium,1,,,,
+MIT F04,Mitsubishi,Pajero,00-06,2006,SUV - Large,4,,1,2,4
+MIT F05,Mitsubishi,Pajero,07-19,2019,SUV - Large,5,,1,4,5
+MIT H01,Mitsubishi,Magna/Sigma/V3000,85-90,1990,Large,1,,,,
+MIT H02,Mitsubishi,Magna/Verada/V3000/Diamante,91-96,1996,Large,1,,,,
+MIT H03,Mitsubishi,Magna/Verada/Diamante,96-03,2003,Large,1,,1,1,1
+MIT H04,Mitsubishi,Magna/Verada,03-05,2005,Large,1,,1,1,1
+MIT I01,Mitsubishi,Lancer/Mirage,89-90,1990,Small,1,,,,
+MIT I02,Mitsubishi,Lancer/Mirage,91-92,1992,Small,1,,,,
+MIT I03,Mitsubishi,Lancer/Mirage,93-95,1995,Small,1,,,,
+MIT I04,Mitsubishi,Lancer/Mirage,96-03,2003,Small,1,,3,1,2
+MIT I05,Mitsubishi,Lancer/Cedia,02-03,2003,Small,1,,3,1,
+MIT I06,Mitsubishi,Lancer,03-07,2007,Small,1,,4,2,2
+MIT I07,Mitsubishi,Lancer,07-17,2017,Small,3,,4,3,3
+MIT J01,Mitsubishi,Galant,89-93,1993,Medium,1,,,,
+MIT L01,Mitsubishi,Express,94-13,2013,Commercial - Van,1,,1,1,1
+MIT M01,Mitsubishi,Challenger,98-06,2006,SUV - Medium,2,,,1,1
+MIT N01,Mitsubishi,Outlander,03-06,2006,SUV - Medium,2,,5,4,2
+MIT N02,Mitsubishi/Peugeot,Outlander/4007,06-12,2012,SUV - Medium,5,Safer Pick,3,4,4
+MIT N03,Mitsubishi,Outlander,12-19,2019,SUV - Medium,4,,5,4,4
+MIT P01,Mitsubishi,380,05-08,2008,Large,3,,1,2,1
+MIT Q01,Mitsubishi,Triton,96-06,2006,Commercial - Ute,1,,1,1,2
+MIT Q02,Mitsubishi,Triton,06-15,2015,Commercial - Ute,3,,1,2,2
+MIT R01,Mitsubishi,ASX,10-16,2016,SUV - Small,3,,5,4,4
+NIS E01,Nissan,Bluebird,82-86,1986,Medium,1,,,,
+NIS E02,Nissan,Bluebird,93-97,1997,Medium,1,,,,
+NIS F02,Nissan/Ford,Patrol/Maverick/Safari,88-97,1997,SUV - Large,3,,,,
+NIS F03,Nissan,Patrol/Safari,98-16,2016,SUV - Large,4,,1,2,4
+NIS G01,Nissan,Skyline,83-88,1988,Medium,1,,,,
+NIS L01,Holden/Nissan,Astra/Pulsar/Langley,84-86,1986,Small,1,,,,
+NIS L02,Holden/Nissan,Astra/Pulsar/Vector/Sentra,88-90,1990,Small,1,,,,
+NIS L03,Nissan,Pulsar/Vector/Sentra,92-95,1995,Small,1,,,,
+NIS L04,Nissan,Pulsar/Vector/Sentra,96-99,1999,Small,1,,,,
+NIS L05,Nissan,Pulsar/Bluebird Sylphy,00-05,2005,Small,1,,4,1,1
+NIS L07,Nissan,Pulsar B17 Sedan,12-17,2017,Small,3,,,4,2
+NIS M01,Nissan,Pintara,86-88,1988,Medium,1,,,,
+NIS M02,Nissan/Ford,Pintara/Corsair/Bluebird,89-92,1992,Medium,1,,,,
+NIS N01,Nissan,Navara,86-91,1991,Commercial - Ute,1,,,,
+NIS N02,Nissan,Navara,92-96,1996,Commercial - Ute,1,,,,
+NIS N03,Nissan,Navara,97-05,2005,Commercial - Ute,3,,1,2,1
+NIS N04,Nissan,Navara,05-15,2015,Commercial - Ute,4,,1,2,2
+NIS P02,Nissan,Maxima/Cefiro,95-99,1999,Large,1,,,,
+NIS P03,Nissan,Maxima,00-02,2002,Large,2,,,2,1
+NIS P05,Nissan,Maxima,06-09,2009,Large,2,,3,3,1
+NIS Q02,Nissan,Pathfinder/Terrano/Regulus,95-05,2005,SUV - Medium,3,,1,2,2
+NIS Q03,Nissan,Pathfinder,05-13,2013,SUV - Large,5,,,4,4
+NIS Q04,Nissan,Pathfinder,13-19,2019,SUV - Large,5,,,5,2
+NIS U01,Nissan,200SX/Silvia,94-02,2002,Small,1,,,1,5
+NIS X01,Nissan,X-Trail,01-07,2007,SUV - Medium,2,,3,2,4
+NIS X02,Nissan,X-Trail,07-14,2014,SUV - Medium,3,,3,3,5
+NIS Z02,Nissan,Murano,09-15,2015,SUV - Medium,5,Safer Pick,,5,4
+NISAA01,Nissan,Tiida,06-13,2013,Small,1,,5,2,1
+NISAB01,Nissan,Dualis,07-13,2013,SUV - Small,4,,3,3,4
+NISAC02,Nissan,Micra,11-16,2016,Light,1,,5,2,4
+PEU E01,Peugeot,306,94-01,2001,Small,2,,4,2,5
+PEU G01,Peugeot,206,99-07,2007,Light,1,,5,3,2
+PEU H01,Peugeot,307,01-09,2009,Small,4,,4,4,4
+PEU L01,Peugeot,308,08-13,2013,Small,3,,5,4,4
+SAA A02,Saab,900/9-3,94-02,2002,Medium,2,,4,3,4
+SUB B01,Subaru,1800/Leone/Omega/4WD Wagon,82-93,1993,Small,1,,,,
+SUB E01,Subaru,Liberty/Legacy,89-93,1993,Medium,1,,,,
+SUB E02,Subaru,Liberty/Legacy/Outback,94-98,1998,Medium,1,,,,
+SUB E03,Subaru,Liberty/Legacy/Outback,99-03,2003,Medium,2,,2,2,2
+SUB E04,Subaru,Liberty/Legacy/Outback,03-09,2009,Medium,3,,3,3,3
+SUB E05,Subaru,Liberty/Legacy/Outback/Exiga,09-14,2014,Medium,5,Safer Pick,,5,3
+SUB G01,Subaru,Impreza,93-00,2000,Small,1,,2,1,3
+SUB G02,Subaru,Impreza,01-07,2007,Small,3,,3,3,3
+SUB G03,Subaru,Impreza,07-11,2011,Small,4,,4,4,4
+SUB G04,Subaru,Impreza/XV,12-16,2016,Small,5,Safer Pick,5,5,4
+SUB H01,Subaru,Forester,97-02,2002,SUV - Medium,2,,3,2,3
+SUB H02,Subaru,Forester,02-08,2008,SUV - Medium,3,,2,3,4
+SUB H03,Subaru,Forester,08-12,2012,SUV - Medium,4,,4,4,5
+SUB H04,Subaru,Forester,12-18,2018,SUV - Medium,5,Safer Pick,,5,5
+SUB I01,Subaru,Tribeca,06-14,2014,SUV - Medium,5,,,4,5
+SUB J01,Subaru / Toyota,BRZ/86,12-19,2019,Small,3,,5,4,5
+SUZ A03,Holden / Suzuki,Barina/Swift/Cultus,89-99,1999,Light,1,,,,
+SUZ D01,Holden / Suzuki,Drover/Sierra/Samurai/SJ410/SJ413,82-99,1999,SUV - Small,1,,,,
+SUZ G01,Suzuki,Vitara/Escudo,88-98,1998,SUV - Small,1,,,,
+SUZ H01,Suzuki,Baleno/Cultus Crescent,95-02,2002,Small,1,,5,2,2
+SUZ J01,Suzuki,Grand Vitara,98-05,2005,SUV - Medium,1,,2,1,1
+SUZ J02,Suzuki,Grand Vitara/Escudo,05-08,2008,SUV - Medium,2,,,3,4
+SUZ J03,Suzuki,Grand Vitara,08-18,2018,SUV - Medium,4,,,4,5
+SUZ L01,Suzuki,Liana,01-07,2007,Small,2,,5,3,2
+SUZ M01,Suzuki,Swift,05-10,2010,Light,1,,5,2,4
+SUZ M02,Suzuki,Swift,11-17,2017,Light,1,,5,2,5
+SUZ O01,Suzuki,SX4,07-14,2014,SUV - Small,1,,4,2,3
+TOY A01,Toyota,Corolla,82-84,1984,Small,1,,,,
+TOY A02,Toyota,Corolla,86-88,1988,Small,1,,,,
+TOY A03,Toyota/Holden,Corolla/Nova,89-94,1994,Small,1,,,,
+TOY A04,Toyota/Holden,Corolla/Nova,94-99,1999,Small,1,,,,
+TOY A05,Toyota,Corolla/Allex,98-01,2001,Small,1,,3,2,1
+TOY A06,Toyota,Corolla,01-07,2007,Small,2,,3,2,2
+TOY A07,Toyota,Corolla,07-13,2013,Small,2,,3,3,3
+TOY A08,Toyota,Corolla,12-19,2019,Small,3,,4,3,2
+TOY C03,Toyota,Celica,90-93,1993,Medium,1,,,,
+TOY C04,Toyota,Celica,94-99,1999,Medium,1,,,,
+TOY D03,Toyota,Cressida/Mark II,89-93,1993,Large,2,,,,
+TOY E01,Toyota,4Runner/Hilux,82-85,1985,Commercial - Ute,1,,,,
+TOY E02,Toyota,4Runner/Hilux,86-88,1988,Commercial - Ute,1,,,,
+TOY E03,Toyota,4Runner/Hilux,89-97,1997,Commercial - Ute,1,,,,
+TOY E04,Toyota,Hilux,98-02,2002,Commercial - Ute,2,,1,1,1
+TOY E05,Toyota,Hilux,03-04,2004,Commercial - Ute,2,,1,1,1
+TOY E06,Toyota,Hilux,05-15,2015,Commercial - Ute,3,,1,2,2
+TOY F01,Toyota,Hiace/Liteace,82-86,1986,Commercial - Van,1,,,,
+TOY F02,Toyota,Hiace/Liteace,87-89,1989,Commercial - Van,1,,,,
+TOY F03,Toyota,Hiace/Liteace,90-95,1995,Commercial - Van,1,,,,
+TOY F04,Toyota,Hiace/Liteace,96-04,2004,Commercial - Van,1,,1,1,1
+TOY F05,Toyota,Hiace,05-19,2019,Commercial - Van,3,,1,2,1
+TOY G01,Toyota,Corona,82-88,1988,Medium,1,,,,
+TOY H01,Toyota,Landcruiser,82-89,1989,SUV - Large,1,,,,
+TOY H02,Toyota,Landcruiser,90-97,1997,SUV - Large,1,,,,
+TOY H03,Toyota/Lexus,Landcruiser/LX,98-07,2007,SUV - Large,3,,1,1,4
+TOY H04,Toyota/Lexus,Landcruiser 200 Series/LX,07-19,2019,SUV - Large,3,,1,1,5
+TOY J02,Holden/Toyota,Apollo JK/JL /Camry/Vista,88-92,1992,Medium,1,,,,
+TOY J03,Holden/Toyota,Apollo JM/JP /Camry/Sceptor,93-97,1997,Medium,1,,,,
+TOY J04,Toyota,Camry,97-02,2002,Medium,1,,1,1,1
+TOY J05,Toyota,Camry,02-06,2006,Medium,2,,2,2,1
+TOY J06,Toyota,Camry,06-11,2011,Medium,4,,4,4,1
+TOY J07,Toyota,Camry,11-17,2017,Medium,5,,4,4,1
+TOY L01,Toyota,Tarago,83-89,1989,People Mover,1,,,,
+TOY L03,Toyota,Tarago/Previa/Estima,91-99,1999,People Mover,2,,,,
+TOY L04,Toyota,Tarago/Previa/Estima,00-06,2006,People Mover,3,,1,3,3
+TOY L05,Toyota,Tarago/Previa/Estima,06-19,2019,People Mover,3,,4,4,2
+TOY M02,Toyota,MR2,91-00,2000,Small,2,,3,2,
+TOY O01,Toyota,RAV4,94-00,2000,SUV - Medium,1,,2,1,3
+TOY O02,Toyota,RAV4,01-05,2005,SUV - Medium,2,,1,2,3
+TOY O03,Toyota,RAV4,06-12,2012,SUV - Medium,3,,3,3,4
+TOY O04,Toyota,RAV4,13-19,2019,SUV - Medium,3,,5,4,4
+TOY P01,Toyota,Starlet,96-99,1999,Light,1,,,,
+TOY Q01,Toyota,Echo,99-05,2005,Light,1,,5,1,2
+TOY R01,Toyota,Avalon,00-05,2005,Medium,2,,2,2,1
+TOY T02,Toyota,Prius 2,03-09,2009,Small,3,,4,4,1
+TOY T03,Toyota,Prius 3,09-16,2016,Small,5,Safer Pick,,5,
+TOY U01,Toyota,Avensis Verso,01-10,2010,People Mover,3,,,4,4
+TOY V01,Toyota,Landcruiser Prado,96-03,2003,SUV - Large,3,,1,2,4
+TOY V02,Toyota,Landcruiser Prado,02-09,2009,SUV - Large,4,,1,2,4
+TOY V03,Toyota,Landcruiser Prado,09-19,2019,SUV - Large,5,,2,4,5
+TOY W01,Toyota,Kluger/Highlander,03-07,2007,SUV - Medium,4,,2,3,2
+TOY W02,Toyota,Kluger/Highlander,07-13,2013,SUV - Medium,5,,3,4,4
+TOY W03,Toyota,Kluger/Highlander,13-19,2019,SUV - Medium,5,Safer Pick,,5,4
+TOY X01,Toyota,Yaris/Vitz,05-11,2011,Light,2,,4,2,4
+TOY X02,Toyota,Yaris/Vitz,11-19,2019,Light,2,,5,3,3
+TOY Y01,Toyota,Aurion,06-12,2012,Medium,4,,3,3,2
+TOY Y02,Toyota,Aurion,12-17,2017,Medium,3,,4,3,2
+VKS A03,Volkswagen,Caravelle/Transporter/Multivan,04-15,2015,Commercial - Van,5,,,4,3
+VKS B03,Volkswagen,Golf/Bora,99-04,2004,Small,3,,4,3,3
+VKS B04,Volkswagen,Golf/Jetta,04-09,2009,Small,4,,3,4,3
+VKS B05,Volkswagen,Golf/Jetta,10-13,2013,Small,4,,4,4,5
+VKS D01,Volkswagen,Golf VII,13-19,2019,Small,4,,4,4,2
+VKS E03,Volkswagen,Passat,06-15,2015,Medium,4,,,4,2
+VKS F04,Volkswagen,Polo V,10-17,2017,Light,4,,5,4,5
+VKS J01,Volkswagen,Caddy,05-19,2019,Commercial - Van,3,,4,4,1
+VKS N01,Volkswagen,Tiguan,08-16,2016,SUV - Small,4,,4,4,4
+VKS O01,Volkswagen,Amarok,11-19,2019,Commercial - Ute,5,,,3,2
+VOL A01,Volvo,200 Series,82-93,1993,Medium,1,,,,
+VOL C01,Volvo,700/900 Series,84-92,1992,Large,1,,,,
+VOL E01,Volvo,850/S70/V70/C70,92-99,1999,Large,2,,,,
+VOL F01,Volvo,S40/V40,97-04,2004,Small,3,,,3,2
+VOL J01,Volvo,XC90,03-15,2015,SUV - Large,5,Safer Pick,,5,4
+VOL N01,Volvo,XC60,09-17,2017,SUV - Medium,5,Safer Pick,,5,5

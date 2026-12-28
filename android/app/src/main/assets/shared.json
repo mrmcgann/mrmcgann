@@ -4481,6 +4481,7 @@
         "runs",
         "inspected",
         "wo",
+        "safety",
         "how",
         "nores",
         "buynow",
@@ -4949,6 +4950,20 @@
           "Write-offs and salvage"
         ]
       ],
+      "safetyRatings": [
+        [
+          "3",
+          "3 stars or more"
+        ],
+        [
+          "4",
+          "4 stars or more"
+        ],
+        [
+          "5",
+          "5 stars"
+        ]
+      ],
       "endings": [
         [
           "1h",
@@ -4989,6 +5004,7 @@
       ],
       "categoryClears": [
         "type",
+        "safety",
         "lams",
         "lic",
         "berths",
@@ -7350,6 +7366,8 @@
         "listingType": "Listing type",
         "rego": "Registration",
         "writeOff": "Write-off history",
+        "safety": "Safety rating",
+        "safetyHint": "Shows only cars in the Used Car Safety Ratings.",
         "auction": "Buy Now and reserve",
         "nores": "No reserve, or reserve met",
         "buynow": "Buy Now",
@@ -9534,6 +9552,52 @@
         "horse-floats"
       ],
       "again": 3
+    },
+    "carRatings": {
+      "safety": "Safety rating",
+      "fuel": "Fuel use",
+      "both": "Safety and fuel",
+      "of": "{name}, {from} to {to}",
+      "overall": "{n} out of 5 overall",
+      "driver": "{n} out of 5 for protecting its driver",
+      "others": "{n} out of 5 for protecting other people",
+      "avoid": "{n} out of 5 for avoiding a crash",
+      "avoidGroup": "{n} out of 5 for avoiding a crash, against other {group}",
+      "two": "More than one {model} was sold in {year}, and they're rated differently. Ask the seller which this one is.",
+      "pick": "The {edition} edition names it one of its Safer Picks.",
+      "foot": "Used Car Safety Ratings, {edition} edition: stars worked out from real crashes in Australia and New Zealand. They're for this model as it was built, not this car's condition.",
+      "none": "This one isn't in the Used Car Safety Ratings, {edition} edition. It may have an ANCAP safety rating from when it was new.",
+      "latest": "Check the latest ratings ›",
+      "latestHref": "https://howsafeisyourcar.com.au/",
+      "ancap": "Look it up at ANCAP ›",
+      "ancapHref": "https://www.ancap.com.au/safety-ratings",
+      "ancapFrom": 1993,
+      "about": "About these ratings ›",
+      "aboutHref": "/help#h-ratings",
+      "litres": "{n} litres every 100 km",
+      "kwh": "{n} kWh every 100 km",
+      "cost": "About {cost} of fuel a year",
+      "costElectric": "About {cost} of electricity a year",
+      "costWhy": "if it's driven {km} km a year, at {price} a litre",
+      "costWhyElectric": "if it's driven {km} km a year, at {price} a kWh",
+      "co2": "{n} g of CO2 a kilometre",
+      "range": "Up to {n} km on a full charge when it was new",
+      "fuelFoot": "From the Australian Government's Green Vehicle Guide, for this model when it was new. What it uses on the road depends on how and where it's driven.",
+      "to": "{a} to {b}",
+      "outOf": "{n} out of 5",
+      "notRated": "Not rated",
+      "groups": {
+        "Light": "light cars",
+        "Small": "small cars",
+        "Medium": "medium cars",
+        "Large": "large cars",
+        "SUV - Small": "small SUVs",
+        "SUV - Medium": "medium SUVs",
+        "SUV - Large": "large SUVs",
+        "People Mover": "people movers",
+        "Commercial - Ute": "utes",
+        "Commercial - Van": "vans"
+      }
     },
     "listHelp": {
       "describe": {

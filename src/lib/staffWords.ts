@@ -10,12 +10,12 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export const STAFF_NAV: [href: string, label: string][] = [
   ["/admin", "Dashboard"], ["/admin/queue", "Queue"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/prices", "Prices"], ["/admin/invoicing", "Invoicing"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/disputes", "Dispute reports"], ["/admin/reports", "Reports"],
   ["/admin/questions", "Questions"], ["/admin/feedback", "Feedback"], ["/admin/users", "Members"], ["/admin/stores", "Stores"], ["/admin/messages", "Contact messages"], ["/admin/leads", "Leads"],
-  ["/admin/partners", "Partners"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"],
+  ["/admin/partners", "Partners"], ["/admin/car-ratings", "Car ratings"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"],
   ["/admin/health", "Site health"], ["/admin/on-call", "On call"], ["/admin/site-status", "Site status"], ["/admin/api-apps", "API applications"], ["/admin/settings", "Fees & settings"], ["/admin/staff", "Staff"], ["/admin/security", "Security"],
 ];
 
 /** The staff pages built since the move to the new website, which only it has: the first website's menu leaves them out. */
-export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes", "/admin/on-call", "/admin/site-status", "/admin/api-apps", "/admin/staff"];
+export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes", "/admin/on-call", "/admin/site-status", "/admin/api-apps", "/admin/staff", "/admin/car-ratings"];
 
 /** Around every staff page. */
 export const STAFF_SHELL = {
@@ -172,6 +172,17 @@ export const LISTING_PAGE = {
     owed: (who: string) => `Money owing to ${who}`,
     from: (supplier: string, reference: string | null) => `${supplier}${reference ? `, ${reference}` : ""}`,
     note: (who: string | null, when: string, note: string) => `${who ?? "Our team"} on ${when}: ${note}`,
+  },
+  // a car's safety and fuel ratings (migration 158): what buyers see, taken off when the match is wrong, the seller told why
+  ratings: {
+    title: "Safety and fuel ratings",
+    none: "Buyers see no ratings on this one.",
+    off: "Our team took the ratings off this listing. Buyers see none, and the safety filter leaves it out.",
+    takeOff: "Take the ratings off",
+    why: "Why (the seller is told)",
+    confirm: "Only when they're for a different model or years. The seller is told why, and nothing else about the listing changes.",
+    putBack: "Put the ratings back",
+    putBackConfirm: "Buyers see them again.",
   },
   // the hotspots on its 360° spin and inside (migration 144): one that breaks the rules taken down, the seller told why
   spots: "Its hotspots",
@@ -1601,4 +1612,31 @@ export const INVOICING_ADMIN = {
     notMoved: "Its store wasn't moved: Stripe didn't answer, or it isn't paid by card. Try again in a while.",
   } as Record<string, string>,
   debit: { paid: "It went through.", processing: "Sent: a direct debit takes up to two business days to clear.", failed: "It didn't go through.", error: "Stripe didn't answer. Try again in a while." } as Record<string, string>,
+};
+
+/** Car ratings (/admin/car-ratings, migration 158): the safety stars and fuel use on cars' listings, how many for sale have
+ *  them, the ones that don't, and what a year's fuel is worked out on. */
+export const CAR_RATINGS_ADMIN = {
+  title: "Car ratings",
+  heading: "Car ratings.",
+  lede: "The safety stars and fuel use on cars' listings. A listing's own are taken off on its staff page when they're for a different model.",
+  safety: "Safety ratings",
+  safetyFrom: (edition: number, models: number) => `Used Car Safety Ratings, ${edition} edition: ${models.toLocaleString("en-AU")} models.`,
+  show: "Show safety ratings on cars' listings",
+  showHint: "Off, no listing shows one, and the safety filter in search finds nothing.",
+  counts: [["Cars for sale", "cars"], ["With a safety rating", "rated"], ["Taken off by our team", "off"]] as [label: string, key: "cars" | "rated" | "off"][],
+  unrated: "For sale without a rating",
+  unratedLead: "Most often it's newer than the ratings, older than them, or not enough of them have crashed to say. If it should have one, look at its make, model and year.",
+  unratedNone: "Every car for sale has a rating.",
+  unratedColumns: ["Make and model", "Years", "For sale"],
+  years: (from: number | null, to: number | null) => (!from ? "Not given" : from === to ? `${from}` : `${from} to ${to}`),
+  fuel: "Fuel use",
+  fuelNone: "The Green Vehicle Guide isn't connected yet, so no listing shows fuel use.",
+  fuelFrom: (models: number, when: string) => `${models.toLocaleString("en-AU")} models from the Green Vehicle Guide, read on ${when}.`,
+  prices: "What a year's fuel is worked out on",
+  pricesLead: "Dollars a litre, or a kilowatt hour for electricity. A fuel without a price shows no yearly cost.",
+  km: "Kilometres a year",
+  save: "Save",
+  saving: "Saving…",
+  failed: "Couldn't save.",
 };

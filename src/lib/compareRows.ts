@@ -5,6 +5,7 @@ import { money, km } from "./format.ts";
 import { CAT, kindLabel } from "./vehicles.ts";
 import { SELLER_TYPE, type SellerType } from "./listing.ts";
 import { deliveryLines, paymentLines } from "./listItem.ts";
+import { CAR_RATINGS, safetyCell } from "./carRatings.ts";
 
 export interface CompareLot {
   id: number; status: string; current_bid?: number | null; start_price?: number | null; buy_now_price?: number | null; sold_price?: number | null;
@@ -12,6 +13,7 @@ export interface CompareLot {
   bid_count?: number | null; has_reserve?: boolean | null; reserve_met?: boolean | null; ends_at?: string | null;
   year?: number | null; category: string; kind?: string | null; odometer?: number | null; hours?: number | null;
   transmission?: string | null; fuel?: string | null; drive?: string | null; engine?: string | null; engine_cc?: number | null;
+  safety?: number | null; safety_top?: number | null;
   seller_type?: string | null; suburb?: string | null; state?: string | null;
   pickup?: string | null; shipping?: unknown; ship_arrange?: boolean | null; pay_methods?: string[] | null; pay_note?: string | null;
 }
@@ -50,6 +52,7 @@ export function marketCompareRows(lots: CompareLot[], when: (iso: string) => str
     { label: "Fuel", cells: lots.map((l) => l.fuel || null) },
     { label: "Drive", cells: lots.map((l) => l.drive || null) },
     { label: "Engine", cells: lots.map((l) => [l.engine, l.engine_cc ? `${n(l.engine_cc).toLocaleString("en-AU")} cc` : null].filter(Boolean).join(" · ") || null) },
+    ...(lots.some((l) => l.safety) ? [{ label: CAR_RATINGS.safety, cells: lots.map(safetyCell) }] : []),
     { label: "Seller", cells: lots.map((l) => (l.seller_type ? SELLER_TYPE[l.seller_type as SellerType] || null : null)) },
     { label: "Location", cells: lots.map((l) => [l.suburb, l.state].filter(Boolean).join(", ") || null) },
     { label: "Pick-up and shipping", cells: lots.map((l) => deliveryLines(l).join(". ")) },

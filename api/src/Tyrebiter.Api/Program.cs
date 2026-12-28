@@ -273,6 +273,13 @@ builder.Services.AddSingleton<IVehicleChecks>((sp) =>
     string.Equals(config["Checks:Supplier"], "test", StringComparison.OrdinalIgnoreCase) && sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.TestMode
         ? new TestVehicleChecks() : new NoVehicleChecks());
 builder.Services.AddSingleton<BackgroundChecks>();
+// fuel use on cars' listings (migration 158; register section 112): the Government's Green Vehicle Guide, once we've agreed
+// to the Department's licence and it's connected (IFuelGuide). Until then no listing shows a figure; Fuel__Guide "test"
+// (never on the live site) gives made-up ones for development.
+builder.Services.AddSingleton<IFuelGuide>((sp) =>
+    string.Equals(config["Fuel:Guide"], "test", StringComparison.OrdinalIgnoreCase) && sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.TestMode
+        ? new TestFuelGuide() : new NoFuelGuide());
+builder.Services.AddSingleton<FuelFigures>();
 builder.Services.AddSingleton<Clock>();
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
     ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)

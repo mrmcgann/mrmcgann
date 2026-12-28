@@ -22,6 +22,7 @@ export const STAFF_ROUTES: Routes = [
   { path: 'messages', loadComponent: () => import('./messages').then((m) => m.AdminMessagesPage) },
   { path: 'leads', loadComponent: () => import('./leads').then((m) => m.AdminLeadsPage) },
   { path: 'partners', loadComponent: () => import('./partners').then((m) => m.AdminPartnersPage) },
+  { path: 'car-ratings', loadComponent: () => import('./car-ratings').then((m) => m.AdminCarRatingsPage) },
   { path: 'ads', loadComponent: () => import('./ads').then((m) => m.AdminAdsPage) },
   { path: 'creators', loadComponent: () => import('./creators').then((m) => m.AdminCreatorsPage) },
   { path: 'newsletter', loadComponent: () => import('./newsletter').then((m) => m.AdminNewsletterPage) },

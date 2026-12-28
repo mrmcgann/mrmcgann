@@ -1,4 +1,5 @@
 import type { Background } from '@/lib/background';
+import type { CarRatings } from '@/lib/carRatings';
 import type { DeliveryChoice } from '@/lib/shipping';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, InjectionToken, PLATFORM_ID, inject } from '@angular/core';
@@ -61,6 +62,8 @@ export interface LotBundle {
   delivery?: DeliveryChoice[];
   /** a vehicle's background check as buyers see it (migration 157: lot_background()); null for anything else */
   background?: Background | null;
+  /** a car's safety and fuel ratings (migration 158: lot_ratings()); null for anything else */
+  ratings?: CarRatings | null;
 }
 
 /**

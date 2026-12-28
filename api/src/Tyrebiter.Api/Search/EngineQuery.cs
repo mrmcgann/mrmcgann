@@ -150,6 +150,8 @@ public static partial class EngineQuery
         if (Str(g, "inspected") == "1") w.Add(Term("inspected", true));
         if (Str(g, "wo") == "clear") w.Add(Term("write_off_status", "none"));
         if (Str(g, "wo") == "writeoff") w.Add(Terms("write_off_status", "repairable", "inspected", "statutory"));
+        // a car with a safety rating of this many stars or more (migration 158)
+        if (Str(g, "safety") is "3" or "4" or "5") w.Add(Range("safety", "gte", Number(Num(g, "safety")!.Value)));
         switch (Str(g, "how"))
         {
             case "timed": w.Add(Term("method", "auction")); w.Add(Not(Exists("live_state"))); break;
@@ -331,9 +333,9 @@ public static partial class EngineQuery
     /// but not searched.
     /// </summary>
     /// <summary>The index's fields' version, kept in its mapping's _meta: raised when a field is added (2: ship_free, migration
-    /// 93; 3: location, migration 123; 4: pickup_ok, migration 125; 5: district, migration 127), so an index made before is given the new fields and every
+    /// 93; 3: location, migration 123; 4: pickup_ok, migration 125; 5: district, migration 127; 6: safety, migration 158), so an index made before is given the new fields and every
     /// listing sent again (SearchEngine.EnsureIndexAsync).</summary>
-    public const int IndexVersion = 5;
+    public const int IndexVersion = 6;
 
     public static JsonObject IndexDefinition(int replicas)
     {
@@ -345,7 +347,7 @@ public static partial class EngineQuery
             ["id"] = T("long"), ["search"] = T("wildcard"),
             ["price_live"] = T("double"), ["price_shown"] = T("double"), ["buy_now_price"] = T("double"), ["length_m"] = T("double"),
             ["year"] = T("integer"), ["engine_cc"] = T("integer"), ["berths"] = T("integer"), ["licence_rank"] = T("integer"),
-            ["promo_rank"] = T("integer"), ["bid_count"] = T("integer"),
+            ["promo_rank"] = T("integer"), ["bid_count"] = T("integer"), ["safety"] = T("integer"),
             ["odometer"] = T("long"), ["hours"] = T("long"), ["usage"] = T("long"), ["sale_id"] = T("long"),
             ["lams"] = T("boolean"), ["has_reserve"] = T("boolean"), ["reserve_met"] = T("boolean"), ["buy_now_open"] = T("boolean"), ["inspected"] = T("boolean"), ["ship_free"] = T("boolean"),
             ["pickup_ok"] = T("boolean"),

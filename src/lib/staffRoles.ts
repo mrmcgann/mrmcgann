@@ -43,6 +43,7 @@ export const STAFF_PAGES: Record<string, readonly StaffRole[]> = {
   balances: ["finance"], money: ["finance"], prices: ["finance"], invoicing: ["finance"],
   creators: ["sales", "finance"],
   ads: ["sales"], partners: ["sales"], leads: ["sales"],
+  "car-ratings": ["support"],
   insights: ["marketing"], seo: ["marketing"], newsletter: ["marketing"],
   health: ["tech"], "site-status": ["tech"], "api-apps": ["tech"],
   security: [], staff: [],
@@ -66,6 +67,8 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   "listing-correct": ["support", "safety"], "listing-give": ["support", "sales"], "listing-withdraw": ["safety"], "listing-video-off": ["safety"], "spin-spot-off": ["safety"],
   // a vehicle's background check (migration 157): asked again, said to be the right vehicle, or dealt with
   background: ["safety", "support"],
+  // a car's safety and fuel ratings (migration 158): taken off one listing or put back, and what they're worked out on
+  "listing-ratings": ["support", "safety"], "car-ratings": ["support"],
   "remove-bidder": ["safety"], "listing-fee-refund": ["finance"],
   // refunds of our fees (migration 142): any fee, in part or in full, back the way it was paid
   "fee-refund": ["finance"],

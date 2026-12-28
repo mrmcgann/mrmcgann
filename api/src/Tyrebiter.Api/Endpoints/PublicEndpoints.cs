@@ -225,6 +225,8 @@ public static class PublicEndpoints
               'delivery', lot_delivery_choices(l),
               -- a vehicle's background check (migration 157), as buyers see it: null for anything else
               'background', lot_background(l.id),
+              -- a car's safety and fuel ratings (migration 158): null for anything else
+              'ratings', lot_ratings(l.id),
               'consultant', null, 'depot', null, 'sale', null, 'finance', null, 'inspector', null, 'insurers', false, 'warranty', false, 'transporter', null)::text end
             from (select 1) one left join lots l on l.id = $3 and l.status not in ('draft', 'scheduled', 'cancelled')
             """, [site.Value.PhotoBase, site.Value.VideoBase, id]), id, db, partners, settings));

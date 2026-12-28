@@ -28,7 +28,7 @@ public sealed class DatabaseErrorException : Exception
 /// </summary>
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
     StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, AutoPay autopay, SuggestEmails suggestEmails,
-    ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails, BackgroundChecks background)
+    ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails, BackgroundChecks background, FuelFigures fuel)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -47,6 +47,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["suggestEmailsPrune"] = "listings you might like emails tidy-up",
         ["promotionsPrune"] = "dealer promotions tidy-up",
         ["backgroundPrune"] = "background checks tidy-up",
+        ["fuelGuide"] = "fuel figures",
     };
 
     /// <summary>
@@ -538,6 +539,13 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("background_prune", 5, 35) && Left() > 60_000)
         {
             if (await Step("backgroundPrune", async () => JsonValue.Create(await background.PruneAsync()))) await Done("background_prune");
+        }
+        // cars' fuel figures (migration 158), once the Green Vehicle Guide's connected: read again each week, tried again the
+        // next day when it didn't work
+        if (fuel.Ready && Due("fuel_guide", 4, 3) && Left() > 120_000)
+        {
+            await Step("fuelGuide", async () => JsonValue.Create(await fuel.RunAsync(now)));
+            await Done("fuel_guide");
         }
         // patterns (migration 99): what our team dealt with, 2 years after (and the details of a deleted account we didn't close)
         if (Due("patterns_prune", 4, 45) && Left() > 60_000)
