@@ -246,6 +246,11 @@ export const courierPickup = (day: string | null | undefined, from?: string | nu
   const w = courierWhen(from, to);
   return `${enquiryDay(String(day ?? ""))}${w ? `, ${w}` : ""}`;
 };
+/** Under the day it's picked up: when they come, and who has it ready. */
+export const courierDayLine = (role: CourierForm["role"] | null | undefined, when: string | null | undefined): string =>
+  `${when ? `${fill(COURIER_FORM.dayWhen, { when })} ` : ""}${role === "buyer" ? COURIER_FORM.dayBuyer : COURIER_FORM.dayHint}`;
+/** What's ticked before it's paid for: a buyer hasn't packed it, the seller has. */
+export const courierAgree = (role: CourierForm["role"] | null | undefined): string => (role === "buyer" ? COURIER_FORM.agreeBuyer : COURIER_FORM.agree);
 /** A price as it's shown, with its words. */
 export function courierOption(o: { key: string; carrier: string; service?: string | null; price: number; days?: [number, number] | null; signed?: boolean; print?: boolean; pickup: string[]; from?: string | null; to?: string | null }): CourierOption {
   return { key: o.key, carrier: o.carrier, service: o.service ?? null, price: o.price, days: o.days ?? null, signed: !!o.signed, print: o.print !== false, eta: courierEta(o.days),
@@ -304,11 +309,14 @@ export const COURIER_FORM = {
   day: "When should they pick it up?",
   dayWhen: "They come {when}.",
   dayHint: "Have it packed and out by the start of that time. You don't have to be home.",
+  /** a buyer's courier picks it up from the seller */
+  dayBuyer: "The seller packs it and has it out by the start of that time, so agree the day with them first. Once it's booked, we tell them when it's coming and what to put on it.",
   note: "Note to the driver (optional)",
   noteHint: "Like: By the roller door.",
   never: "What couriers won't carry",
   neverFoot: "If you're not sure, ask us before you book. Sending dangerous goods without saying so can be an offence.",
   agree: "It's packed in what I've said, at that size and weight, and there's nothing on that list in it.",
+  agreeBuyer: "I've checked with the seller: it'll be packed in what I've said, at that size and weight, with nothing on that list in it.",
   /** what's agreed to, under the tick */
   terms: "If the courier finds it's bigger or heavier than you've said, or it isn't there to pick up, they charge more, and that comes off your balance at exactly what they charge.",
   cover: "There's no insurance on it. If it's worth more than you could lose, arrange your own first.",

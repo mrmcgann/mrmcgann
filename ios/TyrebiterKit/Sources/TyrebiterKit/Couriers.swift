@@ -584,6 +584,15 @@ public struct CourierWords: Decodable, Sendable, Hashable {
         return a.isEmpty || b.isEmpty ? on : "\(on), between \(a) and \(b)"
     }
 
+    /// Under the day it's picked up: when they come, and who has it ready: a buyer's courier picks it up from the seller
+    /// (courierDayLine()).
+    public func dayLine(role: String, when: String?) -> String {
+        (when.map { Words.fill(form["dayWhen"], ["when": $0]) + " " } ?? "") + form[role == "buyer" ? "dayBuyer" : "dayHint"]
+    }
+
+    /// What's ticked before it's paid for: a buyer hasn't packed it, the seller has (courierAgree()).
+    public func agreeLine(role: String) -> String { form[role == "buyer" ? "agreeBuyer" : "agree"] }
+
     /// A price against what the buyer paid for shipping: how much over it is, or nothing to say (courierOver()).
     public func over(_ price: Double, paid: Double?) -> String? {
         guard let paid, price > paid else { return nil }

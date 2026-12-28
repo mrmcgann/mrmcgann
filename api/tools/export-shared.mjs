@@ -100,7 +100,7 @@ import {
   BACKGROUND_BRIEF, backgroundBrief, backgroundFoot, backgroundLook, backgroundRows, backgroundWhyNot, offerCheckLine, planCheckLine, recordDay, recordPlace, registrationLine, sellerCheck,
   sellerBackgroundAct, sellerBackgroundLines,
 } from '../../src/lib/background.ts';
-import { COURIER_FORM, COURIER_HELP, COURIER_LIMITS, COURIER_NEVER, COURIER_PAGE, COURIER_PLACES, COURIER_PROBLEMS, COURIER_SAID, COURIER_SALE, ESTIMATE_WORDS, PARCEL_LIMITS, PARCEL_PROBLEMS, PARCEL_WORDS, courierAnswer, courierAsked, courierFacts, courierOver, courierPickup, courierProblem, courierSaleLine, courierTodo, estimatePlace, parcelDraft, parcelFrom, parcelLine, parcelProblem, parcelStarted, withEstimate } from '../../src/lib/courier.ts';
+import { COURIER_FORM, COURIER_HELP, COURIER_LIMITS, COURIER_NEVER, COURIER_PAGE, COURIER_PLACES, COURIER_PROBLEMS, COURIER_SAID, COURIER_SALE, ESTIMATE_WORDS, PARCEL_LIMITS, PARCEL_PROBLEMS, PARCEL_WORDS, courierAnswer, courierAsked, courierFacts, courierOver, courierAgree, courierDayLine, courierPickup, courierProblem, courierSaleLine, courierTodo, estimatePlace, parcelDraft, parcelFrom, parcelLine, parcelProblem, parcelStarted, withEstimate } from '../../src/lib/courier.ts';
 import { DEFAULT_SERVICE_PRICES, SERVICE_NAMES, SERVICE_PAY, SERVICE_SAID, serviceCan, serviceGo, serviceWay } from '../../src/lib/services.ts';
 import { REPORT as HISTORY, REPORT_LIMITS, REPORT_PAGE, REPORT_SAID } from '../../src/lib/vehicleReport.ts';
 import { BEFORE_YOU_BUY, INSPECTIONS_PAGE, MECHANICS_PAGE, PARTNER_CARD, inspectorFacts, nearState, partnerFrom, partnerPlaces, partnersFor, reportGo, workshopAway, workshopsFound } from '../../src/lib/beforeYouBuy.ts';
@@ -1532,6 +1532,8 @@ const appCases = {
     return { own, add, out: withEstimate(own, add) };
   }),
   courierPickup: [['2027-01-05', '09:00', '17:00'], ['2027-01-05', '12:30', '17:15'], ['2027-12-25', null, null], ['2027-02-30', '09:00', '17:00'], [null, '9:00', '17:00']].map(([day, from, to]) => ({ day, from, to, out: courierPickup(day, from, to) })),
+  // under the day, and what's ticked: a buyer's courier picks it up from the seller, who packs it
+  courierReady: ['seller', 'buyer', 'other'].flatMap((role) => ['between 9am and 5pm', null].map((when) => ({ role, when, out: courierDayLine(role, when), agree: courierAgree(role) }))),
   // a booking before it's paid for, what to do once it's booked, its facts, and what they told us and what our team said
   courierProblem: (() => {
     const end = (o) => ({ name: 'Sam Lee', company: null, line1: '4 Hill St', line2: null, suburb: 'Dubbo', state: 'NSW', postcode: '2830', phone: '0491 570 156', ...o });

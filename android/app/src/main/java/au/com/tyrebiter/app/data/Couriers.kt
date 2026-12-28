@@ -335,6 +335,14 @@ data class CourierWords(
 
     // booking one
 
+    /** Under the day it's picked up: when they come, and who has it ready: a buyer's courier picks it up from the seller
+     *  (courierDayLine()). */
+    fun dayLine(role: String, at: String?): String =
+        at?.let { fill(form["dayWhen"], "when" to it) + " " }.orEmpty() + form[if (role == "buyer") "dayBuyer" else "dayHint"]
+
+    /** What's ticked before it's paid for: a buyer hasn't packed it, the seller has (courierAgree()). */
+    fun agreeLine(role: String): String = form[if (role == "buyer") "agreeBuyer" else "agree"]
+
     /** A price against what the buyer paid for shipping: how much over it is, or nothing to say (courierOver()). */
     fun over(price: Double, paid: Double?): String? =
         if (paid == null || price <= paid) null else fill(form["over"], "amount" to MemberWords.moneyAuto(MemberWords.round2(price - paid)))

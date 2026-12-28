@@ -80831,6 +80831,44 @@
       "out": ""
     }
   ],
+  "courierReady": [
+    {
+      "role": "seller",
+      "when": "between 9am and 5pm",
+      "out": "They come between 9am and 5pm. Have it packed and out by the start of that time. You don't have to be home.",
+      "agree": "It's packed in what I've said, at that size and weight, and there's nothing on that list in it."
+    },
+    {
+      "role": "seller",
+      "when": null,
+      "out": "Have it packed and out by the start of that time. You don't have to be home.",
+      "agree": "It's packed in what I've said, at that size and weight, and there's nothing on that list in it."
+    },
+    {
+      "role": "buyer",
+      "when": "between 9am and 5pm",
+      "out": "They come between 9am and 5pm. The seller packs it and has it out by the start of that time, so agree the day with them first. Once it's booked, we tell them when it's coming and what to put on it.",
+      "agree": "I've checked with the seller: it'll be packed in what I've said, at that size and weight, with nothing on that list in it."
+    },
+    {
+      "role": "buyer",
+      "when": null,
+      "out": "The seller packs it and has it out by the start of that time, so agree the day with them first. Once it's booked, we tell them when it's coming and what to put on it.",
+      "agree": "I've checked with the seller: it'll be packed in what I've said, at that size and weight, with nothing on that list in it."
+    },
+    {
+      "role": "other",
+      "when": "between 9am and 5pm",
+      "out": "They come between 9am and 5pm. Have it packed and out by the start of that time. You don't have to be home.",
+      "agree": "It's packed in what I've said, at that size and weight, and there's nothing on that list in it."
+    },
+    {
+      "role": "other",
+      "when": null,
+      "out": "Have it packed and out by the start of that time. You don't have to be home.",
+      "agree": "It's packed in what I've said, at that size and weight, and there's nothing on that list in it."
+    }
+  ],
   "courierProblem": [
     {
       "booking": {

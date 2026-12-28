@@ -70,6 +70,9 @@ struct CourierTests {
             #expect(w.problem(order) == c["out"]?.string, "\(c)")
         }
         for c in MemberWordsTests.list("courierPickup") { #expect(CourierWords.pickup(c["day"]?.string, c["from"]?.string, c["to"]?.string) == c["out"]?.string, "\(c)") }
+        for c in MemberWordsTests.list("courierReady") {
+            #expect(w.dayLine(role: c["role"]?.string ?? "", when: c["when"]?.string) == c["out"]?.string && w.agreeLine(role: c["role"]?.string ?? "") == c["agree"]?.string, "\(c)")
+        }
         for c in MemberWordsTests.list("courierOver") { #expect(w.over(c["price"]!.jsNumber, paid: c["paid"] == .null ? nil : c["paid"]!.jsNumber) == c["out"]?.string, "\(c)") }
     }
 
@@ -87,7 +90,7 @@ struct CourierTests {
         #expect(["title", "lede", "book", "other", "none", "confirming", "tracking", "copy", "copied", "todo", "label", "labelWait", "labelNone", "invoice", "sale", "events", "cancel", "cancelAsk", "cancelYes", "keep", "help", "helpLead",
                  "helpNote", "helpGo", "helpClose", "notFound", "failed"].allSatisfy { !w.page[$0].isEmpty })
         #expect(["title", "seller", "buyer", "other", "from", "to", "name", "company", "line1", "line2", "suburb", "state", "postcode", "phone", "phoneHint", "business", "contents", "contentsHint", "see", "seeing", "prices", "paid", "paidFree",
-                 "print", "noPrint", "day", "dayWhen", "dayHint", "note", "noteHint", "never", "neverFoot", "agree", "terms", "cover", "pay", "unpaid", "sent", "booked", "open", "sendCost", "sentCost", "authenticate", "topUp", "changed", "off"].allSatisfy { !w.form[$0].isEmpty })
+                 "print", "noPrint", "day", "dayWhen", "dayHint", "dayBuyer", "agreeBuyer", "note", "noteHint", "never", "neverFoot", "agree", "terms", "cover", "pay", "unpaid", "sent", "booked", "open", "sendCost", "sentCost", "authenticate", "topUp", "changed", "off"].allSatisfy { !w.form[$0].isEmpty })
         #expect(["book", "lead", "again", "see", "label", "cost", "buyer", "track"].allSatisfy { !w.sale[$0].isEmpty })
     }
 

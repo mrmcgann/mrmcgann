@@ -802,7 +802,7 @@ struct NewCourierView: View {
     private func booking(_ o: CourierOption, _ f: CourierForm, _ c: CourierWords) -> some View {
         let w = c.form
         PickBox(label: w["day"], options: o.pickup.map { FilterOption(value: $0.day, label: $0.label) },
-                selected: day, none: w["day"], hint: (o.when.map { Words.fill(w["dayWhen"], ["when": $0]) + " " } ?? "") + w["dayHint"]) { day = $0 }
+                selected: day, none: w["day"], hint: c.dayLine(role: f.role, when: o.when)) { day = $0 }
         FieldBox(label: w["note"], text: $note, hint: w["noteHint"])
             .onChange(of: note) { _, now in if now.count > c.limits.note { note = String(now.prefix(c.limits.note)) } }
         VStack(alignment: .leading, spacing: 8) {
@@ -813,7 +813,7 @@ struct NewCourierView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .filled(Palette.panel, radius: 18)
-        CheckRow(label: w["agree"], on: agree) { agree.toggle() }.accessibilityIdentifier("courier-agree")
+        CheckRow(label: c.agreeLine(role: f.role), on: agree) { agree.toggle() }.accessibilityIdentifier("courier-agree")
         small("\(w["terms"]) \(w["cover"])")
         if f.authenticated {
             Text(w["pay"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)

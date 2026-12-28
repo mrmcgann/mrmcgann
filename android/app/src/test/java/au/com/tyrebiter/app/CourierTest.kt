@@ -145,6 +145,7 @@ class CourierTest {
             assertEquals("$c", c["out"].str(), w.problem(order))
         }
         for (c in list("courierPickup")) assertEquals("$c", c["out"].str(), CourierWords.pickup(c["day"].str(), c["from"].str(), c["to"].str()))
+        for (c in list("courierReady")) assertEquals("$c", c["out"].str() to c["agree"].str(), w.dayLine(c["role"].str().orEmpty(), c["when"].str()) to w.agreeLine(c["role"].str().orEmpty()))
         for (c in list("courierOver")) assertEquals("$c", c["out"].str(), w.over(c["price"].num(), c["paid"].str()?.toDouble()))
     }
 
@@ -161,7 +162,7 @@ class CourierTest {
         ).filter { w.page[it].isEmpty() })
         assertEquals(emptyList<String>(), listOf(
             "title", "seller", "buyer", "other", "from", "to", "name", "company", "line1", "line2", "suburb", "state", "postcode", "phone", "phoneHint", "business", "theirs", "sellers", "contents", "contentsHint", "see", "seeing",
-            "prices", "paid", "paidFree", "print", "noPrint", "day", "dayWhen", "dayHint", "note", "noteHint", "never", "neverFoot", "agree", "terms", "cover", "pay", "unpaid", "sent", "booked", "open", "sendCost", "sentCost",
+            "prices", "paid", "paidFree", "print", "noPrint", "day", "dayWhen", "dayHint", "dayBuyer", "agreeBuyer", "note", "noteHint", "never", "neverFoot", "agree", "terms", "cover", "pay", "unpaid", "sent", "booked", "open", "sendCost", "sentCost",
             "authenticate", "topUp", "changed", "off",
         ).filter { w.form[it].isEmpty() })
         assertEquals(emptyList<String>(), listOf("title", "lead", "open", "place", "noPlace", "go", "again", "busy", "use", "useOne", "used", "usedTemplate", "foot").filter { w.estimate[it].isEmpty() })

@@ -912,15 +912,14 @@ private fun Choices(p: CourierPrices, model: NewCourierModel, f: CourierForm, pa
             }
             return@Panel
         }
-        val hours = o.between?.let { MemberWords.fill(w["dayWhen"], mapOf("when" to it)) + " " }.orEmpty()
-        Pick(w["day"], o.pickup.map { d -> FilterOption(d.day, d.label) }, model.day, w["day"], hint = hours + w["dayHint"]) { model.day = it }
+        Pick(w["day"], o.pickup.map { d -> FilterOption(d.day, d.label) }, model.day, w["day"], hint = c.dayLine(f.role, o.between)) { model.day = it }
         Field(w["note"], model.note, { model.note = it.take(c.limits.note) }, hint = w["noteHint"])
         Filled(C.panel, Modifier.fillMaxWidth(), round = 18.dp, pad = PaddingValues(16.dp), gap = 8.dp) {
             Text(w["never"], style = T.strong)
             c.never.forEach { Text("• $it", style = T.muted.copy(color = C.ink)) }
             Text(w["neverFoot"], style = T.small)
         }
-        CheckRow(w["agree"], model.agree) { model.agree = !model.agree }
+        CheckRow(c.agreeLine(f.role), model.agree) { model.agree = !model.agree }
         Text("${w["terms"]} ${w["cover"]}", style = T.small)
         if (f.authenticated) {
             Text(w["pay"], style = T.title, modifier = Modifier.semantics { heading() })

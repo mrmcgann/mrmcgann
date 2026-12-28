@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
-  BLANK_PARCEL, COURIER_FORM, COURIER_LIMITS, COURIER_NEVER, COURIER_PAGE, courierOver, courierProblem, fillCourier, parcelDraft, parcelFrom, parcelProblem,
+  BLANK_PARCEL, COURIER_FORM, COURIER_LIMITS, COURIER_NEVER, COURIER_PAGE, courierAgree, courierDayLine, courierOver, courierProblem, fillCourier, parcelDraft, parcelFrom, parcelProblem,
   type CourierForm, type CourierOption, type CourierParty, type CourierPrices, type ParcelDraft,
 } from '@/lib/courier';
 import { moneyAuto } from '@/lib/format';
@@ -150,7 +150,7 @@ const KEPT = 'tb-courier';
                   <ul class="cn-never">@for (n of never; track n) { <li>{{ n }}</li> }</ul>
                   <p class="muted" style="margin:10px 0 0;font-size:15px">{{ w.neverFoot }}</p>
                 </div>
-                <label class="cn-tick"><input type="checkbox" [checked]="agree()" (change)="agree.set($any($event.target).checked)" data-testid="courier-agree" /><span>{{ w.agree }}</span></label>
+                <label class="cn-tick"><input type="checkbox" [checked]="agree()" (change)="agree.set($any($event.target).checked)" data-testid="courier-agree" /><span>{{ agreed() }}</span></label>
                 <p class="muted" style="margin:0;font-size:15px">{{ w.terms }} {{ w.cover }}</p>
                 @if (f.authenticated) {
                   <h2 style="margin-top:6px">{{ w.pay }}</h2>
@@ -249,7 +249,8 @@ export class CourierNew {
   private static sent(p: CourierParty): CourierEnd { return { name: p.name ?? null, company: p.company ?? null, line1: p.line1 ?? null, line2: p.line2 ?? null, phone: p.phone ?? null }; }
 
   /** when they come that day, said under it: the two together are too long for a phone's box */
-  hours(): string { const at = this.option()?.when; return `${at ? `${fillCourier(COURIER_FORM.dayWhen, { when: at })} ` : ''}${COURIER_FORM.dayHint}`; }
+  hours(): string { return courierDayLine(this.form()?.role, this.option()?.when); }
+  agreed(): string { return courierAgree(this.form()?.role); }
   over(price: number): string | null { const f = this.form(); return f?.role === 'seller' && !f.later && !f.free ? courierOver(price, f.paid) : null; }
   sendCostLabel(price: number): string { return fillCourier(COURIER_FORM.sendCost, { amount: moneyAuto(price) }); }
 

@@ -129,6 +129,9 @@ describe('Booking a courier (migration 162)', () => {
     expect(x.q('courier-from-fixed')!.textContent).toContain('Eagle Farm QLD 4009');
     expect(x.q('from-name')).toBeNull();
     await x.press('courier-see');
+    // it's the seller who packs it and puts it out
+    expect(x.q('courier-hours')!.textContent).toBe("They come between 9am and 5pm. The seller packs it and has it out by the start of that time, so agree the day with them first. Once it's booked, we tell them when it's coming and what to put on it.");
+    expect(x.q('courier-agree')!.closest('label')!.textContent).toContain("I've checked with the seller: it'll be packed in what I've said");
     await x.tick('courier-agree');
     await x.press('service-pay');
     expect(x.q('service-error')!.textContent).toBe('Add the street address for the pick-up.');
