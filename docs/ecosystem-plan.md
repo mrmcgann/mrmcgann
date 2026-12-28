@@ -1517,3 +1517,39 @@ parcel's lost, because the member's claim comes to us.
 Not yet: the company; couriers for a connected shop's or dealer software's own orders; the first website's and the Expo app's.
 
 Next: the comparison's thirteenth build, a dealer's special offers and finance offers, after a legal check.
+
+## Stage 6, part 39: dealers' special offers and finance offers (built)
+
+Rory (29 December 2026 in Auckland): "Okay build 13 now", the comparison's thirteenth build. On Trade Me Motors a dealer puts up to
+three special offers on its vehicles (a free towbar, say), and with its Premium and Ultimate packages its own finance, with what it
+comes to a week. Migration 163, register section 117, with the same packages.
+
+- **A special offer**: a title, what buyers get, a picture and a link to the business's own page if it likes. A bright tile under the
+  price on the listing opens it: what you get, its last day, who has to honour it, and a button that starts an email asking about it.
+- **A finance offer**: a loan from one of the business's lenders. In "Before you buy.", in place of our own lenders' estimate, a
+  buyer sees what it comes to a week on that listing's price, its rate and its comparison rate, all the same size, with the warning
+  the law asks for straight under them. "About this finance" has every sum: the deposit, the fees, any final payment and what it is
+  in all. They can ask the business about it, or still compare other lenders.
+- **Up to three of each, one of each on a listing.** One can go on every listing it's for (from a year, between two prices), new ones
+  included, and any listing can have another or none. Not on parts and gear, and finance never on anything under $3,000.
+- **What it says is kept true.** The comparison rate can't be lower than its rate and fees come to. Rates and repayments can't go in a
+  special offer. Every save needs the business's tick that it's right, and what each offer said is kept for 2 years. It has a last day
+  up to 90 days away, with a reminder 3 days before.
+- **Our team checks each lender** on ASIC's register before its finance shows, and again every year (the staff queue's "Lender to
+  check"; Admin → Stores), and can take an offer or a lender off, saying why.
+- **Finance enquiries** are their own kind in the leads inbox and its spreadsheet, and reach connected dealer software, with the offer
+  the buyer was looking at. The form asks buyers to leave out their bank details, licence number and what they earn.
+
+On the new website and in both apps; the business makes them on its dealer dashboard ("Special and finance offers": the owner or a
+manager). It costs us nothing to run, and nobody pays us for a loan.
+
+One thing put right on the way: Android's screens are checked in two halves now, because all 200 pictures at once want more memory
+than a private repository's test machines have.
+
+For the lawyer's final read, section 117 has three questions, above all what changes when the government ends the exemption most
+dealers arrange finance under (it's said it will, with no date yet).
+
+Not yet: applying for a loan here, offers from a stock file or dealer software, offers on search cards, and the first website's and the
+Expo app's.
+
+Next: the comparison's fourteenth build, price on application and prices plus GST, after a legal check of showing a price without GST.
