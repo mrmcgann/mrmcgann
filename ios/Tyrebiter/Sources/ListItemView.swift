@@ -513,21 +513,22 @@ struct ListItemView: View {
     }
 
     /// The one it's on may have changed (it takes what's in it now), or gone (it keeps its shipping). Without them, the
-    /// step's as it was.
+    /// step's as it was. What it's sent in is taken again only when that's what changed: they may have typed this one's own.
     private func loadTemplates() async {
         guard let mine = try? await app.api.shippingTemplates() else { return }
+        let was = templates.first { $0.id == template }
         templates = mine.templates
-        if template != nil { use(template: template) }
+        if template != nil { use(template: template, sentIn: was != nil && templates.first { $0.id == template }?.parcel != was?.parcel) }
     }
 
-    /// On one of their templates: its pick-up and shipping filled in. None: what's there stays, off any template.
-    private func use(template to: Int64?) {
+    /// On one of their templates: its pick-up and shipping filled in, and what it's sent in when it says (migration 162). None:
+    /// what's there stays, off any template.
+    private func use(template to: Int64?, sentIn: Bool = true) {
         let on = templates.first { $0.id == to }
         template = on?.id
         if let on {
             form.use(on)
-            // and what it's sent in, when the template says
-            if let sentIn = on.parcel { parcel = ParcelDraft(sentIn) }
+            if sentIn, let one = on.parcel { parcel = ParcelDraft(one) }
         }
         problem = nil
     }

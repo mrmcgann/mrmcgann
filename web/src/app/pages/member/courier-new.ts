@@ -141,8 +141,8 @@ const KEPT = 'tb-courier';
               } @else if (option()) {
                 <label class="field"><span>{{ w.day }}</span>
                   <select class="input" (change)="day.set($any($event.target).value)" data-testid="courier-day">
-                    @for (d of option()!.pickup; track d.day) { <option [value]="d.day" [selected]="day() === d.day">{{ d.label }}@if (option()!.when) {, {{ option()!.when }}}</option> }
-                  </select><span class="hint">{{ w.dayHint }}</span>
+                    @for (d of option()!.pickup; track d.day) { <option [value]="d.day" [selected]="day() === d.day">{{ d.label }}</option> }
+                  </select><span class="hint" data-testid="courier-hours">{{ hours() }}</span>
                 </label>
                 <label class="field"><span>{{ w.note }}</span><input class="input" [attr.maxlength]="limits.note" [value]="note()" (input)="note.set($any($event.target).value)" data-testid="courier-note" /><span class="hint">{{ w.noteHint }}</span></label>
                 <div class="soft" style="padding:16px 18px" data-testid="courier-never">
@@ -248,6 +248,8 @@ export class CourierNew {
   }
   private static sent(p: CourierParty): CourierEnd { return { name: p.name ?? null, company: p.company ?? null, line1: p.line1 ?? null, line2: p.line2 ?? null, phone: p.phone ?? null }; }
 
+  /** when they come that day, said under it: the two together are too long for a phone's box */
+  hours(): string { const at = this.option()?.when; return `${at ? `${fillCourier(COURIER_FORM.dayWhen, { when: at })} ` : ''}${COURIER_FORM.dayHint}`; }
   over(price: number): string | null { const f = this.form(); return f?.role === 'seller' && !f.later && !f.free ? courierOver(price, f.paid) : null; }
   sendCostLabel(price: number): string { return fillCourier(COURIER_FORM.sendCost, { amount: moneyAuto(price) }); }
 
@@ -278,12 +280,16 @@ export class CourierNew {
     const parcel = parcelFrom(this.parcel()), wrong = parcelProblem(parcel);
     this.err.set(wrong ?? '');
     if (wrong) return;
+    const asked = this.priced();
     this.asking.set(true);
     this.stale.set(false);
     const place = (s: Side) => { const p = this.whole(s); return { suburb: p.suburb ?? '', state: p.state ?? '', postcode: p.postcode ?? '', business: !!p.business }; };
     try {
       const p = await firstValueFrom(this.api.post<CourierPrices>('/api/couriers/prices', { invoice: this.sale || null, from: place('from'), to: place('to'), parcel }));
+      // changed while they were being asked: those prices are for something else
+      if (this.priced() !== asked) { this.stale.set(true); return; }
       this.prices.set(p);
+      this.sentCost.set(null);
       if (p.options[0]) this.choose(p.options[0]);
     } catch (e) {
       this.prices.set(null);

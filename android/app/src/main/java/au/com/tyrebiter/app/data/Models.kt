@@ -475,6 +475,8 @@ data class SharedWords(
     val services: ServicePayWords = ServicePayWords(),
     /** Before you buy (migration 160): booking an inspection, finding a mechanic, and the history reports they've bought. */
     val beforeYouBuy: BeforeYouBuyWords = BeforeYouBuyWords(),
+    /** Shipping estimates and Book a courier (migration 162). */
+    val courier: CourierWords = CourierWords(),
     /** Value my car (migration 161): the page, the kinds it prices, and valuing by number plate. */
     val value: ValueWords = ValueWords(),
     /** A car's safety and fuel ratings on its listing (migration 158). */

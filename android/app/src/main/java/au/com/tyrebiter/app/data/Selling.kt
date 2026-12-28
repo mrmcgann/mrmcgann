@@ -232,6 +232,7 @@ private data class DraftAnswer(
     val id: Long, val status: String = "draft", val form: JsonObject = JsonObject(emptyMap()), val photos: List<ListingPhoto> = emptyList(),
     val confirmed: Boolean = false, val address: String = "", val addressNotes: String = "", val bank: SellerBank? = null,
     val mediaMax: Int = 10, val edit: EditState? = null, val video: String? = null, val videoStore: Boolean = false, val shipTemplate: Long? = null,
+    val parcel: Parcel? = null,
 )
 
 /** A listing of theirs as List an item opens it: the form, its photos, its promises, the private address and account. */
@@ -242,6 +243,8 @@ data class ListingDraft(
     val video: String? = null, val videoStore: Boolean = false,
     /** The shipping template it's on (migration 92), or null: its shipping's its own. */
     val shipTemplate: Long? = null,
+    /** What it's sent in, for a courier's prices (migration 162). */
+    val parcel: Parcel? = null,
 )
 
 /**
@@ -491,14 +494,15 @@ object SellLines {
 suspend fun TyrebiterApi.listingDraft(id: Long): ListingDraft {
     val a = decode(DraftAnswer.serializer(), call("GET", "/api/listings?id=$id"))
     return ListingDraft(a.id, a.status, ListingForm(a.form), a.photos.sortedBy { it.sort }, a.confirmed, a.address, a.addressNotes, a.bank, a.mediaMax, a.edit,
-        VideoWords.checked(a.video), a.videoStore, a.shipTemplate)
+        VideoWords.checked(a.video), a.videoStore, a.shipTemplate, a.parcel)
 }
 
 /** Saves the draft (a new one without an id), checked by the API up to the step they're on, on this shipping template (none
- *  takes it off): its id. */
-suspend fun TyrebiterApi.saveListing(id: Long?, step: String, form: ListingForm, template: Long? = null): Long {
+ *  takes it off): its id. [parcel] is what it's sent in ([JsonNull] takes it away; left out, it stays as it is). */
+suspend fun TyrebiterApi.saveListing(id: Long?, step: String, form: ListingForm, template: Long? = null, parcel: JsonElement? = null): Long {
     val text = call("POST", "/api/listings", buildJsonObject {
         put("op", "save"); put("step", step); put("form", form.json); put("shipTemplate", template)
+        if (parcel != null) put("parcel", parcel)
         if (id != null) put("id", id)
     })
     return TyrebiterApi.json.parseToJsonElement(text).jsonObject["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: throw ApiFailure(200, ApiFailure.FALLBACK)
@@ -518,12 +522,13 @@ data class EditSaved(
  * website's words. A higher price band is refused with code "edit_fee" and the amount `due`; sent back as `pay`, it comes
  * off their balance, or goes on a business's monthly account (the refusal says which: `account`).
  */
-suspend fun TyrebiterApi.saveEdit(id: Long, form: ListingForm, template: Long? = null, pay: Double? = null): EditSaved =
+suspend fun TyrebiterApi.saveEdit(id: Long, form: ListingForm, template: Long? = null, parcel: JsonElement? = null, pay: Double? = null): EditSaved =
     decode(EditSaved.serializer(), call("POST", "/api/listings", buildJsonObject {
         put("op", "edit")
         put("id", id)
         put("form", form.json)
         put("shipTemplate", template)
+        if (parcel != null) put("parcel", parcel)
         if (pay != null && pay > 0) put("pay", pay)
     }))
 

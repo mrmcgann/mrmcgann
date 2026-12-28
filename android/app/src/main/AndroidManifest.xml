@@ -72,6 +72,8 @@
                 <data android:path="/account/chats" />
                 <data android:pathPrefix="/account/chats/" />
                 <data android:path="/account/recently-viewed" />
+                <data android:path="/account/couriers" />
+                <data android:pathPrefix="/account/couriers/" />
                 <data android:path="/account/reports" />
                 <data android:pathPrefix="/account/reports/" />
                 <data android:pathPrefix="/account/invoices/" />

@@ -17,6 +17,7 @@ import type { CourierBooking, CourierCan } from '@/lib/courier';
 import { BACKGROUND, BACKGROUND_SALE, type SaleBackground } from '@/lib/background';
 import { FELL_THROUGH_BUYER, FELL_THROUGH_LIMITS, fellThroughBuyerLines, fellThroughCancelledLine, fellThroughNoteProblem, type FellThroughView } from '@/lib/fellThrough';
 import { moneyAuto } from '@/lib/format';
+import { isParts } from '@/lib/listingPlans';
 
 type Party = { name: string; company: string | null; mobile: string | null; email: string | null } | null;
 /** sale_contacts(): the seller, the account to pay and (once it's paid) where to pick it up. */
@@ -51,7 +52,7 @@ type Purchase = {
     /** how many, and the price each, from a Buy Now only listing (migration 89) */
     quantity?: number; unit_price?: number | null;
   };
-  lot: { title: string; gst_status: string | null };
+  lot: { title: string; gst_status: string | null; category?: string | null };
   contacts: Contacts;
   feedback: SaleFeedbackView | null;
   /** the seller told us it isn't going ahead (migration 142): what they said, and the buyer's answer */
@@ -241,7 +242,7 @@ type Purchase = {
             <div class="notice ok" style="display:flex;flex-direction:column;gap:6px" data-testid="pickup">
               <b>{{ w.paid }}</b>
               @if (c?.pickup?.address) { <span>{{ w.pickup(c!.pickup!.address!, c!.pickup!.notes) }}</span> }
-              <span class="hint">{{ w.rego }}</span>
+              @if (!parts(d.lot.category)) { <span class="hint" data-testid="purchase-rego">{{ w.rego }}</span> }
             </div>
           }
           @if (p.status === 'cancelled' && !c?.cancelled_by) { <div class="notice bad">{{ w.cancelled(p.cancel_reason === 'buyer_default') }}</div> }
@@ -277,6 +278,8 @@ export class PurchasePage {
   private readonly session = inject(Session);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') || '';
   readonly w = PURCHASE;
+  /** nobody registers parts or gear */
+  readonly parts = isParts;
   readonly steps = PAY_SELLER_STEPS;
   readonly aw = ARRANGE_WORDS;
   readonly warning = PAY_SELLER_WARNING;

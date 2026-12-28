@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { dateTime, money } from '@/lib/format';
 import { MARKET_RELIST_LINE } from '@/lib/marketplace';
-import { EDIT_WORDS, editState } from '@/lib/listItem';
+import { EDIT_WORDS, editState, isPartsCategory } from '@/lib/listItem';
 import { classifiedDays, planName, renewDays, renewWindowDays, runLine } from '@/lib/listingPlans';
 import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, myListingsTab } from '@/lib/sellWords';
 import { leftOf } from '@/lib/buyWords';
@@ -249,7 +249,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
               @case ('passed') {
                 @if (asking(l)) {
                   <!-- sold by an offer, then cancelled (migrations 142 and 150): the refund owed, then listing it again -->
-                  @if (l.sale; as s) { <tb-market-sale [sale]="s" (changed)="load()" /> }
+                  @if (l.sale; as s) { <tb-market-sale [sale]="s" [parts]="isParts(l.category)" (changed)="load()" /> }
                   <div style="display:flex;flex-direction:column;gap:8px" data-testid="asking-ended">
                     @if (l.relist; as again) {
                       <span>{{ w.listedAgain[0] }}@if (again.status === 'draft') {<button type="button" class="linkbtn" (click)="pickTab('pending')">{{ w.listedAgain[1] }}</button>} @else {<a class="blue" [routerLink]="['/lot', again.id]">{{ w.listedAgain[1] }}</a>}{{ w.listedAgain[2] }}</span>
@@ -262,7 +262,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
                   <ng-container *ngTemplateOutlet="relistRest; context: { $implicit: l }" />
                 } @else {
                 <!-- a sale the buyer or our team cancelled (migration 96): the refund owed, then relisting it -->
-                @if (l.sale; as s) { <tb-market-sale [sale]="s" (changed)="load()" /> }
+                @if (l.sale; as s) { <tb-market-sale [sale]="s" [parts]="isParts(l.category)" (changed)="load()" /> }
                 <div style="display:flex;flex-direction:column;gap:8px" data-testid="passed-next">
                   @if (!l.sale) { <span class="muted">{{ l.bid_count ? w.passedBids(+l.current_bid) : w.passedNone }} {{ l.relist ? '' : relistLine }}</span> }
                   @if (l.relist; as again) {
@@ -279,7 +279,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
               @case ('sold') {
                 @if (buyOnly(l)) {
                   @if (left(l) > 0) { <ng-container *ngTemplateOutlet="relistRest; context: { $implicit: l }" /> }
-                } @else if (l.sale; as s) { <tb-market-sale [sale]="s" (changed)="load()" /> }
+                } @else if (l.sale; as s) { <tb-market-sale [sale]="s" [parts]="isParts(l.category)" (changed)="load()" /> }
               }
             }
             <!-- a closed auction or Buy Now listing: its Fixed Price Offer to the members who bid or watched (migration 131) -->
@@ -291,7 +291,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
                 @for (x of l.sales!; track x.invoice) {
                   <div class="soft white" style="gap:10px;border:2px solid var(--line)" [attr.data-testid]="'sale-' + x.invoice">
                     <b>{{ w.saleLine(x.quantity, x.price, x.at) }}</b>
-                    @if (x.sale; as s) { <tb-market-sale [sale]="s" (changed)="load()" /> } @else { <span class="muted">{{ w.saleCancelled }}</span> }
+                    @if (x.sale; as s) { <tb-market-sale [sale]="s" [parts]="isParts(l.category)" (changed)="load()" /> } @else { <span class="muted">{{ w.saleCancelled }}</span> }
                     @if (x.feedback; as fb) { <tb-feedback-box [invoiceId]="fb.invoice" [view]="fb.view" other="the buyer" (changed)="load()" /> }
                   </div>
                 }
@@ -360,6 +360,7 @@ export class MyListingsPage {
   readonly phone = inject(Site).config.phone;
 
   readonly w = MY_WORDS;
+  readonly isParts = isPartsCategory;
   readonly ow = SELL_OFFERS;
   readonly tw = TEMPLATES_PAGE;
   /** a fee on the business's monthly invoice (migration 82) */

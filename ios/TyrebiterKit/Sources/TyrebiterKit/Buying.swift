@@ -588,6 +588,8 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
     public var purchase: Record
     public var title: String
     public var gstStatus: String?
+    /// Its listing's category: nobody registers parts or gear.
+    public var category: String?
     public var seller: Party?
     public var pay: Pay?
     /// The two of them arrange how it's paid (migration 150): an asking price sold by an offer, or neither a bank transfer
@@ -633,7 +635,7 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
     public var courierCan: String?
 
     enum CodingKeys: String, CodingKey { case purchase, lot, contacts, feedback, problem, background }
-    enum LotKeys: String, CodingKey { case title, gstStatus = "gst_status" }
+    enum LotKeys: String, CodingKey { case title, category, gstStatus = "gst_status" }
     enum ContactKeys: String, CodingKey {
         case seller, pay, arrange, pickup, delivery, shipping, total, choices, combine
         case shipNote = "ship_note", shipTo = "ship_to", shipToLast = "ship_to_last"
@@ -649,6 +651,7 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
         let l = try? c.nestedContainer(keyedBy: LotKeys.self, forKey: .lot)
         title = l?.maybe(.title) ?? ""
         gstStatus = l?.maybe(.gstStatus)
+        category = l?.maybe(.category)
         let k = try? c.nestedContainer(keyedBy: ContactKeys.self, forKey: .contacts)
         seller = k?.maybe(.seller)
         pay = k?.maybe(.pay)

@@ -119,6 +119,7 @@ private fun menuItems(me: Me, p: Profile, shared: Shared, unread: Int, config: A
     val before = shared.words.beforeYouBuy
     val cards = shared.words.cards
     val chat = shared.words.chat
+    val courier = shared.words.courier.page
     val recent = shared.words.recent
     val invoicing = shared.words.invoicing
     return listOfNotNull(
@@ -134,6 +135,8 @@ private fun menuItems(me: Me, p: Profile, shared: Shared, unread: Int, config: A
         // the history reports they've bought (migration 160): while they're sold, and for anyone who has one
         MenuItem(before.reports["mine"], Route.Reports(), Ico.Doc).takeIf { p.reports || vehicle?.report != null },
         MenuItem(before.mechanics["title"], Route.Mechanics(), Ico.Pin).takeIf { vehicle?.mechanics == true },
+        // the couriers they've booked (migration 162): while they can be, and for anyone who has
+        MenuItem(courier["menu"], Route.Couriers(), Ico.Box, courier["lede"]).takeIf { p.couriers || config?.couriers == true },
         // Value my car (migration 161), once it can price enough to be any use
         MenuItem(shared.words.value.page["name"], Route.Value(), Ico.Truck).takeIf { config?.value?.shown == true },
         MenuItem("Alerts", Route.Alerts, Ico.Chat, "Choose what we send, and how"),

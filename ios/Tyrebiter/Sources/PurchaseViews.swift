@@ -198,7 +198,8 @@ struct PurchaseView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(w["paid"]).font(Txt.strong)
                         if let address = d.pickup?.address, !address.isEmpty { Text(Words.purchasePickup(address, notes: d.pickup?.notes)).font(Txt.body) }
-                        Text(w["rego"]).font(Txt.small)
+                        // nobody registers parts or gear
+                        if app.shared.category(d.category)?.parts != true { Text(w["rego"]).font(Txt.small) }
                     }
                     .foregroundStyle(Palette.okInk)
                     .frame(maxWidth: .infinity, alignment: .leading)

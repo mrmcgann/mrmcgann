@@ -81,6 +81,9 @@ describe('My listings: Buy Now only, with a quantity (migration 89)', () => {
     expect(q('sale-b1')!.textContent).toContain('2 for $70');
     expect(q('sale-b1')!.textContent).toContain('2 sold for $70. Your buyer pays you directly');
     expect(q('sale-b1')!.textContent).toContain('Bea Parts');
+    // nobody lodges a notice of disposal for an alternator
+    expect(q('sale-steps')!.querySelectorAll('li')).toHaveLength(3);
+    expect(q('sale-steps')!.textContent).not.toContain('notice of disposal');
     expect(q('edit-10900')).toBeNull();
     expect(q('edit-locked-10900')!.textContent).toContain('One has sold, so it stays as buyers saw it.');
   });
@@ -271,6 +274,7 @@ describe('My listings: offers (migration 150)', () => {
     expect(q('mine-10920')!.textContent).toContain('Sold for');
     expect(q('mine-10920')!.textContent).toContain('$11,500');
     expect(q('sale-steps')!.textContent).toContain('Call or email your buyer to agree how they\'ll pay');
+    expect(q('sale-steps')!.textContent).toContain('Lodge your notice of disposal');
     expect(q('market-sale')!.textContent).toContain("Your buyer says they've paid. Make sure you have the money before you confirm.");
     expect(q('confirm-paid')!.textContent).toBe("I've got the money");
   });

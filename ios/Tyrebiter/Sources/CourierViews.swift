@@ -801,8 +801,8 @@ struct NewCourierView: View {
     @ViewBuilder
     private func booking(_ o: CourierOption, _ f: CourierForm, _ c: CourierWords) -> some View {
         let w = c.form
-        PickBox(label: w["day"], options: o.pickup.map { d in FilterOption(value: d.day, label: [d.label, o.when ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")) },
-                selected: day, none: w["day"], hint: w["dayHint"]) { day = $0 }
+        PickBox(label: w["day"], options: o.pickup.map { FilterOption(value: $0.day, label: $0.label) },
+                selected: day, none: w["day"], hint: (o.when.map { Words.fill(w["dayWhen"], ["when": $0]) + " " } ?? "") + w["dayHint"]) { day = $0 }
         FieldBox(label: w["note"], text: $note, hint: w["noteHint"])
             .onChange(of: note) { _, now in if now.count > c.limits.note { note = String(now.prefix(c.limits.note)) } }
         VStack(alignment: .leading, spacing: 8) {

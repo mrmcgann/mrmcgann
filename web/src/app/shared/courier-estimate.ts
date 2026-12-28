@@ -146,9 +146,13 @@ export class CourierEstimate {
     const wrong = !this.template() && !(at.suburb && at.state && at.postcode) ? ESTIMATE_WORDS.noPlace : parcelProblem(parcel);
     this.err.set(wrong ?? '');
     if (wrong) return;
+    const asked = this.wanted();
     this.busy.set(true);
     try {
-      this.got.set(await firstValueFrom(this.api.post<Estimate>('/api/couriers/estimate', { from: at, parcel })));
+      const e = await firstValueFrom(this.api.post<Estimate>('/api/couriers/estimate', { from: at, parcel }));
+      // changed while they were being asked: those prices are for something else
+      if (this.wanted() !== asked) return;
+      this.got.set(e);
       this.placed.set(false);
     } catch (e) {
       this.err.set(errorText(e));

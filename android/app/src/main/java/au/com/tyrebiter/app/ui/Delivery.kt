@@ -125,6 +125,8 @@ fun PurchaseDelivery(
     d: PurchaseDetail, words: WordSet, choose: suspend (Map<String, kotlinx.serialization.json.JsonElement>) -> Unit,
     /** cancelling one that isn't sent a week after its payment (migration 96): its words, and doing it */
     cancelWords: WordSet = WordSet(), cancel: suspend () -> Unit = {},
+    /** its courier (migration 162): where the one that's booked is, or sending one for something they'd have to pick up */
+    courier: @Composable () -> Unit = {},
     error: (Exception) -> String,
 ) {
     val scope = rememberCoroutineScope()
@@ -146,14 +148,17 @@ fun PurchaseDelivery(
             }
             ShipLines.shippingCell(chosen, c.shipping, q, c.shipNote, words)?.let { DeliveryFact(words["shipping"], it) }
             c.shipTo?.let { DeliveryFact(words["sendTo"], ShipLines.shipToLine(it)) }
-            // the day it's to be sent by, and once it's sent, how (migration 93)
+            // the day it's to be sent by, and once it's sent, how (migration 93); one with a courier says where it is, below
+            val carrying = c.courier?.carrying == true
             if (c.sentAt != null) {
-                Text(words["sentBuyer"] + (ShipLines.trackingLine(c.sentCourier, c.sentNumber)?.let { " $it" } ?: ""), style = T.body)
+                if (!carrying) Text(words["sentBuyer"] + (ShipLines.trackingLine(c.sentCourier, c.sentNumber)?.let { " $it" } ?: ""), style = T.body)
+                courier()
             } else {
-                ShipLines.sendByLine(c.sendBy, seller = false, state = c.sendState)?.let {
+                if (!carrying) ShipLines.sendByLine(c.sendBy, seller = false, state = c.sendState)?.let {
                     // late (migration 95): ask the seller first; a week on, cancel it (migration 96: the reference site's rule)
                     if (c.sendState == "late") Notice(it) else Text(it, style = if (c.sendState == "today") T.strong else T.body)
                 }
+                courier()
                 val line = if (c.sendState == "late" || c.canCancel) TradeLines.cancelLine(c.cancelFrom, c.canCancel, seller = false) else null
                 if (line != null) {
                     Text(line, style = T.body)

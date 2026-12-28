@@ -17541,6 +17541,12 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('courier: delivered, and both of them told', (await one(`select status x from courier_bookings where id = ${B1}`)) === 'delivered' && (await notices('CBS')).some((n) => n.title === 'Delivered: Brake calipers') && (await notices('CBB')).some((n) => n.title === 'Delivered: the Brembo brake calipers, front pair' && n.link === `/account/invoices/${I1}`));
   ok('courier: it\'s looked at again later, as a courier can charge more afterwards', (await one(`select next_at > now() + interval '2 days' x from courier_bookings where id = ${B1}`)) === true);
 
+  // picked up and delivered when the courier says it was, not when we next asked
+  const seen = (o, last) => one(`select courier_scanned(jsonb_populate_record(null::courier_bookings, $1::jsonb), $2) x`, [JSON.stringify({ day: '2026-12-21', send_from: { state: 'QLD' }, ...o }), last]).then((t) => new Date(t).toISOString());
+  const SCANS = [{ at: '2026-12-18T05:00:00Z', what: 'Label made' }, { at: '2026-12-21T03:00:00Z', what: 'Picked up' }, { at: '2026-12-22T01:00:00Z', what: 'Delivered' }, { at: 'soon', what: 'Nothing' }, { at: '2098-01-01T00:00:00Z', what: 'Not yet' }];
+  ok('courier: picked up when it was first scanned on its day, and delivered when it was last', (await seen({ events: SCANS }, false)) === '2026-12-21T03:00:00.000Z' && (await seen({ events: SCANS, collected_at: '2026-12-21T03:00:00Z' }, true)) === '2026-12-22T01:00:00.000Z');
+  ok('courier: or now, when it doesn\'t say', Math.abs(new Date(await seen({ events: [] }, false)) - Date.now()) < 120000 && Math.abs(new Date(await seen({}, false)) - Date.now()) < 120000);
+
   // the courier's own extra charge, passed on at exactly that
   was = await bal('CBS');
   await due(); await progress(B1, { state: 'delivered', extra: 3.4, extra_why: 'It weighed 9 kg, not 5' });

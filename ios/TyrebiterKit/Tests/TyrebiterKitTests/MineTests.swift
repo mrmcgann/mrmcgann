@@ -110,6 +110,8 @@ struct MineTests {
         #expect(mine.statusAsking["cancelled"]?.label == "Taken down")
         #expect(mine.failedReasons.map(\.value) == ["no_contact", "no_pay", "pulled_out", "agreed", "other"])
         #expect(mine.paidSteps.count == 4 && !mine.relistLine.isEmpty)
+        // the notice of disposal is for something registered, never for parts and gear
+        #expect(Words.sellerSteps(mine.paidSteps, parts: false).last?.hasPrefix("Lodge your notice of disposal") == true && Words.sellerSteps(mine.paidSteps, parts: true) == Array(mine.paidSteps.prefix(3)))
         #expect(mine.decide["yes"] == "Yes" && !mine.reserve["line"].isEmpty && !mine.sale["tellHint"].isEmpty && !mine.questions["none"].isEmpty)
         #expect(mine.edit["edit_bids"]?.hasPrefix("It has a bid") == true && !mine.editNote.isEmpty && mine.editLocks["year"]?.contains("7 days") == true)
     }

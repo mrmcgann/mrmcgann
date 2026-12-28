@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, 
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { phoneShown } from '@/lib/buyWords';
-import { FAILED_SALE_REASONS, SELLER_PAID_STEPS } from '@/lib/marketplace';
+import { FAILED_SALE_REASONS, SELLER_PAID_STEPS, sellerSteps } from '@/lib/marketplace';
 import { DECIDE, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay } from '@/lib/sellWords';
 import { ARRANGE_WORDS, CANCEL_WORDS, DELIVERY_WORDS, cancelLine, cancelledLine, refundLine, sendByLine, sentProblem, shipToLine, shippingCell, trackingLine, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
 import { FELL_THROUGH, FELL_THROUGH_LIMITS, fellThroughCancelledLine, fellThroughChoices, fellThroughNoteProblem, fellThroughSellerLine, fill, type FellThroughOptions, type FellThroughReason, type FellThroughView } from '@/lib/fellThrough';
@@ -269,7 +269,7 @@ export class SellerReserve {
         }
       }
       @if (!paid() && s.buyer_says_paid_at) { <span class="notice ok" style="margin:0">{{ s.arrange ? aw.saysPaid : w.saysPaid }}</span> }
-      <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px" data-testid="sale-steps">@for (x of s.arrange ? aw.sellerSteps : steps; track x) { <li>{{ x }}</li> }</ol>
+      <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px" data-testid="sale-steps">@for (x of steps(); track x) { <li>{{ x }}</li> }</ol>
       <!-- the sale has fallen through (migration 142, the reference site's way): where telling us is up to, and taking it back -->
       @if (ftLine(); as fl) {
         <div class="notice" [class.ok]="s.problem?.status !== 'open'" style="margin:0;display:flex;flex-direction:column;gap:8px" role="status" data-testid="fell-through">
@@ -317,7 +317,9 @@ export class MarketSale {
   readonly changed = output<void>();
   readonly w = SALE_WORDS;
   readonly aw = ARRANGE_WORDS;
-  readonly steps = SELLER_PAID_STEPS;
+  /** parts or gear, which nobody registers */
+  readonly parts = input(false);
+  readonly steps = computed(() => sellerSteps(this.sale().arrange ? ARRANGE_WORDS.sellerSteps : SELLER_PAID_STEPS, this.parts()));
   readonly paid = computed(() => this.sale().status === 'paid');
   readonly busy = signal(false);
   readonly err = signal('');

@@ -23,8 +23,8 @@ const purchase = (contacts: Record<string, unknown>) => ({
   feedback: null,
 });
 
-async function open(contacts: Record<string, unknown>, status = 'paid', posted: unknown[] = [], problem: Record<string, unknown> | null = null) {
-  const data = { ...purchase(contacts), problem };
+async function open(contacts: Record<string, unknown>, status = 'paid', posted: unknown[] = [], problem: Record<string, unknown> | null = null, lot: object = purchase({}).lot) {
+  const data = { ...purchase(contacts), problem, lot };
   data.purchase.status = status;
   TestBed.configureTestingModule({
     providers: [
@@ -49,6 +49,15 @@ describe('Your purchase: sending it on time (migration 95)', () => {
     q = await open({ send_state: 'today' });
     expect(q('delivery-send-by')!.textContent).toBe('The seller sends it today, Monday 21 December.');
     expect(q('delivery-late-contact')).toBeNull();
+  });
+
+  it('says what to do about its registration, but not for a part', async () => {
+    const q = await open({}), data = purchase({});
+    expect(q('purchase-rego')!.textContent).toContain('transfer the registration into your name');
+    TestBed.resetTestingModule();
+    const p = await open({}, 'paid', [], null, { ...data.lot, category: 'car-parts' });
+    expect(p('pickup')!.textContent).toContain("Paid. It's yours.");
+    expect(p('purchase-rego')).toBeNull();
   });
 
   it('a courier that\'s booked says where it is in its place (migration 162)', async () => {

@@ -43,6 +43,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -73,6 +74,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.Category
 import au.com.tyrebiter.app.data.CategoryIdea
+import au.com.tyrebiter.app.data.CourierParty
 import au.com.tyrebiter.app.data.FilterOption
 import au.com.tyrebiter.app.data.ListField
 import au.com.tyrebiter.app.data.ListingConfirm
@@ -80,6 +82,7 @@ import au.com.tyrebiter.app.data.ListingForm
 import au.com.tyrebiter.app.data.ListingPhoto
 import au.com.tyrebiter.app.data.ListingStart
 import au.com.tyrebiter.app.data.MemberWords
+import au.com.tyrebiter.app.data.ParcelDraft
 import au.com.tyrebiter.app.data.Profile
 import au.com.tyrebiter.app.data.SellLines
 import au.com.tyrebiter.app.data.SellWords
@@ -104,6 +107,7 @@ import au.com.tyrebiter.app.data.saveListing
 import au.com.tyrebiter.app.data.setVideo
 import au.com.tyrebiter.app.data.shippingTemplates
 import au.com.tyrebiter.app.data.titleCategory
+import au.com.tyrebiter.app.data.withEstimate
 import coil3.compose.AsyncImage
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -114,6 +118,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonElement
 
 // List an item, the reference site's way, in the app (migration 52; phase 3, part 3), the iPhone app's in Kotlin: what it is
 // (its title, with the categories it could go in: register section 105) and its kind, the details, photos, the price (an auction, or an asking price: migration 64), pick-up and payment, then the
@@ -200,6 +205,10 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
     var templates by mutableStateOf<List<ShippingTemplate>>(emptyList())
     var template by mutableStateOf<Long?>(null)
 
+    /** What a courier would cost, for what they send it in (migration 162), and what's kept of that: the screen's to say. */
+    val costs = CourierCosts(member, viewModelScope)
+    var sentIn: () -> JsonElement? = { null }
+
     val editing: Boolean get() = editState == "open"
     fun isLocked(key: String): Boolean = editing && key in locks
 
@@ -237,6 +246,7 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
                 video = d.video
                 videoStore = d.videoStore
                 template = d.shipTemplate
+                costs.start(d.parcel)
                 confirmed = d.confirmed
                 address = d.address
                 addressNotes = d.addressNotes
@@ -267,6 +277,7 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         video = null
         videoStore = false
         template = null
+        costs.start(null)
         videoText = ""
         videoBusy = null
         videoProblem = null
@@ -404,7 +415,7 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
             try {
                 first()
                 val fresh = id == null
-                id = api.saveListing(id, step, form, template)
+                id = api.saveListing(id, step, form, template, sentIn())
                 if (fresh) media()
                 if (next != null) step = next
                 then()
@@ -433,9 +444,11 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
 
     /**
      * Their templates, read as the Shipping step opens and again once they're back from changing them: the one it's on may
-     * have changed (it takes what's in it now), or gone (it keeps its shipping). Without them, the step's as it was.
+     * have changed (it takes what's in it now), or gone (it keeps its shipping). Without them, the step's as it was. What
+     * it's sent in is taken again only when that's what changed: they may have typed this one's own since.
      */
     suspend fun loadTemplates() {
+        val was = templates.firstOrNull { it.id == template }
         try {
             templates = api.shippingTemplates().templates
         } catch (c: CancellationException) {
@@ -443,14 +456,20 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         } catch (_: Exception) {
             return
         }
-        if (template != null) useTemplate(template)
+        if (template != null) useTemplate(template, sentIn = was != null && templates.firstOrNull { it.id == template }?.parcel != was.parcel)
     }
 
-    /** On one of their templates: its pick-up and shipping filled in. None: what's there stays, off any template. */
-    fun useTemplate(to: Long?) {
+    /**
+     * On one of their templates: its pick-up and shipping filled in, and what it's [sentIn] when it says (migration 162).
+     * None: what's there stays, off any template.
+     */
+    fun useTemplate(to: Long?, sentIn: Boolean = true) {
         val t = templates.firstOrNull { it.id == to }
         template = t?.id
-        if (t != null) form = form.with(t)
+        if (t != null) {
+            form = form.with(t)
+            if (sentIn && t.parcel != null) costs.parcel = ParcelDraft.of(t.parcel)
+        }
         problem = null
     }
 
@@ -607,7 +626,7 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         saved = null
         viewModelScope.launch {
             try {
-                val d = api.saveEdit(lotId, form, template, pay)
+                val d = api.saveEdit(lotId, form, template, sentIn(), pay)
                 fee = null
                 d.endsAt?.let { closes = it }
                 saved = SellLines.saved(if (d.paid > 0) MemberWords.moneyAuto(d.paid) else null, if (d.extended && d.endsAt != null) closeLabel(d.endsAt) else null, account)
@@ -652,6 +671,9 @@ fun ListItemScreen(route: Route.ListItem, shared: Shared, nav: Nav) {
     LaunchedEffect(plan) { plan?.load() }
     // their shipping templates, for the Shipping step (and again once they're back from changing one)
     LaunchedEffect(model.step, model.loaded) { if (model.loaded && model.step == "delivery") model.loadTemplates() }
+    // what it's sent in is kept with it while couriers are on (migration 162): for parts and gear
+    val couriers = LocalAppConfig.current?.couriers == true
+    SideEffect { model.sentIn = { model.costs.kept(couriers, shared.words.courier, carried = model.parts(shared)) } }
     // what its title says, as they type it on the first step (register section 105)
     LaunchedEffect(model.typedTitle, model.step, model.loaded) { if (model.loaded && model.step == "category" && !model.editing) model.titleTyped() }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(20)) { uris ->
@@ -1203,6 +1225,14 @@ private fun DeliveryStep(model: ListItemModel, shared: Shared, nav: Nav) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StepHead(w.list["delivery"])
         TemplateChoice(model, shared, nav)
+        // what a courier would cost to each state from where it is (migration 162), for something a courier can carry
+        val courier: (@Composable () -> Unit)? = if (LocalAppConfig.current?.couriers != true || !model.parts(shared)) null else {
+            {
+                CourierEstimateBox(model.costs, CourierParty(suburb = form.text("suburb"), state = form.text("state"), postcode = form.text("postcode")), template = false, shared) { options ->
+                    model.ship { it.withEstimate(options, w.shipMax) }
+                }
+            }
+        }
         // a Buy Now only listing of several: each item's shipping, or the order's (the reference site's per item or per order)
         ShippingParts(
             form, w, shared.words.templates, several = model.buyOnly(shared) && (form.text("quantity").toIntOrNull() ?: 1) > 1,
@@ -1211,6 +1241,7 @@ private fun DeliveryStep(model: ListItemModel, shared: Shared, nav: Nav) {
                 add = { model.ship { it.withShipping(it.shipping + ShipRow()) } }, remove = { i -> model.ship { it.withShipping(it.shipping.filterIndexed { j, _ -> j != i }) } },
                 per = { p -> model.ship { it.with("ship_per", p) } },
             ),
+            courier,
         )
         Text(w.list["payHow"], style = T.label)
         w.payMethods.forEach { m ->

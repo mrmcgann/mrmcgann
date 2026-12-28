@@ -87,7 +87,7 @@ struct CourierTests {
         #expect(["title", "lede", "book", "other", "none", "confirming", "tracking", "copy", "copied", "todo", "label", "labelWait", "labelNone", "invoice", "sale", "events", "cancel", "cancelAsk", "cancelYes", "keep", "help", "helpLead",
                  "helpNote", "helpGo", "helpClose", "notFound", "failed"].allSatisfy { !w.page[$0].isEmpty })
         #expect(["title", "seller", "buyer", "other", "from", "to", "name", "company", "line1", "line2", "suburb", "state", "postcode", "phone", "phoneHint", "business", "contents", "contentsHint", "see", "seeing", "prices", "paid", "paidFree",
-                 "print", "noPrint", "day", "dayHint", "note", "noteHint", "never", "neverFoot", "agree", "terms", "cover", "pay", "unpaid", "sent", "booked", "open", "sendCost", "sentCost", "authenticate", "topUp", "changed", "off"].allSatisfy { !w.form[$0].isEmpty })
+                 "print", "noPrint", "day", "dayWhen", "dayHint", "note", "noteHint", "never", "neverFoot", "agree", "terms", "cover", "pay", "unpaid", "sent", "booked", "open", "sendCost", "sentCost", "authenticate", "topUp", "changed", "off"].allSatisfy { !w.form[$0].isEmpty })
         #expect(["book", "lead", "again", "see", "label", "cost", "buyer", "track"].allSatisfy { !w.sale[$0].isEmpty })
     }
 

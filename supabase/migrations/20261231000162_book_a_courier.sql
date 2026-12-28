@@ -523,18 +523,27 @@ begin
   return 'ok';
 end $$;
 
+-- When the courier says it happened: the first time it scanned it since the morning it was due to be picked up, or the last (once it's
+-- there), never ahead of now. It's asked every hour or two, so without this a pick-up late in the day could be said to be the next day's.
+create or replace function public.courier_scanned(b public.courier_bookings, p_last boolean) returns timestamptz
+language sql stable set search_path = public as $$
+  select coalesce((select case when p_last then max(z.t) else min(z.t) end
+      from (select (e->>'at')::timestamptz t from jsonb_array_elements(coalesce(b.events, '[]'::jsonb)) e where e->>'at' ~ '^\d{4}-\d\d-\d\dT\d\d:\d\d') z
+     where z.t <= now() and z.t >= case when p_last then b.collected_at else b.day::timestamp at time zone state_tz(b.send_from->>'state') end), now())
+$$;
+
 -- The courier has it: a sale it's for is marked as sent, with its tracking number, and the buyer's told (as seller_mark_sent() does).
 create or replace function public.courier_collected(p_id bigint) returns void
 language plpgsql security definer set search_path = public as $$
 declare b courier_bookings%rowtype; i record; v_by text;
 begin
-  update courier_bookings set status = 'collected', collected_at = now(), cancel_asked_at = null, trouble = case when trouble in ('missed', 'cancel') and dealt_at is null then null else trouble end
+  update courier_bookings c set status = 'collected', collected_at = courier_scanned(c, false), cancel_asked_at = null, trouble = case when trouble in ('missed', 'cancel') and dealt_at is null then null else trouble end
    where id = p_id and status = 'booked' returning * into b;
   if not found or b.invoice_id is null or b.role <> 'seller' then return; end if;
   select inv.id, inv.buyer_id, inv.status, inv.sent_at, inv.sent_number, l.title into i from invoices inv join lots l on l.id = inv.lot_id where inv.id = b.invoice_id for update of inv;
   if i.status <> 'paid' then return; end if;
   v_by := left(regexp_replace(b.carrier, '[^A-Za-z0-9 &''.()-]', '', 'g'), 40);
-  update invoices set sent_at = coalesce(sent_at, now()), sent_courier = v_by, sent_number = coalesce(regexp_replace(b.number, '[^A-Za-z0-9-]', '', 'g'), sent_number) where id = i.id;
+  update invoices set sent_at = coalesce(sent_at, b.collected_at), sent_courier = v_by, sent_number = coalesce(regexp_replace(b.number, '[^A-Za-z0-9-]', '', 'g'), sent_number) where id = i.id;
   if i.sent_at is null then
     perform queue_notice(i.buyer_id, 'account', 'Sent: the ' || i.title, 'The courier has picked it up, and it''s on its way to the address you gave.' || coalesce(' ' || ship_tracking_line(v_by, regexp_replace(b.number, '[^A-Za-z0-9-]', '', 'g')), ''),
       '/account/invoices/' || i.id, 'ship-sent:' || i.id || ':' || coalesce(b.number, '-'));
@@ -651,7 +660,7 @@ begin
         state = case when v_state in ('booked', 'collected', 'moving', 'out', 'delivered', 'problem') then v_state else state end where id = p_id returning * into b;
     if b.status = 'booked' and v_state in ('collected', 'moving', 'out', 'delivered') then perform courier_collected(p_id); end if;
     if v_state = 'delivered' then
-      update courier_bookings set status = 'delivered', delivered_at = now() where id = p_id and status = 'collected' returning * into b;
+      update courier_bookings c set status = 'delivered', delivered_at = courier_scanned(c, true) where id = p_id and status = 'collected' returning * into b;
       if found then
         perform queue_notice(b.user_id, 'account', 'Delivered: ' || b.contents, courier_ref(b.id) || ', ' || b.route || ': ' || b.carrier || ' says it''s been delivered.', '/account/couriers/' || b.id, 'courier-delivered:' || b.id);
         if b.role = 'seller' then
@@ -1677,11 +1686,12 @@ begin
       'parcel_set(text, bigint, jsonb)', 'lot_template_parcel()', 'courier_estimate(text, jsonb)', 'courier_ref(bigint)', 'courier_place(jsonb, text)', 'courier_street(text, text)',
       'courier_party(jsonb, jsonb, text)', 'courier_ask(jsonb)', 'courier_quote_put(uuid, jsonb, jsonb)', 'courier_form(uuid)', 'courier_start(jsonb)', 'courier_paid(bigint)',
       'courier_take(int, bigint)', 'courier_hour(text)', 'courier_when(courier_bookings)', 'courier_failed(bigint, text)', 'courier_cancelled(bigint, text)',
-      'courier_prepared(bigint, text, numeric)', 'courier_collected(bigint)', 'courier_extra(bigint, numeric, text)', 'courier_trouble(bigint, text, text)', 'courier_next(courier_bookings)',
-      'courier_record(bigint, jsonb)', 'courier_missed(courier_bookings)', 'courier_said(courier_bookings, boolean)', 'courier_doc(courier_bookings, boolean)', 'my_couriers()', 'my_couriers_any()',
-      'my_courier(bigint)', 'courier_on_sale(uuid)', 'courier_can(uuid)', 'courier_label(bigint)', 'courier_cancel(bigint)', 'courier_sale_cancelled()', 'courier_reminders(timestamptz)',
-      'courier_help(bigint, text, text)', 'admin_couriers(text)', 'admin_courier(bigint)', 'admin_courier_settings(jsonb)', 'admin_courier_do(bigint, text, text)', 'service_income(service_sales)',
-      'courier_mark(boolean, text)', 'courier_prune()', 'courier_forget()', 'service_deliver(service_sales)'] loop
+      'courier_prepared(bigint, text, numeric)', 'courier_scanned(courier_bookings, boolean)', 'courier_collected(bigint)', 'courier_extra(bigint, numeric, text)',
+      'courier_trouble(bigint, text, text)', 'courier_next(courier_bookings)', 'courier_record(bigint, jsonb)', 'courier_missed(courier_bookings)', 'courier_said(courier_bookings, boolean)',
+      'courier_doc(courier_bookings, boolean)', 'my_couriers()', 'my_couriers_any()', 'my_courier(bigint)', 'courier_on_sale(uuid)', 'courier_can(uuid)', 'courier_label(bigint)',
+      'courier_cancel(bigint)', 'courier_sale_cancelled()', 'courier_reminders(timestamptz)', 'courier_help(bigint, text, text)', 'admin_couriers(text)', 'admin_courier(bigint)',
+      'admin_courier_settings(jsonb)', 'admin_courier_do(bigint, text, text)', 'service_income(service_sales)', 'courier_mark(boolean, text)', 'courier_prune()', 'courier_forget()',
+      'service_deliver(service_sales)'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
     execute format('grant execute on function public.%s to service_role', f);
   end loop;

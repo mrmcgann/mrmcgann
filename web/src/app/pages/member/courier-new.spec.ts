@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { of, throwError, type Observable } from 'rxjs';
+import { Subject, of, throwError, type Observable } from 'rxjs';
 import type { CourierForm } from '@/lib/courier';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
@@ -99,15 +99,27 @@ describe('Booking a courier (migration 162)', () => {
     expect(x.sent).toHaveLength(1);
   });
 
+  it('prices that come back for what it was before it changed are never shown', async () => {
+    const answers = new Subject<unknown>();
+    const x = await open({ post: () => answers });
+    await x.press('courier-see');
+    await x.type('parcel-weight', '9');
+    answers.next(PRICES);
+    answers.complete();
+    await x.settle();
+    expect(x.q('courier-options')).toBeNull();
+    expect(x.q('courier-stale')!.textContent).toBe("Something's changed, so get the prices again.");
+  });
+
   it('before the buyer\'s paid, a seller who said they\'d send the cost sends it from here', async () => {
     const x = await open({ form: { why: 'unpaid', later: true, paid: null } });
     expect(x.q('courier-unpaid')).not.toBeNull();
     await x.press('courier-see');
     expect(x.q('service-pay')).toBeNull();
-    expect(x.q('courier-send-cost')!.textContent).toBe('Send $11 to your buyer as the shipping cost');
+    expect(x.q('courier-send-cost')!.textContent).toBe('Tell your buyer shipping is $11');
     await x.press('courier-send-cost');
     expect(x.sent[1]).toEqual(['/api/seller/sale', { action: 'shipping', invoiceId: SALE, amount: 11, note: '' }]);
-    expect(x.q('courier-cost-sent')!.textContent).toBe('Sent. Your buyer pays you $11 for shipping with the price.');
+    expect(x.q('courier-cost-sent')!.textContent).toBe("Done. We've told your buyer to pay you $11 for shipping, with the price.");
   });
 
   it('a buyer sends one to the seller, and says the street when the listing never did', async () => {

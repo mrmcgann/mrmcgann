@@ -5,13 +5,15 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /*
  * What a member buys on its own (migration 159; register section 113; src/lib/services.ts): another background check for one
- * of their listings, or a vehicle history report (bought on the website: BeforeYouBuy.kt). Paid from their Tyrebiter balance,
- * on a business's monthly account, with a saved card, or a new one in Stripe's own sheet, and given back in full when what
+ * of their listings, a courier (migration 162: Couriers.kt), or a vehicle history report (bought on the website:
+ * BeforeYouBuy.kt). Paid from their Tyrebiter balance, on a business's monthly account, with a saved card, or a new one in Stripe's own sheet, and given back in full when what
  * was bought can't be done. The words are shared.json's words.services; the rules are held to the website's by
  * tests/fixtures/words/app.json's serviceWays cases.
  */
@@ -89,13 +91,14 @@ data class ServicePayWords(private val words: WordSet = WordSet()) {
 }
 
 /**
- * What buying one did (POST /api/services): paid for, and what came of it (their listing's check as its seller sees it); or,
+ * What buying one did (POST /api/services): paid for, and what came of it (their listing's check as its seller sees it, or the
+ * courier it booked: being booked, or booked by now); or,
  * by card, the payment for Stripe's sheet ([clientSecret]), or a saved card's that the bank wants to check first
  * ([authenticate]), each then [confirmService]; or the bank's still taking it ([processing], and what to [said]).
  */
 @Serializable
 data class ServiceBought(
-    val ok: Boolean = false, val paid: Boolean = false, val sale: ServiceSale? = null, val background: SellerBackground? = null,
+    val ok: Boolean = false, val paid: Boolean = false, val sale: ServiceSale? = null, val background: SellerBackground? = null, val courier: CourierBooking? = null,
     val clientSecret: String? = null, val intentId: String? = null, val authenticate: Boolean = false,
     val processing: Boolean = false, val said: String? = null,
 )
@@ -104,9 +107,12 @@ data class ServiceBought(
 suspend fun TyrebiterApi.serviceWays(): ServiceWays = decode(ServiceWays.serializer(), call("GET", "/api/services"))
 
 /** Buys another background check for one of their listings, the way they chose. */
-suspend fun TyrebiterApi.buyCheck(lotId: Long, how: PlanPay): ServiceBought =
+suspend fun TyrebiterApi.buyCheck(lotId: Long, how: PlanPay): ServiceBought = buyService(mapOf("kind" to JsonPrimitive("check"), "lotId" to JsonPrimitive(lotId)), how)
+
+/** Buys [what], the way they chose. */
+internal suspend fun TyrebiterApi.buyService(what: Map<String, JsonElement>, how: PlanPay): ServiceBought =
     decode(ServiceBought.serializer(), call("POST", "/api/services", buildJsonObject {
-        put("kind", "check"); put("lotId", lotId)
+        what.forEach { (k, v) -> put(k, v) }
         when (how) {
             PlanPay.Balance -> put("method", "balance")
             PlanPay.Account -> put("method", "account")

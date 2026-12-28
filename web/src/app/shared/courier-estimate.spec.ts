@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { of, throwError, type Observable } from 'rxjs';
+import { Subject, of, throwError, type Observable } from 'rxjs';
 import { BLANK_PARCEL, COURIER_PLACES, estimateChoices, type EstimateOption, type ParcelDraft } from '@/lib/courier';
 import { Api } from '../core/api';
 import { CourierEstimate } from './courier-estimate';
@@ -55,6 +55,21 @@ describe('What a courier would cost, on a listing or a template (migration 162)'
     x.type('parcel-weight', '7');
     await x.settle();
     expect(x.q('courier-prices')).toBeNull();
+  });
+
+  it('prices that come back for what it was before it changed are never shown', async () => {
+    const answers = new Subject<unknown>();
+    const x = await open({ post: () => answers });
+    await x.press('courier-open');
+    await x.box();
+    await x.press('courier-ask');
+    x.type('parcel-weight', '7');
+    await x.settle();
+    answers.next(answer);
+    answers.complete();
+    await x.settle();
+    expect(x.q('courier-prices')).toBeNull();
+    expect(x.q('courier-ask')!.textContent).toBe('Show courier costs');
   });
 
   it('says what\'s wrong with the parcel, or with where it is, before anyone\'s asked', async () => {

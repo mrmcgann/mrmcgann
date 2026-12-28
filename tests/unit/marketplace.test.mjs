@@ -49,6 +49,11 @@ ok('won: pay the seller directly, the details only on the purchase page, and che
   && /never asks you to pay anyone else/.test(won) && /account name matches the seller's name/.test(won) && won.endsWith('you get the pick-up address.'));
 ok('won: within 3 business days when there is no date', /within 3 business days/.test(buyerWonDirectLine('x', 1, null)));
 ok('won: an auction\'s winner chooses how they get it first (migration 90)', buyerWonDirectLine('x', 50, null).startsWith("You've won the x. First, choose on your purchase page how you'll get it"));
+{
+  const { SELLER_PAID_STEPS, sellerSteps } = await import('../../src/lib/marketplace.ts'), { ARRANGE_WORDS } = await import('../../src/lib/shipping.ts');
+  ok('the seller\'s steps: the notice of disposal is the last, and only for something that\'s registered', [SELLER_PAID_STEPS, ARRANGE_WORDS.sellerSteps].every((s) => s.length === 4 && s.at(-1).startsWith('Lodge your notice of disposal')
+    && !sellerSteps(s, true).some((x) => /notice of disposal|registr/i.test(x)) && sellerSteps(s, true).length === 3 && sellerSteps(s, false) === s));
+}
 ok('scams: the warning says never to pay anywhere else', /don't pay: it's a scam/.test(PAY_SELLER_WARNING) && PAY_SELLER_STEPS.length === 4);
 ok('fees: no buyer fees, and listing costs from the cheapest package, with nothing off the price', /No buyer fees/.test(NO_BUYER_FEES) && listingFeeLine(19).startsWith('From $19 to list, including GST')
   && /Nothing comes off the price/.test(listingFeeLine(19)) && /2 to 30 days/.test(listingFeeLine(19)) && /free within 90 days/.test(listingFeeLine(19)));

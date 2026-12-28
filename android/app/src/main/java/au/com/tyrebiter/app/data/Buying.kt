@@ -349,10 +349,13 @@ data class SaleContacts(
     @SerialName("refunded_day") val refundedDay: String? = null,
     val dispute: DisputeSummary? = null,
     @SerialName("dispute_until") val disputeUntil: String? = null,
+    /** The courier either of them has booked for it, and whether the buyer can send one ("book": migration 162). */
+    val courier: CourierBooking? = null,
+    @SerialName("courier_can") val courierCan: String? = null,
 )
 
 @Serializable
-data class PurchaseLotFacts(val title: String = "", @SerialName("gst_status") val gstStatus: String? = null)
+data class PurchaseLotFacts(val title: String = "", @SerialName("gst_status") val gstStatus: String? = null, val category: String? = null)
 
 /** A purchase (GET /api/purchases/{id}): the record, the listing, the seller's details and account, the feedback. */
 @Serializable

@@ -40,6 +40,11 @@ sealed interface Route {
      *  the one that's just been paid for. And one of them, read here. */
     data class Reports(val session: String? = null) : Route { override val key = "reports:${session.orEmpty()}" }
     data class Report(val id: String) : Route { override val key = "report:$id" }
+    /** The couriers they've booked (migration 162; back from Stripe's page, the one that's just been paid for), one of them, and
+     *  booking one: for a sale of theirs, or for anything else. */
+    data class Couriers(val session: String? = null) : Route { override val key = "couriers:${session.orEmpty()}" }
+    data class Courier(val id: Long) : Route { override val key = "courier:$id" }
+    data class NewCourier(val sale: String? = null) : Route { override val key = "new-courier:${sale.orEmpty()}" }
 
     // buying: the member's purchases, one of them (paying the seller, pick-up, feedback), and a member's public page
     data object Purchases : Route { override val key = "purchases" }
@@ -111,7 +116,8 @@ sealed interface Route {
     val home: Tab? get() = when (this) {
         Notifications -> Tab.Notifications
         Watchlists, SavedSearches -> Tab.Watchlists
-        Account, Details, Alerts, Balance, DeleteAccount, Security, RecentlyViewed, SavedCards, is Reports, is Report, Purchases, is Purchase, is Dispute, is FileDispute,
+        Account, Details, Alerts, Balance, DeleteAccount, Security, RecentlyViewed, SavedCards, is Reports, is Report, is Couriers, is Courier, is NewCourier, Purchases, is Purchase,
+        is Dispute, is FileDispute,
         is MyListings, is MyListing, ShippingTemplates, Chats, is Chat -> Tab.Account
         else -> null
     }
@@ -131,6 +137,7 @@ sealed interface Route {
         is Purchase, is FileDispute -> Purchases
         is Chat, is LotChat -> Chats
         is Reports, is Report -> Reports()
+        is Couriers, is Courier, is NewCourier -> Couriers()
         is Mechanics -> Mechanics()
         is Value -> Value()
         is MyListings, is MyListing, ShippingTemplates -> MyListings()
@@ -156,6 +163,9 @@ sealed interface Route {
             key == "saved-cards" -> SavedCards
             key.startsWith("reports:") -> Reports(key.removePrefix("reports:").ifEmpty { null })
             key.startsWith("report:") -> key.removePrefix("report:").takeIf { it.isNotEmpty() }?.let(::Report)
+            key.startsWith("couriers:") -> Couriers(key.removePrefix("couriers:").ifEmpty { null })
+            key.startsWith("courier:") -> key.removePrefix("courier:").toLongOrNull()?.takeIf { it > 0 }?.let(::Courier)
+            key.startsWith("new-courier:") -> NewCourier(key.removePrefix("new-courier:").ifEmpty { null })
             key.startsWith("inspections:") -> Inspections(key.removePrefix("inspections:").toLongOrNull()?.takeIf { it > 0 })
             key.startsWith("mechanics:") -> key.removePrefix("mechanics:").split('\u0000').takeIf { it.size == 2 }?.let { Mechanics(it[0].ifEmpty { null }, it[1].ifEmpty { null }) }
             key.startsWith("value:") -> Value(key.removePrefix("value:"))
@@ -216,6 +226,9 @@ sealed interface Route {
                 parts == listOf("account", "cards") -> SavedCards
                 parts == listOf("account", "reports") -> Reports(query(uri, "session")?.takeIf { Regex("cs_[A-Za-z0-9_]+").matches(it) })
                 parts.size == 3 && parts[0] == "account" && parts[1] == "reports" -> Report(parts[2])
+                parts == listOf("account", "couriers") -> Couriers(query(uri, "session")?.takeIf { Regex("cs_[A-Za-z0-9_]+").matches(it) })
+                parts == listOf("account", "couriers", "new") -> NewCourier(query(uri, "sale")?.ifEmpty { null })
+                parts.size == 3 && parts[0] == "account" && parts[1] == "couriers" -> parts[2].toLongOrNull()?.takeIf { it > 0 }?.let(::Courier)
                 parts == listOf("account", "chats") -> Chats
                 parts.size == 3 && parts[0] == "account" && parts[1] == "chats" -> parts[2].toIntOrNull()?.takeIf { it > 0 }?.let(::Chat)
                 parts.size == 3 && parts[0] == "account" && parts[1] == "invoices" -> Purchase(parts[2])

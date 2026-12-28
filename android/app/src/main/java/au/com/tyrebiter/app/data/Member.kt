@@ -70,6 +70,8 @@ data class Profile(
     val invoicing: InvoicingState? = null,
     /** They've bought a vehicle history report (migration 160): in their menu from then on. */
     val reports: Boolean = false,
+    /** They've booked a courier (migration 162): their bookings are kept in their menu, whether or not one can be booked now. */
+    val couriers: Boolean = false,
 ) {
     val fullName: String get() = listOfNotNull(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
 

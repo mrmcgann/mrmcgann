@@ -135,6 +135,9 @@ class MineTest {
         assertEquals("Taken down", w.statusAsking["cancelled"]?.label)
         assertEquals(listOf("no_contact", "no_pay", "pulled_out", "agreed", "other"), w.failedReasons.map { it.id })
         assertTrue(w.paidSteps.size == 4 && w.relistLine.isNotEmpty())
+        // the notice of disposal is for something registered, never for parts and gear
+        assertTrue(MineLines.sellerSteps(w.paidSteps, parts = false).last().startsWith("Lodge your notice of disposal"))
+        assertEquals(w.paidSteps.take(3), MineLines.sellerSteps(w.paidSteps, parts = true))
         assertTrue(w.decide["yes"] == "Yes" && w.reserve["line"].isNotEmpty() && w.sale["tellHint"].isNotEmpty() && w.questions["none"].isNotEmpty())
         assertTrue(w.edit["edit_bids"]!!.startsWith("It has a bid") && w.editNote.isNotEmpty() && w.editLocks["year"]!!.contains("7 days"))
     }
