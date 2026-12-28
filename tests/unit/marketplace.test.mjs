@@ -49,6 +49,13 @@ ok('won: pay the seller directly, the details only on the purchase page, and che
   && /never asks you to pay anyone else/.test(won) && /account name matches the seller's name/.test(won) && won.endsWith('you get the pick-up address.'));
 ok('won: within 3 business days when there is no date', /within 3 business days/.test(buyerWonDirectLine('x', 1, null)));
 ok('won: an auction\'s winner chooses how they get it first (migration 90)', buyerWonDirectLine('x', 50, null).startsWith("You've won the x. First, choose on your purchase page how you'll get it"));
+{
+  const { SELLER_PAID_STEPS, sellerSteps } = await import('../../src/lib/marketplace.ts'), { ARRANGE_WORDS } = await import('../../src/lib/shipping.ts');
+  ok('the seller\'s steps: the notice of disposal is the last, and only for something that\'s registered', [SELLER_PAID_STEPS, ARRANGE_WORDS.sellerSteps].every((s) => s.length === 4 && s.at(-1).startsWith('Lodge your notice of disposal')
+    && !sellerSteps(s, true).some((x) => /notice of disposal|registr/i.test(x)) && sellerSteps(s, true).length === 3 && sellerSteps(s, false).join() === s.join()
+    // once it's paid, it's all there is left to do
+    && sellerSteps(s, false, true).join() === s.at(-1) && sellerSteps(s, true, true).length === 0));
+}
 ok('scams: the warning says never to pay anywhere else', /don't pay: it's a scam/.test(PAY_SELLER_WARNING) && PAY_SELLER_STEPS.length === 4);
 ok('fees: no buyer fees, and listing costs from the cheapest package, with nothing off the price', /No buyer fees/.test(NO_BUYER_FEES) && listingFeeLine(19).startsWith('From $19 to list, including GST')
   && /Nothing comes off the price/.test(listingFeeLine(19)) && /2 to 30 days/.test(listingFeeLine(19)) && /free within 90 days/.test(listingFeeLine(19)));
@@ -135,7 +142,7 @@ ok('terms: a falling-through sale, the reference site\'s way: the buyer is asked
 ok('terms: changes with 14 days’ notice, Queensland law without taking away your own state’s', /at least 14 days before a change/.test(T) && /Queensland law governs/.test(T));
 ok('seller terms: the owner sells for themselves, never for someone else, and Tyrebiter is not their agent', /Tyrebiter isn’t your agent/.test(JSON.stringify(MARKET_SELLER_TERMS)) && /not for anyone else/.test(JSON.stringify(MARKET_SELLER_TERMS)));
 ok('seller acknowledgements: the owner declaration comes first', MARKET_SELLER_ACKS[0][0] === 'owner' && /not someone else's/.test(MARKET_SELLER_ACKS[0][1]) && MARKET_SELLER_ACKS.length === 4);
-ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-28' && /'buyer_version', '2026-12-28', 'seller_version', '2026-12-28'/.test(fs.readFileSync(new URL('../../supabase/migrations/20261231000157_background_checks.sql', import.meta.url), 'utf8')));
+ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-29' && /'buyer_version', '2026-12-29', 'seller_version', '2026-12-29'/.test(fs.readFileSync(new URL('../../supabase/migrations/20261231000162_book_a_courier.sql', import.meta.url), 'utf8')));
 // asking-price listings (migration 64): an advertisement, not a sale on Tyrebiter, the way the reference site runs classifieds
 const SL2 = JSON.stringify(MARKET_SELLER_TERMS), H2 = JSON.stringify(MARKET_HELP), P2 = JSON.stringify(MARKET_PRIVACY);
 ok('terms: an asking-price listing has no bidding, and a deal made off Tyrebiter isn\'t a sale here: the price, payment and pick-up are between buyer and seller (an accepted offer is the one sale on it: migration 150)',

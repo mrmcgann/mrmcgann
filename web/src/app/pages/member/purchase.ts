@@ -9,12 +9,15 @@ import { privatePage } from '../../core/page';
 import { errorText } from '../../core/errors';
 import { FeedbackBox, type SaleFeedbackView } from '../../shared/feedback-box';
 import { DeliveryDraft, DeliveryPick, DeliveryTotal } from '../../shared/delivery-pick';
+import { SaleCourier } from '../../shared/sale-courier';
 import { BackgroundCheck } from '../../shared/background-check';
 import { ARRANGE_WORDS, CANCEL_WORDS, DELIVERY_WORDS, cancelLine, cancelledLine, refundLine, sendByLine, shipToLine, shippingCell, trackingLine, type CombineWith, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
 import { DISPUTE_WORDS, disputeLine } from '@/lib/disputes';
+import type { CourierBooking, CourierCan } from '@/lib/courier';
 import { BACKGROUND, BACKGROUND_SALE, type SaleBackground } from '@/lib/background';
 import { FELL_THROUGH_BUYER, FELL_THROUGH_LIMITS, fellThroughBuyerLines, fellThroughCancelledLine, fellThroughNoteProblem, type FellThroughView } from '@/lib/fellThrough';
 import { moneyAuto } from '@/lib/format';
+import { isParts } from '@/lib/listingPlans';
 
 type Party = { name: string; company: string | null; mobile: string | null; email: string | null } | null;
 /** sale_contacts(): the seller, the account to pay and (once it's paid) where to pick it up. */
@@ -39,6 +42,8 @@ type Contacts = {
   refund_due?: number | null; refunded_day?: string | null;
   dispute?: { id: number; status: string; reason: string; outcome: string | null; day: string | null; closed_day: string | null } | null;
   dispute_until?: string | null;
+  /** the courier either of them has booked for it, and whether the buyer can send one to pick it up (migration 162) */
+  courier?: CourierBooking | null; courier_can?: CourierCan;
 } | null;
 type Purchase = {
   purchase: {
@@ -47,7 +52,7 @@ type Purchase = {
     /** how many, and the price each, from a Buy Now only listing (migration 89) */
     quantity?: number; unit_price?: number | null;
   };
-  lot: { title: string; gst_status: string | null };
+  lot: { title: string; gst_status: string | null; category?: string | null };
   contacts: Contacts;
   feedback: SaleFeedbackView | null;
   /** the seller told us it isn't going ahead (migration 142): what they said, and the buyer's answer */
@@ -63,7 +68,7 @@ type Purchase = {
  */
 @Component({
   selector: 'tb-purchase-page',
-  imports: [RouterLink, FeedbackBox, DeliveryPick, DeliveryTotal, BackgroundCheck],
+  imports: [RouterLink, FeedbackBox, DeliveryPick, DeliveryTotal, BackgroundCheck, SaleCourier],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" style="max-width:820px">
@@ -126,7 +131,9 @@ type Purchase = {
                 @if (cell(); as sc) { <span><span class="muted">{{ dw.shipping }}: </span><b data-testid="delivery-shipping">{{ sc }}</b></span> }
                 @if (c.ship_to) { <span class="hint" style="margin:0"><span class="muted">{{ dw.sendTo }}: </span>{{ line(c.ship_to) }}</span> }
                 <!-- the day it's to be sent by, and once it's sent, how (migration 93) -->
-                @if (c.sent_at) {
+                @if (c.courier && c.courier.status !== 'cancelled' && c.courier.status !== 'failed') {
+                  <!-- where its courier is, by itself (below) -->
+                } @else if (c.sent_at) {
                   <span data-testid="delivery-sent"><b>{{ dw.sentBuyer }}</b>@if (tracking(c); as tl) { {{ tl }}}</span>
                 } @else if (sendBy(c.send_by, c.send_state); as sb) {
                   <!-- late (migration 95): ask the seller first; a week on, cancel it (migration 96: the reference site's rule) -->
@@ -136,6 +143,8 @@ type Purchase = {
                     <span data-testid="delivery-send-by">{{ sb }}</span>
                   }
                 }
+                <!-- its courier (migration 162): where the one that's booked is, or sending one for something they'd have to pick up -->
+                <tb-sale-courier [invoice]="p.id" [courier]="c.courier" [can]="c.courier_can" />
                 @if (!c.sent_at && (c.send_state === 'late' || c.can_cancel) && cancelText(c); as cl) {
                   <div style="display:flex;flex-direction:column;gap:8px" data-testid="purchase-cancel">
                     <span data-testid="purchase-cancel-line">{{ cl }}</span>
@@ -233,7 +242,7 @@ type Purchase = {
             <div class="notice ok" style="display:flex;flex-direction:column;gap:6px" data-testid="pickup">
               <b>{{ w.paid }}</b>
               @if (c?.pickup?.address) { <span>{{ w.pickup(c!.pickup!.address!, c!.pickup!.notes) }}</span> }
-              <span class="hint">{{ w.rego }}</span>
+              @if (!parts(d.lot.category)) { <span class="hint" data-testid="purchase-rego">{{ w.rego }}</span> }
             </div>
           }
           @if (p.status === 'cancelled' && !c?.cancelled_by) { <div class="notice bad">{{ w.cancelled(p.cancel_reason === 'buyer_default') }}</div> }
@@ -269,6 +278,8 @@ export class PurchasePage {
   private readonly session = inject(Session);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') || '';
   readonly w = PURCHASE;
+  /** nobody registers parts or gear */
+  readonly parts = isParts;
   readonly steps = PAY_SELLER_STEPS;
   readonly aw = ARRANGE_WORDS;
   readonly warning = PAY_SELLER_WARNING;

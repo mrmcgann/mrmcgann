@@ -10,12 +10,12 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export const STAFF_NAV: [href: string, label: string][] = [
   ["/admin", "Dashboard"], ["/admin/queue", "Queue"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/prices", "Prices"], ["/admin/invoicing", "Invoicing"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/disputes", "Dispute reports"], ["/admin/reports", "Reports"],
   ["/admin/questions", "Questions"], ["/admin/feedback", "Feedback"], ["/admin/users", "Members"], ["/admin/stores", "Stores"], ["/admin/messages", "Contact messages"], ["/admin/leads", "Leads"],
-  ["/admin/partners", "Partners"], ["/admin/car-ratings", "Car ratings"], ["/admin/vehicle-checks", "Vehicle checks"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"],
+  ["/admin/partners", "Partners"], ["/admin/car-ratings", "Car ratings"], ["/admin/vehicle-checks", "Vehicle checks"], ["/admin/couriers", "Couriers"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"],
   ["/admin/health", "Site health"], ["/admin/on-call", "On call"], ["/admin/site-status", "Site status"], ["/admin/api-apps", "API applications"], ["/admin/settings", "Fees & settings"], ["/admin/staff", "Staff"], ["/admin/security", "Security"],
 ];
 
 /** The staff pages built since the move to the new website, which only it has: the first website's menu leaves them out. */
-export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes", "/admin/on-call", "/admin/site-status", "/admin/api-apps", "/admin/staff", "/admin/car-ratings", "/admin/vehicle-checks"];
+export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes", "/admin/on-call", "/admin/site-status", "/admin/api-apps", "/admin/staff", "/admin/car-ratings", "/admin/vehicle-checks", "/admin/couriers"];
 
 /** Around every staff page. */
 export const STAFF_SHELL = {
@@ -1647,6 +1647,68 @@ export const CAR_RATINGS_ADMIN = {
   saving: "Saving…",
   failed: "Couldn't save.",
 };
+
+/** Couriers (/admin/couriers, migration 162): whether they can be booked and why not, what goes on top of the courier's price, what's
+ *  been booked, and the bookings that need a hand. */
+export const COURIERS_ADMIN = {
+  title: "Couriers",
+  heading: "Couriers.",
+  lede: "Members book a courier from a sale, or to send anything else. It's paid for before it's booked, at the courier's price with what you set here on top, so each one covers what it costs us.",
+  on: "On",
+  off: "Off",
+  turnOn: "Turn on",
+  turnOff: "Turn off",
+  state: "Booking couriers",
+  onLine: "Members can see prices and book.",
+  /** why they're off (courier_why_off()) */
+  why: {
+    supplier: "No courier company's connected yet. They start by themselves once one is.",
+    practice: "The courier company's in its practice mode, which sends nobody, so nothing's booked with real money. Turn that off once you've tried it (infra/README.md, step 26).",
+    team: "Turned off by our team. The ones already booked carry on.",
+    price: "What goes on top isn't set, so nothing can be priced. Fill it in below.",
+  } as Record<string, string>,
+  top: "What goes on top",
+  topLead: "Added to what the courier charges us, whichever of these comes to more. It has to cover Stripe's fee when they pay by card (Stripe keeps it when a booking's cancelled and we give the money back), and the odd booking that takes our time.",
+  percent: "Per cent of the courier's price",
+  percentHint: "From 7 to 50.",
+  least: "And at least ($)",
+  leastHint: "From $1 to $20.",
+  save: "Save",
+  saving: "Saving…",
+  failed: "That didn't work. Try again.",
+  exampleColumns: ["The courier charges us", "They pay", "On top"],
+  months: "Month by month",
+  monthColumns: ["Month", "Booked", "Members paid", "Couriers charged us", "On top", "Called off"],
+  monthsNote: "All with GST. An extra charge that's passed on isn't in here, since it's passed on at exactly what it cost.",
+  bookings: "Bookings",
+  tabs: [["trouble", "Needs a hand"], ["way", "On the way"], ["", "All"]] as [key: string, label: string][],
+  none: { trouble: "Nothing needs a hand.", way: "Nothing's on the way.", "": "Nobody's booked a courier yet." } as Record<string, string>,
+  columns: ["Booking", "Member", "Pick-up", "Paid", "Where it is"],
+  status: { waiting: "Being booked", booked: "Booked", collected: "On its way", delivered: "Delivered", cancelled: "Cancelled", failed: "Not booked" } as Record<string, string>,
+  /** what a booking's in trouble for (courier_trouble()'s kinds) */
+  trouble: { help: "The member's told us", problem: "The courier's had a problem", missed: "Nobody's picked it up", cancel: "Waiting to be cancelled", extra: "An extra charge to decide" } as Record<string, string>,
+  back: "All bookings",
+  gone: "We couldn't find that booking.",
+  member: "Member",
+  supplier: "With the courier company",
+  reference: "{supplier}, {reference}",
+  paid: "They paid",
+  cost: "The courier charges us",
+  charged: "Extra the courier's charged us",
+  checked: "Last asked",
+  listing: "The listing ›",
+  dealt: "Dealt with by {name}: {note}",
+  dealtDo: "It's dealt with",
+  dealtWhy: "What did you do? They see this",
+  refund: "Give their money back",
+  refundWhy: "Why? They see this",
+  extra: "Pass the extra on",
+  extraWhy: "What's it for? They see this",
+  waive: "Don't charge it",
+  waiveWhy: "Why not?",
+  /** how much of it's gone back */
+  refunded: "{amount} of it has gone back to them.",
+} as const;
 
 /** Vehicle checks (/admin/vehicle-checks, migrations 159 and 160): what the supplier charges us, whether every price that has
  *  a check built in covers it, whether checks and history reports are on, and how many we've paid for. */

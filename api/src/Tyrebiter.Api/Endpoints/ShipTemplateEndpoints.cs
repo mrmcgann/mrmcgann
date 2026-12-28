@@ -13,7 +13,8 @@ namespace Tyrebiter.Api.Endpoints;
 ///  - GET /api/seller/shipping-templates (?listings=1 adds their open listings a template can go on): my_shipping_templates().
 ///  - POST /api/seller/shipping-templates { op: "save", template } (its pick-up and shipping checked with List an item's
 ///    own words, a business member's options as its listings' are (migration 116), then shipping_template_save() with its
-///    delivery times (migration 93): every listing on it that can still change changes with it), { op: "delete",
+///    delivery times (migration 93): every listing on it that can still change changes with it; and what it's sent in,
+///    `parcel`: migration 162), { op: "delete",
 ///    id } (its listings keep their shipping), { op: "apply", id, lots } (shipping_template_apply()).
 /// Any member's own, as the member; refusals in the database's words.
 /// </summary>
@@ -81,7 +82,13 @@ public static class ShipTemplateEndpoints
                         // its delivery times (migration 93): passed as they came, for the database to check in its words
                         ["handling"] = t["handling"]?.DeepClone(), ["cutoff"] = t["cutoff"]?.DeepClone(), ["times"] = t["times"]?.DeepClone(),
                     };
-                    return Edge.Json(await db.ScalarAsync(who, "select shipping_template_save($1::jsonb)::text", [body.ToJsonString()], ctx.RequestAborted) ?? "{}");
+                    // what it's sent in (migration 162), checked first, then kept on it and on the listings on it that can still change
+                    if (t["parcel"] is { } parcel) await db.ScalarAsync(who, "select parcel_clean($1::jsonb)::text", [Db.Json(parcel.ToJsonString())], ctx.RequestAborted);
+                    var saved = await db.ScalarAsync(who, "select shipping_template_save($1::jsonb)::text", [body.ToJsonString()], ctx.RequestAborted) ?? "{}";
+                    if (!t.ContainsKey("parcel") || JsonNode.Parse(saved) is not JsonObject done || done["id"] is not { } made) return Edge.Json(saved);
+                    await db.ScalarAsync(who, "select parcel_set('template', $1, $2::jsonb)::text", [(long)Js.Number(made), Db.Json(t["parcel"]?.ToJsonString() ?? "null")], ctx.RequestAborted);
+                    done["templates"] = JsonNode.Parse(await db.ScalarAsync(who, "select (my_shipping_templates(false)->'templates')::text", null, ctx.RequestAborted) ?? "[]");
+                    return Edge.Json(done.ToJsonString());
                 }
                 case "delete":
                     return Edge.Json(await db.ScalarAsync(who, "select shipping_template_delete($1)::text", [Js.Id(b.Number("id")) ?? 0], ctx.RequestAborted) ?? "{}");

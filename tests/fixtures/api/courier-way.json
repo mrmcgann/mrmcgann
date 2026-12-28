@@ -1,0 +1,93 @@
+{
+ "id": 3,
+ "to": {
+  "name": "Ben Buyer",
+  "line1": "7 Example Street",
+  "phone": "0491570157",
+  "state": "QLD",
+  "suburb": "Paddington",
+  "business": false,
+  "postcode": "4064"
+ },
+ "day": "2026-12-28",
+ "lot": 10987,
+ "ref": "CB-00003",
+ "from": {
+  "name": "Sally Seller",
+  "line1": "12 Sample Street",
+  "phone": "0491570156",
+  "state": "QLD",
+  "suburb": "Eagle Farm",
+  "business": false,
+  "postcode": "4009"
+ },
+ "line": "Sample Road picked it up on Monday 28 December. It should arrive between Tuesday 29 December and Wednesday 30 December.",
+ "mine": true,
+ "note": null,
+ "role": "seller",
+ "said": "On its way",
+ "sale": {
+  "at": "2026-12-29T01:12:00+00:00",
+  "id": 3,
+  "gst": 1.16,
+  "how": "balance",
+  "lot": 10987,
+  "ref": "VS-00003",
+  "kind": "courier",
+  "name": "Courier booking",
+  "what": "Eagle Farm QLD to Paddington QLD, with Sample Road (CB-00003)",
+  "amount": 12.74,
+  "status": "paid"
+ },
+ "tone": "good",
+ "asked": null,
+ "extra": 0,
+ "label": false,
+ "price": 12.74,
+ "print": true,
+ "route": "Eagle Farm QLD to Paddington QLD",
+ "state": "moving",
+ "title": "On its way",
+ "answer": null,
+ "arrive": [
+  "2026-12-29",
+  "2026-12-30"
+ ],
+ "day_to": "17:00",
+ "events": [
+  {
+   "at": "2026-12-28T20:00:00Z",
+   "what": "On its way"
+  },
+  {
+   "at": "2026-12-28T03:00:00Z",
+   "what": "Picked up from the sender"
+  }
+ ],
+ "missed": false,
+ "number": "SR00003AU",
+ "parcel": {
+  "kind": "box",
+  "count": 1,
+  "width": 30,
+  "height": 20,
+  "length": 40,
+  "weight": 7.5
+ },
+ "signed": false,
+ "status": "collected",
+ "can_ask": true,
+ "carrier": "Sample Road",
+ "invoice": "00000000-0000-4000-8000-000000001621",
+ "listing": "Brembo brake calipers, front pair",
+ "made_at": "2026-12-29T01:12:00+00:00",
+ "problem": null,
+ "service": "Road",
+ "contents": "Brake calipers",
+ "day_from": "09:00",
+ "can_cancel": false,
+ "cancelling": false,
+ "invoice_ref": "TB-100004",
+ "collected_day": "2026-12-28",
+ "delivered_day": null
+}

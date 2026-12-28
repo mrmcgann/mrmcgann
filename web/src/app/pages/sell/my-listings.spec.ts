@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
+import { booking } from '../../../testing/courier';
 import { MyListingsPage, type MyListing } from './my-listings';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
@@ -80,6 +81,14 @@ describe('My listings: Buy Now only, with a quantity (migration 89)', () => {
     expect(q('sale-b1')!.textContent).toContain('2 for $70');
     expect(q('sale-b1')!.textContent).toContain('2 sold for $70. Your buyer pays you directly');
     expect(q('sale-b1')!.textContent).toContain('Bea Parts');
+    // nobody lodges a notice of disposal for an alternator
+    expect(q('sale-steps')!.querySelectorAll('li')).toHaveLength(3);
+    expect(q('sale-steps')!.textContent).not.toContain('notice of disposal');
+    // and once it's paid there's nothing left on that list: what to do now is what the sale itself says
+    TestBed.resetTestingModule();
+    const p = await open([parts({ sales: [sale('b1', 2, 70, 'paid')] })]);
+    expect(p('market-sale')!.textContent).toContain('Paid. Arrange the pickup with your buyer.');
+    expect(p('sale-steps')).toBeNull();
     expect(q('edit-10900')).toBeNull();
     expect(q('edit-locked-10900')!.textContent).toContain('One has sold, so it stays as buyers saw it.');
   });
@@ -119,6 +128,25 @@ describe('My listings: what\'s still to send (migration 95)', () => {
     expect(q('to-send-c3')).toBeNull();
     q('to-send-show-c2')!.click();
     expect(q('mine-10900')!.id).toBe('mine-10900');
+  });
+
+  it('one a courier\'s coming for says when, isn\'t late while it\'s in hand, and can\'t be marked as sent by hand (migration 162)', async () => {
+    const with_ = (invoice: string, state: string, o: object) => { const x = paid(invoice, 1, state, '2026-12-21'); return { ...x, sale: { ...x.sale, courier: booking({ invoice, ...o }), courier_can: null } }; };
+    const q = await open([parts({ sales: [with_('k1', 'late', {}), paid('k2', 1, 'today', '2026-12-23')] })]);
+    expect(Array.from(q('my-to-send')!.querySelectorAll('[data-testid^="to-send-line-"]')).map((x) => x.textContent)).toEqual(['Send it today, Wednesday 23 December.', 'Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm.']);
+    const sold = q('sale-k1')!;
+    expect(sold.querySelector('[data-testid="sale-courier-line"]')!.textContent).toBe('Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm.');
+    expect(sold.querySelector('[data-testid="sale-courier-label"]')).not.toBeNull();
+    expect(sold.querySelector('[data-testid="sale-mark"]')).toBeNull();
+    expect(q('sale-k2')!.querySelector('[data-testid="sale-mark"]')).not.toBeNull();
+  });
+
+  it('a courier that didn\'t work out leaves it to send again', async () => {
+    const x = paid('k3', 1, 'today', '2026-12-23');
+    const q = await open([parts({ sales: [{ ...x, sale: { ...x.sale, courier: booking({ status: 'cancelled', title: 'Cancelled', line: 'You cancelled the courier. What you paid is going back the way you paid it.', tone: 'off', label: false }), courier_can: 'book' } }] })]);
+    expect(q('to-send-line-k3')!.textContent).toBe('Send it today, Wednesday 23 December.');
+    expect(q('sale-courier-book')!.textContent).toBe('Book another courier');
+    expect(q('sale-mark')).not.toBeNull();
   });
 
   it('shows nothing when everything\'s sent or picked up', async () => {
@@ -251,6 +279,7 @@ describe('My listings: offers (migration 150)', () => {
     expect(q('mine-10920')!.textContent).toContain('Sold for');
     expect(q('mine-10920')!.textContent).toContain('$11,500');
     expect(q('sale-steps')!.textContent).toContain('Call or email your buyer to agree how they\'ll pay');
+    expect(q('sale-steps')!.textContent).toContain('Lodge your notice of disposal');
     expect(q('market-sale')!.textContent).toContain("Your buyer says they've paid. Make sure you have the money before you confirm.");
     expect(q('confirm-paid')!.textContent).toBe("I've got the money");
   });

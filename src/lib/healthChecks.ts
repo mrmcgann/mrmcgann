@@ -795,6 +795,41 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           detail: `${plural(done, "number plate")} in the last day.${v.why_off === "spent" ? " It's back on the 1st, and by make and model it carries on." : ""}` });
   }
 
+  // ---- Couriers (migration 162): shown once a courier company's connected, while one's only practising on a site that takes real
+  // money (it sends nobody, so none is booked), or while a booking someone's paid for waits for one.
+  const couriers = s.marks?.courier;
+  const practising = couriers?.value?.ready !== true && (couriers?.value?.why_off as { why?: unknown } | null)?.why === "practice";
+  if (couriers?.at && (couriers.value?.ready === true || practising || Number(couriers.value?.waiting) > 0)) {
+    const v = couriers.value || {};
+    const n = (k: string) => Math.max(0, Math.round(Number(v[k]) || 0));
+    const age = now - new Date(couriers.at).getTime();
+    const oldest = n("oldest"), failed = n("failed"), done = n("done"), late = n("late");
+    const why = (v.why_off as { why?: unknown } | null)?.why;
+    const said = typeof v.problem === "string" && v.problem ? ` The last one said: “${scrub(v.problem, 160)}”.` : "";
+    const look = "Check the courier company's own status page, our credit account with it, and its key.";
+    add(!(age <= 15 * MIN)
+      ? { key: "jobs.courier", area: AREA_JOBS, status: "warn", title: `Courier bookings haven't run for ${ago(age)}`,
+          detail: "The clock looks at them every minute.", fix: "If the clock is running, look for its errors below." }
+      : practising && !n("waiting")
+      ? { key: "jobs.courier", area: AREA_JOBS, status: "warn", title: "Couriers are off: the courier company's in its practice mode",
+          detail: "It sends nobody, so none is booked while members pay with real money.", fix: "Take it out of its practice mode once you've tried it (infra/README.md, step 26)." }
+      : v.ready !== true || oldest > 900
+      ? { key: "jobs.courier", area: AREA_JOBS, status: "fail", title: `${plural(n("waiting"), "courier")} paid for and not booked`,
+          detail: practising ? "The courier company's in its practice mode, which sends nobody. Each is given back by itself after a day."
+            : v.ready !== true ? "No courier company is connected any more. Each is given back by itself after a day." : `The oldest has waited ${ago(oldest * 1000)}. Each is given back by itself after 5 tries.${said}`,
+          fix: practising ? "Take it out of its practice mode (infra/README.md, step 26)." : v.ready !== true ? "Connect one (infra/README.md, step 26)." : look }
+      : why === "team" || why === "price"
+      ? { key: "jobs.courier", area: AREA_JOBS, status: "warn", title: "Couriers can't be booked",
+          detail: why === "team" ? "Our team turned them off." : "What goes on top of the courier's price isn't filled in, or is too little to cover a card payment.", fix: "Put it right on Admin → Couriers." }
+      : failed && failed >= done
+      ? { key: "jobs.courier", area: AREA_JOBS, status: "warn", title: `${plural(failed, "courier")} couldn't be booked`,
+          detail: `${done ? done.toLocaleString("en-AU") : "None"} could be, in the last day. Whoever paid has their money back.${said}`, fix: look }
+      : late
+      ? { key: "jobs.courier", area: AREA_JOBS, status: "warn", title: `${plural(late, "courier booking")} not looked at for 3 hours`,
+          detail: "Each is asked about every hour or two once it's due to be picked up, so its sender and its buyer can be told where it is.", fix: "It catches up by itself once the courier company answers. If it goes on, look at its status page." }
+      : { key: "jobs.courier", area: AREA_JOBS, status: "ok", title: "Couriers are being booked", detail: `${plural(done, "booking")} in the last day.` });
+  }
+
   // ---- On call (migration 101): each Site health run says who's on call (oncall_tick()); nothing shows until the rota
   // has been used. Nobody on call means everyone on the team is texted, and someone without a checked mobile only emailed.
   const rota = s.marks?.oncall;

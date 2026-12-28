@@ -22,6 +22,8 @@ export interface SiteConfig {
   vehicle?: { report: boolean; inspections: boolean; mechanics: boolean };
   /** Value my car is in the menus (migration 161): it can price enough models to be any use, or our team said so */
   value?: boolean;
+  /** couriers can be booked (migration 162) */
+  couriers?: boolean;
 }
 
 export const SERVER_SITE_CONFIG = new InjectionToken<SiteConfig>('Tyrebiter site config, on the server');

@@ -11,10 +11,11 @@ namespace Tyrebiter.Api.Endpoints;
 /// Before you buy, and another background check (migrations 159 and 160; register sections 113 and 114). Never cached, and as the
 /// member, but for the workshops near a place, which anyone can look up:
 /// <c>GET /api/services</c>: what they can pay with (their balance, a business's account, their saved cards).
-/// <c>POST /api/services</c>: buy one: <c>{ kind: "check", lotId }</c> for one of their own listings, or <c>{ kind: "report" }</c> with
-/// a <c>lotId</c>, or a <c>plate</c> and <c>state</c>, or a <c>vin</c>; and <c>method</c> "balance", "account" or "card" (a new card on
+/// <c>POST /api/services</c>: buy one: <c>{ kind: "check", lotId }</c> for one of their own listings, <c>{ kind: "report" }</c> with
+/// a <c>lotId</c>, or a <c>plate</c> and <c>state</c>, or a <c>vin</c>, or <c>{ kind: "courier", booking }</c> (courier_start(): a price they were
+/// just given by <see cref="CourierEndpoints"/>, the day, both ends and what's in it); and <c>method</c> "balance", "account" or "card" (a new card on
 /// Stripe's page, or <c>card</c>, one of their saved ones; <c>app: true</c> for an app's card sheet). Paid: <c>{ paid, sale, background
-/// | report }</c>; else where to pay (<c>url</c>, or <c>clientSecret</c>), then <c>POST /api/services/confirm { sessionId | intentId }</c>.
+/// | report | courier }</c>; else where to pay (<c>url</c>, or <c>clientSecret</c>), then <c>POST /api/services/confirm { sessionId | intentId }</c>.
 /// <c>GET /api/reports</c> and <c>/api/reports/{id}</c>: the history reports they've bought, and one in words (reportSections()).
 /// <c>GET /api/mechanics?near=&amp;within=</c>: businesses on Tyrebiter that say they do servicing, nearest first (workshops_near()).
 /// Their tax invoices, a report's PDF and its PPSR certificate are <see cref="PaperEndpoints"/>'.
@@ -62,14 +63,16 @@ public static class ServiceEndpoints
         if (!await limits.AllowAsync($"service:{me}", 30, 3600)) return Members.Fail("Too many attempts. Try again in a while.", 429);
         var kind = b.Text("kind");
         var lot = Js.Id(b.Number("lotId")) is > 0 and var l ? l : (long?)null;
-        if (kind is not ("check" or "report") || (kind == "check" && lot is null)) return Members.Fail(ServiceWords.Said("which"));
+        var booking = kind == "courier" ? b.Object("booking") : null;
+        if (kind is not ("check" or "report" or "courier") || (kind == "check" && lot is null)) return Members.Fail(ServiceWords.Said("which"));
+        if (kind == "courier" && booking is null) return Members.Fail(CourierWords.Said("which"));
         var method = b.Text("method");
         if (method is not ("balance" or "account" or "card")) return Members.Fail(ServiceWords.Said("how"));
         long? card = method == "card" && b.Truthy("card") ? Js.Id(b.Number("card")) ?? 0 : null;
         if (card == 0) return Members.Fail(SavedCards.Said("notFound"), 404);
         try
         {
-            var sale = await sales.AskAsync(who, kind, lot, b.Text("plate"), b.Text("state"), b.Text("vin"));
+            var sale = await sales.AskAsync(who, kind, lot, b.Text("plate"), b.Text("state"), b.Text("vin"), booking);
             var id = (long)Js.Number(sale["id"]);
             if (method != "card") await sales.PayAsync(who, id, method == "account");
             else

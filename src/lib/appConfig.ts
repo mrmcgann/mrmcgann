@@ -32,6 +32,9 @@ export interface AppEnv {
   /** Value my car (migration 161): the page is on, it's in the menus (it can price enough models to be any use, or our team
    *  says so), and number plates can be valued too */
   value?: { on: boolean; shown: boolean; plates: boolean } | null;
+  /** couriers (migration 162): what one costs can be shown, and one booked (a courier company's connected, and it's not
+   *  switched off) */
+  couriers?: boolean;
 }
 
 type Settings = Record<string, Record<string, unknown> | undefined>;
@@ -82,6 +85,8 @@ export function appConfig(raw: Settings, env: AppEnv) {
     vehicle: { check: env.vehicle?.check ?? null, report: env.vehicle?.report ?? null, inspections: env.vehicle?.inspections === true, mechanics: env.vehicle?.mechanics === true },
     // Value my car (migration 161): the page, its place in the menus, and by number plate too
     value: { on: env.value?.on === true, shown: env.value?.on === true && env.value?.shown === true, plates: env.value?.on === true && env.value?.plates === true },
+    // couriers (migration 162): estimates in Start a listing and on shipping templates, and booking one
+    couriers: env.couriers === true,
     // every vehicle is sold only under the hammer (no Buy Now, tenders or offers)
     liveOnly: (settings.auction as { live_only?: boolean } | undefined)?.live_only === true,
     // how the auctions run: "own" (the marketplace: each listing closes when its seller chose), "weekly" or "live"

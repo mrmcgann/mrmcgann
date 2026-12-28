@@ -2,14 +2,16 @@ import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, 
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { phoneShown } from '@/lib/buyWords';
-import { FAILED_SALE_REASONS, SELLER_PAID_STEPS } from '@/lib/marketplace';
+import { FAILED_SALE_REASONS, SELLER_PAID_STEPS, sellerSteps } from '@/lib/marketplace';
 import { DECIDE, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay } from '@/lib/sellWords';
 import { ARRANGE_WORDS, CANCEL_WORDS, DELIVERY_WORDS, cancelLine, cancelledLine, refundLine, sendByLine, sentProblem, shipToLine, shippingCell, trackingLine, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
 import { FELL_THROUGH, FELL_THROUGH_LIMITS, fellThroughCancelledLine, fellThroughChoices, fellThroughNoteProblem, fellThroughSellerLine, fill, type FellThroughOptions, type FellThroughReason, type FellThroughView } from '@/lib/fellThrough';
 import { DISPUTE_WORDS, disputeLine } from '@/lib/disputes';
 import { moneyAuto } from '@/lib/format';
+import type { CourierBooking, CourierCan } from '@/lib/courier';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
+import { SaleCourier } from './sale-courier';
 
 /** seller_questions(): a question a buyer asked on one of the seller's listings (migration 51). */
 export type SellerQuestion = { id: string; lot_id: number; title: string; question: string; answer: string | null; status: string; at: string; answered_at: string | null };
@@ -34,6 +36,8 @@ export type SaleView = {
    *  refund owed, and the day the seller said they'd refunded it; its dispute report (migration 96) */
   cancel_from?: string | null; can_cancel?: boolean; cancelled_by?: string | null; cancelled_day?: string | null; cancel_reason?: string | null;
   refund_due?: number | null; refunded_day?: string | null;
+  /** the courier either of them has booked for it, and what one can do for it now (migration 162) */
+  courier?: CourierBooking | null; courier_can?: CourierCan;
   dispute?: { id: number; status: string; reason: string; outcome: string | null; day: string | null; closed_day: string | null } | null;
 };
 
@@ -174,7 +178,7 @@ export class SellerReserve {
 /** The seller's side of a sale on the marketplace: who bought it, confirming the money's in, or a sale that fell through. */
 @Component({
   selector: 'tb-market-sale',
-  imports: [RouterLink],
+  imports: [RouterLink, SaleCourier],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
@@ -240,8 +244,10 @@ export class SellerReserve {
           </div>
         }
       }
+      <!-- a courier for it (migration 162): booked from here, and followed; it marks it as sent once it's picked up -->
+      <tb-sale-courier [invoice]="s.invoice" [courier]="s.courier" [can]="s.courier_can" [seller]="true" />
       <!-- sending it (migration 93): once it's paid, by the day it's due, then marked as sent with its tracking -->
-      @if (paid() && sends()) {
+      @if (paid() && sends() && !carried()) {
         @if (s.sent_at && !marking()) {
           <span data-testid="sale-sent"><b>{{ dw.sentSeller }}</b>@if (tracking(); as tl) { {{ tl }}} <button type="button" class="linkbtn" (click)="startMark()" data-testid="sent-edit">{{ dw.editTracking }}</button></span>
         } @else {
@@ -263,7 +269,11 @@ export class SellerReserve {
         }
       }
       @if (!paid() && s.buyer_says_paid_at) { <span class="notice ok" style="margin:0">{{ s.arrange ? aw.saysPaid : w.saysPaid }}</span> }
-      <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px" data-testid="sale-steps">@for (x of s.arrange ? aw.sellerSteps : steps; track x) { <li>{{ x }}</li> }</ol>
+      @if (steps().length === 1) {
+        <span data-testid="sale-steps">{{ steps()[0] }}</span>
+      } @else if (steps().length) {
+        <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px" data-testid="sale-steps">@for (x of steps(); track x) { <li>{{ x }}</li> }</ol>
+      }
       <!-- the sale has fallen through (migration 142, the reference site's way): where telling us is up to, and taking it back -->
       @if (ftLine(); as fl) {
         <div class="notice" [class.ok]="s.problem?.status !== 'open'" style="margin:0;display:flex;flex-direction:column;gap:8px" role="status" data-testid="fell-through">
@@ -311,7 +321,9 @@ export class MarketSale {
   readonly changed = output<void>();
   readonly w = SALE_WORDS;
   readonly aw = ARRANGE_WORDS;
-  readonly steps = SELLER_PAID_STEPS;
+  /** parts or gear, which nobody registers */
+  readonly parts = input(false);
+  readonly steps = computed(() => sellerSteps(this.sale().arrange ? ARRANGE_WORDS.sellerSteps : SELLER_PAID_STEPS, this.parts(), this.paid()));
   readonly paid = computed(() => this.sale().status === 'paid');
   readonly busy = signal(false);
   readonly err = signal('');
@@ -337,6 +349,8 @@ export class MarketSale {
   readonly shipNote = signal('');
   /** sending it (migration 93): what's sent (not a pick-up), the day it's due, and its courier and tracking number */
   readonly sends = computed(() => ['free', 'ship', 'combine', 'later'].includes(this.sale().delivery?.kind ?? ''));
+  /** there's a courier booked for it (migration 162), which marks it as sent and has its tracking */
+  readonly carried = computed(() => { const c = this.sale().courier; return !!c && c.status !== 'cancelled' && c.status !== 'failed'; });
   readonly sendBy = computed(() => sendByLine(this.sale().send_by, true, this.sale().send_state));
   /** cancelling, a cancelled sale's refund and its dispute report (migration 96) */
   readonly cw = CANCEL_WORDS;

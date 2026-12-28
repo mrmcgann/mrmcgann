@@ -1,12 +1,15 @@
-// What a member buys on its own (migration 159; register section 113): another background check for their listing, or a
-// vehicle history report (migration 160, vehicleReport.ts). Paid from their Tyrebiter balance, on a business's monthly
+// What a member buys on its own (migration 159; register section 113): another background check for their listing, a vehicle
+// history report (migration 160, vehicleReport.ts), or a courier (migration 162, courier.ts). Paid from their Tyrebiter balance, on a business's monthly
 // account or by card (a saved one, or a new one on Stripe's page; in the apps, Stripe's card sheet), and given back in full
 // when what was bought can't be done. Pure: the website's words, both apps' (shared.json's words.services) and the API's
 // (Words/ServiceWords.cs).
 import { moneyAuto } from "./format.ts";
 import type { SavedCard } from "./savedCards.ts";
 
-export type ServiceKind = "check" | "report";
+/** courier_extra: what a courier charged on top afterwards, passed on. */
+export type ServiceKind = "check" | "report" | "courier" | "courier_extra";
+/** The ones with a set price (service_price()); a courier's is its own each time (courier_price()). */
+export type PricedService = "check" | "report";
 /** One bought, or about to be (service_doc()). */
 export interface ServiceSale {
   id: number; ref: string; kind: ServiceKind; name: string; what: string; lot: number | null; amount: number; gst: number;
@@ -24,14 +27,14 @@ export interface ServiceWays {
 export type ServiceWay = "account" | "balance" | "card";
 
 /** What each costs, GST included, from the settings (service_price()), or the launch price. */
-export const DEFAULT_SERVICE_PRICES: Record<ServiceKind, number> = { check: 6.6, report: 24.95 };
-export function servicePrice(kind: ServiceKind, selling: unknown): number {
+export const DEFAULT_SERVICE_PRICES: Record<PricedService, number> = { check: 6.6, report: 24.95 };
+export function servicePrice(kind: PricedService, selling: unknown): number {
   const n = Number((selling as { services?: Record<string, unknown> } | null | undefined)?.services?.[kind]);
   return n > 0 ? n : DEFAULT_SERVICE_PRICES[kind];
 }
 
 /** service_name() */
-export const SERVICE_NAMES: Record<ServiceKind, string> = { check: "Background check", report: "Vehicle history report" };
+export const SERVICE_NAMES: Record<ServiceKind, string> = { check: "Background check", report: "Vehicle history report", courier: "Courier booking", courier_extra: "Extra courier charge" };
 
 export const SERVICE_PAY = {
   how: "How to pay",
@@ -67,6 +70,12 @@ export const SERVICE_SAID = {
 } as const;
 
 const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}/g, (all, k: string) => blanks[k] ?? all);
+
+/** What a courier's booked with (courier_start()): one of the prices just given, the day, what's in it, both ends, and that they agree. */
+export interface CourierWanted {
+  quote: string; option: string; day: string; agree: boolean; contents: string; note: string; from: CourierEnd; to: CourierEnd;
+}
+export interface CourierEnd { name?: string | null; company?: string | null; line1?: string | null; line2?: string | null; phone?: string | null }
 
 /** Whether a way can pay what it costs. */
 export function serviceCan(w: ServiceWays | null | undefined, due: number, way: ServiceWay): boolean {

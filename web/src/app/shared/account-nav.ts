@@ -14,7 +14,7 @@ import type { Profile } from '@/lib/types';
 import { Session } from '../core/session';
 import { Site } from '../core/site';
 
-export type AccountPage = 'account' | 'advertising' | 'api' | 'autopay' | 'balance' | 'cards' | 'chats' | 'invoicing' | 'notifications' | 'recent' | 'reports' | 'security' | 'store' | 'teams' | 'watchlist';
+export type AccountPage = 'account' | 'advertising' | 'api' | 'autopay' | 'balance' | 'cards' | 'chats' | 'couriers' | 'invoicing' | 'notifications' | 'recent' | 'reports' | 'security' | 'store' | 'teams' | 'watchlist';
 
 /** My Tyrebiter's side menu, the way the reference site's is: buying, selling, and the account with its balance. */
 @Component({
@@ -36,6 +36,7 @@ export type AccountPage = 'account' | 'advertising' | 'api' | 'autopay' | 'balan
       <span class="h">Selling</span>
       <a routerLink="/sell/dashboard">My listings</a>
       <a routerLink="/sell">List an item</a>
+      @if (couriersOn || profile()?.couriers || current() === 'couriers') { <a routerLink="/account/couriers" [class.on]="current() === 'couriers'" data-testid="nav-couriers">{{ couriers }}</a> }
       <a routerLink="/account/store" [class.on]="current() === 'store'">Your store</a>
       @if (profile()?.dealer || profile()?.has_store) { <a routerLink="/dealer" data-testid="nav-dealer">{{ dealer }}</a> }
       @if (profile()?.team_invites || (profile()?.dealer && profile()!.dealer!.role !== 'owner') || current() === 'teams') {
@@ -76,6 +77,9 @@ export class AccountNav {
   /** the vehicle history reports they've bought (migration 160): while they're sold, and for anyone who has one */
   readonly reports = 'Vehicle history reports';
   readonly reportsOn = !!inject(Site).config.vehicle?.report;
+  /** the couriers they've booked (migration 162): while they can be booked, and for anyone who has */
+  readonly couriers = 'Courier bookings';
+  readonly couriersOn = !!inject(Site).config.couriers;
   /** the cards they've saved to pay Tyrebiter's fees with (migration 132), the reference site's Payment methods */
   readonly cards = SAVED_CARDS_PAGE.menu;
   /** fees charged to a saved card each Thursday (migration 133), the reference site's AutoPay */

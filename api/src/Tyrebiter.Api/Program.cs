@@ -281,6 +281,20 @@ builder.Services.AddSingleton<IVehicleReports>((sp) =>
     string.Equals(config["Checks:Reports"], "test", StringComparison.OrdinalIgnoreCase) && sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.TestMode
         ? new TestVehicleReports() : new NoVehicleReports());
 builder.Services.AddSingleton<VehicleReports>();
+// shipping estimates and Book a courier (migration 162; register section 116): the company that books couriers for us, once
+// one's chosen (ICourier). Until then there are no estimates and nothing to book. Couriers__Supplier "transdirect" with its key
+// (Couriers__Demo "true" for its practice mode, never while members pay with real money), or "test" (never on the live site) for
+// made-up answers in development.
+builder.Services.Configure<CourierOptions>(config.GetSection("Couriers"));
+builder.Services.PostConfigure<CourierOptions>((o) => o.RealMoney = stripeKey.StartsWith("sk_live", StringComparison.Ordinal));
+builder.Services.AddHttpClient("courier", (c) => c.Timeout = TimeSpan.FromSeconds(25)).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<ICourier>((sp) => config["Couriers:Supplier"]?.ToUpperInvariant() switch
+{
+    "TRANSDIRECT" => ActivatorUtilities.CreateInstance<TransdirectCourier>(sp),
+    "TEST" when sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.TestMode => new TestCourier(sp.GetService<TimeProvider>()),
+    _ => new NoCourier(),
+});
+builder.Services.AddSingleton<CourierDesk>();
 builder.Services.AddSingleton<ServiceSales>();
 // Value my car by number plate (migration 161; register section 115): whoever values one for us, once one's chosen
 // (IVehicleValuer). Until then it's by make, model and year alone, from our own sales; Checks__Valuer "test" (never on the
@@ -522,6 +536,7 @@ app.MapSuggestEndpoints();
 app.MapPlacesEndpoints();
 app.MapValueEndpoints();
 app.MapServiceEndpoints();
+app.MapCourierEndpoints();
 app.MapOnCallReplyEndpoints();
 app.MapPaperEndpoints();
 app.MapStripeWebhook();

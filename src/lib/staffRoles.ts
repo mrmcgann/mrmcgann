@@ -46,6 +46,8 @@ export const STAFF_PAGES: Record<string, readonly StaffRole[]> = {
   "car-ratings": ["support"],
   // what our vehicle checks cost us, what they're sold for, and turning them on and off (migration 160)
   "vehicle-checks": ["finance", "support"],
+  // couriers members have booked (migration 162): the ones that need a hand, and what goes on top of the courier's price
+  couriers: ["support", "finance"],
   insights: ["marketing"], seo: ["marketing"], newsletter: ["marketing"],
   health: ["tech"], "site-status": ["tech"], "api-apps": ["tech"],
   security: [], staff: [],
@@ -73,6 +75,8 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   "listing-ratings": ["support", "safety"], "car-ratings": ["support"],
   // vehicle checks and history reports (migration 160): what they cost us, and turning them on or off
   "vehicle-costs": ["finance"], "vehicle-switch": ["finance", "support"],
+  // a courier booking (migration 162): dealt with, given back, or its extra charge passed on or not; and what goes on top
+  courier: ["support", "finance"], "courier-settings": ["finance"],
   "remove-bidder": ["safety"], "listing-fee-refund": ["finance"],
   // refunds of our fees (migration 142): any fee, in part or in full, back the way it was paid
   "fee-refund": ["finance"],
@@ -112,7 +116,7 @@ export const SETTING_ROLES: Record<string, readonly StaffRole[]> = {
 /** Each kind in the queue (queue_days()) and the roles it's waiting on: staff_queue_roles() in the database, word for word. */
 export const QUEUE_ROLES: Record<string, readonly StaffRole[]> = {
   report: ["safety"], check: ["safety"], background: ["safety"], pattern: ["safety"], risk: ["safety"], feedback: ["safety"], chat: ["safety"],
-  dispute: ["support"], sale: ["support"], message: ["support"],
+  dispute: ["support"], sale: ["support"], message: ["support"], courier: ["support"],
   store: ["sales", "safety"], licence: ["sales", "safety"], make: ["sales"], campaign: ["sales"], adcomplaint: ["sales"],
   invoicing: ["finance"], cashout: ["finance"], apiapp: ["tech"],
 };

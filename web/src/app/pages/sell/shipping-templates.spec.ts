@@ -4,6 +4,7 @@ import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
+import { COURIER_PLACES, estimateChoices } from '@/lib/courier';
 import type { ShippingTemplate } from '@/lib/shipTemplates';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
@@ -18,16 +19,16 @@ const LISTINGS = [
   { id: 13, title: 'Roof racks, pair', status: 'live', method: 'auction', category: 'car-parts', stock_ref: null, template: null, can: false },
 ];
 
-async function open(o: { templates?: ShippingTemplate[]; post?: (body: Record<string, unknown>) => unknown; business?: boolean } = {}) {
+async function open(o: { templates?: ShippingTemplate[]; post?: (body: Record<string, unknown>) => unknown; business?: boolean; couriers?: boolean; me?: object } = {}) {
   const sent: Record<string, unknown>[] = [];
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: Session, useValue: { me: signal(o.business ? { profile: { membership: 'business' } } : null), member: async () => true, load: async () => null } },
+      { provide: Session, useValue: { me: signal(o.me ?? (o.business ? { profile: { membership: 'business' } } : null)), member: async () => true, load: async () => null } },
       {
         provide: Api,
         useValue: {
-          get: (_: string, params?: Record<string, string>) => of({ max: 20, templates: o.templates ?? [COURIER], listings: params?.['listings'] ? LISTINGS : null }),
+          get: (path: string, params?: Record<string, string>) => of(path === '/api/app/config' ? { couriers: o.couriers === true } : { max: 20, templates: o.templates ?? [COURIER], listings: params?.['listings'] ? LISTINGS : null }),
           post: (_: string, body: Record<string, unknown>) => { sent.push(body); const r = o.post?.(body); return r instanceof HttpErrorResponse ? throwError(() => r) : of(r ?? {}); },
         },
       },
@@ -110,6 +111,39 @@ describe('Shipping templates (migration 92)', () => {
       ship_per: 'item', combine: 20, handling: 2, cutoff: '14:30', times: ['5-10'] } });
     expect(q('st-said')!.textContent).toBe('Saved.');
     expect(q('st-8')).not.toBeNull();
+  });
+
+  it('takes a courier\'s prices for what it\'s sent in, with where each goes and how long it takes (migration 162)', async () => {
+    const states = COURIER_PLACES.map((p) => ({ state: p.state, city: { price: 12, days: [1, 2] as [number, number] }, region: p.region ? { price: 18.5, days: [2, 5] as [number, number] } : null }));
+    const { q, sent, settle, type } = await open({ templates: [], couriers: true, me: { profile: { suburb: 'Dubbo', state: 'NSW', postcode: '2830' } },
+      post: (b) => (b['op'] === 'save' ? { id: 8, changed: 0, kept: 0, templates: [] } : { ok: true, from: { suburb: 'Dubbo', state: 'NSW', postcode: '2830' }, parcel: { kind: 'bag', length: 30, width: 20, height: 5, weight: 1, count: 1 }, states, choices: estimateChoices(states) }) });
+    q('st-make')!.click();
+    await settle();
+    expect(q('courier-estimate')).toBeNull();
+    q('st-ship-costs')!.click();
+    await settle();
+    q('courier-open')!.click();
+    await settle();
+    // where they'd send from is their own address until they say otherwise
+    expect((q('courier-suburb') as HTMLInputElement).value).toBe('Dubbo');
+    q('parcel-bag')!.click();
+    for (const [k, v] of [['parcel-length', '30'], ['parcel-width', '20'], ['parcel-height', '5'], ['parcel-weight', '1']]) type(k, v);
+    await settle();
+    q('courier-ask')!.click();
+    await settle();
+    q('courier-use-wide')!.click();
+    await settle();
+    expect((q('st-ship-label-0') as HTMLInputElement).value).toBe('Courier Australia-wide');
+    expect((q('st-to-0') as HTMLSelectElement).value).toBe('AU');
+    expect((q('st-time-0') as HTMLSelectElement).value).toBe('2-5');
+    type('st-name', 'Small parcel');
+    type('st-handling', '1');
+    type('st-cutoff', '12:00');
+    await settle();
+    q('st-save')!.click();
+    await settle();
+    expect(sent.at(-1)).toEqual({ op: 'save', template: { name: 'Small parcel', pickup: 'allowed', ship_free: false, ship_arrange: false, shipping: [{ label: 'Courier Australia-wide', cost: 18.5, to: 'AU' }],
+      ship_per: 'item', combine: null, handling: 1, cutoff: '12:00', times: ['2-5'], parcel: { kind: 'bag', length: 30, width: 20, height: 5, weight: 1, count: 1 } } });
   });
 
   it('keeps a delivery time chosen before the option has its name', async () => {

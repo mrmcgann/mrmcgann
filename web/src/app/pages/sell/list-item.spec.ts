@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { COURIER_PLACES, estimateChoices } from '@/lib/courier';
 import { BLANK_LISTING, type ListingForm } from '@/lib/listItem';
 import type { ShippingTemplate } from '@/lib/shipTemplates';
 import { VIDEO_WORDS, youtubeWatch } from '@/lib/listingVideo';
@@ -92,6 +93,44 @@ describe('List an item: a shipping template (migration 92)', () => {
   it('links to the templates page', async () => {
     const { q } = await open();
     expect(q('li-templates')!.getAttribute('href')).toBe('/sell/shipping-templates');
+  });
+});
+
+describe('List an item: what a courier would cost (migration 162)', () => {
+  const STATES = COURIER_PLACES.map((p) => ({ state: p.state, city: { price: 12, days: [1, 2] as [number, number] }, region: p.region ? { price: 18.5, days: [2, 5] as [number, number] } : null }));
+  const parcel = { kind: 'box', length: 40, width: 30, height: 20, weight: 5, count: 1 };
+  const answer = (path: string) => (path === '/api/couriers/estimate' ? { ok: true, from: { suburb: 'Eagle Farm', state: 'QLD', postcode: '4009' }, parcel, states: STATES, choices: estimateChoices(STATES) } : { id: 501 });
+
+  it('puts a courier\'s prices on it in place of what\'s there, and keeps what it\'s sent in', async () => {
+    const { q, settle, sent, paths } = await open(null, { config: { couriers: true }, draft: { parcel }, answer });
+    // it was measured before: what they said is still there
+    q('courier-open')!.click();
+    await settle();
+    expect((q('parcel-weight') as HTMLInputElement).value).toBe('5');
+    q('courier-ask')!.click();
+    await settle();
+    expect(paths).toEqual(['/api/couriers/estimate']);
+    q('courier-use-wide')!.click();
+    await settle();
+    expect((q('li-ship-label-0') as HTMLInputElement).value).toBe('Own courier');
+    expect((q('li-ship-label-1') as HTMLInputElement).value).toBe('Courier Australia-wide');
+    expect((q('li-ship-cost-1') as HTMLInputElement).value).toBe('18.50');
+    q('li-next')!.click();
+    await settle();
+    expect(sent[1]).toMatchObject({ op: 'save', id: 501, step: 'delivery', parcel });
+    expect((sent[1]['form'] as ListingForm).shipping).toEqual([{ label: 'Own courier', cost: 20 }, { label: 'Courier Australia-wide', cost: 18.5, to: 'AU' }]);
+  });
+
+  it('isn\'t there for anything a courier can\'t carry, and what it was sent in is left alone while they\'re off', async () => {
+    let x = await open(null, { config: { couriers: true }, form: { ...FORM, category: 'cars', kind: 'ute', year: '2016', sale: 'auction' } });
+    expect(x.q('courier-estimate')).toBeNull();
+    TestBed.resetTestingModule();
+    x = await open(null, { config: { couriers: false }, draft: { parcel } });
+    expect(x.q('courier-estimate')).toBeNull();
+    x.q('li-next')!.click();
+    await x.settle();
+    expect(x.sent[0]['op']).toBe('save');
+    expect(JSON.parse(JSON.stringify(x.sent[0]))).not.toHaveProperty('parcel');
   });
 });
 

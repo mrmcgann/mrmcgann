@@ -1,0 +1,149 @@
+{
+ "lot": {
+  "state": "QLD",
+  "title": "Brembo brake calipers, front pair",
+  "category": "car-parts",
+  "gst_status": "private",
+  "registration": null
+ },
+ "problem": null,
+ "contacts": {
+  "lot": 10987,
+  "pay": {
+   "bsb": "064000",
+   "payid": null,
+   "account_name": "S Seller",
+   "account_number": "12345678"
+  },
+  "ref": "TB-100004",
+  "role": "buyer",
+  "buyer": null,
+  "price": 180,
+  "title": "Brembo brake calipers, front pair",
+  "total": 194,
+  "due_at": "2027-01-04T00:51:31.352227+10:00",
+  "pickup": null,
+  "seller": {
+   "name": "Sally Seller",
+   "email": "sally@example.com",
+   "mobile": "0491570156",
+   "company": null
+  },
+  "status": "paid",
+  "arrange": false,
+  "choices": null,
+  "combine": null,
+  "courier": {
+   "id": 3,
+   "day": "2026-12-28",
+   "ref": "CB-00003",
+   "line": "Sample Road picked it up on Monday 28 December. It should arrive between Tuesday 29 December and Wednesday 30 December.",
+   "mine": false,
+   "role": "seller",
+   "said": "On its way",
+   "tone": "good",
+   "label": false,
+   "print": true,
+   "route": "Eagle Farm QLD to Paddington QLD",
+   "state": "moving",
+   "title": "On its way",
+   "arrive": [
+    "2026-12-29",
+    "2026-12-30"
+   ],
+   "day_to": "17:00",
+   "events": [
+    {
+     "at": "2026-12-28T20:00:00Z",
+     "what": "On its way"
+    },
+    {
+     "at": "2026-12-28T03:00:00Z",
+     "what": "Picked up from the sender"
+    }
+   ],
+   "missed": false,
+   "number": "SR00003AU",
+   "parcel": {
+    "kind": "box",
+    "count": 1,
+    "width": 30,
+    "height": 20,
+    "length": 40,
+    "weight": 7.5
+   },
+   "signed": false,
+   "status": "collected",
+   "carrier": "Sample Road",
+   "service": "Road",
+   "contents": "Brake calipers",
+   "day_from": "09:00",
+   "collected_day": "2026-12-28",
+   "delivered_day": null
+  },
+  "dispute": null,
+  "invoice": "00000000-0000-4000-8000-000000001621",
+  "paid_at": "2026-12-29T01:12:00+00:00",
+  "send_by": "2027-01-06",
+  "sent_at": "2026-12-29T01:12:00+00:00",
+  "ship_to": {
+   "name": "Ben Buyer",
+   "line1": "7 Example Street",
+   "state": "QLD",
+   "suburb": "Paddington",
+   "postcode": "4064"
+  },
+  "delivery": {
+   "key": "ship:0",
+   "per": "item",
+   "cost": 14,
+   "kind": "ship",
+   "label": "Courier Australia-wide"
+  },
+  "quantity": 1,
+  "shipping": 14,
+  "ship_note": null,
+  "can_cancel": false,
+  "refund_due": null,
+  "send_state": "sent",
+  "unit_price": 180,
+  "cancel_from": null,
+  "courier_can": null,
+  "delivery_at": "2026-12-29T01:12:00+00:00",
+  "sent_number": "SR00003AU",
+  "cancelled_at": null,
+  "cancelled_by": null,
+  "refunded_day": null,
+  "sent_courier": "Sample Road",
+  "ship_sent_at": null,
+  "ship_to_last": null,
+  "cancel_reason": null,
+  "cancelled_day": null,
+  "dispute_until": "2027-01-28T00:51:31.352227+10:00",
+  "buyer_says_paid_at": null,
+  "seller_refunded_at": null
+ },
+ "feedback": {
+  "mine": null,
+  "role": "buyer",
+  "theirs": null,
+  "has_name": true,
+  "open_until": "2027-02-27T00:51:31.352227+10:00"
+ },
+ "purchase": {
+  "id": "00000000-0000-4000-8000-000000001621",
+  "ref": "TB-100004",
+  "price": 180,
+  "total": 180,
+  "due_at": "2027-01-04T00:51:31.352227+10:00",
+  "lot_id": 10987,
+  "status": "paid",
+  "quantity": 1,
+  "created_at": "2026-12-29T01:12:00+00:00",
+  "pay_method": "direct",
+  "unit_price": 180,
+  "cancel_reason": null,
+  "buyer_says_paid_at": null
+ },
+ "background": null
+}

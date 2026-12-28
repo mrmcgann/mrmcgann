@@ -13,6 +13,7 @@ import {
 } from '@/lib/listItem';
 import { moneyAuto } from '@/lib/format';
 import { SHIP_MAX, destOnly } from '@/lib/shipping';
+import { BLANK_PARCEL, parcelDraft, parcelFrom, parcelProblem, withEstimate, type EstimateOption, type Parcel, type ParcelDraft } from '@/lib/courier';
 import { DEFAULT_RUN_DAYS, RUN_DAYS_MAX, RUN_DAYS_MIN, classifiedDays, closeAt, closeLabel, hourLabel } from '@/lib/listingPlans';
 import { phoneShown } from '@/lib/buyWords';
 import { ACCOUNT_PAY } from '@/lib/billing';
@@ -26,6 +27,7 @@ import { privatePage } from '../../core/page';
 import { errorCode, errorText } from '../../core/errors';
 import { CarArt } from '../../shared/car-art';
 import { CostInput } from '../../shared/cost-input';
+import { CourierEstimate } from '../../shared/courier-estimate';
 import { ListPhotos, type ListPhoto } from '../../shared/list-photos';
 import { PlanPicker } from '../../shared/plan-picker';
 import { DescribeBox } from '../../shared/describe-box';
@@ -46,6 +48,8 @@ interface Draft {
   edit: { state: 'open' | 'bids' | 'sold' | 'closed'; locks: Key[]; closes: string | null } | null;
   /** the shipping template it's on (migration 92) */
   shipTemplate?: number | null;
+  /** what it'll be sent in (migration 162) */
+  parcel?: Parcel | null;
 }
 
 /** The last step's own answers: their member name, where it is, the account their buyer pays into. */
@@ -67,7 +71,7 @@ const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(m
  */
 @Component({
   selector: 'tb-list-item-page',
-  imports: [RouterLink, NgTemplateOutlet, CarArt, CostInput, ListPhotos, PlanPicker, DescribeBox, PriceGuideBox, TitleIdeas],
+  imports: [RouterLink, NgTemplateOutlet, CarArt, CostInput, CourierEstimate, ListPhotos, PlanPicker, DescribeBox, PriceGuideBox, TitleIdeas],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" style="max-width:980px;padding:clamp(32px,5vw,64px) 16px;display:flex;flex-direction:column;gap:24px">
@@ -418,6 +422,8 @@ const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(m
                     }
                     @if (f().shipping.length < shipMax) { <button type="button" class="btn btn-soft" style="align-self:flex-start;height:42px" (click)="addShip()" data-testid="li-add-ship">{{ w.addShip }}</button> }
                     <span class="hint">{{ w.shipHint }}</span>
+                    <!-- what a courier would cost to each state (migration 162), for something a courier can carry -->
+                    @if (parts() && couriers()) { <tb-courier-estimate [from]="f()" [(parcel)]="parcel" (used)="useEstimate($event)" style="margin-top:10px" /> }
                     @if (several()) {
                       <div class="field" style="margin-top:10px"><span>{{ w.shipPer }}</span>
                         <div class="chips" role="group" [attr.aria-label]="w.shipPer">
@@ -527,6 +533,9 @@ export class ListItemPage {
   /** the seller's shipping templates, and the one the listing is on (migration 92) */
   readonly templates = signal<ShippingTemplate[]>([]);
   readonly tpl = signal<number | null>(null);
+  /** what it's sent in, for a courier's prices (migration 162), and whether they're on */
+  readonly parcel = signal<ParcelDraft>({ ...BLANK_PARCEL });
+  readonly couriers = signal(false);
   readonly tplName = computed(() => this.templates().find((t) => t.id === this.tpl())?.name ?? null);
   readonly editNote = computed(() => (this.before()?.sale === 'classified' ? EDIT_NOTE_ASKING : this.before()?.sale === 'buynow' ? EDIT_NOTE_BUY : EDIT_NOTE));
   /** the ways its category sells (saleKindsFor()): parts by auction or Buy Now only, the rest by auction or an asking price */
@@ -646,7 +655,8 @@ export class ListItemPage {
     if (!asked && !this.seller().business) this.f.update((x) => ({ ...x, takes_offers: true }));
     if (given) this.f.update((x) => ({ ...x, ...given }));
     void this.loadTemplates();
-    const checks = firstValueFrom(this.api.get<{ background?: { on?: boolean } }>('/api/app/config')).then((c) => c?.background?.on === true, () => false);
+    const checks = firstValueFrom(this.api.get<{ background?: { on?: boolean }; couriers?: boolean }>('/api/app/config'))
+      .then((c) => { this.couriers.set(c?.couriers === true); return c?.background?.on === true; }, () => false);
     const want = this.query.get('step');
     const step = LIST_STEPS.some(([k]) => k === want) ? (want as Step) : 'category';
     if (asked) {
@@ -677,6 +687,7 @@ export class ListItemPage {
       this.confirmed.set(!!d.confirmed);
       this.edit.set(d.edit);
       this.tpl.set(d.shipTemplate ?? null);
+      this.parcel.set(parcelDraft(d.parcel));
       this.c.update((v) => ({
         ...v, address: d.address || v.address, addressNotes: d.addressNotes || v.addressNotes,
         bankName: d.bank?.name || v.bankName, bsb: d.bank?.bsb || v.bsb, account: d.bank?.account || v.account, payid: d.bank?.payid || v.payid,
@@ -710,6 +721,8 @@ export class ListItemPage {
     if (!t) { this.tpl.set(null); return; }
     this.f.update((x) => ({ ...x, pickup: t.pickup, ship_free: t.ship_free, ship_arrange: t.ship_arrange, ship_per: t.ship_per,
       shipping: (t.shipping || []).map((o) => ({ label: o.label, cost: Number(o.cost), ...(o.to ? { to: o.to } : {}) })) }));
+    // and what it's sent in, when the template says
+    if (t.parcel) this.parcel.set(parcelDraft(t.parcel));
     this.tpl.set(t.id);
   }
 
@@ -755,6 +768,12 @@ export class ListItemPage {
   readonly only = destOnly;
   setShip(i: number, o: Partial<ShipOption>) { this.set('shipping', this.f().shipping.map((x, j) => (j === i ? { ...x, ...o } : x))); }
   addShip() { this.set('shipping', [...this.f().shipping, { label: '', cost: 0 }]); }
+  /** a courier's prices put on it, in place of the last ones (migration 162): theirs to change, like any other */
+  useEstimate(options: EstimateOption[]) {
+    this.set('shipping', withEstimate(this.f().shipping, options).map((o) => ({ label: o.label, cost: o.cost, ...(o.to ? { to: o.to } : {}) })));
+  }
+  /** what it's sent in, as it's kept: only once it's all there, and only for something a courier can carry (left out, so never touched, while couriers are off) */
+  private sentIn(): Partial<Parcel> | null { const p = parcelFrom(this.parcel()); return this.parts() && !parcelProblem(p) ? p : null; }
   setShipMode(mode: string) {
     this.tpl.set(null);
     this.f.update((x) => ({ ...x, ship_free: mode === 'free', ship_arrange: mode === 'later',
@@ -790,7 +809,7 @@ export class ListItemPage {
         this.f.set(form);
         this.filled.set(filled);
       }
-      const d = await firstValueFrom(this.api.post<{ id: number }>('/api/listings', { op: 'save', id: this.id(), step, form: this.f(), shipTemplate: this.tpl() }));
+      const d = await firstValueFrom(this.api.post<{ id: number }>('/api/listings', { op: 'save', id: this.id(), step, form: this.f(), shipTemplate: this.tpl(), parcel: this.couriers() ? this.sentIn() : undefined }));
       const fresh = !this.id();
       this.id.set(d.id);
       // the last step: their address and account as kept, and whether it's confirmed already
@@ -847,7 +866,7 @@ export class ListItemPage {
     this.err.set('');
     this.saved.set(null);
     try {
-      const d = await firstValueFrom(this.api.post<{ ends_at?: string | null; extended?: boolean; paid?: number }>('/api/listings', { op: 'edit', id: this.id(), form: this.f(), shipTemplate: this.tpl(), ...(pay ? { pay } : {}) }));
+      const d = await firstValueFrom(this.api.post<{ ends_at?: string | null; extended?: boolean; paid?: number }>('/api/listings', { op: 'edit', id: this.id(), form: this.f(), shipTemplate: this.tpl(), parcel: this.couriers() ? this.sentIn() : undefined, ...(pay ? { pay } : {}) }));
       this.fee.set(null);
       this.before.set({ ...this.f() });
       if (d.ends_at) this.edit.update((x) => (x ? { ...x, closes: d.ends_at ?? x.closes } : x));

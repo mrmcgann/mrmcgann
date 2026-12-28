@@ -10557,7 +10557,7 @@
       },
       {
         "q": "What is the Tyrebiter balance?",
-        "a": "Money you pay us in advance for our own fees: listing fees, promotions and success fees. It never pays another member, and earns no interest."
+        "a": "Money you pay us in advance for our own fees (listing fees, promotions and success fees) and anything else you buy from us here. It never pays another member, and earns no interest."
       },
       {
         "q": "How much does a top-up cost?",
@@ -11477,10 +11477,10 @@
       ]
     },
     {
-      "html": "Your balance is money you pay us in advance for our own fees: listing fees, promotions, success fees, vehicle checks and history reports, and a store’s fees. <b>It never pays another member</b>, and nobody can pay you through it: you pay a seller directly (section 7). It isn’t a bank account or a deposit, it earns no interest, and it isn’t a way to store or send money.",
+      "html": "Your balance is money you pay us in advance for our own fees: listing fees, promotions, success fees, vehicle checks and history reports, couriers you book with us, and a store’s fees. <b>It never pays another member</b>, and nobody can pay you through it: you pay a seller directly (section 7). It isn’t a bank account or a deposit, it earns no interest, and it isn’t a way to store or send money.",
       "runs": [
         {
-          "text": "Your balance is money you pay us in advance for our own fees: listing fees, promotions, success fees, vehicle checks and history reports, and a store’s fees. "
+          "text": "Your balance is money you pay us in advance for our own fees: listing fees, promotions, success fees, vehicle checks and history reports, couriers you book with us, and a store’s fees. "
         },
         {
           "text": "It never pays another member",
@@ -11492,14 +11492,14 @@
       ]
     },
     {
-      "html": "<b>Saved cards.</b> You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion, or a vehicle check or history report. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while AutoPay is on with it (below), and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires.",
+      "html": "<b>Saved cards.</b> You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion, a vehicle check or history report, or a courier. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while AutoPay is on with it (below), and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires.",
       "runs": [
         {
           "text": "Saved cards.",
           "bold": true
         },
         {
-          "text": " You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion, or a vehicle check or history report. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while AutoPay is on with it (below), and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires."
+          "text": " You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion, a vehicle check or history report, or a courier. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while AutoPay is on with it (below), and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires."
         }
       ]
     },
@@ -11669,6 +11669,45 @@
         },
         {
           "text": " Tyrebiter never sends bank details by email, text or phone, and never asks a buyer to pay anyone but the seller: if someone does, it’s a scam, so don’t pay, and tell us."
+        }
+      ]
+    },
+    {
+      "html": "<b>Booking a courier.</b> Where we offer them, an authenticated member can book a courier here: for something they’ve sold, something they’ve bought for pick-up, or anything else they want sent within Australia. You see each courier’s price, including GST, before you pay, and pay it from your balance, by card or on your business’s monthly invoice. You buy the booking from us, and the courier you choose picks it up and delivers it for us. We book it only once it’s paid for, and if we can’t, we give your money back without you asking. You can cancel it until the courier picks it up, and get back everything you paid for it.",
+      "runs": [
+        {
+          "text": "Booking a courier.",
+          "bold": true
+        },
+        {
+          "text": " Where we offer them, an authenticated member can book a courier here: for something they’ve sold, something they’ve bought for pick-up, or anything else they want sent within Australia. You see each courier’s price, including GST, before you pay, and pay it from your balance, by card or on your business’s monthly invoice. You buy the booking from us, and the courier you choose picks it up and delivers it for us. We book it only once it’s paid for, and if we can’t, we give your money back without you asking. You can cancel it until the courier picks it up, and get back everything you paid for it."
+        }
+      ]
+    },
+    {
+      "html": "Give a parcel’s real size, weight and contents, pack it so it can’t be damaged or come open on the way, and have it ready, with its label on, at the time you chose. If the courier charges us more because it was bigger or heavier than you said, or wasn’t there to pick up, you pay us exactly what they charged, and no more: it comes off your balance (or goes on your monthly invoice), and we tell you how much and why. If that’s more than $50, someone on our team looks at it first. If you don’t think it’s right, tell us on the booking, and we take it up with the courier. <b>Never send anything on the list you’re shown when you book</b> (such as airbags, batteries, fuel, oil and other fluids, anything under pressure, paint and chemicals, or cash), or anything the law doesn’t let you send: you’re responsible for the harm and the costs it causes.",
+      "runs": [
+        {
+          "text": "Give a parcel’s real size, weight and contents, pack it so it can’t be damaged or come open on the way, and have it ready, with its label on, at the time you chose. If the courier charges us more because it was bigger or heavier than you said, or wasn’t there to pick up, you pay us exactly what they charged, and no more: it comes off your balance (or goes on your monthly invoice), and we tell you how much and why. If that’s more than $50, someone on our team looks at it first. If you don’t think it’s right, tell us on the booking, and we take it up with the courier. "
+        },
+        {
+          "text": "Never send anything on the list you’re shown when you book",
+          "bold": true
+        },
+        {
+          "text": " (such as airbags, batteries, fuel, oil and other fluids, anything under pressure, paint and chemicals, or cash), or anything the law doesn’t let you send: you’re responsible for the harm and the costs it causes."
+        }
+      ]
+    },
+    {
+      "html": "<b>If a parcel is late, lost or damaged</b>, tell us on the booking as soon as you know, and keep the packing and take photos: we take it up with the courier, and tell you what they say. Delivery days are the courier’s estimate, not a promise. There’s no insurance on a booking, and we don’t sell any, so if something’s worth more than you could afford to lose, arrange your own before you send it. None of this takes away the guarantees the law gives you with our services (section 11). A courier changes nothing between a buyer and a seller who’s sending something: the seller still has to get it to the buyer, as it was described. When a buyer sends the courier, for something they bought for pick-up, the seller hands it over packed as the two of them agreed, and from then on the courier is between the buyer and us.",
+      "runs": [
+        {
+          "text": "If a parcel is late, lost or damaged",
+          "bold": true
+        },
+        {
+          "text": ", tell us on the booking as soon as you know, and keep the packing and take photos: we take it up with the courier, and tell you what they say. Delivery days are the courier’s estimate, not a promise. There’s no insurance on a booking, and we don’t sell any, so if something’s worth more than you could afford to lose, arrange your own before you send it. None of this takes away the guarantees the law gives you with our services (section 11). A courier changes nothing between a buyer and a seller who’s sending something: the seller still has to get it to the buyer, as it was described. When a buyer sends the courier, for something they bought for pick-up, the seller hands it over packed as the two of them agreed, and from then on the courier is between the buyer and us."
         }
       ]
     },
@@ -11849,6 +11888,18 @@
         },
         {
           "text": " Your listing offers pick-up, shipping or both: free shipping Australia-wide, up to 10 shipping costs of your own, or shipping you arrange after the sale. On a Buy Now only listing of several, you choose whether each cost is for each item or once for the order. Buyers choose one as they buy or make an offer (or, once an auction has closed, on their purchase page), with the address to send it to, and pay you the shipping with the price. Your shipping costs must be fair: what it really costs to pack and send, never more for profit. For shipping you arrange after the sale, send your buyer the cost from My listings as soon as you know it; you can change it until they’ve paid. Send it within your listing’s handling time of being paid (or within a week, 5 business days on your own clock, if it gives none), packed properly, to the address your buyer gave, and mark it as sent in My listings, with its courier and tracking number if it has them: we tell your buyer. My listings shows the day each sale is due to be sent; we remind you that morning, and the next business day if it isn’t marked as sent, but sending it on time is up to you, and if something holds it up, tell your buyer straight away. If it’ll cost much more than your listing said, tell your buyer before you send it and work it out together; if you can’t agree, you can agree to cancel the sale. Use your buyer’s address only to send them what they bought. You can save your pick-up and shipping as shipping templates and use them on as many listings as you like: changing a template changes every listing on it that hasn’t had a bid or a sale, and the rest keep theirs until they’re relisted. A template can offer combined shipping, a lower price (or none) for an item your buyer wants sent with another they’ve bought from you and haven’t paid for yet: send them together, to the address they gave for the first. A template that ships has your handling time (the business days you take to send it once the payment’s in your account), your order cut-off and each way’s delivery time, from which we show buyers an estimated delivery: give the times you really keep, and if you can’t (a holiday, a courier’s delay), change the template, since a business that takes payment must supply within the time it gave. Each shipping cost on such a template says where it goes, Australia-wide or one state or territory, and buyers in search see the cheapest that reaches the state they’re delivering to: send it at that price to any address it covers, and to no other."
+        }
+      ]
+    },
+    {
+      "html": "<b>Couriers.</b> Where we offer them, List an item and your shipping templates can work out what a courier would cost to each state for the parcel you describe, and put those prices on your listing as your shipping costs. They’re estimates from that day’s prices, not a quote: when you book, you pay the price then, for your buyer’s address, which can be more or less than your buyer paid you. Once a sale you’re sending is paid for, you can book a courier from My listings (the buyer terms, section 7, say how a booking works). When the courier picks it up, we mark the sale as sent for you, with its tracking number, and tell your buyer; if the sale is cancelled before then, we cancel the courier and give back what you paid for it. Getting it to your buyer is still up to you, whoever carries it. A buyer can send a courier for something they bought from you for pick-up, once you’ve agreed the day and how it’ll be packed: we give the courier your name, the pick-up address and your phone number, tell you when it’s coming, and give you its label to put on.",
+      "runs": [
+        {
+          "text": "Couriers.",
+          "bold": true
+        },
+        {
+          "text": " Where we offer them, List an item and your shipping templates can work out what a courier would cost to each state for the parcel you describe, and put those prices on your listing as your shipping costs. They’re estimates from that day’s prices, not a quote: when you book, you pay the price then, for your buyer’s address, which can be more or less than your buyer paid you. Once a sale you’re sending is paid for, you can book a courier from My listings (the buyer terms, section 7, say how a booking works). When the courier picks it up, we mark the sale as sent for you, with its tracking number, and tell your buyer; if the sale is cancelled before then, we cancel the courier and give back what you paid for it. Getting it to your buyer is still up to you, whoever carries it. A buyer can send a courier for something they bought from you for pick-up, once you’ve agreed the day and how it’ll be packed: we give the courier your name, the pick-up address and your phone number, tell you when it’s coming, and give you its label to put on."
         }
       ]
     },
@@ -54581,32 +54632,32 @@
     {
       "n": -5,
       "cents": false,
-      "out": "$-5"
+      "out": "−$5"
     },
     {
       "n": -5,
       "cents": true,
-      "out": "$-5.00"
+      "out": "−$5.00"
     },
     {
       "n": -5,
       "auto": true,
-      "out": "$-5"
+      "out": "−$5"
     },
     {
       "n": -0.5,
       "cents": false,
-      "out": "$-1"
+      "out": "−$1"
     },
     {
       "n": -0.5,
       "cents": true,
-      "out": "$-0.50"
+      "out": "−$0.50"
     },
     {
       "n": -0.5,
       "auto": true,
-      "out": "$-0.50"
+      "out": "−$0.50"
     },
     {
       "n": 99.999,
@@ -71212,7 +71263,8 @@
           "invoice": "c",
           "ref": "TB-5",
           "state": "late",
-          "sendBy": "2026-12-21"
+          "sendBy": "2026-12-21",
+          "courier": null
         },
         {
           "lot": 3,
@@ -71220,7 +71272,8 @@
           "invoice": "d",
           "ref": "TB-6",
           "state": "today",
-          "sendBy": "2026-12-23"
+          "sendBy": "2026-12-23",
+          "courier": null
         },
         {
           "lot": 5,
@@ -71228,7 +71281,8 @@
           "invoice": "h",
           "ref": "TB-4",
           "state": "due",
-          "sendBy": "2026-12-24"
+          "sendBy": "2026-12-24",
+          "courier": null
         },
         {
           "lot": 4,
@@ -71236,7 +71290,8 @@
           "invoice": "e",
           "ref": "TB-7",
           "state": "due",
-          "sendBy": "2026-12-24"
+          "sendBy": "2026-12-24",
+          "courier": null
         },
         {
           "lot": 1,
@@ -71244,13 +71299,118 @@
           "invoice": "a",
           "ref": "TB-3",
           "state": "due",
-          "sendBy": "2026-12-30"
+          "sendBy": "2026-12-30",
+          "courier": null
         }
       ]
     },
     {
       "rows": [],
       "out": []
+    },
+    {
+      "rows": [
+        {
+          "id": 1,
+          "title": "Alternator",
+          "sale": {
+            "invoice": "a",
+            "ref": "TB-1",
+            "quantity": 1,
+            "send_state": "late",
+            "send_by": "2026-12-21",
+            "courier": {
+              "status": "booked",
+              "missed": false,
+              "line": "Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm."
+            }
+          }
+        },
+        {
+          "id": 2,
+          "title": "Spotlights",
+          "sale": {
+            "invoice": "b",
+            "ref": "TB-2",
+            "quantity": 1,
+            "send_state": "today",
+            "send_by": "2026-12-23",
+            "courier": {
+              "status": "booked",
+              "missed": true,
+              "line": "Swift Couriers was due to pick it up on Tuesday 22 December, and hasn't scanned it yet."
+            }
+          }
+        },
+        {
+          "id": 3,
+          "title": "Horn",
+          "sale": {
+            "invoice": "c",
+            "ref": "TB-3",
+            "quantity": 1,
+            "send_state": "late",
+            "send_by": "2026-12-22",
+            "courier": {
+              "status": "cancelled",
+              "line": "You cancelled the courier. What you paid is going back the way you paid it."
+            }
+          }
+        },
+        {
+          "id": 4,
+          "title": "Wheel nuts",
+          "sale": {
+            "invoice": "d",
+            "ref": "TB-4",
+            "quantity": 2,
+            "send_state": "due",
+            "send_by": "2026-12-24",
+            "courier": {
+              "status": "waiting",
+              "line": "We're booking it with Swift Couriers now."
+            }
+          }
+        }
+      ],
+      "out": [
+        {
+          "lot": 3,
+          "what": "Horn",
+          "invoice": "c",
+          "ref": "TB-3",
+          "state": "late",
+          "sendBy": "2026-12-22",
+          "courier": null
+        },
+        {
+          "lot": 2,
+          "what": "Spotlights",
+          "invoice": "b",
+          "ref": "TB-2",
+          "state": "today",
+          "sendBy": "2026-12-23",
+          "courier": "Swift Couriers was due to pick it up on Tuesday 22 December, and hasn't scanned it yet."
+        },
+        {
+          "lot": 1,
+          "what": "Alternator",
+          "invoice": "a",
+          "ref": "TB-1",
+          "state": "due",
+          "sendBy": "2026-12-21",
+          "courier": "Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm."
+        },
+        {
+          "lot": 4,
+          "what": "2 × Wheel nuts",
+          "invoice": "d",
+          "ref": "TB-4",
+          "state": "due",
+          "sendBy": "2026-12-24",
+          "courier": "We're booking it with Swift Couriers now."
+        }
+      ]
     }
   ],
   "cancelLine": [
@@ -79824,6 +79984,2322 @@
     {
       "min": 12.5,
       "out": "Valuing by number plate is for members who are authenticated: top up your balance with $12.50 or more first."
+    }
+  ],
+  "parcelFrom": [
+    {
+      "draft": {
+        "kind": "box",
+        "length": "40",
+        "width": "30",
+        "height": "20",
+        "weight": "5",
+        "count": "1"
+      },
+      "parcel": {
+        "kind": "box",
+        "length": 40,
+        "width": 30,
+        "height": 20,
+        "weight": 5,
+        "count": 1
+      },
+      "problem": null,
+      "started": true,
+      "line": "Box, 40 × 30 × 20 cm, 5 kg",
+      "back": {
+        "kind": "box",
+        "length": "40",
+        "width": "30",
+        "height": "20",
+        "weight": "5",
+        "count": "1"
+      }
+    },
+    {
+      "draft": {
+        "kind": "box",
+        "length": " 65 ",
+        "width": "65",
+        "height": "25",
+        "weight": "22.5",
+        "count": " 4"
+      },
+      "parcel": {
+        "kind": "box",
+        "length": 65,
+        "width": 65,
+        "height": 25,
+        "weight": 22.5,
+        "count": 4
+      },
+      "problem": null,
+      "started": true,
+      "line": "4 boxes, each 65 × 65 × 25 cm, 22.5 kg",
+      "back": {
+        "kind": "box",
+        "length": "65",
+        "width": "65",
+        "height": "25",
+        "weight": "22.5",
+        "count": "4"
+      }
+    },
+    {
+      "draft": {
+        "kind": "bag",
+        "length": "45",
+        "width": "30",
+        "height": "10",
+        "weight": ".5",
+        "count": ""
+      },
+      "parcel": {
+        "kind": "bag",
+        "length": 45,
+        "width": 30,
+        "height": 10,
+        "weight": 0.5,
+        "count": 1
+      },
+      "problem": null,
+      "started": true,
+      "line": "Bag, 45 × 30 × 10 cm, 0.5 kg",
+      "back": {
+        "kind": "bag",
+        "length": "45",
+        "width": "30",
+        "height": "10",
+        "weight": "0.5",
+        "count": "1"
+      }
+    },
+    {
+      "draft": {
+        "kind": "bag",
+        "length": "46",
+        "width": "30",
+        "height": "10",
+        "weight": "1",
+        "count": "1"
+      },
+      "parcel": {
+        "kind": "bag",
+        "length": 46,
+        "width": 30,
+        "height": 10,
+        "weight": 1,
+        "count": 1
+      },
+      "problem": "A bag goes up to 45 cm a side and 20 litres. Choose a box for anything bigger.",
+      "started": true,
+      "line": null,
+      "back": null
+    },
+    {
+      "draft": {
+        "kind": "bag",
+        "length": "45",
+        "width": "45",
+        "height": "10",
+        "weight": "1",
+        "count": "1"
+      },
+      "parcel": {
+        "kind": "bag",
+        "length": 45,
+        "width": 45,
+        "height": 10,
+        "weight": 1,
+        "count": 1
+      },
+      "problem": "A bag goes up to 45 cm a side and 20 litres. Choose a box for anything bigger.",
+      "started": true,
+      "line": null,
+      "back": null
+    },
+    {
+      "draft": {
+        "kind": "bag",
+        "length": "45",
+        "width": "30",
+        "height": "10",
+        "weight": "5.1",
+        "count": "1"
+      },
+      "parcel": {
+        "kind": "bag",
+        "length": 45,
+        "width": 30,
+        "height": 10,
+        "weight": 5.1,
+        "count": 1
+      },
+      "problem": "A bag goes up to 5 kg. Choose a box for anything heavier.",
+      "started": true,
+      "line": null,
+      "back": null
+    },
+    {
+      "draft": {
+        "kind": "box",
+        "length": "",
+        "width": "",
+        "height": "",
+        "weight": "",
+        "count": "1"
+      },
+      "parcel": {
+        "kind": "box",
+        "count": 1
+      },
+      "problem": "Enter its length, width and height in whole centimetres.",
+      "started": false,
+      "line": null,
+      "back": null
+    },
+    {
+      "draft": {
+        "kind": "box",
+        "length": "30.5",
+        "width": "20",
+        "height": "20",
+        "weight": "5",
+        "count": "1"
+      },
+      "parcel": {
+        "kind": "box",
+        "length": 30.5,
+        "width": 20,
+        "height": 20,
+        "weight": 5,
+        "count": 1
+      },
+      "problem": "Enter its length, width and height in whole centimetres.",
+      "started": true,
+      "line": null,
+      "back": null
+    },
+    {
+      "draft": {
+        "kind": "box",
+        "length": "0",
+        "width": "20",
+        "height": "20",
+        "weight": "5",
+        "count": "1"
+      },
+      "parcel": {
+        "kind": "box",
+        "length": 0,
+        "width": 20,
+        "height": 20,
+        "weight": 5,
+        "count": 1
+      },
+      "problem": "Enter its length, width and height in whole centimetres.",
+      "started": true,
+      "line": null,
+      "back": null
+    },
+    {
+      "draft": {
+        "kind": "box",
+        "length": "151",
+        "width": "20",
+        "height": "20",
+        "weight": "5",
+        "count": "1"
+      },
+      "parcel": {
+        "kind": "box",
+        "length": 151,
+        "width": 20,
+        "height": 20,
+        "weight": 5,
+        "count": 1
+      },
+      "problem": "Couriers take a box of up to 150 cm a side and 250 litres (about 63 cm each way). Ask a freight company about anything bigger.",
+      "started": true,
+      "line": null,
+      "back": null
+    },
+    {
+      "draft": {
+        "kind": "box",
+        "length": "64",
+        "width": "63",
+        "height": "63",
+        "weight": "5",
+        "count": "1"
+      },
+      "parcel": {
+        "kind": "box",
+        "length": 64,
+        "width": 63,
+        "height": 63,
+        "weight": 5,
+        "count": 1
+      },
+      "problem": "Couriers take a box of up to 150 cm a side and 250 litres (about 63 cm each way). Ask a freight company about anything bigger.",
+      "started": true,
+      "line": null,
+      "back": null
+    },
+    {
+      "draft": {
+        "kind": "box",
+        "length": "63",
+        "width": "63",
+        "height": "62",
+        "weight": "25",
+        "count": "10"
+      },
+      "parcel": {
+        "kind": "box",
+        "length": 63,
+        "width": 63,
+        "height": 62,
+        "weight": 25,
+        "count": 10
+      },
+      "problem": null,
+      "started": true,
+      "line": "10 boxes, each 63 × 63 × 62 cm, 25 kg",
+      "back": {
+        "kind": "box",
+        "length": "63",
+        "width": "63",
+        "height": "62",
+        "weight": "25",
+        "count": "10"
+      }
+    },
+    {
+      "draft": {
+        "kind": "box",
+        "length": "40",
+        "width": "30",
+        "height": "20",
+        "weight": "",
+        "count": "1"
+      },
+      "parcel": {
+        "kind": "box",
+        "length": 40,
+        "width": 30,
+        "height": 20,
+        "count": 1
+      },
+      "problem": "Enter its weight in kilograms.",
+      "started": true,
+      "line": null,
+      "back": null
+    },
+    {
+      "draft": {
+        "kind": "box",
+        "length": "40",
+        "width": "30",
+        "height": "20",
+        "weight": "5 kg",
+        "count": "1"
+      },
+      "parcel": {
+        "kind": "box",
+        "length": 40,
+        "width": 30,
+        "height": 20,
+        "count": 1
+      },
+      "problem": "Enter its weight in kilograms.",
+      "started": true,
+      "line": null,
+      "back": null
+    },
+    {
+      "draft": {
+        "kind": "box",
+        "length": "40",
+        "width": "30",
+        "height": "20",
+        "weight": "0",
+        "count": "1"
+      },
+      "parcel": {
+        "kind": "box",
+        "length": 40,
+        "width": 30,
+        "height": 20,
+        "weight": 0,
+        "count": 1
+      },
+      "problem": "Enter its weight in kilograms, to one decimal place.",
+      "started": true,
+      "line": null,
+      "back": null
+    },
+    {
+      "draft": {
+        "kind": "box",
+        "length": "40",
+        "width": "30",
+        "height": "20",
+        "weight": "2.25",
+        "count": "1"
+      },
+      "parcel": {
+        "kind": "box",
+        "length": 40,
+        "width": 30,
+        "height": 20,
+        "weight": 2.25,
+        "count": 1
+      },
+      "problem": "Enter its weight in kilograms, to one decimal place.",
+      "started": true,
+      "line": null,
+      "back": null
+    },
+    {
+      "draft": {
+        "kind": "box",
+        "length": "40",
+        "width": "30",
+        "height": "20",
+        "weight": "25.1",
+        "count": "1"
+      },
+      "parcel": {
+        "kind": "box",
+        "length": 40,
+        "width": 30,
+        "height": 20,
+        "weight": 25.1,
+        "count": 1
+      },
+      "problem": "Couriers take a box of up to 25 kg. Pack it in more than one, or ask a freight company.",
+      "started": true,
+      "line": null,
+      "back": null
+    },
+    {
+      "draft": {
+        "kind": "box",
+        "length": "40",
+        "width": "30",
+        "height": "20",
+        "weight": "5",
+        "count": "11"
+      },
+      "parcel": {
+        "kind": "box",
+        "length": 40,
+        "width": 30,
+        "height": 20,
+        "weight": 5,
+        "count": 11
+      },
+      "problem": "Send from 1 to 10 parcels at a time.",
+      "started": true,
+      "line": null,
+      "back": null
+    },
+    {
+      "draft": {
+        "kind": "box",
+        "length": "40",
+        "width": "30",
+        "height": "20",
+        "weight": "5",
+        "count": "two"
+      },
+      "parcel": {
+        "kind": "box",
+        "length": 40,
+        "width": 30,
+        "height": 20,
+        "weight": 5,
+        "count": 0
+      },
+      "problem": "Send from 1 to 10 parcels at a time.",
+      "started": true,
+      "line": null,
+      "back": null
+    },
+    {
+      "draft": {
+        "kind": "box",
+        "length": "1e2",
+        "width": "-3",
+        "height": "20cm",
+        "weight": "1,5",
+        "count": "0"
+      },
+      "parcel": {
+        "kind": "box",
+        "count": 0
+      },
+      "problem": "Enter its length, width and height in whole centimetres.",
+      "started": true,
+      "line": null,
+      "back": null
+    }
+  ],
+  "withEstimate": [
+    {
+      "own": [],
+      "add": [
+        {
+          "label": "Courier Australia-wide",
+          "cost": 12.5,
+          "to": "AU",
+          "time": "2-5"
+        }
+      ],
+      "out": [
+        {
+          "label": "Courier Australia-wide",
+          "cost": 12.5,
+          "to": "AU",
+          "time": "2-5"
+        }
+      ]
+    },
+    {
+      "own": [
+        {
+          "label": "Courier Australia-wide",
+          "cost": 25
+        }
+      ],
+      "add": [
+        {
+          "label": "Courier Australia-wide",
+          "cost": 12.5,
+          "to": "AU",
+          "time": "2-5"
+        }
+      ],
+      "out": [
+        {
+          "label": "Courier Australia-wide",
+          "cost": 12.5,
+          "to": "AU",
+          "time": "2-5"
+        }
+      ]
+    },
+    {
+      "own": [
+        {
+          "label": "Brisbane metro",
+          "cost": 8.5
+        },
+        {
+          "label": "  ",
+          "cost": 0
+        },
+        {
+          "label": "courier to Queensland",
+          "cost": 14,
+          "to": "QLD"
+        }
+      ],
+      "add": [
+        {
+          "label": "Courier to New South Wales",
+          "cost": 12.5,
+          "to": "NSW",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Victoria",
+          "cost": 13.5,
+          "to": "VIC",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Queensland",
+          "cost": 14.5,
+          "to": "QLD",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Western Australia",
+          "cost": 15.5,
+          "to": "WA",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to South Australia",
+          "cost": 16.5,
+          "to": "SA",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Tasmania",
+          "cost": 17.5,
+          "to": "TAS",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to the ACT",
+          "cost": 18.5,
+          "to": "ACT",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to the Northern Territory",
+          "cost": 19.5,
+          "to": "NT",
+          "time": "2-5"
+        }
+      ],
+      "out": [
+        {
+          "label": "Brisbane metro",
+          "cost": 8.5
+        },
+        {
+          "label": "Courier to New South Wales",
+          "cost": 12.5,
+          "to": "NSW",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Victoria",
+          "cost": 13.5,
+          "to": "VIC",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Queensland",
+          "cost": 14.5,
+          "to": "QLD",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Western Australia",
+          "cost": 15.5,
+          "to": "WA",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to South Australia",
+          "cost": 16.5,
+          "to": "SA",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Tasmania",
+          "cost": 17.5,
+          "to": "TAS",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to the ACT",
+          "cost": 18.5,
+          "to": "ACT",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to the Northern Territory",
+          "cost": 19.5,
+          "to": "NT",
+          "time": "2-5"
+        }
+      ]
+    },
+    {
+      "own": [
+        {
+          "label": "Couriers I know",
+          "cost": 9
+        },
+        {
+          "label": "Post",
+          "cost": 12,
+          "to": "AU"
+        }
+      ],
+      "add": [
+        {
+          "label": "Courier to New South Wales",
+          "cost": 12.5,
+          "to": "NSW",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Victoria",
+          "cost": 13.5,
+          "to": "VIC",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Queensland",
+          "cost": 14.5,
+          "to": "QLD",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Western Australia",
+          "cost": 15.5,
+          "to": "WA",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to South Australia",
+          "cost": 16.5,
+          "to": "SA",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Tasmania",
+          "cost": 17.5,
+          "to": "TAS",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to the ACT",
+          "cost": 18.5,
+          "to": "ACT",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to the Northern Territory",
+          "cost": 19.5,
+          "to": "NT",
+          "time": "2-5"
+        }
+      ],
+      "out": [
+        {
+          "label": "Couriers I know",
+          "cost": 9
+        },
+        {
+          "label": "Post",
+          "cost": 12,
+          "to": "AU"
+        },
+        {
+          "label": "Courier to New South Wales",
+          "cost": 12.5,
+          "to": "NSW",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Victoria",
+          "cost": 13.5,
+          "to": "VIC",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Queensland",
+          "cost": 14.5,
+          "to": "QLD",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Western Australia",
+          "cost": 15.5,
+          "to": "WA",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to South Australia",
+          "cost": 16.5,
+          "to": "SA",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Tasmania",
+          "cost": 17.5,
+          "to": "TAS",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to the ACT",
+          "cost": 18.5,
+          "to": "ACT",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to the Northern Territory",
+          "cost": 19.5,
+          "to": "NT",
+          "time": "2-5"
+        }
+      ]
+    },
+    {
+      "own": [
+        {
+          "label": "A",
+          "cost": 1
+        },
+        {
+          "label": "B",
+          "cost": 2
+        },
+        {
+          "label": "C",
+          "cost": 3
+        }
+      ],
+      "add": [
+        {
+          "label": "Courier to New South Wales",
+          "cost": 12.5,
+          "to": "NSW",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Victoria",
+          "cost": 13.5,
+          "to": "VIC",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Queensland",
+          "cost": 14.5,
+          "to": "QLD",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Western Australia",
+          "cost": 15.5,
+          "to": "WA",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to South Australia",
+          "cost": 16.5,
+          "to": "SA",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Tasmania",
+          "cost": 17.5,
+          "to": "TAS",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to the ACT",
+          "cost": 18.5,
+          "to": "ACT",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to the Northern Territory",
+          "cost": 19.5,
+          "to": "NT",
+          "time": "2-5"
+        }
+      ],
+      "out": [
+        {
+          "label": "Courier to New South Wales",
+          "cost": 12.5,
+          "to": "NSW",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Victoria",
+          "cost": 13.5,
+          "to": "VIC",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Queensland",
+          "cost": 14.5,
+          "to": "QLD",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Western Australia",
+          "cost": 15.5,
+          "to": "WA",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to South Australia",
+          "cost": 16.5,
+          "to": "SA",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to Tasmania",
+          "cost": 17.5,
+          "to": "TAS",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to the ACT",
+          "cost": 18.5,
+          "to": "ACT",
+          "time": "2-5"
+        },
+        {
+          "label": "Courier to the Northern Territory",
+          "cost": 19.5,
+          "to": "NT",
+          "time": "2-5"
+        }
+      ]
+    }
+  ],
+  "courierPickup": [
+    {
+      "day": "2027-01-05",
+      "from": "09:00",
+      "to": "17:00",
+      "out": "Tuesday 5 January, between 9am and 5pm"
+    },
+    {
+      "day": "2027-01-05",
+      "from": "12:30",
+      "to": "17:15",
+      "out": "Tuesday 5 January, between 12:30pm and 5:15pm"
+    },
+    {
+      "day": "2027-12-25",
+      "from": null,
+      "to": null,
+      "out": "Saturday 25 December"
+    },
+    {
+      "day": "2027-02-30",
+      "from": "09:00",
+      "to": "17:00",
+      "out": ", between 9am and 5pm"
+    },
+    {
+      "day": null,
+      "from": "9:00",
+      "to": "17:00",
+      "out": ""
+    }
+  ],
+  "courierUnder": [
+    {
+      "role": "seller",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": [
+          1,
+          2
+        ],
+        "signed": false,
+        "print": true,
+        "eta": "1–2 business days",
+        "door": "Left somewhere safe if nobody's home",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "1–2 business days. Left somewhere safe if nobody's home. You print its label."
+    },
+    {
+      "role": "seller",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": null,
+        "signed": true,
+        "print": true,
+        "eta": null,
+        "door": "Someone has to be there to sign for it",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "Someone has to be there to sign for it. You print its label."
+    },
+    {
+      "role": "seller",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": [
+          1,
+          2
+        ],
+        "signed": false,
+        "print": false,
+        "eta": "1–2 business days",
+        "door": "Left somewhere safe if nobody's home",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "1–2 business days. Left somewhere safe if nobody's home. No printer needed."
+    },
+    {
+      "role": "seller",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": null,
+        "signed": true,
+        "print": false,
+        "eta": null,
+        "door": "Someone has to be there to sign for it",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "Someone has to be there to sign for it. No printer needed."
+    },
+    {
+      "role": "buyer",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": [
+          1,
+          2
+        ],
+        "signed": false,
+        "print": true,
+        "eta": "1–2 business days",
+        "door": "Left somewhere safe if nobody's home",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "1–2 business days. Left somewhere safe if nobody's home. The seller prints its label."
+    },
+    {
+      "role": "buyer",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": null,
+        "signed": true,
+        "print": true,
+        "eta": null,
+        "door": "Someone has to be there to sign for it",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "Someone has to be there to sign for it. The seller prints its label."
+    },
+    {
+      "role": "buyer",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": [
+          1,
+          2
+        ],
+        "signed": false,
+        "print": false,
+        "eta": "1–2 business days",
+        "door": "Left somewhere safe if nobody's home",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "1–2 business days. Left somewhere safe if nobody's home. No printer needed."
+    },
+    {
+      "role": "buyer",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": null,
+        "signed": true,
+        "print": false,
+        "eta": null,
+        "door": "Someone has to be there to sign for it",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "Someone has to be there to sign for it. No printer needed."
+    },
+    {
+      "role": "other",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": [
+          1,
+          2
+        ],
+        "signed": false,
+        "print": true,
+        "eta": "1–2 business days",
+        "door": "Left somewhere safe if nobody's home",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "1–2 business days. Left somewhere safe if nobody's home. You print its label."
+    },
+    {
+      "role": "other",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": null,
+        "signed": true,
+        "print": true,
+        "eta": null,
+        "door": "Someone has to be there to sign for it",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "Someone has to be there to sign for it. You print its label."
+    },
+    {
+      "role": "other",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": [
+          1,
+          2
+        ],
+        "signed": false,
+        "print": false,
+        "eta": "1–2 business days",
+        "door": "Left somewhere safe if nobody's home",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "1–2 business days. Left somewhere safe if nobody's home. No printer needed."
+    },
+    {
+      "role": "other",
+      "option": {
+        "key": "road",
+        "carrier": "Sample Road",
+        "service": "Road",
+        "price": 12.74,
+        "days": null,
+        "signed": true,
+        "print": false,
+        "eta": null,
+        "door": "Someone has to be there to sign for it",
+        "pickup": [
+          {
+            "day": "2027-01-05",
+            "label": "Tuesday 5 January"
+          }
+        ],
+        "when": "between 9am and 5pm"
+      },
+      "out": "Someone has to be there to sign for it. No printer needed."
+    }
+  ],
+  "courierReady": [
+    {
+      "role": "seller",
+      "when": "between 9am and 5pm",
+      "out": "They come between 9am and 5pm. Have it packed and out by the start of that time. You don't have to be home.",
+      "agree": "It's packed in what I've said, at that size and weight, and there's nothing on that list in it."
+    },
+    {
+      "role": "seller",
+      "when": null,
+      "out": "Have it packed and out by the start of that time. You don't have to be home.",
+      "agree": "It's packed in what I've said, at that size and weight, and there's nothing on that list in it."
+    },
+    {
+      "role": "buyer",
+      "when": "between 9am and 5pm",
+      "out": "They come between 9am and 5pm. The seller packs it and has it out by the start of that time, so agree the day with them first. Once it's booked, we tell them when it's coming and what to put on it.",
+      "agree": "I've checked with the seller: it'll be packed in what I've said, at that size and weight, with nothing on that list in it."
+    },
+    {
+      "role": "buyer",
+      "when": null,
+      "out": "The seller packs it and has it out by the start of that time, so agree the day with them first. Once it's booked, we tell them when it's coming and what to put on it.",
+      "agree": "I've checked with the seller: it'll be packed in what I've said, at that size and weight, with nothing on that list in it."
+    },
+    {
+      "role": "other",
+      "when": "between 9am and 5pm",
+      "out": "They come between 9am and 5pm. Have it packed and out by the start of that time. You don't have to be home.",
+      "agree": "It's packed in what I've said, at that size and weight, and there's nothing on that list in it."
+    },
+    {
+      "role": "other",
+      "when": null,
+      "out": "Have it packed and out by the start of that time. You don't have to be home.",
+      "agree": "It's packed in what I've said, at that size and weight, and there's nothing on that list in it."
+    }
+  ],
+  "courierProblem": [
+    {
+      "booking": {
+        "option": "swift",
+        "day": "2027-01-05",
+        "contents": "Brake calipers",
+        "note": null,
+        "from": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "4 Hill St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "to": {
+          "name": "Bo Carter",
+          "company": null,
+          "line1": "7 Example St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "+61 491 570 157"
+        },
+        "agree": true
+      },
+      "out": null
+    },
+    {
+      "booking": {
+        "option": null,
+        "day": "2027-01-05",
+        "contents": "Brake calipers",
+        "note": null,
+        "from": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "4 Hill St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "to": {
+          "name": "Bo Carter",
+          "company": null,
+          "line1": "7 Example St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "+61 491 570 157"
+        },
+        "agree": true
+      },
+      "out": "Choose a courier."
+    },
+    {
+      "booking": {
+        "option": "swift",
+        "day": "",
+        "contents": "Brake calipers",
+        "note": null,
+        "from": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "4 Hill St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "to": {
+          "name": "Bo Carter",
+          "company": null,
+          "line1": "7 Example St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "+61 491 570 157"
+        },
+        "agree": true
+      },
+      "out": "Choose the day it's picked up."
+    },
+    {
+      "booking": {
+        "option": "swift",
+        "day": "2027-01-05",
+        "contents": " ab ",
+        "note": null,
+        "from": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "4 Hill St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "to": {
+          "name": "Bo Carter",
+          "company": null,
+          "line1": "7 Example St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "+61 491 570 157"
+        },
+        "agree": true
+      },
+      "out": "Say what's in it, in 3 to 80 letters (like \"Brake calipers\")."
+    },
+    {
+      "booking": {
+        "option": "swift",
+        "day": "2027-01-05",
+        "contents": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "note": null,
+        "from": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "4 Hill St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "to": {
+          "name": "Bo Carter",
+          "company": null,
+          "line1": "7 Example St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "+61 491 570 157"
+        },
+        "agree": true
+      },
+      "out": "Say what's in it, in 3 to 80 letters (like \"Brake calipers\")."
+    },
+    {
+      "booking": {
+        "option": "swift",
+        "day": "2027-01-05",
+        "contents": "Brake calipers",
+        "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "from": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "4 Hill St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "to": {
+          "name": "Bo Carter",
+          "company": null,
+          "line1": "7 Example St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "+61 491 570 157"
+        },
+        "agree": true
+      },
+      "out": "Keep the note to the driver to 100 letters."
+    },
+    {
+      "booking": {
+        "option": "swift",
+        "day": "2027-01-05",
+        "contents": "Brake calipers",
+        "note": null,
+        "from": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "4 Hill St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "to": {
+          "name": "Bo Carter",
+          "company": null,
+          "line1": "7 Example St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "+61 491 570 157"
+        },
+        "agree": false
+      },
+      "out": "Tick that its size and weight are right, and that nothing couriers won't carry is in it."
+    },
+    {
+      "booking": {
+        "option": "swift",
+        "day": "2027-01-05",
+        "contents": "Brake calipers",
+        "note": null,
+        "from": null,
+        "to": {
+          "name": "Bo Carter",
+          "company": null,
+          "line1": "7 Example St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "+61 491 570 157"
+        },
+        "agree": true
+      },
+      "out": "Add the name for the pick-up, up to 60 letters."
+    },
+    {
+      "booking": {
+        "option": "swift",
+        "day": "2027-01-05",
+        "contents": "Brake calipers",
+        "note": null,
+        "from": {
+          "name": "S",
+          "company": null,
+          "line1": "4 Hill St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "to": {
+          "name": "Bo Carter",
+          "company": null,
+          "line1": "7 Example St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "+61 491 570 157"
+        },
+        "agree": true
+      },
+      "out": "Add the name for the pick-up, up to 60 letters."
+    },
+    {
+      "booking": {
+        "option": "swift",
+        "day": "2027-01-05",
+        "contents": "Brake calipers",
+        "note": null,
+        "from": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "Hill",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "to": {
+          "name": "Bo Carter",
+          "company": null,
+          "line1": "7 Example St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "+61 491 570 157"
+        },
+        "agree": true
+      },
+      "out": null
+    },
+    {
+      "booking": {
+        "option": "swift",
+        "day": "2027-01-05",
+        "contents": "Brake calipers",
+        "note": null,
+        "from": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "4 Hill St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "to": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": null,
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "agree": true
+      },
+      "out": "Add the street address for the delivery."
+    },
+    {
+      "booking": {
+        "option": "swift",
+        "day": "2027-01-05",
+        "contents": "Brake calipers",
+        "note": null,
+        "from": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "4 Hill St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "to": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "PO Box 12",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "agree": true
+      },
+      "out": "Couriers need a street address for the delivery, not a post office box or parcel locker."
+    },
+    {
+      "booking": {
+        "option": "swift",
+        "day": "2027-01-05",
+        "contents": "Brake calipers",
+        "note": null,
+        "from": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "4 Hill St",
+          "line2": "Parcel locker 100",
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "to": {
+          "name": "Bo Carter",
+          "company": null,
+          "line1": "7 Example St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "+61 491 570 157"
+        },
+        "agree": true
+      },
+      "out": "Couriers need a street address for the pick-up, not a post office box or parcel locker."
+    },
+    {
+      "booking": {
+        "option": "swift",
+        "day": "2027-01-05",
+        "contents": "Brake calipers",
+        "note": null,
+        "from": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "4 Hill St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "to": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "12 Boxer St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "agree": true
+      },
+      "out": null
+    },
+    {
+      "booking": {
+        "option": "swift",
+        "day": "2027-01-05",
+        "contents": "Brake calipers",
+        "note": null,
+        "from": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "4 Hill St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "0491 570 156"
+        },
+        "to": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "4 Hill St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "12345"
+        },
+        "agree": true
+      },
+      "out": "Add an Australian phone number for the delivery, in case the driver needs to call."
+    },
+    {
+      "booking": {
+        "option": "swift",
+        "day": "2027-01-05",
+        "contents": "Brake calipers",
+        "note": null,
+        "from": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "4 Hill St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": null
+        },
+        "to": {
+          "name": "Bo Carter",
+          "company": null,
+          "line1": "7 Example St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "+61 491 570 157"
+        },
+        "agree": true
+      },
+      "out": "Add an Australian phone number for the pick-up, in case the driver needs to call."
+    },
+    {
+      "booking": {
+        "option": "swift",
+        "day": "2027-01-05",
+        "contents": "Brake calipers",
+        "note": null,
+        "from": {
+          "name": "Sam Lee",
+          "company": null,
+          "line1": "4 Hill St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "(02) 6882 1234"
+        },
+        "to": {
+          "name": "Bo Carter",
+          "company": null,
+          "line1": "7 Example St",
+          "line2": null,
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830",
+          "phone": "+61 491 570 157"
+        },
+        "agree": true
+      },
+      "out": null
+    }
+  ],
+  "courierTodo": [
+    {
+      "booking": {
+        "status": "booked",
+        "mine": true,
+        "role": "seller",
+        "print": true,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "cancelling": false,
+        "missed": false
+      },
+      "out": [
+        "Pack it so nothing moves inside, and tape every seam.",
+        "Print the label and stick it on the biggest side, where it can be scanned.",
+        "Leave it where the driver can find it on Tuesday 5 January, between 9am and 5pm. You don't have to be home."
+      ]
+    },
+    {
+      "booking": {
+        "status": "booked",
+        "mine": true,
+        "role": "seller",
+        "print": false,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "cancelling": false,
+        "missed": false
+      },
+      "out": [
+        "Pack it so nothing moves inside, and tape every seam.",
+        "Write SW123456 on the biggest side, in letters the driver can read.",
+        "Leave it where the driver can find it on Tuesday 5 January, between 9am and 5pm. You don't have to be home."
+      ]
+    },
+    {
+      "booking": {
+        "status": "booked",
+        "mine": true,
+        "role": "seller",
+        "print": false,
+        "number": null,
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "cancelling": false,
+        "missed": false
+      },
+      "out": [
+        "Pack it so nothing moves inside, and tape every seam.",
+        "Write CB-00012 on the biggest side, in letters the driver can read.",
+        "Leave it where the driver can find it on Tuesday 5 January, between 9am and 5pm. You don't have to be home."
+      ]
+    },
+    {
+      "booking": {
+        "status": "booked",
+        "mine": true,
+        "role": "buyer",
+        "print": true,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "cancelling": false,
+        "missed": false
+      },
+      "out": [
+        "The seller has been told when it's being picked up, and can print its label. If they'd like you to send it to them, here it is."
+      ]
+    },
+    {
+      "booking": {
+        "status": "booked",
+        "mine": false,
+        "role": "buyer",
+        "print": true,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "cancelling": false,
+        "missed": false
+      },
+      "out": [
+        "Pack it so nothing moves inside, and tape every seam.",
+        "Print the label and stick it on the biggest side, where it can be scanned.",
+        "Leave it where the driver can find it on Tuesday 5 January, between 9am and 5pm. You don't have to be home."
+      ]
+    },
+    {
+      "booking": {
+        "status": "booked",
+        "mine": false,
+        "role": "seller",
+        "print": true,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "cancelling": false,
+        "missed": false
+      },
+      "out": []
+    },
+    {
+      "booking": {
+        "status": "booked",
+        "mine": true,
+        "role": "other",
+        "print": true,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": null,
+        "day_to": null,
+        "cancelling": false,
+        "missed": false
+      },
+      "out": [
+        "Pack it so nothing moves inside, and tape every seam.",
+        "Print the label and stick it on the biggest side, where it can be scanned.",
+        "Leave it where the driver can find it on Tuesday 5 January. You don't have to be home."
+      ]
+    },
+    {
+      "booking": {
+        "status": "booked",
+        "mine": true,
+        "role": "seller",
+        "print": true,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "cancelling": true,
+        "missed": false
+      },
+      "out": []
+    },
+    {
+      "booking": {
+        "status": "collected",
+        "mine": true,
+        "role": "seller",
+        "print": true,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "cancelling": false,
+        "missed": false
+      },
+      "out": []
+    },
+    {
+      "booking": {
+        "status": "waiting",
+        "mine": true,
+        "role": "seller",
+        "print": true,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "cancelling": false,
+        "missed": false
+      },
+      "out": []
+    },
+    {
+      "booking": {
+        "status": "booked",
+        "mine": true,
+        "role": "seller",
+        "print": true,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "cancelling": false,
+        "missed": true
+      },
+      "out": [
+        "Still got it? Leave it out for the driver, and tell us below: we'll ask the courier where they are."
+      ]
+    },
+    {
+      "booking": {
+        "status": "booked",
+        "mine": true,
+        "role": "buyer",
+        "print": true,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "cancelling": false,
+        "missed": true
+      },
+      "out": []
+    },
+    {
+      "booking": {
+        "status": "booked",
+        "mine": false,
+        "role": "buyer",
+        "print": true,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "cancelling": false,
+        "missed": true
+      },
+      "out": []
+    }
+  ],
+  "courierFacts": [
+    {
+      "booking": {
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "contents": "Brake calipers",
+        "parcel": {
+          "kind": "box",
+          "length": 40,
+          "width": 30,
+          "height": 20,
+          "weight": 5,
+          "count": 1
+        },
+        "signed": false,
+        "note": "By the roller door",
+        "price": 13.5,
+        "extra": 4.2,
+        "from": {
+          "name": "Sam Lee",
+          "company": "Lee Motors",
+          "line1": "4 Hill St",
+          "line2": "Unit 2",
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830"
+        },
+        "to": {
+          "name": "Bo Carter",
+          "company": "Bo Carter",
+          "line1": "7 Example St",
+          "line2": null,
+          "suburb": "Paddington",
+          "state": "QLD",
+          "postcode": "4064"
+        }
+      },
+      "out": [
+        [
+          "Pick-up",
+          "Tuesday 5 January, between 9am and 5pm"
+        ],
+        [
+          "From",
+          "Sam Lee, Lee Motors, 4 Hill St, Unit 2, Dubbo NSW 2830"
+        ],
+        [
+          "To",
+          "Bo Carter, 7 Example St, Paddington QLD 4064"
+        ],
+        [
+          "What's in it",
+          "Brake calipers"
+        ],
+        [
+          "Parcel",
+          "Box, 40 × 30 × 20 cm, 5 kg"
+        ],
+        [
+          "At the door",
+          "Left somewhere safe if nobody's home"
+        ],
+        [
+          "Note to the driver",
+          "By the roller door"
+        ],
+        [
+          "You paid",
+          "$13.50"
+        ],
+        [
+          "Extra the courier charged",
+          "$4.20"
+        ]
+      ]
+    },
+    {
+      "booking": {
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "contents": "Brake calipers",
+        "parcel": {
+          "kind": "box",
+          "length": 40,
+          "width": 30,
+          "height": 20,
+          "weight": 22.5,
+          "count": 4
+        },
+        "signed": true,
+        "note": null,
+        "price": 13.5,
+        "extra": 0,
+        "from": {
+          "name": "Sam Lee",
+          "company": "Lee Motors",
+          "line1": "4 Hill St",
+          "line2": "Unit 2",
+          "suburb": "Dubbo",
+          "state": "NSW",
+          "postcode": "2830"
+        },
+        "to": {
+          "name": "Bo Carter",
+          "company": "Bo Carter",
+          "line1": "7 Example St",
+          "line2": null,
+          "suburb": "Paddington",
+          "state": "QLD",
+          "postcode": "4064"
+        }
+      },
+      "out": [
+        [
+          "Pick-up",
+          "Tuesday 5 January, between 9am and 5pm"
+        ],
+        [
+          "From",
+          "Sam Lee, Lee Motors, 4 Hill St, Unit 2, Dubbo NSW 2830"
+        ],
+        [
+          "To",
+          "Bo Carter, 7 Example St, Paddington QLD 4064"
+        ],
+        [
+          "What's in it",
+          "Brake calipers"
+        ],
+        [
+          "Parcel",
+          "4 boxes, each 40 × 30 × 20 cm, 22.5 kg"
+        ],
+        [
+          "At the door",
+          "Someone has to be there to sign for it"
+        ],
+        [
+          "You paid",
+          "$13.50"
+        ]
+      ]
+    },
+    {
+      "booking": {
+        "day": "2027-01-05",
+        "day_from": null,
+        "day_to": null,
+        "contents": "Wheel nuts",
+        "parcel": {
+          "kind": "bag",
+          "length": 40,
+          "width": 30,
+          "height": 20,
+          "weight": 5,
+          "count": 1
+        },
+        "signed": true
+      },
+      "out": [
+        [
+          "Pick-up",
+          "Tuesday 5 January"
+        ],
+        [
+          "What's in it",
+          "Wheel nuts"
+        ],
+        [
+          "Parcel",
+          "Bag, 40 × 30 × 20 cm, 5 kg"
+        ],
+        [
+          "At the door",
+          "Someone has to be there to sign for it"
+        ]
+      ]
+    }
+  ],
+  "courierSaleLine": [
+    {
+      "booking": {
+        "status": "booked",
+        "line": "Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm.",
+        "mine": false,
+        "role": "buyer",
+        "print": true,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "missed": false
+      },
+      "seller": true,
+      "out": "Your buyer has sent a courier. Have it packed and out on Tuesday 5 January, between 9am and 5pm, with its label on."
+    },
+    {
+      "booking": {
+        "status": "booked",
+        "line": "Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm.",
+        "mine": false,
+        "role": "buyer",
+        "print": true,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "missed": false
+      },
+      "seller": false,
+      "out": "Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm."
+    },
+    {
+      "booking": {
+        "status": "booked",
+        "line": "Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm.",
+        "mine": false,
+        "role": "buyer",
+        "print": false,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "missed": false
+      },
+      "seller": true,
+      "out": "Your buyer has sent a courier. Have it packed and out on Tuesday 5 January, between 9am and 5pm, with SW123456 written on it."
+    },
+    {
+      "booking": {
+        "status": "booked",
+        "line": "Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm.",
+        "mine": false,
+        "role": "buyer",
+        "print": false,
+        "number": null,
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "missed": false
+      },
+      "seller": true,
+      "out": "Your buyer has sent a courier. Have it packed and out on Tuesday 5 January, between 9am and 5pm, with CB-00012 written on it."
+    },
+    {
+      "booking": {
+        "status": "booked",
+        "line": "Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm.",
+        "mine": false,
+        "role": "buyer",
+        "print": true,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "missed": true
+      },
+      "seller": true,
+      "out": "Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm."
+    },
+    {
+      "booking": {
+        "status": "booked",
+        "line": "Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm.",
+        "mine": true,
+        "role": "seller",
+        "print": true,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "missed": false
+      },
+      "seller": true,
+      "out": "Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm."
+    },
+    {
+      "booking": {
+        "status": "collected",
+        "line": "Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm.",
+        "mine": false,
+        "role": "buyer",
+        "print": true,
+        "number": "SW123456",
+        "ref": "CB-00012",
+        "day": "2027-01-05",
+        "day_from": "09:00",
+        "day_to": "17:00",
+        "missed": false
+      },
+      "seller": true,
+      "out": "Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm."
+    }
+  ],
+  "courierAsked": [
+    {
+      "what": "The courier didn't come: I waited in all day.",
+      "asked": "You told us: The courier didn't come: I waited in all day. We're looking into it.",
+      "answer": "Our team said: The courier didn't come: I waited in all day."
+    },
+    {
+      "what": "It arrived damaged",
+      "asked": "You told us: It arrived damaged. We're looking into it.",
+      "answer": "Our team said: It arrived damaged."
+    },
+    {
+      "what": "Is it lost?",
+      "asked": "You told us: Is it lost? We're looking into it.",
+      "answer": "Our team said: Is it lost?"
+    },
+    {
+      "what": " Something else: hm... ",
+      "asked": "You told us: Something else: hm... We're looking into it.",
+      "answer": "Our team said: Something else: hm..."
+    }
+  ],
+  "courierOver": [
+    {
+      "price": 11.8,
+      "paid": 14,
+      "out": null
+    },
+    {
+      "price": 14,
+      "paid": 14,
+      "out": null
+    },
+    {
+      "price": 20.24,
+      "paid": 14,
+      "out": "$6.24 more than your buyer paid you for shipping."
+    },
+    {
+      "price": 31.1,
+      "paid": 14.5,
+      "out": "$16.60 more than your buyer paid you for shipping."
+    },
+    {
+      "price": 12,
+      "paid": 0,
+      "out": "$12 more than your buyer paid you for shipping."
+    },
+    {
+      "price": 12,
+      "paid": null,
+      "out": null
+    },
+    {
+      "price": 15.5,
+      "paid": 14,
+      "out": "$1.50 more than your buyer paid you for shipping."
     }
   ],
   "carRatings": [

@@ -101,7 +101,7 @@ public static class SiteEndpoints
         var json = await cache.GetAsync($"legal:{doc}", TimeSpan.FromSeconds(60), async () =>
             Legal.Doc(doc, AppConfig.Overlay(await settings.AllAsync()),
                 new Legal.Site(s.LegalName, s.Abn, s.Phone, s.SupportEmail, s.SiteUrl, signIn is OwnSignIn ? "own" : "supabase", mobile.WhatsApp,
-                    on.Checks, fuel.Ready, on.Reports, on.Inspections, on.Mechanics, on.ValueShown, on.ValuePlates))!.ToJsonString());
+                    on.Checks, fuel.Ready, on.Reports, on.Inspections, on.Mechanics, on.ValueShown, on.ValuePlates, on.Couriers))!.ToJsonString());
         Edge.Public(ctx, 300, 3600);
         return Edge.Json(json);
     }

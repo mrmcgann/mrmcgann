@@ -29,7 +29,7 @@ public sealed class DatabaseErrorException : Exception
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
     StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, AutoPay autopay, SuggestEmails suggestEmails,
     ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails, BackgroundChecks background, FuelFigures fuel,
-    VehicleReports vehicleReports, ServiceSales services, PlateValues plateValues)
+    VehicleReports vehicleReports, ServiceSales services, PlateValues plateValues, CourierDesk couriers)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -50,6 +50,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["backgroundPrune"] = "background checks tidy-up",
         ["reportsPrune"] = "history reports tidy-up",
         ["carValue"] = "what years and kilometres are worth", ["plateValuesPrune"] = "number plate values tidy-up",
+        ["courierPrune"] = "couriers tidy-up",
         ["fuelGuide"] = "fuel figures",
     };
 
@@ -267,6 +268,16 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             var r = await vehicleReports.RunAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 40_000)));
             if (Js.Number(r["ready"]) + Js.Number(r["other"]) > 0) s["vehicleReports"] = r;
+        });
+        // couriers (migration 162): the database told every minute whether a courier company's connected, and what's next with each
+        // booking done: made, once it's paid for; where it's got to; or cancelled (a sale that's cancelled takes its courier with it)
+        await Guard("couriers", async () =>
+        {
+            var r = await couriers.RunAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 40_000)));
+            if (Js.Number(r["done"]) > 0) s["couriers"] = r;
+            // whoever's handing one over is reminded on the morning it's picked up
+            var told = await CountAsync("courier_reminders", "p_now => $1", now.ToUniversalTime());
+            if (told > 0) s["courierReminders"] = told;
         });
         // Value my car by number plate (migration 161): the database told every minute whether a valuer's connected
         await Guard("number plate values", () => plateValues.MarkAsync());
@@ -567,6 +578,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("plate_values_prune", 5, 45) && Left() > 60_000)
         {
             if (await Step("plateValuesPrune", async () => JsonValue.Create(await plateValues.PruneAsync()))) await Done("plate_values_prune");
+        }
+        // couriers (migration 162): prices nobody used, and a year after one's done, the names, addresses and phones on it
+        if (Due("courier_prune", 5, 50) && Left() > 60_000)
+        {
+            if (await Step("courierPrune", async () => JsonValue.Create(await couriers.PruneAsync()))) await Done("courier_prune");
         }
         // cars' fuel figures (migration 158), once the Green Vehicle Guide's connected: read again each week, tried again the
         // next day when it didn't work

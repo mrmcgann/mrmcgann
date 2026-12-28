@@ -226,6 +226,24 @@ resource "google_cloud_run_v2_service" "api" {
           }
         }
       }
+      # Book a courier (README step 26): who we book them through, its practice mode, and its key
+      env {
+        name  = "Couriers__Supplier"
+        value = var.courier_supplier
+      }
+      env {
+        name  = "Couriers__Demo"
+        value = tostring(var.courier_demo)
+      }
+      env {
+        name = "Couriers__ApiKey"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["courier-api-key"].secret_id
+            version = "latest"
+          }
+        }
+      }
       # texts from the outbox (staff alerts only)
       env {
         name  = "Twilio__MessagingServiceSid"

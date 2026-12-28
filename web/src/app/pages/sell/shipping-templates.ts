@@ -10,6 +10,9 @@ import { Session } from '../../core/session';
 import { privatePage } from '../../core/page';
 import { errorText } from '../../core/errors';
 import { CostInput } from '../../shared/cost-input';
+import { CourierEstimate } from '../../shared/courier-estimate';
+import { BLANK_PARCEL, parcelDraft, parcelFrom, parcelProblem, withEstimate, type EstimateOption, type ParcelDraft } from '@/lib/courier';
+import { couriersOn } from '../../core/couriers';
 
 /** A listing a template can go on, as the API gives the seller's open listings (my_shipping_templates(true)). */
 interface TemplateListing { id: number; title: string; status: string; method: string; category: string; stock_ref: string | null; template: number | null; can: boolean }
@@ -25,7 +28,7 @@ type Mode = 'free' | 'costs' | 'later' | 'none';
  */
 @Component({
   selector: 'tb-shipping-templates-page',
-  imports: [RouterLink, CostInput],
+  imports: [RouterLink, CostInput, CourierEstimate],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .st-card{display:flex;flex-direction:column;gap:12px;padding:20px 22px;border-radius:22px;background:var(--card, #FFFFFF);border:1px solid var(--line);min-width:0}
@@ -98,6 +101,8 @@ type Mode = 'free' | 'costs' | 'later' | 'none';
                     <span class="hint">{{ w.destLead }}</span>
                     @if (d.shipping.length < shipMax) { <button type="button" class="btn btn-soft" style="align-self:flex-start;height:42px" (click)="addShip()" data-testid="st-add-ship">{{ lw.addShip }}</button> }
                     <span class="hint">{{ lw.shipHint }}</span>
+                    <!-- what a courier would cost to each state (migration 162), with where each delivers to and how long it takes -->
+                    @if (couriers()) { <tb-courier-estimate [template]="true" [from]="home()" [(parcel)]="parcel" (used)="useEstimate($event)" style="margin-top:10px" /> }
                     <div class="field" style="margin-top:10px"><span>{{ lw.shipPer }}</span>
                       <div class="chips" role="group" [attr.aria-label]="lw.shipPer">
                         @for (p of pers; track p[0]) { <button type="button" [attr.aria-pressed]="d.ship_per === p[0]" (click)="put({ ship_per: $any(p[0]) })" [attr.data-testid]="'st-per-' + p[0]">{{ p[1] }}</button> }
@@ -237,6 +242,10 @@ export class ShippingTemplatesPage {
   readonly dests = SHIP_DESTS;
   readonly destName = shipDestName;
   readonly handlings = HANDLING_DAYS;
+  /** couriers can be priced here (migration 162): what it's sent in, and where they'd send from unless they say otherwise */
+  readonly couriers = couriersOn();
+  readonly parcel = signal<ParcelDraft>({ ...BLANK_PARCEL });
+  readonly home = computed(() => { const p = this.session.me()?.profile; return { suburb: p?.suburb, state: p?.state, postcode: p?.postcode }; });
   readonly cutoffs = CUTOFFS;
 
   constructor() {
@@ -271,6 +280,7 @@ export class ShippingTemplatesPage {
       ship_arrange: t.ship_arrange, ship_per: t.ship_per, combine: t.combine == null ? null : Number(t.combine),
       handling: t.handling ?? null, cutoff: t.cutoff || BLANK_TEMPLATE.cutoff, times: [...(t.times || [])] } : { ...BLANK_TEMPLATE, shipping: [], times: [] };
     d.times = timeRows(d);
+    this.parcel.set(parcelDraft(t?.parcel));
     this.editing.set(d);
   }
   put(p: Partial<TemplateDraft>) {
@@ -289,6 +299,13 @@ export class ShippingTemplatesPage {
   }
   setShip(i: number, o: Partial<ShipOption>) { const d = this.editing(); if (d) this.put({ shipping: d.shipping.map((x, j) => (j === i ? { ...x, ...o } : x)) }); }
   addShip() { const d = this.editing(); if (d) this.put({ shipping: [...d.shipping, { label: '', cost: 0 }], times: [...(d.times || []), ''] }); }
+  /** a courier's prices put on it, in place of the last ones: where each delivers to and how long it takes come too */
+  useEstimate(options: EstimateOption[]) {
+    const d = this.editing();
+    if (!d) return;
+    const rows = withEstimate(d.shipping.map((o, i) => ({ ...o, time: d.times?.[i] || '' })), options);
+    this.put({ shipping: rows.map((o) => ({ label: o.label, cost: o.cost, ...(o.to ? { to: o.to } : {}) })), times: rows.map((o) => o.time || '') });
+  }
   setTime(i: number, key: string) { const d = this.editing(); if (d) this.put({ times: timeRows(d).map((t, j) => (j === i ? key : t)) }); }
   removeShip(i: number) {
     const d = this.editing();
@@ -296,6 +313,9 @@ export class ShippingTemplatesPage {
     const shipping = d.shipping.filter((_, j) => j !== i);
     this.put({ shipping, times: (d.times || []).filter((_, j) => j !== i), ...(shipping.length ? {} : { combine: null }) });
   }
+
+  /** what it's sent in, once it's all there (left out, so never touched, while couriers are off) */
+  private sentIn() { const p = parcelFrom(this.parcel()); return parcelProblem(p) ? null : p; }
 
   async save(e: Event) {
     e.preventDefault();
@@ -307,7 +327,7 @@ export class ShippingTemplatesPage {
     this.error.set(null);
     try {
       const r = await firstValueFrom(this.api.post<{ id: number; changed: number; kept: number; templates: ShippingTemplate[] }>('/api/seller/shipping-templates',
-        { op: 'save', template: { ...d, name: templateName(d.name), ship_per: (d.ship_per === 'order' ? 'order' : 'item') as ShipPer } }));
+        { op: 'save', template: { ...d, name: templateName(d.name), ship_per: (d.ship_per === 'order' ? 'order' : 'item') as ShipPer, parcel: this.couriers() ? this.sentIn() : undefined } }));
       this.view.update((v) => (v ? { ...v, templates: r.templates } : v));
       this.editing.set(null);
       this.said.set(this.w.saved(r.changed || 0, r.kept || 0));

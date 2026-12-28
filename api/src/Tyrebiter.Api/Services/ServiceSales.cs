@@ -9,25 +9,26 @@ using Tyrebiter.Api.Wording;
 namespace Tyrebiter.Api.Services;
 
 /// <summary>
-/// What a member buys on its own (migration 159; register section 113): another background check on their listing, or a
-/// vehicle history report (migration 160). The database makes each one at today's price before anything's paid
-/// (background_buy(), report_start(), as the member) and does nothing with it until it's paid for (service_paid()): from the
+/// What a member buys on its own (migration 159; register section 113): another background check on their listing, a
+/// vehicle history report (migration 160), or a courier (migration 162). The database makes each one at today's price before
+/// anything's paid (background_buy(), report_start(), courier_start(), as the member) and does nothing with it until it's paid for (service_paid()): from the
 /// member's balance, on a business's monthly account, or by card, a new one on Stripe's page (in the apps, Stripe's own card
 /// sheet) or a saved one. A card payment is recorded once, whoever hears of it first: the member coming back, Stripe's
 /// message, or matching with Stripe. A second payment for the same one goes straight back. Test mode without Stripe pretends.
 /// </summary>
-public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<SiteOptions> site, BackgroundChecks checks, VehicleReports reports, PublicCache cache, ILogger<ServiceSales> log)
+public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<SiteOptions> site, BackgroundChecks checks, VehicleReports reports, CourierDesk couriers, PublicCache cache, ILogger<ServiceSales> log)
 {
     private const string Kind = "service";
 
     /// <summary>Whether one can be paid for by card.</summary>
     public bool CardsReady => payments.Ready || site.Value.TestMode;
 
-    /// <summary>One about to be bought, as the member: service_doc(), with a report's own id. Throws the database's words when it can't be.</summary>
-    public async Task<JsonObject> AskAsync(Caller who, string kind, long? lot, string? plate, string? state, string? vin)
+    /// <summary>One about to be bought, as the member: service_doc(), with a report's own id, or a courier's booking and the sale it's for.
+    /// Throws the database's words when it can't be.</summary>
+    public async Task<JsonObject> AskAsync(Caller who, string kind, long? lot, string? plate, string? state, string? vin, JsonObject? booking = null)
     {
-        var json = kind == "check"
-            ? await db.ScalarAsync(who, "select background_buy($1)::text", [lot])
+        var json = kind == "check" ? await db.ScalarAsync(who, "select background_buy($1)::text", [lot])
+            : kind == "courier" ? await db.ScalarAsync(who, "select courier_start($1::jsonb)::text", [Db.Json((booking ?? []).ToJsonString())])
             : await db.ScalarAsync(who, "select report_start($1::jsonb)::text",
                 [Db.Json((lot is { } l ? new JsonObject { ["lot"] = l } : new JsonObject { ["plate"] = plate, ["state"] = state, ["vin"] = vin }).ToJsonString())]);
         return JsonNode.Parse(json ?? "null") as JsonObject ?? throw new InvalidOperationException("Nothing was made to buy");
@@ -66,20 +67,29 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
                 return sheet is null ? FeeStart.Refused(SavedCards.Said("notStarted")) : new(Intent: sheet.IntentId, Secret: sheet.ClientSecret);
             }
             var url = await payments.PaymentPageAsync(new PaymentPage(name, $"{what}. Includes GST.", cents, Meta(number, user), $"{BackTo(kind, number)}&session={{CHECKOUT_SESSION_ID}}",
-                kind == "check" ? $"{site.Value.SiteUrl}/sell/dashboard" : $"{site.Value.SiteUrl}/history-report{(sale["lot"] is { } lot ? $"?lot={Js.String(lot)}" : "")}", $"service-{number}", email));
+                Back(kind, sale), $"service-{number}", email));
             return url is null ? FeeStart.Refused(SavedCards.Said("notStarted")) : new(Url: url);
         }
         catch (Stripe.StripeException e)
         {
-            log.LogError(e, "Stripe refused a check's or report's payment");
+            log.LogError(e, "Stripe refused a payment for a {Kind}", kind);
             return FeeStart.Refused(SavedCards.Said("notStarted"));
         }
     }
 
     private static Dictionary<string, string> Meta(string id, Guid user) => new() { ["kind"] = Kind, ["service_id"] = id, ["user_id"] = user.ToString() };
 
-    /// <summary>Where the website carries on once it's paid: My listings for a check, their reports for a report.</summary>
-    private string BackTo(string kind, string id) => $"{site.Value.SiteUrl}{(kind == "check" ? "/sell/dashboard" : "/account/reports")}?service={id}";
+    /// <summary>Where the website carries on once it's paid: My listings for a check, their reports for a report, their couriers for a courier.</summary>
+    private string BackTo(string kind, string id) =>
+        $"{site.Value.SiteUrl}{kind switch { "check" => "/sell/dashboard", "courier" => "/account/couriers", _ => "/account/reports" }}?service={id}";
+
+    /// <summary>And where it goes back to when they change their mind on Stripe's page: where they were buying it.</summary>
+    private string Back(string kind, JsonObject sale) => site.Value.SiteUrl + kind switch
+    {
+        "check" => "/sell/dashboard",
+        "courier" => $"/account/couriers/new{((string?)sale["invoice"] is { } invoice ? $"?sale={invoice}" : "")}",
+        _ => $"/history-report{(sale["lot"] is { } lot ? $"?lot={Js.String(lot)}" : "")}",
+    };
 
     private async Task<FeeStart> SavedCardAsync(long id, Guid user, decimal amount, string description, string back, long cardId, string? email, bool app)
     {
@@ -111,7 +121,7 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
         }
         catch (Stripe.StripeException e)
         {
-            log.LogError(e, "Stripe refused a saved card's payment for a check or report");
+            log.LogError(e, "Stripe refused a saved card's payment for something bought on its own");
             return FeeStart.Refused(SavedCards.Said("notStarted"));
         }
         if (r.Status is "paid" or "action" or "processing") await db.ScalarAsync(Caller.Service, "select saved_card_used($1)::text", [method]);
@@ -146,7 +156,7 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
         catch (PostgresException e)
         {
             if (GaveBack(e.MessageText) && intent.StartsWith("pi_", StringComparison.Ordinal))
-                log.LogWarning("A payment for check or report {Id} ({Why}) is given back: {Done}", id, e.MessageText, await payments.RefundAsync(intent, $"service-refund-{intent}"));
+                log.LogWarning("A payment for service sale {Id} ({Why}) is given back: {Done}", id, e.MessageText, await payments.RefundAsync(intent, $"service-refund-{intent}"));
             return (false, e.MessageText);
         }
         // the card it was paid with, and Stripe's rating of the payment (migration 130), whichever way it was recorded
@@ -160,6 +170,7 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
     {
         checks.Kick();
         reports.Kick();
+        couriers.Kick();
     }
 
     /// <summary>Back from Stripe's page, the bank's check or an app's card sheet: recorded if Stripe says it's paid, it's for one of these, and it's this
@@ -181,7 +192,7 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
 
     /// <summary>
     /// What the page or app shows once it's paid for: it, and what it bought. A check's listing as its seller sees it (the check
-    /// on its way); a report while its buyer waits for it, and where it got to (ready, still coming, or given back).
+    /// on its way); a report while its buyer waits for it, and where it got to (ready, still coming, or given back); a courier the same.
     /// </summary>
     public async Task<JsonObject> AnswerAsync(Caller who, long id, CancellationToken cancel = default)
     {
@@ -198,6 +209,13 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
             await reports.WaitAsync(Guid.Parse(report), CancellationToken.None);
             answer["report"] = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select jsonb_build_object('id', id, 'status', status)::text from vehicle_reports where sale_id = $1", [id], cancel) ?? "null");
             // given back while they waited: the sale says so
+            sale = JsonNode.Parse(await db.ScalarAsync(who, "select my_service($1)::text", [id], cancel) ?? "null") as JsonObject ?? sale;
+        }
+        else if ((string?)sale["kind"] == "courier" && await db.ScalarAsync(Caller.Service, "select id::text from courier_bookings where sale_id = $1", [id], cancel) is { } booking)
+        {
+            var one = long.Parse(booking, CultureInfo.InvariantCulture);
+            await couriers.WaitAsync(one, CancellationToken.None);
+            answer["courier"] = JsonNode.Parse(await db.ScalarAsync(who, "select my_courier($1)::text", [one], cancel) ?? "null");
             sale = JsonNode.Parse(await db.ScalarAsync(who, "select my_service($1)::text", [id], cancel) ?? "null") as JsonObject ?? sale;
         }
         answer["sale"] = sale;

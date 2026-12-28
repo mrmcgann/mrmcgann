@@ -3,17 +3,18 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { SellerBackground } from '@/lib/background';
 import { ACCOUNT_PAY } from '@/lib/billing';
+import type { CourierBooking } from '@/lib/courier';
 import { moneyAuto } from '@/lib/format';
 import { PAY_CARD, cardLine, payableCards, type SavedCard } from '@/lib/savedCards';
-import { SERVICE_PAY, serviceCan, serviceGo, serviceWay, type ServiceSale, type ServiceWay, type ServiceWays } from '@/lib/services';
+import { SERVICE_PAY, serviceCan, serviceGo, serviceWay, type CourierWanted, type ServiceSale, type ServiceWay, type ServiceWays } from '@/lib/services';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 
-/** What's bought, as the API reads it: another background check for a listing of theirs, or a vehicle history report on a
- *  listing, or by number plate and state, or by VIN. */
-export type ServiceWhat = { kind: 'check'; lotId: number } | { kind: 'report'; lotId: number } | { kind: 'report'; plate: string; state: string } | { kind: 'report'; vin: string };
+/** What's bought, as the API reads it: another background check for a listing of theirs; a vehicle history report on a listing,
+ *  or by number plate and state, or by VIN; or a courier (migration 162). */
+export type ServiceWhat = { kind: 'check'; lotId: number } | { kind: 'report'; lotId: number } | { kind: 'report'; plate: string; state: string } | { kind: 'report'; vin: string } | { kind: 'courier'; booking: CourierWanted };
 /** What the API answers once it's paid for (POST /api/services and /api/services/confirm). */
-export interface ServiceBought { ok: boolean; paid: boolean; sale: ServiceSale; background?: SellerBackground | null; report?: { id: string; status: string } | null }
+export interface ServiceBought { ok: boolean; paid: boolean; sale: ServiceSale; background?: SellerBackground | null; report?: { id: string; status: string } | null; courier?: CourierBooking | null }
 
 const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}/g, (all, k: string) => blanks[k] ?? all);
 
@@ -51,7 +52,7 @@ const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}
       }
       @if (v.account; as a) { @if (a.hold || !can('account')) { <span class="hint" style="margin:0" data-testid="service-account-why">{{ a.hold ? acct.held : acct.full(a.room ?? 0) }}</span> } }
       @if (!can(way())) {
-        <span class="hint" style="margin:0" data-testid="service-short">{{ short() }} <a class="blue" routerLink="/account/balance" [queryParams]="{ back: back() }" style="font-weight:700">{{ w.topUp }}</a></span>
+        <span class="hint" style="margin:0" data-testid="service-short">{{ short() }} <a class="blue" routerLink="/account/balance" [queryParams]="{ back: back() }" (click)="leaving.emit()" style="font-weight:700">{{ w.topUp }}</a></span>
       }
       <span style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">
         <button type="button" class="btn btn-blue" [disabled]="busy() || !can(way())" (click)="go()" data-testid="service-pay">{{ busy() ? w.busy : label() }}</button>
@@ -78,6 +79,8 @@ export class ServicePay {
   readonly back = input.required<string>();
   /** paid for: what came of it */
   readonly bought = output<ServiceBought>();
+  /** they're off to top up, or to Stripe's page: what they've typed can be kept for when they're back */
+  readonly leaving = output<void>();
 
   readonly w = SERVICE_PAY;
   readonly pay = PAY_CARD;
@@ -129,7 +132,7 @@ export class ServicePay {
     const method = this.way(), card = method === 'card' && this.card() !== 'new' ? this.card() : undefined;
     try {
       const d = await firstValueFrom(this.api.post<ServiceBought & { url?: string; processing?: boolean; said?: string }>('/api/services', { ...this.what(), method, ...(card ? { card } : {}) }));
-      if (d.url) { this.leave(d.url); return; }
+      if (d.url) { this.leaving.emit(); this.leave(d.url); return; }
       if (d.processing) this.said.set(d.said || SERVICE_PAY.later);
       else this.bought.emit(d);
       this.busy.set(false);

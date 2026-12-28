@@ -475,10 +475,14 @@ export type SendState = "due" | "today" | "late" | "sent";
 /** The ones still to send, in the order a seller deals with them: late, then due today, then due. */
 const TO_SEND: readonly string[] = ["late", "today", "due"];
 /** A sale still to be sent, for My listings' "To send" (the reference site's sold items by status: paid for, not yet shipped). */
-export interface ToSend { lot: number; what: string; invoice: string; ref: string; state: "late" | "today" | "due"; sendBy: string }
-type SendSale = { invoice?: string | null; ref?: string | null; quantity?: number | null; send_state?: string | null; send_by?: string | null };
+export interface ToSend { lot: number; what: string; invoice: string; ref: string; state: "late" | "today" | "due"; sendBy: string;
+  /** where the courier booked for it is (migration 162), said in place of the day it's due */
+  courier: string | null }
+type SendSale = { invoice?: string | null; ref?: string | null; quantity?: number | null; send_state?: string | null; send_by?: string | null;
+  courier?: { status?: string | null; line?: string | null; missed?: boolean | null } | null };
 /** A seller's sales still to send, from their listings as My listings gets them (each one's sale, or every purchase from
- *  a Buy Now only listing): late first, then due today, then by the day they're due. "2 × Alternator" for several. */
+ *  a Buy Now only listing): late first, then due today, then by the day they're due. "2 × Alternator" for several. One
+ *  a courier's coming for is in hand, so never late until the courier is. */
 export function toSendList(rows: readonly { id: number; title: string; sale?: SendSale | null; sales?: readonly { sale?: SendSale | null }[] | null }[]): ToSend[] {
   const out: ToSend[] = [];
   for (const l of rows) {
@@ -486,8 +490,9 @@ export function toSendList(rows: readonly { id: number; title: string; sale?: Se
       const state = String(s?.send_state ?? "");
       if (!s || !TO_SEND.includes(state) || !s.send_by) continue;
       const n = Math.max(1, Number(s.quantity) || 1);
+      const c = s.courier && ["waiting", "booked"].includes(String(s.courier.status)) && s.courier.line ? s.courier : null;
       out.push({ lot: l.id, what: n > 1 ? `${n} × ${l.title}` : l.title, invoice: String(s.invoice ?? ""), ref: String(s.ref ?? ""),
-        state: state as ToSend["state"], sendBy: String(s.send_by) });
+        state: c && !c.missed ? "due" : state as ToSend["state"], sendBy: String(s.send_by), courier: c ? String(c.line) : null });
     }
   }
   return out.sort((a, b) => TO_SEND.indexOf(a.state) - TO_SEND.indexOf(b.state) || (a.sendBy < b.sendBy ? -1 : a.sendBy > b.sendBy ? 1 : 0)

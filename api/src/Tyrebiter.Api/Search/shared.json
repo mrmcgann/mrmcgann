@@ -677,7 +677,7 @@
       "viewings",
       "true"
     ],
-    "termsVersion": "2026-12-28",
+    "termsVersion": "2026-12-29",
     "subtitleMax": 50,
     "wordMax": 20,
     "listingWords": {
@@ -2683,7 +2683,9 @@
   "services": {
     "names": {
       "check": "Background check",
-      "report": "Vehicle history report"
+      "report": "Vehicle history report",
+      "courier": "Courier booking",
+      "courier_extra": "Extra courier charge"
     },
     "said": {
       "which": "Choose what to buy.",
@@ -2699,6 +2701,178 @@
     "prices": {
       "check": 6.6,
       "report": 24.95
+    }
+  },
+  "courier": {
+    "limits": {
+      "quoteMinutes": 60,
+      "estimateDays": 7,
+      "estimatesHour": 20,
+      "quotesHour": 40,
+      "quotesDay": 120,
+      "siteDay": 20000,
+      "bookingsDay": 60,
+      "contents": 80,
+      "note": 100,
+      "tries": 5,
+      "extraMost": 50,
+      "keepMonths": 12,
+      "percentLeast": 7,
+      "percentMost": 50,
+      "leastLeast": 1,
+      "leastMost": 20
+    },
+    "places": [
+      {
+        "state": "NSW",
+        "city": {
+          "suburb": "Sydney",
+          "postcode": "2000"
+        },
+        "region": {
+          "suburb": "Dubbo",
+          "postcode": "2830"
+        }
+      },
+      {
+        "state": "VIC",
+        "city": {
+          "suburb": "Melbourne",
+          "postcode": "3000"
+        },
+        "region": {
+          "suburb": "Mildura",
+          "postcode": "3500"
+        }
+      },
+      {
+        "state": "QLD",
+        "city": {
+          "suburb": "Brisbane",
+          "postcode": "4000"
+        },
+        "region": {
+          "suburb": "Townsville",
+          "postcode": "4810"
+        }
+      },
+      {
+        "state": "WA",
+        "city": {
+          "suburb": "Perth",
+          "postcode": "6000"
+        },
+        "region": {
+          "suburb": "Kalgoorlie",
+          "postcode": "6430"
+        }
+      },
+      {
+        "state": "SA",
+        "city": {
+          "suburb": "Adelaide",
+          "postcode": "5000"
+        },
+        "region": {
+          "suburb": "Mount Gambier",
+          "postcode": "5290"
+        }
+      },
+      {
+        "state": "TAS",
+        "city": {
+          "suburb": "Hobart",
+          "postcode": "7000"
+        },
+        "region": {
+          "suburb": "Devonport",
+          "postcode": "7310"
+        }
+      },
+      {
+        "state": "ACT",
+        "city": {
+          "suburb": "Canberra",
+          "postcode": "2601"
+        },
+        "region": null
+      },
+      {
+        "state": "NT",
+        "city": {
+          "suburb": "Darwin",
+          "postcode": "0800"
+        },
+        "region": {
+          "suburb": "Alice Springs",
+          "postcode": "0870"
+        }
+      }
+    ],
+    "said": {
+      "off": "Couriers can't be booked right now. Try again later.",
+      "hour": "That's a lot of prices in an hour. Try again in a while.",
+      "day": "That's a lot of prices for one day. Try again tomorrow.",
+      "busy": "The couriers are busy right now. Try again in a few minutes.",
+      "failed": "The couriers didn't answer. Try again in a minute.",
+      "none": "No courier will take that between those addresses. Check the size and weight, or try a freight company.",
+      "notFound": "We couldn't find that booking.",
+      "labelWait": "The label's on its way. Try again in a minute.",
+      "labelNone": "There's no label for that one now.",
+      "which": "Choose a courier and a day first."
+    },
+    "signed": "Someone has to be there to sign for it",
+    "left": "Left somewhere safe if nobody's home",
+    "estimate": {
+      "title": "What would a courier cost?",
+      "lead": "Say what you'll send it in, and we'll show you what a courier costs to each state. Use the prices as they are, or type your own.",
+      "open": "Work out courier costs",
+      "go": "Show courier costs",
+      "busy": "Getting courier prices…",
+      "again": "Show them again",
+      "from": "From {place}. {parcel}.",
+      "noPlace": "Add the suburb and postcode it's in first, a step back.",
+      "place": "Where you'll send it from",
+      "none": "No courier goes",
+      "columns": [
+        "To",
+        "Main city",
+        "Regional"
+      ],
+      "use": "Use these",
+      "useOne": "Use this",
+      "used": "They're on your listing now. Change any of them if you like.",
+      "usedTemplate": "They're on your template now, with how long each takes. Change any of them if you like.",
+      "region": "A price for each state",
+      "regionNote": "Covers the main city and regional areas, so you're not out of pocket.",
+      "city": "Main cities only",
+      "cityNote": "Lower prices, but only for buyers in and near each main city. Sending it any further could cost you more than they've paid.",
+      "wide": "One price, Australia-wide",
+      "wideNote": "The dearest of them, so it covers a buyer anywhere.",
+      "foot": "These are estimates from today's prices. What a courier charges depends on your buyer's address, and you see the exact price when you book. You can book any courier you like.",
+      "toState": "Courier to {place}",
+      "act": "the ACT",
+      "toCity": "Courier to {place} and nearby",
+      "toWide": "Courier Australia-wide"
+    },
+    "times": [
+      "1",
+      "1-2",
+      "1-3",
+      "2-5",
+      "3-7",
+      "5-10",
+      "7-15"
+    ],
+    "states": {
+      "NSW": "New South Wales",
+      "VIC": "Victoria",
+      "QLD": "Queensland",
+      "WA": "Western Australia",
+      "SA": "South Australia",
+      "TAS": "Tasmania",
+      "ACT": "the ACT",
+      "NT": "the Northern Territory"
     }
   },
   "vehicleReport": {
@@ -19664,7 +19838,7 @@
       },
       {
         "key": "service_fees",
-        "label": "Vehicle checks and reports",
+        "label": "Checks, reports and couriers",
         "group": "Money",
         "fmt": "money",
         "good": "up"
@@ -20739,7 +20913,8 @@
       "campaignId",
       "chatId",
       "appId",
-      "feeId"
+      "feeId",
+      "bookingId"
     ],
     "staff": {
       "pages": {
@@ -20843,6 +21018,10 @@
           "finance",
           "support"
         ],
+        "couriers": [
+          "support",
+          "finance"
+        ],
         "insights": [
           "marketing"
         ],
@@ -20934,6 +21113,13 @@
         "vehicle-switch": [
           "finance",
           "support"
+        ],
+        "courier": [
+          "support",
+          "finance"
+        ],
+        "courier-settings": [
+          "finance"
         ],
         "remove-bidder": [
           "safety"
@@ -21326,6 +21512,14 @@
         "vehicleOff": "Turned off.",
         "valueShown": "It's in the menus now.",
         "valueWaits": "It goes in the menus by itself once enough models can be priced.",
+        "courierItem": "Which booking?",
+        "courierDo": "Say what to do: that it's dealt with, give the money back, or pass the extra charge on or not.",
+        "courierWhy": "Say what you did or why, in 5 to 300 characters: the member sees it.",
+        "courierDealt": "Noted, and it's off the queue.",
+        "courierRefund": "Given back, the way it was paid.",
+        "courierExtra": "Passed on. The member's been told.",
+        "courierWaive": "Left with us. The member isn't charged.",
+        "courierSettings": "Saved.",
         "giveWhy": "Say why, in a few words: the seller is told.",
         "given": "Given: {plan}, free. The seller's been told.",
         "givenSomething": "a promotion"
@@ -21589,7 +21783,7 @@
   },
   "legal": {
     "terms": {
-      "version": "Version 28 December 2026",
+      "version": "Version 29 December 2026",
       "html": true,
       "content": [
         [
@@ -21615,9 +21809,9 @@
           "m-balance",
           "3. Your Tyrebiter balance",
           [
-            "Your balance is money you pay us in advance for our own fees: listing fees, promotions, success fees, vehicle checks and history reports, and a store’s fees. <b>It never pays another member</b>, and nobody can pay you through it: you pay a seller directly (section 7). It isn’t a bank account or a deposit, it earns no interest, and it isn’t a way to store or send money.",
+            "Your balance is money you pay us in advance for our own fees: listing fees, promotions, success fees, vehicle checks and history reports, couriers you book with us, and a store’s fees. <b>It never pays another member</b>, and nobody can pay you through it: you pay a seller directly (section 7). It isn’t a bank account or a deposit, it earns no interest, and it isn’t a way to store or send money.",
             "You top up by card, PayID or bank transfer, at least {{MIN_TOPUP}} at a time. We add a top-up fee of {{TOPUP_FEE}}, the same whichever way you pay, for the cost of taking payments and keeping the balance, and you see it before you pay. A card top-up is on your balance straight away; PayID or a bank transfer once it reaches us and we match its reference.",
-            "<b>Saved cards.</b> You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion, or a vehicle check or history report. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while AutoPay is on with it (below), and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires.",
+            "<b>Saved cards.</b> You can save up to 5 credit or debit cards in your own name to pay our fees with: a top-up, a listing fee or a promotion, a vehicle check or history report, or a courier. Our payment provider, Stripe, keeps each card; we see only its type, last four digits and expiry. We charge a saved card only when you choose to pay with it, for the amount you see first, or each Thursday while AutoPay is on with it (below), and never to pay another member. Our app checks it’s you on your phone first, and your bank may check too. You can remove a card at any time, and we remind you before one expires.",
             "<b>AutoPay.</b> You can turn on AutoPay with one of your saved cards, on our website in My Tyrebiter. While it’s on, our fees can take your balance below zero by up to $500, and each Thursday we charge that card what you owe, as a top-up with the usual top-up fee. We email you the day before with the amount and the card, and we never charge more than that email says: fees after it wait for the next week. To turn it on your balance must be $0.00 or more and the card in your name, and your bank may ask you to confirm the card for later charges. By turning it on, you authorise us to charge that card in this way until AutoPay is off. You can turn it off, or change its card, at any time; a charge we’ve emailed you about isn’t taken once it’s off, and you can still top up yourself before it. If a charge doesn’t go through, or its card is removed or expires, AutoPay turns off and we tell you; pay what you owe before you list again. We can turn it off on your account, telling you why.",
             "Fees come off your balance when they’re due: a listing fee when you list, a success fee when an item that carries one sells (section 6). A business invoiced monthly can have them go on its account instead, as the seller terms set out (section 12). If a fee takes your balance below zero, top up to clear it before you list again (with AutoPay on, it’s charged to your card each Thursday instead, and you can keep listing while you owe up to $500); what you owe is a debt we can ask you to pay. When we refund a fee, in part or in full, it goes back the way you paid it: to your balance, to the card you paid with (if the card can’t take it back, we put it on your balance), or off your monthly invoice. We tell you why, with an adjustment note for a fee that had its own tax invoice (a refund of a top-up, cash-out or success fee shows on that month’s GST receipt).",
             "You can take what’s left back to a bank account in your name at any time, less a {{CASHOUT_FEE}} fee; we usually pay it the next business day. When an account is closed, we pay what’s left the same way. We can hold a withdrawal while we look into a fraud or a disputed top-up, telling you why."
@@ -21671,6 +21865,9 @@
             "After an auction sale (or Buy Now, or an accepted offer), the buyer and the seller each get the other’s name, mobile and email. The buyer pays the seller the total on their purchase page (the price, and any shipping) directly, within {{PAY_DAYS}} business days, in a way the listing offers: into the account shown on the buyer’s purchase page in Tyrebiter (the account the seller gave us, in the seller’s name), by PayID, in cash at pick-up, or another way the listing describes. The money never comes to us. <b>Never pay anywhere else.</b> Tyrebiter never sends bank details by email, text or phone, and never asks a buyer to pay anyone but the seller: if someone does, it’s a scam, so don’t pay, and tell us.",
             "When the money is in the seller’s account, the seller confirms it in Tyrebiter. For a pick-up, the buyer then gets the address and they agree a time (for cash at pick-up, they arrange it between them); for shipping, the seller sends it to the address the buyer gave, within the listing’s handling time of being paid, or within a week (5 business days on the seller’s clock) if it gives none, and marks it as sent. The seller hands over or sends the item, its keys and its papers only once they’ve been paid (never on a screenshot, an email or a call saying it’s been paid). Unless they agree otherwise, the item stays at the seller’s risk until it’s handed over or delivered.",
             "Shipping and packing must cost what they really cost, never more for profit. If shipping turns out to cost much more than the listing said, the seller tells the buyer before sending it, and they work out who pays the difference; if they can’t agree, they can agree to cancel the sale (while it’s unpaid, the seller tells us in their dashboard that they’ve agreed, and we cancel it on Tyrebiter without closing anyone’s account). If an item that was paid for isn’t sent in time, or doesn’t arrive, section 8 says what happens.",
+            "<b>Booking a courier.</b> Where we offer them, an authenticated member can book a courier here: for something they’ve sold, something they’ve bought for pick-up, or anything else they want sent within Australia. You see each courier’s price, including GST, before you pay, and pay it from your balance, by card or on your business’s monthly invoice. You buy the booking from us, and the courier you choose picks it up and delivers it for us. We book it only once it’s paid for, and if we can’t, we give your money back without you asking. You can cancel it until the courier picks it up, and get back everything you paid for it.",
+            "Give a parcel’s real size, weight and contents, pack it so it can’t be damaged or come open on the way, and have it ready, with its label on, at the time you chose. If the courier charges us more because it was bigger or heavier than you said, or wasn’t there to pick up, you pay us exactly what they charged, and no more: it comes off your balance (or goes on your monthly invoice), and we tell you how much and why. If that’s more than $50, someone on our team looks at it first. If you don’t think it’s right, tell us on the booking, and we take it up with the courier. <b>Never send anything on the list you’re shown when you book</b> (such as airbags, batteries, fuel, oil and other fluids, anything under pressure, paint and chemicals, or cash), or anything the law doesn’t let you send: you’re responsible for the harm and the costs it causes.",
+            "<b>If a parcel is late, lost or damaged</b>, tell us on the booking as soon as you know, and keep the packing and take photos: we take it up with the courier, and tell you what they say. Delivery days are the courier’s estimate, not a promise. There’s no insurance on a booking, and we don’t sell any, so if something’s worth more than you could afford to lose, arrange your own before you send it. None of this takes away the guarantees the law gives you with our services (section 11). A courier changes nothing between a buyer and a seller who’s sending something: the seller still has to get it to the buyer, as it was described. When a buyer sends the courier, for something they bought for pick-up, the seller hands it over packed as the two of them agreed, and from then on the courier is between the buyer and us.",
             "Buying from an asking-price listing, you and the seller agree how you pay and when you pick it up. If they accepted your offer on Tyrebiter, your purchase page has their name, mobile and email to arrange it, never an account to pay into, and the payment is due within {{PAY_DAYS}} business days as for any sale. It works the same way where a listing takes neither bank transfer nor PayID. See it, and check it’s theirs to sell, before you pay anything, and never pay a deposit to hold something you haven’t seen.",
             "If it’s registered, each does their part of the transfer in time: the seller lodges the notice of disposal, and the buyer transfers the registration into their name (or, if it’s sold unregistered, registers it before it’s used on a road). If money was owing on it, the seller pays it out so the buyer gets it free of it."
           ]
@@ -21708,7 +21905,7 @@
           "m-us",
           "11. What we’re responsible for",
           [
-            "We provide our services with due care and skill, and the consumer guarantees that come with our services apply. We’re responsible for our own conduct: what we say in our own words, your balance, and looking after your information.",
+            "We provide our services with due care and skill, and the consumer guarantees that come with our services apply. We’re responsible for our own conduct: what we say in our own words, your balance, what you buy from us (such as a vehicle history report or a courier booking), and looking after your information.",
             "We aren’t a party to the sale, so we aren’t responsible for what a seller says about an item or its condition, or for a buyer or seller who doesn’t do what they agreed; we act on it as these terms say. Where the law allows, our liability to a business for a failure in our service is limited to supplying the service again or refunding what was paid for it. We don’t limit our liability for our negligence or for anything the law doesn’t let us limit."
           ]
         ],
@@ -21767,7 +21964,7 @@
       ]
     },
     "seller-terms": {
-      "version": "Version 27 December 2026",
+      "version": "Version 29 December 2026",
       "html": true,
       "content": [
         [
@@ -21826,6 +22023,7 @@
           [
             "After an auction sale (or a purchase from your Buy Now only listing, or an offer that’s been accepted), you and your buyer each get the other’s name, mobile and email, and your buyer pays you directly, in a way your listing offers, within {{PAY_DAYS}} business days. For an offer on an asking price (or a listing that takes neither bank transfer nor PayID), the two of you agree how they pay and when they pick it up, so get in touch with them. Confirm in your dashboard once you have the money, and hand over or send the item, its keys and its papers only then: never on a screenshot, an email or a call saying it’s been paid. Tyrebiter never asks you to pay anyone, and the only refund we ever ask of you is your own buyer’s, to the account their money came from, when a sale is cancelled.",
             "<b>Shipping.</b> Your listing offers pick-up, shipping or both: free shipping Australia-wide, up to 10 shipping costs of your own, or shipping you arrange after the sale. On a Buy Now only listing of several, you choose whether each cost is for each item or once for the order. Buyers choose one as they buy or make an offer (or, once an auction has closed, on their purchase page), with the address to send it to, and pay you the shipping with the price. Your shipping costs must be fair: what it really costs to pack and send, never more for profit. For shipping you arrange after the sale, send your buyer the cost from My listings as soon as you know it; you can change it until they’ve paid. Send it within your listing’s handling time of being paid (or within a week, 5 business days on your own clock, if it gives none), packed properly, to the address your buyer gave, and mark it as sent in My listings, with its courier and tracking number if it has them: we tell your buyer. My listings shows the day each sale is due to be sent; we remind you that morning, and the next business day if it isn’t marked as sent, but sending it on time is up to you, and if something holds it up, tell your buyer straight away. If it’ll cost much more than your listing said, tell your buyer before you send it and work it out together; if you can’t agree, you can agree to cancel the sale. Use your buyer’s address only to send them what they bought. You can save your pick-up and shipping as shipping templates and use them on as many listings as you like: changing a template changes every listing on it that hasn’t had a bid or a sale, and the rest keep theirs until they’re relisted. A template can offer combined shipping, a lower price (or none) for an item your buyer wants sent with another they’ve bought from you and haven’t paid for yet: send them together, to the address they gave for the first. A template that ships has your handling time (the business days you take to send it once the payment’s in your account), your order cut-off and each way’s delivery time, from which we show buyers an estimated delivery: give the times you really keep, and if you can’t (a holiday, a courier’s delay), change the template, since a business that takes payment must supply within the time it gave. Each shipping cost on such a template says where it goes, Australia-wide or one state or territory, and buyers in search see the cheapest that reaches the state they’re delivering to: send it at that price to any address it covers, and to no other.",
+            "<b>Couriers.</b> Where we offer them, List an item and your shipping templates can work out what a courier would cost to each state for the parcel you describe, and put those prices on your listing as your shipping costs. They’re estimates from that day’s prices, not a quote: when you book, you pay the price then, for your buyer’s address, which can be more or less than your buyer paid you. Once a sale you’re sending is paid for, you can book a courier from My listings (the buyer terms, section 7, say how a booking works). When the courier picks it up, we mark the sale as sent for you, with its tracking number, and tell your buyer; if the sale is cancelled before then, we cancel the courier and give back what you paid for it. Getting it to your buyer is still up to you, whoever carries it. A buyer can send a courier for something they bought from you for pick-up, once you’ve agreed the day and how it’ll be packed: we give the courier your name, the pick-up address and your phone number, tell you when it’s coming, and give you its label to put on.",
             "<b>If the sale falls through.</b> If your buyer hasn’t paid by the day it was due, has pulled out, or hasn’t been in touch for 2 business days after the sale, or you’ve both agreed to cancel it, tell us from the sale in My listings, within 45 days of the sale. We ask your buyer to confirm it. Before it’s paid, the sale is cancelled if they agree, or don’t answer within 3 days; if they say they still want it, our team looks at both sides and decides, and tells you both. Once it’s paid, it’s cancelled only if you’ve both agreed to cancel it and your buyer confirms it: then refund everything they paid straight away, only to the account it came from, and tell them in My listings that you have. When it’s cancelled, it’s ready to list again with no listing fee (a Buy Now only purchase’s items go back on your listing), and any success fee comes back to you. If their payment arrives meanwhile, confirm it as usual and the sale goes ahead; you can withdraw what you told us any time before it’s settled. Tell us only when a sale really has fallen through.",
             "<b>If it isn’t sent in time.</b> If you haven’t marked a sale as sent within a week (5 business days on your own clock) of confirming your buyer’s payment, or by the end of your listing’s handling time if that’s later, your buyer can cancel it; My listings says from when. So mark each sale as sent the day you send it. If your buyer cancels, refund everything they paid straight away, only to the account it came from, and tell them in My listings that you have; any success fee on it comes back to your balance. If it was already on its way, contact your buyer and us straight away, with its tracking number.",
             "<b>Dispute reports.</b> If your buyer can’t sort out a problem with you (it hasn’t arrived, it isn’t as described, it’s faulty, you can’t arrange shipping or pick-up, or they haven’t been refunded for a sale that was cancelled), they can file a dispute report, and we tell you. Give your side on the report within 2 business days: what happened and what you’ve done, sticking to the facts, with the photos, messages and tracking that show it. If it isn’t sorted out between you, our team looks at both sides within 5 business days and decides what happens on Tyrebiter: we can cancel the sale (you then refund your buyer, as above) and close your account if you’ve broken these terms. Our decision doesn’t decide your and your buyer’s legal rights against each other: either of you can still go to your state’s fair trading office or civil and administrative tribunal.",
@@ -22156,6 +22354,10 @@
           "You book on the company's own site, under its own privacy policy. When you go there from a listing, the link can carry what the listing shows (its number, make, model, year, number plate, suburb and state), so you don't have to type it: never your name or anything else about you. We count how many people go to each company."
         ],
         [
+          "[[couriers]]Booking a courier",
+          "When you ask what a courier would cost, we send the suburb, state and postcode at each end, whether each is a business, and the parcel's size and weight to the company we book couriers through: nothing about who you are. When one is booked, we send that company the name, street address and phone number at each end, what's in the parcel and any note to the driver, and it gives them to the courier who was chosen, for that delivery. For a sale, those are the seller's and the buyer's, whichever of them booked it. We never give either of them anyone's email address. They tell us where the parcel is and what they charged. The buyer and the seller of a sale can both see where its courier is; only whoever booked it sees what it cost. The company and its couriers keep their own records under their own privacy policies. We delete the names, street addresses and phone numbers from a booking a year after it's delivered or cancelled, and whoever booked it takes them out sooner by deleting their account. The rest (where from and to by suburb, what was sent, what it cost and its tracking number) is kept with your records for tax."
+        ],
+        [
           "Searching with a photo",
           "If you search with a photo, it's made smaller on your phone or in your browser first (where and when it was taken stays behind), then sent to Claude, an AI made by Anthropic, a company in the United States, where it may be processed, to work out what's in it: the kind of vehicle or boat, its make and model, or what a part is. Nothing else goes with it: not your name, your account or where you are. We don't keep your photo or add it to your account, and Anthropic doesn't use it to train its models, and generally deletes it within 30 days. What it found becomes an ordinary search, which you can change. A photo of just the thing you're after is all it needs: nobody needs to be in it."
         ],
@@ -22189,7 +22391,7 @@
         ],
         [
           "Decisions made with computer programs",
-          "Some decisions are made by a program alone: our payment provider's fraud checks decline a card payment they rate as too risky (it isn't charged, and each one counts in the risk score: see Risk scores); an account whose email, checked mobile, or checked name and date of birth matches an account we closed is closed straight away (see If an account is closed); and the site applies the fixed rules in our terms, such as who can bid, how many listings a personal membership can have, turning AutoPay off when its charge doesn't go through, closing an offer when its listing sells or changes, stopping bids on a vehicle recorded as stolen and its sale, or a sale by an offer when its background check shows something new against it (the marketplace terms, sections 4 and 5), and cancelling a sale whose seller told us it isn't going ahead when the buyer doesn't answer within 3 days (the marketplace terms, section 8). For other decisions, programs do part of the work and our team decides: our automated checks of listings and questions (see Checking listings), the patterns under Linked accounts and the risk scores above decide what our team looks at first, and a person decides whether to take a listing down, take bids off, hold a cash-out or close an account. They use the information under What we collect and Linked accounts: your account's details, your listings, bids, purchases and sales, your top-ups, card payments and cash-outs, and the reports, feedback and dispute reports about them. A program also picks the listings we suggest you might like (see Listings you might like), on our site and apps and, if you ask for them, by email, who gets an email about a business (see Emails about a business), and which business ads (Dealer Ads) are shown to you for where you live or what you looked at (see Advertising): that only changes what we show or send you, and you can turn each off. When you list, a program writes a description if you ask (see Writing your listing) and works out the price guide from similar listings: what your listing says and its price are always your decision. When we try a different price for a package or extra (see Price tests), a program puts members in its test group at random, from their account number alone: nothing else about you decides it, and you always see your own price before you pay. If you think a program got something wrong about you, contact us and a person will look at it again."
+          "Some decisions are made by a program alone: our payment provider's fraud checks decline a card payment they rate as too risky (it isn't charged, and each one counts in the risk score: see Risk scores); an account whose email, checked mobile, or checked name and date of birth matches an account we closed is closed straight away (see If an account is closed); and the site applies the fixed rules in our terms, such as who can bid, how many listings a personal membership can have, turning AutoPay off when its charge doesn't go through, closing an offer when its listing sells or changes, stopping bids on a vehicle recorded as stolen and its sale, or a sale by an offer when its background check shows something new against it (the marketplace terms, sections 4 and 5), cancelling a sale whose seller told us it isn't going ahead when the buyer doesn't answer within 3 days (the marketplace terms, section 8), and passing on what a courier charged on top, up to $50, for a parcel you sent that was bigger or heavier than you said or wasn't there to pick up (the marketplace terms, section 7). For other decisions, programs do part of the work and our team decides: our automated checks of listings and questions (see Checking listings), the patterns under Linked accounts and the risk scores above decide what our team looks at first, and a person decides whether to take a listing down, take bids off, hold a cash-out or close an account. They use the information under What we collect and Linked accounts: your account's details, your listings, bids, purchases and sales, your top-ups, card payments and cash-outs, and the reports, feedback and dispute reports about them. A program also picks the listings we suggest you might like (see Listings you might like), on our site and apps and, if you ask for them, by email, who gets an email about a business (see Emails about a business), and which business ads (Dealer Ads) are shown to you for where you live or what you looked at (see Advertising): that only changes what we show or send you, and you can turn each off. When you list, a program writes a description if you ask (see Writing your listing) and works out the price guide from similar listings: what your listing says and its price are always your decision. When we try a different price for a package or extra (see Price tests), a program puts members in its test group at random, from their account number alone: nothing else about you decides it, and you always see your own price before you pay. If you think a program got something wrong about you, contact us and a person will look at it again."
         ],
         [
           "If an account is closed",
@@ -22282,6 +22484,10 @@
               "The listing says how: pick-up, free shipping, the seller's shipping costs, or shipping the seller arranges after the sale. When you use Buy Now or make an offer, you choose one (and for shipping, the address to send it to) before you confirm, and you see the total. Win an auction and you choose on your purchase page. For a pick-up, you get the address once the seller confirms your money has arrived; agree a time with them and check it's what you bought before you leave. For shipping, the seller sends it within the handling time the listing gives (or a week, 5 business days, if it gives none) of being paid, and we tell you when they mark it as sent, with its tracking number if they give one. Your purchase page shows the day it's due to be sent by; if it isn't marked as sent by then, ask the seller what's happening. A listing with delivery times shows an estimated delivery for each way: a guide from the seller's own times, in business days. A shipping option for one state or territory goes only to an address there. In search, the cards of parts and gear show their shipping to the state you're delivering to, and when it's expected: the state of your address, or the one you choose under Refine (Shipping, then Delivering to). If the seller arranges shipping after the sale, they send the cost to your purchase page, and you pay it with the price. If the seller offers combined shipping and you've bought another item from them that isn't paid for yet, you can choose it: it's sent with that one, to the same address, for the lower price. Only the seller gets your address."
             ],
             [
+              "[[couriers]]Can I send a courier for something I've bought?",
+              "Yes, if you bought it for pick-up and the seller has confirmed your payment. Agree the day with the seller first, and how they'll pack it, since couriers charge for a parcel's size as well as its weight. Then choose Send a courier for it on your purchase page, choose a courier and a day, and pay from your balance or by card. We tell the seller when it's coming and give them its label, and your purchase page shows where it is. Couriers take parcels of up to 25 kg and 150 cm a side: for anything bigger, ask a freight company."
+            ],
+            [
               "The seller says the sale isn't going ahead. What now?",
               "Your purchase page says what they told us. If it's right, you don't need to do anything: before you've paid, the sale is cancelled when the 3 days are up (or straight away, if you choose That's right, cancel it), and there's nothing to pay. If you still want it, choose I still want it before then and tell us in a few words what's happening (if you've paid, when and how): our team looks at both sides and tells you both what we decide. If you'd paid and you've both agreed to cancel it, confirm it there, and the seller refunds you."
             ],
@@ -22345,7 +22551,7 @@
           [
             [
               "What is the Tyrebiter balance?",
-              "Money you pay us in advance for our own fees: listing fees, promotions and success fees. It never pays another member, and earns no interest."
+              "Money you pay us in advance for our own fees (listing fees, promotions and success fees) and anything else you buy from us here. It never pays another member, and earns no interest."
             ],
             [
               "How much does a top-up cost?",
@@ -22416,6 +22622,26 @@
             [
               "How do I offer shipping?",
               "In List an item's Shipping & payment step, choose pick-up, shipping or both. For shipping, offer free shipping Australia-wide, up to 10 shipping costs of your own (a courier Australia-wide, a cheaper local one), or shipping you arrange after the sale. With several the same on a Buy Now only listing, choose whether each cost is for each item or once for the order. Your buyer chooses one as they buy, with their address, and pays you the shipping with the price. If you arrange it after the sale, send them the cost from My listings once you know it; you can change it until they've paid. Keep it fair (what it really costs to pack and send), send it within your handling time (or a week, 5 business days) of being paid, and mark it as sent in My listings, with its tracking number if it has one: we tell your buyer. We remind you on the morning it's due, and the next business day if it's late. To set it once for many listings, with your delivery times and where each cost goes, use a shipping template."
+            ],
+            [
+              "[[couriers]]What would a courier cost?",
+              "In List an item's Shipping & payment step, or on a shipping template, choose Work out courier costs and say what you'll send it in: a bag (up to 45 cm a side and 5 kg) or a box (up to 150 cm a side and 25 kg), and its size and weight once it's packed. We show what a courier costs to each state, to its main city and a regional one, and you can put those prices on your listing in one go: a price for each state, main cities only, or one price Australia-wide. They're estimates from that day's prices, rounded up to the next 50 cents. When you book, you see the exact price for your buyer's address."
+            ],
+            [
+              "[[couriers]]How do I book a courier?",
+              "Once a sale you're sending is paid for, choose Book a courier on it in My listings, on the website or in the Tyrebiter app. Your buyer's address is filled in, with what you've told us about the parcel: check it, choose a courier and the day they come, and pay from your balance, by card, or on your monthly invoice if your business has one. Pack it, stick its label on and leave it where the driver can find it: you don't have to be home. We mark the sale as sent when the courier picks it up, and you and your buyer can both see where it is. Until it's picked up you can cancel it and get everything back. To send something that isn't from a sale, open Courier bookings in My Tyrebiter and choose Send something else."
+            ],
+            [
+              "[[couriers]]What can't I send by courier?",
+              "Airbags, and seat belts with pretensioners; batteries; fuel, oil and other fluids, and anything that's held them (an engine, a fuel tank) unless it's drained, clean and dry; anything under pressure, such as gas bottles, aerosols and fire extinguishers; paint, glue and chemicals; flares; cash; and things you couldn't replace. The whole list is on the booking page. Sending dangerous goods without saying so can be an offence, so if you're not sure, ask us before you book. Anything over 25 kg or 150 cm a side needs a freight company: offer pick-up, or shipping you arrange after the sale."
+            ],
+            [
+              "[[couriers]]Why was I charged more for a courier?",
+              "Couriers measure and weigh parcels on the way. If yours was bigger or heavier than you said, or wasn't there when they came for it, they charge us more, and we pass on exactly that. It comes off your balance (or goes on your monthly invoice), and we tell you how much and why. If you don't think it's right, open the booking and choose Something's wrong with it: we take it up with the courier. Measuring and weighing a parcel once it's packed is the best way to avoid it."
+            ],
+            [
+              "[[couriers]]My parcel is late, lost or damaged. What now?",
+              "Open its booking (Courier bookings in My Tyrebiter, or See the booking on the sale), choose Something's wrong with it and tell us what happened. Our team looks at it within 1 business day, asks the courier, and tells you what they say. For something damaged, keep the packing and take photos. If you bought it and the seller sent it, talk to the seller first: getting it to you is up to them, and you can file a dispute report if you can't sort it out between you. There's no insurance on a courier booking, so for something worth more than you could afford to lose, arrange your own before you send it."
             ],
             [
               "What's a shipping template?",
@@ -22786,6 +23012,10 @@
             [
               "How do I spot a scam?",
               "Pay only in a way the listing offers, into the account on your purchase page, in the seller's name (for an asking-price listing, the way you agree with the seller, once you've seen it). Tyrebiter never sends bank details by email or text and never asks you to pay anyone else. Never pay a deposit to hold something you haven't seen. Sellers: never hand over or send anything until the money is in your account, and never refund an overpayment."
+            ],
+            [
+              "[[couriers]]Someone says a Tyrebiter courier needs a payment or my card details. Is that real?",
+              "No. It's a common scam: a message, often with a link, says a courier has been booked and you need to pay for it, insure it or enter your card to get your money. The only way to pay for a courier here is to book one yourself, on our website or in our app, after logging in. We never send a link to pay for one, a courier never collects money for a seller, and nobody needs your card details to pay you. Don't open the link, and tell us."
             ],
             [
               "[[signin]]How do I keep my account safe?",

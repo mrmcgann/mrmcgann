@@ -20,6 +20,9 @@ export const routes: Routes = [
   // the vehicle history reports they've bought (migration 160)
   { path: 'account/reports', loadComponent: () => import('./pages/member/reports').then((m) => m.ReportsPage) },
   { path: 'account/reports/:id', loadComponent: () => import('./pages/member/report').then((m) => m.ReportPage) },
+  { path: 'account/couriers', loadComponent: () => import('./pages/member/couriers').then((m) => m.CouriersPage) },
+  { path: 'account/couriers/new', loadComponent: () => import('./pages/member/courier-new').then((m) => m.CourierNew) },
+  { path: 'account/couriers/:id', loadComponent: () => import('./pages/member/courier').then((m) => m.CourierPage) },
   { path: 'account/balance', loadComponent: () => import('./pages/member/balance').then((m) => m.BalancePage) },
   { path: 'account/cards', loadComponent: () => import('./pages/member/cards').then((m) => m.SavedCardsPage) },
   { path: 'account/autopay', loadComponent: () => import('./pages/member/autopay').then((m) => m.AutoPayPage) },

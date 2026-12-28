@@ -187,3 +187,19 @@ Value my car (migration 161; register section 115), saved from the same API, wit
 - `car-value.json`: `GET /api/value?make=Toyota&model=HiLux&year=2018&km=84000`: from nine that sold within 4 years of it, each
   price moved to its year and kilometres first, and what seven like it are for sale for
 - `plate-value.json`: `POST /api/value/plate` for one by its number plate: what the plate belongs to and what it's worth
+
+Shipping estimates and Book a courier (migration 162; register section 116), saved from the same API with the test courier
+(`Couriers:Supplier` "test") for a seller of brake calipers in Eagle Farm and their buyer:
+
+- `courier-estimate.json`: `POST /api/couriers/estimate`: what a 7.5 kg box costs to each state, and the ways to put it on a
+  listing
+- `courier-form.json`: `GET /api/couriers/form?invoice=`: what the booking form starts with for a sale that's paid for
+- `courier-prices.json`: `POST /api/couriers/prices` for it: two couriers, one that needs someone at the door
+- `courier-booked.json`: `POST /api/services` for one of them, paid from the balance: the sale, and the courier it booked
+- `courier.json`: `GET /api/couriers/{id}`: that one, with its label to print
+- `courier-way.json`: the same for one that's on its way, with where it's been
+- `couriers.json`: `GET /api/couriers`: a booked one, one that was cancelled and refunded, one on its way and one delivered
+- `seller-couriers.json`: `GET /api/seller/listings`: the calipers' sales: one to book a courier for (`courier_can` "book"), one
+  whose shipping the seller's still to price ("price"), one its buyer has sent a courier for, and the seller's own two
+- `purchase-courier.json`: `GET /api/purchases/{id}` for the one that's on its way, as its buyer sees it
+- `purchase-send.json`: the same for one the buyer has to pick up, who can send a courier for it
