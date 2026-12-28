@@ -22526,6 +22526,7 @@
      "shown": false,
      "plates": false
     },
+    "couriers": false,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -22825,6 +22826,7 @@
      "shown": false,
      "plates": false
     },
+    "couriers": false,
     "liveOnly": true,
     "auctionFormat": "live",
     "weeklyLine": "Bidding opens Wednesday 7:05am and closes Thursday from 12pm (Brisbane time)",
@@ -22991,6 +22993,7 @@
      "shown": false,
      "plates": false
     },
+    "couriers": false,
     "liveOnly": false,
     "auctionFormat": "weekly",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -23123,6 +23126,7 @@
      "shown": false,
      "plates": false
     },
+    "couriers": false,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -23248,6 +23252,7 @@
      "shown": false,
      "plates": false
     },
+    "couriers": false,
     "liveOnly": false,
     "auctionFormat": "weekly",
     "weeklyLine": "Bidding opens Tuesday 11am and closes Sunday from 12am (Brisbane time)",
@@ -23475,6 +23480,7 @@
      "shown": false,
      "plates": false
     },
+    "couriers": false,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -23775,6 +23781,7 @@
      "shown": false,
      "plates": false
     },
+    "couriers": false,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -24075,6 +24082,7 @@
      "shown": false,
      "plates": false
     },
+    "couriers": false,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -24376,6 +24384,7 @@
      "shown": false,
      "plates": false
     },
+    "couriers": false,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -24679,6 +24688,7 @@
      "shown": false,
      "plates": false
     },
+    "couriers": false,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -24982,6 +24992,7 @@
      "shown": false,
      "plates": false
     },
+    "couriers": false,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -25285,6 +25296,7 @@
      "shown": false,
      "plates": false
     },
+    "couriers": false,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -25590,6 +25602,7 @@
      "shown": false,
      "plates": false
     },
+    "couriers": false,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -25895,6 +25908,7 @@
      "shown": false,
      "plates": false
     },
+    "couriers": false,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -26199,6 +26213,7 @@
      "shown": false,
      "plates": false
     },
+    "couriers": false,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -26503,6 +26518,7 @@
      "shown": true,
      "plates": true
     },
+    "couriers": false,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -26807,6 +26823,308 @@
      "shown": false,
      "plates": false
     },
+    "couriers": false,
+    "liveOnly": false,
+    "auctionFormat": "own",
+    "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
+    "payDays": 3,
+    "mechanic": {
+     "on": true,
+     "fee": 495
+    },
+    "sell": {
+     "categories": [
+      "aircraft",
+      "boat-parts",
+      "boats",
+      "buses",
+      "car-parts",
+      "car-stereos",
+      "caravans",
+      "cars",
+      "horse-floats",
+      "motorbike-gear",
+      "motorbike-parts",
+      "motorbikes",
+      "specialist-cars",
+      "trailers",
+      "trucks",
+      "wrecked-cars"
+     ],
+     "states": [
+      "QLD",
+      "NSW",
+      "VIC",
+      "WA",
+      "SA",
+      "TAS",
+      "ACT",
+      "NT"
+     ],
+     "unregisteredOnly": false
+    },
+    "marketplace": true,
+    "balance": {
+     "minTopup": 10,
+     "maxTopup": 10000,
+     "feeRate": 0.025,
+     "feeMin": 1,
+     "withdrawalFee": 4.1,
+     "minWithdrawal": 10
+    },
+    "prices": {
+     "packages": {
+      "basic": [
+       19,
+       39,
+       49
+      ],
+      "premium": [
+       69,
+       109,
+       149
+      ],
+      "standard": [
+       39,
+       69,
+       89
+      ]
+     },
+     "package_bands": [
+      5000,
+      20000
+     ],
+     "extras": {
+      "feature": 29,
+      "subtitle": 5,
+      "highlight": 9
+     },
+     "parts": {
+      "extras": {
+       "feature": 2.83,
+       "subtitle": 0.45,
+       "highlight": 0.81
+      },
+      "packages": {
+       "basic": 0,
+       "premium": 3.24,
+       "standard": 0.81
+      },
+      "categories": [
+       "car-parts",
+       "motorbike-parts",
+       "motorbike-gear",
+       "boat-parts",
+       "car-stereos"
+      ],
+      "success_cap": 409,
+      "success_rate": 0.099
+     },
+     "free_relist_days": 90,
+     "private_limit": 3,
+     "store_price": 71.5,
+     "store_setup": 359.7
+    }
+   }
+  },
+  {
+   "fn": "appConfig",
+   "input": {
+    "settings": {
+     "auction": {
+      "format": "weekly",
+      "weekly": {
+       "open_day": 1,
+       "close_day": 4,
+       "open_time": "11:00",
+       "close_time": "20:00",
+       "auctioneer": "",
+       "gap_seconds": 0,
+       "weeks_ahead": 4
+      },
+      "live_only": true,
+      "claim_days": 2,
+      "offer_days": 2,
+      "payout_days": 3,
+      "abandon_days": 10,
+      "payment_days": 3,
+      "referral_days": 2,
+      "extend_minutes": 10,
+      "collection_days": 5,
+      "exclusivity_days": 90
+     },
+     "balance": {
+      "max_topup": 10000,
+      "min_topup": 10,
+      "topup_fee_min": 1,
+      "min_withdrawal": 10,
+      "topup_fee_rate": 0.025,
+      "withdrawal_fee": 4.1
+     },
+     "fees": {
+      "nrd_low": 500,
+      "pay_mode": "hold",
+      "admin_fee": 300,
+      "premium_rate": 0.135,
+      "withdrawal_fee": 250
+     },
+     "selling": {
+      "model": "platform",
+      "parts": {
+       "extras": {
+        "feature": 2.83,
+        "subtitle": 0.45,
+        "highlight": 0.81
+       },
+       "packages": {
+        "basic": 0,
+        "premium": 3.24,
+        "standard": 0.81
+       },
+       "categories": [
+        "car-parts",
+        "motorbike-parts",
+        "motorbike-gear",
+        "boat-parts",
+        "car-stereos"
+       ],
+       "success_cap": 409,
+       "success_rate": 0.099
+      },
+      "extras": {
+       "feature": 29,
+       "subtitle": 5,
+       "highlight": 9
+      },
+      "states": [
+       "QLD"
+      ],
+      "mechanic": true,
+      "packages": {
+       "basic": [
+        19,
+        39,
+        49
+       ],
+       "premium": [
+        69,
+        109,
+        149
+       ],
+       "standard": [
+        39,
+        69,
+        89
+       ]
+      },
+      "viewings": true,
+      "categories": [
+       "trucks"
+      ],
+      "collection": "seller",
+      "listing_fee": 49,
+      "store_price": 71.5,
+      "store_setup": 359.7,
+      "mechanic_fee": 495,
+      "package_bands": [
+       5000,
+       20000
+      ],
+      "private_limit": 3,
+      "require_checks": false,
+      "free_relist_days": 90,
+      "unregistered_only": true
+     },
+     "terms": {
+      "buyer_version": "2026-12-11"
+     },
+     "ads": {
+      "spots": {
+       "lot": true
+      }
+     }
+    },
+    "env": {
+     "siteUrl": "https://tyrebiter.com.au",
+     "phone": "1300 000 000",
+     "supportEmail": "help@tyrebiter.com.au",
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "testMode": false,
+     "stripe": true,
+     "sms": true,
+     "iosStore": "https://apps.apple.com/au/app/tyrebiter/id1",
+     "androidStore": "",
+     "status": "https://status.tyrebiter.com.au",
+     "couriers": true
+    }
+   },
+   "expect": {
+    "fees": {
+     "premium_rate": 0,
+     "premium_rate_high": 0,
+     "premium_tier": 0,
+     "premium_min": 0,
+     "admin_fee": 0,
+     "admin_gst": false,
+     "surcharge_rate": 0,
+     "card_limit": 5000,
+     "nrd_low": 500,
+     "nrd_high": 1000,
+     "nrd_split": 20000,
+     "cancel_fee": 250,
+     "cancel_above": 1000,
+     "storage_per_day": 50,
+     "seller_fee_rate": 0,
+     "seller_fee_min": 0,
+     "withdrawal_fee": 0,
+     "late_interest_rate": 10,
+     "pay_mode": "direct",
+     "deposit_rate": 0.1,
+     "deposit_min": 500,
+     "deposit_cap": 5000,
+     "hold_amount": 1000,
+     "hold_high": 5000,
+     "hold_high_from": 100000,
+     "hold_days": 6,
+     "transport": 0
+    },
+    "minVersion": {
+     "ios": "1.0.0",
+     "android": "1.0.0"
+    },
+    "notice": null,
+    "siteUrl": "https://tyrebiter.com.au",
+    "phone": "1300 000 000",
+    "supportEmail": "help@tyrebiter.com.au",
+    "legalName": "Tyrebiter Pty Ltd",
+    "abn": "12 345 678 901",
+    "testMode": false,
+    "stripe": true,
+    "sms": true,
+    "stores": {
+     "ios": "https://apps.apple.com/au/app/tyrebiter/id1",
+     "android": null
+    },
+    "status": "https://status.tyrebiter.com.au",
+    "photoSearch": false,
+    "describe": false,
+    "background": {
+     "on": false,
+     "owing": false
+    },
+    "vehicle": {
+     "check": null,
+     "report": null,
+     "inspections": false,
+     "mechanics": false
+    },
+    "value": {
+     "on": false,
+     "shown": false,
+     "plates": false
+    },
+    "couriers": true,
     "liveOnly": false,
     "auctionFormat": "own",
     "weeklyLine": "Bidding opens Monday 11am and closes Thursday from 8pm (Brisbane time)",
@@ -221093,6 +221411,2961 @@
    }
   },
   {
+   "fn": "serviceInvoice",
+   "input": {
+    "d": {
+     "kind": "courier",
+     "ref": "VS-00015",
+     "name": "Courier booking",
+     "what": "Eagle Farm QLD to Paddington QLD, with Swift Couriers (CB-00007)",
+     "lot": 10842,
+     "amount": 13.5,
+     "gst": 1.23,
+     "status": "paid",
+     "paid_at": "2027-01-12T02:30:00Z",
+     "who": {
+      "id": "a1b2c3d4-e5f6-4789-9abc-def012345678",
+      "first_name": "Sam",
+      "last_name": "Seller",
+      "email": "sam@example.com",
+      "company_name": "Seller & Sons Pty Ltd",
+      "abn": "51 824 753 556"
+     }
+    },
+    "b": {
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000",
+     "supportEmail": "help@tyrebiter.com.au"
+    }
+   },
+   "expect": {
+    "filename": "Tyrebiter-VS-00015.pdf",
+    "y": 462,
+    "pages": [
+     [
+      {
+       "op": "text",
+       "text": "Tyrebiter",
+       "x": 50,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": ".",
+       "x": 142.81799999999998,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.184,
+        0.357,
+        1
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tyrebiter Pty Ltd  ·  ABN 12 345 678 901",
+       "x": 383.99,
+       "y": 790,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "1 Queen St, Brisbane QLD 4000",
+       "x": 415.29200000000003,
+       "y": 778,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "1300 000 000  ·  help@tyrebiter.com.au",
+       "x": 387.23,
+       "y": 766,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tax invoice",
+       "x": 50,
+       "y": 732,
+       "size": 26,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Invoice VS-00015",
+       "x": 50,
+       "y": 706,
+       "size": 11,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Issued 12 January 2027",
+       "x": 438.27,
+       "y": 706,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Billed to",
+       "x": 50,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Service",
+       "x": 300,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Seller & Sons Pty Ltd",
+       "x": 50,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Courier booking",
+       "x": 300,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Sam Seller",
+       "x": 50,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Eagle Farm QLD to Paddington QLD, with Swift",
+       "x": 300,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "ABN 51 824 753 556",
+       "x": 50,
+       "y": 640,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Couriers (CB-00007)",
+       "x": 300,
+       "y": 640,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "sam@example.com",
+       "x": 50,
+       "y": 626,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Listing #10842",
+       "x": 300,
+       "y": 626,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 604,
+       "x2": 545,
+       "y2": 604,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Courier booking: one",
+       "x": 50,
+       "y": 588,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$13.50",
+       "x": 514.42,
+       "y": 588,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 578,
+       "x2": 545,
+       "y2": 578,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Total (AUD, includes GST)",
+       "x": 50,
+       "y": 562,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$13.50",
+       "x": 514.42,
+       "y": 562,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST included",
+       "x": 50,
+       "y": 546,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$1.23",
+       "x": 519.98,
+       "y": 546,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Status",
+       "x": 50,
+       "y": 520,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "PAID 12 January 2027",
+       "x": 442.06,
+       "y": 520,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 500,
+       "x2": 545,
+       "y2": 500,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Supplied by Tyrebiter Pty Ltd (ABN 12 345 678 901), trading as Tyrebiter: a courier booked for you, who picks it up and delivers it under their",
+       "x": 50,
+       "y": 484,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "own conditions.",
+       "x": 50,
+       "y": 473,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "fn": "serviceInvoice",
+   "input": {
+    "d": {
+     "kind": "courier",
+     "ref": "VS-00015",
+     "name": "Courier booking",
+     "what": "Eagle Farm QLD to Paddington QLD, with Swift Couriers (CB-00007)",
+     "lot": 10842,
+     "amount": 13.5,
+     "gst": 1.23,
+     "status": "paid",
+     "paid_at": "2027-01-12T02:30:00Z",
+     "who": {
+      "id": "a1b2c3d4-e5f6-4789-9abc-def012345678",
+      "first_name": "Sam",
+      "last_name": "Seller",
+      "email": "sam@example.com",
+      "company_name": "Seller & Sons Pty Ltd",
+      "abn": "51 824 753 556"
+     }
+    },
+    "b": {
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]",
+     "supportEmail": "help@tyrebiter.com.au"
+    }
+   },
+   "expect": {
+    "filename": "Tyrebiter-VS-00015.pdf",
+    "y": 462,
+    "pages": [
+     [
+      {
+       "op": "text",
+       "text": "Tyrebiter",
+       "x": 50,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": ".",
+       "x": 142.81799999999998,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.184,
+        0.357,
+        1
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[Company name Pty Ltd]  ·  ABN [ABN]",
+       "x": 389.06600000000003,
+       "y": 790,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[Business address]",
+       "x": 468.968,
+       "y": 778,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[1300 XXX XXX]  ·  help@tyrebiter.com.au",
+       "x": 376.23199999999997,
+       "y": 766,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tax invoice",
+       "x": 50,
+       "y": 732,
+       "size": 26,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Invoice VS-00015",
+       "x": 50,
+       "y": 706,
+       "size": 11,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Issued 12 January 2027",
+       "x": 438.27,
+       "y": 706,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Billed to",
+       "x": 50,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Service",
+       "x": 300,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Seller & Sons Pty Ltd",
+       "x": 50,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Courier booking",
+       "x": 300,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Sam Seller",
+       "x": 50,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Eagle Farm QLD to Paddington QLD, with Swift",
+       "x": 300,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "ABN 51 824 753 556",
+       "x": 50,
+       "y": 640,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Couriers (CB-00007)",
+       "x": 300,
+       "y": 640,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "sam@example.com",
+       "x": 50,
+       "y": 626,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Listing #10842",
+       "x": 300,
+       "y": 626,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 604,
+       "x2": 545,
+       "y2": 604,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Courier booking: one",
+       "x": 50,
+       "y": 588,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$13.50",
+       "x": 514.42,
+       "y": 588,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 578,
+       "x2": 545,
+       "y2": 578,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Total (AUD, includes GST)",
+       "x": 50,
+       "y": 562,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$13.50",
+       "x": 514.42,
+       "y": 562,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST included",
+       "x": 50,
+       "y": 546,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$1.23",
+       "x": 519.98,
+       "y": 546,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Status",
+       "x": 50,
+       "y": 520,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "PAID 12 January 2027",
+       "x": 442.06,
+       "y": 520,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 500,
+       "x2": 545,
+       "y2": 500,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Supplied by [Company name Pty Ltd] (ABN [ABN]), trading as Tyrebiter: a courier booked for you, who picks it up and delivers it under their",
+       "x": 50,
+       "y": 484,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "own conditions.",
+       "x": 50,
+       "y": 473,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "fn": "serviceInvoice",
+   "input": {
+    "d": {
+     "kind": "courier_extra",
+     "ref": "VS-00016",
+     "name": "Extra courier charge",
+     "what": "Eagle Farm QLD to Paddington QLD, with Swift Couriers (CB-00007)",
+     "lot": 10842,
+     "amount": 3.4,
+     "gst": 0.31,
+     "status": "paid",
+     "paid_at": "2027-01-14T02:30:00Z",
+     "who": {
+      "id": "a1b2c3d4-e5f6-4789-9abc-def012345678",
+      "first_name": "Sam",
+      "last_name": "Seller",
+      "email": "sam@example.com",
+      "company_name": "Seller & Sons Pty Ltd",
+      "abn": "51 824 753 556"
+     }
+    },
+    "b": {
+     "legalName": "Tyrebiter Pty Ltd",
+     "abn": "12 345 678 901",
+     "address": "1 Queen St, Brisbane QLD 4000",
+     "phone": "1300 000 000",
+     "supportEmail": "help@tyrebiter.com.au"
+    }
+   },
+   "expect": {
+    "filename": "Tyrebiter-VS-00016.pdf",
+    "y": 462,
+    "pages": [
+     [
+      {
+       "op": "text",
+       "text": "Tyrebiter",
+       "x": 50,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": ".",
+       "x": 142.81799999999998,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.184,
+        0.357,
+        1
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tyrebiter Pty Ltd  ·  ABN 12 345 678 901",
+       "x": 383.99,
+       "y": 790,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "1 Queen St, Brisbane QLD 4000",
+       "x": 415.29200000000003,
+       "y": 778,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "1300 000 000  ·  help@tyrebiter.com.au",
+       "x": 387.23,
+       "y": 766,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tax invoice",
+       "x": 50,
+       "y": 732,
+       "size": 26,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Invoice VS-00016",
+       "x": 50,
+       "y": 706,
+       "size": 11,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Issued 14 January 2027",
+       "x": 438.27,
+       "y": 706,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Billed to",
+       "x": 50,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Service",
+       "x": 300,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Seller & Sons Pty Ltd",
+       "x": 50,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Extra courier charge",
+       "x": 300,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Sam Seller",
+       "x": 50,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Eagle Farm QLD to Paddington QLD, with Swift",
+       "x": 300,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "ABN 51 824 753 556",
+       "x": 50,
+       "y": 640,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Couriers (CB-00007)",
+       "x": 300,
+       "y": 640,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "sam@example.com",
+       "x": 50,
+       "y": 626,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Listing #10842",
+       "x": 300,
+       "y": 626,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 604,
+       "x2": 545,
+       "y2": 604,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Extra courier charge: one",
+       "x": 50,
+       "y": 588,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$3.40",
+       "x": 519.98,
+       "y": 588,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 578,
+       "x2": 545,
+       "y2": 578,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Total (AUD, includes GST)",
+       "x": 50,
+       "y": 562,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$3.40",
+       "x": 519.98,
+       "y": 562,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST included",
+       "x": 50,
+       "y": 546,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$0.31",
+       "x": 519.98,
+       "y": 546,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Status",
+       "x": 50,
+       "y": 520,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "PAID 14 January 2027",
+       "x": 442.06,
+       "y": 520,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 500,
+       "x2": 545,
+       "y2": 500,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Supplied by Tyrebiter Pty Ltd (ABN 12 345 678 901), trading as Tyrebiter: what the courier charged on top of the booking, passed on as it",
+       "x": 50,
+       "y": 484,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "was.",
+       "x": 50,
+       "y": 473,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "fn": "serviceInvoice",
+   "input": {
+    "d": {
+     "kind": "courier_extra",
+     "ref": "VS-00016",
+     "name": "Extra courier charge",
+     "what": "Eagle Farm QLD to Paddington QLD, with Swift Couriers (CB-00007)",
+     "lot": 10842,
+     "amount": 3.4,
+     "gst": 0.31,
+     "status": "paid",
+     "paid_at": "2027-01-14T02:30:00Z",
+     "who": {
+      "id": "a1b2c3d4-e5f6-4789-9abc-def012345678",
+      "first_name": "Sam",
+      "last_name": "Seller",
+      "email": "sam@example.com",
+      "company_name": "Seller & Sons Pty Ltd",
+      "abn": "51 824 753 556"
+     }
+    },
+    "b": {
+     "legalName": "[Company name Pty Ltd]",
+     "abn": "[ABN]",
+     "address": "[Business address]",
+     "phone": "[1300 XXX XXX]",
+     "supportEmail": "help@tyrebiter.com.au"
+    }
+   },
+   "expect": {
+    "filename": "Tyrebiter-VS-00016.pdf",
+    "y": 462,
+    "pages": [
+     [
+      {
+       "op": "text",
+       "text": "Tyrebiter",
+       "x": 50,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": ".",
+       "x": 142.81799999999998,
+       "y": 790,
+       "size": 22,
+       "bold": true,
+       "colour": [
+        0.184,
+        0.357,
+        1
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[Company name Pty Ltd]  ·  ABN [ABN]",
+       "x": 389.06600000000003,
+       "y": 790,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[Business address]",
+       "x": 468.968,
+       "y": 778,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "[1300 XXX XXX]  ·  help@tyrebiter.com.au",
+       "x": 376.23199999999997,
+       "y": 766,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Tax invoice",
+       "x": 50,
+       "y": 732,
+       "size": 26,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Invoice VS-00016",
+       "x": 50,
+       "y": 706,
+       "size": 11,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Issued 14 January 2027",
+       "x": 438.27,
+       "y": 706,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Billed to",
+       "x": 50,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Service",
+       "x": 300,
+       "y": 682,
+       "size": 9,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Seller & Sons Pty Ltd",
+       "x": 50,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Extra courier charge",
+       "x": 300,
+       "y": 668,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Sam Seller",
+       "x": 50,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Eagle Farm QLD to Paddington QLD, with Swift",
+       "x": 300,
+       "y": 654,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "ABN 51 824 753 556",
+       "x": 50,
+       "y": 640,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Couriers (CB-00007)",
+       "x": 300,
+       "y": 640,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "sam@example.com",
+       "x": 50,
+       "y": 626,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Listing #10842",
+       "x": 300,
+       "y": 626,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 604,
+       "x2": 545,
+       "y2": 604,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Extra courier charge: one",
+       "x": 50,
+       "y": 588,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$3.40",
+       "x": 519.98,
+       "y": 588,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 578,
+       "x2": 545,
+       "y2": 578,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Total (AUD, includes GST)",
+       "x": 50,
+       "y": 562,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$3.40",
+       "x": 519.98,
+       "y": 562,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "GST included",
+       "x": 50,
+       "y": 546,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "$0.31",
+       "x": 519.98,
+       "y": 546,
+       "size": 10,
+       "bold": false,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Status",
+       "x": 50,
+       "y": 520,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "text",
+       "text": "PAID 14 January 2027",
+       "x": 442.06,
+       "y": 520,
+       "size": 10,
+       "bold": true,
+       "colour": [
+        0.114,
+        0.114,
+        0.122
+       ]
+      },
+      {
+       "op": "line",
+       "x1": 50,
+       "y1": 500,
+       "x2": 545,
+       "y2": 500,
+       "width": 0.6,
+       "colour": [
+        0.85,
+        0.85,
+        0.87
+       ]
+      },
+      {
+       "op": "text",
+       "text": "Supplied by [Company name Pty Ltd] (ABN [ABN]), trading as Tyrebiter: what the courier charged on top of the booking, passed on as it",
+       "x": 50,
+       "y": 484,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      },
+      {
+       "op": "text",
+       "text": "was.",
+       "x": 50,
+       "y": 473,
+       "size": 8,
+       "bold": false,
+       "colour": [
+        0.43,
+        0.43,
+        0.45
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "fn": "estimateChoices",
+   "input": {
+    "states": [
+     {
+      "state": "NSW",
+      "city": {
+       "price": 10,
+       "days": [
+        1,
+        1
+       ]
+      },
+      "region": {
+       "price": 16.5,
+       "days": [
+        2,
+        4
+       ]
+      }
+     },
+     {
+      "state": "VIC",
+      "city": {
+       "price": 10.5,
+       "days": [
+        1,
+        2
+       ]
+      },
+      "region": {
+       "price": 17.5,
+       "days": [
+        2,
+        5
+       ]
+      }
+     },
+     {
+      "state": "QLD",
+      "city": {
+       "price": 11,
+       "days": [
+        1,
+        3
+       ]
+      },
+      "region": {
+       "price": 18.5,
+       "days": [
+        2,
+        6
+       ]
+      }
+     },
+     {
+      "state": "WA",
+      "city": {
+       "price": 11.5,
+       "days": [
+        1,
+        1
+       ]
+      },
+      "region": {
+       "price": 19.5,
+       "days": [
+        2,
+        7
+       ]
+      }
+     },
+     {
+      "state": "SA",
+      "city": {
+       "price": 12,
+       "days": [
+        1,
+        2
+       ]
+      },
+      "region": {
+       "price": 20.5,
+       "days": [
+        2,
+        8
+       ]
+      }
+     },
+     {
+      "state": "TAS",
+      "city": {
+       "price": 12.5,
+       "days": [
+        1,
+        3
+       ]
+      },
+      "region": {
+       "price": 21.5,
+       "days": [
+        2,
+        9
+       ]
+      }
+     },
+     {
+      "state": "ACT",
+      "city": {
+       "price": 13,
+       "days": [
+        1,
+        1
+       ]
+      },
+      "region": null
+     },
+     {
+      "state": "NT",
+      "city": {
+       "price": 13.5,
+       "days": [
+        1,
+        2
+       ]
+      },
+      "region": {
+       "price": 23.5,
+       "days": [
+        2,
+        11
+       ]
+      }
+     }
+    ]
+   },
+   "expect": [
+    {
+     "key": "region",
+     "title": "A price for each state",
+     "note": "Covers the main city and regional areas, so you're not out of pocket.",
+     "options": [
+      {
+       "label": "Courier to New South Wales",
+       "cost": 16.5,
+       "to": "NSW",
+       "time": "2-5"
+      },
+      {
+       "label": "Courier to Victoria",
+       "cost": 17.5,
+       "to": "VIC",
+       "time": "2-5"
+      },
+      {
+       "label": "Courier to Queensland",
+       "cost": 18.5,
+       "to": "QLD",
+       "time": "3-7"
+      },
+      {
+       "label": "Courier to Western Australia",
+       "cost": 19.5,
+       "to": "WA",
+       "time": "3-7"
+      },
+      {
+       "label": "Courier to South Australia",
+       "cost": 20.5,
+       "to": "SA",
+       "time": "5-10"
+      },
+      {
+       "label": "Courier to Tasmania",
+       "cost": 21.5,
+       "to": "TAS",
+       "time": "5-10"
+      },
+      {
+       "label": "Courier to the Australian Capital Territory",
+       "cost": 13,
+       "to": "ACT",
+       "time": "1"
+      },
+      {
+       "label": "Courier to the Northern Territory",
+       "cost": 23.5,
+       "to": "NT",
+       "time": "7-15"
+      }
+     ]
+    },
+    {
+     "key": "city",
+     "title": "Main cities only",
+     "note": "Lower prices. A regional buyer can't choose one, so offer shipping you'll arrange later too.",
+     "options": [
+      {
+       "label": "Courier to Sydney and nearby",
+       "cost": 10,
+       "to": "NSW",
+       "time": "1"
+      },
+      {
+       "label": "Courier to Melbourne and nearby",
+       "cost": 10.5,
+       "to": "VIC",
+       "time": "1-2"
+      },
+      {
+       "label": "Courier to Brisbane and nearby",
+       "cost": 11,
+       "to": "QLD",
+       "time": "1-3"
+      },
+      {
+       "label": "Courier to Perth and nearby",
+       "cost": 11.5,
+       "to": "WA",
+       "time": "1"
+      },
+      {
+       "label": "Courier to Adelaide and nearby",
+       "cost": 12,
+       "to": "SA",
+       "time": "1-2"
+      },
+      {
+       "label": "Courier to Hobart and nearby",
+       "cost": 12.5,
+       "to": "TAS",
+       "time": "1-3"
+      },
+      {
+       "label": "Courier to Canberra and nearby",
+       "cost": 13,
+       "to": "ACT",
+       "time": "1"
+      },
+      {
+       "label": "Courier to Darwin and nearby",
+       "cost": 13.5,
+       "to": "NT",
+       "time": "1-2"
+      }
+     ]
+    },
+    {
+     "key": "wide",
+     "title": "One price, Australia-wide",
+     "note": "The dearest of them, so it covers a buyer anywhere.",
+     "options": [
+      {
+       "label": "Courier Australia-wide",
+       "cost": 23.5,
+       "to": "AU",
+       "time": "7-15"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "fn": "estimateChoices",
+   "input": {
+    "states": [
+     {
+      "state": "NSW",
+      "city": {
+       "price": 20,
+       "days": [
+        1,
+        1
+       ]
+      },
+      "region": {
+       "price": 12,
+       "days": [
+        2,
+        4
+       ]
+      }
+     },
+     {
+      "state": "VIC",
+      "city": {
+       "price": 20.5,
+       "days": [
+        1,
+        2
+       ]
+      },
+      "region": {
+       "price": 13,
+       "days": [
+        2,
+        5
+       ]
+      }
+     },
+     {
+      "state": "QLD",
+      "city": {
+       "price": 21,
+       "days": [
+        1,
+        3
+       ]
+      },
+      "region": {
+       "price": 14,
+       "days": [
+        2,
+        6
+       ]
+      }
+     },
+     {
+      "state": "WA",
+      "city": {
+       "price": 21.5,
+       "days": [
+        1,
+        1
+       ]
+      },
+      "region": {
+       "price": 15,
+       "days": [
+        2,
+        7
+       ]
+      }
+     },
+     {
+      "state": "SA",
+      "city": {
+       "price": 22,
+       "days": [
+        1,
+        2
+       ]
+      },
+      "region": {
+       "price": 16,
+       "days": [
+        2,
+        8
+       ]
+      }
+     },
+     {
+      "state": "TAS",
+      "city": {
+       "price": 22.5,
+       "days": [
+        1,
+        3
+       ]
+      },
+      "region": {
+       "price": 17,
+       "days": [
+        2,
+        9
+       ]
+      }
+     },
+     {
+      "state": "ACT",
+      "city": {
+       "price": 23,
+       "days": [
+        1,
+        1
+       ]
+      },
+      "region": null
+     },
+     {
+      "state": "NT",
+      "city": {
+       "price": 23.5,
+       "days": [
+        1,
+        2
+       ]
+      },
+      "region": {
+       "price": 19,
+       "days": [
+        2,
+        11
+       ]
+      }
+     }
+    ]
+   },
+   "expect": [
+    {
+     "key": "region",
+     "title": "A price for each state",
+     "note": "Covers the main city and regional areas, so you're not out of pocket.",
+     "options": [
+      {
+       "label": "Courier to New South Wales",
+       "cost": 20,
+       "to": "NSW",
+       "time": "2-5"
+      },
+      {
+       "label": "Courier to Victoria",
+       "cost": 20.5,
+       "to": "VIC",
+       "time": "2-5"
+      },
+      {
+       "label": "Courier to Queensland",
+       "cost": 21,
+       "to": "QLD",
+       "time": "3-7"
+      },
+      {
+       "label": "Courier to Western Australia",
+       "cost": 21.5,
+       "to": "WA",
+       "time": "3-7"
+      },
+      {
+       "label": "Courier to South Australia",
+       "cost": 22,
+       "to": "SA",
+       "time": "5-10"
+      },
+      {
+       "label": "Courier to Tasmania",
+       "cost": 22.5,
+       "to": "TAS",
+       "time": "5-10"
+      },
+      {
+       "label": "Courier to the Australian Capital Territory",
+       "cost": 23,
+       "to": "ACT",
+       "time": "1"
+      },
+      {
+       "label": "Courier to the Northern Territory",
+       "cost": 23.5,
+       "to": "NT",
+       "time": "7-15"
+      }
+     ]
+    },
+    {
+     "key": "wide",
+     "title": "One price, Australia-wide",
+     "note": "The dearest of them, so it covers a buyer anywhere.",
+     "options": [
+      {
+       "label": "Courier Australia-wide",
+       "cost": 23.5,
+       "to": "AU",
+       "time": "7-15"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "fn": "estimateChoices",
+   "input": {
+    "states": [
+     {
+      "state": "NSW",
+      "city": {
+       "price": 10,
+       "days": [
+        1,
+        1
+       ]
+      },
+      "region": {
+       "price": 16.5,
+       "days": [
+        2,
+        4
+       ]
+      }
+     },
+     {
+      "state": "VIC",
+      "city": {
+       "price": 10.5,
+       "days": [
+        1,
+        2
+       ]
+      },
+      "region": {
+       "price": 17.5,
+       "days": [
+        2,
+        5
+       ]
+      }
+     },
+     {
+      "state": "QLD",
+      "city": {
+       "price": 11,
+       "days": [
+        1,
+        3
+       ]
+      },
+      "region": {
+       "price": 18.5,
+       "days": [
+        2,
+        6
+       ]
+      }
+     },
+     {
+      "state": "WA",
+      "city": {
+       "price": 11.5,
+       "days": [
+        1,
+        1
+       ]
+      },
+      "region": {
+       "price": 19.5,
+       "days": [
+        2,
+        7
+       ]
+      }
+     },
+     {
+      "state": "SA",
+      "city": {
+       "price": 12,
+       "days": [
+        1,
+        2
+       ]
+      },
+      "region": {
+       "price": 20.5,
+       "days": [
+        2,
+        8
+       ]
+      }
+     }
+    ]
+   },
+   "expect": [
+    {
+     "key": "region",
+     "title": "A price for each state",
+     "note": "Covers the main city and regional areas, so you're not out of pocket.",
+     "options": [
+      {
+       "label": "Courier to New South Wales",
+       "cost": 16.5,
+       "to": "NSW",
+       "time": "2-5"
+      },
+      {
+       "label": "Courier to Victoria",
+       "cost": 17.5,
+       "to": "VIC",
+       "time": "2-5"
+      },
+      {
+       "label": "Courier to Queensland",
+       "cost": 18.5,
+       "to": "QLD",
+       "time": "3-7"
+      },
+      {
+       "label": "Courier to Western Australia",
+       "cost": 19.5,
+       "to": "WA",
+       "time": "3-7"
+      },
+      {
+       "label": "Courier to South Australia",
+       "cost": 20.5,
+       "to": "SA",
+       "time": "5-10"
+      }
+     ]
+    },
+    {
+     "key": "city",
+     "title": "Main cities only",
+     "note": "Lower prices. A regional buyer can't choose one, so offer shipping you'll arrange later too.",
+     "options": [
+      {
+       "label": "Courier to Sydney and nearby",
+       "cost": 10,
+       "to": "NSW",
+       "time": "1"
+      },
+      {
+       "label": "Courier to Melbourne and nearby",
+       "cost": 10.5,
+       "to": "VIC",
+       "time": "1-2"
+      },
+      {
+       "label": "Courier to Brisbane and nearby",
+       "cost": 11,
+       "to": "QLD",
+       "time": "1-3"
+      },
+      {
+       "label": "Courier to Perth and nearby",
+       "cost": 11.5,
+       "to": "WA",
+       "time": "1"
+      },
+      {
+       "label": "Courier to Adelaide and nearby",
+       "cost": 12,
+       "to": "SA",
+       "time": "1-2"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "fn": "estimateChoices",
+   "input": {
+    "states": [
+     {
+      "state": "NSW",
+      "city": {
+       "price": 10,
+       "days": [
+        1,
+        1
+       ]
+      },
+      "region": {
+       "price": 16.5,
+       "days": [
+        2,
+        4
+       ]
+      }
+     },
+     {
+      "state": "VIC",
+      "city": null,
+      "region": {
+       "price": 17.5,
+       "days": [
+        2,
+        5
+       ]
+      }
+     },
+     {
+      "state": "QLD",
+      "city": {
+       "price": 11,
+       "days": [
+        1,
+        3
+       ]
+      },
+      "region": {
+       "price": 18.5,
+       "days": [
+        2,
+        6
+       ]
+      }
+     },
+     {
+      "state": "WA",
+      "city": null,
+      "region": {
+       "price": 19.5,
+       "days": [
+        2,
+        7
+       ]
+      }
+     },
+     {
+      "state": "SA",
+      "city": {
+       "price": 12,
+       "days": [
+        1,
+        2
+       ]
+      },
+      "region": {
+       "price": 20.5,
+       "days": [
+        2,
+        8
+       ]
+      }
+     },
+     {
+      "state": "TAS",
+      "city": null,
+      "region": {
+       "price": 21.5,
+       "days": [
+        2,
+        9
+       ]
+      }
+     },
+     {
+      "state": "ACT",
+      "city": {
+       "price": 13,
+       "days": [
+        1,
+        1
+       ]
+      },
+      "region": null
+     },
+     {
+      "state": "NT",
+      "city": null,
+      "region": {
+       "price": 23.5,
+       "days": [
+        2,
+        11
+       ]
+      }
+     }
+    ]
+   },
+   "expect": [
+    {
+     "key": "region",
+     "title": "A price for each state",
+     "note": "Covers the main city and regional areas, so you're not out of pocket.",
+     "options": [
+      {
+       "label": "Courier to New South Wales",
+       "cost": 16.5,
+       "to": "NSW",
+       "time": "2-5"
+      },
+      {
+       "label": "Courier to Victoria",
+       "cost": 17.5,
+       "to": "VIC",
+       "time": "2-5"
+      },
+      {
+       "label": "Courier to Queensland",
+       "cost": 18.5,
+       "to": "QLD",
+       "time": "3-7"
+      },
+      {
+       "label": "Courier to Western Australia",
+       "cost": 19.5,
+       "to": "WA",
+       "time": "3-7"
+      },
+      {
+       "label": "Courier to South Australia",
+       "cost": 20.5,
+       "to": "SA",
+       "time": "5-10"
+      },
+      {
+       "label": "Courier to Tasmania",
+       "cost": 21.5,
+       "to": "TAS",
+       "time": "5-10"
+      },
+      {
+       "label": "Courier to the Australian Capital Territory",
+       "cost": 13,
+       "to": "ACT",
+       "time": "1"
+      },
+      {
+       "label": "Courier to the Northern Territory",
+       "cost": 23.5,
+       "to": "NT",
+       "time": "7-15"
+      }
+     ]
+    },
+    {
+     "key": "city",
+     "title": "Main cities only",
+     "note": "Lower prices. A regional buyer can't choose one, so offer shipping you'll arrange later too.",
+     "options": [
+      {
+       "label": "Courier to Sydney and nearby",
+       "cost": 10,
+       "to": "NSW",
+       "time": "1"
+      },
+      {
+       "label": "Courier to Brisbane and nearby",
+       "cost": 11,
+       "to": "QLD",
+       "time": "1-3"
+      },
+      {
+       "label": "Courier to Adelaide and nearby",
+       "cost": 12,
+       "to": "SA",
+       "time": "1-2"
+      },
+      {
+       "label": "Courier to Canberra and nearby",
+       "cost": 13,
+       "to": "ACT",
+       "time": "1"
+      }
+     ]
+    },
+    {
+     "key": "wide",
+     "title": "One price, Australia-wide",
+     "note": "The dearest of them, so it covers a buyer anywhere.",
+     "options": [
+      {
+       "label": "Courier Australia-wide",
+       "cost": 23.5,
+       "to": "AU",
+       "time": "7-15"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "fn": "estimateChoices",
+   "input": {
+    "states": [
+     {
+      "state": "QLD",
+      "city": null,
+      "region": null
+     }
+    ]
+   },
+   "expect": []
+  },
+  {
+   "fn": "estimateChoices",
+   "input": {
+    "states": [
+     {
+      "state": "NT",
+      "city": {
+       "price": 31,
+       "days": null
+      },
+      "region": null
+     }
+    ]
+   },
+   "expect": [
+    {
+     "key": "region",
+     "title": "A price for each state",
+     "note": "Covers the main city and regional areas, so you're not out of pocket.",
+     "options": [
+      {
+       "label": "Courier to the Northern Territory",
+       "cost": 31,
+       "to": "NT",
+       "time": "1"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "fn": "estimateChoices",
+   "input": {
+    "states": []
+   },
+   "expect": []
+  },
+  {
+   "fn": "estimateTime",
+   "input": {
+    "from": 1,
+    "to": 1
+   },
+   "expect": "1"
+  },
+  {
+   "fn": "estimateTime",
+   "input": {
+    "from": 1,
+    "to": 2
+   },
+   "expect": "1-2"
+  },
+  {
+   "fn": "estimateTime",
+   "input": {
+    "from": 1,
+    "to": 3
+   },
+   "expect": "1-3"
+  },
+  {
+   "fn": "estimateTime",
+   "input": {
+    "from": 1,
+    "to": 4
+   },
+   "expect": "2-5"
+  },
+  {
+   "fn": "estimateTime",
+   "input": {
+    "from": 2,
+    "to": 4
+   },
+   "expect": "2-5"
+  },
+  {
+   "fn": "estimateTime",
+   "input": {
+    "from": 0,
+    "to": 0
+   },
+   "expect": "1"
+  },
+  {
+   "fn": "estimateTime",
+   "input": {
+    "from": 2,
+    "to": 7
+   },
+   "expect": "3-7"
+  },
+  {
+   "fn": "estimateTime",
+   "input": {
+    "from": 4,
+    "to": 9
+   },
+   "expect": "5-10"
+  },
+  {
+   "fn": "estimateTime",
+   "input": {
+    "from": 8,
+    "to": 12
+   },
+   "expect": "7-15"
+  },
+  {
+   "fn": "estimateTime",
+   "input": {
+    "from": 12,
+    "to": 20
+   },
+   "expect": "7-15"
+  },
+  {
+   "fn": "estimateTime",
+   "input": {
+    "from": 3,
+    "to": null
+   },
+   "expect": "1-3"
+  },
+  {
+   "fn": "estimateTime",
+   "input": {
+    "from": null,
+    "to": null
+   },
+   "expect": "1"
+  },
+  {
+   "fn": "estimateTime",
+   "input": {
+    "from": 5,
+    "to": 2
+   },
+   "expect": "2-5"
+  },
+  {
+   "fn": "courierOption",
+   "input": {
+    "key": "swift",
+    "carrier": "Swift Couriers",
+    "service": "Road",
+    "price": 13.5,
+    "days": [
+     1,
+     2
+    ],
+    "signed": false,
+    "print": true,
+    "pickup": [
+     "2027-01-05",
+     "2027-01-06"
+    ],
+    "from": "09:00",
+    "to": "17:00"
+   },
+   "expect": {
+    "key": "swift",
+    "carrier": "Swift Couriers",
+    "service": "Road",
+    "price": 13.5,
+    "days": [
+     1,
+     2
+    ],
+    "signed": false,
+    "print": true,
+    "eta": "1–2 business days",
+    "door": "Left somewhere safe if nobody's home",
+    "pickup": [
+     {
+      "day": "2027-01-05",
+      "label": "Tuesday 5 January"
+     },
+     {
+      "day": "2027-01-06",
+      "label": "Wednesday 6 January"
+     }
+    ],
+    "when": "between 9am and 5pm"
+   }
+  },
+  {
+   "fn": "courierOption",
+   "input": {
+    "key": "x",
+    "carrier": "X",
+    "service": null,
+    "price": 9,
+    "days": [
+     1,
+     1
+    ],
+    "signed": true,
+    "print": false,
+    "pickup": [
+     "2027-02-30",
+     ""
+    ],
+    "from": "12:30",
+    "to": "00:15"
+   },
+   "expect": {
+    "key": "x",
+    "carrier": "X",
+    "service": null,
+    "price": 9,
+    "days": [
+     1,
+     1
+    ],
+    "signed": true,
+    "print": false,
+    "eta": "1 business day",
+    "door": "Someone has to be there to sign for it",
+    "pickup": [
+     {
+      "day": "2027-02-30",
+      "label": ""
+     },
+     {
+      "day": "",
+      "label": ""
+     }
+    ],
+    "when": "between 12:30pm and 12:15am"
+   }
+  },
+  {
+   "fn": "courierOption",
+   "input": {
+    "key": "y",
+    "carrier": "Y",
+    "price": 9,
+    "days": [
+     0,
+     0
+    ],
+    "pickup": []
+   },
+   "expect": {
+    "key": "y",
+    "carrier": "Y",
+    "service": null,
+    "price": 9,
+    "days": [
+     0,
+     0
+    ],
+    "signed": false,
+    "print": true,
+    "eta": "The same day",
+    "door": "Left somewhere safe if nobody's home",
+    "pickup": [],
+    "when": null
+   }
+  },
+  {
+   "fn": "courierOption",
+   "input": {
+    "key": "z",
+    "carrier": "Z",
+    "price": 100,
+    "days": null,
+    "pickup": [
+     "2027-12-25"
+    ],
+    "from": "9:00",
+    "to": "17:00"
+   },
+   "expect": {
+    "key": "z",
+    "carrier": "Z",
+    "service": null,
+    "price": 100,
+    "days": null,
+    "signed": false,
+    "print": true,
+    "eta": null,
+    "door": "Left somewhere safe if nobody's home",
+    "pickup": [
+     {
+      "day": "2027-12-25",
+      "label": "Saturday 25 December"
+     }
+    ],
+    "when": null
+   }
+  },
+  {
+   "fn": "courierOption",
+   "input": {
+    "key": "w",
+    "carrier": "W",
+    "price": 1,
+    "days": [
+     3,
+     3
+    ],
+    "pickup": []
+   },
+   "expect": {
+    "key": "w",
+    "carrier": "W",
+    "service": null,
+    "price": 1,
+    "days": [
+     3,
+     3
+    ],
+    "signed": false,
+    "print": true,
+    "eta": "3 business days",
+    "door": "Left somewhere safe if nobody's home",
+    "pickup": [],
+    "when": null
+   }
+  },
+  {
    "fn": "reportSections",
    "input": {
     "r": {
@@ -309640,6 +312913,10 @@
       "vehicle_reports": {
        "at": "2026-12-17T09:52:00.000456+00:00",
        "value": {}
+      },
+      "courier": {
+       "at": "2026-12-17T09:59:40.000456+00:00",
+       "value": "x"
       }
      },
      "staff": 3,
@@ -310467,6 +313744,10 @@
         "waiting": 2,
         "oldest": 40
        }
+      },
+      "courier": {
+       "at": "2026-12-17T09:57:00.000456+00:00",
+       "value": "x"
       }
      },
      "staff": 3,
@@ -311297,6 +314578,14 @@
         "ready": "true",
         "waiting": "x"
        }
+      },
+      "courier": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": true,
+        "why_off": "team",
+        "done": 1
+       }
       }
      },
      "staff": 1,
@@ -311584,6 +314873,14 @@
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
      },
      {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 15 minutes",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
+     },
+     {
       "key": "oncall.watcher",
       "area": "On call",
       "status": "warn",
@@ -311693,6 +314990,15 @@
         "why_off": {
          "why": "team"
         }
+       }
+      },
+      "courier": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "ready": true,
+        "waiting": 2,
+        "oldest": 900,
+        "done": 3
        }
       }
      },
@@ -311976,6 +315282,13 @@
       "title": "History reports are off",
       "detail": "Our team turned them off, so nobody can buy one.",
       "fix": "Switch them back on in Admin → Vehicle checks."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "ok",
+      "title": "Couriers are being booked",
+      "detail": "3 bookings in the last day."
      },
      {
       "key": "oncall.cover",
@@ -312954,6 +316267,15 @@
         "why_off": {
          "why": "costs"
         }
+       }
+      },
+      "courier": {
+       "at": "",
+       "value": {
+        "ready": true,
+        "done": 9,
+        "failed": 2,
+        "late": 3
        }
       }
      },
@@ -314817,6 +318139,20 @@
       "car_valuer": {
        "at": "2026-12-17T09:59:20.000456+00:00",
        "value": "x"
+      },
+      "courier": {
+       "at": "2026-12-17T09:52:00.000456+00:00",
+       "value": {
+        "ready": true,
+        "supplier": "Couriers",
+        "waiting": 0,
+        "oldest": 0,
+        "late": 0,
+        "done": 14,
+        "failed": 0,
+        "problem": null,
+        "why_off": null
+       }
       }
      },
      "holidays": {
@@ -315134,6 +318470,13 @@
       "fix": "Set anthropic-api-key in Secret Manager, or switch the checks back on (the screening setting)."
      },
      {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "ok",
+      "title": "Couriers are being booked",
+      "detail": "14 bookings in the last day."
+     },
+     {
       "key": "oncall.status_site",
       "area": "On call",
       "status": "warn",
@@ -315269,6 +318612,14 @@
        "value": {
         "last": "2026-12-17T09:50:00.000Z",
         "refused": "2026-12-17T08:00:00.000Z"
+       }
+      },
+      "courier": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": true,
+        "why_off": "team",
+        "done": 1
        }
       }
      },
@@ -315591,6 +318942,14 @@
       "fix": "Set anthropic-api-key in Secret Manager, or switch the checks back on (the screening setting)."
      },
      {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 15 minutes",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
+     },
+     {
       "key": "oncall.status_site",
       "area": "On call",
       "status": "fail",
@@ -315706,6 +319065,16 @@
         "oldest": -5,
         "failed": 0.4,
         "done": 2.5
+       }
+      },
+      "courier": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": false,
+        "waiting": 0,
+        "why_off": {
+         "why": "supplier"
+        }
        }
       }
      }
@@ -316403,6 +319772,10 @@
       "background": {
        "at": "2026-12-17T09:44:59.999Z",
        "value": {}
+      },
+      "courier": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": null
       }
      },
      "staff": 1,
@@ -318169,6 +321542,15 @@
         "failed": 1500,
         "problem": 7
        }
+      },
+      "courier": {
+       "at": "2026-12-17T09:58:20.000Z",
+       "value": {
+        "ready": true,
+        "why_off": {
+         "why": "price"
+        }
+       }
       }
      },
      "staff": 3,
@@ -318509,6 +321891,14 @@
       "fix": "Check the valuer's own status page and its key."
      },
      {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Couriers can't be booked",
+      "detail": "What goes on top of the courier's price isn't filled in, or is too little to cover a card payment.",
+      "fix": "Put it right on Admin → Couriers."
+     },
+     {
       "key": "oncall.status_site",
       "area": "On call",
       "status": "warn",
@@ -318608,6 +321998,14 @@
         "ready": true,
         "waiting": 1300,
         "oldest": 90000
+       }
+      },
+      "courier": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "ready": true,
+        "done": 0,
+        "failed": 1400
        }
       }
      },
@@ -318878,6 +322276,14 @@
       "title": "1,300 history reports paid for and not delivered",
       "detail": "The oldest has waited 25 hours. Each is given back by itself after 5 tries.",
       "fix": "Check the supplier's own status page and its key."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "1,400 couriers couldn't be booked",
+      "detail": "None could be, in the last day. Whoever paid has their money back.",
+      "fix": "Check the courier company's own status page, our credit account with it, and its key."
      }
     ],
     "overall": {
@@ -318981,6 +322387,15 @@
         "ready": true,
         "why_off": {
          "why": "costs"
+        }
+       }
+      },
+      "courier": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "ready": true,
+        "why_off": {
+         "why": "price"
         }
        }
       }
@@ -319260,6 +322675,14 @@
       "title": "History reports are off",
       "detail": "What the supplier charges us isn't filled in, so nothing's asked for: every check has to be paid for by a price that covers it.",
       "fix": "Fill it in on Admin → Vehicle checks."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Couriers can't be booked",
+      "detail": "What goes on top of the courier's price isn't filled in, or is too little to cover a card payment.",
+      "fix": "Put it right on Admin → Couriers."
      },
      {
       "key": "oncall.cover",
@@ -321006,6 +324429,14 @@
         "why_off": "budget",
         "done": 3
        }
+      },
+      "courier": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "ready": true,
+        "done": 0,
+        "failed": 1400
+       }
       }
      },
      "market": true
@@ -321267,6 +324698,14 @@
       "status": "warn",
       "title": "History reports haven't run for 15 minutes",
       "detail": "The clock looks for paid ones every minute.",
+      "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 5 days",
+      "detail": "The clock looks at them every minute.",
       "fix": "If the clock is running, look for its errors below."
      }
     ],
@@ -321708,6 +325147,12 @@
       "autopay": {
        "at": "2026-12-17T09:29:59.999Z",
        "value": null
+      },
+      "courier": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": true
+       }
       }
      },
      "form9": {
@@ -322023,6 +325468,14 @@
       "title": "Overnight numbers, SEO audit, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 15 minutes",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
      },
      {
       "key": "oncall.watcher",
@@ -324055,6 +327508,12 @@
         "oldest": 9000,
         "problem": 7
        }
+      },
+      "courier": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": true
+       }
       }
      },
      "staff": 3,
@@ -324383,6 +327842,14 @@
       "title": "Background checks are behind: 1 vehicle waiting",
       "detail": "The oldest has waited 3 hours.",
       "fix": "They catch up by themselves once the supplier answers. If it goes on, look at the supplier's own status page."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 15 minutes",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
      },
      {
       "key": "oncall.status_site",
@@ -325763,6 +329230,16 @@
         "ready": "true",
         "done": "7"
        }
+      },
+      "courier": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "ready": true,
+        "waiting": 2,
+        "oldest": 901,
+        "done": 3,
+        "problem": "It took too long to answer"
+       }
       }
      },
      "holidays": {
@@ -326038,11 +329515,19 @@
       "title": "Background checks on vehicles are off",
       "detail": "No supplier is connected, so listings don't say whether a vehicle is recorded as stolen or written off, or has money owing.",
       "fix": "Choose a supplier and connect it (infra/README.md, step 21)."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "fail",
+      "title": "2 couriers paid for and not booked",
+      "detail": "The oldest has waited 15 minutes. Each is given back by itself after 5 tries. The last one said: “It took too long to answer”.",
+      "fix": "Check the courier company's own status page, our credit account with it, and its key."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -326139,6 +329624,16 @@
        "value": {
         "ready": true,
         "failed": 1
+       }
+      },
+      "courier": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": true,
+        "why_off": {
+         "why": "team"
+        },
+        "done": 4
        }
       }
      },
@@ -326427,6 +329922,14 @@
       "fix": "If the clock is running, look for its errors below."
      },
      {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 15 minutes",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
+     },
+     {
       "key": "oncall.status_site",
       "area": "On call",
       "status": "warn",
@@ -326533,6 +330036,15 @@
         "done": 2,
         "failed": 2,
         "problem": "Refused: call 0412 345 678"
+       }
+      },
+      "courier": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": {
+        "ready": true,
+        "done": 9,
+        "failed": 2,
+        "late": 3
        }
       }
      },
@@ -326841,6 +330353,14 @@
       "title": "2 number plates couldn't be valued",
       "detail": "2 could be, in the last day. The last one said: “Refused: call [number]”.",
       "fix": "Check the valuer's own status page and its key."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 2 hours",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
      },
      {
       "key": "oncall.watcher",
@@ -330140,6 +333660,20 @@
        "value": {
         "refused": "2026-12-17T08:00:00.000456+00:00"
        }
+      },
+      "courier": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": true,
+        "supplier": "Couriers",
+        "waiting": 0,
+        "oldest": 0,
+        "late": 0,
+        "done": 14,
+        "failed": 0,
+        "problem": null,
+        "why_off": null
+       }
       }
      },
      "holidays": {
@@ -330433,6 +333967,14 @@
       "title": "Last night's jobs all ran"
      },
      {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 15 minutes",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
+     },
+     {
       "key": "oncall.cover",
       "area": "On call",
       "status": "warn",
@@ -330579,6 +334121,15 @@
         "late": 0,
         "paid": 1,
         "failed": 0
+       }
+      },
+      "courier": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": {
+        "ready": true,
+        "waiting": 1,
+        "oldest": 90000,
+        "problem": "Refused: call 0412 345 678"
        }
       }
      },
@@ -330865,11 +334416,19 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "fail",
+      "title": "1 courier paid for and not booked",
+      "detail": "The oldest has waited 25 hours. Each is given back by itself after 5 tries. The last one said: “Refused: call [number]”.",
+      "fix": "Check the courier company's own status page, our credit account with it, and its key."
      }
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -333050,6 +336609,10 @@
       "watcher": {
        "at": "x",
        "value": "x"
+      },
+      "courier": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {}
       }
      },
      "holidays": {
@@ -333442,6 +337005,20 @@
         "late": 0.6,
         "paid": 1.5
        }
+      },
+      "courier": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "ready": true,
+        "supplier": "Couriers",
+        "waiting": 0,
+        "oldest": 0,
+        "late": 0,
+        "done": 14,
+        "failed": 0,
+        "problem": null,
+        "why_off": null
+       }
       }
      },
      "holidays": {
@@ -333745,6 +337322,14 @@
       "status": "ok",
       "title": "Claude is checking new listings, photos and questions",
       "detail": "3 checks in the last day, 0 flagged for the team."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 5 days",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
      },
      {
       "key": "oncall.status_site",
@@ -334236,6 +337821,10 @@
       "vehicle_reports": {
        "at": "",
        "value": {}
+      },
+      "courier": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": null
       }
      },
      "staff": 1,
@@ -335086,6 +338675,12 @@
       "vehicle_reports": {
        "at": null,
        "value": null
+      },
+      "courier": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": true
+       }
       }
      },
      "holidays": {
@@ -335372,6 +338967,14 @@
       "title": "Last night's jobs all ran"
      },
      {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 15 minutes",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
+     },
+     {
       "key": "oncall.cover",
       "area": "On call",
       "status": "ok",
@@ -335524,6 +339127,12 @@
         "ready": true,
         "waiting": 1300,
         "oldest": 90000
+       }
+      },
+      "courier": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "ready": true
        }
       }
      },
@@ -335833,6 +339442,13 @@
       "title": "1,300 history reports paid for and not delivered",
       "detail": "The oldest has waited 25 hours. Each is given back by itself after 5 tries.",
       "fix": "Check the supplier's own status page and its key."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "ok",
+      "title": "Couriers are being booked",
+      "detail": "0 bookings in the last day."
      },
      {
       "key": "oncall.watcher",
@@ -338247,6 +341863,14 @@
       "car_valuer": {
        "at": "2026-12-17T09:58:20.000Z",
        "value": "x"
+      },
+      "courier": {
+       "at": "",
+       "value": {
+        "ready": true,
+        "why_off": "team",
+        "done": 1
+       }
       }
      },
      "staff": 0,
@@ -339446,6 +343070,15 @@
         "waiting": 1,
         "oldest": 9000,
         "problem": 7
+       }
+      },
+      "courier": {
+       "at": "",
+       "value": {
+        "ready": true,
+        "done": 9,
+        "failed": 2,
+        "late": 3
        }
       }
      },
@@ -341130,6 +344763,12 @@
         "on": "3",
         "overdue": "1"
        }
+      },
+      "courier": {
+       "at": "2026-12-17T09:58:20.000456+00:00",
+       "value": {
+        "ready": true
+       }
       }
      },
      "holidays": {
@@ -341454,6 +345093,13 @@
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
      },
      {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "ok",
+      "title": "Couriers are being booked",
+      "detail": "0 bookings in the last day."
+     },
+     {
       "key": "oncall.status_site",
       "area": "On call",
       "status": "warn",
@@ -341596,6 +345242,12 @@
        "value": {
         "last": "2026-12-17T09:59:00.000Z",
         "refused": "2026-12-17T09:59:00.000Z"
+       }
+      },
+      "courier": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": true
        }
       }
      },
@@ -341921,6 +345573,14 @@
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
      },
      {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 15 minutes",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
+     },
+     {
       "key": "oncall.replies",
       "area": "On call",
       "status": "warn",
@@ -342037,6 +345697,10 @@
       "vehicle_reports": {
        "at": "2026-12-17T09:57:00.000456+00:00",
        "value": null
+      },
+      "courier": {
+       "at": null,
+       "value": {}
       }
      },
      "staff": 7,
@@ -342887,6 +346551,14 @@
       "car_valuer": {
        "at": "2026-12-16T04:00:00.000456+00:00",
        "value": "x"
+      },
+      "courier": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": true,
+        "done": 0,
+        "failed": 1400
+       }
       }
      },
      "staff": 1,
@@ -343202,6 +346874,14 @@
       "status": "warn",
       "title": "The automatic checks haven't run for 2 hours",
       "detail": "The clock runs them every minute.",
+      "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 15 minutes",
+      "detail": "The clock looks at them every minute.",
       "fix": "If the clock is running, look for its errors below."
      },
      {
@@ -343749,6 +347429,14 @@
       "car_valuer": {
        "at": "2026-12-17T08:00:00.000Z",
        "value": null
+      },
+      "courier": {
+       "at": "2026-12-17T08:00:00.000456+00:00",
+       "value": {
+        "ready": true,
+        "done": 1200,
+        "late": 1
+       }
       }
      },
      "holidays": {
@@ -344036,6 +347724,14 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 2 hours",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
      },
      {
       "key": "oncall.watcher",
@@ -344648,6 +348344,14 @@
         "failed": 2,
         "problem": "Refused: call 0412 345 678"
        }
+      },
+      "courier": {
+       "at": "2026-12-17T09:59:20.000456+00:00",
+       "value": {
+        "ready": true,
+        "done": 1200,
+        "late": 1
+       }
       }
      },
      "staff": 0,
@@ -344955,6 +348659,14 @@
       "title": "The automatic checks haven't run for 15 minutes",
       "detail": "The clock runs them every minute.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "1 courier booking not looked at for 3 hours",
+      "detail": "Each is asked about every hour or two once it's due to be picked up, so its sender and its buyer can be told where it is.",
+      "fix": "It catches up by itself once the courier company answers. If it goes on, look at its status page."
      },
      {
       "key": "oncall.replies",
@@ -346455,6 +350167,16 @@
         "done": "7",
         "failed": 0.4
        }
+      },
+      "courier": {
+       "at": "2026-12-12T10:00:00.000456+00:00",
+       "value": {
+        "ready": false,
+        "waiting": 0,
+        "why_off": {
+         "why": "supplier"
+        }
+       }
       }
      },
      "holidays": {
@@ -347366,6 +351088,10 @@
          "why": "team"
         }
        }
+      },
+      "courier": {
+       "at": null,
+       "value": null
       }
      },
      "holidays": {
@@ -348653,6 +352379,15 @@
         "ready": true,
         "why_off": "costs"
        }
+      },
+      "courier": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": true,
+        "waiting": 2,
+        "oldest": 900,
+        "done": 3
+       }
       }
      },
      "staff": 1,
@@ -348994,6 +352729,14 @@
       "fix": "Fill it in on Admin → Vehicle checks."
      },
      {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 15 minutes",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
+     },
+     {
       "key": "oncall.cover",
       "area": "On call",
       "status": "ok",
@@ -349167,6 +352910,16 @@
         "oldest": -5,
         "failed": 0.4,
         "done": 2.5
+       }
+      },
+      "courier": {
+       "at": "2026-12-16T04:00:00.000456+00:00",
+       "value": {
+        "ready": false,
+        "waiting": 0,
+        "why_off": {
+         "why": "supplier"
+        }
        }
       }
      },
@@ -349630,6 +353383,16 @@
         "why_off": "budget",
         "done": 3
        }
+      },
+      "courier": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": {
+        "ready": true,
+        "waiting": 2,
+        "oldest": 901,
+        "done": 3,
+        "problem": "It took too long to answer"
+       }
       }
      },
      "staff": 3,
@@ -349989,6 +353752,14 @@
       "fix": "Fill it in on Admin → Vehicle checks."
      },
      {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "fail",
+      "title": "2 couriers paid for and not booked",
+      "detail": "The oldest has waited 15 minutes. Each is given back by itself after 5 tries. The last one said: “It took too long to answer”.",
+      "fix": "Check the courier company's own status page, our credit account with it, and its key."
+     },
+     {
       "key": "oncall.status_site",
       "area": "On call",
       "status": "fail",
@@ -350015,7 +353786,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "11 problems need you now"
+     "title": "12 problems need you now"
     }
    }
   },
@@ -350519,6 +354290,15 @@
        "at": "2026-12-17T09:59:40.000Z",
        "value": {
         "refused": "2026-12-17T08:00:00.000456+00:00"
+       }
+      },
+      "courier": {
+       "at": null,
+       "value": {
+        "ready": true,
+        "done": 9,
+        "failed": 2,
+        "late": 3
        }
       }
      },
@@ -352210,6 +355990,16 @@
         "failed": 1300,
         "problem": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
        }
+      },
+      "courier": {
+       "at": "",
+       "value": {
+        "ready": true,
+        "why_off": {
+         "why": "team"
+        },
+        "done": 4
+       }
       }
      },
      "staff": 3,
@@ -352613,6 +356403,10 @@
       "vehicle_reports": {
        "at": null,
        "value": {}
+      },
+      "courier": {
+       "at": "2026-12-17T09:45:00.000Z",
+       "value": "x"
       }
      },
      "staff": 3,
@@ -353056,6 +356850,12 @@
         "ready": true,
         "why_off": "costs"
        }
+      },
+      "courier": {
+       "at": "2026-12-12T10:00:00.000456+00:00",
+       "value": {
+        "ready": true
+       }
       }
      },
      "jobs": {},
@@ -353315,6 +357115,14 @@
       "status": "warn",
       "title": "History reports haven't run for 15 minutes",
       "detail": "The clock looks for paid ones every minute.",
+      "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 5 days",
+      "detail": "The clock looks at them every minute.",
       "fix": "If the clock is running, look for its errors below."
      },
      {
@@ -353864,6 +357672,14 @@
          "why": "costs"
         }
        }
+      },
+      "courier": {
+       "at": "2026-12-17T09:59:40.000456+00:00",
+       "value": {
+        "ready": true,
+        "done": 0,
+        "failed": 1400
+       }
       }
      },
      "holidays": {
@@ -354133,6 +357949,14 @@
       "title": "History reports are off",
       "detail": "What the supplier charges us isn't filled in, so nothing's asked for: every check has to be paid for by a price that covers it.",
       "fix": "Fill it in on Admin → Vehicle checks."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "1,400 couriers couldn't be booked",
+      "detail": "None could be, in the last day. Whoever paid has their money back.",
+      "fix": "Check the courier company's own status page, our credit account with it, and its key."
      }
     ],
     "overall": {
@@ -354280,6 +358104,16 @@
         "ready": true,
         "why_off": "spent",
         "done": 1
+       }
+      },
+      "courier": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": true,
+        "waiting": 2,
+        "oldest": 901,
+        "done": 3,
+        "problem": "It took too long to answer"
        }
       }
      },
@@ -354592,6 +358426,14 @@
       "status": "ok",
       "title": "This month's money for valuing number plates is spent",
       "detail": "1 number plate in the last day. It's back on the 1st, and by make and model it carries on."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 15 minutes",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
      },
      {
       "key": "oncall.watcher",
@@ -356415,6 +360257,15 @@
         "ready": "true",
         "done": 1
        }
+      },
+      "courier": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "ready": true,
+        "why_off": {
+         "why": "price"
+        }
+       }
       }
      },
      "staff": 1,
@@ -356750,6 +360601,14 @@
       "status": "ok",
       "title": "Claude is checking new listings, photos and questions",
       "detail": "1 check in the last day, 0 flagged for the team."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Couriers can't be booked",
+      "detail": "What goes on top of the courier's price isn't filled in, or is too little to cover a card payment.",
+      "fix": "Put it right on Admin → Couriers."
      }
     ],
     "overall": {
@@ -359056,6 +362915,14 @@
          "why": "costs"
         }
        }
+      },
+      "courier": {
+       "at": null,
+       "value": {
+        "ready": true,
+        "why_off": "team",
+        "done": 1
+       }
       }
      },
      "staff": 1,
@@ -359466,6 +363333,16 @@
         "problem": null,
         "why_off": null,
         "spent": 18
+       }
+      },
+      "courier": {
+       "at": null,
+       "value": {
+        "ready": true,
+        "why_off": {
+         "why": "team"
+        },
+        "done": 4
        }
       }
      },
@@ -360775,6 +364652,15 @@
         "failed": 2,
         "problem": "Refused"
        }
+      },
+      "courier": {
+       "at": "",
+       "value": {
+        "ready": true,
+        "done": 1,
+        "failed": 1,
+        "problem": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
       }
      },
      "form9": {
@@ -361128,6 +365014,17 @@
       "vehicle_reports": {
        "at": "",
        "value": null
+      },
+      "courier": {
+       "at": "2026-12-17T09:44:59.999Z",
+       "value": {
+        "ready": false,
+        "waiting": 1,
+        "oldest": 60,
+        "why_off": {
+         "why": "supplier"
+        }
+       }
       }
      },
      "staff": 7,
@@ -361463,6 +365360,14 @@
       "area": "Background jobs",
       "status": "ok",
       "title": "Last night's jobs all ran"
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "Courier bookings haven't run for 15 minutes",
+      "detail": "The clock looks at them every minute.",
+      "fix": "If the clock is running, look for its errors below."
      },
      {
       "key": "oncall.watcher",
@@ -362024,6 +365929,14 @@
       "autopay": {
        "at": "2026-12-17T09:29:59.999Z",
        "value": []
+      },
+      "courier": {
+       "at": null,
+       "value": {
+        "ready": true,
+        "done": 0,
+        "failed": 1400
+       }
       }
      },
      "staff": 7,
@@ -362459,6 +366372,14 @@
         "why_off": {
          "why": "team"
         }
+       }
+      },
+      "courier": {
+       "at": null,
+       "value": {
+        "ready": true,
+        "why_off": "team",
+        "done": 1
        }
       }
      },
@@ -363016,6 +366937,15 @@
         "ready": "true",
         "waiting": "x"
        }
+      },
+      "courier": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "ready": true,
+        "done": 9,
+        "failed": 2,
+        "late": 3
+       }
       }
      },
      "jobs": {
@@ -363287,6 +367217,14 @@
       "title": "Background checks on vehicles are off",
       "detail": "What they cost us is more than these prices cover: Basic listing; Lite dealer package (being tested).",
       "fix": "Raise the prices on Admin → Prices, or correct what they cost us on Admin → Vehicle checks."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "3 courier bookings not looked at for 3 hours",
+      "detail": "Each is asked about every hour or two once it's due to be picked up, so its sender and its buyer can be told where it is.",
+      "fix": "It catches up by itself once the courier company answers. If it goes on, look at its status page."
      },
      {
       "key": "oncall.status_site",
@@ -363903,6 +367841,15 @@
       "vehicle_reports": {
        "at": "2026-12-17T09:59:20.000Z",
        "value": {}
+      },
+      "courier": {
+       "at": "2026-12-17T09:59:40.000456+00:00",
+       "value": {
+        "ready": true,
+        "done": 9,
+        "failed": 2,
+        "late": 3
+       }
       }
      },
      "staff": 0,
@@ -364158,6 +368105,14 @@
       "title": "Overnight numbers, SEO audit, Morning insights didn't run today",
       "detail": "They run from the clock after their time each night; if the clock is fine, one of them is failing.",
       "fix": "Look for clock errors below, or press the job's button on Insights or SEO."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "3 courier bookings not looked at for 3 hours",
+      "detail": "Each is asked about every hour or two once it's due to be picked up, so its sender and its buyer can be told where it is.",
+      "fix": "It catches up by itself once the courier company answers. If it goes on, look at its status page."
      },
      {
       "key": "oncall.status_site",
@@ -365052,6 +369007,15 @@
         "failed": 2,
         "problem": "Refused: call 0412 345 678"
        }
+      },
+      "courier": {
+       "at": "2026-12-17T09:57:00.000456+00:00",
+       "value": {
+        "ready": true,
+        "done": 1,
+        "failed": 1,
+        "problem": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
       }
      },
      "jobs": {
@@ -365330,6 +369294,14 @@
       "title": "History reports are off",
       "detail": "Our team turned them off, so nobody can buy one.",
       "fix": "Switch them back on in Admin → Vehicle checks."
+     },
+     {
+      "key": "jobs.courier",
+      "area": "Background jobs",
+      "status": "warn",
+      "title": "1 courier couldn't be booked",
+      "detail": "1 could be, in the last day. Whoever paid has their money back. The last one said: “xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”.",
+      "fix": "Check the courier company's own status page, our credit account with it, and its key."
      },
      {
       "key": "oncall.status_site",
@@ -366289,6 +370261,16 @@
         "done": 1,
         "failed": 0
        }
+      },
+      "courier": {
+       "at": null,
+       "value": {
+        "ready": false,
+        "waiting": 0,
+        "why_off": {
+         "why": "supplier"
+        }
+       }
       }
      },
      "staff": 7,
@@ -367104,6 +371086,15 @@
       "vehicle_reports": {
        "at": "2026-12-17T09:44:59.999Z",
        "value": null
+      },
+      "courier": {
+       "at": "",
+       "value": {
+        "ready": true,
+        "done": 1,
+        "failed": 1,
+        "problem": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
       }
      },
      "jobs": {
@@ -367963,6 +371954,10 @@
         "failed": 2,
         "problem": "Refused"
        }
+      },
+      "courier": {
+       "at": "2026-12-17T09:52:00.000456+00:00",
+       "value": {}
       }
      },
      "staff": 1,

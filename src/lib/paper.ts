@@ -153,9 +153,9 @@ export function listingFeeInvoice(f: ListingFeeRow, who: BilledTo, earlier: numb
   return { paper: p, filename: `Tyrebiter-${ref}.pdf` };
 }
 
-/** Another background check, or a vehicle history report (service_invoice_doc(), migration 159). */
+/** Another background check, a vehicle history report, or a courier (service_invoice_doc(), migrations 159 and 162). */
 export type ServiceInvoiceRow = {
-  ref: string; name: string; what: string; lot?: number | string | null; amount: number | string; gst: number | string; status: string; paid_at: string | null; refunded_at?: string | null;
+  kind?: string; ref: string; name: string; what: string; lot?: number | string | null; amount: number | string; gst: number | string; status: string; paid_at: string | null; refunded_at?: string | null;
   card?: { brand?: string | null; last4?: string | null } | null; who?: BilledTo;
 };
 /** The member's tax invoice for one (one on a business's account is on its monthly invoice). */
@@ -171,7 +171,9 @@ export function serviceInvoice(d: ServiceInvoiceRow, b: PaperBusiness) {
   p.line(10);
   p.row("Status", d.status === "refunded" ? `REFUNDED ${paperDay(d.refunded_at)}` : `PAID ${paperDay(d.paid_at)}`, { bold: true });
   p.line(10); p.rule();
-  p.wrap(`Supplied by ${b.legalName} (ABN ${b.abn}), trading as Tyrebiter: what the national vehicle and police records, and the PPSR, said on the day they were read. It isn't an inspection, a certificate or a promise that nothing's wrong.`, 50, 495, 8);
+  p.wrap(`Supplied by ${b.legalName} (ABN ${b.abn}), trading as Tyrebiter: ${d.kind === "courier" ? "a courier booked for you, who picks it up and delivers it under their own conditions."
+    : d.kind === "courier_extra" ? "what the courier charged on top of the booking, passed on as it was."
+    : "what the national vehicle and police records, and the PPSR, said on the day they were read. It isn't an inspection, a certificate or a promise that nothing's wrong."}`, 50, 495, 8);
   return { paper: p, filename: `Tyrebiter-${d.ref}.pdf` };
 }
 

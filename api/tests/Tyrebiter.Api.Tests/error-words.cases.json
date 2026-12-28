@@ -10373,6 +10373,90 @@
  },
  {
   "fn": "friendly",
+  "input": "courier",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "courier",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "courier",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "courier",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "courier:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "courier:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "courier:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "courier:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "courier:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "courier:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "courier:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "courier:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "courier:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "courier:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "courier:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "courier:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "creator_abn_bad",
   "expect": "That ABN doesn't check out. Look it up on ABN Lookup.",
   "unexpected": false

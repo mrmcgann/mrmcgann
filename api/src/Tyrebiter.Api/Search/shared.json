@@ -2683,7 +2683,9 @@
   "services": {
     "names": {
       "check": "Background check",
-      "report": "Vehicle history report"
+      "report": "Vehicle history report",
+      "courier": "Courier booking",
+      "courier_extra": "Extra courier charge"
     },
     "said": {
       "which": "Choose what to buy.",
@@ -2699,6 +2701,171 @@
     "prices": {
       "check": 6.6,
       "report": 24.95
+    }
+  },
+  "courier": {
+    "limits": {
+      "quoteMinutes": 60,
+      "estimateDays": 7,
+      "estimatesHour": 20,
+      "quotesHour": 40,
+      "quotesDay": 120,
+      "siteDay": 20000,
+      "bookingsDay": 60,
+      "contents": 80,
+      "note": 100,
+      "tries": 5,
+      "extraMost": 50,
+      "keepMonths": 12,
+      "percentLeast": 5,
+      "percentMost": 50,
+      "leastLeast": 1,
+      "leastMost": 20
+    },
+    "places": [
+      {
+        "state": "NSW",
+        "city": {
+          "suburb": "Sydney",
+          "postcode": "2000"
+        },
+        "region": {
+          "suburb": "Dubbo",
+          "postcode": "2830"
+        }
+      },
+      {
+        "state": "VIC",
+        "city": {
+          "suburb": "Melbourne",
+          "postcode": "3000"
+        },
+        "region": {
+          "suburb": "Mildura",
+          "postcode": "3500"
+        }
+      },
+      {
+        "state": "QLD",
+        "city": {
+          "suburb": "Brisbane",
+          "postcode": "4000"
+        },
+        "region": {
+          "suburb": "Townsville",
+          "postcode": "4810"
+        }
+      },
+      {
+        "state": "WA",
+        "city": {
+          "suburb": "Perth",
+          "postcode": "6000"
+        },
+        "region": {
+          "suburb": "Kalgoorlie",
+          "postcode": "6430"
+        }
+      },
+      {
+        "state": "SA",
+        "city": {
+          "suburb": "Adelaide",
+          "postcode": "5000"
+        },
+        "region": {
+          "suburb": "Mount Gambier",
+          "postcode": "5290"
+        }
+      },
+      {
+        "state": "TAS",
+        "city": {
+          "suburb": "Hobart",
+          "postcode": "7000"
+        },
+        "region": {
+          "suburb": "Devonport",
+          "postcode": "7310"
+        }
+      },
+      {
+        "state": "ACT",
+        "city": {
+          "suburb": "Canberra",
+          "postcode": "2601"
+        },
+        "region": null
+      },
+      {
+        "state": "NT",
+        "city": {
+          "suburb": "Darwin",
+          "postcode": "0800"
+        },
+        "region": {
+          "suburb": "Alice Springs",
+          "postcode": "0870"
+        }
+      }
+    ],
+    "said": {
+      "off": "Couriers can't be booked right now. Try again later.",
+      "hour": "That's a lot of prices in an hour. Try again in a while.",
+      "day": "That's a lot of prices for one day. Try again tomorrow.",
+      "busy": "The couriers are busy right now. Try again in a few minutes.",
+      "failed": "The couriers didn't answer. Try again in a minute.",
+      "none": "No courier will take that between those addresses. Check the size and weight, or try a freight company.",
+      "notFound": "We couldn't find that booking.",
+      "labelWait": "The label's on its way. Try again in a minute.",
+      "labelNone": "There's no label for that one now.",
+      "which": "Choose a courier and a day first."
+    },
+    "signed": "Someone has to be there to sign for it",
+    "left": "Left somewhere safe if nobody's home",
+    "estimate": {
+      "title": "What would a courier cost?",
+      "lead": "Say what you'll send it in, and we'll show you what a courier costs to each state. Put the prices on your listing, or type your own.",
+      "go": "Show courier costs",
+      "busy": "Getting courier prices…",
+      "again": "Show them again",
+      "from": "From {place}: {parcel}.",
+      "noPlace": "Add the suburb and postcode it's in first, a step back.",
+      "place": "Where you'll send it from",
+      "none": "No courier goes",
+      "use": "Use these",
+      "useOne": "Use this",
+      "used": "They're on your listing. Change any of them below.",
+      "usedTemplate": "They're on your template. Change any of them below.",
+      "region": "A price for each state",
+      "regionNote": "Covers the main city and regional areas, so you're not out of pocket.",
+      "city": "Main cities only",
+      "cityNote": "Lower prices. A regional buyer can't choose one, so offer shipping you'll arrange later too.",
+      "wide": "One price, Australia-wide",
+      "wideNote": "The dearest of them, so it covers a buyer anywhere.",
+      "foot": "These are estimates from today's prices. What a courier charges depends on your buyer's address, and you see the exact price when you book. You can book any courier you like.",
+      "toState": "Courier to {place}",
+      "toCity": "Courier to {place} and nearby",
+      "toWide": "Courier Australia-wide"
+    },
+    "times": [
+      "1",
+      "1-2",
+      "1-3",
+      "2-5",
+      "3-7",
+      "5-10",
+      "7-15"
+    ],
+    "states": {
+      "NSW": "New South Wales",
+      "VIC": "Victoria",
+      "QLD": "Queensland",
+      "WA": "Western Australia",
+      "SA": "South Australia",
+      "TAS": "Tasmania",
+      "ACT": "the Australian Capital Territory",
+      "NT": "the Northern Territory"
     }
   },
   "vehicleReport": {
@@ -19664,7 +19831,7 @@
       },
       {
         "key": "service_fees",
-        "label": "Vehicle checks and reports",
+        "label": "Checks, reports and couriers",
         "group": "Money",
         "fmt": "money",
         "good": "up"
@@ -20739,7 +20906,8 @@
       "campaignId",
       "chatId",
       "appId",
-      "feeId"
+      "feeId",
+      "bookingId"
     ],
     "staff": {
       "pages": {
@@ -20843,6 +21011,10 @@
           "finance",
           "support"
         ],
+        "couriers": [
+          "support",
+          "finance"
+        ],
         "insights": [
           "marketing"
         ],
@@ -20934,6 +21106,13 @@
         "vehicle-switch": [
           "finance",
           "support"
+        ],
+        "courier": [
+          "support",
+          "finance"
+        ],
+        "courier-settings": [
+          "finance"
         ],
         "remove-bidder": [
           "safety"
@@ -21326,6 +21505,14 @@
         "vehicleOff": "Turned off.",
         "valueShown": "It's in the menus now.",
         "valueWaits": "It goes in the menus by itself once enough models can be priced.",
+        "courierItem": "Which booking?",
+        "courierDo": "Say what to do: that it's dealt with, give the money back, or pass the extra charge on or not.",
+        "courierWhy": "Say what you did or why, in 5 to 300 characters: the member sees it.",
+        "courierDealt": "Noted, and it's off the queue.",
+        "courierRefund": "Given back, the way it was paid.",
+        "courierExtra": "Passed on. The member's been told.",
+        "courierWaive": "Left with us. The member isn't charged.",
+        "courierSettings": "Saved.",
         "giveWhy": "Say why, in a few words: the seller is told.",
         "given": "Given: {plan}, free. The seller's been told.",
         "givenSomething": "a promotion"

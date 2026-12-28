@@ -34,7 +34,7 @@ public sealed class WordsTests
             var input = c["input"];
             var expect = Clock.Contains(fn) ? (c["expect"] is JsonValue ev && ev.GetValueKind() == JsonValueKind.String ? (string)ev! : c["expect"] is null ? null : Canon(c["expect"]))
                 : fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
-                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "accountInvoice" or "adjustmentNote" or "bookingFor" or "serviceInvoice" or "reportSections" or "reportPaper" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
+                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "accountInvoice" or "adjustmentNote" or "bookingFor" or "serviceInvoice" or "estimateChoices" or "courierOption" or "reportSections" or "reportPaper" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
                 or "banNotice" or "memberChange" or "creatorInput" or "creatorMember" or "creatorPaidNotice" or "banner" or "leadPatch" or "reportNotice"
                 or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" or "searchChips" or "givePlan" or "campaignInput" or "photoSearch"
                 or "suggestEmailCards" or "describeFacts" or "describeTagLabels" or "discoverEmailCards" or "readTitle" ? Canon(c["expect"]) : (string?)c["expect"];
@@ -61,7 +61,8 @@ public sealed class WordsTests
                     (string?)input["env"]!["iosStore"], (string?)input["env"]!["androidStore"], (string?)input["env"]!["status"], (bool?)input["env"]!["photo"] ?? false,
                     (bool?)input["env"]!["describe"] ?? false, (bool?)input["env"]!["background"]?["on"] ?? false, (bool?)input["env"]!["background"]?["owing"] ?? false,
                     (double?)input["env"]!["vehicle"]?["check"], (double?)input["env"]!["vehicle"]?["report"], (bool?)input["env"]!["vehicle"]?["inspections"] ?? false, (bool?)input["env"]!["vehicle"]?["mechanics"] ?? false,
-                    (bool?)input["env"]!["value"]?["on"] ?? false, (bool?)input["env"]!["value"]?["shown"] ?? false, (bool?)input["env"]!["value"]?["plates"] ?? false))),
+                    (bool?)input["env"]!["value"]?["on"] ?? false, (bool?)input["env"]!["value"]?["shown"] ?? false, (bool?)input["env"]!["value"]?["plates"] ?? false,
+                    (bool?)input["env"]!["couriers"] ?? false))),
                 "legal" => Canon(Legal.Doc((string)input!["doc"]!, Services.AppConfig.Overlay(input["settings"]!.AsObject()), new Legal.Site(
                     (string?)input["site"]!["legalName"], (string?)input["site"]!["abn"], (string?)input["site"]!["phone"], (string?)input["site"]!["email"],
                     (string?)input["site"]!["siteUrl"], (string?)input["site"]!["signin"], (bool?)input["site"]!["whatsApp"] ?? false, (bool?)input["site"]!["background"] ?? false,
@@ -262,6 +263,9 @@ public sealed class WordsTests
                 "accountInvoice" => Canon(InvoiceJson(Invoices.Account(input!["doc"]!.AsObject(), input["bank"] as JsonObject, PaperBusinessOf(input["b"]!)))),
                 // what's bought on its own, and a vehicle history report in words and on paper (migrations 159 and 160)
                 "serviceInvoice" => Canon(InvoiceJson(Invoices.Service(input!["d"]!.AsObject(), PaperBusinessOf(input["b"]!)))),
+                "estimateChoices" => Canon(CourierWords.Choices(input!["states"]!.AsArray())),
+                "estimateTime" => CourierWords.EstimateTime((int?)input!["from"], (int?)input["to"]),
+                "courierOption" => Canon(CourierWords.Option(input!.AsObject())),
                 "reportSections" => Canon(new JsonObject
                 {
                     ["sections"] = VehicleReport.Json(VehicleReport.Sections(input!["r"] as JsonObject, (string?)input["at"], input["said"] as JsonObject)), ["foot"] = VehicleReport.Foot((string?)input["at"]),

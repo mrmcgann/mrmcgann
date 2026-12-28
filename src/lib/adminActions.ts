@@ -200,6 +200,15 @@ export const ACTION_WORDS = {
   vehicleOff: "Turned off.",
   valueShown: "It's in the menus now.",
   valueWaits: "It goes in the menus by itself once enough models can be priced.",
+  // Couriers (migration 162)
+  courierItem: "Which booking?",
+  courierDo: "Say what to do: that it's dealt with, give the money back, or pass the extra charge on or not.",
+  courierWhy: "Say what you did or why, in 5 to 300 characters: the member sees it.",
+  courierDealt: "Noted, and it's off the queue.",
+  courierRefund: "Given back, the way it was paid.",
+  courierExtra: "Passed on. The member's been told.",
+  courierWaive: "Left with us. The member isn't charged.",
+  courierSettings: "Saved.",
   // A free promotion (migration 83)
   giveWhy: "Say why, in a few words: the seller is told.",
   given: "Given: {plan}, free. The seller's been told.",

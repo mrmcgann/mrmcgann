@@ -36,6 +36,7 @@ import { mailCards, mailHtmlFor, mailFor, smsText } from '../../src/lib/outboxWo
 import { sizedPhoto } from '../../src/lib/photoSizes.ts';
 import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAppAgent, regionOf, cleanQuery, browserOf, personClicked } from '../../src/lib/traffic.ts';
 import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise } from '../../src/lib/errorTrack.ts';
+import { courierOption, estimateChoices, estimateTime } from '../../src/lib/courier.ts';
 import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, storeInvoice, gstReceipt, accountInvoice, adjustmentNote, serviceInvoice, reportPaper } from '../../src/lib/paper.ts';
 import { SAMPLE_REPORT, reportFoot, reportSections } from '../../src/lib/vehicleReport.ts';
 import { billingDate, chargeLine, methodLabel, methodWords } from '../../src/lib/billing.ts';
@@ -133,7 +134,7 @@ const configs = [[settingsNow, envLive], [settingsAgent, envDev], [{}, envDev], 
   [settingsNow, { ...envLive, background: { on: true, owing: false } }], [settingsNow, { ...envLive, background: { on: true, owing: true } }], [settingsNow, { ...envLive, background: { on: false, owing: true } }],
   [settingsNow, { ...envLive, vehicle: { check: 6.6, report: 24.95, inspections: true, mechanics: true } }], [settingsNow, { ...envLive, vehicle: { check: null, report: null, inspections: false, mechanics: true } }],
   // Value my car (migration 161)
-  [settingsNow, { ...envLive, value: { on: true, shown: false, plates: false } }], [settingsNow, { ...envLive, value: { on: true, shown: true, plates: true } }], [settingsNow, { ...envLive, value: { on: false, shown: true, plates: true } }]];
+  [settingsNow, { ...envLive, value: { on: true, shown: false, plates: false } }], [settingsNow, { ...envLive, value: { on: true, shown: true, plates: true } }], [settingsNow, { ...envLive, value: { on: false, shown: true, plates: true } }], [settingsNow, { ...envLive, couriers: true }]];
 
 // listing packages and extras: what a plan is (cleanPlan), its name, the seller's own choices, and the price bands
 const plans = [null, {}, 'x', [1], { package: 'premium', extras: ['feature', 'subtitle', 'highlight'] }, { package: 'standard', extras: ['highlight', 'subtitle', 'feature', 'feature', 'bogus'] },
@@ -924,7 +925,15 @@ const serviceDocs = [
   { ref: 'VS-00013', name: 'Background check', what: '2019 Toyota Corolla Ascent Sport with a very long name that has to go over more than one line', lot: 10842, amount: '6.60', gst: '0.60', status: 'refunded', paid_at: '2026-12-31T13:59:00Z', refunded_at: '2027-01-01T01:00:00Z', card: null,
     who: { first_name: 'Billie', last_name: 'Bizz', email: 'billie@example.com', company_name: 'Billie Bizz Wreckers Pty Ltd', abn: '51824753556' } },
   { ref: 'VS-00014', name: 'Background check', what: '#9', lot: '9', amount: 6.6, gst: 0.6, status: 'paid', paid_at: null, who: null },
+  { kind: 'courier', ref: 'VS-00015', name: 'Courier booking', what: 'Eagle Farm QLD to Paddington QLD, with Swift Couriers (CB-00007)', lot: 10842, amount: 13.5, gst: 1.23, status: 'paid', paid_at: '2027-01-12T02:30:00Z', who: gstWho },
+  { kind: 'courier_extra', ref: 'VS-00016', name: 'Extra courier charge', what: 'Eagle Farm QLD to Paddington QLD, with Swift Couriers (CB-00007)', lot: 10842, amount: 3.4, gst: 0.31, status: 'paid', paid_at: '2027-01-14T02:30:00Z', who: gstWho },
 ];
+// couriers (src/lib/courier.ts; Words/CourierWords.cs, migration 162): the ways an estimate can go on a listing, and a courier's price in words
+const everyState = (city, region) => ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'].map((state, i) => ({ state, city: { price: city + i / 2, days: [1, 1 + (i % 3)] }, region: state === 'ACT' ? null : { price: region + i, days: [2, 4 + i] } }));
+const estimates = [everyState(10, 16.5), everyState(20, 12), everyState(10, 16.5).slice(0, 5), everyState(10, 16.5).map((s, i) => ({ ...s, city: i % 2 ? null : s.city, region: i === 6 ? null : s.region })), [{ state: 'QLD', city: null, region: null }],
+  [{ state: 'NT', city: { price: 31, days: null }, region: null }], []];
+const courierOptions = [{ key: 'swift', carrier: 'Swift Couriers', service: 'Road', price: 13.5, days: [1, 2], signed: false, print: true, pickup: ['2027-01-05', '2027-01-06'], from: '09:00', to: '17:00' },
+  { key: 'x', carrier: 'X', service: null, price: 9, days: [1, 1], signed: true, print: false, pickup: ['2027-02-30', ''], from: '12:30', to: '00:15' }, { key: 'y', carrier: 'Y', price: 9, days: [0, 0], pickup: [] }, { key: 'z', carrier: 'Z', price: 100, days: null, pickup: ['2027-12-25'], from: '9:00', to: '17:00' }, { key: 'w', carrier: 'W', price: 1, days: [3, 3], pickup: [] }];
 const reportDocs = [
   [SAMPLE_REPORT.content, SAMPLE_REPORT.at],
   [{ vehicle: { year: 2009, make: 'HOLDEN', model: 'Commodore SV6', body: ' ute ', colour: null, engine: '', vin: '6G1EXAMPLE9999999', plate: 'ABC12D', plate_state: 'NSW', built: '2009-13', complied: 'late 2009' }, stolen: { now: true, on: '2026-11-03', state: 'VIC' },
@@ -1277,6 +1286,9 @@ const cases = [
     const r = serviceInvoice(d, b);
     return { fn: 'serviceInvoice', input: { d, b }, expect: { filename: r.filename, ...paperOf(r.paper) } };
   })),
+  ...estimates.map((states) => ({ fn: 'estimateChoices', input: { states }, expect: estimateChoices(states) })),
+  ...[[1, 1], [1, 2], [1, 3], [1, 4], [2, 4], [0, 0], [2, 7], [4, 9], [8, 12], [12, 20], [3, null], [null, null], [5, 2]].map(([from, to]) => ({ fn: 'estimateTime', input: { from, to }, expect: estimateTime(from == null && to == null ? null : [from, to]) })),
+  ...courierOptions.map((input) => ({ fn: 'courierOption', input, expect: courierOption(input) })),
   ...reportDocs.map(([r, at, said]) => ({ fn: 'reportSections', input: { r, at, said: said ?? null }, expect: { sections: reportSections(r, at, said), foot: reportFoot(at) } })),
   ...reportDocs.filter(([r, at]) => r && at).flatMap(([content, at, said], i) => [{ ref: 'VS-00012', what: i ? 'VIN 6G1EXAMPLE9999999' : SAMPLE_REPORT.what, at, content, said: said ?? null }].map((r) => {
     const b = i % 2 ? shop : shopDev, x = reportPaper(r, b);

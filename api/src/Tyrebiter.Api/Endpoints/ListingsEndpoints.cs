@@ -106,6 +106,8 @@ public static partial class ListingsEndpoints
             ["id"] = id, ["status"] = lot["status"]?.DeepClone(), ["form"] = ListItem.FormFromRow(lot, reserve), ["photos"] = extra["photos"]!.DeepClone(),
             // the shipping template it's on (migration 92), for List an item's Shipping step to show
             ["shipTemplate"] = lot["ship_template"]?.DeepClone(),
+            // and what it'll be sent in (migration 162), for a courier's prices
+            ["parcel"] = lot["parcel"]?.DeepClone(),
             ["confirmed"] = Js.Truthy(extra["agreed"]),
             ["address"] = Js.Truthy(priv?["seller_address"]) ? priv!["seller_address"]!.DeepClone() : "",
             ["addressNotes"] = Js.Truthy(priv?["pickup_notes"]) ? priv!["pickup_notes"]!.DeepClone() : "",
@@ -147,7 +149,7 @@ public static partial class ListingsEndpoints
         {
             return b.Text("op") switch
             {
-                "save" => await SaveAsync(ctx, db, b, who.UserId!.Value, business, identity),
+                "save" => await SaveAsync(ctx, db, b, who, business, identity),
                 "confirm" => await ConfirmAsync(ctx, db, b, who, me!, business, identity),
                 "edit" => await EditAsync(ctx, db, b, who, business, identity),
                 "delete" => await DeleteAsync(db, media, b, who.UserId!.Value),
@@ -166,8 +168,10 @@ public static partial class ListingsEndpoints
     private static string Columns(JsonObject row) => string.Join(", ", row.Select((kv) => $"\"{kv.Key}\""));
 
     /// <summary>{ op: "save", id?, step, form }: creates or updates the draft, checked up to the step they've reached.</summary>
-    private static async Task<IResult> SaveAsync(HttpContext ctx, Db db, Body b, Guid userId, bool business, bool identity)
+    private static async Task<IResult> SaveAsync(HttpContext ctx, Db db, Body b, Caller who, bool business, bool identity)
     {
+        var userId = who.UserId!.Value;
+        await ParcelOkAsync(db, b, who);
         var form = ListItem.Form.From(b.Truthy("form") ? b["form"] : null);
         var step = b.Text("step") is { } s && Order.Contains(s) ? s : "category";
         foreach (var each in Order.Take(Array.IndexOf(Order, step) + 1))
@@ -184,6 +188,7 @@ public static partial class ListingsEndpoints
             await db.ScalarAsync(Caller.Service, $"update lots set ({cols}) = (select {cols} from jsonb_populate_record(null::lots, $1)) where id = $2 and status = 'draft'",
                 [Db.Json(row.ToJsonString()), id]);
             await TemplateAsync(db, b, userId, id!.Value);
+            await ParcelAsync(db, b, who, id!.Value);
             if (Array.IndexOf(Order, step) >= Array.IndexOf(Order, "price")) await SaveReserveAsync(ctx, db, id!.Value, reserve);
             return Results.Json(new { ok = true, id });
         }
@@ -194,6 +199,7 @@ public static partial class ListingsEndpoints
             $"insert into lots ({cols}, status, seller_id) select {cols}, 'draft', $2 from jsonb_populate_record(null::lots, $1) returning id",
             [Db.Json(row.ToJsonString()), userId]))!, CultureInfo.InvariantCulture);
         await TemplateAsync(db, b, userId, made);
+        await ParcelAsync(db, b, who, made);
         await SaveReserveAsync(ctx, db, made, reserve);
         return Results.Json(new { ok = true, id = made });
     }
@@ -208,6 +214,18 @@ public static partial class ListingsEndpoints
         if (!b.Has("shipTemplate")) return;
         var t = Js.Id(b.Number("shipTemplate"));
         await db.ScalarAsync(Caller.Service, "select shipping_template_link($1, $2, $3::bigint)::text", [userId, id, t is > 0 ? t : null]);
+    }
+
+    /// <summary>What it'll be sent in (migration 162), when the form says: checked before anything's saved, in the database's words, then kept
+    /// on the listing after its template (whose own parcel it takes otherwise); null takes it away.</summary>
+    private static async Task ParcelOkAsync(Db db, Body b, Caller who)
+    {
+        if (b["parcel"] is { } p) await db.ScalarAsync(who, "select parcel_clean($1::jsonb)::text", [Db.Json(p.ToJsonString())]);
+    }
+
+    private static async Task ParcelAsync(Db db, Body b, Caller who, long id)
+    {
+        if (b.Has("parcel")) await db.ScalarAsync(who, "select parcel_set('lot', $1, $2::jsonb)::text", [id, Db.Json(b["parcel"]?.ToJsonString() ?? "null")]);
     }
 
     /// <summary>The reserve as the website reads it: its digits and dots, rounded (anything that isn't a number is none).</summary>
@@ -239,6 +257,7 @@ public static partial class ListingsEndpoints
             ? Js.Truthy(said["takes_offers"]) : null;
         foreach (var each in Order)
             if (ListItem.StepProblem(each, form, business, identity) is { } problem) return Members.Fail(problem);
+        await ParcelOkAsync(db, b, who);
         var before = await db.ScalarAsync(Caller.Service, "select reserve_price::text from lot_private where lot_id = $1", [id]);
         var was = new ListItem.Form(ListItem.FormFromRow(lot, before is null ? null : Js.StringToNumber(before)));
         if (ListItem.EditProblem(was, form, ListItem.EditLocks(lot, now)) is { } locked) return Members.Fail(locked);
@@ -248,6 +267,7 @@ public static partial class ListingsEndpoints
             var edited = await db.ScalarAsync(Caller.Service, "select seller_edit_listing($1, $2, $3, $4::float8::numeric, $5::float8::numeric)::text",
                 [id, userId, Db.Json(ListItem.ListingRow(form).ToJsonString()), ReserveOf(form), double.IsFinite(pay) && pay > 0 ? pay : null]);
             await TemplateAsync(db, b, userId, id!.Value);
+            await ParcelAsync(db, b, who, id!.Value);
             if (offers is { } on && !(on && business)) await db.ScalarAsync(who, "select price_offers_switch($1, $2)::text", [id, on]);
             return Edge.Json(edited ?? "{}");
         }

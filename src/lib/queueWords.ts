@@ -13,11 +13,11 @@ import { RISK_PAGE, riskReasonsLine, type RiskBrief } from "./riskWords.ts";
 import type { PinnedNote } from "./noteWords.ts";
 import { SCREEN_PAGE, screenReasonsLine } from "./screenWords.ts";
 
-export type QueueKind = "report" | "check" | "background" | "pattern" | "risk" | "chat" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "campaign" | "adcomplaint" | "invoicing" | "cashout" | "apiapp";
+export type QueueKind = "report" | "check" | "background" | "pattern" | "risk" | "chat" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "campaign" | "adcomplaint" | "invoicing" | "cashout" | "apiapp" | "courier";
 
-/** How long each kind may wait (queue_days(), latest in migration 157, held by unit queue): business days, but a feedback
+/** How long each kind may wait (queue_days(), latest in migration 162, held by unit queue): business days, but a feedback
  *  report's are calendar days; a sale that fell through comes to us only once our team's needed (migration 142). */
-export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, background: 1, pattern: 1, risk: 1, chat: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, make: 2, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1, apiapp: 2 };
+export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, background: 1, pattern: 1, risk: 1, chat: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, make: 2, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1, apiapp: 2, courier: 1 };
 
 /** Each kind: its name on an item and its tab, its colour, and why it's due when it is (what we told members). */
 export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: string; basis: string }[] = [
@@ -31,6 +31,7 @@ export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: 
   { key: "feedback", label: "Feedback report", tab: "Feedback reports", colour: "coral", basis: "The terms say we decide within 7 days." },
   { key: "sale", label: "Sale that fell through", tab: "Sales that fell through", colour: "berry", basis: "Only once our team's needed: the buyer says it's still going ahead (we tell them both the next business day), or a paid sale the seller says they both agreed to cancel isn't confirmed by the buyer within 3 days." },
   { key: "message", label: "Message", tab: "Messages", colour: "panel", basis: "Contact us says we reply within 1 business day." },
+  { key: "courier", label: "Courier booking", tab: "Courier bookings", colour: "mint", basis: "The courier's had trouble with one, nobody came for it, or its member told us something's wrong: we look the next business day." },
   { key: "store", label: "Store to check", tab: "Stores to check", colour: "sun", basis: "We tell businesses we check a store within two business days." },
   { key: "licence", label: "Dealer licence to check", tab: "Dealer licences", colour: "sun", basis: "Checked on the state's register within two business days, as a new store's licence is." },
   { key: "make", label: "Make to check", tab: "Makes to check", colour: "sun", basis: "Checked on the maker's own dealer list within two business days, as a new store is, and each one shown again a year after its last check." },
@@ -189,6 +190,7 @@ export function queueTitle(item: QueueItem): string {
     case "invoicing": return text(f.company) ?? "A business";
     case "cashout": return `${money(Number(f.payout ?? 0), true)} to pay out`;
     case "apiapp": return text(f.name) ?? "An application";
+    case "courier": return `${text(f.ref) ?? "A courier"}: ${text(f.route) ?? ""}`;
   }
 }
 
@@ -249,6 +251,7 @@ export function queueDetail(item: QueueItem): string | null {
     case "apiapp":
       return [f.access === "write" ? "Reads and writes" : "Reads only", f.changed === true ? "A change to an approved application" : "New",
         text(f.website)].filter(Boolean).join(" · ");
+    case "courier": return [text(f.carrier), text(f.note) ? cut(text(f.note)!) : null].filter(Boolean).join(" · ") || null;
   }
 }
 
@@ -306,6 +309,7 @@ export function queueLink(item: QueueItem): { path: string; query: Record<string
     case "invoicing": return { path: "/admin/invoicing", query: { a: item.id } };
     case "cashout": return { path: "/admin/balances", query: { id: item.id } };
     case "apiapp": return { path: "/admin/api-apps", query: { a: item.id } };
+    case "courier": return { path: "/admin/couriers", query: { id: item.id } };
   }
 }
 

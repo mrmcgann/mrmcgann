@@ -100,6 +100,7 @@ import {
   BACKGROUND_BRIEF, backgroundBrief, backgroundFoot, backgroundLook, backgroundRows, backgroundWhyNot, offerCheckLine, planCheckLine, recordDay, recordPlace, registrationLine, sellerCheck,
   sellerBackgroundAct, sellerBackgroundLines,
 } from '../../src/lib/background.ts';
+import { COURIER_FORM, COURIER_HELP, COURIER_LIMITS, COURIER_NEVER, COURIER_PAGE, COURIER_PLACES, COURIER_SAID, COURIER_SALE, ESTIMATE_WORDS, PARCEL_LIMITS, PARCEL_PROBLEMS, PARCEL_WORDS, courierEta, courierOver, courierPickup, estimateChoices, parcelLine, parcelProblem, withEstimate } from '../../src/lib/courier.ts';
 import { DEFAULT_SERVICE_PRICES, SERVICE_NAMES, SERVICE_PAY, SERVICE_SAID, serviceCan, serviceGo, serviceWay } from '../../src/lib/services.ts';
 import { REPORT as HISTORY, REPORT_LIMITS, REPORT_PAGE, REPORT_SAID } from '../../src/lib/vehicleReport.ts';
 import { BEFORE_YOU_BUY, INSPECTIONS_PAGE, MECHANICS_PAGE, PARTNER_CARD, inspectorFacts, nearState, partnerFrom, partnerPlaces, partnersFor, reportGo, workshopAway, workshopsFound } from '../../src/lib/beforeYouBuy.ts';
@@ -579,6 +580,9 @@ const apps = {
       places: Object.fromEntries(LIST_STATES.map((k) => [k, recordPlace(k)])), categories: ROAD_VEHICLES, pays: BACKGROUND_PAYS },
     // what's bought on its own (src/lib/services.ts, migration 159): how it's paid for
     services: { names: SERVICE_NAMES, ...SERVICE_PAY },
+    // couriers (src/lib/courier.ts, migration 162): the parcel, an estimate, booking one, their bookings, and on a sale
+    courier: { parcel: PARCEL_WORDS, problems: PARCEL_PROBLEMS, limits: { ...PARCEL_LIMITS, contents: COURIER_LIMITS.contents, note: COURIER_LIMITS.note }, estimate: ESTIMATE_WORDS, form: COURIER_FORM, never: COURIER_NEVER,
+      help: COURIER_HELP.map(([key, label]) => ({ key, label })), page: COURIER_PAGE, sale: COURIER_SALE },
     // before you buy (src/lib/beforeYouBuy.ts and vehicleReport.ts, migration 160): the rows under a listing's check, the
     // inspections and mechanics screens, and the reports a member's bought (one's bought on the website; the API sends each
     // in words)
@@ -1878,6 +1882,8 @@ const out = {
   // what's bought on its own (src/lib/services.ts; Words/ServiceWords.cs, migration 159), and vehicle history reports
   // (src/lib/vehicleReport.ts; Words/VehicleReport.cs, migration 160): the sections' words, held by exported cases
   services: { names: SERVICE_NAMES, said: SERVICE_SAID, prices: DEFAULT_SERVICE_PRICES },
+  // couriers (src/lib/courier.ts; Words/Courier.cs, migration 162)
+  courier: { limits: COURIER_LIMITS, places: COURIER_PLACES, said: COURIER_SAID, signed: COURIER_FORM.signed, left: COURIER_FORM.left, estimate: ESTIMATE_WORDS, times: SHIP_TIMES.map(([k]) => k), states: Object.fromEntries(COURIER_PLACES.map((p) => [p.state, shipPlace(p.state)])) },
   vehicleReport: { words: { ...HISTORY }, limits: { ...REPORT_LIMITS }, said: REPORT_SAID, title: REPORT_PAGE.title, 
     records: Object.fromEntries(['stolenYes', 'stolenNo', 'writtenNo', 'written', 'writtenHelp', 'owingYes', 'owingNo', 'owingHelp', 'owingNotHelp', 'registered', 'registeredIn', 'registeredUntil', 'registeredNo', 'suspended', 'suspendedHelp'].map((k) => [k, BACKGROUND[k]])) },
   // live chat (src/lib/chatWords.ts; Words/Chat.cs, migration 137): its limits, and what the API says of its own

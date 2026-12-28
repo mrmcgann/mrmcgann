@@ -750,6 +750,36 @@ public static partial class HealthChecks
                         off == "spent" ? "This month's money for valuing number plates is spent" : off is "team" or "page" ? "Valuing number plates is switched off" : "Number plates can be valued",
                         $"{Plural(done, "number plate")} in the last day.{(off == "spent" ? " It's back on the 1st, and by make and model it carries on." : "")}"));
         }
+        // ---- Couriers (migration 162): shown once a courier company's connected, or while a booking someone's paid for waits for one
+        if (s["marks"]?["courier"] is JsonObject cr && Js.Truthy(cr["at"]) && (IsTrue((cr["value"] as JsonObject)?["ready"]) || Js.Number((cr["value"] as JsonObject)?["waiting"]) > 0))
+        {
+            const string AreaJobs = "Background jobs";
+            var v = cr["value"] as JsonObject;
+            double Count(string k) { var x = Js.Number(v?[k]); return double.IsNaN(x) ? 0 : Math.Max(0, Math.Round(x, MidpointRounding.AwayFromZero)); }
+            var age = now - Js.DateMs(Js.String(cr["at"]));
+            var (waited, failed, done, behind, ready) = (Count("oldest"), Count("failed"), Count("done"), Count("late"), IsTrue(v?["ready"]));
+            var why = TextOf((v?["why_off"] as JsonObject)?["why"]);
+            var said = TextOf(v?["problem"]) is { Length: > 0 } problem ? $" The last one said: “{ErrorTrack.Scrub(problem, 160)}”." : "";
+            const string Look = "Check the courier company's own status page, our credit account with it, and its key.";
+            Add(!(age <= 15 * Min)
+                ? new("jobs.courier", AreaJobs, "warn", $"Courier bookings haven't run for {Ago(age)}",
+                    "The clock looks at them every minute.", "If the clock is running, look for its errors below.")
+                : !ready || waited > 900
+                    ? new("jobs.courier", AreaJobs, "fail", $"{Plural(Count("waiting"), "courier")} paid for and not booked",
+                        !ready ? "No courier company is connected any more. Each is given back by itself after a day." : $"The oldest has waited {Ago(waited * 1000)}. Each is given back by itself after 5 tries.{said}",
+                        !ready ? "Connect one (infra/README.md, step 26)." : Look)
+                    : why is "team" or "price"
+                        ? new("jobs.courier", AreaJobs, "warn", "Couriers can't be booked",
+                            why == "team" ? "Our team turned them off." : "What goes on top of the courier's price isn't filled in, or is too little to cover a card payment.", "Put it right on Admin → Couriers.")
+                        : failed != 0 && failed >= done
+                            ? new("jobs.courier", AreaJobs, "warn", $"{Plural(failed, "courier")} couldn't be booked",
+                                $"{(done == 0 ? "None" : Js.Locale(done))} could be, in the last day. Whoever paid has their money back.{said}", Look)
+                            : behind != 0
+                                ? new("jobs.courier", AreaJobs, "warn", $"{Plural(behind, "courier booking")} not looked at for 3 hours",
+                                    "Each is asked about every hour or two once it's due to be picked up, so its sender and its buyer can be told where it is.",
+                                    "It catches up by itself once the courier company answers. If it goes on, look at its status page.")
+                                : new("jobs.courier", AreaJobs, "ok", "Couriers are being booked", $"{Plural(done, "booking")} in the last day."));
+        }
         // ---- On call (migration 101): each Site health run says who's on call (oncall_tick()); nothing shows until the
         // rota has been used
         if ((s["marks"] as JsonObject)?["oncall"] is JsonObject oc && Js.Truthy(oc["at"]) && IsTrue((oc["value"] as JsonObject)?["used"]))

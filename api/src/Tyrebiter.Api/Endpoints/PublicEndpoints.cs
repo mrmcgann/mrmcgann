@@ -417,7 +417,7 @@ public static class PublicEndpoints
             Photo: await PhotoSearchEndpoints.ReadyAsync(chat, settings),
             Describe: await ListingHelpEndpoints.ReadyAsync(chat, settings),
             Background: on.Checks, Owing: on.Owing, Check: on.CheckPrice, Report: on.ReportPrice, Inspections: on.Inspections, Mechanics: on.Mechanics,
-            Value: on.Value, ValueShown: on.ValueShown, ValuePlates: on.ValuePlates);
+            Value: on.Value, ValueShown: on.ValueShown, ValuePlates: on.ValuePlates, Couriers: on.Couriers);
         ctx.Response.Headers.CacheControl = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
         ctx.Response.Headers["Surrogate-Control"] = "max-age=300, stale-while-revalidate=600, stale-if-error=86400";
         return Edge.Json(AppConfig.Build(await settings.AllAsync(), env).ToJsonString());

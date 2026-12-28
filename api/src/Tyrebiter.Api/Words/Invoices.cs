@@ -107,7 +107,7 @@ public static class Invoices
         return (p, $"Tyrebiter-{reference}.pdf");
     }
 
-    /// <summary>serviceInvoice(): another background check, or a vehicle history report (service_invoice_doc(), migration 159).</summary>
+    /// <summary>serviceInvoice(): another background check, a vehicle history report, or a courier (service_invoice_doc(), migrations 159 and 162).</summary>
     public static (Paper Paper, string Filename) Service(JsonObject d, PaperBusiness b)
     {
         ArgumentNullException.ThrowIfNull(d);
@@ -127,7 +127,12 @@ public static class Invoices
         p.Row("Status", refunded ? $"REFUNDED {Paper.Day(Str(d["refunded_at"]))}" : $"PAID {Paper.Day(Str(d["paid_at"]))}", bold: true);
         p.Line(10);
         p.Rule();
-        p.Wrap($"Supplied by {b.LegalName} (ABN {b.Abn}), trading as Tyrebiter: what the national vehicle and police records, and the PPSR, said on the day they were read. It isn't an inspection, a certificate or a promise that nothing's wrong.", 50, 495, 8);
+        p.Wrap($"Supplied by {b.LegalName} (ABN {b.Abn}), trading as Tyrebiter: {(string?)d["kind"] switch
+        {
+            "courier" => "a courier booked for you, who picks it up and delivers it under their own conditions.",
+            "courier_extra" => "what the courier charged on top of the booking, passed on as it was.",
+            _ => "what the national vehicle and police records, and the PPSR, said on the day they were read. It isn't an inspection, a certificate or a promise that nothing's wrong.",
+        }}", 50, 495, 8);
         return (p, $"Tyrebiter-{reference}.pdf");
     }
 
