@@ -73,9 +73,11 @@ public struct Profile: Decodable, Sendable, Equatable {
     public var invoicing: InvoicingState?
     /// They've bought a vehicle history report (migration 160): it's kept in their menu, whether or not one can be bought now.
     public var reports: Bool
+    /// They've booked a courier (migration 162): their bookings are kept in their menu, whether or not one can be booked now.
+    public var couriers: Bool
 
     enum CodingKeys: String, CodingKey {
-        case id, dob, mobile, street, suburb, state, postcode, intent, email, suspended, unread, marketplace, authenticated, balance, notify, abn, membership, invoicing, reports
+        case id, dob, mobile, street, suburb, state, postcode, intent, email, suspended, unread, marketplace, authenticated, balance, notify, abn, membership, invoicing, reports, couriers
         case firstName = "first_name", lastName = "last_name", mobileVerified = "mobile_verified", detailsDone = "details_done"
         case suspendedReason = "suspended_reason", watchCount = "watch_count", isSeller = "is_seller", termsCurrent = "terms_current"
         case remindDefault = "remind_default", companyName = "company_name", businessSince = "business_since", gstRegistered = "gst_registered"
@@ -114,6 +116,7 @@ public struct Profile: Decodable, Sendable, Equatable {
         gstRegistered = c.or(.gstRegistered, false)
         invoicing = c.maybe(.invoicing)
         reports = c.or(.reports, false)
+        couriers = c.or(.couriers, false)
     }
 
     /// Monthly invoicing is theirs to ask for or has been asked for: a business that's given its name and ABN.

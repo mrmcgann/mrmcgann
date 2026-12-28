@@ -49,12 +49,12 @@ struct ShippingTests {
     /// its day; a Buy Now only listing's purchases each once), and where it's up to as the API sends it with a sale.
     @Test func sendingOnTime() throws {
         let cases = Self.list("toSend")
-        #expect(cases.count == 2)
+        #expect(cases.count == 3)
         for c in cases {
             let rows = try JSONDecoder().decode([MyListing].self, from: try JSONEncoder().encode(try #require(c["rows"])))
-            let got = Words.toSendList(rows).map { "\($0.lot)|\($0.what)|\($0.invoice)|\($0.ref)|\($0.state)|\($0.sendBy)" }
+            let got = Words.toSendList(rows).map { "\($0.lot)|\($0.what)|\($0.invoice)|\($0.ref)|\($0.state)|\($0.sendBy)|\($0.courier ?? "")" }
             guard case let .array(want)? = c["out"] else { Issue.record("no out"); continue }
-            #expect(got == want.map { "\(Int($0["lot"]?.jsNumber ?? 0))|\($0["what"]?.string ?? "")|\($0["invoice"]?.string ?? "")|\($0["ref"]?.string ?? "")|\($0["state"]?.string ?? "")|\($0["sendBy"]?.string ?? "")" }, "\(c)")
+            #expect(got == want.map { "\(Int($0["lot"]?.jsNumber ?? 0))|\($0["what"]?.string ?? "")|\($0["invoice"]?.string ?? "")|\($0["ref"]?.string ?? "")|\($0["state"]?.string ?? "")|\($0["sendBy"]?.string ?? "")|\($0["courier"]?.string ?? "")" }, "\(c)")
         }
         let sale = try JSONDecoder().decode(SellerSale.self, from: Data(#"{"invoice":"i","ref":"TB-1","price":60,"status":"paid","send_by":"2026-12-23","send_state":"late"}"#.utf8))
         #expect(sale.sendState == "late" && Words.sendByLine(sale.sendBy, seller: true, state: sale.sendState)?.hasPrefix("Late: it was due to be sent by Wednesday 23 December.") == true)

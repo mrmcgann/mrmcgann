@@ -16,6 +16,8 @@ public enum Route: Hashable, Codable, Sendable {
     /// The vehicle history reports they've bought (migration 160), opened by Stripe's page once one's paid for (`session`),
     /// and one of them.
     case reports(session: String? = nil), report(id: String)
+    /// The couriers they've booked (migration 162), one of them, and booking one: for a sale of theirs, or for anything else.
+    case couriers(session: String? = nil), courier(id: Int64), newCourier(sale: String? = nil)
     /// Buying: the member's purchases, one of them (paying the seller, pick-up, feedback), and a member's public page.
     case purchases, purchase(id: String), member(name: String)
     /// Live chat (migration 137): the member's chats with businesses, one of them, and a listing's (their open one about
@@ -57,12 +59,17 @@ public enum Route: Hashable, Codable, Sendable {
         return value.isEmpty ? nil : value
     }
 
+    /// Back from Stripe's page: the payment's session, when the link has one.
+    private static func checkout(_ url: URL?) -> String? {
+        formValue(url, "session").flatMap { $0.range(of: "^cs_[A-Za-z0-9_]+$", options: .regularExpression) != nil ? $0 : nil }
+    }
+
     /// The tab a screen belongs on when a link or an alert opens it (nil: on top of the tab you're on).
     public var home: AppTab? {
         switch self {
         case .notifications: .notifications
         case .watchlists, .savedSearches: .watchlists
-        case .account, .details, .alerts, .balance, .deleteAccount, .security, .recentlyViewed, .savedCards, .reports, .report, .purchases, .purchase, .fileDispute, .dispute, .myListings,
+        case .account, .details, .alerts, .balance, .deleteAccount, .security, .recentlyViewed, .savedCards, .reports, .report, .couriers, .courier, .newCourier, .purchases, .purchase, .fileDispute, .dispute, .myListings,
              .myListing, .shippingTemplates, .chats, .chat: .account
         default: nil
         }
@@ -96,6 +103,7 @@ public enum Route: Hashable, Codable, Sendable {
         case .myListings, .myListing, .shippingTemplates: .myListings(tab: nil)
         case .help, .legal: .help(anchor: nil)
         case .reports, .report: .reports()
+        case .couriers, .courier, .newCourier: .couriers()
         case .mechanics: .mechanics()
         case .value: .value()
         default: self
@@ -125,8 +133,13 @@ public enum Route: Hashable, Codable, Sendable {
         case ["account", "recently-viewed"]: return .recentlyViewed
         case ["account", "cards"]: return .savedCards
         case ["account", "reports"]:
-            return .reports(session: formValue(url, "session").flatMap { $0.range(of: "^cs_[A-Za-z0-9_]+$", options: .regularExpression) != nil ? $0 : nil })
+            return .reports(session: checkout(url))
         case let p where p.count == 3 && p[0] == "account" && p[1] == "reports": return .report(id: p[2])
+        case ["account", "couriers"]: return .couriers(session: checkout(url))
+        case ["account", "couriers", "new"]: return .newCourier(sale: formValue(url, "sale"))
+        case let p where p.count == 3 && p[0] == "account" && p[1] == "couriers":
+            guard let id = Int64(p[2]), id > 0 else { return nil }
+            return .courier(id: id)
         case ["account", "chats"]: return .chats
         case let p where p.count == 3 && p[0] == "account" && p[1] == "chats":
             guard let id = Int(p[2]), id > 0 else { return nil }

@@ -582,7 +582,8 @@ const apps = {
     services: { names: SERVICE_NAMES, ...SERVICE_PAY },
     // couriers (src/lib/courier.ts, migration 162): the parcel, an estimate, booking one, their bookings, and on a sale
     courier: { parcel: PARCEL_WORDS, problems: PARCEL_PROBLEMS, limits: { ...PARCEL_LIMITS, contents: COURIER_LIMITS.contents, note: COURIER_LIMITS.note }, estimate: ESTIMATE_WORDS, form: COURIER_FORM, never: COURIER_NEVER,
-      help: COURIER_HELP.map(([key, label]) => ({ key, label })), page: COURIER_PAGE, sale: COURIER_SALE, wrong: COURIER_PROBLEMS },
+      help: COURIER_HELP.map(([key, label]) => ({ key, label })), page: COURIER_PAGE, sale: COURIER_SALE, wrong: COURIER_PROBLEMS,
+      places: COURIER_PLACES.map((p) => ({ state: p.state, city: p.city.suburb, region: p.region?.suburb ?? null })) },
     // before you buy (src/lib/beforeYouBuy.ts and vehicleReport.ts, migration 160): the rows under a listing's check, the
     // inspections and mechanics screens, and the reports a member's bought (one's bought on the website; the API sends each
     // in words)

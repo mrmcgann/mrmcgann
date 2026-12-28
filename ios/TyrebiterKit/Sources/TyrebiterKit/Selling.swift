@@ -360,8 +360,10 @@ public struct ListingDraft: Decodable, Sendable {
     public var videoStore: Bool
     /// The shipping template it's on (migration 92).
     public var shipTemplate: Int64?
+    /// What it's sent in, for a courier's prices (migration 162).
+    public var parcel: Parcel?
 
-    enum CodingKeys: String, CodingKey { case id, status, form, photos, confirmed, address, addressNotes, bank, mediaMax, edit, video, videoStore, shipTemplate }
+    enum CodingKeys: String, CodingKey { case id, status, form, photos, confirmed, address, addressNotes, bank, mediaMax, edit, video, videoStore, shipTemplate, parcel }
     struct Edit: Decodable {
         var state: String?
         var locks: [String]?
@@ -386,6 +388,7 @@ public struct ListingDraft: Decodable, Sendable {
         video = c.maybe(.video)
         videoStore = c.or(.videoStore, false)
         shipTemplate = c.maybe(.shipTemplate)
+        parcel = c.maybe(.parcel)
     }
 }
 
@@ -865,19 +868,21 @@ extension TyrebiterAPI {
     }
 
     /// Saves the draft (a new one without an id), on a shipping template or off any, checked by the API up to the step
-    /// they're on: its id.
-    public func saveListing(id: Int64?, step: String, form: ListingForm, template: Int64? = nil) async throws -> Int64 {
+    /// they're on: its id. `parcel` is what it's sent in (`.null` takes it away; left out, it stays as it is).
+    public func saveListing(id: Int64?, step: String, form: ListingForm, template: Int64? = nil, parcel: JSON? = nil) async throws -> Int64 {
         struct Saved: Decodable { var id: Int64 }
         var body: [String: JSON] = ["op": "save", "step": .string(step), "form": form.json, "shipTemplate": template.map { .number(Double($0)) } ?? .null]
         if let id { body["id"] = .number(Double(id)) }
+        if let parcel { body["parcel"] = parcel }
         return try decode(Saved.self, try await call("POST", "/api/listings", body: .object(body))).id
     }
 
     /// Saves a change to their live listing until its first bid (migration 57), every part together, checked by the API in
     /// the website's words. A higher price band is refused with code "edit_fee" and the amount `due`; sent back as `pay`,
     /// it comes off their balance, or goes on a business's monthly account (`account`).
-    public func saveEdit(_ id: Int64, form: ListingForm, template: Int64? = nil, pay: Double? = nil) async throws -> EditSaved {
+    public func saveEdit(_ id: Int64, form: ListingForm, template: Int64? = nil, parcel: JSON? = nil, pay: Double? = nil) async throws -> EditSaved {
         var body: [String: JSON] = ["op": "edit", "id": .number(Double(id)), "form": form.json, "shipTemplate": template.map { .number(Double($0)) } ?? .null]
+        if let parcel { body["parcel"] = parcel }
         if let pay, pay > 0 { body["pay"] = .number(pay) }
         return try decode(EditSaved.self, try await call("POST", "/api/listings", body: .object(body)))
     }

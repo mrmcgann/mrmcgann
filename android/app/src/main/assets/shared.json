@@ -9828,7 +9828,49 @@
         "agree": "Tick that its size and weight are right, and that nothing couriers won't carry is in it.",
         "from": "pick-up",
         "to": "delivery"
-      }
+      },
+      "places": [
+        {
+          "state": "NSW",
+          "city": "Sydney",
+          "region": "Dubbo"
+        },
+        {
+          "state": "VIC",
+          "city": "Melbourne",
+          "region": "Mildura"
+        },
+        {
+          "state": "QLD",
+          "city": "Brisbane",
+          "region": "Townsville"
+        },
+        {
+          "state": "WA",
+          "city": "Perth",
+          "region": "Kalgoorlie"
+        },
+        {
+          "state": "SA",
+          "city": "Adelaide",
+          "region": "Mount Gambier"
+        },
+        {
+          "state": "TAS",
+          "city": "Hobart",
+          "region": "Devonport"
+        },
+        {
+          "state": "ACT",
+          "city": "Canberra",
+          "region": null
+        },
+        {
+          "state": "NT",
+          "city": "Darwin",
+          "region": "Alice Springs"
+        }
+      ]
     },
     "beforeYouBuy": {
       "rows": {

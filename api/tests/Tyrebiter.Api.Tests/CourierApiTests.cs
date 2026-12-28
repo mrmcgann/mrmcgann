@@ -519,6 +519,52 @@ public sealed class CourierApiTests(ApiFactory api)
         }
     }
 
+    [Fact]
+    public async Task ASaleThatsCancelledTakesItsCourierWithIt()
+    {
+        await OffAsync();
+        var courier = new FakeCourier();
+        using var host = With(courier);
+        try
+        {
+            await RunAsync(host);
+            var seller = await MemberAsync("off.seller", "Hal");
+            var buyer = await MemberAsync("off.buyer");
+            using var sells = Client(host, seller);
+            using var buys = Client(host, buyer);
+            var (_, invoice) = await SoldAsync(host, seller, buyer, "Brembo brake calipers, front pair");
+            await TopUpAsync(seller.Id, 100);
+            var from = new { name = "Hal Ship", line1 = "12 Sample Street", suburb = "Eagle Farm", state = "QLD", postcode = "4009", phone = "0491 570 156" };
+            var q = await Json(await Post(sells, "/api/couriers/prices", new { invoice, from, to = new { }, parcel = Box }));
+            var booked = await Json(await Post(sells, "/api/services", new { kind = "courier", method = "balance", booking = new { quote = (string)q["quote"]!, option = "swift", day = FakeCourier.Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                from, contents = "Brake calipers", agree = true } }));
+            var id = (long)booked["courier"]!["id"]!;
+            Assert.Equal("booked", (string?)booked["courier"]!["status"]);
+
+            // the seller's sale says who's coming, and the reminder to send it waits for them
+            var mine = (await Get(sells, "/api/seller/listings"))["listings"]!.AsArray().SelectMany((l) => l!["sales"] as JsonArray ?? []).First((x) => (string?)x!["invoice"] == invoice)!["sale"]!;
+            Assert.StartsWith("Swift Couriers picks it up on ", (string?)mine["courier"]!["line"], StringComparison.Ordinal);
+            Assert.False((bool)mine["courier"]!["missed"]!);
+
+            // a week on and still not sent: the buyer cancels it, and the courier company's asked to on the clock's next go
+            await api.Database.RunAsync("update invoices set send_by = current_date - 20, balance_paid_at = now() - interval '20 days' where id = $1::uuid", invoice);
+            Assert.Equal(HttpStatusCode.OK, (await Post(buys, "/api/purchase", new { action = "cancel", invoiceId = invoice })).StatusCode);
+            var had = await MoneyAsync(seller.Id);
+            Assert.Equal("Cancelling|true", $"{(await Get(sells, $"/api/couriers/{id}"))["title"]}|{(await Get(sells, $"/api/couriers/{id}"))["cancelling"]}");
+            Assert.Empty(courier.Cancelled);
+            await RunAsync(host);
+            Assert.Single(courier.Cancelled);
+            Assert.Equal("cancelled|The sale was cancelled. What you paid is going back the way you paid it.", (await Get(sells, $"/api/couriers/{id}")) is { } b ? $"{b["status"]}|{b["line"]}" : "");
+            Assert.Equal(had + 11.80m, await MoneyAsync(seller.Id));
+            Assert.Equal("1", await Row("select count(*) from notifications where user_id = $1 and title = 'We''re cancelling your courier'", seller.Id));
+        }
+        finally
+        {
+            await OffAsync();
+            await RunAsync(host);
+        }
+    }
+
     /// <summary>What Transdirect is sent, and answers with, by its guide.</summary>
     private sealed class Transdirect : HttpMessageHandler, IHttpClientFactory
     {

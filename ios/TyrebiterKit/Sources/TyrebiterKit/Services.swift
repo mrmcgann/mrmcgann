@@ -1,7 +1,8 @@
 import Foundation
 
 // What a member buys on its own (migration 159; register section 113; src/lib/services.ts): another background check for
-// one of their listings, or a vehicle history report (bought on the website: BeforeYouBuy.swift). Paid from their Tyrebiter
+// one of their listings, a courier (migration 162: Couriers.swift), or a vehicle history report (bought on the website:
+// BeforeYouBuy.swift). Paid from their Tyrebiter
 // balance, on a business's monthly account, with a saved card, or a new one in Stripe's own sheet, and given back in full
 // when what was bought can't be done. The words are shared.json's words.services; the rules are held to the website's by
 // tests/fixtures/words/app.json's serviceWays cases.
@@ -11,7 +12,7 @@ import Foundation
 public struct ServiceSale: Decodable, Sendable, Hashable {
     public var id: Int64
     public var ref: String
-    /// "check" or "report".
+    /// "check", "report", "courier" or "courier_extra".
     public var kind: String
     public var name: String
     public var what: String
@@ -126,13 +127,15 @@ public struct ServiceBought: Decodable, Sendable {
     public var paid: Bool
     public var sale: ServiceSale?
     public var background: SellerBackground?
+    /// The courier it booked (migration 162), being booked or booked by now.
+    public var courier: CourierBooking?
     public var clientSecret: String?
     public var intentId: String?
     public var authenticate: Bool
     public var processing: Bool
     public var said: String?
 
-    enum CodingKeys: String, CodingKey { case ok, paid, sale, background, clientSecret, intentId, authenticate, processing, said }
+    enum CodingKeys: String, CodingKey { case ok, paid, sale, background, courier, clientSecret, intentId, authenticate, processing, said }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -140,6 +143,7 @@ public struct ServiceBought: Decodable, Sendable {
         paid = c.or(.paid, false)
         sale = c.maybe(.sale)
         background = c.maybe(.background)
+        courier = c.maybe(.courier)
         clientSecret = c.maybe(.clientSecret)
         intentId = c.maybe(.intentId)
         authenticate = c.or(.authenticate, false)
@@ -153,8 +157,11 @@ extension TyrebiterAPI {
     public func serviceWays() async throws -> ServiceWays { try JSONDecoder().decode(ServiceWays.self, from: try await call("GET", "/api/services")) }
 
     /// Buys another background check for one of their listings, the way they chose.
-    public func buyCheck(_ lotId: Int64, how: PlanPay) async throws -> ServiceBought {
-        var body: [String: JSON] = ["kind": "check", "lotId": .number(Double(lotId))]
+    public func buyCheck(_ lotId: Int64, how: PlanPay) async throws -> ServiceBought { try await buy(["kind": "check", "lotId": .number(Double(lotId))], how: how) }
+
+    /// Buys one, paid for the way they chose.
+    func buy(_ what: [String: JSON], how: PlanPay) async throws -> ServiceBought {
+        var body = what
         switch how {
         case .balance: body["method"] = "balance"
         case .account: body["method"] = "account"

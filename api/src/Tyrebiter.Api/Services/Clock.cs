@@ -270,11 +270,14 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
             if (Js.Number(r["ready"]) + Js.Number(r["other"]) > 0) s["vehicleReports"] = r;
         });
         // couriers (migration 162): the database told every minute whether a courier company's connected, and what's next with each
-        // booking done: made, once it's paid for; where it's got to; or cancelled
+        // booking done: made, once it's paid for; where it's got to; or cancelled (a sale that's cancelled takes its courier with it)
         await Guard("couriers", async () =>
         {
             var r = await couriers.RunAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 40_000)));
             if (Js.Number(r["done"]) > 0) s["couriers"] = r;
+            // whoever's handing one over is reminded on the morning it's picked up
+            var told = await CountAsync("courier_reminders", "p_now => $1", now.ToUniversalTime());
+            if (told > 0) s["courierReminders"] = told;
         });
         // Value my car by number plate (migration 161): the database told every minute whether a valuer's connected
         await Guard("number plate values", () => plateValues.MarkAsync());

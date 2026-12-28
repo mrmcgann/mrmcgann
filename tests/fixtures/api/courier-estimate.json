@@ -1,0 +1,274 @@
+{
+ "ok": true,
+ "from": {
+  "state": "QLD",
+  "suburb": "Eagle Farm",
+  "business": false,
+  "postcode": "4009"
+ },
+ "parcel": {
+  "kind": "box",
+  "count": 1,
+  "width": 30,
+  "height": 20,
+  "length": 40,
+  "weight": 7.5
+ },
+ "states": [
+  {
+   "city": {
+    "days": [
+     3,
+     6
+    ],
+    "price": 16
+   },
+   "state": "NSW",
+   "region": {
+    "days": [
+     3,
+     6
+    ],
+    "price": 23
+   }
+  },
+  {
+   "city": {
+    "days": [
+     3,
+     6
+    ],
+    "price": 16
+   },
+   "state": "VIC",
+   "region": {
+    "days": [
+     3,
+     6
+    ],
+    "price": 23
+   }
+  },
+  {
+   "city": {
+    "days": [
+     1,
+     2
+    ],
+    "price": 13
+   },
+   "state": "QLD",
+   "region": {
+    "days": [
+     1,
+     2
+    ],
+    "price": 19.5
+   }
+  },
+  {
+   "city": {
+    "days": [
+     3,
+     6
+    ],
+    "price": 23
+   },
+   "state": "WA",
+   "region": {
+    "days": [
+     3,
+     6
+    ],
+    "price": 30
+   }
+  },
+  {
+   "city": {
+    "days": [
+     3,
+     6
+    ],
+    "price": 16
+   },
+   "state": "SA",
+   "region": {
+    "days": [
+     3,
+     6
+    ],
+    "price": 23
+   }
+  },
+  {
+   "city": {
+    "days": [
+     3,
+     6
+    ],
+    "price": 23
+   },
+   "state": "TAS",
+   "region": {
+    "days": [
+     3,
+     6
+    ],
+    "price": 30
+   }
+  },
+  {
+   "city": {
+    "days": [
+     3,
+     6
+    ],
+    "price": 16
+   },
+   "state": "ACT",
+   "region": null
+  },
+  {
+   "city": {
+    "days": [
+     3,
+     6
+    ],
+    "price": 23
+   },
+   "state": "NT",
+   "region": {
+    "days": [
+     3,
+     6
+    ],
+    "price": 30
+   }
+  }
+ ],
+ "choices": [
+  {
+   "key": "region",
+   "title": "A price for each state",
+   "note": "Covers the main city and regional areas, so you're not out of pocket.",
+   "options": [
+    {
+     "label": "Courier to New South Wales",
+     "cost": 23,
+     "to": "NSW",
+     "time": "3-7"
+    },
+    {
+     "label": "Courier to Victoria",
+     "cost": 23,
+     "to": "VIC",
+     "time": "3-7"
+    },
+    {
+     "label": "Courier to Queensland",
+     "cost": 19.5,
+     "to": "QLD",
+     "time": "1-2"
+    },
+    {
+     "label": "Courier to Western Australia",
+     "cost": 30,
+     "to": "WA",
+     "time": "3-7"
+    },
+    {
+     "label": "Courier to South Australia",
+     "cost": 23,
+     "to": "SA",
+     "time": "3-7"
+    },
+    {
+     "label": "Courier to Tasmania",
+     "cost": 30,
+     "to": "TAS",
+     "time": "3-7"
+    },
+    {
+     "label": "Courier to the ACT",
+     "cost": 16,
+     "to": "ACT",
+     "time": "3-7"
+    },
+    {
+     "label": "Courier to the Northern Territory",
+     "cost": 30,
+     "to": "NT",
+     "time": "3-7"
+    }
+   ]
+  },
+  {
+   "key": "city",
+   "title": "Main cities only",
+   "note": "Lower prices, but only for buyers in and near each main city. Sending it any further could cost you more than they've paid.",
+   "options": [
+    {
+     "label": "Courier to Sydney and nearby",
+     "cost": 16,
+     "to": "NSW",
+     "time": "3-7"
+    },
+    {
+     "label": "Courier to Melbourne and nearby",
+     "cost": 16,
+     "to": "VIC",
+     "time": "3-7"
+    },
+    {
+     "label": "Courier to Brisbane and nearby",
+     "cost": 13,
+     "to": "QLD",
+     "time": "1-2"
+    },
+    {
+     "label": "Courier to Perth and nearby",
+     "cost": 23,
+     "to": "WA",
+     "time": "3-7"
+    },
+    {
+     "label": "Courier to Adelaide and nearby",
+     "cost": 16,
+     "to": "SA",
+     "time": "3-7"
+    },
+    {
+     "label": "Courier to Hobart and nearby",
+     "cost": 23,
+     "to": "TAS",
+     "time": "3-7"
+    },
+    {
+     "label": "Courier to Canberra and nearby",
+     "cost": 16,
+     "to": "ACT",
+     "time": "3-7"
+    },
+    {
+     "label": "Courier to Darwin and nearby",
+     "cost": 23,
+     "to": "NT",
+     "time": "3-7"
+    }
+   ]
+  },
+  {
+   "key": "wide",
+   "title": "One price, Australia-wide",
+   "note": "The dearest of them, so it covers a buyer anywhere.",
+   "options": [
+    {
+     "label": "Courier Australia-wide",
+     "cost": 30,
+     "to": "AU",
+     "time": "3-7"
+    }
+   ]
+  }
+ ]
+}

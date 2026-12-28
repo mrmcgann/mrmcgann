@@ -1,0 +1,42 @@
+{
+ "on": true,
+ "to": {
+  "name": "Ben Buyer",
+  "line1": "7 Example Street",
+  "phone": "0491570157",
+  "state": "QLD",
+  "suburb": "Paddington",
+  "business": false,
+  "postcode": "4064"
+ },
+ "lot": 10987,
+ "ref": "TB-100001",
+ "why": null,
+ "free": false,
+ "from": {
+  "name": "Sally Seller",
+  "line1": "12 Sample Street",
+  "phone": "0491570156",
+  "state": "QLD",
+  "suburb": "Eagle Farm",
+  "business": false,
+  "postcode": "4009"
+ },
+ "paid": 14,
+ "role": "seller",
+ "later": false,
+ "parts": true,
+ "title": "Brembo brake calipers, front pair",
+ "parcel": {
+  "kind": "box",
+  "count": 1,
+  "width": 30,
+  "height": 20,
+  "length": 40,
+  "weight": 7.5
+ },
+ "booking": null,
+ "invoice": "00000000-0000-4000-8000-000000001620",
+ "contents": "Brembo brake calipers, front pair",
+ "authenticated": true
+}
