@@ -2,7 +2,7 @@
 // and gear says what they'll send it in and sees what a courier costs to each state, and once it's sold they book one from the sale;
 // a buyer who's picking something up can send a courier for it, and anyone can send anything else. Paid for first, like anything else
 // bought here (services.ts), at the courier's price with a little on top. Pure: the website's words, both apps' (shared.json's
-// words.courier) and the API's (Words/Courier.cs). Where a booking is now is said once, by the database (courier_said()).
+// words.courier) and the API's (Words/CourierWords.cs). Where a booking is now is said once, by the database (courier_said()).
 
 import { moneyAuto } from "./format.ts";
 import { enquiryDay } from "./enquiries.ts";
@@ -70,6 +70,25 @@ export function parcelLine(p: Parcel | null | undefined): string {
   return n > 1 ? `${n} ${p.kind === "bag" ? "bags" : "boxes"}, each ${size}` : `${p.kind === "bag" ? "Bag" : "Box"}, ${size}`;
 }
 
+/** A parcel as it's being typed, each number as its box has it: for every form that asks. */
+export interface ParcelDraft { kind: ParcelKind; length: string; width: string; height: string; weight: string; count: string }
+export const BLANK_PARCEL: ParcelDraft = { kind: "box", length: "", width: "", height: "", weight: "", count: "1" };
+export const parcelDraft = (p: Parcel | null | undefined): ParcelDraft =>
+  p ? { kind: p.kind, length: String(p.length), width: String(p.width), height: String(p.height), weight: String(p.weight), count: String(p.count ?? 1) } : { ...BLANK_PARCEL };
+/** What's typed, as a parcel: anything that isn't a number yet is left out, for parcelProblem() to ask for. */
+export function parcelFrom(d: ParcelDraft): Partial<Parcel> {
+  const out: Partial<Parcel> = { kind: d.kind };
+  for (const k of ["length", "width", "height", "weight"] as const) {
+    const t = d[k].trim();
+    if (/^\d+(\.\d+)?$|^\.\d+$/.test(t)) out[k] = Number(t);
+  }
+  const n = d.count.trim();
+  out.count = n === "" ? 1 : /^\d+$/.test(n) ? Number(n) : 0;
+  return out;
+}
+/** Whether they've started on it: a box that's been left alone isn't asked about. */
+export const parcelStarted = (d: ParcelDraft): boolean => [d.length, d.width, d.height, d.weight].some((x) => x.trim() !== "");
+
 /** What it goes in, wherever it's asked: Start a listing, a shipping template, the booking form. */
 export const PARCEL_WORDS = {
   title: "What will you send it in?",
@@ -99,33 +118,39 @@ export interface EstimateChoice { key: "region" | "city" | "wide"; title: string
 
 export const ESTIMATE_WORDS = {
   title: "What would a courier cost?",
-  lead: "Say what you'll send it in, and we'll show you what a courier costs to each state. Put the prices on your listing, or type your own.",
+  lead: "Say what you'll send it in, and we'll show you what a courier costs to each state. Use the prices as they are, or type your own.",
+  open: "Work out courier costs",
   go: "Show courier costs",
   busy: "Getting courier prices…",
   again: "Show them again",
-  /** "From Eagle Farm QLD 4009, for a box, 40 × 30 × 20 cm, 5 kg" */
-  from: "From {place}: {parcel}.",
+  /** "From Eagle Farm QLD 4009. Box, 40 × 30 × 20 cm, 5 kg." */
+  from: "From {place}. {parcel}.",
   noPlace: "Add the suburb and postcode it's in first, a step back.",
   place: "Where you'll send it from",
   none: "No courier goes",
+  columns: ["To", "Main city", "Regional"],
   use: "Use these",
   useOne: "Use this",
-  used: "They're on your listing. Change any of them below.",
-  usedTemplate: "They're on your template. Change any of them below.",
+  used: "They're on your listing now. Change any of them if you like.",
+  usedTemplate: "They're on your template now, with how long each takes. Change any of them if you like.",
   region: "A price for each state",
   regionNote: "Covers the main city and regional areas, so you're not out of pocket.",
   city: "Main cities only",
-  cityNote: "Lower prices. A regional buyer can't choose one, so offer shipping you'll arrange later too.",
+  cityNote: "Lower prices, but only for buyers in and near each main city. Sending it any further could cost you more than they've paid.",
   wide: "One price, Australia-wide",
   wideNote: "The dearest of them, so it covers a buyer anywhere.",
   /** under the prices: what they are, and aren't */
   foot: "These are estimates from today's prices. What a courier charges depends on your buyer's address, and you see the exact price when you book. You can book any courier you like.",
   toState: "Courier to {place}",
+  /** a shipping option's name is 40 letters at most */
+  act: "the ACT",
   toCity: "Courier to {place} and nearby",
   toWide: "Courier Australia-wide",
 } as const;
 const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}/g, (all, k: string) => blanks[k] ?? all);
 export const fillCourier = fill;
+/** A state in a shipping option's name: "Queensland", "the ACT". */
+export const estimatePlace = (state: string): string => (state === "ACT" ? ESTIMATE_WORDS.act : shipPlace(state));
 
 /** The delivery time a template gives a price that takes this many business days: the first that covers it. */
 export function estimateTime(days: readonly number[] | null | undefined): string {
@@ -146,10 +171,10 @@ export function estimateChoices(states: readonly EstimateState[]): EstimateChoic
   const all = states.map((s) => ({ state: s.state, x: both(s), city: s.city })).filter((s): s is { state: string; x: EstimatePlace; city: EstimatePlace | null } => !!s.x);
   if (!all.length) return out;
   out.push({ key: "region", title: w.region, note: w.regionNote,
-    options: all.map((s) => ({ label: fill(w.toState, { place: shipPlace(s.state) }), cost: s.x.price, to: s.state, time: estimateTime(s.x.days) })) });
+    options: all.map((s) => ({ label: fill(w.toState, { place: estimatePlace(s.state) }), cost: s.x.price, to: s.state, time: estimateTime(s.x.days) })) });
   if (all.some((s) => s.city && s.city.price < s.x.price)) {
     out.push({ key: "city", title: w.city, note: w.cityNote, options: all.filter((s) => s.city).map((s) => ({
-      label: fill(w.toCity, { place: COURIER_PLACES.find((p) => p.state === s.state)?.city.suburb ?? shipPlace(s.state) }), cost: s.city!.price, to: s.state, time: estimateTime(s.city!.days) })) });
+      label: fill(w.toCity, { place: COURIER_PLACES.find((p) => p.state === s.state)?.city.suburb ?? estimatePlace(s.state) }), cost: s.city!.price, to: s.state, time: estimateTime(s.city!.days) })) });
   }
   if (all.length === COURIER_PLACES.length) {
     const days = all.map((s) => s.x.days).filter((d): d is [number, number] => !!d);
@@ -176,8 +201,8 @@ export interface CourierForm {
   from: CourierParty | null; to: CourierParty | null; parcel: Parcel | null; contents?: string;
   /** what the buyer paid for shipping; whether it was free; and whether the seller's still to send them the cost */
   paid?: number | null; free?: boolean; later?: boolean;
-  /** what has to happen before it can be booked: the payment confirmed, or nothing more to do */
-  why?: "unpaid" | "sent" | "booked" | null;
+  /** what's in the way, or worth knowing: the payment isn't confirmed, one's booked already (`booking`), or it's marked as sent */
+  why?: "unpaid" | "sent" | "booked" | null; booking?: number | null;
 }
 /** One courier's price, in words (Courier.Option() in the API). */
 export interface CourierOption {
@@ -200,6 +225,8 @@ export interface CourierBooking {
   from?: CourierParty; to?: CourierParty; note?: string | null; price?: number; extra?: number; problem?: string | null; made_at?: string;
   sale?: { id: number; ref: string; how: string | null; status: string } | null; invoice?: string | null; invoice_ref?: string | null; lot?: number | null; listing?: string | null;
   can_cancel?: boolean; cancelling?: boolean; can_ask?: boolean; asked?: string | null; answer?: string | null;
+  /** the day it was due to be picked up has gone by, and nobody's scanned it */
+  missed?: boolean;
 }
 
 /** "1 business day", "1–2 business days", "The same day". */
@@ -272,6 +299,8 @@ export const COURIER_FORM = {
   over: "{amount} more than your buyer paid you for shipping.",
   signed: "Someone has to be there to sign for it",
   left: "Left somewhere safe if nobody's home",
+  print: "You print its label",
+  noPrint: "No printer needed",
   day: "When should they pick it up?",
   dayHint: "Have it packed and out by the start of that time. You don't have to be home.",
   note: "Note to the driver (optional)",
@@ -290,10 +319,48 @@ export const COURIER_FORM = {
   open: "See the booking ›",
   sendCost: "Send {amount} to your buyer as the shipping cost",
   sentCost: "Sent. Your buyer pays you {amount} for shipping with the price.",
-  authenticate: "Top up your balance by at least $10 first. It shows us you're you.",
-  topUp: "Top up ›",
+  authenticate: "Booking a courier is for members who are authenticated: top up your balance with {min} or more first.",
+  topUp: "Get authenticated",
   changed: "Something's changed, so get the prices again.",
 } as const;
+
+/** What's wrong with a booking before it's paid for, in the database's own words (courier_start(), courier_party()). */
+export const COURIER_PROBLEMS = {
+  option: "Choose a courier.",
+  day: "Choose the day it's picked up.",
+  contents: "Say what's in it, in 3 to 80 letters (like \"Brake calipers\").",
+  note: "Keep the note to the driver to 100 letters.",
+  name: "Add the name for the {side}, up to 60 letters.",
+  company: "Keep the business name for the {side} to 60 letters.",
+  street: "Add the street address for the {side}.",
+  poBox: "Couriers need a street address for the {side}, not a post office box or parcel locker.",
+  phone: "Add an Australian phone number for the {side}, in case the driver needs to call.",
+  agree: "Tick that its size and weight are right, and that nothing couriers won't carry is in it.",
+  from: "pick-up",
+  to: "delivery",
+} as const;
+const neat = (s: unknown) => String(s ?? "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
+const long = (s: string) => [...s].length;
+/** One end of it: who's there, the street and a phone number. The suburb was checked when it was priced. */
+export function courierEndProblem(p: CourierParty | null | undefined, side: "from" | "to"): string | null {
+  const w = COURIER_PROBLEMS, say = (s: string) => fill(s, { side: w[side] });
+  const name = neat(p?.name), one = neat(p?.line1), two = neat(p?.line2), phone = String(p?.phone ?? "").replace(/[^0-9+]/g, "");
+  if (long(name) < 2 || long(name) > 60) return say(w.name);
+  if (long(neat(p?.company)) > 60) return say(w.company);
+  if (long(one) < 3 || long(one) > 100 || long(two) > 60) return say(w.street);
+  if (/(^|[^a-z])((g\.?\s*)?p\.?\s*o\.?\s*box|post\s+office\s+box|locked\s+bag|private\s+bag|parcel\s+locker|parcel\s+collect)([^a-z]|$)/i.test(`${one} ${two}`)) return say(w.poBox);
+  if (!/^(\+?61|0)[2-478][0-9]{8}$/.test(phone) && !/^1[38]00[0-9]{6}$/.test(phone) && !/^13[0-9]{4}$/.test(phone)) return say(w.phone);
+  return null;
+}
+/** What's still to put right before it's paid for, or null: in the order the database asks. */
+export function courierProblem(b: { option?: string | null; day?: string | null; contents?: string | null; note?: string | null; from?: CourierParty | null; to?: CourierParty | null; agree?: boolean }): string | null {
+  const w = COURIER_PROBLEMS, what = long(neat(b.contents));
+  if (!b.option) return w.option;
+  if (!b.day) return w.day;
+  if (what < 3 || what > 80) return w.contents;
+  if (long(neat(b.note)) > 100) return w.note;
+  return courierEndProblem(b.from, "from") ?? courierEndProblem(b.to, "to") ?? (b.agree ? null : w.agree);
+}
 
 /** What a member can say is wrong with a booking (courier_help()'s reasons). */
 export const COURIER_HELP: [string, string][] = [["missed", "The courier didn't come"], ["late", "It hasn't arrived"], ["damaged", "It arrived damaged"], ["price", "I don't agree with an extra charge"], ["other", "Something else"]];
@@ -307,6 +374,8 @@ export const COURIER_PAGE = {
   other: "Send something else",
   none: "You haven't booked a courier yet. Once something you're selling is paid for, book one from the sale in My listings.",
   back: "Courier bookings",
+  /** back from paying on Stripe's page */
+  confirming: "Confirming your payment and booking the courier…",
   loading: "Loading…",
   failed: "We couldn't load your courier bookings.",
   again: "Try again",
@@ -324,13 +393,17 @@ export const COURIER_PAGE = {
   label: "Get the label",
   labelWait: "The label's on its way. Try again in a minute.",
   labelNone: "No printer? A library or an office supplies shop can print it.",
-  /** the other side's: a seller whose buyer sent the courier */
-  sellerTodo: "Your buyer has sent a courier. Have it packed and out on {when}, with its label on.",
+  /** its day has gone by, and nobody's scanned it */
+  still: "Still got it? Leave it out for the driver, and tell us below: we'll ask the courier where they are.",
+  /** a buyer who's sent a courier to the seller */
+  sellerTold: "The seller has been told when it's being picked up, and can print its label. If they'd like you to send it to them, here it is.",
   from: "From",
   to: "To",
   parcel: "Parcel",
   contents: "What's in it",
   pickup: "Pick-up",
+  door: "At the door",
+  note: "Note to the driver",
   price: "You paid",
   extra: "Extra the courier charged",
   invoice: "Tax invoice",
@@ -345,11 +418,48 @@ export const COURIER_PAGE = {
   helpLead: "Tell us what's happened. We ask the courier, and let you know.",
   helpNote: "What happened?",
   helpGo: "Send it",
+  helpClose: "Never mind",
   helpBusy: "Sending…",
-  asked: "You told us: {what}. We're looking into it.",
+  asked: "You told us: {what} We're looking into it.",
   answer: "Our team said: {what}",
 } as const;
 
+/** What to do now it's booked, for whoever's handing it over: nothing more once the courier has it, or for the side it's going to. */
+export function courierTodo(b: Pick<CourierBooking, "status" | "mine" | "role" | "print" | "number" | "ref" | "day" | "day_from" | "day_to" | "cancelling" | "missed">): string[] {
+  const w = COURIER_PAGE;
+  if (b.status !== "booked" || b.cancelling) return [];
+  if (b.missed) return b.mine && b.role !== "buyer" ? [w.still] : [];
+  if (b.role === "buyer" && b.mine) return [w.sellerTold];
+  if (!b.mine && b.role !== "buyer") return [];
+  return [w.pack, b.print ? w.print : fill(w.write, { number: b.number || b.ref }), fill(w.leave, { when: courierPickup(b.day, b.day_from, b.day_to) })];
+}
+/** One end of it on a line: "Sam Lee, Lee Motors, 4 Hill St, Unit 2, Dubbo NSW 2830". */
+export function courierAddress(p: CourierParty | null | undefined): string {
+  if (!p) return "";
+  return [p.name, p.company && p.company !== p.name ? p.company : null, p.line1, p.line2, [p.suburb, p.state, p.postcode].filter(Boolean).join(" ")].map((x) => String(x ?? "").trim()).filter(Boolean).join(", ");
+}
+/** A booking's facts, each with its name: all of them for whoever made it, and never what it cost for the other side. */
+export function courierFacts(b: CourierBooking): [string, string][] {
+  const w = COURIER_PAGE, out: [string, string][] = [];
+  const add = (k: string, v: string | null | undefined) => { if (v) out.push([k, v]); };
+  add(w.pickup, courierPickup(b.day, b.day_from, b.day_to));
+  add(w.from, courierAddress(b.from));
+  add(w.to, courierAddress(b.to));
+  add(w.contents, b.contents);
+  add(w.parcel, parcelLine(b.parcel));
+  add(w.door, b.signed ? COURIER_FORM.signed : COURIER_FORM.left);
+  add(w.note, b.note);
+  add(w.price, b.price == null ? null : moneyAuto(b.price));
+  add(w.extra, b.extra ? moneyAuto(b.extra) : null);
+  return out;
+}
+/** What they told us is wrong, and what our team said: their own words, ended once. */
+const ended = (what: string): string => (/[.!?]$/.test(what.trim()) ? what.trim() : `${what.trim()}.`);
+export const courierAsked = (what: string): string => fill(COURIER_PAGE.asked, { what: ended(what) });
+export const courierAnswer = (what: string): string => fill(COURIER_PAGE.answer, { what: ended(what) });
+
+/** What a courier can do for a sale now (courier_can()): 'book' one, see its 'price' for a buyer who's waiting on the cost, or nothing. */
+export type CourierCan = "book" | "price" | null;
 /** On a sale in My listings, and on the buyer's purchase page. */
 export const COURIER_SALE = {
   book: "Book a courier",
@@ -361,7 +471,15 @@ export const COURIER_SALE = {
   cost: "See what a courier costs ›",
   buyer: "Can't get there? Send a courier for it ›",
   track: "Tracking number: {number}",
+  /** a seller whose buyer has sent a courier for it */
+  sellerTodo: "Your buyer has sent a courier. Have it packed and out on {when}, with its label on.",
+  sellerWrite: "Your buyer has sent a courier. Have it packed and out on {when}, with {number} written on it.",
 } as const;
+/** Where it is, on the sale: its own line, or what to do for a seller whose buyer has sent one (it's theirs to pack and put out). */
+export function courierSaleLine(b: Pick<CourierBooking, "line" | "mine" | "role" | "status" | "missed" | "print" | "number" | "ref" | "day" | "day_from" | "day_to">, seller: boolean): string {
+  if (!seller || b.mine || b.role !== "buyer" || b.status !== "booked" || b.missed) return b.line;
+  return fill(b.print ? COURIER_SALE.sellerTodo : COURIER_SALE.sellerWrite, { when: courierPickup(b.day, b.day_from, b.day_to), number: b.number || b.ref });
+}
 
 /** What the API says (the database's own refusals come through as they're written). */
 export const COURIER_SAID = {

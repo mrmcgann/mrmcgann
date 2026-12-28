@@ -7,6 +7,7 @@
 
 import { BLANK_LISTING, cleanShipping, deliveryLines, stepProblem, type ListingForm, type ListingSeller, type Pickup, type ShipOption } from "./listItem.ts";
 import { SHIP_DESTS, SHIP_TIMES, type ShipPer } from "./shipping.ts";
+import type { Parcel } from "./courier.ts";
 
 /** Templates a seller can have, the longest name, and the most combined shipping can cost. */
 export const TEMPLATE_MAX = 20;
@@ -20,6 +21,8 @@ export interface ShippingTemplate {
   /** its delivery times (migration 93): the handling time in business days, the order cut-off ("14:00", on the seller's
    *  clock) and how long delivery takes for each shipping option (free shipping's alone), as SHIP_TIMES' keys */
   handling?: number | null; cutoff?: string | null; times?: string[] | null;
+  /** what's sent on it goes in (migration 162), for a courier's prices: listings on it take it */
+  parcel?: Parcel | null;
 }
 /** One being made or changed (no id yet when it's new). */
 export type TemplateDraft = Omit<ShippingTemplate, "id" | "listings" | "updated_at"> & { id?: number | null };

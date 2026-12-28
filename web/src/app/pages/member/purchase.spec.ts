@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
+import { booking } from '../../../testing/courier';
 import { PurchasePage } from './purchase';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
@@ -48,6 +49,19 @@ describe('Your purchase: sending it on time (migration 95)', () => {
     q = await open({ send_state: 'today' });
     expect(q('delivery-send-by')!.textContent).toBe('The seller sends it today, Monday 21 December.');
     expect(q('delivery-late-contact')).toBeNull();
+  });
+
+  it('a courier that\'s booked says where it is in its place (migration 162)', async () => {
+    const q = await open({ send_state: 'late', courier: booking({ mine: false, label: false, price: undefined }), courier_can: null });
+    expect(q('sale-courier-line')!.textContent).toBe('Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm.');
+    expect(q('sale-courier-number')!.textContent).toBe('Tracking number: SW123456');
+    expect(q('delivery-send-by')).toBeNull();
+    expect(q('sale-courier-label')).toBeNull();
+    TestBed.resetTestingModule();
+    // something they'd have to pick up themselves
+    const p = await open({ delivery: { key: 'pickup', kind: 'pickup', label: 'Pick-up from Eagle Farm, QLD', cost: 0 }, shipping: 0, ship_to: null, send_by: null, courier: null, courier_can: 'book' });
+    expect(p('sale-courier-book')!.textContent).toBe("Can't get there? Send a courier for it ›");
+    expect(p('sale-courier-book')!.getAttribute('href')).toBe('/account/couriers/new?sale=inv-9');
   });
 
   it('once it\'s late: ask the seller first, and from when it can be cancelled', async () => {

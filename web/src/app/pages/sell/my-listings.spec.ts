@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
+import { booking } from '../../../testing/courier';
 import { MyListingsPage, type MyListing } from './my-listings';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
@@ -119,6 +120,25 @@ describe('My listings: what\'s still to send (migration 95)', () => {
     expect(q('to-send-c3')).toBeNull();
     q('to-send-show-c2')!.click();
     expect(q('mine-10900')!.id).toBe('mine-10900');
+  });
+
+  it('one a courier\'s coming for says when, isn\'t late while it\'s in hand, and can\'t be marked as sent by hand (migration 162)', async () => {
+    const with_ = (invoice: string, state: string, o: object) => { const x = paid(invoice, 1, state, '2026-12-21'); return { ...x, sale: { ...x.sale, courier: booking({ invoice, ...o }), courier_can: null } }; };
+    const q = await open([parts({ sales: [with_('k1', 'late', {}), paid('k2', 1, 'today', '2026-12-23')] })]);
+    expect(Array.from(q('my-to-send')!.querySelectorAll('[data-testid^="to-send-line-"]')).map((x) => x.textContent)).toEqual(['Send it today, Wednesday 23 December.', 'Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm.']);
+    const sold = q('sale-k1')!;
+    expect(sold.querySelector('[data-testid="sale-courier-line"]')!.textContent).toBe('Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm.');
+    expect(sold.querySelector('[data-testid="sale-courier-label"]')).not.toBeNull();
+    expect(sold.querySelector('[data-testid="sale-mark"]')).toBeNull();
+    expect(q('sale-k2')!.querySelector('[data-testid="sale-mark"]')).not.toBeNull();
+  });
+
+  it('a courier that didn\'t work out leaves it to send again', async () => {
+    const x = paid('k3', 1, 'today', '2026-12-23');
+    const q = await open([parts({ sales: [{ ...x, sale: { ...x.sale, courier: booking({ status: 'cancelled', title: 'Cancelled', line: 'You cancelled the courier. What you paid is going back the way you paid it.', tone: 'off', label: false }), courier_can: 'book' } }] })]);
+    expect(q('to-send-line-k3')!.textContent).toBe('Send it today, Wednesday 23 December.');
+    expect(q('sale-courier-book')!.textContent).toBe('Book another courier');
+    expect(q('sale-mark')).not.toBeNull();
   });
 
   it('shows nothing when everything\'s sent or picked up', async () => {

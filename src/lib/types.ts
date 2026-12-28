@@ -288,6 +288,8 @@ export interface Profile {
   has_store?: boolean;
   /** from /api/me: they've bought a vehicle history report (migration 160) */
   reports?: boolean;
+  /** they've booked a courier here (migration 162), so My Tyrebiter's menu has their couriers */
+  couriers?: boolean;
   /** from me() (migration 80): the business whose dealer dashboard they use, as its owner or on its team, and their role */
   dealer?: { role: "owner" | "manager" | "sales" | "stock"; store: string; slug: string } | null;
   /** from me() (migration 80): invitations to a business's team waiting for them */

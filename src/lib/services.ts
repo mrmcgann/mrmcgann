@@ -71,6 +71,12 @@ export const SERVICE_SAID = {
 
 const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}/g, (all, k: string) => blanks[k] ?? all);
 
+/** What a courier's booked with (courier_start()): one of the prices just given, the day, what's in it, both ends, and that they agree. */
+export interface CourierWanted {
+  quote: string; option: string; day: string; agree: boolean; contents: string; note: string; from: CourierEnd; to: CourierEnd;
+}
+export interface CourierEnd { name?: string | null; company?: string | null; line1?: string | null; line2?: string | null; phone?: string | null }
+
 /** Whether a way can pay what it costs. */
 export function serviceCan(w: ServiceWays | null | undefined, due: number, way: ServiceWay): boolean {
   if (!w) return false;

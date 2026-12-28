@@ -253,15 +253,18 @@ create table if not exists public.courier_bookings (
   collected_at timestamptz,
   delivered_at timestamptz,
   cancel_asked_at timestamptz,
+  cancel_why text check (char_length(cancel_why) <= 120),             -- why it's being cancelled, when it wasn't them (the sale was)
   cancel_sent_at timestamptz,                                         -- when the courier company said they'd look at it
   cancelled_at timestamptz,
   checked_at timestamptz,
+  reminded_at timestamptz,                                            -- the morning it's picked up
   forgotten_at timestamptz
 );
 comment on table public.courier_bookings is 'A courier a member booked: where from and to, what in, who by, and where it is now (migration 162). Server only';
 create index if not exists courier_bookings_user on public.courier_bookings (user_id, made_at desc);
 create index if not exists courier_bookings_invoice on public.courier_bookings (invoice_id) where invoice_id is not null;
 create index if not exists courier_bookings_next on public.courier_bookings (next_at) where next_at is not null;
+create index if not exists courier_bookings_day on public.courier_bookings (day) where status = 'booked' and reminded_at is null;
 create index if not exists courier_bookings_trouble on public.courier_bookings (trouble_at) where trouble is not null and dealt_at is null;
 -- one on its way for a sale at a time
 create unique index if not exists courier_bookings_one on public.courier_bookings (invoice_id) where invoice_id is not null and status in ('waiting', 'booked', 'collected');
@@ -356,7 +359,7 @@ end $$;
 -- `why`: what has to happen before it can be booked (prices can be asked for before then).
 create or replace function public.courier_form(p_invoice uuid default null) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare me uuid := auth.uid(); i record; p profiles%rowtype; o profiles%rowtype; v_me jsonb; v_kind text; v_last jsonb; v_role text;
+declare me uuid := auth.uid(); i record; p profiles%rowtype; o profiles%rowtype; v_me jsonb; v_kind text; v_last jsonb; v_role text; v_open bigint;
 begin
   if me is null then raise exception 'not_signed_in'; end if;
   select * into p from profiles where id = me;
@@ -369,6 +372,8 @@ begin
   if not found or i.pay_method <> 'direct' or i.status = 'cancelled' or me not in (i.seller_id, i.buyer_id) then raise exception 'courier:we couldn''t find that sale'; end if;
   v_kind := coalesce(i.delivery->>'kind', 'pickup'); v_role := case when me = i.seller_id then 'seller' else 'buyer' end;
   select * into o from profiles where id = case when v_role = 'seller' then i.buyer_id else i.seller_id end;
+  -- the one that's on its way for this sale already: there's one at a time
+  select b.id into v_open from courier_bookings b where b.invoice_id = i.id and b.status in ('waiting', 'booked', 'collected') order by b.made_at desc limit 1;
   if v_role = 'seller' then
     if i.ship_to is null or v_kind not in ('free', 'ship', 'combine', 'later') then raise exception 'courier:your buyer hasn''t given an address to send it to'; end if;
     -- from where the listing said it is; the street address is the one they gave us for it, or their own when that's where it is
@@ -377,7 +382,7 @@ begin
     return jsonb_build_object('role', v_role, 'invoice', i.id, 'ref', i.ref, 'title', i.title, 'lot', i.lot_id, 'parts', i.category = any (parts_categories()), 'authenticated', p.authenticated_at is not null,
       'from', v_me, 'to', i.ship_to || jsonb_build_object('phone', o.mobile, 'business', false), 'parcel', i.parcel, 'contents', left(i.title, 80),
       'paid', case when v_kind in ('ship', 'combine', 'later') then i.shipping end, 'free', v_kind = 'free', 'later', v_kind = 'later' and i.status <> 'paid',
-      'why', case when i.status <> 'paid' then 'unpaid' when i.sent_at is not null then 'sent' when exists (select 1 from courier_bookings b where b.invoice_id = i.id and b.status in ('waiting', 'booked', 'collected', 'delivered')) then 'booked' end);
+      'why', case when i.status <> 'paid' then 'unpaid' when v_open is not null then 'booked' when i.sent_at is not null then 'sent' end, 'booking', v_open);
   end if;
   if v_kind <> 'pickup' then raise exception 'courier:the seller''s sending this one to you'; end if;
   if i.status <> 'paid' then raise exception 'courier:you can send a courier once the seller has confirmed your payment'; end if;
@@ -386,7 +391,7 @@ begin
     'from', jsonb_build_object('name', coalesce(nullif(trim(coalesce(o.first_name, '') || ' ' || coalesce(o.last_name, '')), ''), o.company_name), 'company', case when o.membership = 'business' then o.company_name end,
       'line1', courier_street(i.seller_address, i.suburb), 'suburb', i.suburb, 'state', i.state, 'postcode', i.postcode, 'phone', o.mobile, 'business', o.membership = 'business'),
     'to', case when v_last is not null then v_me || v_last else v_me end, 'parcel', i.parcel, 'contents', left(i.title, 80),
-    'why', case when exists (select 1 from courier_bookings b where b.invoice_id = i.id and b.status in ('waiting', 'booked', 'collected', 'delivered')) then 'booked' end);
+    'why', case when v_open is not null then 'booked' end, 'booking', v_open);
 end $$;
 
 -- One about to be booked: a price they were offered in the last hour, a day it can be picked up, who and where, and what's in it. Nothing's
@@ -427,7 +432,7 @@ begin
     else
       select * into w from profiles where id = i.seller_id;
       v_from := jsonb_build_object('name', coalesce(nullif(trim(coalesce(w.first_name, '') || ' ' || coalesce(w.last_name, '')), ''), w.company_name), 'company', case when w.membership = 'business' then w.company_name end,
-        'line1', courier_street(i.seller_address, i.suburb), 'phone', coalesce(nullif(w.mobile, ''), v_from->>'phone'));
+        'line1', coalesce(nullif(courier_street(i.seller_address, i.suburb), ''), v_from->>'line1'), 'phone', coalesce(nullif(w.mobile, ''), v_from->>'phone'));
     end if;
   end if;
   v_from := courier_party(v_from, q.from_place, 'from'); v_to := courier_party(v_to, q.to_place, 'to');
@@ -614,7 +619,7 @@ begin
     elsif coalesce(p->>'refused', '') <> '' then
       perform courier_failed(p_id, left(p->>'refused', 240));
     elsif b.cancel_asked_at is not null and (b.reference is null or (p->>'draft')::boolean) then
-      perform courier_cancelled(p_id, 'You cancelled it before it was booked');
+      perform courier_cancelled(p_id, coalesce(b.cancel_why, 'You cancelled it before it was booked'));
     elsif b.tries >= (v_lim->>'tries')::int then
       perform courier_failed(p_id, 'The courier company didn''t answer');
       -- it might have been booked all the same: a person asks them
@@ -623,11 +628,12 @@ begin
       update courier_bookings set problem = coalesce(nullif(left(p->>'problem', 300), ''), 'No answer'), next_at = now() + make_interval(mins => (array[1, 3, 10, 20])[least(greatest(b.tries, 1), 4)]) where id = p_id;
     end if;
   elsif p ? 'cancelled' then
-    if (p->>'cancelled')::boolean then perform courier_cancelled(p_id, 'You cancelled the courier');
+    if (p->>'cancelled')::boolean then perform courier_cancelled(p_id, coalesce(b.cancel_why, 'You cancelled the courier'));
     elsif jsonb_typeof(p->'cancelled') = 'boolean' then
       update courier_bookings set cancel_asked_at = null, cancel_sent_at = null, problem = 'It was too late to cancel it' where id = p_id returning * into b;
       update courier_bookings set next_at = courier_next(b) where id = p_id;
-      perform queue_notice(b.user_id, 'account', 'It was too late to cancel the courier', courier_ref(b.id) || ', ' || b.route || ': ' || b.carrier || ' says it''s already on its way to pick it up.', '/account/couriers/' || b.id, 'courier-kept:' || b.id);
+      perform queue_notice(b.user_id, 'account', 'It was too late to cancel the courier', courier_ref(b.id) || ', ' || b.route || ': ' || b.carrier || ' says it''s already on its way to pick it up.' || case when b.cancel_why = 'The sale was cancelled' then ' The sale was cancelled, so don''t hand it over.' else '' end,
+        '/account/couriers/' || b.id, 'courier-kept:' || b.id);
     else
       -- they're looking at it: asked again in a while, and a person after a day
       update courier_bookings set cancel_sent_at = coalesce(cancel_sent_at, now()), next_at = now() + interval '2 hours' where id = p_id;
@@ -636,7 +642,7 @@ begin
   elsif g is not null then
     v_state := g->>'state'; v_words := nullif(left(btrim(coalesce(g->>'said', '')), 300), '');
     if v_state = 'cancelled' then
-      if b.status = 'booked' then perform courier_cancelled(p_id, case when b.cancel_asked_at is not null then 'You cancelled the courier' else 'The courier company cancelled it' end); end if;
+      if b.status = 'booked' then perform courier_cancelled(p_id, case when b.cancel_asked_at is not null then coalesce(b.cancel_why, 'You cancelled the courier') else 'The courier company cancelled it' end); end if;
       return jsonb_build_object('status', (select status from courier_bookings where id = p_id));
     end if;
     update courier_bookings set number = coalesce(nullif(left(btrim(g->>'number'), 60), ''), number), said = coalesce(v_words, said), problem = null,
@@ -676,6 +682,10 @@ end $$;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 5. What each side sees, and what they can do
 -- ---------------------------------------------------------------------------------------------------------------------
+-- Its day has gone by, and nobody's scanned it.
+create or replace function public.courier_missed(b public.courier_bookings) returns boolean language sql stable set search_path = public as $$
+  select b.status = 'booked' and b.day < (now() at time zone state_tz(b.send_from->>'state'))::date
+$$;
 -- Where it is, in words: { title, line, tone (wait | good | bad | off) }. Said here once, for the website, both apps and either side.
 create or replace function public.courier_said(b public.courier_bookings, p_mine boolean) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -689,7 +699,8 @@ begin
     v_title := case when b.cancel_asked_at is null then 'Booking your courier' else 'Cancelling' end; v_line := case when b.cancel_asked_at is null then 'We''re booking it with ' || b.carrier || ' now.' else 'It''s being cancelled.' end;
   elsif b.status = 'booked' then
     v_title := case when b.cancel_asked_at is null or not p_mine then 'Courier booked' else 'Cancelling' end;
-    v_line := case when b.cancel_asked_at is not null and p_mine then 'We''ve asked ' || b.carrier || ' to cancel it. Your money comes back once they have.' else b.carrier || ' picks it up on ' || courier_when(b) || '.' || coalesce(v_due, '') end;
+    v_line := case when b.cancel_asked_at is not null and p_mine then 'We''ve asked ' || b.carrier || ' to cancel it. ' || case when exists (select 1 from service_sales s where s.id = b.sale_id and s.status = 'refunded') then 'What you paid is going back the way you paid it.' else 'Your money comes back once they have.' end 
+              when courier_missed(b) then b.carrier || ' was due to pick it up on ' || to_char(b.day, 'FMDay FMDD FMMonth') || ', and hasn''t scanned it yet.' else b.carrier || ' picks it up on ' || courier_when(b) || '.' || coalesce(v_due, '') end;
   elsif b.status = 'collected' then
     v_title := case b.state when 'out' then 'Out for delivery' when 'problem' then 'The courier''s had a problem' else 'On its way' end;
     v_line := case b.state when 'out' then b.carrier || ' is out delivering it now.' when 'problem' then coalesce(b.said, b.carrier || ' has reported a problem') || case when coalesce(b.said, '') ~ v_ends then '' else '.' end || ' We''re looking into it.'
@@ -715,7 +726,7 @@ begin
     'arrive', case when b.days_min is not null then jsonb_build_array(ship_add_days(b.day, b.days_min, b.send_to->>'state'), ship_add_days(b.day, coalesce(b.days_max, b.days_min), b.send_to->>'state')) end,
     'collected_day', (b.collected_at at time zone state_tz(b.send_from->>'state'))::date, 'delivered_day', (b.delivered_at at time zone state_tz(b.send_to->>'state'))::date,
     -- its label, for whoever's handing it over, until the courier has it
-    'label', b.print and b.status = 'booked' and (p_mine or b.role = 'buyer'));
+    'label', b.print and b.status = 'booked' and (p_mine or b.role = 'buyer'), 'missed', courier_missed(b));
   if not p_mine then return v; end if;
   select inv.id, inv.ref, l.id lot, l.title into i from invoices inv join lots l on l.id = inv.lot_id where inv.id = b.invoice_id;
   return v || jsonb_build_object('from', b.send_from, 'to', b.send_to, 'note', b.note, 'price', b.price, 'extra', b.extra_said, 'problem', b.problem, 'made_at', b.made_at,
@@ -723,7 +734,7 @@ begin
     'can_cancel', b.status in ('waiting', 'booked') and b.cancel_asked_at is null, 'cancelling', b.cancel_asked_at is not null and b.status in ('waiting', 'booked'),
     'asked', case when b.trouble = 'help' and b.dealt_at is null then b.trouble_note end, 'answer', case when b.trouble is not null then b.dealt_note end,
     -- what they can say is wrong with it
-    'can_ask', b.status in ('booked', 'collected', 'delivered') and not (b.trouble = 'help' and b.dealt_at is null) and coalesce(b.delivered_at, now()) > now() - interval '60 days');
+    'can_ask', b.status in ('booked', 'collected', 'delivered') and not coalesce(b.trouble = 'help' and b.dealt_at is null, false) and coalesce(b.delivered_at, now()) > now() - interval '60 days');
 end $$;
 
 create or replace function public.my_couriers() returns jsonb
@@ -731,6 +742,9 @@ language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(courier_doc(b, true) order by b.made_at desc, b.id desc), '[]'::jsonb)
     from (select * from courier_bookings where user_id = (select auth.uid()) and status <> 'unpaid' order by made_at desc, id desc limit 100) b
 $$;
+-- Whether they've ever booked one: My Tyrebiter's menu has them for good once they have.
+create or replace function public.my_couriers_any() returns boolean
+language sql stable security definer set search_path = public as $$ select exists (select 1 from courier_bookings where user_id = (select auth.uid()) and status <> 'unpaid') $$;
 create or replace function public.my_courier(p_id bigint) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare b courier_bookings%rowtype; me uuid := (select auth.uid());
@@ -747,6 +761,19 @@ language sql stable security definer set search_path = public as $$
   select courier_doc(b, b.user_id is not distinct from (select auth.uid()))
     from courier_bookings b where b.invoice_id = p_invoice and b.status <> 'unpaid' and (b.user_id = (select auth.uid()) or b.status in ('booked', 'collected', 'delivered'))
    order by b.made_at desc, b.id desc limit 1
+$$;
+-- What a courier can do for a sale now, for whoever's looking at it: 'book' (its seller sends it, or its buyer has it picked up, for a
+-- month), 'price' (a seller who's still to say what shipping costs), or nothing. Parts and gear only: no courier carries a car.
+create or replace function public.courier_can(p_invoice uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select case
+      when inv.pay_method <> 'direct' or inv.status = 'cancelled' or not (l.category = any (parts_categories())) or courier_why_off() is not null then null
+      when exists (select 1 from courier_bookings b where b.invoice_id = inv.id and b.status in ('waiting', 'booked', 'collected')) then null
+      when l.seller_id = (select auth.uid()) and inv.ship_to is not null and inv.delivery->>'kind' in ('free', 'ship', 'combine', 'later') then
+        case when inv.status = 'paid' and inv.sent_at is null then 'book' when inv.status <> 'paid' and inv.delivery->>'kind' = 'later' then 'price' end
+      when inv.buyer_id = (select auth.uid()) and inv.status = 'paid' and coalesce(inv.delivery->>'kind', 'pickup') = 'pickup' and inv.balance_paid_at > now() - interval '30 days'
+        and not exists (select 1 from courier_bookings b where b.invoice_id = inv.id and b.status = 'delivered') then 'book' end
+    from invoices inv join lots l on l.id = inv.lot_id where inv.id = p_invoice
 $$;
 -- Whose label they can have: the courier company's reference, for the member who booked it or a seller whose buyer did.
 create or replace function public.courier_label(p_id bigint) returns text
@@ -773,6 +800,46 @@ begin
   return courier_doc(b, true);
 end $$;
 
+-- The sale it's for was cancelled before the courier had it: the courier is too, and given back in full. Whoever booked it's told.
+create or replace function public.courier_sale_cancelled() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare b courier_bookings%rowtype; v_title text; v_why text := 'The sale was cancelled';
+begin
+  select title into v_title from lots where id = new.lot_id;
+  for b in select * from courier_bookings where invoice_id = new.id and status in ('waiting', 'booked') and cancel_asked_at is null order by id for update loop
+    update courier_bookings set cancel_why = v_why where id = b.id;
+    if b.status = 'waiting' and b.reference is null and (b.lease_until is null or b.lease_until < now()) then perform courier_cancelled(b.id, v_why);
+    else update courier_bookings set cancel_asked_at = now(), next_at = least(next_at, now()) where id = b.id; end if;
+    perform queue_notice(b.user_id, 'account', 'We''re cancelling your courier', courier_ref(b.id) || ', ' || b.route || ': the sale of the ' || v_title || ' was cancelled, so its courier is too. What you paid for it goes back the way you paid it.',
+      '/account/couriers/' || b.id, 'courier-sale-off:' || b.id);
+  end loop;
+  return null;
+end $$;
+drop trigger if exists zz_invoices_courier on public.invoices;
+create trigger zz_invoices_courier after update of status on public.invoices for each row when (new.status = 'cancelled' and old.status is distinct from 'cancelled') execute function courier_sale_cancelled();
+
+-- The morning it's picked up, to whoever's handing it over, when it was booked before then: a courier who finds nothing there can charge for
+-- the trip. From 7 am on the clock where it is, once.
+create or replace function public.courier_reminders(p_now timestamptz default now()) returns int
+language plpgsql security definer set search_path = public as $$
+declare b courier_bookings%rowtype; n int := 0; v_at timestamp; i record;
+begin
+  for b in select * from courier_bookings where status = 'booked' and reminded_at is null and day <= (p_now at time zone 'Australia/Sydney')::date order by day, id limit 500 for update skip locked loop
+    v_at := p_now at time zone state_tz(b.send_from->>'state');
+    continue when b.day > v_at::date or (b.day = v_at::date and v_at::time < time '07:00');
+    update courier_bookings set reminded_at = p_now where id = b.id;
+    continue when b.day < v_at::date or b.cancel_asked_at is not null or (b.booked_at at time zone state_tz(b.send_from->>'state'))::date >= b.day;
+    select l.seller_id, l.title into i from invoices inv join lots l on l.id = inv.lot_id where inv.id = b.invoice_id;
+    perform queue_notice(case when b.role = 'buyer' then i.seller_id else b.user_id end, 'account', 'The courier comes today: ' || coalesce(i.title, b.contents),
+      b.carrier || ' picks it up ' || coalesce('between ' || courier_hour(b.day_from) || ' and ' || courier_hour(b.day_to), 'today') || '. Have it packed and where the driver can find it, '
+        || case when b.print then 'with its label on' else 'with ' || coalesce(b.number, courier_ref(b.id)) || ' written on it' end || '. '
+        || case when b.role = 'buyer' then 'If it isn''t there, your buyer can be charged for the trip.' else 'If it isn''t there, the courier can charge for the trip, and that comes off your balance.' end,
+      case when b.role = 'buyer' then '/sell/dashboard' else '/account/couriers/' || b.id end, 'courier-today:' || b.id);
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
 -- Something's wrong with it: to our team, who ask the courier. COURIER_HELP in src/lib/courier.ts.
 create or replace function public.courier_help(p_id bigint, p_reason text, p_note text) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -785,7 +852,7 @@ begin
   if coalesce(p_reason, '') not in ('missed', 'late', 'damaged', 'price', 'other') then raise exception 'courier:choose what''s wrong'; end if;
   if char_length(v) > 400 or (p_reason in ('damaged', 'price', 'other') and char_length(v) < 5) then raise exception 'courier:say what''s happened, in 5 to 400 letters'; end if;
   update courier_bookings set trouble = 'help', trouble_at = now(), dealt_at = null, dealt_by = null, dealt_note = null,
-      trouble_note = case p_reason when 'missed' then 'The courier didn''t come' when 'late' then 'It hasn''t arrived' when 'damaged' then 'It arrived damaged' when 'price' then 'They don''t agree with an extra charge' else 'Something else' end
+      trouble_note = case p_reason when 'missed' then 'The courier didn''t come' when 'late' then 'It hasn''t arrived' when 'damaged' then 'It arrived damaged' when 'price' then 'I don''t agree with an extra charge' else 'Something else' end
         || case when v <> '' then ': ' || v else '' end where id = p_id returning * into b;
   perform queue_staff_email(b.lot_id, 'A courier booking needs a hand: ' || courier_ref(b.id), b.route || ', with ' || b.carrier || '. ' || b.trouble_note, '/admin/couriers?id=' || b.id, 'courier-help:' || b.id || ':' || extract(epoch from now())::bigint);
   return courier_doc(b, true);
@@ -865,6 +932,9 @@ begin
   v_more := b.extra - b.extra_said;
   if p_do = 'refund' then
     if service_refund(b.sale_id, v) is null then raise exception 'courier:there''s nothing left of it to give back'; end if;
+    -- one the courier never had is cancelled with it, so another can be booked
+    if b.status = 'waiting' and b.reference is null and (b.lease_until is null or b.lease_until < now()) then perform courier_cancelled(p_id, v);
+    elsif b.status in ('waiting', 'booked') then update courier_bookings set cancel_asked_at = coalesce(cancel_asked_at, now()), cancel_why = left(v, 120), next_at = least(next_at, now()) where id = p_id; end if;
   elsif p_do in ('extra', 'waive') then
     if v_more <= 0 then raise exception 'courier:there''s no charge waiting on this one'; end if;
     if p_do = 'extra' then
@@ -1210,11 +1280,57 @@ begin
     'cancelled_day', (i.cancelled_at at time zone state_tz(i.lot_state))::date, 'refunded_day', (i.seller_refunded_at at time zone state_tz(i.lot_state))::date,
     'refund_due', case when v_off and v_paid is not null then i.price + case when i.delivery->>'kind' in ('ship', 'later', 'combine') then coalesce(i.shipping, 0) else 0 end end,
     'seller_refunded_at', i.seller_refunded_at,
-    -- the courier either of them has booked for it (migration 162), and where it is now
-    'courier', courier_on_sale(i.id),
+    -- the courier either of them has booked for it (migration 162), and where it is now; and what one can do for whoever's looking
+    'courier', courier_on_sale(i.id), 'courier_can', courier_can(i.id),
     -- its dispute report (the latest), and the last moment the buyer can file one
     'dispute', v_dispute,
     'dispute_until', greatest(i.created_at, coalesce(i.cancelled_at, i.created_at)) + interval '30 days');
+end $$;
+
+create or replace function public.ship_send_reminders(p_now timestamptz default now(), p_limit int default 2000) returns int
+language plpgsql security definer set search_path = public as $$
+declare r record; n int := 0; v_at timestamp; v_today date; v_day text; v_what text;
+begin
+  for r in
+    select i.id, i.lot_id, i.quantity, i.send_by, i.send_reminded_at, i.balance_paid_at, l.title, l.state
+      from invoices i join lots l on l.id = i.lot_id
+     where i.pay_method = 'direct' and i.status = 'paid' and i.sent_at is null and i.send_by is not null and i.send_late_at is null
+       and i.delivery->>'kind' in ('free', 'ship', 'combine', 'later')
+       and i.send_by <= (p_now at time zone 'Australia/Sydney')::date
+       -- a courier's coming for it (migration 162): they're reminded of that instead
+       and not exists (select 1 from courier_bookings c where c.invoice_id = i.id and c.status in ('waiting', 'booked') and c.day >= (p_now at time zone state_tz(l.state))::date)
+       and (i.send_reminded_at is null or i.send_by < (p_now at time zone 'Australia/Sydney')::date)
+     order by i.send_by, i.id
+     limit greatest(coalesce(p_limit, 2000), 1)
+     for update of i skip locked
+  loop
+    v_at := p_now at time zone state_tz(r.state);
+    v_today := v_at::date;
+    continue when v_at::time < time '08:00';
+    v_day := to_char(r.send_by, 'FMDay FMDD FMMonth');
+    v_what := case when coalesce(r.quantity, 1) > 1 then r.quantity || ' × ' || r.title else 'the ' || r.title end;
+    if r.send_by = v_today then
+      if r.send_reminded_at is null then
+        if r.balance_paid_at is not null and (r.balance_paid_at at time zone state_tz(r.state))::date < v_today then
+          perform queue_seller_notice(r.lot_id, 'Send it today: ' || v_what,
+            'You''ve confirmed your buyer''s payment, so it''s due to be sent today, ' || v_day || '. Send it to the address they gave, '
+            || 'then mark it as sent in My listings, with its courier and tracking number if it has them: we''ll tell your buyer. '
+            || 'If something''s holding it up, let them know straight away.',
+            '/sell/dashboard', 'ship-due:' || r.id);
+          n := n + 1;
+        end if;
+        update invoices set send_reminded_at = p_now where id = r.id;
+      end if;
+    elsif r.send_by < v_today and ship_business_day(v_today, r.state) then
+      perform queue_seller_notice(r.lot_id, 'Late: send ' || v_what,
+        'It was due to be sent by ' || v_day || ' and isn''t marked as sent yet. Send it as soon as you can and mark it as sent '
+        || 'in My listings (if it''s already on its way, mark it now so your buyer knows), or tell your buyer what''s holding it up.',
+        '/sell/dashboard', 'ship-late:' || r.id);
+      update invoices set send_reminded_at = coalesce(send_reminded_at, p_now), send_late_at = p_now where id = r.id;
+      n := n + 1;
+    end if;
+  end loop;
+  return n;
 end $$;
 
 create or replace function public.account_deletion_blockers(p_user uuid) returns text[]
@@ -1562,16 +1678,17 @@ begin
       'courier_party(jsonb, jsonb, text)', 'courier_ask(jsonb)', 'courier_quote_put(uuid, jsonb, jsonb)', 'courier_form(uuid)', 'courier_start(jsonb)', 'courier_paid(bigint)',
       'courier_take(int, bigint)', 'courier_hour(text)', 'courier_when(courier_bookings)', 'courier_failed(bigint, text)', 'courier_cancelled(bigint, text)',
       'courier_prepared(bigint, text, numeric)', 'courier_collected(bigint)', 'courier_extra(bigint, numeric, text)', 'courier_trouble(bigint, text, text)', 'courier_next(courier_bookings)',
-      'courier_record(bigint, jsonb)', 'courier_said(courier_bookings, boolean)', 'courier_doc(courier_bookings, boolean)', 'my_couriers()', 'my_courier(bigint)', 'courier_on_sale(uuid)',
-      'courier_label(bigint)', 'courier_cancel(bigint)', 'courier_help(bigint, text, text)', 'admin_couriers(text)', 'admin_courier(bigint)', 'admin_courier_settings(jsonb)',
-      'admin_courier_do(bigint, text, text)', 'service_income(service_sales)', 'courier_mark(boolean, text)', 'courier_prune()', 'courier_forget()', 'service_deliver(service_sales)'] loop
+      'courier_record(bigint, jsonb)', 'courier_missed(courier_bookings)', 'courier_said(courier_bookings, boolean)', 'courier_doc(courier_bookings, boolean)', 'my_couriers()', 'my_couriers_any()',
+      'my_courier(bigint)', 'courier_on_sale(uuid)', 'courier_can(uuid)', 'courier_label(bigint)', 'courier_cancel(bigint)', 'courier_sale_cancelled()', 'courier_reminders(timestamptz)',
+      'courier_help(bigint, text, text)', 'admin_couriers(text)', 'admin_courier(bigint)', 'admin_courier_settings(jsonb)', 'admin_courier_do(bigint, text, text)', 'service_income(service_sales)',
+      'courier_mark(boolean, text)', 'courier_prune()', 'courier_forget()', 'service_deliver(service_sales)'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
     execute format('grant execute on function public.%s to service_role', f);
   end loop;
   -- whether they're on, a place that's checked, and a member's own or our team's, checked inside (what a parcel has to be is left open:
   -- a table's own check is made as whoever writes to it)
-  foreach f in array array['courier_state()', 'parcel_set(text, bigint, jsonb)', 'courier_place(jsonb, text)', 'courier_ask(jsonb)', 'courier_form(uuid)', 'courier_start(jsonb)', 'my_couriers()', 'my_courier(bigint)',
-      'courier_label(bigint)', 'courier_cancel(bigint)', 'courier_help(bigint, text, text)', 'admin_couriers(text)', 'admin_courier(bigint)', 'admin_courier_settings(jsonb)',
+  foreach f in array array['courier_state()', 'parcel_set(text, bigint, jsonb)', 'courier_place(jsonb, text)', 'courier_ask(jsonb)', 'courier_form(uuid)', 'courier_start(jsonb)', 'my_couriers()', 'my_couriers_any()',
+      'my_courier(bigint)', 'courier_label(bigint)', 'courier_cancel(bigint)', 'courier_help(bigint, text, text)', 'admin_couriers(text)', 'admin_courier(bigint)', 'admin_courier_settings(jsonb)',
       'admin_courier_do(bigint, text, text)'] loop
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;

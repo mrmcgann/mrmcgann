@@ -465,7 +465,7 @@ export class MyListingsPage {
   }
 
   /** a sale still to send, said as the seller's line for it ("Send it today, …") */
-  sendLine(t: ToSend) { return sendByLine(t.sendBy, true, t.state); }
+  sendLine(t: ToSend) { return t.courier ?? sendByLine(t.sendBy, true, t.state); }
   /** to the listing a sale still to send is on: its tab, then the listing itself */
   showSale(lot: number) {
     const l = (this.listings() || []).find((x) => x.id === lot);

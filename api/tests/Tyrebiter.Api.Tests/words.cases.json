@@ -223357,7 +223357,7 @@
        "time": "5-10"
       },
       {
-       "label": "Courier to the Australian Capital Territory",
+       "label": "Courier to the ACT",
        "cost": 13,
        "to": "ACT",
        "time": "1"
@@ -223373,7 +223373,7 @@
     {
      "key": "city",
      "title": "Main cities only",
-     "note": "Lower prices. A regional buyer can't choose one, so offer shipping you'll arrange later too.",
+     "note": "Lower prices, but only for buyers in and near each main city. Sending it any further could cost you more than they've paid.",
      "options": [
       {
        "label": "Courier to Sydney and nearby",
@@ -223619,7 +223619,7 @@
        "time": "5-10"
       },
       {
-       "label": "Courier to the Australian Capital Territory",
+       "label": "Courier to the ACT",
        "cost": 23,
        "to": "ACT",
        "time": "1"
@@ -223779,7 +223779,7 @@
     {
      "key": "city",
      "title": "Main cities only",
-     "note": "Lower prices. A regional buyer can't choose one, so offer shipping you'll arrange later too.",
+     "note": "Lower prices, but only for buyers in and near each main city. Sending it any further could cost you more than they've paid.",
      "options": [
       {
        "label": "Courier to Sydney and nearby",
@@ -223970,7 +223970,7 @@
        "time": "5-10"
       },
       {
-       "label": "Courier to the Australian Capital Territory",
+       "label": "Courier to the ACT",
        "cost": 13,
        "to": "ACT",
        "time": "1"
@@ -223986,7 +223986,7 @@
     {
      "key": "city",
      "title": "Main cities only",
-     "note": "Lower prices. A regional buyer can't choose one, so offer shipping you'll arrange later too.",
+     "note": "Lower prices, but only for buyers in and near each main city. Sending it any further could cost you more than they've paid.",
      "options": [
       {
        "label": "Courier to Sydney and nearby",
@@ -384213,7 +384213,7 @@
    "input": {
     "credited": -4.1
    },
-   "expect": "Recorded $-4.10 on their balance. They've been told."
+   "expect": "Recorded −$4.10 on their balance. They've been told."
   },
   {
    "fn": "topupNote",

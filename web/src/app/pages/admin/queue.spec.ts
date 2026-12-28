@@ -16,7 +16,7 @@ const none = { open: 0, overdue: 0 };
 // Monday 11 January 2027, 3:00 pm in Brisbane
 const data: QueuePageData = {
   now: '2027-01-11T05:00:00Z', total: 4, ready: 3, overdue: 1, mine: 1,
-  counts: { report: { open: 1, overdue: 0 }, check: none, pattern: none, risk: none, dispute: none, feedback: none, sale: { open: 1, overdue: 0 }, message: { open: 1, overdue: 1 }, store: none, licence: none, make: none, campaign: none, adcomplaint: none, chat: none, invoicing: none, cashout: { open: 1, overdue: 0 }, apiapp: none, background: none },
+  counts: { report: { open: 1, overdue: 0 }, check: none, pattern: none, risk: none, dispute: none, feedback: none, sale: { open: 1, overdue: 0 }, message: { open: 1, overdue: 1 }, store: none, licence: none, make: none, campaign: none, adcomplaint: none, chat: none, invoicing: none, cashout: { open: 1, overdue: 0 }, apiapp: none, background: none, courier: none },
   items: [
     { kind: 'message', id: MESSAGE, came: '2027-01-08T05:00:00Z', ready: null, due: '2027-01-11T04:00:00Z', who: null,
       facts: { name: 'Pat Example', email: 'pat@x.example', topic: 'Selling', message: 'How do I list a box trailer?' }, claim: null },
@@ -109,6 +109,17 @@ describe('AdminQueuePage (migration 97)', () => {
     await TestBed.inject(Router).navigateByUrl('/?kind=report');
     await settle();
     expect(asked.at(-1)).toEqual({ path: '/api/admin/queue', params: { kind: 'report' } });
+  });
+
+  it('a courier booking that needs a hand, opened on its own page (migration 162)', async () => {
+    const { q } = await open({ ...data, total: 1, ready: 1, overdue: 0, mine: 0, counts: { ...data.counts, courier: { open: 1, overdue: 0 } },
+      items: [{ kind: 'courier', id: '12', came: '2027-01-11T01:00:00Z', ready: null, due: '2027-01-12T01:00:00Z', who: { name: 'Cass Carter', member: 'cass' },
+        facts: { ref: 'CB-00012', what: 'missed', note: "The courier hasn't scanned it since it was due to be picked up on Tuesday 5 January.", carrier: 'Swift Couriers', route: 'Eagle Farm QLD to Paddington QLD' }, claim: null }] });
+    const one = q('queue-courier-12')!;
+    expect(one.textContent).toContain('Courier booking');
+    expect(one.textContent).toContain('CB-00012: Eagle Farm QLD to Paddington QLD');
+    expect(one.textContent).toContain("Swift Couriers · The courier hasn't scanned it since");
+    expect(q('queue-open', one)!.getAttribute('href')).toBe('/admin/couriers?id=12');
   });
 
   it('shows what the automatic checks flagged or couldn\'t check, each opened where it\'s dealt with (migration 98)', async () => {

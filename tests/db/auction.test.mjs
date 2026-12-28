@@ -17463,6 +17463,10 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   const buy = async (how) => (await as('CBB', `select buy_now(${L}, 1, '${how}', $1::jsonb) x`, [how === 'pickup' ? null : JSON.stringify(ADDR)])).rows?.[0]?.x;
   const I1 = await buy('ship:0'), I2 = await buy('pickup'), I3 = await buy('ship:0'), I4 = await buy('later'), I5 = await buy('ship:0');
   ok('courier: the purchases are made', [I1, I2, I3, I4, I5].every(Boolean), JSON.stringify([I1, I2, I3, I4, I5]));
+  // what a courier can do for a sale, for whoever's looking at it
+  const can = (who, i) => x(who, `select sale_contacts('${i}')->>'courier_can' x`);
+  ok('courier: before it\'s paid for, only a seller who still has to say what shipping costs sees what one would', (await can('CBS', I4)) === 'price' && (await can('CBB', I4)) === null && (await can('CBS', I1)) === null && (await can('CBB', I2)) === null,
+    JSON.stringify([await can('CBS', I4), await can('CBB', I4), await can('CBS', I1), await can('CBB', I2)]));
   const FROM = { name: 'Cass Carter', line1: '12 Sample Street', line2: 'Unit 4', suburb: 'Eagle Farm', state: 'QLD', postcode: '4009', phone: '0491 570 156', business: true };
   const ask = (who, o) => x(who, `select courier_ask($1::jsonb) x`, [JSON.stringify(o)]);
   v = await ask('CBS', { invoice: I1, from: FROM, to: { business: false }, parcel: BOX });
@@ -17485,6 +17489,8 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ]) { v = await book(who, o); ok(`courier: booking: ${what}`, v?.error?.includes(want), JSON.stringify(v)); }
   await c.query(`update invoices set status = 'deposit_paid' where id = any($1::uuid[])`, [[I1, I2, I3, I5]]);
   for (const i of [I1, I2, I3, I5]) await as('CBS', `select seller_confirm_paid('${i}')`);
+  ok('courier: once it\'s paid for, its seller can book one to send it, and its buyer one to pick it up', (await can('CBS', I1)) === 'book' && (await can('CBB', I1)) === null && (await can('CBB', I2)) === 'book' && (await can('CBS', I2)) === null
+    && (await can('CBN', I1)) === null, JSON.stringify([await can('CBS', I1), await can('CBB', I1), await can('CBB', I2), await can('CBS', I2)]));
   for (const [what, o, want] of [
     ['not without ticking what\'s asked', { agree: false }, 'courier:tick that its size and weight are right'], ['not from a post office box', { from: { ...FROM, line1: 'PO Box 12' } }, 'courier:couriers need a street address for the pick-up'], ['not without a phone number', { from: { ...FROM, phone: '' } }, 'courier:add an Australian phone number for the pick-up'],
   ]) { v = await book('CBS', o); ok(`courier: booking: ${what}`, v?.error?.includes(want), JSON.stringify(v)); }
@@ -17511,6 +17517,9 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('courier: and whoever booked it is told what to do', N.some((n) => n.title.startsWith('Courier booked for ') && n.body.includes('Swift Couriers picks it up from 12 Sample Street, Eagle Farm on ') && n.body.includes(', between 9am and 5pm. Print its label') && n.link === `/account/couriers/${B1}`), JSON.stringify(N.slice(-2)));
   v = (await x('CBB', `select sale_contacts('${I1}') x`))?.courier;
   ok('courier: the buyer sees it\'s coming, and never what it cost or the seller\'s street', v?.mine === false && v.number === 'SW123456' && v.status === 'booked' && !('price' in v) && !('from' in v) && v.label === false, JSON.stringify(v));
+  v = await x('CBS', `select my_courier(${B1}) x`);
+  ok('courier: whoever booked it can cancel it still, and say something\'s wrong with it', v?.can_cancel === true && v.can_ask === true && v.cancelling === false, JSON.stringify([v?.can_cancel, v?.can_ask, v?.cancelling]));
+  ok('courier: and the form says one\'s booked, and which', JSON.stringify(await x('CBS', `select jsonb_build_array(courier_form('${I1}')->'why', courier_form('${I1}')->'booking') x`)) === JSON.stringify(['booked', B1]) && (await can('CBS', I1)) === null);
   ok('courier: only one at a time for a sale', (await (async () => { Q = await quote('CBS', { invoice: I1, from: FROM, to: {}, parcel: BOX }); return book('CBS', {}); })())?.error?.includes('courier:a courier\'s already booked for this sale'));
   ok('courier: somebody else can\'t see it, or its label', (await x('CBN', `select my_courier(${B1}) x`)) === null && (await x('CBN', `select courier_label(${B1}) x`)) === null && (await x('CBS', `select courier_label(${B1}) x`)) === 'T-1' && (await x('CBB', `select courier_label(${B1}) x`)) === null);
   ok('courier: an account with one on its way can\'t be closed yet', (await one(`select account_deletion_blockers('${U.CBS}') x`)).includes("A courier you booked hasn't delivered yet."));
@@ -17597,12 +17606,54 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('courier: once until it\'s dealt with', (await as('CBS', `select courier_help(${S.booking}, 'missed', '')`)).error?.includes("courier:you've told us already"));
   await as('ADM', `select admin_courier_do(${S.booking}, 'refund', 'The courier never came, so it''s free')`);
   ok('courier: our team gives it back, and says so', (await bal('CBS')) === was && (await notices('CBS')).some((n) => n.title.startsWith('About your courier booking CB-') && n.body === "The courier never came, so it's free.") && (await x('CBS', `select my_courier(${S.booking}) x`))?.answer === "The courier never came, so it's free");
+  await c.query(`update courier_bookings set lease_until = null where id = ${S.booking}`);
+  ok('courier: and the courier company\'s asked to cancel it, so another can be booked', (await x('CBS', `select my_courier(${S.booking}) x`))?.line === "We've asked Swift Couriers to cancel it. What you paid is going back the way you paid it." && (await x('service', `select courier_take(1, ${S.booking}) x`))?.[0]?.do === 'cancel'
+    && (await x('service', `select courier_record(${S.booking}, '{"cancelled": true}') x`))?.status === 'cancelled' && (await bal('CBS')) === was && (await can('CBS', I3)) === 'book', JSON.stringify([await x('CBS', `select my_courier(${S.booking}) x`), await can('CBS', I3)]));
+
+  // the morning it's picked up; and no reminder to send it while a courier's coming for it
+  Q = await quote('CBS', { invoice: I5, from: FROM, to: {}, parcel: BOX }); S = await booked('CBS', {}, 'T-7');
+  const its = await one(`select day::text x from courier_bookings where id = ${S.booking}`);
+  const clock = (fn, t) => x('service', `select ${fn}(('${its}'::date + time '${t}') at time zone 'Australia/Brisbane') x`);
+  await c.query(`update courier_bookings set booked_at = now() - interval '2 days' where id = ${S.booking}`);
+  v = [await clock('courier_reminders', '06:55'), await clock('courier_reminders', '07:05'), await clock('courier_reminders', '09:00')];
+  N = (await notices('CBS')).filter((n) => n.title.startsWith('The courier comes today'));
+  ok('courier: whoever\'s handing it over is reminded on the morning, once', JSON.stringify(v) === '[0,1,0]' && N.length === 1 && N[0].title === 'The courier comes today: Brembo brake calipers, front pair' && N[0].link === `/account/couriers/${S.booking}`
+    && N[0].body === "Swift Couriers picks it up between 9am and 5pm. Have it packed and where the driver can find it, with its label on. If it isn't there, the courier can charge for the trip, and that comes off your balance.", JSON.stringify([v, N]));
+  const sends = async () => (await notices('CBS')).filter((n) => n.title === 'Send it today: the Brembo brake calipers, front pair').length;
+  await c.query(`update invoices set send_by = '${its}', balance_paid_at = now() - interval '3 days', send_reminded_at = null, send_late_at = null where id = '${I5}'`);
+  await clock('ship_send_reminders', '08:05');
+  ok('courier: nobody\'s told to send what a courier\'s coming for', (await sends()) === 0);
+  await c.query(`update courier_bookings set day = day - 3 where id = ${S.booking}`);
+  v = await x('CBS', `select my_courier(${S.booking}) x`);
+  ok('courier: its day gone by without it is said, and the reminder comes after all', v?.missed === true && v.tone === 'wait' && / was due to pick it up on \w+day \d+ \w+, and hasn't scanned it yet\.$/.test(v.line) && ((await clock('ship_send_reminders', '08:05')), (await sends()) === 1), JSON.stringify([v?.line, v?.missed, await sends()]));
+  await c.query(`update courier_bookings set day = day + 3 where id = ${S.booking}`);
+
+  // the sale's cancelled before the courier has it: so is the courier
+  await c.query(`update invoices set send_by = current_date - 20, balance_paid_at = now() - interval '20 days' where id = '${I5}'`);
+  v = await as('CBB', `select buyer_cancel_unsent('${I5}')`);
+  N = (await notices('CBS')).filter((n) => n.title === "We're cancelling your courier");
+  ok('courier: the sale cancelled before the courier has it cancels the courier too, and whoever booked it is told', !v.error && N.length === 1 && / was cancelled, so its courier is too\. What you paid for it goes back the way you paid it\.$/.test(N[0].body) && N[0].body.includes('the sale of the Brembo brake calipers, front pair')
+    && (await x('service', `select courier_take(1, ${S.booking}) x`))?.[0]?.do === 'cancel', JSON.stringify([v.error, N]));
+  was = await bal('CBS');
+  await as('service', `select courier_record(${S.booking}, '{"cancelled": true}')`);
+  ok('courier: and it\'s given back, saying why', (await bal('CBS')) === was + 13.5 && (await x('CBS', `select my_courier(${S.booking}) x`))?.line === 'The sale was cancelled. What you paid is going back the way you paid it.', JSON.stringify(await x('CBS', `select my_courier(${S.booking}) x`)));
+  Q = await quote('CBS', { invoice: I3, from: FROM, to: {}, parcel: BOX }); S = await paid('CBS', {}); was = await bal('CBS');
+  await c.query(`update invoices set send_by = current_date - 20, balance_paid_at = now() - interval '20 days' where id = '${I3}'`);
+  const fee3 = Number(await one(`select coalesce(sum(-amount), 0) x from balance_entries where invoice_id = '${I3}' and user_id = '${U.CBS}'`));
+  await as('CBB', `select buyer_cancel_unsent('${I3}')`);
+  ok('courier: one that wasn\'t booked yet is given back there and then', (await one(`select status || ':' || problem x from courier_bookings where id = ${S.booking}`)) === 'cancelled:The sale was cancelled' && Math.abs((await bal('CBS')) - was - 13.5 - fee3) < 0.005, JSON.stringify([was, await bal('CBS'), fee3]));
   ok('courier: support and finance have the page, and only support the queue', JSON.stringify(await one(`select staff_page_roles()->'couriers' x`)) === '["support","finance"]' && JSON.stringify(await one(`select staff_queue_roles()->'courier' x`)) === '["support"]');
 
   // a buyer sends one for something they're picking up; and anyone sends anything else
   v = await x('CBB', `select courier_form('${I2}') x`);
   ok('courier: a buyer\'s form starts at the seller\'s door, once they\'ve paid', v?.role === 'buyer' && v.from?.line1 === 'Unit 4, 12 Sample Street' && v.to?.line1 === '7 Example St', JSON.stringify(v));
   Q = await quote('CBB', { invoice: I2, from: {}, to: { ...ADDR, business: false }, parcel: BOX });
+  // a seller who gave no street address told their buyer instead, so the buyer says it
+  await c.query(`update lot_private set seller_address = null where lot_id = ${L}`);
+  const alone = (o) => x('CBB', `select courier_start($1::jsonb) x`, [JSON.stringify({ quote: Q?.quote, option: 'swift', day: today, to: { ...ADDR, phone: '0491570157' }, contents: 'Brake calipers', agree: true, ...o })]);
+  v = [await alone({ from: {} }), await alone({ from: { line1: '9 Told St', name: 'Not Them', phone: '0491570159' } })];
+  ok('courier: a street the listing never gave is the buyer\'s to say, and only that', v[0]?.error?.includes('courier:add the street address for the pick-up') && JSON.stringify(await one(`select jsonb_build_array(send_from->'line1', send_from->'name', send_from->'phone') x from courier_bookings where id = ${v[1]?.booking}`)) === JSON.stringify(['9 Told St', 'Cass Carter', '0491570156']), JSON.stringify(v));
+  await c.query(`update lot_private set seller_address = 'Unit 4, 12 Sample Street, Eagle Farm QLD 4009' where lot_id = ${L}`);
   S = await booked('CBB', { from: {}, to: { ...ADDR, phone: '0491570157' } }, 'T-6');
   ok('courier: the seller\'s told it\'s coming, and has its label', (await notices('CBS')).some((n) => n.title === "Your buyer's sending a courier for the Brembo brake calipers, front pair") && (await x('CBS', `select courier_label(${S.booking}) x`)) === 'T-6' && (await x('CBS', `select sale_contacts('${I2}') x`))?.courier?.label === true);
   await c.query(`update courier_bookings set next_at = now() where id = ${S.booking}`); await progress(S.booking, { state: 'collected' });

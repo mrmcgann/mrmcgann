@@ -100,7 +100,7 @@ import {
   BACKGROUND_BRIEF, backgroundBrief, backgroundFoot, backgroundLook, backgroundRows, backgroundWhyNot, offerCheckLine, planCheckLine, recordDay, recordPlace, registrationLine, sellerCheck,
   sellerBackgroundAct, sellerBackgroundLines,
 } from '../../src/lib/background.ts';
-import { COURIER_FORM, COURIER_HELP, COURIER_LIMITS, COURIER_NEVER, COURIER_PAGE, COURIER_PLACES, COURIER_SAID, COURIER_SALE, ESTIMATE_WORDS, PARCEL_LIMITS, PARCEL_PROBLEMS, PARCEL_WORDS, courierEta, courierOver, courierPickup, estimateChoices, parcelLine, parcelProblem, withEstimate } from '../../src/lib/courier.ts';
+import { COURIER_FORM, COURIER_HELP, COURIER_LIMITS, COURIER_NEVER, COURIER_PAGE, COURIER_PLACES, COURIER_PROBLEMS, COURIER_SAID, COURIER_SALE, ESTIMATE_WORDS, PARCEL_LIMITS, PARCEL_PROBLEMS, PARCEL_WORDS, courierAnswer, courierAsked, courierFacts, courierOver, courierPickup, courierProblem, courierSaleLine, courierTodo, estimatePlace, parcelDraft, parcelFrom, parcelLine, parcelProblem, parcelStarted, withEstimate } from '../../src/lib/courier.ts';
 import { DEFAULT_SERVICE_PRICES, SERVICE_NAMES, SERVICE_PAY, SERVICE_SAID, serviceCan, serviceGo, serviceWay } from '../../src/lib/services.ts';
 import { REPORT as HISTORY, REPORT_LIMITS, REPORT_PAGE, REPORT_SAID } from '../../src/lib/vehicleReport.ts';
 import { BEFORE_YOU_BUY, INSPECTIONS_PAGE, MECHANICS_PAGE, PARTNER_CARD, inspectorFacts, nearState, partnerFrom, partnerPlaces, partnersFor, reportGo, workshopAway, workshopsFound } from '../../src/lib/beforeYouBuy.ts';
@@ -582,7 +582,7 @@ const apps = {
     services: { names: SERVICE_NAMES, ...SERVICE_PAY },
     // couriers (src/lib/courier.ts, migration 162): the parcel, an estimate, booking one, their bookings, and on a sale
     courier: { parcel: PARCEL_WORDS, problems: PARCEL_PROBLEMS, limits: { ...PARCEL_LIMITS, contents: COURIER_LIMITS.contents, note: COURIER_LIMITS.note }, estimate: ESTIMATE_WORDS, form: COURIER_FORM, never: COURIER_NEVER,
-      help: COURIER_HELP.map(([key, label]) => ({ key, label })), page: COURIER_PAGE, sale: COURIER_SALE },
+      help: COURIER_HELP.map(([key, label]) => ({ key, label })), page: COURIER_PAGE, sale: COURIER_SALE, wrong: COURIER_PROBLEMS },
     // before you buy (src/lib/beforeYouBuy.ts and vehicleReport.ts, migration 160): the rows under a listing's check, the
     // inspections and mechanics screens, and the reports a member's bought (one's bought on the website; the API sends each
     // in words)
@@ -1233,7 +1233,13 @@ const appCases = {
     { id: 6, title: 'Picked up', sale: { invoice: 'f', ref: 'TB-8', quantity: 1, send_state: null, send_by: null } },
     { id: 7, title: 'No day', sale: { invoice: 'g', ref: 'TB-9', quantity: 1, send_state: 'due', send_by: null } },
     { id: 8, title: 'Nothing yet', sale: null },
-  ], []].map((rows) => ({ rows, out: toSendList(rows) })),
+  ], [], [
+    // a courier's coming for it (migration 162): its line, and never late until the courier is
+    { id: 1, title: 'Alternator', sale: { invoice: 'a', ref: 'TB-1', quantity: 1, send_state: 'late', send_by: '2026-12-21', courier: { status: 'booked', missed: false, line: 'Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm.' } } },
+    { id: 2, title: 'Spotlights', sale: { invoice: 'b', ref: 'TB-2', quantity: 1, send_state: 'today', send_by: '2026-12-23', courier: { status: 'booked', missed: true, line: "Swift Couriers was due to pick it up on Tuesday 22 December, and hasn't scanned it yet." } } },
+    { id: 3, title: 'Horn', sale: { invoice: 'c', ref: 'TB-3', quantity: 1, send_state: 'late', send_by: '2026-12-22', courier: { status: 'cancelled', line: 'You cancelled the courier. What you paid is going back the way you paid it.' } } },
+    { id: 4, title: 'Wheel nuts', sale: { invoice: 'd', ref: 'TB-4', quantity: 2, send_state: 'due', send_by: '2026-12-24', courier: { status: 'waiting', line: "We're booking it with Swift Couriers now." } } },
+  ]].map((rows) => ({ rows, out: toSendList(rows) })),
   // cancelling one that isn't sent (migration 96): from when, or now, to the buyer and the seller; who cancelled it; the refund
   cancelLine: [['2027-01-12', false, false], ['2027-01-12', true, false], ['2027-01-12', false, true], [null, true, true], [null, false, false], ['2027-02-30', false, true]]
     .map(([from, can, seller]) => ({ from, can, seller, out: cancelLine(from, can, seller) })),
@@ -1507,6 +1513,50 @@ const appCases = {
   plateView: PLATE_ANSWERS.map((v) => ({ v, view: plateView(v) })),
   valueMark: [[38000, 42000, 46000], [9000, 9000, 9000], [100, 101, 900], [100, 899, 900], [8600, 9100, 12000]].map(([low, mid, high]) => ({ low, mid, high, out: valueMark({ low, mid, high }) })),
   plateTopUp: [10, 12.5].map((min) => ({ min, out: plateTopUp(min) })),
+  // couriers (src/lib/courier.ts, migration 162): what's typed as a parcel, what's wrong with it, and how it reads; an estimate's
+  // options put with a listing's own; when it's picked up; and a price against what the buyer paid for shipping
+  parcelFrom: [{ kind: 'box', length: '40', width: '30', height: '20', weight: '5', count: '1' }, { kind: 'box', length: ' 65 ', width: '65', height: '25', weight: '22.5', count: ' 4' }, { kind: 'bag', length: '45', width: '30', height: '10', weight: '.5', count: '' },
+    { kind: 'bag', length: '46', width: '30', height: '10', weight: '1', count: '1' }, { kind: 'bag', length: '45', width: '45', height: '10', weight: '1', count: '1' }, { kind: 'bag', length: '45', width: '30', height: '10', weight: '5.1', count: '1' },
+    { kind: 'box', length: '', width: '', height: '', weight: '', count: '1' }, { kind: 'box', length: '30.5', width: '20', height: '20', weight: '5', count: '1' }, { kind: 'box', length: '0', width: '20', height: '20', weight: '5', count: '1' },
+    { kind: 'box', length: '151', width: '20', height: '20', weight: '5', count: '1' }, { kind: 'box', length: '64', width: '63', height: '63', weight: '5', count: '1' }, { kind: 'box', length: '63', width: '63', height: '62', weight: '25', count: '10' },
+    { kind: 'box', length: '40', width: '30', height: '20', weight: '', count: '1' }, { kind: 'box', length: '40', width: '30', height: '20', weight: '5 kg', count: '1' }, { kind: 'box', length: '40', width: '30', height: '20', weight: '0', count: '1' },
+    { kind: 'box', length: '40', width: '30', height: '20', weight: '2.25', count: '1' }, { kind: 'box', length: '40', width: '30', height: '20', weight: '25.1', count: '1' }, { kind: 'box', length: '40', width: '30', height: '20', weight: '5', count: '11' },
+    { kind: 'box', length: '40', width: '30', height: '20', weight: '5', count: 'two' }, { kind: 'box', length: '1e2', width: '-3', height: '20cm', weight: '1,5', count: '0' }].map((d) => {
+    const p = parcelFrom(d), problem = parcelProblem(p);
+    return { draft: d, parcel: p, problem, started: parcelStarted(d), line: problem ? null : parcelLine(p), back: problem ? null : parcelDraft(p) };
+  }),
+  withEstimate: [[[], 1], [[{ label: 'Courier Australia-wide', cost: 25 }], 1], [[{ label: 'Brisbane metro', cost: 8.5 }, { label: '  ', cost: 0 }, { label: 'courier to Queensland', cost: 14, to: 'QLD' }], 8], [[{ label: 'Couriers I know', cost: 9 }, { label: 'Post', cost: 12, to: 'AU' }], 8],
+    [[{ label: 'A', cost: 1 }, { label: 'B', cost: 2 }, { label: 'C', cost: 3 }], 8]].map(([own, n]) => {
+    const add = COURIER_PLACES.slice(0, n).map((p, i) => ({ label: n === 1 ? ESTIMATE_WORDS.toWide : ESTIMATE_WORDS.toState.replace('{place}', estimatePlace(p.state)), cost: 12.5 + i, to: n === 1 ? 'AU' : p.state, time: '2-5' }));
+    return { own, add, out: withEstimate(own, add) };
+  }),
+  courierPickup: [['2027-01-05', '09:00', '17:00'], ['2027-01-05', '12:30', '17:15'], ['2027-12-25', null, null], ['2027-02-30', '09:00', '17:00'], [null, '9:00', '17:00']].map(([day, from, to]) => ({ day, from, to, out: courierPickup(day, from, to) })),
+  // a booking before it's paid for, what to do once it's booked, its facts, and what they told us and what our team said
+  courierProblem: (() => {
+    const end = (o) => ({ name: 'Sam Lee', company: null, line1: '4 Hill St', line2: null, suburb: 'Dubbo', state: 'NSW', postcode: '2830', phone: '0491 570 156', ...o });
+    const ok = { option: 'swift', day: '2027-01-05', contents: 'Brake calipers', note: null, from: end(), to: end({ name: 'Bo Carter', line1: '7 Example St', phone: '+61 491 570 157' }), agree: true };
+    return [ok, { ...ok, option: null }, { ...ok, day: '' }, { ...ok, contents: ' ab ' }, { ...ok, contents: 'x'.repeat(81) }, { ...ok, note: 'x'.repeat(101) }, { ...ok, agree: false }, { ...ok, from: null },
+      { ...ok, from: end({ name: 'S' }) }, { ...ok, from: end({ line1: 'Hill' }) }, { ...ok, to: end({ line1: null }) }, { ...ok, to: end({ line1: 'PO Box 12' }) }, { ...ok, from: end({ line2: 'Parcel locker 100' }) }, { ...ok, to: end({ line1: '12 Boxer St' }) },
+      { ...ok, to: end({ phone: '12345' }) }, { ...ok, from: end({ phone: null }) }, { ...ok, from: end({ phone: '(02) 6882 1234' }) }].map((b) => ({ booking: b, out: courierProblem(b) }));
+  })(),
+  courierTodo: (() => {
+    const b = { status: 'booked', mine: true, role: 'seller', print: true, number: 'SW123456', ref: 'CB-00012', day: '2027-01-05', day_from: '09:00', day_to: '17:00', cancelling: false, missed: false };
+    return [b, { ...b, print: false }, { ...b, print: false, number: null }, { ...b, role: 'buyer' }, { ...b, role: 'buyer', mine: false }, { ...b, mine: false }, { ...b, role: 'other', day_from: null, day_to: null }, { ...b, cancelling: true }, { ...b, status: 'collected' },
+      { ...b, status: 'waiting' }, { ...b, missed: true }, { ...b, missed: true, role: 'buyer' }, { ...b, missed: true, role: 'buyer', mine: false }].map((x) => ({ booking: x, out: courierTodo(x) }));
+  })(),
+  courierFacts: (() => {
+    const p = { kind: 'box', length: 40, width: 30, height: 20, weight: 5, count: 1 };
+    const b = { day: '2027-01-05', day_from: '09:00', day_to: '17:00', contents: 'Brake calipers', parcel: p, signed: false, note: 'By the roller door', price: 13.5, extra: 4.2,
+      from: { name: 'Sam Lee', company: 'Lee Motors', line1: '4 Hill St', line2: 'Unit 2', suburb: 'Dubbo', state: 'NSW', postcode: '2830' }, to: { name: 'Bo Carter', company: 'Bo Carter', line1: '7 Example St', line2: null, suburb: 'Paddington', state: 'QLD', postcode: '4064' } };
+    return [b, { ...b, signed: true, note: null, extra: 0, parcel: { ...p, count: 4, weight: 22.5 } }, { day: '2027-01-05', day_from: null, day_to: null, contents: 'Wheel nuts', parcel: { ...p, kind: 'bag' }, signed: true }].map((x) => ({ booking: x, out: courierFacts(x) }));
+  })(),
+  courierSaleLine: (() => {
+    const b = { status: 'booked', line: 'Swift Couriers picks it up on Tuesday 5 January, between 9am and 5pm.', mine: false, role: 'buyer', print: true, number: 'SW123456', ref: 'CB-00012', day: '2027-01-05', day_from: '09:00', day_to: '17:00', missed: false };
+    return [[b, true], [b, false], [{ ...b, print: false }, true], [{ ...b, print: false, number: null }, true], [{ ...b, missed: true }, true], [{ ...b, mine: true, role: 'seller' }, true], [{ ...b, status: 'collected' }, true]]
+      .map(([x, seller]) => ({ booking: x, seller, out: courierSaleLine(x, seller) }));
+  })(),
+  courierAsked: ["The courier didn't come: I waited in all day.", 'It arrived damaged', 'Is it lost?', ' Something else: hm... '].map((what) => ({ what, asked: courierAsked(what), answer: courierAnswer(what) })),
+  courierOver: [[11.8, 14], [14, 14], [20.24, 14], [31.1, 14.5], [12, 0], [12, null], [15.5, 14]].map(([price, paid]) => ({ price, paid, out: courierOver(price, paid) })),
   // (and a car's ratings: migration 158)
   carRatings: RATING_DOCS.map((r) => ({ r, view: ratingsView(r) })),
   safetyCell: [[null, null], [3, 3], [2, 4], [5, 5], [4, null]].map(([safety, safety_top]) => ({ safety, safety_top, out: safetyCell({ safety, safety_top }) })),
@@ -1882,8 +1932,8 @@ const out = {
   // what's bought on its own (src/lib/services.ts; Words/ServiceWords.cs, migration 159), and vehicle history reports
   // (src/lib/vehicleReport.ts; Words/VehicleReport.cs, migration 160): the sections' words, held by exported cases
   services: { names: SERVICE_NAMES, said: SERVICE_SAID, prices: DEFAULT_SERVICE_PRICES },
-  // couriers (src/lib/courier.ts; Words/Courier.cs, migration 162)
-  courier: { limits: COURIER_LIMITS, places: COURIER_PLACES, said: COURIER_SAID, signed: COURIER_FORM.signed, left: COURIER_FORM.left, estimate: ESTIMATE_WORDS, times: SHIP_TIMES.map(([k]) => k), states: Object.fromEntries(COURIER_PLACES.map((p) => [p.state, shipPlace(p.state)])) },
+  // couriers (src/lib/courier.ts; Words/CourierWords.cs, migration 162)
+  courier: { limits: COURIER_LIMITS, places: COURIER_PLACES, said: COURIER_SAID, signed: COURIER_FORM.signed, left: COURIER_FORM.left, estimate: ESTIMATE_WORDS, times: SHIP_TIMES.map(([k]) => k), states: Object.fromEntries(COURIER_PLACES.map((p) => [p.state, estimatePlace(p.state)])) },
   vehicleReport: { words: { ...HISTORY }, limits: { ...REPORT_LIMITS }, said: REPORT_SAID, title: REPORT_PAGE.title, 
     records: Object.fromEntries(['stolenYes', 'stolenNo', 'writtenNo', 'written', 'writtenHelp', 'owingYes', 'owingNo', 'owingHelp', 'owingNotHelp', 'registered', 'registeredIn', 'registeredUntil', 'registeredNo', 'suspended', 'suspendedHelp'].map((k) => [k, BACKGROUND[k]])) },
   // live chat (src/lib/chatWords.ts; Words/Chat.cs, migration 137): its limits, and what the API says of its own

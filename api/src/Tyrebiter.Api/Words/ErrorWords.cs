@@ -171,7 +171,9 @@ public static partial class ErrorWords
     {
         if (double.IsNaN(n)) return "$NaN";
         var digits = cents ? 2 : 0;
-        return "$" + Math.Round(n, digits, MidpointRounding.AwayFromZero).ToString(cents ? "N2" : "N0", Au);
+        var s = Math.Round(Math.Abs(n), digits, MidpointRounding.AwayFromZero).ToString(cents ? "N2" : "N0", Au);
+        // "−$5" for less than nothing, like a balance that's owed
+        return $"{(n < 0 && s.Any((c) => c is >= '1' and <= '9') ? "−" : "")}${s}";
     }
 
     /// <summary>Whole dollars, or dollars and cents when there are cents (the balance's cents()).</summary>

@@ -1,5 +1,9 @@
-export const money = (n: number | null | undefined, cents = false) =>
-  n == null ? "–" : "$" + Number(n).toLocaleString("en-AU", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
+/** "$1,234", or "$10.25" with `cents`; "−$5" for less than nothing, like a balance that's owed. */
+export const money = (n: number | null | undefined, cents = false) => {
+  if (n == null) return "–";
+  const s = Math.abs(Number(n)).toLocaleString("en-AU", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
+  return `${Number(n) < 0 && /[1-9]/.test(s) ? "−" : ""}$${s}`;
+};
 
 /** Whole dollars, or dollars and cents when there are cents ("$49", "$0.81"). */
 export const moneyAuto = (n: number | null | undefined) => money(n, n != null && Math.round(Number(n) * 100) % 100 !== 0);
