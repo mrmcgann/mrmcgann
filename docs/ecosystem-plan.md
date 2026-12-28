@@ -20,14 +20,15 @@ needs: the stages, what's built, and what Rory has decided. The rebuild onto Tra
    built: Contact us and dispute reports become tickets there, linked back to the member in our staff pages. Set up
    towards the end of the build (Rory, 24 December 2026: "we can do that towards the end of the actual build").
 9. **The order to launch: everything built first** (24 December 2026, "this isint launching till may we can do the
-   plumbing zendesk, test once it’s been fully built to the exact standard as Trademe"). Launch is May 2027. Every one of
+   plumbing zendesk, test once it’s been fully built to the exact standard as Trademe"). Launch is June 2027 (moved from May
+   on 28 December 2026: "We are launching in June have heaps of time to get this data"). Every one of
    the 100 rows is built to Trade Me's standard first (counted strictly: a row is built only when it does everything
    Trade Me's does, and infrastructure only once it's running: 56 of 100 at the audit that day). Then the plumbing
    (deploys, the data move, switching on what's built), Zendesk, and load and security tests, before the launch gate.
 
 Still Rory's to decide (the doc's last section): 2, a parts fee for private sellers; 4, ads aimed with our own data; 5,
-outside ad networks; 7, plate lookups and background checks (which provider: both are built and wait for it, part 34); 8, a
-standby region in Melbourne.
+outside ad networks; 7, background checks and history reports (which provider: both are built and wait for it, parts 34 and
+36), with who to work with for inspections and mechanics; 8, a standby region in Melbourne.
 
 ## The stages
 
@@ -39,7 +40,7 @@ standby region in Melbourne.
 5. **Buyer gaps**: what Trade Me's buyers have that ours don't yet (built).
 6. **Trade Me's standard, every row** (now, to about March 2027): each part-built row finished to do everything Trade
    Me's does, and each row still to build built.
-7. **Launch readiness** (to May 2027): the plumbing (deploys from CI, the data and photos moved, the clocks and sign-in
+7. **Launch readiness** (to June 2027): the plumbing (deploys from CI, the data and photos moved, the clocks and sign-in
    switched over), Zendesk, load and security tests, practising a restore; then the launch gate.
 8. **Data and AI**, after launch.
 
@@ -1367,8 +1368,8 @@ $3.30 on Basic), whether money is owing on it, with the day the records were rea
 Australia's records: NEVDIS, the states' own exchange, and the PPSR.
 
 - **Selling.** Start a listing asks for its number plate and state, or its VIN. My listings shows the seller what buyers
-  see, what's behind it (who money is owed to, or what vehicle the plate belongs to) and what to do; they can have it
-  checked again, or add the money owing check.
+  see, what's behind it (who money is owed to, or what vehicle the plate belongs to) and what to do; they can buy another
+  check (part 36), or add the money owing check.
 - **Buying.** An offer or a counter-offer being accepted has it checked again first, for stolen and money owing; if
   something new turns up there's no sale, its offers close, and both sides are told. Bought any way, the purchase page has
   what was recorded and the whole VIN, with the PPSR search to make before paying.
@@ -1385,9 +1386,8 @@ For Rory, Decision 2: InfoAgent (03 9917 3716) is the one to ring first. It's an
 all of this, by number plate or VIN, watches a vehicle for 14 days after a PPSR check, and has a free test environment; its
 price for each check is by quote. Section 111 has the others and what to ask for in writing.
 
-Not yet: the supplier's own part; filling a listing in from its number plate; the full history report (the comparison's tenth
-build); reading the records again when an auction closes or something is bought with Buy Now; the first website's and the
-Expo app's.
+Not yet: the supplier's own part; filling a listing in from its number plate; reading the records again when an auction closes
+or something is bought with Buy Now; the first website's and the Expo app's.
 
 Next: the comparison's ninth build, safety and fuel ratings (part 35, below).
 
@@ -1415,5 +1415,41 @@ for the 2026 safety ratings (section 112 has both).
 
 Not yet: those two; ratings on the makes and models pages; the first website's and the Expo app's.
 
-Next: the comparison's tenth build, the history report, the pre-purchase inspection and Find a mechanic, which starts with
-Decision 2.
+Next: the comparison's tenth build, the history report, the pre-purchase inspection and Find a mechanic (part 36, below).
+
+## Stage 6, part 36: checks paid for by the listing; a history report, an inspection and a mechanic before you buy (built, off until there's a company behind each)
+
+Rory (28 December 2026 in Auckland): "The checks are going to be built into the listing prices never free automatic … We are
+launching in June … Move onto build 10", the comparison's tenth build.
+
+**Every check is paid for** (migration 159, register section 113). A listing's price pays for one background check as it's
+listed and one more as an offer on it is accepted; a dealer package pays for the listings it covers, up to twice its number in
+any 30 days. A listing put up again free keeps the check it had, for 90 days. Another check is $6.60, read straight away, and
+given back in full if the records can't be read. Our team types in what the supplier charges on a new page, Admin → Vehicle
+checks: until every price covers its checks they stay off, the page says which price falls short, and a price can't be set or
+tested below what its checks cost. The page also counts what was read each month, what paid for it, and what it cost us.
+
+**Before you buy** (migration 160, register section 114), under the background check on a listing, as Trade Me has them:
+
+- **Vehicle history report**, $24.95, on a listing or on any vehicle by its number plate or VIN. Whether it's stolen, every time it
+  was written off, money owing with the PPSR's own certificate, its registration, the kilometres recorded over time (and
+  where they go down), what it is, and the times it's been listed here. Ready in seconds, kept in the buyer's account, saved
+  as a PDF, and refunded by itself if the records don't have it. Sold on the website; the apps open it there and show what's
+  been bought.
+- **Pre-purchase inspection.** Who can look at it where it is, what each one checks and its price, booked and paid for on their
+  own site with the listing's details filled in.
+- **Find a mechanic.** The businesses on Tyrebiter with a workshop near a suburb or postcode, nearest first, with how to reach
+  each and its repairer's licence where the state wants it shown; then a company that books one online.
+- **A small fix with it.** A private seller at the limit of three vehicles in 12 months is told before they pay for a fourth
+  listing; it used to be said after.
+
+On the new website, in both apps and on staff's pages (`IVehicleReports` beside `IVehicleChecks`; `infra/README.md` steps 21 and
+24). In development all of it shows with made-up records and companies.
+
+For Rory, section 114 has who to ring: InfoAgent for the records and the reports, Carinspect for inspections, AutoGuru for
+mechanics, and what to ask each. The prices ($6.60, $24.95 and the listing prices) are his to change on Admin → Prices.
+
+Not yet: the companies themselves; buying a report inside the apps; "near me" on Find a mechanic; the first website's and the
+Expo app's.
+
+Next: the comparison's eleventh build, Value my car.

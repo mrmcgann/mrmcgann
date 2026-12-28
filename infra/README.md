@@ -224,8 +224,10 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       the answer.
     - **Its own class** beside `TestVehicleChecks` in `Services/VehicleChecks.cs` (`IVehicleChecks`: ask by number plate
       and state or by VIN, give back what's recorded; `BackgroundApiTests` has what every answer does), its key as a secret
-      in `secrets.tf` for the API alone, and its name as `Checks__Supplier`. The clock then asks about each listing as it
-      goes live, a few at a time, and an offer being accepted waits up to 8 seconds for its answer.
+      in `secrets.tf` for the API alone, and its name as `Checks__Supplier`. The clock then asks about each listing whose
+      price has paid for it as it goes live, a few at a time, and an offer being accepted waits up to 8 seconds for its answer.
+    - **What it charges** (docs/legal-basis.md section 113): typed in on Admin → Vehicle checks, before GST. Checks stay off
+      until every price that pays for them covers them, and the page names the ones that don't.
     - **Try it** on a listing of our own, by plate and by VIN, before anybody else's. Site health says when checks aren't
       running, are waiting or failing (`jobs.background`), and the settings row `background` `{ "on": false }` stops them
       without a deploy.
@@ -255,6 +257,21 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
     - **A newer edition of the safety ratings**: its rows as a CSV file in `scripts/data`, its models in
       `scripts/safety-ratings-sql.mjs`, then a new migration with what `node scripts/safety-ratings-sql.mjs sql` writes and
       the settings row `ratings`' edition; and Help's words, which name the edition and credit it.
+24. **History reports, inspections and mechanics** (docs/legal-basis.md section 114; the reference site has all three beside
+    its background check). Each comes on by itself once there's someone behind it:
+    - **History reports**: usually the company that does the background checks (step 21). In writing first: that a report can be
+      sold to a member, shown to them on the website and in the apps, and kept for 7 years. Then its own class beside
+      `TestVehicleReports` in `Services/VehicleReports.cs` (`IVehicleReports`: asked by number plate and state or by VIN, it
+      gives back the whole record and the PPSR's certificate as a PDF; `BeforeYouBuyApiTests` has what every answer does), its
+      name as `Checks__Reports`, and what one costs us on Admin → Vehicle checks. Buy one for a vehicle of our own first, and
+      look at its PDF and certificate. The settings row `vehicle_reports` `{ "on": false }`, or that page, stops them being
+      sold; one already paid for is still got, or given back.
+    - **Inspections and mechanics**: a company added on Admin → Partners, as an inspection or a mechanic partner, with where it
+      works, what it looks at, its price, and its booking link, which can carry the listing's details (`{make}`, `{model}`,
+      `{year}`, `{plate}`, `{suburb}`, `{state}`, `{postcode}`, `{listing}`, `{lot}`). Nothing to deploy: its page, the row on
+      listings, Help and the footer's links show within a minute or two.
+    - **Find a mechanic** shows once there's a mechanic partner, or a business on show whose store offers workshop and
+      servicing. In New South Wales, Western Australia and the ACT it needs its repairer's licence number first.
 
 ## What it costs to run
 
@@ -271,8 +288,10 @@ received. The spin blur is Cloud Vision's price for object localization (the fir
 US$2.25 a thousand), up to 24 pictures a spin, and at most 600 spins a day across the site (`BLUR_LIMITS`). Fastly's Image
 Optimizer is billed per photo request it handles (only a listing photo or a store's picture asked for at a width; each is
 made once at the shield and kept), on Fastly's quote with the WAF and DDoS protection. Background checks are their
-supplier's price for each check (step 21): one as a road vehicle is listed, one when its plate, VIN, make or year
-changes (10 a listing a day at most), one as an offer on it is accepted, and up to three its seller asks for.
+supplier's price for each check (step 21), and none is made that hasn't been paid for: a listing's price pays for one as a road
+vehicle is listed and one as an offer on it is accepted, a dealer package for twice its number of listings in any 30 days, and
+any other is bought. A history report is the supplier's price for one, out of the $24.95 it sells for (step 24). Admin → Vehicle
+checks counts each month's and what they came to.
 
 ## Checks
 

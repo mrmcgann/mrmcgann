@@ -1614,7 +1614,7 @@ login of its own that owns nothing. No migration.
 
 ## 79. Fixed Price Offers (24 December 2026)
 
-Rory (24 December 2026, "Yes onto the next stage … Next please", with launch set for May 2027 and every gap to be built to
+Rory (24 December 2026, "Yes onto the next stage … Next please", with launch then set for May 2027 and every gap to be built to
 Trade Me's standard first): Trade Me's Fixed Price Offer. Within 45 days of an auction or a Buy Now listing closing without
 selling, its seller can send one offer, at a price they choose, to the members who bid on it or watched it, valid for one,
 three or seven days; members accept or decline it, the seller's told when it's accepted, and it can be withdrawn at any
@@ -2946,17 +2946,18 @@ money owing checks again, free: if something turns up the offer is declined by i
 same with Australia's records: NEVDIS, the states' own exchange (stolen, written off, registered), and the PPSR (money owing).
 
 It's built and tested, and off. Which company reads the records for us is Decision 2 (below), so nothing's asked for, sold or
-shown until one's connected.
+shown until one's connected. Later the same day Rory settled who pays for them: every check is paid for, none is free
+(section 113), and the full history report went with the next build (section 114).
 
 | Position | Built in | Source |
 | --- | --- | --- |
 | A check says what the records said, on the day it names, and no more: "Not recorded as written off", never that it's clear, safe or sound. It says what it can't tell: records can be late or wrong, it isn't an inspection, and which VIN it's for (its last six characters), so a buyer can match it to the one on the vehicle. Searching the PPSR just before paying stays the buyer's own job, and the check says so with a link. | `BACKGROUND` (`src/lib/background.ts`); `lot_background()`; terms ss 4 and 10; Help; `tests/unit/background.test.mjs` | ACL ss 18, 29(1); the PPSR's own disclaimers: a stolen notice, or none, isn't proof, Tasmania's stolen vehicles aren't in it, and NEVDIS isn't always there or up to date |
 | We never read the PPSR with an account of our own and show the answer. Its conditions let a search be used for your own purposes, and bar an information service unless the Act or a written approval allows it (item 8); its conditions for NEVDIS data say the same. So the records are read through a company that's allowed to, and only once it has agreed in writing to the results showing on public listings, to us keeping them, and to the buyer being given the whole VIN. | `IVehicleChecks`, `NoVehicleChecks` (`Services/VehicleChecks.cs`); `background_state()`; `infra/README.md` step 21 | PPSR general conditions of use, item 8 |
-| Nobody can type a result in or change one: not the seller, not our team, and no function takes one but the API's own answer from the supplier. A record that's wrong is put right by whoever keeps it (the police, the road authority or the lender), and then it's read again: up to 3 times, a day apart. | `background_record()` (the server's alone); `background_again()`, `admin_background_do()`; seller terms s 3; Help | Trade Me's rule; ACL ss 18, 29(1) |
+| Nobody can type a result in or change one: not the seller, not our team, and no function takes one but the API's own answer from the supplier. A record that's wrong is put right by whoever keeps it (the police, the road authority or the lender), and then its seller buys another check (section 113), or our team has it read again. | `background_record()` (the server's alone); `background_buy()`, `admin_background_do()`; seller terms s 3; Help | Trade Me's rule; ACL ss 18, 29(1) |
 | While it's recorded as stolen nobody can bid on it, buy it, offer on it or be put in touch with its seller; if it's in an auction it doesn't sell when bidding closes; and our team hears at once. The words are that it's recorded as stolen, never that anyone stole it, and its seller is told first what puts a record right. | `background_stolen()`, `bid_guard()`, `close_one_lot()`, `background_no_contact()`; the queue's kind `background`; terms s 4, seller terms s 3 | ACL s 51 (title); ACL ss 18, 29(1) |
 | Buyers are told that money is owing, never to whom: the seller sees that, to have it taken off. | `lot_background()` (never the holders), `seller_background()` | Privacy Act 1988 (Cth), APPs 3 and 6 |
-| As an offer or a counter-offer is accepted, stolen and money owing are read again. Something new stops the sale: the offer closes, nobody owes anything, and both are told what turned up. The terms say so before anyone offers, and so does the button that accepts one. If the records don't answer in 8 seconds the sale goes ahead, and both are told if something turns up before it's paid for: a buyer of one recorded as stolen doesn't have to go through with it. | `background_sale_start()`, `price_offer_sell()`; `BACKGROUND_OFFER`; terms s 5, seller terms s 5 | Trade Me, "Make an offer with confidence"; ACL ss 18, 29(1); an agreement that depends on a condition both sides know |
-| The money owing check on a Basic listing is $3.30, GST included (Trade Me's NZ$4 at A$0.82), free with Standard and Premium, and never sold while it can't be read. | `extras.owing`; the catalogue's `extra.owing`; `background_offered()` | ACL ss 29(1)(i), 36, 48; section 29's exchange rate |
+| As an offer or a counter-offer is accepted, stolen and money owing are read again, once for each check its price has paid for (section 113); where it's been used, both are told when the records were last read instead. Something new stops the sale: the offer closes, nobody owes anything, and both are told what turned up. The terms say so before anyone offers, and so does the button that accepts one. If the records don't answer in 8 seconds the sale goes ahead, and both are told if something turns up before it's paid for: a buyer of one recorded as stolen doesn't have to go through with it. | `background_sale_start()`, `price_offer_sell()`; `BACKGROUND_OFFER`; terms s 5, seller terms s 5 | Trade Me, "Make an offer with confidence"; ACL ss 18, 29(1); an agreement that depends on a condition both sides know |
+| The money owing check on a Basic listing is $3.30, GST included (Trade Me's NZ$4 at A$0.82), built into the price of Standard and Premium, and never sold while it can't be read. | `extras.owing`; the catalogue's `extra.owing`; `background_offered()` | ACL ss 29(1)(i), 36, 48; section 29's exchange rate |
 | What's sent is the number plate and its state, or the VIN: never who's selling, and we don't ask who it's registered to. An answer is held to the make and year on the listing, so a plate typed wrong says "couldn't match it" and never shows another vehicle's record; and it's kept for what the listing said then, so a changed make or year is looked at again before anything's shown. Kept for a year after the listing ends. | `background_ask_doc()`, `VehicleAsk`, `background_key()`, `background_prune()`; Privacy ("Background checks", "How long we keep it") | APPs 1, 3, 5, 6 and 11 |
 | Stopping bids on one recorded as stolen, and a sale by an offer, are decided by a program alone, and Privacy says so with how to have a person look again. | Privacy ("Decisions made with computer programs") | APPs 1.7 and 1.8 (from 10 December 2026) |
 
@@ -2971,18 +2972,18 @@ for what we need, so each is a phone call.
 | PPSR Cloud | An API over the PPSR | For each search |
 | The PPSR itself | A search by VIN only (so nothing by number plate), and written approvals first | $2 a search |
 
-What to ask for: the price of a check by number plate for stolen, written off and registered, and the price with money owing;
-in writing, that results can be shown on public listings and kept for a year, and that the buyer can be given the whole VIN;
-a test account; and how it tells us when something changes in its 14 days.
+What to ask for: the price of a check by number plate for stolen, written off and registered, the price of a PPSR search, and
+the price of a whole history report with the PPSR's certificate (our team types all three in: section 113); in writing, that
+results can be shown on public listings and kept for a year, that the buyer can be given the whole VIN, and that a history
+report can be sold to a member and kept 7 years; a test account; and how it tells us when something changes in its 14 days.
 
 **Still to read, before checks are switched on.** What New South Wales and Victoria ask an ad for a vehicle to show (a number
 plate, or a VIN when it isn't registered), and whether that reaches a private seller's ad on a marketplace. Ours asks a seller
 for one or the other and shows it on the listing, which is what those rules are understood to want; they haven't been read
 again for this section.
 
-Not yet: a supplier's own class behind `IVehicleChecks`; filling a listing in from its number plate; the full history report
-(the comparison's tenth build); reading the records again when an auction closes or something is bought with Buy Now; and the first
-website's and the Expo app's screens.
+Not yet: a supplier's own class behind `IVehicleChecks`; filling a listing in from its number plate; reading the records again
+when an auction closes or something is bought with Buy Now; and the first website's and the Expo app's screens.
 
 Sources:
 - Trade Me Help, background checks: https://help.trademe.co.nz/hc/en-us/articles/13977596525711 and https://help.trademe.co.nz/hc/articles/360025583331
@@ -3033,3 +3034,80 @@ Sources:
 - ANCAP, terms of use: https://www.ancap.com.au/terms-of-use; How Safe Is Your Car: https://howsafeisyourcar.com.au/
 - Green Vehicle Guide, its web service for businesses: https://greenvehicleguide.gov.au/pages/Information/RegisterForAccount
 - Competition and Consumer Act 2010 (Cth), Schedule 2 (Australian Consumer Law), ss 18, 29
+
+## 113. Every vehicle check is paid for (28 December 2026)
+
+Rory (28 December 2026 in Auckland): "The checks are going to be built into the listing prices never free automatic otherwise
+we are losing money". Until then section 111's records were read for nothing as a listing was put up again, as its number
+plate changed, when its seller asked and every time an offer was accepted. Now a supplier is only asked when something has
+paid for it, and the database won't make a check with nothing behind it.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| What pays for one. A listing's price: one check as it's listed, and one more as an offer on it is accepted (money owing too where its package has it, or its seller added it). A dealer package: the same for each listing it covers, up to twice its number of listings in any 30 days. A free promotion our team gives, since a person decided. And another check, bought. A listing put up again free, renewed free or put up again after a sale fell through pays for nothing: it keeps the check it had, with its day, for 90 days, and whatever was paid for and never used. Our team can have one read by hand. | `background_credits`, `background_paid_for()`, `background_credit()`, `background_checks_paid()` (migration 159); `tests/unit/paidchecks.test.mjs`; the DB test's background checks block | Rory's decision |
+| It's said before it's paid. The plan picker says that a check is built into the price, or that listing it again is free, so it keeps the last one (from which day) or has none, and what another costs. Nothing calls a check free: it's part of what the listing costs. | `background_plan()`, `BACKGROUND_PAYS` (`src/lib/background.ts`); the plan picker on the website and in both apps; seller terms s 4 | ACL ss 18, 29(1)(i) and (g), 48 |
+| A check says the day it was read, and stops being shown after 90 days; the listing then says it's out of date and has none, never that nothing's recorded. One that says it's stolen stays for as long as it's listed. | `background_limits()` (`shownDays`), `lot_background()` (state `old`) | ACL ss 18, 29(1)(a): an old answer shown as today's would mislead |
+| No price can lose money on its checks. Our team types in what the supplier charges for the records, a PPSR search and a history report, before GST. Until every price that pays for them covers them, nothing's asked for, sold or shown, and the staff page names the price that falls short; a price can't be planned, or tested on some members, below what its checks cost. | `vehicle_cover()`, `vehicle_covered()`, `vehicle_price_ok()`; Admin → Vehicle checks, Admin → Prices | Rory's decision; section 29 (prices and their notice) |
+| Another check is $6.60, GST included, a price our team can plan a change to with the usual 14 days' notice of a rise. It's read as soon as it's paid for, and buyers see what it says, whatever that is: the button says so first. If the records can't be read, or the listing ended while it was being paid for, all of it goes back the way it was paid, without being asked for. | `background_buy()`, `service_sales`, `background_sweep()`, `service_refund()`; `BACKGROUND_SELLER.buyNote`; terms s 4 | ACL s 36 (payment isn't taken for what won't be supplied), ss 60 to 62, 267 and 268 (services: due care, fit for purpose, within a reasonable time); section 91 (refunds) |
+| What's bought on its own is one of our fees like any other: paid from the balance, on a business's account or by card, with the total and the way it's paid on the button; its own tax invoice (or a line on the monthly one), its place in the books, and the one refund flow with an adjustment note. | `service_sales`, `ledger_service()`, `service_invoice_doc()`, `fee_refund_of()`; `ServicePay` on the website and in both apps | A New Tax System (Goods and Services Tax) Act 1999 (Cth), ss 29-70, 29-75; ACL s 48; sections 27, 36, 80 and 91 |
+| A private seller who has already sold the most vehicles we let one sell in 12 months hears it before they pay for another listing, not after. It used to be said only as a listing went live, once its fee had been paid. | `ListingsEndpoints` (`platform_listing_limit()` as the last step is confirmed); `ListingApiTests` | ACL s 36 |
+
+**For Rory.** Today's cheapest listing of a vehicle is $9 (an asking price in the lowest price band), which leaves $8.18 before
+GST for two looks at the records and one PPSR search; the cheapest auction is $19. When a supplier's prices are typed in on Admin
+→ Vehicle checks, the page says which prices cover them and what's left of each. The ones that don't are put up first (Admin →
+Prices, with 14 days' notice once there are members), or the checks stay off.
+
+Not yet: the supplier itself (section 111's Decision 2), and buying another check on the first website or in the Expo app.
+
+## 114. Before you buy: a history report, an inspection and a mechanic (28 December 2026)
+
+Rory (28 December 2026 in Auckland): "Move onto build 10", the comparison's tenth. Under the background check on a car's
+listing Trade Me has a full history report to buy and a pre-purchase inspection to book, each with the company that does it, and
+its motors pages have Find a mechanic, run by a company it owns part of. Ours has the three of them: a report we sell, made
+of Australia's records; inspections and mechanics booked with companies we link to, on their own sites; and, first, the
+businesses on Tyrebiter with a workshop near you.
+
+All three are built and tested, and off until there's someone behind each: a supplier for the reports (the same Decision 2),
+an inspection company, and a mechanic finder. Find a mechanic comes on by itself once a business with a workshop is on
+Tyrebiter.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A history report says what was recorded and when it was read, and no more: "Not recorded as written off", never that a vehicle's fine. What would stop someone buying it comes first; records can be late or wrong; it isn't an inspection. When the plate or VIN on a listing is for something else, the report says that before anything else, and one can't be bought for a listing whose plate is already known not to be its own. | `REPORT`, `reportSections()` (`src/lib/vehicleReport.ts` = `Words/VehicleReport.cs`); `report_start()`; terms s 4; Help; `tests/unit/beforeyoubuy.test.mjs` | ACL ss 18, 29(1) |
+| Its PPSR search is worth something to its buyer, and the report says exactly what: bought that day or the day after, when it's the vehicle with that VIN and they don't know of money owing, a lender generally can't take it from them. Later than that, they're told to search again. The PPSR's own certificate comes with it, to keep. | `REPORT.owingNoHelp`; `vehicle_reports.certificate`, `/api/reports/{id}/certificate`; Help ("Is a history report enough…") | Personal Property Securities Act 2009 (Cth), s 45; the PPSR, "Searching and buyer protections" |
+| Kilometres that go down are pointed out with both days and both readings, as something to ask about: it can be a typing mistake or a replaced instrument cluster. It never says anyone wound them back. | `odometerDrop()`, `REPORT.kmDropHelp` | ACL ss 18, 29(1); Defamation Act 2005 (Qld): nothing said about a person that isn't recorded |
+| Nothing in it says who owns or has owned the vehicle, or who was selling it here. A sale made by an offer doesn't say its price, as nowhere else does (section 100). Who's owed money is shown, since the certificate its buyer gets says it. | `vehicle_listings()`; `VehicleReport`; Privacy ("Vehicle history reports") | Privacy Act 1988 (Cth), APPs 3 and 6 |
+| It's $24.95, GST included, paid from the balance, on account or by card (section 113), and said on the button. If the records don't know the number plate or VIN, can't be read after five tries, or nobody's there to answer for a day, all of it goes back without being asked for. | `service.report`, `report_record()`, `reports_mark()`; terms s 4 | ACL ss 36, 48, 60 to 62, 267, 268; section 91 |
+| It's kept for its buyer for 7 years, as the record of its sale is, and can be saved as a PDF; it goes when they delete their account. Buying one, and being told it's ready, tells the seller nothing. | `reports_prune()`, `reports_forget()`; Privacy ("How long we keep it") | APP 11.2; Income Tax Assessment Act 1936 (Cth), s 262A (the sale's own record) |
+| The apps open our website to buy one, in the phone's browser, and show what's been bought. A report could be read by Apple as digital content, which its rules want bought through Apple outside its exceptions; sold on the website, it's what a listing on the website already sells. **Before the iPhone app goes to Apple: read the rule on links to a website that sells, and say in the review notes what the row is for. If Apple says no, the row goes and nothing else changes. From 1 March 2027 (3 May at the latest, if Apple's appeal doesn't put it off) the Federal Court's orders stop it asking that of apps in Australia, before we launch in June: then a report can be bought in the app as a check is.** Another background check is bought in the app: it's work done on the seller's own listing, one of our listing fees (section 110). | `BeforeYouBuyRows`, `ReportsView` (iPhone); `BeforeYouBuy.kt`, `Reports.kt` (Android) | Apple, App Review Guidelines 3.1.1 and 3.1.3; Google Play, Payments policy; section 110's sources |
+| Inspections and mechanics are done by separate businesses, and we say so wherever one's shown: they're booked and paid on their own site, they answer for their own work, we don't recommend one over another, and whether one pays us is on its card. Each is only offered where it works and for what it looks at. | `partners.states`, `.categories` (migration 160); `REFERRER_NOTE.inspection` and `.mechanic` (`src/lib/partners.ts`); terms ss 7 and 14 | ACL ss 18, 29(1)(h) (sponsorship, approval or affiliation); ACCC, on paid placement and referral fees |
+| Following a link from a listing can hand that company what the listing already shows (its number, make, model, year, plate, suburb and state), so nobody types it twice; never the buyer's name or anything about them. | `referralTarget()` (`src/lib/finance.ts` = `Links.ReferralTarget`), `/go/{partner}?lot=`; Privacy ("Booking an inspection or a mechanic") | APPs 5 and 6 |
+| Buyers are told to ask the seller before booking an inspection, and at an auction to have it done before they bid, because a winning bid is a purchase. A report on what something's like doesn't undo one. | `INSPECTIONS_PAGE` (`src/lib/beforeYouBuy.ts`); terms s 5 | ACL s 18; the terms' own rule that a bid is binding |
+| Find a mechanic is in order of distance and nothing else: a place in it can't be paid for. A business is in it because it offers workshop and servicing on its own store. | `workshops_near()`, `workshops_any()`; Help ("How does my workshop get into Find a mechanic?") | ACL ss 18, 29(1) |
+| Repairing vehicles for the public needs a licence in New South Wales, Western Australia and the ACT, and a repairer's ads there have to carry its number. So a business in one of them gives its licence number before its workshop is shown, on its store, on its listings or in Find a mechanic, and it's shown with it; one that moves there gives it first. We check that it's written like a licence number, not that it's current: the business answers for that. | `repair_licence_states()`, `stores_workshop_licence()`, `dealer_services_clean()` = `REPAIR_LICENCE_STATES` (`src/lib/dealerServices.ts`); seller terms s 11 | Motor Vehicle Repairers Act 2003 (WA) and Consumer Protection WA's checklist for repairers; Motor Dealers and Repairers Act 2013 (NSW) and its regulation; Fair Trading (Motor Vehicle Repair Industry) Act 2010 (ACT) |
+
+**Decision 2, the rest of it: who to work with.** From their own websites, 28 December 2026.
+
+| For | First to ask | Why, and who else |
+| --- | --- | --- |
+| The records and the history report | InfoAgent (section 111) | One company for both, by number plate or VIN. Reports like ours sell for up to $36.95 (Equifax CarHistory), so $24.95 leaves room for its price; ask for the odometer readings and the PPSR's certificate as well |
+| Inspections | Carinspect | Works in every state and territory and already does this for Gumtree's buyers (since June 2024), at about $289. RedBook Inspect belongs to carsales, a competitor |
+| Mechanics | AutoGuru | More than 9,000 workshops across Australia, booked online |
+
+What to ask each one: a link we can send people through with the listing's details in it, what it pays us (it's shown on its
+card), which states and vehicles it covers, and its price for the card. Our team adds each on Admin → Partners in a few
+minutes; nothing has to be built.
+
+**Still to read before launch.** New South Wales remade its repairers' regulation from 1 September 2025; the new one's rule on
+what an ad has to show couldn't be opened from here. Ours asks for the licence number there either way.
+
+Not yet: the companies themselves; buying a report inside the apps (above); "near me" from the phone's own
+location on Find a mechanic, which asks for a suburb or postcode; and the first website's and the Expo app's screens.
+
+Sources:
+- Trade Me, a car's listing with both rows: https://www.trademe.co.nz/a/motors/cars/nissan/nv200/listing/5648456059/consumer-finance; Trade Me Help, on inspections before buying: https://help.trademe.co.nz/hc/en-us/articles/360007263391; MotorWeb, its inspection partners: https://motorweb.co.nz/pub/vehicle/365476618/ppi
+- Trade Me, on My Auto Shop and its share in it: https://trademe.co.nz/c/motors/news/trade-me-invests-in-auto-repair-start-up-my-auto-shop
+- PPSR, "Searching and buyer protections": https://www.ppsr.gov.au/searching-and-buyer-protections
+- Consumer Protection WA, on repairers' licences and ads: https://commerce.wa.gov.au/consumer-protection/proactive-compliance-motor-vehicle-repair-business
+- Equifax CarHistory: https://www.equifax.com.au/carhistory; Carinspect with Gumtree: https://fleetautonews.com.au/gumtree-partners-with-carinspect-to-offer-pre-purchase-inspections; AutoGuru: https://www.autoguru.com.au/memberships
+- Competition and Consumer Act 2010 (Cth), Schedule 2 (Australian Consumer Law), ss 18, 29, 36, 48, 60 to 62, 267, 268; Personal Property Securities Act 2009 (Cth), s 45; Privacy Act 1988 (Cth), Schedule 1
