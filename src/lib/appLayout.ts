@@ -64,7 +64,7 @@ export const SCREENS: Record<string, Spread> = {
   stores: 'full', store: 'full', compare: 'full', member: 'full', myListings: 'full', chats: 'full', value: 'full',
   search: 'page', notifications: 'page', savedSearches: 'page', purchases: 'page', purchase: 'page', chat: 'page', lotChat: 'page',
   listItem: 'page', myListing: 'page', shippingTemplates: 'page', dispute: 'page', legal: 'page', help: 'page', finance: 'page', insurance: 'page',
-  inspections: 'page', mechanics: 'page', reports: 'page', report: 'page',
-  account: 'form', details: 'form', alerts: 'form', balance: 'form', deleteAccount: 'form', security: 'form', savedCards: 'form', fileDispute: 'form',
+  inspections: 'page', mechanics: 'page', reports: 'page', report: 'page', couriers: 'page', courier: 'page',
+  account: 'form', details: 'form', alerts: 'form', balance: 'form', deleteAccount: 'form', security: 'form', savedCards: 'form', fileDispute: 'form', newCourier: 'form',
   signIn: 'narrow', join: 'narrow', forgot: 'narrow',
 };

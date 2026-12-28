@@ -118,7 +118,7 @@ fun ReportsContent(mine: List<ReportRow>?, failed: Boolean, checking: Boolean, p
                 mine.forEach { r ->
                     HorizontalDivider(color = C.line)
                     Row(
-                        Modifier.fillMaxWidth().clickable(role = Role.Button) { nav.go(Route.Report(r.id)) }.semantics(mergeDescendants = true) {}.padding(vertical = 14.dp)
+                        Modifier.fillMaxWidth().clickable(role = Role.Button) { nav.push(Route.Report(r.id)) }.semantics(mergeDescendants = true) {}.padding(vertical = 14.dp)
                             .testTag("report-${r.id}"),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {

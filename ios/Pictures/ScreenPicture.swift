@@ -19,6 +19,7 @@ struct ScreenPicture {
     static let shopping = "2026-12-19T06:00:00Z"
     static let reporting = "2026-12-22T01:00:00Z"
     static let checking = "2026-12-28T02:00:00Z"
+    static let sending = "2026-12-29T02:00:00Z"
 
     /// The app as it opens from a link to the website ("/lot/10599"); with none, on Discover.
     static func link(_ name: String, _ link: String? = nil, at: String = browsing, member: Bool = false, answers: [String: String] = [:],
@@ -145,6 +146,23 @@ struct ScreenPicture {
         },
         .link("Shipping templates", "/sell/shipping-templates", at: members, member: true, answers: ["/api/seller/shipping-templates": "shipping-templates.json"]),
         .sheet("A shipping template") { room in TemplatePicture(room: room) },
+        // shipping estimates and Book a courier (migration 162): what it'd cost to each state, booking one, and where each is
+        ScreenPicture(name: "List an item, courier costs", at: sending, member: true) { room in
+            let estimate = try JSONDecoder().decode(CourierEstimate.self, from: room.answer("courier-estimate.json"))
+            let ask = CourierAsk(from: estimate.from, template: false, parcel: .constant(ParcelDraft(estimate.parcel)), use: { _ in })
+            return AnyView(ScrollView { CourierEstimateBox(ask: ask, shown: estimate).padding(Metrics.gutter) }.background(Palette.bg))
+        },
+        ScreenPicture(name: "Book a courier", at: sending, member: true, answers: ["/api/couriers/form": "courier-form.json", "/api/services": """
+        {"balance":45.15,"ready":true,"account":null,"autopay":null,"cards":[{"id":1,"brand":"visa","last4":"4242","name":"Visa ending 4242","exp_month":12,"exp_year":2028,"state":"ok"}]}
+        """]) { room in
+            let prices = try JSONDecoder().decode(CourierPrices.self, from: room.answer("courier-prices.json"))
+            return AnyView(NavigationStack { NewCourierView(sale: "00000000-0000-4000-8000-000000001620", shown: prices) })
+        },
+        .link("Courier bookings", "/account/couriers", at: sending, member: true, answers: ["/api/couriers": "couriers.json"]),
+        .link("Courier, booked", "/account/couriers/4", at: sending, member: true, answers: ["/api/couriers/4": "courier.json"]),
+        .link("Courier, on its way", "/account/couriers/3", at: sending, member: true, answers: ["/api/couriers/3": "courier-way.json"]),
+        .link("My listing, couriers", at: sending, member: true, answers: ["/api/seller/listings": "seller-couriers.json"]) { $0.nav.go(.myListing(id: 10987)) },
+        .link("Purchase, its courier", "/account/invoices/1", at: sending, member: true, answers: ["/api/purchases/1": "purchase-courier.json"]),
         .link("My listings", "/sell/dashboard", at: members, member: true),
         .link("My listing, live auction", at: members, member: true) { $0.nav.go(.myListing(id: 10717)) },
         .link("My listing, sold", at: members, member: true) { $0.nav.go(.myListing(id: 10719)) },
@@ -178,7 +196,7 @@ private struct TemplatePicture: View {
 
     var body: some View {
         if let w = room.app.words.templates, let data = try? room.answer("shipping-templates.json"), let one = try? JSONDecoder().decode(ShippingTemplates.self, from: data).templates.first {
-            TemplateEditor(w: w, title: "\(w["edit"]): \(one.name)", zone: "Brisbane", draft: TemplateDraft(one), saved: { _ in }, close: {})
+            TemplateEditor(w: w, title: "\(w["edit"]): \(one.name)", zone: "Brisbane", draft: TemplateDraft(one), parcel: ParcelDraft(one.parcel), saved: { _ in }, close: {})
         }
     }
 }

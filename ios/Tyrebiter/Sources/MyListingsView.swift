@@ -107,7 +107,7 @@ struct ToSendBox: View {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(t.what).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
-                            Text(Words.sendByLine(t.sendBy, seller: true, state: t.state) ?? "")
+                            Text(t.courier ?? Words.sendByLine(t.sendBy, seller: true, state: t.state) ?? "")
                                 .font(t.state == "due" ? Txt.small : Txt.label)
                                 .foregroundStyle(t.state == "late" ? Palette.urgent : Palette.ink)
                                 .multilineTextAlignment(.leading)

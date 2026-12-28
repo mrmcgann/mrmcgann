@@ -24,6 +24,7 @@ struct ShippingTemplatesView: View {
     private struct Editing: Identifiable {
         let id = UUID()
         let draft: TemplateDraft
+        let parcel: ParcelDraft
         let title: String
     }
 
@@ -57,7 +58,7 @@ struct ShippingTemplatesView: View {
         .task { await load() }
         .sheet(item: $editing) { e in
             if let w {
-                TemplateEditor(w: w, title: e.title, zone: zone, draft: e.draft) { change in
+                TemplateEditor(w: w, title: e.title, zone: zone, draft: e.draft, parcel: e.parcel) { change in
                     templates = change.templates
                     editing = nil
                     said = w.saved(changed: change.changed, kept: change.kept)
@@ -162,7 +163,7 @@ struct ShippingTemplatesView: View {
 
     private func start(_ t: ShippingTemplate?, _ w: TemplateWords) {
         (said, error, asking, using) = (nil, nil, nil, nil)
-        editing = Editing(draft: t.map { TemplateDraft($0) } ?? TemplateDraft(blank: w.blank), title: t.map { "\(w["edit"]): \($0.name)" } ?? w["make"])
+        editing = Editing(draft: t.map { TemplateDraft($0) } ?? TemplateDraft(blank: w.blank), parcel: ParcelDraft(t?.parcel), title: t.map { "\(w["edit"]): \($0.name)" } ?? w["make"])
     }
 
     private func act(_ work: () async throws -> Void) async {
@@ -224,6 +225,8 @@ struct TemplateEditor: View {
     let title: String
     let zone: String
     @State var draft: TemplateDraft
+    /// What they send it in, for a courier's prices (migration 162).
+    @State var parcel: ParcelDraft
     let saved: (TemplateChange) -> Void
     let close: () -> Void
     @State private var busy = false
@@ -237,7 +240,7 @@ struct TemplateEditor: View {
                         .onChange(of: draft.name) { _, now in if now.count > w.limits.name { draft.name = String(now.prefix(w.limits.name)) } }
                     ShippingParts(form: draft.form, several: true, change: ShippingChanges(
                         pickup: { draft.pick($0) }, mode: { draft.mode($0) }, row: { row($0) }, add: { draft.addRow() }, remove: { draft.removeRow($0) }, per: { draft.set(per: $0) }),
-                        each: { asks($0) })
+                        courier: courier, each: { asks($0) })
                     if draft.form.shipMode == "costs" { combined }
                     if draft.ships { times }
                     VStack(alignment: .leading, spacing: 8) {
@@ -261,6 +264,15 @@ struct TemplateEditor: View {
         .sheetPage(.tall)
         // half written, it's only closed by saying so
         .interactiveDismissDisabled()
+    }
+
+    /// What a courier would cost to each state (migration 162): a template isn't anywhere, so it asks where they'd send from.
+    private var courier: CourierAsk? {
+        guard app.config?.couriers == true else { return nil }
+        let p = member.profile
+        return CourierAsk(from: CourierParty(suburb: p?.suburb ?? "", state: p?.state ?? "", postcode: p?.postcode ?? ""), template: true, parcel: $parcel) {
+            draft.use($0, most: app.words.sell?.shipMax ?? 10)
+        }
     }
 
     /// One of the seller's own costs, as it is now.
@@ -312,7 +324,7 @@ struct TemplateEditor: View {
         error = nil
         defer { busy = false }
         do {
-            saved(try await app.api.saveTemplate(draft))
+            saved(try await app.api.saveTemplate(draft, parcel: app.keptParcel(parcel)))
         } catch {
             self.error = member.words(error)
         }

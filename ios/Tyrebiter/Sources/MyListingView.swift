@@ -645,8 +645,10 @@ struct SaleBox: View {
                     }
                 }
             }
+            // a courier for it (migration 162): booked from here, and followed; it marks it as sent once it's picked up
+            SaleCourier(invoice: sale.invoice, courier: sale.courier, can: sale.courierCan, seller: true)
             // sending it (migration 93): once it's paid, by the day it's due, then marked as sent with its tracking
-            if sale.paid && sale.sends {
+            if sale.paid && sale.sends && sale.courier?.carrying != true {
                 if sale.sentAt != nil && !marking {
                     (Text(dw["sentSeller"]).bold() + Text(Words.trackingLine(courier: sale.sentCourier, number: sale.sentNumber).map { " " + $0 } ?? ""))
                         .font(Txt.body).foregroundStyle(Palette.ink)

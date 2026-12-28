@@ -6,7 +6,7 @@ export const APP_ID = "au.com.tyrebiter.app";
 
 /** The website's pages the apps open: an exact page, or a whole section when it ends in "/". */
 export const APP_LINK_PATHS: readonly string[] = [
-  "/account", "/account/balance", "/account/cards", "/account/chats", "/account/chats/", "/account/disputes/", "/account/notifications", "/account/invoices/", "/account/recently-viewed", "/account/reports", "/account/reports/", "/auctions", "/compare", "/finance", "/help",
+  "/account", "/account/balance", "/account/cards", "/account/chats", "/account/chats/", "/account/couriers", "/account/couriers/", "/account/disputes/", "/account/notifications", "/account/invoices/", "/account/recently-viewed", "/account/reports", "/account/reports/", "/auctions", "/compare", "/finance", "/help",
   "/inspections", "/insurance", "/join", "/lot/", "/mechanics", "/members/", "/privacy", "/sell/dashboard", "/sell/new", "/sell/shipping-templates", "/seller-agreement", "/signin", "/stores",
   "/stores/", "/terms", "/value-my-car", "/watchlist", "/website-terms",
 ];

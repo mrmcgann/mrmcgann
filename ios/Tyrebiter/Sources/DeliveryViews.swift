@@ -125,8 +125,10 @@ struct PurchaseDelivery: View {
                 if let to = detail.shipTo {
                     (Text("\(w["sendTo"]): ").foregroundStyle(Palette.muted) + Text(Words.shipToLine(to)).foregroundStyle(Palette.ink)).font(Txt.small)
                 }
-                // the day it's to be sent by, and once it's sent, how (migration 93)
-                if detail.sentAt != nil {
+                // the day it's to be sent by, and once it's sent, how (migration 93); one with a courier says where it is, below
+                if detail.courier?.carrying == true {
+                    EmptyView()
+                } else if detail.sentAt != nil {
                     (Text(w["sentBuyer"]).font(Txt.strong) + Text(Words.trackingLine(courier: detail.sentCourier, number: detail.sentNumber).map { " " + $0 } ?? ""))
                         .font(Txt.body).foregroundStyle(Palette.ink)
                 } else if let by = Words.sendByLine(detail.sendBy, seller: false, state: detail.sendState) {
@@ -135,6 +137,8 @@ struct PurchaseDelivery: View {
                         Text(by).font(detail.sendState == "today" ? Txt.strong : Txt.body).foregroundStyle(Palette.ink)
                     }
                 }
+                // its courier (migration 162): where the one that's booked is, or sending one for something they'd have to pick up
+                SaleCourier(invoice: detail.purchase.id, courier: detail.courier, can: detail.courierCan)
                 if detail.sentAt == nil, detail.sendState == "late" || detail.canCancel,
                    let line = Words.cancelLine(from: detail.cancelFrom, can: detail.canCancel, seller: false) {
                     Text(line).font(Txt.body).foregroundStyle(Palette.ink)

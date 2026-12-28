@@ -79,7 +79,7 @@ struct ReportsView: View {
 
     private func row(_ r: ReportRow, _ w: WordSet) -> some View {
         let day = BackgroundWords.day(r.at)
-        return Button { nav.go(.report(id: r.id)) } label: {
+        return Button { nav.push(.report(id: r.id)) } label: {
             VStack(spacing: 14) {
                 Divider()
                 HStack(spacing: 12) {

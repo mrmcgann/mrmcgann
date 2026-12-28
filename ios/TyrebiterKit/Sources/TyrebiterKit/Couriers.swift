@@ -305,7 +305,9 @@ public struct CourierOption: Decodable, Sendable, Hashable, Identifiable {
     }
 
     /// "Swift Couriers, Road".
-    public var name: String { [carrier, service ?? ""].filter { !$0.isEmpty }.joined(separator: ", ") }
+    public var name: String { Self.name(carrier, service) }
+
+    static func name(_ carrier: String, _ service: String?) -> String { [carrier, service == carrier ? "" : service ?? ""].filter { !$0.isEmpty }.joined(separator: ", ") }
 }
 
 /// Each courier's price between two places, for an hour.
@@ -349,6 +351,9 @@ public struct CourierBooking: Decodable, Sendable, Hashable, Identifiable {
     public struct Event: Decodable, Sendable, Hashable {
         public var at: String?
         public var what: String
+
+        /// When, on their own clock: "3:04 pm", "Yesterday, 3:04 pm", "22 Dec, 3:04 pm".
+        public func when(zone: TimeZone = .current, now: Date = Date()) -> String { Words.whenOn(at, zone: zone, now: now) }
     }
 
     public var id: Int64
@@ -363,6 +368,7 @@ public struct CourierBooking: Decodable, Sendable, Hashable, Identifiable {
     public var tone: String
     public var events: [Event]
     public var carrier: String
+    public var service: String?
     public var signed: Bool
     public var number: String?
     public var day: String
@@ -382,8 +388,10 @@ public struct CourierBooking: Decodable, Sendable, Hashable, Identifiable {
     public var extra: Double?
     public var madeAt: String?
     public var sale: ServiceSale?
+    /// The sale it's for: its invoice, and its listing's title and number.
     public var invoice: String?
     public var listing: String?
+    public var lot: Int64?
     public var canCancel: Bool
     public var cancelling: Bool
     public var canAsk: Bool
@@ -392,7 +400,7 @@ public struct CourierBooking: Decodable, Sendable, Hashable, Identifiable {
     public var answer: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, ref, mine, role, status, title, line, tone, events, carrier, signed, number, day, route, contents, parcel, print, label, missed, from, to, note, price, extra, sale, invoice, listing
+        case id, ref, mine, role, status, title, line, tone, events, carrier, service, signed, number, day, route, contents, parcel, print, label, missed, from, to, note, price, extra, sale, invoice, listing, lot
         case cancelling, asked, answer, dayFrom = "day_from", dayTo = "day_to", madeAt = "made_at", canCancel = "can_cancel", canAsk = "can_ask"
     }
 
@@ -408,6 +416,7 @@ public struct CourierBooking: Decodable, Sendable, Hashable, Identifiable {
         tone = c.or(.tone, "wait")
         events = c.or(.events, [])
         carrier = c.or(.carrier, "")
+        service = c.maybe(.service)
         signed = c.or(.signed, false)
         number = c.maybe(.number)
         day = c.or(.day, "")
@@ -428,6 +437,7 @@ public struct CourierBooking: Decodable, Sendable, Hashable, Identifiable {
         sale = c.maybe(.sale)
         invoice = c.maybe(.invoice)
         listing = c.maybe(.listing)
+        lot = c.maybe(.lot)
         canCancel = c.or(.canCancel, false)
         cancelling = c.or(.cancelling, false)
         canAsk = c.or(.canAsk, false)
@@ -435,6 +445,8 @@ public struct CourierBooking: Decodable, Sendable, Hashable, Identifiable {
         answer = c.maybe(.answer)
     }
 
+    /// "Swift Couriers, Road".
+    public var name: String { CourierOption.name(carrier, service) }
     /// It's on its way to being picked up or there: a sale it's for is sent by it.
     public var carrying: Bool { status != "cancelled" && status != "failed" }
     /// It's being booked or tracked, so where it is changes: how long until it's looked at again, or never.

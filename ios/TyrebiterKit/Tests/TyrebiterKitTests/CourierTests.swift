@@ -102,10 +102,12 @@ struct CourierTests {
         let bought = try saved(ServiceBought.self, "courier-booked.json")
         #expect(bought.paid && bought.sale?.kind == "courier" && bought.courier?.status == "booked")
         let one = try saved(CourierBooking.self, "courier.json")
-        #expect(one.mine && one.label && one.canCancel && one.canAsk && one.price == 12.74 && one.number == "SR00004AU" && one.lookAgain == nil && one.carrying && !one.missed)
+        #expect(one.mine && one.label && one.canCancel && one.canAsk && one.price == 12.74 && one.number == "SR00004AU" && one.lookAgain == nil && one.carrying && !one.missed && one.name == "Sample Road, Road" && one.lot == 10987 && one.invoice != nil)
         #expect(w.todo(one).count == 3 && w.facts(one).first == CourierWords.Fact(label: "Pick-up", value: "Wednesday 30 December, between 9am and 5pm"))
         let way = try saved(CourierBooking.self, "courier-way.json")
         #expect(way.title == "On its way" && way.tone == "good" && way.events.map(\.what) == ["On its way", "Picked up from the sender"] && w.todo(way).isEmpty && !way.label)
+        let utc = try #require(TimeZone(identifier: "UTC")), noon = try #require(ISO8601DateFormatter().date(from: "2026-12-28T12:00:00Z"))
+        #expect(way.events.first?.when(zone: utc, now: noon) == "8:00 pm" && way.events.last?.when(zone: utc, now: noon) == "3:00 am")
         let all = try saved(Couriers.self, "couriers.json")
         #expect(all.on && all.couriers.map(\.status) == ["booked", "cancelled", "collected", "delivered"] && all.couriers[1].sale?.refunded == true)
         // on a sale, for its seller and its buyer

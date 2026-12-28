@@ -59,6 +59,8 @@ struct ListItemView: View {
     /// Their shipping templates (migration 92), and the one it's on: its pick-up and shipping, until they change either.
     @State private var templates: [ShippingTemplate] = []
     @State private var template: Int64?
+    /// What it's sent in, for a courier's prices (migration 162).
+    @State private var parcel = ParcelDraft()
 
     struct Finished: Equatable {
         var live: Bool
@@ -466,7 +468,7 @@ struct ListItemView: View {
             ShippingParts(form: form, several: buyOnly && (Int(form.text("quantity")) ?? 1) > 1, change: ShippingChanges(
                 pickup: { p in ship { $0.set("pickup", p) } }, mode: { m in ship { $0.setShipMode(m) } }, row: { shipRow($0) },
                 add: { ship { $0.shipping.append(ShipRow()) } }, remove: { i in ship { if $0.shipping.indices.contains(i) { $0.shipping.remove(at: i) } } },
-                per: { p in ship { $0.set("ship_per", p) } }))
+                per: { p in ship { $0.set("ship_per", p) } }), courier: courier)
             Text(w?.list["payHow"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
             ForEach(w?.payMethods ?? [], id: \.value) { m in
                 CheckRow(label: m.label, on: methods.contains(m.value)) {
@@ -481,6 +483,14 @@ struct ListItemView: View {
         }
         // as the step opens, and again once they're back from changing one
         .onAppear { Task { await loadTemplates() } }
+    }
+
+    /// What a courier would cost to each state from where it is (migration 162), for something a courier can carry.
+    private var courier: CourierAsk? {
+        guard parts, app.config?.couriers == true else { return nil }
+        return CourierAsk(from: CourierParty(suburb: form.text("suburb"), state: form.text("state"), postcode: form.text("postcode")), template: false, parcel: $parcel) { options in
+            ship { $0.use(options, most: w?.shipMax ?? 10) }
+        }
     }
 
     /// One of their shipping templates (migration 92), its pick-up and shipping filled in below; changing either takes it
@@ -514,7 +524,11 @@ struct ListItemView: View {
     private func use(template to: Int64?) {
         let on = templates.first { $0.id == to }
         template = on?.id
-        if let on { form.use(on) }
+        if let on {
+            form.use(on)
+            // and what it's sent in, when the template says
+            if let sentIn = on.parcel { parcel = ParcelDraft(sentIn) }
+        }
         problem = nil
     }
 
@@ -645,7 +659,7 @@ struct ListItemView: View {
         saved = nil
         defer { busy = false }
         do {
-            let d = try await app.api.saveEdit(id, form: form, template: template, pay: pay)
+            let d = try await app.api.saveEdit(id, form: form, template: template, parcel: app.keptParcel(parcel, carried: parts), pay: pay)
             fee = nil
             if let ends = d.endsAt { closes = ends }
             let state = form.text("state")
@@ -703,7 +717,7 @@ struct ListItemView: View {
         defer { busy = false }
         do {
             let fresh = id == nil
-            let kept = try await app.api.saveListing(id: id, step: step, form: form, template: template)
+            let kept = try await app.api.saveListing(id: id, step: step, form: form, template: template, parcel: app.keptParcel(parcel, carried: parts))
             id = kept
             // what a new draft can have: how many photos, and whether its seller has a store on show (a part's video is a store's)
             if fresh, let d = try? await app.api.listingDraft(kept) { (mediaMax, videoStore) = (d.mediaMax, d.videoStore) }
@@ -734,6 +748,7 @@ struct ListItemView: View {
                 video = d.video
                 videoStore = d.videoStore
                 template = d.shipTemplate
+                parcel = ParcelDraft(d.parcel)
                 confirmed = d.confirmed
                 address = d.address
                 addressNotes = d.addressNotes
@@ -781,6 +796,7 @@ struct ListItemView: View {
         photos = []
         video = nil
         template = nil
+        parcel = ParcelDraft()
         confirmed = false
         finished = nil
         problem = nil
