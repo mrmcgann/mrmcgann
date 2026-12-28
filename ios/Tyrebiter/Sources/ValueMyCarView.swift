@@ -99,7 +99,8 @@ struct ValueMyCarView: View {
         return VStack(alignment: .leading, spacing: 8) {
             (Text(lead).font(Txt.d2) + Text(last).font(.custom("Fraunces-SemiBoldItalic", size: 38, relativeTo: .largeTitle)).foregroundColor(Palette.blue))
                 .tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-            Text(w.page["lede"]).font(Txt.muted).foregroundStyle(Palette.muted)
+            // by number plate it takes a member, and its prices aren't ours
+            Text(byPlate ? w.plate["lede"] : w.page["lede"]).font(Txt.muted).foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -48,7 +48,7 @@ struct CarValueTests {
         // every one of the page's words is there
         #expect(["name", "worth", "lede", "why", "selling", "buying", "what", "make", "model", "year", "km", "kmHint", "go", "need", "loading", "failed", "off", "low", "mid", "high", "isnt", "yours",
                  "sellTitle", "sellLine", "sellGo", "fees", "buyTitle", "buyLine", "buyGo", "closed", "inspect", "report", "changes", "more", "less"].allSatisfy { !w.page[$0].isEmpty })
-        #expect(["byDetails", "byPlate", "plate", "state", "go", "loading", "logIn", "topUpGo", "isnt"].allSatisfy { !w.plate[$0].isEmpty } && w.notes.count == 2 && w.more.count >= 3 && w.less.count >= 3)
+        #expect(["byDetails", "byPlate", "lede", "plate", "state", "go", "loading", "logIn", "topUpGo", "isnt"].allSatisfy { !w.plate[$0].isEmpty } && w.notes.count == 2 && w.more.count >= 3 && w.less.count >= 3)
     }
 
     private func same(_ c: JSON, _ got: ValueView) {

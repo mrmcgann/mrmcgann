@@ -76,7 +76,7 @@ type Answer = { v: CarValue; ask: ValueAsk } | { failed: true };
       <div class="vm-top">
         <div class="vm-say">
           <h1 class="d2">{{ heading() }} <span class="serif" style="color:var(--blue)">{{ w.worth }}</span></h1>
-          <p class="lede" style="margin:0">{{ w.lede }}</p>
+          <p class="lede" style="margin:0" data-testid="value-lede">{{ byPlate() ? pw.lede : w.lede }}</p>
         </div>
 
         @if (off()) {

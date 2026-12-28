@@ -98,6 +98,7 @@ class CarValueTest {
         assertEquals("What's your car worth?", w.kind("cars").title)
         assertEquals(w.kinds.first(), w.kind("car-parts"))
         assertTrue(w.kinds.all { it.title.endsWith(w.page["worth"]) })
+        assertTrue(listOf("byDetails", "byPlate", "lede", "plate", "state", "go", "loading", "logIn", "topUpGo", "isnt").none { w.plate[it].isEmpty() })
     }
 
     private fun same(c: JsonObject, want: JsonObject, got: ValueView) {

@@ -92,6 +92,8 @@ export const VALUE_PLATE = {
   /** the two ways, beside each other */
   byDetails: "Make and model",
   byPlate: "Number plate",
+  /** in place of the page's own lede while it's chosen: this way needs a member, and its prices aren't ours */
+  lede: "Find out what it is and what it's worth, from prices across Australia. It's free for members who are authenticated.",
   plate: "Number plate",
   state: "State it's registered in",
   go: "Value this number plate",

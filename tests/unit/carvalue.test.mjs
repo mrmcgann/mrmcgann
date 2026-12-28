@@ -139,6 +139,7 @@ same('a plate: how many, how long it is kept, and what it takes', [...plateNotes
 const words = [text(VALUE_PAGE), text(VALUE_PLATE), text(VALUE_SAID)].join(' ');
 ok('words: never a valuation, a promise or a recommendation', /not a valuation/.test(VALUE_PAGE.isnt) && /not a valuation/.test(VALUE_PLATE.isnt) && !/\b(guarantee|accurate|exact|recommend|best price|true value|market value)/i.test(words), words.match(/\b(guarantee|accurate|exact|recommend|best price|true value|market value)/i));
 ok('words: said on every price, what it leaves out and what never to use it for', ['condition', 'history', 'insurance', 'finance', 'tax'].every((k) => VALUE_PAGE.isnt.includes(k) && VALUE_PLATE.isnt.includes(k)));
+ok('words: by number plate it never says nobody needs to log in, or that it is from our own sales', /for members who are authenticated/.test(VALUE_PLATE.lede) && /don't need to log in/.test(VALUE_PAGE.lede) && !/don't need|on Tyrebiter/.test(text(VALUE_PLATE)), VALUE_PLATE.lede);
 ok('words: no reference to anyone else', !/trade ?me|autograb|motorweb|infoagent|redbook/i.test(words));
 ok('words: its description is what a search engine shows', VALUE_PAGE.description.length >= 70 && VALUE_PAGE.description.length <= 160, VALUE_PAGE.description.length);
 ok("sitemap: only while it's in the menus", vehicleSitemap({ value: true }, 'https://x').some((e) => e.url === 'https://x/value-my-car') && !vehicleSitemap({ value: false }, 'https://x').length && !vehicleSitemap(null, 'https://x').length);

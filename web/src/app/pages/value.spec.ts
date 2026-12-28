@@ -140,7 +140,10 @@ describe('Value my car (migration 161)', () => {
   it('by number plate: for members, once they are authenticated', async () => {
     const on = { value: { on: true, shown: true, plates: true } };
     const out = await open({ config: on, member: null });
+    expect(out.say('value-lede')).toBe(VALUE_PAGE.lede);
     await out.press('value-by-plate');
+    // it takes a member, so it stops saying nobody needs to log in
+    expect(out.say('value-lede')).toBe(VALUE_PLATE.lede);
     expect(out.q('value-signin')!.getAttribute('href')).toBe('/signin?next=%2Fvalue-my-car');
     expect(out.q('value-go')).toBeNull();
     TestBed.resetTestingModule();

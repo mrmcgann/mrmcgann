@@ -175,7 +175,8 @@ fun ValueContent(model: ValueModel, shared: Shared, nav: Nav) {
                         },
                         style = T.d2, modifier = Modifier.semantics { heading() },
                     )
-                    Text(w.page["lede"], style = T.muted)
+                    // by number plate it takes a member, and its prices aren't ours
+                    Text(if (model.byPlate) w.plate["lede"] else w.page["lede"], style = T.muted)
                 }
                 if (off) Empty(w.page["off"], "", inside.testTag("value-off")) else ValueForm(model, w, kind, config?.plates == true, year, shared, nav, inside)
             },
