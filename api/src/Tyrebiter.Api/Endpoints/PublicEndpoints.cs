@@ -230,9 +230,11 @@ public static class PublicEndpoints
               'report', lot_report(l.id),
               -- a car's safety and fuel ratings (migration 158): null for anything else
               'ratings', lot_ratings(l.id),
+              -- its business's special offer and finance offer (migration 163), as figures: ListingOffers.Shown() says them
+              'offers', lot_listing_offers_shown(l.id),
               'consultant', null, 'depot', null, 'sale', null, 'finance', null, 'inspector', null, 'insurers', false, 'warranty', false, 'transporter', null)::text end
             from (select 1) one left join lots l on l.id = $3 and l.status not in ('draft', 'scheduled', 'cancelled')
-            """, [site.Value.PhotoBase, site.Value.VideoBase, id]), id, db, partners, settings));
+            """, [site.Value.PhotoBase, site.Value.VideoBase, id]), id, db, partners, settings, site.Value.PhotoBase));
         if (json is null) return NotFound(ctx);
         var body = JsonNode.Parse(json)!.AsObject();
         body["fees"] = JsonNode.Parse(await FeesAsync(db, cache));
@@ -245,9 +247,10 @@ public static class PublicEndpoints
     /// <summary>
     /// A listing's partner parts, as the website's /api/lots/[id] gives them: the lender-neutral repayment estimate on the
     /// price the buyer pays (an open listing only: Finance.ListingEstimate), the inspection and transport partners taking
-    /// enquiries, and whether there are insurers and warranties to compare.
+    /// enquiries, and whether there are insurers and warranties to compare; and its business's own offers (migration 163), said
+    /// and worked out as buyers see them.
     /// </summary>
-    private static async Task<string?> WithPartnersAsync(string? json, long id, Db db, Partners partners, Settings settings)
+    private static async Task<string?> WithPartnersAsync(string? json, long id, Db db, Partners partners, Settings settings, string photoBase)
     {
         if (json is null) return null;
         var body = JsonNode.Parse(json)!.AsObject();
@@ -266,6 +269,7 @@ public static class PublicEndpoints
             if (estimate is not null) estimate["asking"] = (string?)lot["method"] == "classified";
         }
         body["finance"] = estimate;
+        body["offers"] = ListingOffers.Shown(body["offers"] as JsonObject, (path) => $"{photoBase}/{StoreEndpoints.ImageFolder}/{path}");
         body["inspector"] = Kind("inspection", true)?.DeepClone();
         // somebody to book an inspection of it with (migration 160): an open listing of a kind and in a state one of them covers
         body["inspect"] = (string?)lot["status"] == "live" && PartnerWords.For(all, "inspection", (string?)lot["state"], (string?)lot["category"]).Any();

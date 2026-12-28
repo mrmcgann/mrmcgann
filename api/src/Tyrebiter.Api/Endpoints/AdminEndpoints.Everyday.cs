@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Services;
@@ -187,6 +188,20 @@ public static partial class AdminEndpoints
                     var said = Or(b, "do") switch { "approve" => "makeApproved", "decline" => "makeDeclined", "confirm" => "makeConfirmed", _ => "makeRemoved" };
                     return Done(new JsonObject { ["note"] = AdminActions.Word(said) });
                 }
+
+                // ---- A business's lender, checked on ASIC's register before its finance offers show, and an offer of its own
+                // taken off its listings, saying why (migration 163) ----
+                case "store-lender":
+                {
+                    await db.ScalarAsync(who, "select admin_store_lender($1::bigint, $2::text, $3::text)::text",
+                        [Js.Id(b.Number("id")), Or(b, "do"), b.Truthy("note") ? Js.String(b["note"]) : null], cancel);
+                    var said = Or(b, "do") switch { "approve" => "lenderApproved", "decline" => "lenderDeclined", "confirm" => "lenderConfirmed", _ => "lenderRemoved" };
+                    return Done(new JsonObject { ["note"] = AdminActions.Word(said) });
+                }
+                case "listing-offer-off":
+                    await db.ScalarAsync(who, "select admin_listing_offer_off($1::bigint, $2::text)::text",
+                        [Js.Id(b.Number("id")), b.Truthy("note") ? Js.String(b["note"]) : null], cancel);
+                    return Done(new JsonObject { ["note"] = AdminActions.Word("listingOfferOff") });
 
                 // ---- Members ----
                 case "ban":
@@ -596,9 +611,10 @@ public static partial class AdminEndpoints
     /// whether our team has stopped its watchlist offers, when and why (migration 105); its dealer software's
     /// connections (never a secret), with those our team switched off in the last 90 days and why (migration 106); the
     /// other locations it's linked with (migration 109), by name; and the makes it asked us to show (migration 111): each
-    /// waiting or shown, with when it was last checked and how, and those that ended in the last 90 days, with why.
+    /// waiting or shown, with when it was last checked and how, and those that ended in the last 90 days, with why; and its
+    /// lenders and its special and finance offers (migration 163), the same way.
     /// </summary>
-    internal static Task<IResult> StoresPage(HttpContext ctx, Db db) => PageAsync(ctx, db, "stores", """
+    internal static Task<IResult> StoresPage(HttpContext ctx, Db db, IOptions<SiteOptions> site) => PageAsync(ctx, db, "stores", $"""
         select jsonb_build_object('rows', coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc, x.id desc), '[]'))::text from (
           select s.id, s.slug, s.name, s.status, s.approval, s.asked_at, s.decided_at, s.paid_until, s.abn, s.licence, s.owner_id, s.created_at,
                  (select to_jsonb(v) from (select dealer_licence, dealer_licence_state, licence_checked_at, cancel_at, note, declined_why, plan, listing_limit,
@@ -615,9 +631,11 @@ public static partial class AdminEndpoints
                     'due', case when k.status = 'approved' then k.checked_at + interval '1 year' end)
                     order by case k.status when 'asked' then 0 when 'approved' then 1 else 2 end, lower(k.make), k.category, k.id), '[]'::jsonb)
                     from store_makes k where k.store_id = s.id
-                     and (k.status in ('asked', 'approved') or (k.status in ('declined', 'removed') and k.ended_at > now() - interval '90 days'))) makes
+                     and (k.status in ('asked', 'approved') or (k.status in ('declined', 'removed') and k.ended_at > now() - interval '90 days'))) makes,
+                 (select v || jsonb_build_object('offers', (select coalesce(jsonb_agg(o || jsonb_build_object('picture_url', {StoreEndpoints.Picture("o->>'picture'")}) order by n), '[]'::jsonb)
+                    from jsonb_array_elements(v->'offers') with ordinality w(o, n))) from (select store_offers_staff(s.id) v) y where v is not null) offers
             from stores s order by s.created_at desc, s.id desc limit 500) x
-        """, []);
+        """, [site.Value.PhotoBase]);
 
     /// <summary>GET /api/admin/feedback: reports waiting to be decided (oldest first), the latest 50, and each member's name.</summary>
     internal static Task<IResult> FeedbackPage(HttpContext ctx, Db db) => PageAsync(ctx, db, "feedback", """

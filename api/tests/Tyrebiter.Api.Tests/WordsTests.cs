@@ -37,7 +37,7 @@ public sealed class WordsTests
                 or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "accountInvoice" or "adjustmentNote" or "bookingFor" or "serviceInvoice" or "estimateChoices" or "courierOption" or "reportSections" or "reportPaper" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
                 or "banNotice" or "memberChange" or "creatorInput" or "creatorMember" or "creatorPaidNotice" or "banner" or "leadPatch" or "reportNotice"
                 or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" or "searchChips" or "givePlan" or "campaignInput" or "photoSearch"
-                or "suggestEmailCards" or "describeFacts" or "describeTagLabels" or "discoverEmailCards" or "readTitle" ? Canon(c["expect"]) : (string?)c["expect"];
+                or "suggestEmailCards" or "offerSums" or "financeView" or "specialView" or "describeFacts" or "describeTagLabels" or "discoverEmailCards" or "readTitle" ? Canon(c["expect"]) : (string?)c["expect"];
             string? got = fn switch
             {
                 "memberNameProblem" => Words.MemberNameProblem((string?)input),
@@ -266,6 +266,10 @@ public sealed class WordsTests
                 "estimateChoices" => Canon(CourierWords.Choices(input!["states"]!.AsArray())),
                 "estimateTime" => CourierWords.EstimateTime((int?)input!["from"], (int?)input["to"]),
                 "courierOption" => Canon(CourierWords.Option(input!.AsObject())),
+                "offerSums" => Canon(JsonSerializer.SerializeToNode(ListingOffers.Work(input!["o"]!.AsObject(), (double)input["price"]!), JsonSerializerOptions.Web)),
+                "financeView" => Canon(ListingOffers.Loan(input!["o"]!.AsObject(), ListingOffers.Work(input["o"]!.AsObject(), (double)input["price"]!), input["c"]!.AsObject())),
+                "specialView" => Canon(ListingOffers.Special(input!["o"]!.AsObject(), input["c"]!.AsObject())),
+                "offerPictureOk" => ListingOffers.PictureOk((int)input!["w"]!, (int)input["h"]!) ? "true" : "false",
                 "reportSections" => Canon(new JsonObject
                 {
                     ["sections"] = VehicleReport.Json(VehicleReport.Sections(input!["r"] as JsonObject, (string?)input["at"], input["said"] as JsonObject)), ["foot"] = VehicleReport.Foot((string?)input["at"]),

@@ -29,7 +29,7 @@ public sealed class DatabaseErrorException : Exception
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
     StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, AutoPay autopay, SuggestEmails suggestEmails,
     ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails, BackgroundChecks background, FuelFigures fuel,
-    VehicleReports vehicleReports, ServiceSales services, PlateValues plateValues, CourierDesk couriers)
+    VehicleReports vehicleReports, ServiceSales services, PlateValues plateValues, CourierDesk couriers, ListingOfferDesk listingOffers)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -44,6 +44,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["screenPrune"] = "automatic checks tidy-up", ["patternsPrune"] = "patterns tidy-up", ["riskSweep"] = "risk scores", ["oncallPrune"] = "on call tidy-up",
         ["locationsPrune"] = "other locations tidy-up",
         ["makesPrune"] = "authorised makes tidy-up",
+        ["listingOffersPrune"] = "special and finance offers tidy-up",
         ["notesPrune"] = "staff notes tidy-up",
         ["suggestEmailsPrune"] = "listings you might like emails tidy-up",
         ["promotionsPrune"] = "dealer promotions tidy-up",
@@ -194,6 +195,10 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         //     sent, and told the next business day if it's late (every five minutes, at the clock's own time)
         if (minute % 5 == 3)
             await Guard("sending reminders", async () => s["sendReminders"] = await CountAsync("ship_send_reminders", "p_now => $1", now.ToUniversalTime()));
+
+        // 4a. special and finance offers (migration 163): a business reminded, once, three days before one's last day
+        if (minute % 10 == 6)
+            await Guard("offers' last days", async () => s["offerReminders"] = await listingOffers.RemindAsync(now));
 
         // 4b. a sale the seller told us isn't going ahead (migration 142): cancelled once the buyer's 3 days to answer are up
         //     without an answer (the reference site's), at once when we've closed the buyer's account
@@ -536,6 +541,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("makes_prune", 4, 10) && Left() > 60_000)
         {
             if (await Step("makesPrune", async () => JsonNode.Parse(await CallAsync("store_makes_prune") ?? "null"))) await Done("makes_prune");
+        }
+        // special and finance offers (migration 163): one taken away, and each earlier version of one, 2 years after
+        if (Due("listing_offers_prune", 5, 55) && Left() > 60_000)
+        {
+            if (await Step("listingOffersPrune", async () => JsonValue.Create(await listingOffers.PruneAsync()))) await Done("listing_offers_prune");
         }
         // 360° spins (migration 88): 90 days after their listing ends, and their pictures once no listing has them
         if (Due("spins_prune", 4, 5) && Left() > 60_000)

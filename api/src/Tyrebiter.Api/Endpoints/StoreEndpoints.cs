@@ -20,8 +20,8 @@ namespace Tyrebiter.Api.Endpoints;
 public static partial class StoreEndpoints
 {
     public const string ImageFolder = "store-images";
-    private const long MaxImageBytes = 1024 * 1024;
-    private const int YearSeconds = 31536000;
+    internal const long MaxImageBytes = 1024 * 1024;
+    internal const int YearSeconds = 31536000;
     private static readonly string[] Pictures = ["logo_path", "banner_path"];
 
     public static void MapStoreEndpoints(this IEndpointRouteBuilder app)

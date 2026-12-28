@@ -49,6 +49,9 @@ public static class Plans
         return z.ToDictionary((kv) => kv.Key, (kv) => (TimeZoneInfo.FindSystemTimeZoneById((string)kv.Value!["tz"]!), (string)kv.Value!["name"]!), StringComparer.Ordinal);
     }
 
+    /// <summary>zoneCity(): a state's clock by its city ("Melbourne"; Brisbane when the state isn't known).</summary>
+    public static string ZoneCity(string? state) => (Zones.TryGetValue((state ?? "").ToUpperInvariant(), out var z) ? z : Zones["QLD"]).Name;
+
     /// <summary>closeLabel(): when a listing closes, on its own state's clock ("Friday 18 December at 7pm Perth time"; Brisbane's when the state isn't known).</summary>
     public static string CloseLabel(DateTimeOffset when, string? state)
     {
