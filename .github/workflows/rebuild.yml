@@ -140,7 +140,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Tests, lint, the app, and the screens against their screenshots
         working-directory: android
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:validateDebugScreenshotTest
+        # the screens in two halves: what each is drawn on is only given back when its process ends (app/build.gradle.kts)
+        run: |
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+          ./gradlew :app:validateDebugScreenshotTest -Pscreens=first
+          ./gradlew :app:validateDebugScreenshotTest -Pscreens=rest
       - name: Keep the reports when something fails
         if: failure()
         uses: actions/upload-artifact@v4

@@ -661,6 +661,8 @@ data class LotBundle(
      *  company that would look it over where it is. */
     val report: ReportOffer? = null,
     val inspect: Boolean = false,
+    /** Its business's special offer and finance offer (migration 163); null while it shows neither. */
+    val offers: DealerOffers? = null,
 )
 
 /** What a listing's vehicle history report costs (lot_report()). */

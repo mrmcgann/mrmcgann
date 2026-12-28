@@ -98,4 +98,14 @@ dependencies {
 }
 
 // the screens are drawn one after another in one process, day and night, some of them very long: more room than its 512 MB
-tasks.withType<Test>().matching { it.name.contains("ScreenshotTest") }.configureEach { maxHeapSize = "2g" }
+// and what it drew each one on is only given back when the process ends, so all of them together want more than 8 GB. -Pscreens=first
+// is the ones whose names start with A to L and -Pscreens=rest the others, about half each: two runs, one after the other
+val screens = providers.gradleProperty("screens")
+tasks.withType<Test>().matching { it.name.contains("ScreenshotTest") }.configureEach {
+    maxHeapSize = "2g"
+    val first = ('A'..'L').map { "*ScreensKt.$it*" }
+    when (screens.orNull) {
+        "first" -> filter { first.forEach { includeTestsMatching(it) } }
+        "rest" -> filter { first.forEach { excludeTestsMatching(it) } }
+    }
+}

@@ -97,6 +97,20 @@ struct ListingBody: View {
     private var open: Bool { ["live", "scheduled", "referred", "offers"].contains(lot.status) }
     /// The records say it's stolen (migration 157), while it's still for sale: nobody bids on it, buys it or reaches its seller.
     private var stolen: Bool { open && listing.background?.isStolen == true }
+    /// Its business's special offer and finance offer (migration 163), while it's for sale.
+    private var offers: DealerOffers? { open && !stolen ? listing.offers : nil }
+    /// Whether its business can be emailed from here: an asking price that's live, to a member who isn't its seller.
+    private var canAsk: Bool { lot.isAsking && lot.status == "live" && !stolen && bid.me?.isSeller != true }
+    /// The email to it about its special offer, started for them.
+    private var askOffer: ((String) -> Void)? {
+        guard canAsk else { return nil }
+        return { text in ask = AskRequest(kind: "general", text: text) }
+    }
+    /// The email to it about its finance.
+    private var askFinance: (() -> Void)? {
+        guard canAsk else { return nil }
+        return { ask = AskRequest(kind: "finance", text: "") }
+    }
 
     var body: some View {
         ScrollViewReader { reader in
@@ -163,6 +177,8 @@ struct ListingBody: View {
         } else {
             BidPanel(listing: listing, model: bid)
         }
+        // something extra from its business for whoever buys it while it's on (migration 163), under its price
+        if let special = offers?.special { SpecialOfferBox(offer: special, ask: askOffer) }
         // making an offer on a private seller's listing that takes them, and where theirs is up to (migration 150)
         if !stolen && bid.me?.isSeller != true && (lot.takesOffers || bid.me?.priceOffer != nil) { OfferBox(listing: listing, model: bid) { await reload() } }
     }
@@ -179,7 +195,7 @@ struct ListingBody: View {
             CardGrid(min: 340, gap: 20, packed: true) {
                 if bids { BidHistoryView(rows: bid.history) }
                 if let store, let chat = store.chat { ChatCard(lot: lot.id, store: store, chat: chat) }
-                if finance { FinanceBox(listing: listing) }
+                if finance { FinanceBox(listing: listing, ask: askFinance) }
             }
         }
         // its background check, above its details, as the reference site shows one (migration 157)
@@ -375,9 +391,10 @@ struct ListingBody: View {
     /// A business's services' "Ask about …" (migration 107): the email to it, on an asking price that's live, to a member
     /// who isn't its seller (its trade-in form for trade-ins, when it takes them); nothing to press anywhere else.
     private var askService: ((ServiceTile) -> Void)? {
-        guard lot.isAsking, lot.status == "live", !stolen, bid.me?.isSeller != true else { return nil }
+        guard canAsk else { return nil }
         let words = app.words.stores?.services
-        return { t in ask = AskRequest(kind: t.key == "trade_ins" ? "trade_in" : "general", text: words?.askText(t.about) ?? "") }
+        let finance = offers?.finance != nil
+        return { t in ask = AskRequest(kind: t.key == "trade_ins" ? "trade_in" : t.key == "finance" && finance ? "finance" : "general", text: words?.askText(t.about) ?? "") }
     }
 
     private func sellerBox(_ seller: SellerCard) -> some View {

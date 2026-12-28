@@ -47,8 +47,8 @@ import kotlinx.coroutines.launch
  * An asking-price listing's box (migration 64), the reference site's way: its price, and the seller's contact instead of a
  * bid box. Their number shows only to a signed-in member who asks for it, and "Email the seller" sends the message, the
  * member's name and email to the seller, who replies direct. A business with a store on show can take viewing requests at
- * a day and time it offers, and trade-ins (migration 79): the email is then about one of those ([startKind] for a
- * screenshot), with the member's checked mobile and a copy if they choose. A member who got the business's offer to the
+ * a day and time it offers, and trade-ins (migration 79), and be asked about its finance while the listing shows its finance offer
+ * (migration 163): the email is then about one of those ([startKind] for a screenshot), with the member's checked mobile and a copy if they choose. A member who got the business's offer to the
  * members watching it (migration 84) sees it here while it runs, and "Ask about this offer" starts the email about it, as
  * a business's service tile does ([ask], migration 107). The words are the website's (ASKING_WORDS, ENQUIRY_WORDS,
  * WATCH_OFFER). It only draws until something is pressed, so the screenshots never call the API.
@@ -71,7 +71,7 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
     val e = shared.words.buy.enquiry
     // the business's forms, while its store is on show; the kinds this listing takes (an email always)
     val forms = listing.bundle.seller?.store?.forms
-    val kinds = shared.words.buy.enquiryKinds.filter { it.id == "general" || (it.id == "viewing" && forms?.viewing == true) || (it.id == "trade_in" && forms?.tradeIn == true) }
+    val kinds = shared.words.buy.enquiryKinds.filter { it.id == "general" || (it.id == "viewing" && forms?.viewing == true) || (it.id == "trade_in" && forms?.tradeIn == true) || (it.id == "finance" && listing.bundle.offers?.finance != null) }
     var kind by remember(lot.id) { mutableStateOf(if (kinds.any { it.id == startKind }) startKind else "general") }
     var day by remember(lot.id) { mutableStateOf(forms?.days?.firstOrNull()?.day ?: "") }
     var time by remember(lot.id) { mutableStateOf(forms?.days?.firstOrNull()?.times?.firstOrNull() ?: "") }
@@ -81,14 +81,16 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
     // the email's box, so "Ask about this offer" can take the member there
     val writeFocus = remember { FocusRequester() }
     val writeView = remember { BringIntoViewRequester() }
-    // a business's service tile on its listing (migration 107): its trade-in form when it takes them, else an email asking
-    // about it, ready to send
+    // a business's service tile on its listing (migration 107), or one of its offers (migration 163): its trade-in form when it
+    // takes them, a finance enquiry while it shows a finance offer, else an email asking about it, ready to send
     LaunchedEffect(ask) {
         val a = ask ?: return@LaunchedEffect
         msg = null
         val trade = a.kind == "trade_in" && kinds.any { it.id == "trade_in" }
         if (trade) {
             kind = "trade_in"
+        } else if (a.kind == "finance" && kinds.any { it.id == "finance" }) {
+            kind = "finance"
         } else {
             kind = "general"
             text = a.text
@@ -108,6 +110,8 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
     val ready = when (kind) {
         "viewing" -> day.isNotEmpty() && time.isNotEmpty()
         "trade_in" -> trade.problem(e) == null
+        // that they'd like to know is enough
+        "finance" -> true
         else -> text.trim().length >= 10
     }
 
@@ -220,6 +224,7 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
                         Field(e["km"], trade.km, { trade = trade.copy(km = it.take(9)) }, Modifier.fillMaxWidth(), kind = FieldKind.Number)
                         Field(e["rego"], trade.rego, { trade = trade.copy(rego = it.take(10)) }, Modifier.fillMaxWidth())
                     }
+                    "finance" -> Text(e["financeLead"], style = T.small)
                 }
                 Text(if (kind == "general") w["email"] else e["more"], style = T.label)
                 WriteBox(text, { text = it.take(2000) }, if (kind == "general") w["email"] else e["more"], Modifier.focusRequester(writeFocus).bringIntoViewRequester(writeView),
@@ -229,7 +234,7 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
                 if (member.signedIn) SwitchRow(e["copy"], copy) { copy = it }
                 msg?.let { Notice(it.text, ok = it.ok) }
                 val notReady = member.signedIn && !ready
-                val sendLabel = when (kind) { "viewing" -> e["sendViewing"]; "trade_in" -> e["sendTrade"]; else -> w["send"] }
+                val sendLabel = when (kind) { "viewing" -> e["sendViewing"]; "trade_in" -> e["sendTrade"]; "finance" -> e["sendFinance"]; else -> w["send"] }
                 PillButton(if (busy) "Sending…" else if (member.signedIn) sendLabel else w["emailSignIn"], {
                     if (!member.signedIn) {
                         nav.signIn(Route.Listing(lot.id))
@@ -246,7 +251,7 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
                                 lot.id, text, sending, viewing = if (sending == "viewing") day to time else null, trade = if (sending == "trade_in") t else null,
                                 phone = sendPhone && mobile != null, copy = copy,
                             )
-                            val said = when (sending) { "viewing" -> e["sentViewing"]; "trade_in" -> e["sentTrade"]; else -> w["sent"] }
+                            val said = when (sending) { "viewing" -> e["sentViewing"]; "trade_in" -> e["sentTrade"]; "finance" -> e["sentFinance"]; else -> w["sent"] }
                             msg = Say(true, if (sent.watched) "$said ${e["watched"]}" else said)
                             text = ""
                             if (sending == "trade_in") trade = TradeIn()

@@ -265,6 +265,7 @@ public struct TyrebiterAPI: Sendable {
             var ratings: CarRatings?
             var report: Report?
             var inspect: Bool?
+            var offers: DealerOffers?
         }
         struct Report: Decodable { var price: Double? }
         struct Facts: Decodable { var lot: ListingFacts }
@@ -285,6 +286,7 @@ public struct TyrebiterAPI: Sendable {
         listing.ratings = b.ratings
         listing.report = b.report?.price.flatMap { $0 > 0 ? $0 : nil }
         listing.inspect = b.inspect ?? false
+        listing.offers = b.offers
         // only as YouTube's ids are written (the database keeps nothing else)
         listing.video = (try? JSONDecoder().decode(Video.self, from: data).lot.youtube).flatMap { $0 }.flatMap { $0.range(of: #"^[A-Za-z0-9_-]{11}$"#, options: .regularExpression) != nil ? $0 : nil }
         return listing

@@ -70,11 +70,15 @@ The screenshots draw the main screens on a tablet either way up, a Chromebook, a
 ## Checks
 
 ```
-./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:validateDebugScreenshotTest
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+./gradlew :app:validateDebugScreenshotTest -Pscreens=first
+./gradlew :app:validateDebugScreenshotTest -Pscreens=rest
 ```
 
-`:app:updateDebugScreenshotTest` accepts a deliberate change to a screen (the screenshots are drawn from the API's own
-answers in `tests/fixtures/api`, on a fixed clock).
+The screens are drawn in two halves (names from A to L, then the others), because the memory each one is drawn on is only
+given back when the process ends: all of them at once want more than 8 GB. `:app:updateDebugScreenshotTest` with the same two
+accepts a deliberate change to a screen (the screenshots are drawn from the API's own answers in `tests/fixtures/api`, on a
+fixed clock), and `--tests "*DealerOffersPreview*"` draws one.
 
 ## Signing in
 

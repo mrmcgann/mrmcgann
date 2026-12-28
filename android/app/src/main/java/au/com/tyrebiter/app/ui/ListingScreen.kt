@@ -159,8 +159,11 @@ fun ListingBody(
     // a business's service tile asking about it (migration 107), for the asking box: on an asking price that's live, to a
     // member who isn't its seller (its trade-in form for trade-ins, when it takes them); nothing to press anywhere else
     var ask by remember(lot.id) { mutableStateOf<AskRequest?>(null) }
-    val askService: ((ServiceTile) -> Unit)? = if (lot.isAsking && lot.status == "live" && !stolen && bid.me?.isSeller != true) {
-        { t -> ask = AskRequest(if (t.key == "trade_ins") "trade_in" else "general", shared.words.stores.services.askText(t.about)) }
+    val canAsk = lot.isAsking && lot.status == "live" && !stolen && bid.me?.isSeller != true
+    // its business's special offer and finance offer (migration 163), which can be asked about the same way
+    val offers = listing.bundle.offers?.takeIf { open && !stolen }
+    val askService: ((ServiceTile) -> Unit)? = if (canAsk) {
+        { t -> ask = AskRequest(if (t.key == "trade_ins") "trade_in" else if (t.key == "finance" && offers?.finance != null) "finance" else "general", shared.words.stores.services.askText(t.about)) }
     } else {
         null
     }
@@ -246,13 +249,15 @@ fun ListingBody(
         } else {
             BidPanel(listing, bid, shared, nav, pad)
         }
+        // something extra from its business for whoever buys it while it's on (migration 163), under its price
+        offers?.special?.let { SpecialOfferBox(it, pad, if (canAsk) { said -> ask = AskRequest("general", said) } else null) }
         // making an offer on a private seller's listing that takes them, and where theirs is up to (migration 150)
         if (!stolen && bid.me?.isSeller != true) OfferBox(listing, bid, shared, nav, pad, reload)
         if (!lot.isAsking && !lot.isBuyOnly) BidHistory(bid.history, shared, pad)
         // live chat with the business on its live listing (migration 137), while it has it on
         if (lot.status == "live" && !stolen) ChatCard(listing, shared, nav, pad)
         // finance and insurance while it's for sale (parts aren't financed)
-        if (open && !stolen && shared.category(lot.category)?.parts != true) FinanceBox(listing, shared.words.finance, nav, pad)
+        if (open && !stolen && shared.category(lot.category)?.parts != true) FinanceBox(listing, shared.words.finance, nav, pad, if (canAsk) { { ask = AskRequest("finance", "") } } else null)
     }
 
     val about = @Composable {

@@ -12,10 +12,10 @@ struct AskRequest: Equatable {
 /// An asking-price listing's box (migration 64), the reference site's way: its price, and the seller's contact instead of a
 /// bid box. Their number shows only to a signed-in member who asks for it, and "Email the seller" sends the message, the
 /// member's name and email to the seller, who replies direct. A business with a store on show can take viewing requests
-/// at a day and time it offers, and trade-ins (migration 79): the email is then about one of those, with the member's
-/// checked mobile and a copy if they choose. A member who got the business's offer to the members watching it (migration
-/// 84) sees it here while it runs, and "Ask about this offer" starts the email about it. The words are the website's
-/// (ASKING_WORDS, ENQUIRY_WORDS, WATCH_OFFER).
+/// at a day and time it offers, and trade-ins (migration 79), and be asked about its finance while the listing shows its finance
+/// offer (migration 163): the email is then about one of those, with the member's checked mobile and a copy if they choose. A
+/// member who got the business's offer to the members watching it (migration 84) sees it here while it runs, and "Ask about this
+/// offer" starts the email about it. The words are the website's (ASKING_WORDS, ENQUIRY_WORDS, WATCH_OFFER).
 struct AskingBox: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
@@ -48,9 +48,11 @@ struct AskingBox: View {
     private var e: WordSet { app.words.buy?.enquiry ?? WordSet() }
     /// the business's forms, while its store is on show
     private var forms: EnquiryForms? { listing.seller?.store?.forms }
-    /// the kinds this listing takes: an email always, a viewing and a trade-in when the business has them on
+    /// the kinds this listing takes: an email always, a viewing and a trade-in when the business has them on, and finance while
+    /// its offer shows
     private var kinds: [Choice<String>] {
-        (app.words.buy?.enquiryKinds ?? []).filter { $0.value == "general" || ($0.value == "viewing" && forms?.viewing == true) || ($0.value == "trade_in" && forms?.tradeIn == true) }
+        (app.words.buy?.enquiryKinds ?? []).filter { $0.value == "general" || ($0.value == "viewing" && forms?.viewing == true) || ($0.value == "trade_in" && forms?.tradeIn == true)
+            || ($0.value == "finance" && listing.offers?.finance != nil) }
     }
     private var times: [String] { forms?.days.first { $0.day == day }?.times ?? [] }
     /// the business's offer to the members watching it, for a member who got it, while the listing's live (migration 84)
@@ -67,6 +69,8 @@ struct AskingBox: View {
         switch kind {
         case "viewing": !day.isEmpty && !time.isEmpty
         case "trade_in": trade.problem(e) == nil
+        // that they'd like to know is enough
+        case "finance": true
         default: text.trimmingCharacters(in: .whitespacesAndNewlines).count >= 10
         }
     }
@@ -140,12 +144,17 @@ struct AskingBox: View {
         .accessibilityIdentifier("asking-sold")
     }
 
-    /// A business's service on its listing (migration 107): its trade-in form when it takes them, else an email asking
-    /// about it, ready to send.
+    /// A business's service on its listing (migration 107), or one of its offers (migration 163): its trade-in form when it takes
+    /// them, a finance enquiry while it shows a finance offer, else an email asking about it, ready to send.
     private func asked(_ a: AskRequest) {
         msg = nil
         if a.kind == "trade_in", kinds.contains(where: { $0.value == "trade_in" }) {
             kind = "trade_in"
+            return
+        }
+        if a.kind == "finance", kinds.contains(where: { $0.value == "finance" }) {
+            kind = "finance"
+            writing = true
             return
         }
         kind = "general"
@@ -183,6 +192,7 @@ struct AskingBox: View {
             }
             if kind == "viewing" { viewing }
             if kind == "trade_in" { tradeIn }
+            if kind == "finance" { Text(e["financeLead"]).font(Txt.small).foregroundStyle(Palette.muted) }
             Text(kind == "general" ? w["email"] : e["more"]).font(Txt.label).foregroundStyle(Palette.ink)
             TextEditor(text: $text)
                 .font(Txt.body)
@@ -251,6 +261,7 @@ struct AskingBox: View {
         switch kind {
         case "viewing": e["sendViewing"]
         case "trade_in": e["sendTrade"]
+        case "finance": e["sendFinance"]
         default: w["send"]
         }
     }
@@ -347,7 +358,7 @@ struct AskingBox: View {
                             rego: trade.rego.trimmingCharacters(in: .whitespaces))
             let sent = try await app.api.emailSeller(lot.id, message: text, kind: kind, viewing: kind == "viewing" ? (day: day, time: time) : nil,
                                                      trade: kind == "trade_in" ? t : nil, phone: sendPhone && mobile != nil, copy: copy)
-            let said = kind == "viewing" ? e["sentViewing"] : kind == "trade_in" ? e["sentTrade"] : w["sent"]
+            let said = kind == "viewing" ? e["sentViewing"] : kind == "trade_in" ? e["sentTrade"] : kind == "finance" ? e["sentFinance"] : w["sent"]
             msg = Say(ok: true, text: sent.watched ? "\(said) \(e["watched"])" : said)
             text = ""
             if kind == "trade_in" { trade = TradeIn() }

@@ -203,8 +203,8 @@ class BuyingTest {
         assertEquals("5:00 pm", BuyLines.enquiryTime(f.days[0].times.last()))
         assertNull(TyrebiterApi.parseListing(fixture("lot-asking.json")).bundle.seller?.store)
         // the words: the kinds in the form's order, and a trade-in checked before it goes
-        assertEquals(listOf("general", "viewing", "trade_in"), buy.enquiryKinds.map { it.id })
-        assertEquals(listOf("Email", "Arrange a viewing", "Trade-in"), buy.enquiryKinds.map { it.label })
+        assertEquals(listOf("general", "viewing", "trade_in", "finance"), buy.enquiryKinds.map { it.id })
+        assertEquals(listOf("Email", "Arrange a viewing", "Trade-in", "Finance"), buy.enquiryKinds.map { it.label })
         assertTrue(buy.enquiry["zone"] == "Times are {city} time." && "{mobile}" in buy.enquiry["phone"] && buy.enquiry["sentViewing"].isNotEmpty())
         assertEquals(buy.enquiry["tradeYear"], TradeIn(year = "15", make = "Toyota", model = "Corolla").problem(buy.enquiry))
         assertEquals(buy.enquiry["tradeMakeModel"], TradeIn(year = "2015", make = "Toyota", model = " ").problem(buy.enquiry))

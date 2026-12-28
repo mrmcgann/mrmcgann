@@ -71,6 +71,20 @@ struct ScreenPicture {
                             place: {}, makeAuto: {}, close: {})
         },
         .link("Listing, watchlist offer", "/lot/10716", at: members, member: true, answers: ["/api/lots/10716": "lot-branded.json", "/api/lots/10716/me": "lot-me-offer.json"]),
+        // a business's special offer and finance offer (migration 163), and each of them opened
+        .link("Listing, a business's offers", "/lot/10716", at: members, member: true, answers: ["/api/lots/10716": "lot-dealer-offers.json"]),
+        ScreenPicture(name: "A special offer, opened", at: members, member: true) { room in
+            let offer = try TyrebiterAPI.parseListing(try room.answer("lot-dealer-offers.json")).offers?.special
+            return AnyView(Palette.bg.ignoresSafeArea().sheet(isPresented: .constant(true)) {
+                if let offer { OfferSheet(title: offer.tag, close: {}) { SpecialOfferPanel(offer: offer, ask: { _ in }) } }
+            })
+        },
+        ScreenPicture(name: "About this finance", at: members, member: true) { room in
+            let offer = try TyrebiterAPI.parseListing(try room.answer("lot-dealer-offers.json")).offers?.finance
+            return AnyView(Palette.bg.ignoresSafeArea().sheet(isPresented: .constant(true)) {
+                if let offer { OfferSheet(title: offer.about, close: {}) { FinanceOfferPanel(offer: offer, ask: {}) } }
+            })
+        },
         .link("Listing, Buy Now only", "/lot/10760", at: members, member: true, answers: ["/api/lots/10760": "lot-buynow.json", "/api/lots/10760/me": "lot-me-buynow.json"]),
         .link("Listing, make an offer", "/lot/10820", at: members, member: true, answers: ["/api/lots/10820": "lot-offers.json", "/api/lots/10820/me": "lot-me-offers.json"]),
         .link("Listing, background check", "/lot/10831", at: checking, member: true, answers: ["/api/lots/10831": "lot-background.json"]),

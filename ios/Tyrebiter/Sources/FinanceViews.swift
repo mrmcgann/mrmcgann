@@ -660,13 +660,19 @@ struct FinanceBox: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
     let listing: Listing
+    /// A finance enquiry to its business, while it can be emailed (migration 163).
+    var ask: (() -> Void)?
 
     var body: some View {
         let w = app.words.finance
         let lot = listing.lot
+        // its business's own finance offer (migration 163), in place of our lenders' estimate
+        let offer = listing.offers?.finance
         return VStack(alignment: .leading, spacing: 12) {
             Text(w?.box["title"] ?? "").font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-            if let est = listing.finance {
+            if let offer {
+                FinanceOfferPart(offer: offer, ask: ask)
+            } else if let est = listing.finance {
                 HStack(spacing: 10) {
                     figure(w?.box["repayments"] ?? "", Words.money(est.weekly) + " " + (w?.box["weekly"] ?? "") + "*")
                     figure(w?.box["comparisonFrom"] ?? "", Words.plain(est.comparisonRate) + "% p.a.*")
@@ -677,7 +683,7 @@ struct FinanceBox: View {
             } else {
                 Text(w?.box["none"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
             }
-            PillButton(title: w?.box["compare"] ?? "", kind: .dark, wide: true, height: 46) { nav.go(.finance(lot: lot.id, price: nil)) }
+            PillButton(title: offer?.compare ?? w?.box["compare"] ?? "", kind: offer == nil ? .dark : .white, wide: true, height: 46) { nav.go(.finance(lot: lot.id, price: nil)) }
             PillButton(title: w?.box["insurance"] ?? "", kind: .white, wide: true, height: 46) { nav.go(.insurance(lot: lot.id, make: nil, model: nil, year: nil)) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

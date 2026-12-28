@@ -59,6 +59,10 @@ Brisbane on 25 December 2026):
 - `chats.json`: `GET /api/chats` (My Tyrebiter's Chats)
 - `lot-chat.json`: `lot-branded.json` with the business's live chat on (`seller.store.chat`: its greeting, and someone
   answering now), for the listing's "Chat with" (the Android screenshot "Listing, live chat")
+- `lot-dealer-offers.json`: `lot-branded.json` with `offers` (migration 163) as the API gives them on a ute at that price: the
+  business's special offer (a free towbar) and its finance offer from an invented lender, worked out on $32,500 (the Android
+  screenshots "Listing, a business's offers", "A special offer, opened", "About this finance" and "Listing, a finance enquiry").
+  `lot-offers.json` is another thing: a private listing taking offers (migration 150)
 
 A seller's own answers (My listings), saved from the API on test data for a seller (a small business, so the private
 sellers' limit of 3 a year doesn't apply) with a listing in each state: a draft, a live auction with a bid below its

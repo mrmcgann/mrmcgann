@@ -604,15 +604,19 @@ private fun LeadRow(label: String, value: String, last: Boolean = false) {
 /**
  * A listing's "Before you buy." box (the website's finbox): while it's for sale and isn't parts, what it'd cost a
  * week at the lowest advertised rate with its comparison rate and the law's warning (the API's estimate), then the way to
- * compare lenders and insurers for it.
+ * compare lenders and insurers for it. While its business shows a finance offer of its own (migration 163) that's here instead
+ * of the estimate; [ask] opens a finance enquiry to the business, while it can be emailed.
  */
 @Composable
-fun FinanceBox(listing: Listing, w: FinanceWords, nav: Nav, modifier: Modifier = Modifier) {
+fun FinanceBox(listing: Listing, w: FinanceWords, nav: Nav, modifier: Modifier = Modifier, ask: (() -> Unit)? = null) {
     val lot = listing.bundle.lot
     Filled(C.panel, modifier.fillMaxWidth(), gap = 12.dp) {
         Text(w.box["title"].orEmpty(), style = T.title, modifier = Modifier.semantics { heading() })
         val est = listing.bundle.finance
-        if (est != null) {
+        val offer = listing.bundle.offers?.finance
+        if (offer != null) {
+            FinanceOfferPart(offer, ask)
+        } else if (est != null) {
             EqualRow(gap = 10.dp) {
                 Figure(w.box["repayments"].orEmpty(), "${money(est.weekly)} ${w.box["weekly"].orEmpty()}*")
                 Figure(w.box["comparisonFrom"].orEmpty(), "${MemberWords.plain(est.comparisonRate)}% p.a.*")
@@ -621,7 +625,7 @@ fun FinanceBox(listing: Listing, w: FinanceWords, nav: Nav, modifier: Modifier =
         } else {
             Text(w.box["none"].orEmpty(), style = T.muted)
         }
-        PillButton(w.box["compare"].orEmpty(), { nav.go(Route.Finance(lot.id)) }, Modifier.fillMaxWidth(), kind = ButtonKind.Dark, height = 46.dp)
+        PillButton(offer?.compare ?: w.box["compare"].orEmpty(), { nav.go(Route.Finance(lot.id)) }, Modifier.fillMaxWidth(), kind = if (offer != null) ButtonKind.White else ButtonKind.Dark, height = 46.dp)
         PillButton(w.box["insurance"].orEmpty(), { nav.go(Route.Insurance(lot.id)) }, Modifier.fillMaxWidth(), kind = ButtonKind.White, height = 46.dp)
     }
 }

@@ -128,6 +128,7 @@ import au.com.tyrebiter.app.ui.FileDisputeContent
 import au.com.tyrebiter.app.ui.FileDisputeModel
 import au.com.tyrebiter.app.ui.FilterPanel
 import au.com.tyrebiter.app.ui.FinanceContent
+import au.com.tyrebiter.app.ui.FinanceOfferPanel
 import au.com.tyrebiter.app.ui.Front
 import au.com.tyrebiter.app.ui.HelpContent
 import au.com.tyrebiter.app.ui.InspectionsContent
@@ -186,6 +187,7 @@ import au.com.tyrebiter.app.ui.SecurityState
 import au.com.tyrebiter.app.ui.SellerBackgroundBox
 import au.com.tyrebiter.app.ui.ServicePayState
 import au.com.tyrebiter.app.ui.SheetPage
+import au.com.tyrebiter.app.ui.SpecialOfferPanel
 import au.com.tyrebiter.app.ui.ShippingTemplatesContent
 import au.com.tyrebiter.app.ui.SignInForm
 import au.com.tyrebiter.app.ui.SignedOut
@@ -540,6 +542,49 @@ fun ListingChatPreview() = Frame(Tab.Discover, members, me()) {
 fun ChatPreview() = Frame(Tab.Account, Instant.parse("2026-12-25T05:10:00Z"), me(), on = listOf(Route.Account, Route.Chats, Route.Chat(1))) {
     val chat = TyrebiterApi.json.decodeFromString(ChatDoc.serializer(), fixture("chat.json"))
     ChatContent(chat, chat.messages, null, null, false, null, null, "", null, shared.words.chat, nav)
+}
+
+/**
+ * A business's special offer and finance offer on its listing (migration 163, tests/fixtures/api/lot-dealer-offers.json): a free
+ * towbar under the price, and in "Before you buy." what its lender's loan comes to a week, its rate and its comparison rate, all
+ * the one size, with the warning under them.
+ */
+@PreviewTest
+@Preview(name = "Listing, a business's offers", widthDp = 412, heightDp = 2500, showBackground = true)
+@Preview(name = "Listing, a business's offers, at night", widthDp = 412, heightDp = 2500, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Listing, a business's offers, on a tablet", widthDp = 1280, heightDp = 1500, device = BIG, showBackground = true)
+@Composable
+fun DealerOffersPreview() = Frame(Tab.Discover, members, me()) {
+    val listing = TyrebiterApi.parseListing(fixture("lot-dealer-offers.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
+    ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav)
+}
+
+/** The two offers opened: what the towbar is and who has to honour it, and every sum in the finance. */
+@PreviewTest
+@Preview(name = "A special offer, opened", widthDp = 412, heightDp = 720, showBackground = true)
+@Preview(name = "A special offer, opened, at night", widthDp = 412, heightDp = 720, showBackground = true, uiMode = NIGHT)
+@Composable
+fun SpecialOfferPreview() = Frame(Tab.Discover, members, me()) {
+    val offer = TyrebiterApi.parseListing(fixture("lot-dealer-offers.json")).bundle.offers!!.special!!
+    Raised { SheetPage(offer.title, {}) { SpecialOfferPanel(offer) {} } }
+}
+
+@PreviewTest
+@Preview(name = "About this finance", widthDp = 412, heightDp = 1560, showBackground = true)
+@Preview(name = "About this finance, at night", widthDp = 412, heightDp = 1560, showBackground = true, uiMode = NIGHT)
+@Composable
+fun FinanceOfferPreview() = Frame(Tab.Discover, members, me()) {
+    val offer = TyrebiterApi.parseListing(fixture("lot-dealer-offers.json")).bundle.offers!!.finance!!
+    Raised { SheetPage(offer.about, {}) { FinanceOfferPanel(offer) {} } }
+}
+
+/** Asking the business about its finance: that they'd like to know is enough. */
+@PreviewTest
+@Preview(name = "Listing, a finance enquiry", widthDp = 412, heightDp = 1300, showBackground = true)
+@Composable
+fun FinanceEnquiryPreview() = Frame(Tab.Discover, members, me()) {
+    val listing = TyrebiterApi.parseListing(fixture("lot-dealer-offers.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
+    ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav, enquiry = "finance")
 }
 
 @PreviewTest

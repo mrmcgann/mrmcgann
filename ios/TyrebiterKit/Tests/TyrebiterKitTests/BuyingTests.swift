@@ -177,7 +177,8 @@ struct BuyingTests {
         #expect(try TyrebiterAPI.parseListing(try Fixture.api("lot-asking.json")).seller?.store == nil)
         // the words: the kinds in the form's order, and a trade-in checked before it goes
         let buy = try #require(try Fixture.shared().words.buy)
-        #expect(buy.enquiryKinds.map(\.value) == ["general", "viewing", "trade_in"] && buy.enquiryKinds.map(\.label) == ["Email", "Arrange a viewing", "Trade-in"])
+        #expect(buy.enquiryKinds.map(\.value) == ["general", "viewing", "trade_in", "finance"])
+        #expect(buy.enquiryKinds.map(\.label) == ["Email", "Arrange a viewing", "Trade-in", "Finance"])
         #expect(buy.enquiry["zone"] == "Times are {city} time." && buy.enquiry["phone"].contains("{mobile}") && !buy.enquiry["sentViewing"].isEmpty)
         #expect(TradeIn(year: "15", make: "Toyota", model: "Corolla").problem(buy.enquiry) == buy.enquiry["tradeYear"])
         #expect(TradeIn(year: "2015", make: "Toyota", model: " ").problem(buy.enquiry) == buy.enquiry["tradeMakeModel"])

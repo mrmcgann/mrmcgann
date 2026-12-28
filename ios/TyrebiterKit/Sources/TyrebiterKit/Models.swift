@@ -495,4 +495,6 @@ public struct Listing: Sendable {
     /// whether there's a company that would look it over where it is.
     public var report: Double?
     public var inspect = false
+    /// Its business's special offer and finance offer (migration 163); nil while it shows neither.
+    public var offers: DealerOffers?
 }
