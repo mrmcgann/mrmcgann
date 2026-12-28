@@ -8,6 +8,7 @@ import type { VehicleType } from "@/lib/vehicles";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { depositFor, priceBreakdown, lotFees } from "@/lib/fees";
 import { agentIncrement, bidIncrement, dateTime, money } from "@/lib/format";
+import { askingText } from "@/lib/priceWays";
 import { isMarketLot } from "@/lib/marketplace";
 import { allInMoney, estimateAllInText, estimateText, hasEstimate } from "@/lib/estimate";
 import { CarArt } from "@/components/CarArt";
@@ -39,7 +40,7 @@ export type WatchItem = {
   /** a tender (sealed offers), an auction, or an asking price (migration 64: nobody bids, so no quick bid); in a live
    *  auction, waiting its turn or up now */
   method?: "auction" | "tender" | "classified" | "buynow"; live_state?: "waiting" | "open" | "closed" | null;
-  asking_price?: number | null; near_offer?: boolean | null;
+  asking_price?: number | null; price_type?: string | null; near_offer?: boolean | null;
   /** the auction estimate (whole dollars), shown with its all-in amount */
   estimate_low?: number | null; estimate_high?: number | null;
 };
@@ -296,7 +297,7 @@ function PriceBlock({ i, fees, big }: { i: WatchItem; fees: Fees; big?: boolean 
     return (
       <div className={`wl-price${big ? " big" : ""}`}>
         <span className="muted">{ASKING_WORDS.label}</span>
-        <span className="wl-pair"><b data-testid={`wl-bid-${i.id}`}>{money(i.asking_price ?? i.start_price)}</b></span>
+        <span className="wl-pair"><b data-testid={`wl-bid-${i.id}`}>{askingText(i)}</b></span>
         {i.near_offer && <span className="muted" style={{ fontSize: 13 }}>{ASKING_WORDS.nearOffer}</span>}
       </div>
     );
@@ -455,7 +456,7 @@ function QuickBid({ i, fees, cardLabel, deposit, leading, onClose, onPlaced, onT
 
 function Compare({ items, fees, userId, now, onClose }: { items: WatchItem[]; fees: Fees; userId: string; now: number; onClose: () => void }) {
   const rows: [string, (i: WatchItem) => React.ReactNode][] = [
-    ["Current bid", (i) => (i.method === "classified" ? `${ASKING_WORDS.label} ${money(i.asking_price ?? i.start_price)}` : i.status === "sold" && !i.sold_price && i.fees?.pay_mode === "direct" ? SOLD_BY_OFFER.title : money(i.status === "sold" ? i.sold_price : i.current_bid))],
+    ["Current bid", (i) => (i.method === "classified" ? askingText(i) : i.status === "sold" && !i.sold_price && i.fees?.pay_mode === "direct" ? SOLD_BY_OFFER.title : money(i.status === "sold" ? i.sold_price : i.current_bid))],
     ["All-in with fees", (i) => (i.fees?.pay_mode === "direct" ? "No buyer fees" : money(priceBreakdown(Math.max(i.current_bid || 0, i.start_price || 0), lotFees(fees, i)).total, true))],
     ["Ends", (i) => (isLive(i, now) ? <><Countdown endsAt={i.ends_at} /><br /><span className="muted">{dateTime(i.ends_at)}</span></> : "Ended")],
     ["Details", (i) => i.spec || "–"],

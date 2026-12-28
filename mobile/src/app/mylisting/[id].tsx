@@ -6,6 +6,7 @@ import { FAILED_SALE_REASONS, MARKET_RELIST_LINE, SELLER_PAID_STEPS } from "@/li
 import { ARRANGE_WORDS } from "@/lib/shipping";
 import { EDIT_WORDS, editState } from "@/lib/listItem";
 import { SOLD_BY_OFFER } from "@/lib/buyWords";
+import { askingText } from "@/lib/priceWays";
 import { MY_WORDS } from "@/lib/sellWords";
 import { renewDays, renewWindowDays } from "@/lib/listingPlans";
 import { countdown, dateLong, dateTime, money } from "@/lib/format";
@@ -106,7 +107,7 @@ export default function MyListing() {
       {lot.status !== "draft" ? <LinkText title="See it as buyers do ›" onPress={() => router.push(`/lot/${lot.id}`)} /> : null}
       {lot.status !== "draft" && asking ? (
         <View style={s.facts} testID="asking-facts">
-          <Fact k={MY_WORDS.asking} v={money(lot.asking_price ?? lot.start_price)} />
+          <Fact k={MY_WORDS.asking} v={askingText(lot)} />
           <Fact k="Watching" v={String(watchers)} />
           <Fact k="Views" v={String(lot.views || 0)} />
           <Fact k={lot.status === "live" ? MY_WORDS.runsUntil : MY_WORDS.endedOn} v={dateTime(lot.ends_at)} />

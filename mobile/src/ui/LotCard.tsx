@@ -13,6 +13,7 @@ import { isMarketLot } from "@/lib/marketplace";
 import { isPartsCategory } from "@/lib/listItem";
 import { FEATURED_LABEL, cardLook } from "@/lib/listingPlans";
 import { ASKING_WORDS, ON_SALE, SOLD_BY_OFFER, listedAgo, saleLines } from "@/lib/buyWords";
+import { PRICE_WAYS, askingView } from "@/lib/priceWays";
 import type { AppLot } from "~/lib/types";
 import { photoUrl } from "~/lib/env";
 import { CarArt, Icon } from "./art";
@@ -52,7 +53,8 @@ function MarketCard({ lot, watched, onWatch, compact }: { lot: AppLot; watched?:
     : [specLine(lot) || [lot.year, lot.make].filter(Boolean).join(" "), lot.registration === "unregistered" ? "Unregistered" : null].filter(Boolean).join(" · ");
   // sold by an offer (migration 150): for how much stays between the two of them
   const byOffer = !asking && lot.status === "sold" && !lot.sold_price;
-  const price = byOffer ? SOLD_BY_OFFER.title : money(lot.status === "sold" && !asking ? lot.sold_price : bid);
+  const ask = asking ? askingView(lot) : null;   // in full, plus GST with the full price too, or on application (migration 164)
+  const price = ask ? ask.price : byOffer ? SOLD_BY_OFFER.title : money(lot.status === "sold" && !asking ? lot.sold_price : bid);
   const label = asking ? (lot.near_offer ? `${ASKING_WORDS.label}, ${ASKING_WORDS.nearOffer}` : ASKING_WORDS.label)
     : byOffer ? SOLD_BY_OFFER.card : lot.status === "sold" ? "Sold for" : lot.bid_count ? `Current bid · ${lot.bid_count} bid${lot.bid_count === 1 ? "" : "s"}` : "Starting price";
   return (
@@ -81,7 +83,8 @@ function MarketCard({ lot, watched, onWatch, compact }: { lot: AppLot; watched?:
         <T v="title" numberOfLines={2} style={{ fontSize: compact ? 17 : 19, lineHeight: compact ? 21 : 23 }}>{lot.title}</T>
         {look.subtitle && lot.subtitle ? <T v="body" numberOfLines={1} style={{ fontSize: 15, color: C.ink2, fontFamily: F.semibold }}>{lot.subtitle}</T> : null}
         {spec ? <T v="small" numberOfLines={1}>{spec}</T> : null}
-        <View style={s.row}><T v="small">{label}</T><Text style={s.price2}>{price}</Text></View>
+        <View style={s.row}><T v="small">{ask?.poa ? "" : label}</T><Text style={s.price2}>{price}</Text></View>
+        {ask?.full ? <View style={s.row}><T v="small">{PRICE_WAYS.includingLabel}</T><Text style={s.price2}>{ask.full}</Text></View> : null}
         {sale ? <T v="small" style={{ alignSelf: "flex-end" }} testID={`card-was-${lot.id}`}>{sale.was}</T> : null}
         {bn ? <View style={s.row}><T v="small">Buy Now</T><Text style={s.price2} testID={`card-buynow-${lot.id}`}>{money(bn)}</Text></View> : null}
       </View>

@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { dateTime, money } from '@/lib/format';
+import { askingText, type PricedLot } from '@/lib/priceWays';
 import { CAT } from '@/lib/vehicles';
 import { whenLabel } from '@/lib/viewings';
 import { formFromRow } from '@/lib/listItem';
@@ -98,7 +99,8 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
       <div class="admin-card" style="display:flex;flex-direction:column;gap:10px">
         <h2 style="font-size:22px;font-weight:800">{{ w.listing }}</h2>
         <div class="rows">
-          <div><span>{{ w.start }}</span><b>{{ money(num(d.lot['start_price'])) }}</b></div>
+          @if (d.lot['method'] === 'classified') { <div><span>{{ w.asking }}</span><b data-testid="admin-listing-asking">{{ asking(d.lot) }}</b></div> }
+          @else { <div><span>{{ w.start }}</span><b>{{ money(num(d.lot['start_price'])) }}</b></div> }
           <div><span>{{ w.reserve }}</span><b data-testid="admin-listing-reserve">{{ d.private.reserve_price != null ? money(d.private.reserve_price) : w.none }}</b></div>
           @if (num(d.lot['buy_now_price'])) { <div><span>{{ w.buyNow }}</span><b data-testid="admin-listing-buynow">{{ money(num(d.lot['buy_now_price'])) }}</b></div> }
           @else if (num(d.lot['buy_now_was'])) { <div><span>{{ w.buyNow }}</span><b data-testid="admin-listing-buynow">{{ w.buyNowGone(money(num(d.lot['buy_now_was'])), !!d.lot['has_reserve']) }}</b></div> }
@@ -290,6 +292,9 @@ export class AdminListingPage {
       void this.one.load();
     });
   }
+
+  /** its asking price, as buyers see it */
+  asking(l: unknown): string { return askingText(l as PricedLot, true); }
 
   num(v: unknown): number | null {
     return v == null || v === '' ? null : Number(v);

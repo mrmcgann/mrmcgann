@@ -65,7 +65,7 @@ function SaleKind({ f, set, locked = false }: { f: ListingForm; set: SetField; l
 function AskingFields({ f, set, mobile, days }: { f: ListingForm; set: SetField; mobile: string; days: number | null }) {
   return (
     <>
-      <MoneyField testID="li-asking" label={W.asking} value={f.asking_price} onChange={(v) => set("asking_price", v)} hint={W.askingHint} />
+      <MoneyField testID="li-asking" label={W.asking} value={f.asking_price} onChange={(v) => { set("asking_price", v); set("price_type", "asking"); set("price_before_gst", ""); }} hint={W.askingHint} />
       <Check checked={f.near_offer} onChange={(v) => set("near_offer", v)} testID="li-near-offer">{W.nearOffer}</Check>
       <Check checked={f.show_phone} onChange={(v) => set("show_phone", v)} testID="li-show-phone">{W.showPhone}</Check>
       <T v="small">{W.showPhoneHint(mobile)}</T>
@@ -136,7 +136,8 @@ export default function ListAnItem() {
   const go = (to: Step) => { setErr(""); setStep(to); };
 
   async function save(next?: Step) {
-    const p = stepProblem(step, f);
+    // one that shows its price another way (migration 164) stays that way until its price is typed here
+    const p = stepProblem(step, f, { ways: [f.price_type] });
     if (p) { setErr(p); return false; }
     setBusy(true); setErr("");
     try {
@@ -150,7 +151,7 @@ export default function ListAnItem() {
 
   async function saveEdit(pay?: number) {
     if (!edit) return;
-    const whole = listingProblem(f);
+    const whole = listingProblem(f, { ways: [f.price_type] });
     const problem = whole?.problem || editProblem(edit.initial, f, edit.locks);
     if (problem) {
       if (whole && whole.step !== step) go(whole.step === "category" ? "details" : whole.step);

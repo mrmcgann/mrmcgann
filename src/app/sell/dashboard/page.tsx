@@ -31,6 +31,7 @@ import { classifiedDays, planName, renewDays, renewWindowDays, runLine } from "@
 import { isMarketplace, MARKET_RELIST_LINE, type SellingSettings } from "@/lib/marketplace";
 import { EDIT_WORDS, editState } from "@/lib/listItem";
 import { SOLD_BY_OFFER } from "@/lib/buyWords";
+import { askingText } from "@/lib/priceWays";
 
 export const metadata: Metadata = { title: "Your seller dashboard", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -156,7 +157,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
             </div>
             {asking ? (
               <div className="facts" data-testid={`asking-facts-${l.id}`}>
-                <div className="fact"><span className="k">{MY_WORDS.asking}</span><span className="v">{money(l.asking_price ?? l.start_price)}</span></div>
+                <div className="fact"><span className="k">{MY_WORDS.asking}</span><span className="v">{askingText(l)}</span></div>
                 <div className="fact"><span className="k">Watching</span><span className="v">{watchers}</span></div>
                 <div className="fact"><span className="k">Views</span><span className="v">{(l.views || 0).toLocaleString("en-AU")}</span></div>
                 <div className="fact"><span className="k">{l.status === "live" ? MY_WORDS.runsUntil : MY_WORDS.endedOn}</span><span className="v">{dateTime(l.status === "cancelled" ? l.withdrawn_at || l.ends_at : l.ends_at)}</span></div>
@@ -235,7 +236,7 @@ export default async function SellerDashboard({ searchParams }: { searchParams: 
             {market && l.status === "live" && (editState(l) === "open"
               ? <Link className="btn btn-soft" style={{ alignSelf: "flex-start", height: 44 }} href={`/sell/new?id=${l.id}&step=details`} data-testid={`edit-${l.id}`}>{MY_WORDS.edit}</Link>
               : editState(l) === "bids" || editState(l) === "sold" ? <span className="muted" data-testid={`edit-locked-${l.id}`}>{EDIT_WORDS[editState(l) === "sold" ? "edit_sold" : "edit_bids"]}</span> : null)}
-            {asking && l.status === "live" && (storeLive || l.was_price != null) && <SalePrice lotId={l.id} price={Number(l.asking_price ?? l.start_price)} was={l.was_price ?? null} endsAt={l.sale_ends_at ?? null} from={saleFrom(l)} />}
+            {asking && l.status === "live" && l.price_type !== "poa" && (storeLive || l.was_price != null) && <SalePrice lotId={l.id} price={Number(l.asking_price ?? l.start_price)} was={l.was_price ?? null} endsAt={l.sale_ends_at ?? null} from={saleFrom(l)} />}
             {asking && l.status === "live" && <span className="muted" data-testid={`enquiries-${l.id}`}>{MY_WORDS.enquiriesNote}</span>}
             {market && l.status === "live" && (asking || !l.bid_count) && <EndListing lotId={l.id} asking={asking} />}
             {market && l.status === "live" && mk.plan && (

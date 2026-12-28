@@ -16,6 +16,7 @@ import { isMarketLot } from "@/lib/marketplace";
 import { sinceLine, summaryLine } from "@/lib/feedback";
 import { isRemindHours, REMIND_SHORT, type RemindHours } from "@/lib/reminders";
 import { ASKING_WORDS } from "@/lib/buyWords";
+import { askingText } from "@/lib/priceWays";
 import * as WebBrowser from "expo-web-browser";
 import { SITE } from "~/lib/env";
 import type { AppLot, FavouriteSeller, Fees } from "~/lib/types";
@@ -214,7 +215,7 @@ function WatchRow({ row, st: status, fees, myMax, onRemind, onHours, onRemove, w
         <View style={{ flex: 1, gap: 4 }}>
           <T v="title" numberOfLines={2}>{l.title}</T>
           <View style={st.pair}>
-            <Text style={st.price}>{l.status === "sold" ? `Sold for ${money(price)}` : money(price)}</Text>
+            <Text style={st.price}>{l.status === "sold" ? `Sold for ${money(price)}` : asking ? askingText(l) : money(price)}</Text>
             {allIn != null ? <Text style={st.price} testID={`wl-allin-${l.id}`}>{allInMoney(allIn)} all-in</Text> : null}
           </View>
           {l.status !== "sold" && fees && hasEstimate(l) && !market ? <Text style={st.bids} testID={`wl-est-${l.id}`}>Estimate {estimateText(l)} · {estimateAllInText(l, lotFees(fees, l))} all-in</Text> : null}

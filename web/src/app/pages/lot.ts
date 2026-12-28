@@ -432,7 +432,12 @@ export class LotPage {
   readonly money = money;
   readonly facts = computed(() => (this.lot() ? details(this.lot(), this.bundle()?.background?.state === 'done') : []));
   readonly ratings = computed(() => ratingsView(this.bundle()?.ratings));
-  readonly truck = computed(() => (this.lot()?.category === 'trucks' ? truckDetails(this.lot(), this.where() || null, 'Where it is') : []));
+  /** a truck's own groups (its driveline, weights and cab), without what the details above them have already said */
+  readonly truck = computed(() => {
+    if (this.lot()?.category !== 'trucks') return [];
+    const said = new Set(this.facts().map(([k]) => k));
+    return truckDetails(this.lot()).filter((g) => g.key !== 'listing').map((g) => ({ ...g, rows: g.rows.filter(([k]) => !said.has(k)) })).filter((g) => g.rows.length);
+  });
   readonly features = computed(() => (this.lot()?.category === 'trucks' ? truckFeatures(this.lot().features) : []));
   readonly delivery = computed(() => (this.lot() ? deliveryLines(this.lot()) : []));
   readonly payment = computed(() => (this.lot() ? paymentLines(this.lot()) : []));

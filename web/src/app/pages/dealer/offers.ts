@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { OFFERS_PAGE, OFFER_LIMITS, offerWhat, type DealerOffer, type DealerOffers, type OfferListing } from '@/lib/dealerWords';
 import { enquiryDay, enquiryWhen } from '@/lib/enquiries';
 import { money } from '@/lib/format';
+import { askingText } from '@/lib/priceWays';
 import { campaignState, reportDay } from '@/lib/adCampaigns';
 import { DEALER_ADS_PAGE, PROMOTIONS_PAGE, type DealerAdsCampaign } from '@/lib/promotions';
 import { teamDay } from '@/lib/teamWords';
@@ -84,7 +85,7 @@ interface OfferSent { ok: true; sent: number }
             <li class="dl-item wo-item" [attr.data-testid]="'wo-row-' + l.id">
               <a class="dl-cell" [routerLink]="['/lot', l.id]">
                 @if (l.cover_url) { <img [tbPhoto]="l.cover_url" photoSizes="auto, 72px" alt="" width="72" height="54" loading="lazy" /> } @else { <span class="dl-thumb" aria-hidden="true"></span> }
-                <span class="dl-cell-t"><b>{{ l.title }}</b><span class="muted">{{ w.listing(l.id, money(l.asking_price), l.stock_ref) }}</span></span>
+                <span class="dl-cell-t"><b>{{ l.title }}</b><span class="muted">{{ w.listing(l.id, askingText(l), l.stock_ref) }}</span></span>
               </a>
               <span class="wo-state">
                 <span>{{ l.watchers ? w.watching(l.watchers) : w.nobody }}</span>
@@ -97,11 +98,16 @@ interface OfferSent { ok: true; sent: number }
             </li>
             @if (open() === l.id) {
               <li class="wo-form" data-testid="wo-form">
+                @if (l.asking_price === null) {
+                  <!-- its price is on application (migration 164): there's nothing to take a discount off -->
+                  <p class="muted" style="margin:0" data-testid="wo-extra-only">{{ w.extraOnly }}</p>
+                } @else {
                 <div class="seg" role="group" [attr.aria-label]="w.kindLabel">
                   @for (k of w.kinds; track k[0]) {
                     <button type="button" [class.on]="kind() === k[0]" [attr.aria-pressed]="kind() === k[0]" (click)="set(kind, k[0])" [attr.data-testid]="'wo-kind-' + k[0]">{{ k[1] }}</button>
                   }
                 </div>
+                }
                 <div class="wo-fields">
                   @if (kind() === 'discount') {
                     <label class="field"><span>{{ w.amount }}</span>
@@ -215,6 +221,7 @@ export class DealerOffersPage {
   readonly dealerAdsState = (b: DealerAdsCampaign) => campaignState({ status: b.status, buy: 'views', starts_on: b.starts_on, ends_on: b.ends_on, views: b.views, shown: b.shown }).label;
   readonly limits = OFFER_LIMITS;
   readonly money = money;
+  readonly askingText = askingText;
   readonly dayChoices = Array.from({ length: OFFER_LIMITS.daysMax - OFFER_LIMITS.daysMin + 1 }, (_, i) => OFFER_LIMITS.daysMin + i);
   readonly page = signal<DealerOffers | null>(null);
   readonly failed = signal(false);
@@ -250,7 +257,8 @@ export class DealerOffersPage {
 
   start(l: OfferListing): void {
     this.open.set(l.id);
-    this.kind.set('discount');
+    // one with its price on application has none to take anything off (migration 164)
+    this.kind.set(l.asking_price === null ? 'extra' : 'discount');
     this.amount.set('');
     this.extra.set('');
     this.days.set(OFFER_LIMITS.defaultDays);

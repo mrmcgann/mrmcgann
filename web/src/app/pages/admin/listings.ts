@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { dateTime, money } from '@/lib/format';
+import { askingText } from '@/lib/priceWays';
 import { CAT } from '@/lib/vehicles';
 import { listingStatus } from '@/lib/adminActions';
 import { LISTING_FILTERS, LISTINGS_PAGE } from '@/lib/staffWords';
@@ -14,7 +15,9 @@ import { StaffState } from '../../shared/staff-state';
 /** One of admin_listings()'s rows (migration 58). */
 export interface StaffListingRow {
   id: number; title: string; category: string; status: string; state: string | null; suburb: string | null; start_price: number | null; buy_now_price: number | null; current_bid: number; bid_count: number;
-  has_reserve: boolean; reserve_met: boolean; ends_at: string | null; package: string | null; sold_price: number | null; withdrawn_at: string | null; seller_name: string | null; seller_email: string | null; reports_open: number;
+  has_reserve: boolean; reserve_met: boolean; ends_at: string | null; package: string | null; sold_price: number | null; withdrawn_at: string | null;
+  /** an asking price (migration 64) and how it shows (migration 164) */
+  method?: string | null; asking_price?: number | null; price_type?: string | null; seller_name: string | null; seller_email: string | null; reports_open: number;
 }
 
 /**
@@ -82,6 +85,7 @@ export class AdminListingsPage {
 
   price(l: StaffListingRow): string {
     if (l.status === 'sold') return l.sold_price ? this.w.sold(money(l.sold_price)) : this.w.soldByOffer;
+    if (l.method === 'classified') return askingText(l);
     return l.bid_count ? this.w.bids(money(l.current_bid), l.bid_count) : this.w.starts(money(l.start_price));
   }
 

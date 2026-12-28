@@ -68,6 +68,17 @@ async function open(reads: StaffListing[], posts: Record<string, (b: Record<stri
   return { f, el, q, sent, settle, click, reads: () => read, checksRead: () => checked };
 }
 
+describe('a listing for staff: how an asking price shows (migration 164)', () => {
+  it('says it as buyers see it: in full, plus GST with the full price too, or on application', async () => {
+    for (const [lot, says] of [[{ price_type: 'plus_gst', asking_price: 49500, near_offer: true }, '$45,000 + GST ($49,500 including GST)'], [{ price_type: 'poa', asking_price: null }, 'Price on application'], [{ price_type: 'asking', asking_price: 49500 }, '$49,500']] as const) {
+      TestBed.resetTestingModule();
+      const { q } = await open([listing({}, { method: 'classified', category: 'trucks', start_price: lot.asking_price ?? 0, ...lot })]);
+      expect(q('admin-listing-asking')!.textContent).toContain(says);
+      expect(q('admin-listing-asking')!.textContent).not.toMatch(/\$0\b/);
+    }
+  });
+});
+
 describe('a listing for staff: Buy Now on an auction (migration 152)', () => {
   it("says it's gone once bidding meets the reserve, or at the first bid without one", async () => {
     const { q } = await open([listing({}, { buy_now_price: 15000, has_reserve: true })]);

@@ -10,6 +10,7 @@ import { SPIN_TAG } from '@/lib/spins';
 import { distanceLine } from '@/lib/places';
 import { SHIP_WORDS, cardShipping } from '@/lib/shipping';
 import { ASKING_WORDS, BUY_ONLY, ON_SALE, SOLD_BY_OFFER, availableLine, leftOf, listedAgo, saleLines } from '@/lib/buyWords';
+import { PRICE_WAYS, askingView } from '@/lib/priceWays';
 import { Site } from '../core/site';
 import { DeliverTo } from '../core/deliver-to';
 import { CarArt } from './car-art';
@@ -50,7 +51,8 @@ export class FactIcon {
  * A listing's card, the reference site's way (the first website's LotCard, marketplace branch): the photo with the time left,
  * the reserve, where it is, the title and what it is, then the price the buyer pays and Buy Now (no buyer fees, so no
  * all-in line), and the tick to compare it. An asking price (migration 64) shows its price and when it was listed, never
- * a countdown, a reserve or bids; on a store's sale (migration 67), how much off and the price it was.
+ * a countdown, a reserve or bids; on a store's sale (migration 67), how much off and the price it was. One that's plus GST
+ * (migration 164) shows the full price under it, just as big, and one on application says so.
  *
  * `wide` is a search result's card, laid out as the reference site's: the photo beside the details (on top on a phone), and a
  * live Premium listing larger, with its next two photos beside the cover (the reference site's "4x larger photos"), then who's
@@ -127,7 +129,8 @@ export class FactIcon {
     </ng-template>
     <ng-template #prices>
       <span class="pricerows" [attr.data-testid]="asking() ? 'card-asking' : buyOnly() ? 'card-buy' : null">
-        <span><span>{{ priceLabel() }}</span><b>{{ price() }}</b></span>
+        <span>@if (priceLabel(); as pl) {<span>{{ pl }}</span>}<b data-testid="card-price">{{ price() }}</b></span>
+        @if (ask()?.full; as full) { <span><span>{{ including }}</span><b data-testid="card-full">{{ full }}</b></span> }
         @if (buyNow(); as bn) { <span><span>Buy Now</span><b data-testid="card-buynow">{{ bn }}</b></span> }
         @if (sale(); as s) { <span class="was-price" data-testid="card-was">{{ s.was }}</span> }
       </span>
@@ -170,6 +173,9 @@ export class LotCard {
   /** how far it is from the place a search is near (migration 123), on the classic card (the wide one has it in its facts) */
   readonly away = computed(() => distanceLine(this.lot().distance));
   readonly asking = computed(() => this.lot().method === 'classified');
+  /** how its asking price shows (migration 164): in full, plus GST with the full price too, or on application */
+  readonly ask = computed(() => (this.asking() ? askingView(this.lot()) : null));
+  readonly including = PRICE_WAYS.includingLabel;
   /** Buy Now only (migration 89): its price is the Buy Now price, and how many are left while it's listed */
   readonly buyOnly = computed(() => this.lot().method === 'buynow');
   readonly listed = computed(() => (this.asking() && this.lot().status === 'live' ? listedAgo(this.lot().starts_at) : null));
@@ -207,7 +213,7 @@ export class LotCard {
   });
   readonly priceLabel = computed(() => {
     const l = this.lot();
-    if (this.asking()) return l.near_offer ? `${ASKING_WORDS.label}, ${ASKING_WORDS.nearOffer}` : ASKING_WORDS.label;
+    if (this.ask()) return this.ask()!.poa ? '' : l.near_offer ? `${ASKING_WORDS.label}, ${ASKING_WORDS.nearOffer}` : ASKING_WORDS.label;
     if (this.buyOnly()) return l.status === 'live' && (Number(l.quantity) || 1) > 1 ? `${BUY_ONLY.label} · ${availableLine(leftOf(l))}` : BUY_ONLY.label;
     // an auction sold by an offer (migration 150): how, never for how much
     if (l.status === 'sold' && !l.sold_price) return SOLD_BY_OFFER.card;
@@ -215,7 +221,7 @@ export class LotCard {
   });
   readonly price = computed(() => {
     const l = this.lot();
-    if (this.asking()) return money(l.asking_price ?? l.start_price);
+    if (this.ask()) return this.ask()!.price;
     if (this.buyOnly()) return money(l.buy_now_price ?? l.start_price);
     if (l.status === 'sold' && !l.sold_price) return SOLD_BY_OFFER.title;
     return money(l.status === 'sold' ? l.sold_price : Math.max(l.current_bid || 0, l.start_price || 0));

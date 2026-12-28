@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Linking, View } from "react-native";
 import { router } from "expo-router";
 import type { Lot } from "@/lib/types";
-import { money } from "@/lib/format";
+import { PRICE_WAYS, askingView } from "@/lib/priceWays";
 import { ASKING_WORDS as A, listedAgo, saleLines } from "@/lib/buyWords";
 import { api, errText } from "~/lib/api";
 import { useSession } from "~/lib/session";
@@ -25,6 +25,7 @@ export function AskingBox({ lot, mine }: { lot: Lot; mine: MyLotState | null }) 
   const listed = lot.status === "live" ? listedAgo(lot.starts_at) : "";
   // a store's sale (migration 67): the price it was for the 28 days before, how much off, and when the sale ends
   const sale = lot.status === "live" ? saleLines(lot) : null;
+  const ask = askingView(lot);   // in full, plus GST with the full price too, or on application (migration 164)
 
   async function showPhone() {
     if (!signedIn) { join(); return; }
@@ -43,9 +44,11 @@ export function AskingBox({ lot, mine }: { lot: Lot; mine: MyLotState | null }) 
 
   return (
     <Soft bg="#FFFFFF" style={{ borderWidth: 1, borderColor: C.line, gap: 12 }} testID="asking-box">
-      <T v="small">{A.label}</T>
-      <T v="d2" testID="asking-price">{money(lot.asking_price ?? lot.start_price)}</T>
-      {lot.near_offer ? <T v="strong" testID="asking-near">{A.nearOffer}</T> : null}
+      {ask.poa ? null : <T v="small">{A.label}</T>}
+      <T v="d2" testID="asking-price">{ask.price}</T>
+      {ask.full ? <><T v="small">{PRICE_WAYS.includingLabel}</T><T v="d2">{ask.full}</T></> : null}
+      {ask.poa ? <T v="muted">{PRICE_WAYS.poaLead}</T> : null}
+      {lot.near_offer && !ask.poa ? <T v="strong" testID="asking-near">{A.nearOffer}</T> : null}
       {sale ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }} testID="asking-was">
           <T v="muted">{sale.was}</T>

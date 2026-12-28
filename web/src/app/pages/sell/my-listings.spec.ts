@@ -23,7 +23,7 @@ const live = (given: MyListing['given']) => ({
 const PLAN = { lotId: 10717, status: 'live', state: 'NSW', band: 1, bandText: '$5,000 to $19,999', prices: {}, current: { package: 'basic', extras: [] }, paid: 39, hasPaid: true, runDays: 14, endHour: 19,
   subtitle: null, balance: 50, authenticated: true, background: { owing: true, pays: null, price: 6.6 } };
 
-async function open(listings: MyListing[], tab = 'active', posted: unknown[] = [], query: Record<string, string> = {}, answer: (path: string) => unknown = () => ({})) {
+async function open(listings: MyListing[], tab = 'active', posted: unknown[] = [], query: Record<string, string> = {}, answer: (path: string) => unknown = () => ({}), store = false) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -32,7 +32,7 @@ async function open(listings: MyListing[], tab = 'active', posted: unknown[] = [
       {
         provide: Api,
         useValue: {
-          get: (path: string) => of(path === '/api/seller/listings' ? { listings, store: false } : path === '/api/seller/questions' ? { questions: [] } : path === '/api/listing-fee' ? PLAN : { prices: null }),
+          get: (path: string) => of(path === '/api/seller/listings' ? { listings, store } : path === '/api/seller/questions' ? { questions: [] } : path === '/api/listing-fee' ? PLAN : { prices: null }),
           post: (path: string, body: unknown) => { posted.push([path, body]); return of(answer(path)); },
         },
       },
@@ -45,6 +45,28 @@ async function open(listings: MyListing[], tab = 'active', posted: unknown[] = [
   const q = (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
   return Object.assign(q, { settle: async () => { for (let i = 0; i < 4; i++) { await wait(); f.detectChanges(); } } });
 }
+
+describe('My listings: how an asking price shows (migration 164)', () => {
+  const ask = (o: Record<string, unknown>) => ({ ...live([]), method: 'classified', category: 'trucks', has_reserve: false, bid_count: 0, current_bid: 0, bids: [], ...o }) as unknown as MyListing;
+  const store = async (l: MyListing) => {
+    const q = await open([l], 'active', [], {}, () => ({}), true);
+    q('open-10717')?.click();
+    await q.settle();
+    return q;
+  };
+
+  it('plus GST says both prices, and it can still go on sale', async () => {
+    const q = await store(ask({ price_type: 'plus_gst', asking_price: 49500, start_price: 49500 }));
+    expect(q('mine-asking-10717')!.textContent).toBe('$45,000 + GST ($49,500 including GST)');
+    expect(q('sale-10717') ?? q('sale-later-10717')).not.toBeNull();
+  });
+
+  it('on application says so, never $0, with nothing to put on sale', async () => {
+    const q = await store(ask({ price_type: 'poa', asking_price: null, start_price: 0 }));
+    expect(q('mine-asking-10717')!.textContent).toBe('Price on application');
+    expect([q('sale-10717'), q('sale-later-10717')]).toEqual([null, null]);
+  });
+});
 
 describe('My listings: a free promotion (migration 83)', () => {
   it('says what our team gave a listing, free, and why', async () => {

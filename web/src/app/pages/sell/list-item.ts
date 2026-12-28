@@ -33,6 +33,7 @@ import { PlanPicker } from '../../shared/plan-picker';
 import { DescribeBox } from '../../shared/describe-box';
 import { startForm } from '@/lib/carValue';
 import type { GuideUse } from '@/lib/priceGuide';
+import { PRICE_STEP, beforeGst, fullPrice, priceShows, priceTypeOf, priceTypesFor, type PriceType } from '@/lib/priceWays';
 import { PriceGuideBox } from '../../shared/price-guide';
 import { TitleIdeas, type TitleSays } from '../../shared/title-ideas';
 import type { CategoryIdea } from '@/lib/titleCategory';
@@ -45,6 +46,8 @@ interface Draft {
   bank: { name: string; bsb: string; account: string; payid: string } | null; mediaMax: number;
   /** its YouTube video's id, and whether parts and gear can have one (a store on show: migration 124) */
   video?: string | null; videoStore?: boolean;
+  /** how this seller's asking prices can show (migration 164): in full, and with a dealer package plus GST or on application */
+  priceWays?: string[];
   edit: { state: 'open' | 'bids' | 'sold' | 'closed'; locks: Key[]; closes: string | null } | null;
   /** the shipping template it's on (migration 92) */
   shipTemplate?: number | null;
@@ -321,16 +324,41 @@ const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(m
               <span class="hint">{{ isLocked('sale') ? w.saleStays : saleLine() }}</span>
             </div>
             @if (!editing()) {
-              <tb-price-guide [form]="f()" [lotId]="id()" [sale]="sale()" (use)="useGuide($event)" />
+              @if (!(asking() && way() === 'poa')) { <tb-price-guide [form]="f()" [lotId]="id()" [sale]="sale()" (use)="useGuide($event)" /> }
             }
             @if (asking()) {
+              <!-- how it shows, for a dealer with a package (migration 164): in full, plus GST, or on application -->
+              @if (wayList().length > 1) {
+                <div class="field"><span>{{ ps.title }}</span>
+                  <div class="chips" role="group" [attr.aria-label]="ps.title">
+                    @for (t of wayList(); track t) { <button type="button" [attr.aria-pressed]="way() === t" (click)="pickWay(t)" [attr.data-testid]="'li-way-' + t">{{ ps.kinds[t] }}</button> }
+                  </div>
+                  <span class="hint" data-testid="li-way-line">{{ ps.lines[way()] }}</span>
+                  @if (gstHint()) { <span class="hint" data-testid="li-way-gst">{{ ps.gstHint }} <a class="blue" routerLink="/account" fragment="business">{{ ps.gstLink }}</a></span> }
+                </div>
+              }
+              @if (way() === 'poa') {
+                <label style="display:flex;gap:10px;align-items:flex-start">
+                  <input type="checkbox" [checked]="f().condition === 'new'" (change)="set('condition', $any($event.target).checked ? 'new' : '')" style="width:20px;height:20px;flex-shrink:0" data-testid="li-is-new" />
+                  <span style="display:flex;flex-direction:column;gap:2px"><span>{{ ps.isNew }}</span><span class="hint" style="margin:0">{{ ps.isNewHint }}</span></span>
+                </label>
+              } @else if (way() === 'plus_gst') {
+                <div class="li-grid">
+                  <label class="field"><span>{{ ps.before }}</span>
+                    <span class="moneyin"><span class="muted">$</span><input inputmode="numeric" [value]="f().price_before_gst" (input)="set('price_before_gst', digits($any($event.target).value))" data-testid="li-before-gst" /></span>
+                    <span class="hint">{{ ps.beforeHint }}</span>
+                  </label>
+                </div>
+                @if (shows(); as line) { <div class="notice ok" role="status" data-testid="li-shows">{{ line }}</div> }
+              } @else {
               <div class="li-grid">
                 <label class="field"><span>{{ w.asking }}</span>
                   <span class="moneyin"><span class="muted">$</span><input inputmode="numeric" [value]="f().asking_price" (input)="set('asking_price', digits($any($event.target).value))" data-testid="li-asking" /></span>
                   <span class="hint">{{ w.askingHint }}</span>
                 </label>
               </div>
-              <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" [checked]="f().near_offer" (change)="set('near_offer', $any($event.target).checked)" style="width:20px;height:20px" data-testid="li-near-offer" /><span>{{ w.nearOffer }}</span></label>
+              }
+              @if (way() !== 'poa') { <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" [checked]="f().near_offer" (change)="set('near_offer', $any($event.target).checked)" style="width:20px;height:20px" data-testid="li-near-offer" /><span>{{ w.nearOffer }}</span></label> }
               <label style="display:flex;gap:10px;align-items:flex-start">
                 <input type="checkbox" [checked]="f().show_phone" (change)="set('show_phone', $any($event.target).checked)" style="width:20px;height:20px;flex-shrink:0" data-testid="li-show-phone" />
                 <span style="display:flex;flex-direction:column;gap:2px"><span>{{ w.showPhone }}</span><span class="hint" style="margin:0">{{ w.showPhoneHint(mobile()) }}</span></span>
@@ -583,6 +611,14 @@ export class ListItemPage {
   /** its YouTube video, and whether this seller has a store on show (migration 124) */
   readonly video = signal<string | null>(null);
   readonly videoStore = signal(false);
+  /** how its asking price can show (migration 164): what this seller has, of what its category sells by */
+  private readonly ways = signal<string[]>(['asking']);
+  readonly ps = PRICE_STEP;
+  readonly wayList = computed(() => priceTypesFor(this.f().category, this.ways()));
+  readonly way = computed(() => priceTypeOf(this.f()));
+  /** a truck, bus or trailer dealer's that hasn't said it's registered for GST */
+  readonly gstHint = computed(() => this.ways().includes('poa') && !this.ways().includes('plus_gst') && priceTypesFor(this.f().category, ['plus_gst']).length > 1);
+  readonly shows = computed(() => priceShows(Number(this.f().price_before_gst) || null, Number(this.f().asking_price) || null));
   readonly confirmed = signal(false);
   readonly edit = signal<Draft['edit']>(null);
   readonly busy = signal(false);
@@ -599,7 +635,7 @@ export class ListItemPage {
     return p?.membership === 'business' ? sellingAsLine(p.company_name) : null;
   });
   /** who's selling, for the rules that depend on it (a business's buyers keep their rights: migration 112) */
-  readonly seller = computed(() => ({ business: this.me()?.profile?.membership === 'business', identity: this.checksOn() }));
+  readonly seller = computed(() => ({ business: this.me()?.profile?.membership === 'business', identity: this.checksOn(), ways: this.ways() }));
   /** background checks are on (/api/app/config, migration 157): a road vehicle gives its number plate, or its VIN when it
    *  isn't registered, which are looked up for its buyers */
   private readonly checksOn = signal(false);
@@ -684,6 +720,7 @@ export class ListItemPage {
       this.mediaMax.set(Number(d.mediaMax) || 10);
       this.video.set(d.video || null);
       this.videoStore.set(!!d.videoStore);
+      this.ways.set(d.priceWays ?? ['asking']);
       this.confirmed.set(!!d.confirmed);
       this.edit.set(d.edit);
       this.tpl.set(d.shipTemplate ?? null);
@@ -698,12 +735,14 @@ export class ListItemPage {
     }
   }
 
-  /** What a new draft can have: how many photos, and whether its seller has a store on show (a part's video is a store's). */
+  /** What a new draft can have: how many photos, whether its seller has a store on show (a part's video is a store's), and how
+   *  its price can show. */
   private async media(id: number) {
     const d = await firstValueFrom(this.api.get<Draft>('/api/listings', { id: String(id) })).catch(() => null);
     if (!d) return;
     this.mediaMax.set(Number(d.mediaMax) || 10);
     this.videoStore.set(!!d.videoStore);
+    this.ways.set(d.priceWays ?? ['asking']);
   }
 
   /** The seller's shipping templates (none, if they can't be read: the step works without them). */
@@ -730,6 +769,17 @@ export class ListItemPage {
   /** the price the guide suggests, in its field (register section 92) */
   useGuide(u: GuideUse) {
     this.set(u.key, String(u.amount));
+    // it's the full price: one that shows plus GST has what's before it too
+    if (u.key === 'asking_price') this.set('price_before_gst', String(beforeGst(u.amount)));
+  }
+
+  /** How its price shows, changed: what they typed goes with it, as the full price or the one before GST. */
+  pickWay(t: PriceType) {
+    this.f.update((x) => {
+      const full = Number(x.asking_price) || 0, before = Number(x.price_before_gst) || 0, was = priceTypeOf(x);
+      const now = was === 'plus_gst' && before ? fullPrice(before, full || null)! : full;
+      return { ...x, price_type: t, asking_price: now ? String(now) : '', price_before_gst: t === 'plus_gst' && now ? String(beforeGst(now)) : t === 'plus_gst' ? x.price_before_gst : '' };
+    });
   }
 
   set<K extends Key>(k: K, v: ListingForm[K]) {
@@ -763,6 +813,8 @@ export class ListItemPage {
   }
   pickCategory(key: string) {
     // a way of selling the new category doesn't have (Buy Now only is parts': migration 89) goes back to an auction
+    // and a price it can't show that way (migration 164) goes back to the full one, with what they typed
+    if (priceTypeOf({ category: key, price_type: this.f().price_type }) !== this.way()) this.pickWay('asking');
     this.f.update((x) => ({ ...x, category: key as ListingForm['category'], kind: x.category === key ? x.kind : '', sale: saleKindsFor(key).includes(x.sale) ? x.sale : 'auction' }));
   }
   readonly only = destOnly;

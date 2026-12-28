@@ -7,6 +7,7 @@ import { of, throwError, type Observable } from 'rxjs';
 import type { Lot } from '@/lib/types';
 import { ASKING_WORDS, WATCH_OFFER } from '@/lib/buyWords';
 import { ENQUIRY_WORDS, type EnquiryForms } from '@/lib/enquiries';
+import { PRICE_WAYS } from '@/lib/priceWays';
 import { Api } from '../core/api';
 import { Session } from '../core/session';
 import { AskingBox } from './asking-box';
@@ -18,7 +19,7 @@ const forms: EnquiryForms = {
   days: [{ day: '2027-01-02', times: ['10:00', '10:30'] }, { day: '2027-01-04', times: ['08:30', '09:00', '17:00'] }],
 };
 
-function open(o: { forms?: EnquiryForms | null; signedIn?: boolean; mobile?: string | null; post?: (body: Record<string, unknown>) => Observable<unknown> } = {}) {
+function open(o: { lot?: Record<string, unknown>; forms?: EnquiryForms | null; signedIn?: boolean; mobile?: string | null; post?: (body: Record<string, unknown>) => Observable<unknown> } = {}) {
   const sent: Record<string, unknown>[] = [];
   let reloads = 0;
   TestBed.configureTestingModule({
@@ -29,7 +30,7 @@ function open(o: { forms?: EnquiryForms | null; signedIn?: boolean; mobile?: str
     ],
   });
   const fixture = TestBed.createComponent(AskingBox);
-  fixture.componentRef.setInput('lot', lot);
+  fixture.componentRef.setInput('lot', { ...lot, ...o.lot });
   fixture.componentRef.setInput('forms', o.forms === undefined ? forms : o.forms);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
@@ -41,6 +42,26 @@ function open(o: { forms?: EnquiryForms | null; signedIn?: boolean; mobile?: str
 }
 
 describe('asking box', () => {
+  it('plus GST: the full price under it, just as big (migration 164)', () => {
+    const { q } = open({ forms: null, lot: { price_type: 'plus_gst', asking_price: 49500, start_price: 49500, near_offer: true } });
+    const [before, full] = [q('asking-price')!, q('asking-full')!];
+    expect([before.textContent, full.textContent]).toEqual(['$45,000 + GST', '$49,500']);
+    expect([before.className, before.getAttribute('style')]).toEqual([full.className, full.getAttribute('style')]);
+    expect(full.previousElementSibling!.textContent).toBe('Including GST');
+    expect(q('asking-near')!.textContent).toBe('or near offer');
+  });
+
+  it('on application: no price, and the email asking for it ready to send', async () => {
+    const { el, q, sent, submit } = open({ forms: null, lot: { price_type: 'poa', asking_price: null, start_price: 0 } });
+    expect(q('asking-price')!.textContent).toBe('Price on application');
+    expect(q('asking-poa')!.textContent).toBe('Contact the seller for the price.');
+    expect(el.textContent).not.toContain('$');
+    expect((q('asking-message') as HTMLTextAreaElement).placeholder).toBe(PRICE_WAYS.poaHint);
+    q('asking-ask-price')!.click();
+    await submit();
+    expect(sent[0]).toMatchObject({ message: PRICE_WAYS.poaAskText, kind: 'general' });
+  });
+
   it('emails a private seller as before, with a copy and the watchlist', async () => {
     const { q, sent, type, submit, reloads } = open({ forms: null });
     expect(q('enquiry-kinds')).toBeNull();

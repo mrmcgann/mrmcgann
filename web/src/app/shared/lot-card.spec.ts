@@ -12,6 +12,32 @@ const lot = {
 } as never;
 
 describe('LotCard', () => {
+  it('plus GST: the full price under it, drawn the same, on both cards; on application: no price at all (migration 164)', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(LotCard);
+    const asking = { ...(lot as object), category: 'trucks', kind: 'tipper', vehicle_type: 'truck', method: 'classified', asking_price: 49500, start_price: 49500, current_bid: 0, bid_count: 0, buy_now_price: null };
+    for (const wide of [false, true]) {
+      f.componentRef.setInput('lot', { ...asking, price_type: 'plus_gst', near_offer: true });
+      f.componentRef.setInput('wide', wide);
+      await f.whenStable();
+      const el = f.nativeElement as HTMLElement;
+      const [before, full] = ['card-price', 'card-full'].map((id) => el.querySelector(`[data-testid="${id}"]`)!);
+      expect([before.textContent, full.textContent]).toEqual(['$45,000 + GST', '$49,500']);
+      // the same element in the same list, with nothing of its own: whatever draws one draws the other
+      expect([before.tagName, before.className, before.getAttribute('style')]).toEqual([full.tagName, full.className, full.getAttribute('style')]);
+      expect(before.parentElement!.parentElement).toBe(full.parentElement!.parentElement);
+      expect(full.parentElement!.textContent).toBe('Including GST$49,500');
+      f.componentRef.setInput('lot', { ...asking, price_type: 'poa', asking_price: null, start_price: 0 });
+      await f.whenStable();
+      expect(el.querySelector('[data-testid="card-asking"]')!.textContent!.trim()).toBe('Price on application');
+      expect(el.querySelector('[data-testid="card-full"]')).toBeNull();
+      expect(el.textContent).not.toContain('$');
+    }
+    f.componentRef.setInput('lot', { ...asking, price_type: 'asking' });
+    await f.whenStable();
+    expect((f.nativeElement as HTMLElement).querySelector('[data-testid="card-asking"]')!.textContent!.trim()).toBe('Asking price$49,500');
+  });
+
   it("lays out a search result as the reference site's: who's selling, the facts with their icons, the prices", async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const f = TestBed.createComponent(LotCard);

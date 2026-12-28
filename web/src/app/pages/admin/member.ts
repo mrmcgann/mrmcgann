@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { dateTime, money } from '@/lib/format';
+import { PRICE_WAYS } from '@/lib/priceWays';
 import { MEMBERS_PAGE } from '@/lib/staffWords';
 import { CASHOUT_WORDS, LINK_KINDS, MEMBER_PAGE, PATTERN_KINDS, patternLabel, patternLine, riskLine, type CashoutRisk, type LinkKind, type PatternKind } from '@/lib/patternWords';
 import { RISK_PAGE, cardRating, cardRatingLook, riskReasonLine, type MemberRisk, type RiskReason } from '@/lib/riskWords';
@@ -253,7 +254,7 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
         } @empty { <span class="muted">{{ w.none }}</span> }
         <h2 style="font-size:22px;font-weight:800">{{ w.listings }}</h2>
         @for (l of d.listings; track l.id) {
-          <span><a class="blue" [routerLink]="['/admin/listings', l.id]">{{ l.title }}</a> · {{ l.status }} · {{ money(l.price) }} · <span class="muted">{{ when(l.created_at) }}</span></span>
+          <span><a class="blue" [routerLink]="['/admin/listings', l.id]">{{ l.title }}</a> · {{ l.status }} · {{ l.method === 'classified' && !l.price ? onApplication : money(l.price) }} · <span class="muted">{{ when(l.created_at) }}</span></span>
         } @empty { <span class="muted">{{ w.none }}</span> }
         <h2 style="font-size:22px;font-weight:800">{{ w.purchases }}</h2>
         @for (s of d.purchases; track s.id) { <span>{{ s.ref }} · <a class="blue" [routerLink]="['/admin/listings', s.lot]">{{ s.title }}</a> · {{ money(s.price) }} · {{ s.status }}</span> }
@@ -286,6 +287,7 @@ export class AdminMemberPage {
   private readonly params = toSignal(this.route.paramMap);
   private readonly query = toSignal(this.route.queryParamMap);
   readonly w = MEMBER_PAGE;
+  readonly onApplication = PRICE_WAYS.poa;
   readonly m = MEMBERS_PAGE;
   readonly rw = RISK_PAGE;
   readonly cash = CASHOUT_WORDS;

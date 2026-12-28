@@ -50,8 +50,10 @@ export function ListItem(p: ListItemProps) {
   const set = <K extends keyof ListingForm>(k: K, v: ListingForm[K]) => setF((x) => ({ ...x, [k]: v }));
   const at = LIST_STEPS.findIndex(([k]) => k === step);
 
+  // how its price shows (migration 164) is chosen on the new website: one shown another way stays that way until its price is typed here
+  const kept = { ways: [f.price_type] };
   async function save(next: Step) {
-    const problem = stepProblem(step, f);
+    const problem = stepProblem(step, f, kept);
     if (problem) { setErr(problem); return; }
     setBusy(true); setErr("");
     const res = await fetch("/api/listings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "save", id, step, form: f }) });
@@ -73,7 +75,7 @@ export function ListItem(p: ListItemProps) {
   const [saved, setSaved] = useState<{ closes: string | null; extended: boolean; paid: number } | null>(null);
   const show = (k: Step) => { setErr(""); setStep(k); if (id) router.replace(`/sell/new?id=${id}&step=${k}`, { scroll: false }); };
   async function saveEdit(pay?: number) {
-    const whole = listingProblem(f);
+    const whole = listingProblem(f, kept);
     const problem = whole?.problem || (p.form ? editProblem(p.form, f, locks) : null);
     if (problem) {
       if (whole && whole.step !== step) show(whole.step === "category" ? "details" : whole.step);
@@ -371,7 +373,7 @@ function Price({ f, set, locks = [], closes: live = null, mobile = "", askingDay
         {how}
         <div className="li-grid">
           <label className="field"><span>{W.asking}</span>
-            <span className="moneyin"><span className="muted">$</span><input inputMode="numeric" value={f.asking_price} onChange={(e) => set("asking_price", e.target.value.replace(/[^0-9]/g, ""))} data-testid="li-asking" /></span>
+            <span className="moneyin"><span className="muted">$</span><input inputMode="numeric" value={f.asking_price} onChange={(e) => { const price = e.target.value.replace(/[^0-9]/g, ""); set("asking_price", price); set("price_type", "asking"); set("price_before_gst", ""); }} data-testid="li-asking" /></span>
             <span className="hint">{W.askingHint}</span>
           </label>
         </div>

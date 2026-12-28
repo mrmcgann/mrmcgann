@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { STOCK_PAGE, leadsOf, stockTab, type StockRow, type StockTab } from '@/lib/dealerWords';
 import { money } from '@/lib/format';
+import { PRICE_WAYS } from '@/lib/priceWays';
 import { fmtValue } from '@/lib/metrics';
 import { DealerData } from './data';
 import { DealerRating, MarketCell, StockCell } from './parts';
@@ -50,7 +51,7 @@ const TABS: StockTab[] = ['live', 'drafts', 'ended'];
           @for (r of shown(); track r.id) {
             <tr class="st-main" [attr.data-testid]="'stock-row-' + r.id">
               <td><tb-stock-cell [row]="r" /></td>
-              <td class="n">{{ price(r) }}@if (r.was_price) {<br /><s class="muted">{{ money(r.was_price) }}</s>}</td>
+              <td class="n" [style.white-space]="r.price_type === 'poa' ? 'normal' : null">{{ price(r) }}@if (r.was_price) {<br /><s class="muted">{{ money(r.was_price) }}</s>}</td>
               <td class="n">{{ w.days(r.age) }}</td>
               <td class="n">{{ n(r.views) }}<br /><span class="muted">{{ w.viewsTotal(r.views_total) }}</span></td>
               <td class="n">{{ n(r.watchers) }}</td>
@@ -99,6 +100,6 @@ export class DealerStockPage {
 
   go(tab: StockTab): void { void this.router.navigate([], { relativeTo: this.route, queryParams: { tab: tab === 'live' ? null : tab }, queryParamsHandling: 'merge' }); }
   leads(r: StockRow): number { return leadsOf(r); }
-  price(r: StockRow): string { return r.price == null ? '–' : money(r.price); }
+  price(r: StockRow): string { return r.price_type === 'poa' ? PRICE_WAYS.poa : r.price == null ? '–' : money(r.price); }
   n(v: number): string { return fmtValue(v, 'count'); }
 }

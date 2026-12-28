@@ -2,12 +2,15 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { firstValueFrom } from 'rxjs';
 import { SALE_PRICE, saleMost } from '@/lib/sellWords';
 import { saleOn } from '@/lib/buyWords';
+import { saleShows } from '@/lib/priceWays';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 
 /** What the sale box needs of one of the seller's listings (GET /api/seller/listings). */
 export type SaleLot = {
   id: number; asking_price?: number | null; start_price?: number | null; was_price?: number | null; sale_ends_at?: string | null;
+  /** how its price shows (migration 164): a sale price is the full price, whichever way */
+  price_type?: string | null;
   /** when it can go on sale (lot_sale_from()), for an asking price that's live and not on sale */
   sale_from?: string | null;
 };
@@ -45,6 +48,7 @@ export type SaleLot = {
                       @for (d of w.dayChoices; track d) { <option [value]="d" [selected]="d === days()">{{ w.dayLabel(d) }}</option> }
                     </select></label>
                 }
+                @if (shows(); as line) { <span class="hint" style="margin:0;flex:1 1 100%;order:1" [attr.data-testid]="'sale-shows-' + l.id">{{ line }}</span> }
                 <button type="button" class="btn btn-blue" style="height:44px" [disabled]="busy()" (click)="start()" [attr.data-testid]="'sale-start-' + l.id">{{ busy() ? w.starting : on() ? w.lower : w.start }}</button>
               </div>
             </div>
@@ -73,13 +77,16 @@ export class SalePrice {
   });
   readonly open = signal(false);
   readonly amount = signal('');
+  private readonly whole = () => Number(this.amount().replace(/[$,\s]/g, ''));
+  /** one whose price is plus GST: what buyers would see beside the full price they type (the price it's on now, until they do) */
+  readonly shows = computed(() => { const n = this.whole(); return this.lot().price_type === 'plus_gst' ? saleShows(Number.isInteger(n) && n >= 1 ? n : this.price()) : null; });
   readonly days = signal(SALE_PRICE.dayChoices[SALE_PRICE.dayChoices.length - 1]);
   readonly busy = signal(false);
   readonly err = signal('');
   readonly said = signal('');
 
   start() {
-    const n = Number(this.amount().replace(/[$,\s]/g, ''));
+    const n = this.whole();
     const most = saleMost(this.price(), !!this.on());
     if (!Number.isInteger(n) || n < 1 || n > most) { this.err.set(this.w.priceProblem(most)); return; }
     return this.send(this.on() ? { price: n } : { price: n, days: this.days() }, this.w.started);

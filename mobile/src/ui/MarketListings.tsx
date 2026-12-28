@@ -13,6 +13,7 @@ import { CarArt, Icon } from "./art";
 import { listPath } from "./MarketDiscover";
 import { C, backdrop } from "./theme";
 import { SOLD_BY_OFFER } from "@/lib/buyWords";
+import { askingText } from "@/lib/priceWays";
 import { MY_STATUS_ASKING, MY_WORDS } from "@/lib/sellWords";
 
 export type MyLot = {
@@ -20,13 +21,13 @@ export type MyLot = {
   current_bid: number; start_price: number | null; sold_price: number | null; bid_count: number; ends_at: string | null; views: number | null;
   has_reserve: boolean; reserve_met: boolean; buy_now_price: number | null; relisted_from: number | null; created_at: string; decision_by: string | null; live_state: string | null;
   /** an asking price (migration 64): its price, "or near offer", and whether it shows the seller's mobile */
-  method?: string | null; asking_price?: number | null; near_offer?: boolean | null; show_phone?: boolean | null;
+  method?: string | null; asking_price?: number | null; price_type?: string | null; near_offer?: boolean | null; show_phone?: boolean | null;
 };
 export type SellerQuestion = { id: string; lot_id: number; title: string; question: string; answer: string | null; status: string; at: string; answered_at: string | null };
 type Tab = "selling" | "sold" | "unsold" | "drafts" | "questions";
 
 const GROUP: Record<Exclude<Tab, "questions">, string[]> = { selling: ["live", "scheduled", "referred", "offers"], sold: ["sold"], unsold: ["passed"], drafts: ["draft"] };
-export const LOT_FIELDS = "id, title, status, category, backdrop, cover_path, vehicle_type, current_bid, start_price, sold_price, bid_count, ends_at, views, has_reserve, reserve_met, buy_now_price, relisted_from, created_at, decision_by, live_state, method, asking_price, near_offer, show_phone";
+export const LOT_FIELDS = "id, title, status, category, backdrop, cover_path, vehicle_type, current_bid, start_price, sold_price, bid_count, ends_at, views, has_reserve, reserve_met, buy_now_price, relisted_from, created_at, decision_by, live_state, method, asking_price, price_type, near_offer, show_phone";
 
 /** Where a listing is, in a word and a colour. */
 export function statusTag(l: Pick<MyLot, "status" | "has_reserve" | "reserve_met" | "bid_count" | "method">): [string, string] {
@@ -141,7 +142,7 @@ function ListingRow({ l }: { l: MyLot }) {
       </View>
       <View style={{ flex: 1, gap: 4 }}>
         <T v="strong" numberOfLines={2}>{l.title}</T>
-        <T v="small">{[l.status === "draft" ? null : !asking && l.status === "sold" && !l.sold_price ? SOLD_BY_OFFER.card : `${asking ? MY_WORDS.asking : l.status === "sold" ? "Sold for" : l.bid_count ? "Current bid" : "Starting price"} ${money(price)}`,
+        <T v="small">{[l.status === "draft" ? null : !asking && l.status === "sold" && !l.sold_price ? SOLD_BY_OFFER.card : `${asking ? MY_WORDS.asking : l.status === "sold" ? "Sold for" : l.bid_count ? "Current bid" : "Starting price"} ${asking ? askingText(l) : money(price)}`,
           l.status === "live" && !asking ? `${l.bid_count} bid${l.bid_count === 1 ? "" : "s"}` : null, left > 0 ? `closes in ${countdown(left)}` : null].filter(Boolean).join(" · ") || "Pick up where you left off"}</T>
         <Tag label={label} color={colour} />
       </View>

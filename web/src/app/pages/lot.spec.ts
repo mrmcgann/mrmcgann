@@ -294,6 +294,29 @@ describe("LotPage: a car's safety stars (migration 158)", () => {
   });
 });
 
+describe('a truck on its own page', () => {
+  const truck = (lot: Record<string, unknown>) => ({ ...unbranded, lot: { ...unbranded.lot, category: 'trucks', kind: 'tipper', title: '2024 Hino 300 616 tipper', make: 'Hino', model: '300 Series', year: 2024, odometer: 18200,
+    transmission: 'Automatic', fuel: 'Diesel', gvm_kg: 11000, engine_hp: 240, tare_kg: 5200, ...lot } }) as unknown as LotBundle;
+
+  it('says each detail once: its own groups carry only what the details above them have not', async () => {
+    const { el } = await page(truck({}));
+    const text = el.textContent!;
+    expect(text).toContain('240 hp');
+    expect(text).toContain('5,200 kg');
+    expect(text.split('11,000 kg').length - 1).toBe(2);   // its chip and its row
+    expect(text).not.toContain('Listing details');
+  });
+
+  it("plus GST: the full price as big beside it, and no loan worked out for one with no price (migration 164)", async () => {
+    const one = await page(truck({ price_type: 'plus_gst', asking_price: 49500, start_price: 49500 }));
+    expect([one.q('asking-price')!.textContent, one.q('asking-full')!.textContent]).toEqual(['$45,000 + GST', '$49,500']);
+    TestBed.resetTestingModule();
+    const two = await page(truck({ price_type: 'poa', asking_price: null, start_price: 0, condition: 'new', registration: 'unregistered' }));
+    expect(two.q('asking-price')!.textContent).toBe('Price on application');
+    expect(two.el.textContent).not.toMatch(/\$0\b/);
+  });
+});
+
 describe('LotPage: having a vehicle checked first (migration 160)', () => {
   const with_ = (o: object) => ({ ...privately, background: { state: 'done', at: '2026-12-28T00:10:00Z', stolen: false, written_off: 'none', registered: 'registered', owing: false, owing_at: '2026-12-28T00:10:00Z' }, inspect: true, report: { price: 24.95 }, ...o }) as unknown as LotBundle;
 

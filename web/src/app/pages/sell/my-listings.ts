@@ -3,6 +3,7 @@ import { DOCUMENT, Location, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { dateTime, money } from '@/lib/format';
+import { askingText } from '@/lib/priceWays';
 import { MARKET_RELIST_LINE } from '@/lib/marketplace';
 import { EDIT_WORDS, editState, isPartsCategory } from '@/lib/listItem';
 import { classifiedDays, planName, renewDays, renewWindowDays, runLine } from '@/lib/listingPlans';
@@ -122,7 +123,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
             @if (asking(l)) {
               <div class="facts" [attr.data-testid]="'asking-facts-' + l.id">
                 @if (l.status === 'sold' && l.sale?.price) { <div class="fact"><span class="k">{{ w.soldFor }}</span><span class="v">{{ money(l.sale!.price) }}</span></div> }
-                <div class="fact"><span class="k">{{ w.asking }}</span><span class="v">{{ money(l.asking_price ?? l.start_price) }}</span></div>
+                <div class="fact"><span class="k">{{ w.asking }}</span><span class="v" [attr.data-testid]="'mine-asking-' + l.id">{{ askingText(l) }}</span></div>
                 <div class="fact"><span class="k">{{ w.watching }}</span><span class="v" [attr.data-testid]="'mine-watchers-' + l.id">{{ l.watchers }}</span></div>
                 <div class="fact"><span class="k">{{ w.views }}</span><span class="v">{{ views(l) }}</span></div>
                 <div class="fact"><span class="k">{{ l.status === 'live' ? w.runsUntil : w.endedOn }}</span><span class="v">{{ dateTime(l.status === 'cancelled' ? l.withdrawn_at || l.ends_at : l.ends_at) }}</span></div>
@@ -211,7 +212,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
                   <button type="button" class="linkbtn" style="text-align:left" (click)="flip(l.id)" [attr.data-testid]="'promote-' + l.id"><span class="muted">{{ plan(l) }}.&nbsp;</span><span class="blue" style="font-weight:700">{{ w.promote }}</span></button>
                   @if (open().includes(l.id)) { <div style="margin-top:12px"><tb-plan-picker [lotId]="l.id" [want]="owingFor() === l.id ? 'owing' : null" (done)="load()" /></div> }
                 </div>
-                @if (asking(l) && (store() || l.was_price != null)) { <tb-sale-price [lot]="l" (done)="load()" /> }
+                @if (asking(l) && l.price_type !== 'poa' && (store() || l.was_price != null)) { <tb-sale-price [lot]="l" (done)="load()" /> }
                 @if (asking(l)) { <span class="muted" [attr.data-testid]="'enquiries-' + l.id">{{ w.enquiriesNote }}</span> }
                 @if (asking(l) || !l.bid_count) {
                   @if (ending()?.lot === l.id) {
@@ -371,6 +372,7 @@ export class MyListingsPage {
   readonly editBids = EDIT_WORDS['edit_bids'];
   readonly editSold = EDIT_WORDS['edit_sold'];
   readonly money = money;
+  readonly askingText = askingText;
   readonly dateTime = dateTime;
 
   readonly listings = signal<MyListing[] | null>(null);

@@ -4,7 +4,7 @@ import { getLotCached, getPartnersCached, getSettingsCached } from "@/lib/cache"
 import { COMPARISON_WARNING } from "@/lib/finance";
 import { REFERRER_NOTE } from "@/lib/partners";
 import { isMarketplace, type SellingSettings } from "@/lib/marketplace";
-import { FINANCE_PAGE as W } from "@/lib/pageWords";
+import { FINANCE_PAGE as W, financeStartPrice } from "@/lib/pageWords";
 import { FinanceTool } from "./FinanceTool";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,8 +25,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const market = isMarketplace(settings.selling as SellingSettings);
   const lenders = partners.filter((p) => p.kind === "finance");
   // an asking price (migration 64) is the price; an auction's is its Buy Now, else the bid
-  const price = lot ? (lot.method === "classified" ? Number(lot.asking_price ?? lot.start_price ?? 0) : lot.buy_now_price || Math.max(lot.current_bid || 0, lot.start_price || 0))
-    : Math.min(Math.max(Number(sp.price) || 25000, 1000), 2000000);
+  const price = financeStartPrice(lot, typeof sp.price === "string" ? sp.price : null);
 
   return (
     <div className="wrap" style={{ maxWidth: 1080, padding: "clamp(40px,6vw,72px) 16px", display: "flex", flexDirection: "column", gap: 28 }}>
@@ -36,7 +35,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         <p className="lede" style={{ margin: 0 }}>{W.lede}</p>
       </div>
       {lot && (market
-        ? <div className="notice" data-testid="finance-listing"><b>{W.listingLabel}</b> <Link className="blue" href={`/lot/${lot.id}`}>{lot.title}</Link> {W.listing(lot.id, !!lot.buy_now_price, lot.method === "classified")}</div>
+        ? <div className="notice" data-testid="finance-listing"><b>{W.listingLabel}</b> <Link className="blue" href={`/lot/${lot.id}`}>{lot.title}</Link> {W.listing(lot.id, !!lot.buy_now_price, lot.method === "classified", lot.price_type === "poa")}</div>
         : <div className="notice"><b>Vehicle:</b> <Link className="blue" href={`/lot/${lot.id}`}>{lot.title}</Link> (lot {lot.id}). Price shown is the {lot.buy_now_price ? "Buy Now price" : "current bid"}. Allow for the buyer&apos;s premium and fees.</div>)}
       <FinanceTool lenders={lenders} initialPrice={price} lot={lot ? { id: lot.id, title: lot.title, make: lot.make, model: lot.model, year: lot.year } : null} market={market} />
 

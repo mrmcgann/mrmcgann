@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRend
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { Lot } from '@/lib/types';
-import { money } from '@/lib/format';
 import { ASKING_WORDS, SEE_PURCHASE, SOLD_BY_OFFER, WATCH_OFFER, saleLines, soldLine, watchOfferLines } from '@/lib/buyWords';
+import { PRICE_WAYS, askingView } from '@/lib/priceWays';
 import { ENQUIRY_KINDS, ENQUIRY_WORDS, enquiryDay, enquiryTime, tradeProblem, zoneCity, type EnquiryForms, type EnquiryKind } from '@/lib/enquiries';
 import { Api } from '../core/api';
 import { Session } from '../core/session';
@@ -13,8 +13,8 @@ import { ReportButton } from './report-button';
 import type { LotMe } from './bid-panel';
 
 /**
- * An asking-price listing's box (migration 64), the reference site's way: its price, and the seller's contact instead of
- * a bid box. Their number shows only to a signed-in member who asks for it (never in the page, which the edge keeps for
+ * An asking-price listing's box (migration 64), the reference site's way: its price (plus GST with the full price beside it,
+ * just as big, or on application: migration 164), and the seller's contact instead of a bid box. Their number shows only to a signed-in member who asks for it (never in the page, which the edge keeps for
  * everyone), and "Email the seller" sends the message, the member's name and email to the seller, who replies direct.
  * A business with a store on show can take viewing requests at a day and time it offers, and trade-ins (migration 79):
  * the email is then about one of those, or its finance while the listing shows a finance offer (migration 163). The member can send their checked mobile and get a copy; the listing goes on
@@ -28,11 +28,18 @@ import type { LotMe } from './bid-panel';
   template: `
     @let l = lot();
     <div class="bidbox" data-testid="asking-box">
-      <div class="big2">
+      @let ask = price();
+      <div class="big2" style="grid-template-columns:minmax(0,1fr)">
         <div>
-          <div class="k">{{ w.label }}</div>
-          <div class="v" data-testid="asking-price">{{ money(l.asking_price ?? l.start_price) }}</div>
-          @if (l.near_offer) { <div class="muted" style="font-size:15px;font-weight:600" data-testid="asking-near">{{ w.nearOffer }}</div> }
+          @if (!ask.poa) { <div class="k">{{ w.label }}</div> }
+          <div class="v" [style.font-size]="ask.poa ? '30px' : null" data-testid="asking-price">{{ ask.price }}</div>
+          <!-- the whole of it, just as big, wherever the price before GST is (the Australian Consumer Law, s 48) -->
+          @if (ask.full; as full) {
+            <div class="k" style="margin-top:10px">{{ ways.includingLabel }}</div>
+            <div class="v" data-testid="asking-full">{{ full }}</div>
+          }
+          @if (ask.poa) { <div class="muted" style="font-size:15px;margin-top:4px" data-testid="asking-poa">{{ ways.poaLead }}</div> }
+          @if (l.near_offer && !ask.poa) { <div class="muted" style="font-size:15px;font-weight:600" data-testid="asking-near">{{ w.nearOffer }}</div> }
           @if (sale(); as s) {
             <div class="sale-line" data-testid="asking-was"><span class="was-price">{{ s.was }}</span>@if (s.off) {<span class="tag" style="background:var(--sun)">{{ s.off }}</span>}</div>
           }
@@ -49,7 +56,7 @@ import type { LotMe } from './bid-panel';
             <span style="font-size:26px;font-weight:800;letter-spacing:-0.02em" data-testid="watch-offer-price">{{ o.price }}</span>
             @if (o.off) { <span style="font-weight:600">{{ o.off }}</span> }
           } @else {
-            <span class="k" style="margin-top:4px">{{ wo.extra }}</span>
+            <span class="k" style="margin-top:4px">{{ o.extraLabel }}</span>
             <span style="font-size:17px;font-weight:700;overflow-wrap:anywhere" data-testid="watch-offer-extra">{{ o.extra }}</span>
           }
           <span style="font-size:14px;margin-top:4px">{{ o.ends }}</span>
@@ -74,6 +81,7 @@ import type { LotMe } from './bid-panel';
       } @else {
         <div style="display:flex;flex-direction:column;gap:12px" data-testid="asking-contact">
           <b style="font-size:17px">{{ w.contact }}</b>
+          @if (ask.poa) { <button type="button" class="btn btn-dark" (click)="askAbout(ways.poaAskText)" data-testid="asking-ask-price">{{ ways.poaAsk }}</button> }
           @if (l.show_phone !== false) {
             <div style="display:flex;flex-direction:column;gap:6px">
               @if (phone(); as p) {
@@ -130,7 +138,7 @@ import type { LotMe } from './bid-panel';
             }
             @if (kind() === 'finance') { <span class="hint" style="margin:0" data-testid="enquiry-finance-lead">{{ e.financeLead }}</span> }
             <label class="field"><span>{{ kind() === 'general' ? w.email : e.more }}</span>
-              <textarea #message class="input" [value]="text()" (input)="text.set($any($event.target).value)" maxlength="2000" [placeholder]="kind() === 'general' ? w.emailHint : ''" [style.min-height]="kind() === 'general' ? '110px' : '72px'" data-testid="asking-message"></textarea>
+              <textarea #message class="input" [value]="text()" (input)="text.set($any($event.target).value)" maxlength="2000" [placeholder]="kind() !== 'general' ? '' : ask.poa ? ways.poaHint : w.emailHint" [style.min-height]="kind() === 'general' ? '110px' : '72px'" data-testid="asking-message"></textarea>
               <span class="hint">{{ w.emailLead }}</span>
             </label>
             @if (signedIn() && mobile(); as m) {
@@ -187,7 +195,9 @@ export class AskingBox {
   private readonly message = viewChild<ElementRef<HTMLTextAreaElement>>('message');
   private readonly tradeYear = viewChild<ElementRef<HTMLInputElement>>('tradeYear');
   private readonly injector = inject(Injector);
-  readonly money = money;
+  /** how its price shows: in full, plus GST with the full price too, or on application */
+  readonly price = computed(() => askingView(this.lot()));
+  readonly ways = PRICE_WAYS;
   readonly dayLabel = enquiryDay;
   readonly timeLabel = enquiryTime;
   readonly phone = signal<{ phone: string; tel: string } | null>(null);

@@ -7,6 +7,7 @@ import { COURIER_PLACES, estimateChoices } from '@/lib/courier';
 import { BLANK_LISTING, type ListingForm } from '@/lib/listItem';
 import type { ShippingTemplate } from '@/lib/shipTemplates';
 import { VIDEO_WORDS, youtubeWatch } from '@/lib/listingVideo';
+import { PRICE_STEP, PRICE_WAY_ERRORS } from '@/lib/priceWays';
 import { Api } from '../../core/api';
 import { Session, type Me } from '../../core/session';
 import { ListItemPage } from './list-item';
@@ -93,6 +94,83 @@ describe('List an item: a shipping template (migration 92)', () => {
   it('links to the templates page', async () => {
     const { q } = await open();
     expect(q('li-templates')!.getAttribute('href')).toBe('/sell/shipping-templates');
+  });
+});
+
+describe('List an item: how an asking price shows (migration 164)', () => {
+  const TRUCK: ListingForm = { ...BLANK_LISTING, category: 'trucks', kind: 'tipper', title: '2027 Isuzu FRR 110-240 tipper', description: 'Factory tipper body with a towbar and a toolbox. Ready to work.', make: 'Isuzu', model: 'FRR 110-240',
+    registration: 'unregistered', suburb: 'Yatala', state: 'QLD', postcode: '4207', sale: 'classified', asking_price: '49500', pickup: 'allowed' };
+  const DEALER = { ...ME, profile: { ...ME.profile, membership: 'business', company_name: 'Saltbush Trucks Pty Ltd' } } as unknown as Me;
+  const all = ['asking', 'plus_gst', 'poa'];
+  const typed = (q: (id: string) => HTMLElement | null, id: string, v: string) => { const i = q(id) as HTMLInputElement; i.value = v; i.dispatchEvent(new Event('input')); };
+
+  it('only a dealer with a package chooses: everyone else gives the full price', async () => {
+    const { q, settle, sent } = await open(null, { step: 'price', form: TRUCK });
+    expect(q('li-way-poa')).toBeNull();
+    expect((q('li-asking') as HTMLInputElement).value).toBe('49500');
+    q('li-next')!.click();
+    await settle();
+    expect((sent[0]['form'] as ListingForm).price_type).toBe('asking');
+  });
+
+  it('plus GST: the price before it, what buyers will see, and back again with the same price', async () => {
+    const { q, settle, sent } = await open(null, { step: 'price', form: TRUCK, me: DEALER, draft: { priceWays: all } });
+    expect(['asking', 'plus_gst', 'poa'].map((t) => q(`li-way-${t}`)!.textContent)).toEqual(['The full price', 'Plus GST', 'Price on application']);
+    q('li-way-plus_gst')!.click();
+    await settle();
+    expect(q('li-asking')).toBeNull();
+    expect((q('li-before-gst') as HTMLInputElement).value).toBe('45000');
+    expect(q('li-shows')!.textContent).toBe('Buyers see $45,000 + GST, and $49,500 including GST.');
+    expect(q('li-way-line')!.textContent).toBe(PRICE_STEP.lines.plus_gst);
+    typed(q, 'li-before-gst', '52,000');
+    await settle();
+    expect(q('li-shows')!.textContent).toBe('Buyers see $52,000 + GST, and $57,200 including GST.');
+    q('li-way-asking')!.click();
+    await settle();
+    expect((q('li-asking') as HTMLInputElement).value).toBe('57200');
+    q('li-way-plus_gst')!.click();
+    await settle();
+    q('li-next')!.click();
+    await settle();
+    expect(sent[0]['form']).toMatchObject({ price_type: 'plus_gst', price_before_gst: '52000' });
+  });
+
+  it('on application: only something new, with no price guide and no offer near it', async () => {
+    const { q, settle, sent } = await open(null, { step: 'price', form: { ...TRUCK, near_offer: true }, me: DEALER, draft: { priceWays: all } });
+    q('li-way-poa')!.click();
+    await settle();
+    expect(['li-asking', 'li-before-gst', 'li-near-offer', 'price-guide'].map(q)).toEqual([null, null, null, null]);
+    q('li-next')!.click();
+    await settle();
+    expect(sent).toEqual([]);
+    expect(q('li-error')!.textContent).toBe(PRICE_WAY_ERRORS.isNew);
+    (q('li-is-new') as HTMLInputElement).click();
+    await settle();
+    q('li-next')!.click();
+    await settle();
+    expect(sent[0]['form']).toMatchObject({ price_type: 'poa', condition: 'new' });
+  });
+
+  it("a dealer that hasn't said it's registered for GST is told where, and a boat is never plus GST", async () => {
+    let { q } = await open(null, { step: 'price', form: TRUCK, me: DEALER, draft: { priceWays: ['asking', 'poa'] } });
+    expect(q('li-way-plus_gst')).toBeNull();
+    expect(q('li-way-gst')!.querySelector('a')!.getAttribute('href')).toBe('/account#business');
+    TestBed.resetTestingModule();
+    ({ q } = await open(null, { step: 'price', form: { ...TRUCK, category: 'boats', kind: 'tinny' }, me: DEALER, draft: { priceWays: ['asking', 'poa'] } }));
+    expect(q('li-way-poa')).not.toBeNull();
+    expect(q('li-way-gst')).toBeNull();
+  });
+
+  it('a category that can\'t show it that way goes back to the full price', async () => {
+    const { q, settle, sent } = await open(null, { step: 'category', form: { ...TRUCK, price_type: 'plus_gst', price_before_gst: '52000' }, me: DEALER, draft: { priceWays: all } });
+    q('li-cat-cars')!.click();
+    await settle();
+    q('li-kind-ute')!.click();
+    await settle();
+    q('li-next')!.click();
+    await settle();
+    // the title's own question goes first
+    expect(sent.find((x) => x['op'] === 'save')!['form']).toMatchObject({ category: 'cars', price_type: 'asking', asking_price: '57200' });
   });
 });
 

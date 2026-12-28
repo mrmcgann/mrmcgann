@@ -12,6 +12,7 @@ import {
   ASKING_WORDS, SEARCHES_EMPTY, SEE_PURCHASE, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, olderCopy, outbidOn,
   reserveOpen, reserveTag, watchResult, watchState, watchSummary, type WatchState,
 } from '@/lib/buyWords';
+import { PRICE_WAYS, askingText, askingView } from '@/lib/priceWays';
 import { bidButton, bidDone, bidYours, type BidSide } from '@/lib/bidding';
 import { fixedOfferWatchLine, type FixedOfferView } from '@/lib/fixedOffers';
 import { offerWatchLine, type PriceOffer } from '@/lib/makeOffer';
@@ -283,9 +284,11 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
         </div>
       } @else if (i.method === 'classified') {
         <div class="wl-price" [class.big]="big">
-          <span class="muted">{{ askingWords.label }}</span>
-          <span class="wl-pair"><b [attr.data-testid]="'wl-bid-' + i.id">{{ money(i.asking_price ?? i.start_price) }}</b></span>
-          @if (i.near_offer) { <span class="muted" style="font-size:13px">{{ askingWords.nearOffer }}</span> }
+          @let ask = asking(i);
+          @if (!ask.poa) { <span class="muted">{{ askingWords.label }}</span> }
+          <span class="wl-pair"><b [attr.data-testid]="'wl-bid-' + i.id">{{ ask.price }}</b></span>
+          @if (ask.full; as full) { <span class="muted">{{ including }}</span><span class="wl-pair"><b [attr.data-testid]="'wl-full-' + i.id">{{ full }}</b></span> }
+          @if (i.near_offer && !ask.poa) { <span class="muted" style="font-size:13px">{{ askingWords.nearOffer }}</span> }
         </div>
       } @else {
         <div class="wl-price" [class.big]="big">
@@ -334,7 +337,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
               }
             </tr></thead>
             <tbody>
-              <tr><th scope="row">Current bid</th>@for (i of comparing(); track i.id) { <td>{{ i.method === 'classified' ? askingWords.label + ' ' + money(i.asking_price ?? i.start_price) : i.method === 'buynow' ? buyOnly.label + ' ' + money(i.buy_now_price ?? i.start_price) : i.status === 'sold' && !i.sold_price ? soldByOffer.title : money(i.status === 'sold' ? i.sold_price : i.current_bid) }}</td> }</tr>
+              <tr><th scope="row">Current bid</th>@for (i of comparing(); track i.id) { <td>{{ i.method === 'classified' ? (asking(i).poa ? asking(i).price : askingWords.label + ' ' + askingText(i)) : i.method === 'buynow' ? buyOnly.label + ' ' + money(i.buy_now_price ?? i.start_price) : i.status === 'sold' && !i.sold_price ? soldByOffer.title : money(i.status === 'sold' ? i.sold_price : i.current_bid) }}</td> }</tr>
               <tr><th scope="row">Buyer fees</th>@for (i of comparing(); track i.id) { <td>None</td> }</tr>
               <tr><th scope="row">Ends</th>@for (i of comparing(); track i.id) { <td>@if (isLive(i)) { <tb-countdown [endsAt]="i.ends_at" /><br /><span class="muted">{{ dateTime(i.ends_at) }}</span> } @else { Ended }</td> }</tr>
               <tr><th scope="row">Details</th>@for (i of comparing(); track i.id) { <td>{{ spec(i) || '–' }}</td> }</tr>
@@ -508,8 +511,14 @@ export class WatchlistPage {
     if (i.method === 'buynow') return Number(i.buy_now_price ?? i.start_price ?? 0);
     return i.status === 'sold' ? Number(i.sold_price || 0) : i.method === 'classified' ? Number(i.asking_price ?? i.start_price ?? 0) : Number(i.current_bid || 0);
   }
+  /** an asking price as it shows (migration 164): in full, plus GST with the full price too, or on application */
+  asking(i: WatchItem) { return askingView(i); }
+  readonly askingText = askingText;
+  readonly including = PRICE_WAYS.includingLabel;
   private order(a: WatchItem, b: WatchItem) {
     const s = this.sort();
+    // one with its price on application has none to sort by: last, dearest or cheapest first
+    if (s === 'low' || s === 'high') { const none = (i: WatchItem) => Number(i.method === 'classified' && askingView(i).poa); if (none(a) !== none(b)) return none(a) - none(b); }
     return s === 'added' ? String(b.added_at || '').localeCompare(String(a.added_at || ''))
       : s === 'low' ? this.price(a) - this.price(b) : s === 'high' ? this.price(b) - this.price(a) : endsMs(a) - endsMs(b);
   }

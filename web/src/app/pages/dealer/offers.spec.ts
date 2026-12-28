@@ -47,6 +47,22 @@ function open(get: () => Observable<unknown>, post: (body: Record<string, unknow
 }
 
 describe('watchlist offers', () => {
+  it('one with its price on application takes something extra only (migration 164)', async () => {
+    const listing = { id: 10837, title: '2027 Isuzu FRR tipper', asking_price: null, price_type: 'poa', state: 'QLD', stock_ref: 'T7', cover_path: null, cover_url: null, watchers: 4, running: null, next_at: null };
+    const { q, sent, settle, type, fixture } = open(() => of(page({ listings: [listing] })), () => of({ dry: true, watchers: 4, title: 'x', body: 'y', what: '"A free first service"' }));
+    await settle();
+    expect(q('wo-row-10837')!.textContent).toContain('Price on application');
+    expect(q('wo-row-10837')!.textContent).not.toContain('$');
+    (q('wo-start-10837') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(q('wo-extra-only')!.textContent).toBe(OFFERS_PAGE.extraOnly);
+    expect([q('wo-kind-discount'), q('wo-amount')]).toEqual([null, null]);
+    type('wo-extra', 'A free first service');
+    (q('wo-check') as HTMLButtonElement).click();
+    await settle();
+    expect(sent[0]).toMatchObject({ lotId: 10837, kind: 'extra', extra: 'A free first service', dry: true });
+  });
+
   it('checks an offer first, shows the email as it goes, then sends it to the members watching', async () => {
     let gets = 0;
     const body = 'Stella Motors is offering it to you for $39,990, $2,000 off its asking price of $41,990, until the end of Wednesday 23 December (Brisbane time).';

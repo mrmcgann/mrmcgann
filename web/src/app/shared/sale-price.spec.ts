@@ -22,6 +22,20 @@ const type = (el: HTMLElement, id: string, v: string) => {
 };
 
 describe('SalePrice', () => {
+  it("one that's plus GST: they type the full price, and see what buyers will (migration 164)", async () => {
+    const { f, el } = await box({ id: 7, asking_price: 49500, price_type: 'plus_gst', sale_from: new Date(Date.now() - day).toISOString() });
+    click(el, 'sale-open-7');
+    await f.whenStable();
+    const line = () => el.querySelector('[data-testid="sale-shows-7"]')!.textContent;
+    expect(line()).toBe('A sale price is the full price, including GST. Buyers would see $45,000 + GST beside it.');
+    type(el, 'sale-price-7', '44,000');
+    await f.whenStable();
+    expect(line()).toBe('A sale price is the full price, including GST. Buyers would see $40,000 + GST beside it.');
+    f.componentRef.setInput('lot', { id: 7, asking_price: 49500, price_type: 'asking', sale_from: new Date(Date.now() - day).toISOString() });
+    await f.whenStable();
+    expect(el.querySelector('[data-testid="sale-shows-7"]')).toBeNull();
+  });
+
   it("says when it can go on sale while its price hasn't held 28 days", async () => {
     const { el } = await box({ id: 7, asking_price: 10000, sale_from: new Date(Date.now() + 3 * day).toISOString() });
     expect(el.querySelector('[data-testid="sale-later-7"]')?.textContent).toMatch(/^It can go on sale from \w+ \d+ \w+, once its price has been the same for 28 days\.$/);

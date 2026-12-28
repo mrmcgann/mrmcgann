@@ -53,6 +53,14 @@ export async function GET(req: Request) {
 /** The reserve as the form has it: its digits and dots, rounded; nothing (or nothing that's a number) is no reserve. */
 const reserveOf = (form: ListingForm) => (String(form.reserve || "").trim() ? Math.round(Number(String(form.reserve).replace(/[^0-9.]/g, ""))) : null);
 
+/** How a seller's asking price can show (migration 164), with the way this listing already shows its own: asked only for one
+ *  that isn't shown in full. */
+async function waysFor(form: ListingForm, seller: string, lot: { price_type?: string | null } | null) {
+  if (form.price_type !== "plus_gst" && form.price_type !== "poa") return null;
+  const { data } = await supabaseAdmin().rpc("seller_price_ways", { p_seller: seller });
+  return [...((data as string[] | null) || []), lot?.price_type || "asking"];
+}
+
 export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
   const db = await supabaseServer();
@@ -64,11 +72,12 @@ export async function POST(req: Request) {
   if (me.suspended) return fail("Your account is suspended. Contact us.");
   const admin = supabaseAdmin();
   // who's selling: a business's buyers keep their rights whatever its listing says (migration 112)
-  const seller = { business: me.membership === "business" };
+  const seller: { business: boolean; ways?: string[] | null } = { business: me.membership === "business" };
 
   if (b.op === "save") {
     const form: ListingForm = { ...BLANK_LISTING, ...(b.form || {}) };
     const step: Step = ORDER.includes(b.step) ? b.step : "category";
+    seller.ways = await waysFor(form, user.id, form.price_type !== "asking" && Number(b.id) ? await mine(Number(b.id), user.id) : null);
     for (const s of ORDER.slice(0, ORDER.indexOf(step) + 1)) {
       const p = stepProblem(s, form, seller);
       if (p) return fail(p);
@@ -101,6 +110,7 @@ export async function POST(req: Request) {
     if (!lot) return fail("We couldn't find that listing in your account.", 404);
     if (lot.status !== "draft") return fail("It's listed already.");
     const form = formFromRow(lot);
+    seller.ways = await waysFor(form, user.id, lot);
     for (const s of ORDER.slice(0, ORDER.indexOf("delivery") + 1)) {
       const p = stepProblem(s, form, seller);
       if (p) return fail(p);
@@ -157,6 +167,7 @@ export async function POST(req: Request) {
     if (state !== "open") return fail(EDIT_WORDS[state === "bids" ? "edit_bids" : "edit_closed"]);
     // checked as a draft is at every step, then against what stays once it's live
     const form: ListingForm = { ...BLANK_LISTING, ...(b.form || {}) };
+    seller.ways = await waysFor(form, user.id, lot);
     const problem = listingProblem(form, seller);
     if (problem) return fail(problem.problem);
     const { data: priv } = await admin.from("lot_private").select("reserve_price").eq("lot_id", id).maybeSingle();

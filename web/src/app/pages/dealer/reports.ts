@@ -5,6 +5,7 @@ import {
   dayPoints, leadsOf, mostViewed, needAttention, viewsPerDay, type StockRow,
 } from '@/lib/dealerWords';
 import { money } from '@/lib/format';
+import { PRICE_WAYS } from '@/lib/priceWays';
 import { fmtValue } from '@/lib/metrics';
 import { BarList, TrendChart } from '../../shared/charts';
 import { DealerData } from './data';
@@ -71,7 +72,7 @@ export class DealerLeadsPage {
             <thead><tr>@for (c of w.columns; track c; let i = $index) { <th [class.n]="i > 0 && i < 5">{{ c }}</th> }</tr></thead>
             <tbody>
               @for (r of g.rows; track r.id) {
-                <tr><td><tb-stock-cell [row]="r" /></td><td class="n">{{ days(r.age) }}</td><td class="n">{{ r.price == null ? '–' : money(r.price) }}</td>
+                <tr><td><tb-stock-cell [row]="r" /></td><td class="n">{{ days(r.age) }}</td><td class="n" [style.white-space]="r.price_type === 'poa' ? 'normal' : null">{{ r.price_type === 'poa' ? onApplication : r.price == null ? '–' : money(r.price) }}</td>
                   <td class="n">{{ count(r.views) }}</td><td class="n">{{ count(r.watchers) }}</td><td><tb-dealer-rating [row]="r" /></td></tr>
               } @empty { <tr><td colspan="6" class="muted">{{ w.none }}</td></tr> }
             </tbody>
@@ -85,6 +86,7 @@ export class DealerLeadsPage {
 export class DealerAgedPage {
   readonly data = inject(DealerData);
   readonly w = AGED_PAGE;
+  readonly onApplication = PRICE_WAYS.poa;
   readonly manage = STOCK_PAGE.manage;
   readonly count = count;
   readonly money = money;

@@ -985,7 +985,9 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 
 /* live auctions only: two equal rows on every card (the estimate or the bid, then its all-in), and the auction terms */
 .card .pricerows{display:flex;flex-direction:column;gap:2px;margin-top:6px}
-.card .pricerows > span{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+/* a price too wide to sit beside its name goes under it, still on the right */
+.card .pricerows > span{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 10px}
+.card .pricerows > span > span + b{margin-left:auto}
 .card .pricerows > span > span{font-size:14px;font-weight:600;color:var(--muted)}
 .card .pricerows b{font-size:20px;font-weight:800;letter-spacing:-0.02em;white-space:nowrap}
 /* a store's sale (migration 67): the price it was, quieter than the price */

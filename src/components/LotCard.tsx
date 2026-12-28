@@ -16,6 +16,7 @@ import { isMarketLot } from "@/lib/marketplace";
 import { isPartsCategory } from "@/lib/listItem";
 import { kindLabel } from "@/lib/vehicles";
 import { ASKING_WORDS, ON_SALE, SOLD_BY_OFFER, listedAgo, saleLines } from "@/lib/buyWords";
+import { PRICE_WAYS, askingView } from "@/lib/priceWays";
 
 // Every price on a card has its all-in amount beside it, in the same size (the single price must be at least as
 // prominent as any part of it). Like any advertisement for the auction, a card says the buyer's premium applies and
@@ -44,6 +45,7 @@ export function LotCard({ lot, watched, cover, fees }: { lot: Lot; watched?: boo
   if (market) {
     // an asking price (migration 64): its price and when it was listed, never a countdown, a reserve or bids
     const asking = lot.method === "classified";
+  const ask = askingView(lot);   // in full, plus GST with the full price too, or on application (migration 164)
     // a store's sale (migration 67): how much off on the photo, the price it was under the price
     const sale = asking && lot.status === "live" ? saleLines(lot) : null;
     const bn = !asking && lot.status === "live" && lot.buy_now_price && (lot.current_bid || 0) < lot.buy_now_price ? lot.buy_now_price : null;
@@ -67,7 +69,8 @@ export function LotCard({ lot, watched, cover, fees }: { lot: Lot; watched?: boo
           {spec && <span className="muted">{spec}</span>}
           {asking ? (
             <span className="pricerows" data-testid="card-asking">
-              <span><span>{lot.near_offer ? `${ASKING_WORDS.label}, ${ASKING_WORDS.nearOffer}` : ASKING_WORDS.label}</span><b>{money(lot.asking_price ?? lot.start_price)}</b></span>
+              <span>{!ask.poa && <span>{lot.near_offer ? `${ASKING_WORDS.label}, ${ASKING_WORDS.nearOffer}` : ASKING_WORDS.label}</span>}<b>{ask.price}</b></span>
+              {ask.full && <span><span>{PRICE_WAYS.includingLabel}</span><b>{ask.full}</b></span>}
               {sale && <span className="was-price" suppressHydrationWarning data-testid="card-was">{sale.was}</span>}
             </span>
           ) : (

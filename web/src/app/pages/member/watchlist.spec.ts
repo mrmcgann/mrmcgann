@@ -38,6 +38,24 @@ async function open(items: WatchItem[], searches: SavedSearch[] = [], answer: Re
   return { el, q: (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null, settle, sent };
 }
 
+describe('Watchlist: how an asking price shows (migration 164)', () => {
+  it('plus GST with the full price, on application with none, and that one last whichever way prices are sorted', async () => {
+    const ask = (id: number, o: Record<string, unknown>) => item({ id, title: `Truck ${id}`, category: 'trucks', method: 'classified', bid_count: 0, current_bid: 0, has_reserve: false, watched: true, added_at: days(-1), ends_at: days(30), ...o });
+    const { q, el, settle } = await open([ask(911, { price_type: 'poa', asking_price: null, start_price: 0 }), ask(912, { price_type: 'plus_gst', asking_price: 49500, start_price: 49500, near_offer: true }), ask(913, { asking_price: 60000, start_price: 60000 })]);
+    expect([q('wl-bid-911')!.textContent, q('wl-bid-912')!.textContent, q('wl-full-912')!.textContent, q('wl-bid-913')!.textContent]).toEqual(['Price on application', '$45,000 + GST', '$49,500', '$60,000']);
+    expect([q('wl-bid-912')!.className, q('wl-bid-912')!.tagName]).toEqual([q('wl-full-912')!.className, q('wl-full-912')!.tagName]);
+    expect(el.textContent).not.toMatch(/\$0\b/);
+    const order = () => [...el.querySelectorAll('[data-testid^="wl-bid-"]')].map((x) => x.getAttribute('data-testid')!.slice(7));
+    const sort = el.querySelector('.wl-sort select') as HTMLSelectElement;
+    for (const [by, want] of [['low', ['912', '913', '911']], ['high', ['913', '912', '911']]] as [string, string[]][]) {
+      sort.value = by;
+      sort.dispatchEvent(new Event('change'));
+      await settle();
+      expect(order()).toEqual(want);
+    }
+  });
+});
+
 describe('Watchlist: offers (migration 150)', () => {
   it('says where their offer is up to, and a counter-offer waiting on them', async () => {
     const { q, el } = await open([item({ ends_at: days(3) }), item({ id: 902, title: 'Badge', price_offer: offer() }), item({ id: 903, title: 'Mirror', price_offer: offer({ status: 'countered', counter: 320, counter_ends_at: '2026-12-28T09:00:00Z' }) })]);

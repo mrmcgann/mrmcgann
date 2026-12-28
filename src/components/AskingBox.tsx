@@ -8,7 +8,7 @@ import { WatchButton } from "@/components/WatchButton";
 import { ReportButton } from "@/components/LotExtras";
 import { useLotMe } from "@/components/LotInteractive";
 import { ASKING_WORDS as A, saleLines } from "@/lib/buyWords";
-import { money } from "@/lib/format";
+import { PRICE_WAYS, askingView } from "@/lib/priceWays";
 
 // An asking-price listing (migration 64), the reference site's way: its price, and the seller's contact instead of a bid
 // box. Their number shows only to a signed-in member who asks for it (never in the page, which is cached for everyone),
@@ -20,15 +20,18 @@ export function AskingBox({ lot, listed }: { lot: Lot; listed: string }) {
   const open = lot.status === "live";
   // a store's sale (migration 67): the price it was for the 28 days before, how much off, and when the sale ends
   const sale = open ? saleLines(lot) : null;
+  const ask = askingView(lot);   // in full, plus GST with the full price too, or on application (migration 164)
   const signIn = `/signin?next=/lot/${lot.id}%23bid`;
   return (
     <>
       <div className="bidbox" data-testid="asking-box">
         <div className="big2">
           <div>
-            <div className="k">{A.label}</div>
-            <div className="v" data-testid="asking-price">{money(lot.asking_price ?? lot.start_price)}</div>
-            {lot.near_offer && <div className="muted" style={{ fontSize: 15, fontWeight: 600 }} data-testid="asking-near">{A.nearOffer}</div>}
+            {!ask.poa && <div className="k">{A.label}</div>}
+            <div className="v" data-testid="asking-price">{ask.price}</div>
+            {ask.full && <><div className="k">{PRICE_WAYS.includingLabel}</div><div className="v" data-testid="asking-full">{ask.full}</div></>}
+            {ask.poa && <div className="muted">{PRICE_WAYS.poaLead}</div>}
+            {lot.near_offer && !ask.poa && <div className="muted" style={{ fontSize: 15, fontWeight: 600 }} data-testid="asking-near">{A.nearOffer}</div>}
             {sale && <div className="sale-line" suppressHydrationWarning data-testid="asking-was"><span className="was-price">{sale.was}</span>{sale.off && <span className="tag" style={{ background: "var(--sun)" }}>{sale.off}</span>}</div>}
           </div>
         </div>
