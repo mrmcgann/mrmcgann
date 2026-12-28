@@ -100,7 +100,14 @@ struct LotCardView: View {
                     Text(sub).font(Txt.muted).foregroundStyle(Palette.ink2).lineLimit(1)
                 }
                 if let spec = Words.cardSpec(lot, app.shared) { Text(spec).font(Txt.small).foregroundStyle(Palette.muted).lineLimit(1) }
-                PriceRow(label: priceLabel, value: lot.priceText(app.words.buy))
+                if lot.isAsking {
+                    // in full; plus GST with the full price under it, drawn the same; or on application (migration 164)
+                    let ask = lot.askingView(app.words.buy)
+                    PriceRow(label: ask.onApplication ? "" : priceLabel, value: ask.price)
+                    if let full = ask.full { PriceRow(label: app.words.buy?.priceWays["includingLabel"] ?? "", value: full) }
+                } else {
+                    PriceRow(label: priceLabel, value: lot.priceText(app.words.buy))
+                }
                 if let sale = lot.sale(now: app.now()) {
                     Text(sale.was).font(Txt.small).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .trailing)
                 }
@@ -167,13 +174,20 @@ private struct PriceRow: View {
     let label: String
     let value: String
 
+    /// The price at the right of its label, or under it where there isn't room for both; one with no label is where it would be.
     var body: some View {
-        HStack {
-            Text(label).font(Txt.small).foregroundStyle(Palette.muted)
-            Spacer()
-            Text(value).font(Txt.price).foregroundStyle(Palette.ink)
+        if label.isEmpty {
+            price.frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { name; Spacer(minLength: 0); price }
+                VStack(alignment: .leading, spacing: 0) { name; price.frame(maxWidth: .infinity, alignment: .trailing) }
+            }
         }
     }
+
+    private var name: some View { Text(label).font(Txt.small).foregroundStyle(Palette.muted) }
+    private var price: some View { Text(value).font(Txt.price).foregroundStyle(Palette.ink) }
 }
 
 /// A small card for the rows on Discover (featured, just listed, similar).
@@ -188,6 +202,8 @@ struct MiniCardView: View {
     private var line: String {
         let what: String
         if lot.isAsking {
+            // one with its price on application (migration 164) says so where the price is
+            if lot.askingView(app.words.buy).onApplication { return lot.suburb ?? lot.state ?? "" }
             what = app.words.buy?.asking["label"] ?? ""
         } else if buyNowOnly {
             what = "Buy Now"

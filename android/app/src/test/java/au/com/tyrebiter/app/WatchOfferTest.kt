@@ -64,7 +64,7 @@ class WatchOfferTest {
             val o = json.decodeFromJsonElement(WatchOffer.serializer(), c.getValue("o"))
             val got = BuyLines.watchOfferLines(o, shared.zone(o.state).name, words)
             val out = c.getValue("out").jsonObject
-            val want = WatchOfferLines(out.str("title") ?: "", out.str("price"), out.str("off"), out.str("extra"), out.str("ends") ?: "", out.str("ask") ?: "")
+            val want = WatchOfferLines(out.str("title") ?: "", out.str("price"), out.str("off"), out.str("extra"), out.str("extraLabel") ?: "", out.str("ends") ?: "", out.str("ask") ?: "")
             assertEquals("$c", want, got)
         }
     }

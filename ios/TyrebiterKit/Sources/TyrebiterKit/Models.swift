@@ -43,6 +43,8 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     /// mobile, and when it went up (nobody bids on it).
     public var method: String?
     public var askingPrice: Double?
+    /// How it shows (migration 164): "plus_gst", or "poa" for one that's on application; `askingView(_:)` says it.
+    public var priceType: String?
     public var nearOffer: Bool
     public var showPhone: Bool
     public var startsAt: String?
@@ -80,7 +82,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case id, title, status, category, suburb, state, postcode, backdrop, year, make, model, odometer, hours, transmission, fuel
         case lams, berths, kind, condition, subtitle, featured, highlighted, registration, method
-        case askingPrice = "asking_price", nearOffer = "near_offer", showPhone = "show_phone", startsAt = "starts_at", publishedAt = "published_at"
+        case askingPrice = "asking_price", priceType = "price_type", nearOffer = "near_offer", showPhone = "show_phone", startsAt = "starts_at", publishedAt = "published_at"
         case takesOffers = "takes_offers", sellerType = "seller_type"
         case wasPrice = "was_price", saleEndsAt = "sale_ends_at"
         case vehicleType = "vehicle_type", currentBid = "current_bid", startPrice = "start_price", buyNowPrice = "buy_now_price"
@@ -140,6 +142,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         registration = try c.decodeIfPresent(String.self, forKey: .registration)
         method = try c.decodeIfPresent(String.self, forKey: .method)
         askingPrice = try c.decodeIfPresent(Double.self, forKey: .askingPrice)
+        priceType = c.maybe(.priceType)
         nearOffer = try c.decodeIfPresent(Bool.self, forKey: .nearOffer) ?? false
         showPhone = try c.decodeIfPresent(Bool.self, forKey: .showPhone) ?? true
         startsAt = try c.decodeIfPresent(String.self, forKey: .startsAt)
@@ -171,10 +174,11 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
 
     /// On a store's sale now (migration 67): "Was $10,000", "10% off" (from 5%) and "Sale ends Saturday 3 January".
     public func sale(now: Date) -> Words.Sale? {
-        status == "live" ? Words.saleLines(method: method, price: askingPrice, was: wasPrice, endsAt: saleEndsAt, now: now) : nil
+        status == "live" ? Words.saleLines(method: method, price: askingPrice, was: wasPrice, endsAt: saleEndsAt, plusGst: priceType == "plus_gst", now: now) : nil
     }
 
-    /// What it's at now: the asking price; else the current bid, or the starting price before anyone bids.
+    /// What it's at now: the asking price in full (0 for one on application); else the current bid, or the starting price
+    /// before anyone bids.
     public var price: Double {
         if isBuyOnly { return buyNowPrice ?? startPrice ?? 0 }
         return isAsking ? askingPrice ?? startPrice ?? 0 : max(currentBid ?? 0, startPrice ?? 0)

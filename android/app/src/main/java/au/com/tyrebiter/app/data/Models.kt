@@ -63,6 +63,8 @@ data class CardLot(
      *  and when it went up (nobody bids on it). */
     val method: String? = null,
     @SerialName("asking_price") val askingPrice: Double? = null,
+    /** How it shows (migration 164): "plus_gst", or "poa" for one that's on application; [askingView] says it. */
+    @SerialName("price_type") val priceType: String? = null,
     @SerialName("near_offer") val nearOffer: Boolean = false,
     @SerialName("show_phone") val showPhone: Boolean = true,
     @SerialName("starts_at") val startsAt: String? = null,
@@ -107,7 +109,7 @@ data class CardLot(
     val left: Int get() = maxOf(maxOf(quantity, 1) - quantitySold, 0)
 
     /** On a store's sale now (migration 67): "Was $10,000", "10% off" (from 5%) and "Sale ends Saturday 3 January". */
-    fun sale(now: java.time.Instant): BuyLines.Sale? = if (status == "live") BuyLines.saleLines(method, askingPrice, wasPrice, saleEndsAt, now) else null
+    fun sale(now: java.time.Instant): BuyLines.Sale? = if (status == "live") BuyLines.saleLines(method, askingPrice, wasPrice, saleEndsAt, now, plusGst = priceType == "plus_gst") else null
 
     /** What it's at now: the asking price; else the current bid, or the starting price before anyone bids. */
     val price: Double get() = when {
@@ -136,7 +138,7 @@ data class CardLot(
     /** An auction its seller sold by accepting an offer: what it sold for stays between them and the buyer. */
     val soldByOffer: Boolean get() = status == "sold" && !isAsking && !isBuyOnly && (soldPrice ?: 0.0) <= 0
     /** What it's at, as a card writes it: its price, or just "Sold" ([BuyWords.soldByOffer]) for one an offer sold. */
-    fun priceText(buy: BuyWords): String = if (soldByOffer) buy.soldByOffer["title"] else Words.money(shownPrice)
+    fun priceText(buy: BuyWords): String = if (isAsking) askingView(buy).short else if (soldByOffer) buy.soldByOffer["title"] else Words.money(shownPrice)
     val place: String get() = listOfNotNull(suburb, state).joinToString(" ")
 }
 
@@ -324,6 +326,8 @@ data class BuyWords(
     val lot: WordSet = WordSet(),
     /** An asking-price listing's (migration 64): its price, contacting the seller, buying safely. */
     val asking: WordSet = WordSet(),
+    /** How an asking price shows (migration 164): plus GST with the full price beside it, or on application (PRICE_WAYS). */
+    val priceWays: WordSet = WordSet(),
     /** A business's offer to the members watching its listing (migration 84), on the listing for a member who got it: its
      *  words, and its sentences with their blanks ("{store}", "{amount}", "{day}" and "{city}", "{what}"). */
     val watchOffer: WordSet = WordSet(),

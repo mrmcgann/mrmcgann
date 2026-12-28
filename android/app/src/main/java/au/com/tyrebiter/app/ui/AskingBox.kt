@@ -40,6 +40,7 @@ import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TradeIn
 import au.com.tyrebiter.app.data.WatchOfferLines
 import au.com.tyrebiter.app.data.Words
+import au.com.tyrebiter.app.data.askingView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -102,6 +103,23 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
             // the email's box isn't on the screen (it always is while the listing can be asked about)
         }
     }
+    // how its price shows (migration 164)
+    val ways = shared.words.buy.priceWays
+    val ask = lot.askingView(shared.words.buy)
+    // "Ask about this offer", or for the price: an email about it, ready to send
+    fun askAbout(said: String) {
+        kind = "general"
+        msg = null
+        text = said
+        scope.launch {
+            try {
+                writeFocus.requestFocus()
+                writeView.bringIntoView()
+            } catch (_: IllegalStateException) {
+                // the email's box isn't on the screen (it always is while it can be asked about)
+            }
+        }
+    }
     // the business's offer to the members watching it, for a member who got it, while the listing's live (migration 84)
     val offer = me?.takeIf { lot.status == "live" && !it.isSeller }?.watchOffer
         ?.let { BuyLines.watchOfferLines(it, shared.zone(it.state).name, shared.words.buy.watchOffer) }
@@ -120,9 +138,16 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(w["label"], style = T.label)
-            Text(Words.money(lot.price), style = T.d3)
-            if (lot.nearOffer) Text(w["nearOffer"], style = T.strong.copy(color = C.ink2))
+            // in full; plus GST with the full price under it, just as big (the law asks for that: register section 118); or on
+            // application
+            if (!ask.onApplication) Text(w["label"], style = T.label)
+            Text(ask.price, style = T.d3, modifier = Modifier.testTag("asking-price"))
+            ask.full?.let {
+                Text(ways["includingLabel"], style = T.label, modifier = Modifier.padding(top = 4.dp))
+                Text(it, style = T.d3, modifier = Modifier.testTag("asking-full"))
+            }
+            if (ask.onApplication) Text(ways["poaLead"], style = T.muted)
+            if (lot.nearOffer && !ask.onApplication) Text(w["nearOffer"], style = T.strong.copy(color = C.ink2))
             // a store's sale (migration 67): the price it was for the 28 days before, how much off, and its end
             val sale = lot.sale(now())
             sale?.let {
@@ -138,20 +163,7 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
             sale?.let { Text(it.ends, style = T.small, modifier = Modifier.testTag("asking-sale-ends")) }
         }
         offer?.let { o ->
-            WatchOfferBox(o, shared) {
-                // "Ask about this offer": an email about it, ready to send
-                kind = "general"
-                msg = null
-                text = o.ask
-                scope.launch {
-                    try {
-                        writeFocus.requestFocus()
-                        writeView.bringIntoView()
-                    } catch (_: IllegalStateException) {
-                        // the email's box isn't on the screen (it always is while the offer shows)
-                    }
-                }
-            }
+            WatchOfferBox(o, shared) { askAbout(o.ask) }
         }
         when {
             lot.status == "sold" -> SoldByOffer(me?.invoiceId, shared, nav)
@@ -159,6 +171,8 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
             me?.isSeller == true -> Notice(w["own"], ok = true)
             else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(w["contact"], style = T.title)
+                // on application: the email asking for it, ready to send
+                if (ask.onApplication) PillButton(ways["poaAsk"], { askAbout(ways["poaAskText"]) }, Modifier.fillMaxWidth().testTag("asking-ask-price"), kind = ButtonKind.Dark)
                 if (lot.showPhone) {
                     val shown = phone
                     if (shown != null) {
@@ -228,7 +242,7 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
                 }
                 Text(if (kind == "general") w["email"] else e["more"], style = T.label)
                 WriteBox(text, { text = it.take(2000) }, if (kind == "general") w["email"] else e["more"], Modifier.focusRequester(writeFocus).bringIntoViewRequester(writeView),
-                    placeholder = if (kind == "general") w["emailHint"] else "", minLines = if (kind == "general") 4 else 2)
+                    placeholder = if (kind != "general") "" else if (ask.onApplication) ways["poaHint"] else w["emailHint"], minLines = if (kind == "general") 4 else 2)
                 Text(w["emailLead"], style = T.small)
                 if (member.signedIn && mobile != null) SwitchRow(e["phone"].replace("{mobile}", mobile), sendPhone) { sendPhone = it }
                 if (member.signedIn) SwitchRow(e["copy"], copy) { copy = it }
@@ -303,7 +317,7 @@ fun WatchOfferBox(o: WatchOfferLines, shared: Shared, ask: () -> Unit) {
             Text(o.price, style = T.d3.copy(fontSize = 26.sp), modifier = Modifier.testTag("watch-offer-price"))
             o.off?.let { Text(it, style = T.strong) }
         } else {
-            Text(words["extra"], style = T.label, modifier = Modifier.padding(top = 4.dp))
+            Text(o.extraLabel, style = T.label, modifier = Modifier.padding(top = 4.dp))
             o.extra?.let { Text(it, style = T.title, modifier = Modifier.testTag("watch-offer-extra")) }
         }
         Text(o.ends, style = T.muted.copy(color = C.ink), modifier = Modifier.padding(top = 4.dp))

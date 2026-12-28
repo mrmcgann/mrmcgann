@@ -168,7 +168,7 @@ fun FinanceContent(lot: CardLot?, lenders: List<Partner>?, failed: Boolean, form
                 Text(w.page("heading"), style = T.d2, modifier = Modifier.semantics { heading() })
                 Text(w.page("lede"), style = T.muted)
             }
-            if (lot != null) ListingNotice(w.page("listingLabel"), lot, FinanceLines.listing(lot.id, (lot.buyNowPrice ?: 0.0) != 0.0, lot.isAsking), nav)
+            if (lot != null) ListingNotice(w.page("listingLabel"), lot, FinanceLines.listing(lot.id, (lot.buyNowPrice ?: 0.0) != 0.0, lot.isAsking, lot.priceType == "poa"), nav)
             Panel {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     MoneyField(w.page("price"), w.page("priceLabel"), form.price) { form.price = it }

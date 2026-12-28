@@ -325,8 +325,16 @@ struct WatchCard: View {
                         if live && lot.isAsking {
                             // an asking price (migration 64): its price, and how long it's listed
                             let w = app.words.buy?.asking ?? WordSet()
-                            Text(Words.money(lot.price)).font(Txt.price).foregroundStyle(Palette.ink)
-                            Text(lot.nearOffer ? "\(w["label"]), \(w["nearOffer"])" : w["label"]).font(Txt.small).foregroundStyle(Palette.muted)
+                            let ask = lot.askingView(app.words.buy)
+                            Text(ask.price).font(Txt.price).foregroundStyle(Palette.ink)
+                            // plus GST, the full price is under it, drawn the same (migration 164)
+                            if let full = ask.full {
+                                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                    Text(full).font(Txt.price).foregroundStyle(Palette.ink)
+                                    Text(app.words.buy?.priceWays["includingLabel"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+                                }
+                            }
+                            if !ask.onApplication { Text(lot.nearOffer ? "\(w["label"]), \(w["nearOffer"])" : w["label"]).font(Txt.small).foregroundStyle(Palette.muted) }
                             Text("Listed until \(Words.dateTime(lot.endsAt))").font(Txt.small).foregroundStyle(Palette.muted)
                         } else if live && lot.isBuyOnly {
                             // Buy Now only (migration 89): its price each, how many are left, and when it closes

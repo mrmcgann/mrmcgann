@@ -29,6 +29,8 @@ struct ListItemView: View {
     /// Its YouTube video's id (migration 124), and whether this seller has a store on show (a car part's video is a store's).
     @State private var video: String?
     @State private var videoStore = false
+    /// The ways its price can show (migration 164): more than one for a dealer with a package.
+    @State private var ways = ["asking"]
     @State private var confirmed = false
     @State private var address = ""
     @State private var addressNotes = ""
@@ -268,6 +270,8 @@ struct ListItemView: View {
 
     private func choose(_ c: TyrebiterKit.Category) {
         if form.category != c.key { form.set("kind", "") }
+        // a price it can't show the way it does (migration 164) goes back to the full one
+        if let step = w?.priceStep { form.keepWay(in: c.key, step: step) }
         form.set("category", c.key)
         // a way of selling it doesn't have (Buy Now only is parts': migration 89) goes back to an auction
         if w?.saleKinds(parts: c.parts).contains(where: { $0.key == form.text("sale") }) == false { form.set("sale", "auction") }
@@ -290,6 +294,41 @@ struct ListItemView: View {
             filled = form.fill(from: says, before: filled, asks: Set((w?.fields[form.category] ?? []).map(\.key)))
         }
         await save(then: "details")
+    }
+
+    /// How its price shows (migration 164).
+    private var way: String { w?.priceStep.way(form) ?? "asking" }
+
+    /// Its asking price, and for a dealer with a package how it shows: in full, plus GST, or on application.
+    @ViewBuilder
+    private var askingPrice: some View {
+        let step = w?.priceStep ?? PriceStepWords()
+        let can = step.ways(form.category, has: ways)
+        if can.count > 1 {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(step.words["title"]).font(Txt.label).foregroundStyle(Palette.ink)
+                ChipWrap(choices: step.kinds.filter { can.contains($0.key) }.map { (value: $0.key, label: $0.label) }, selected: way) { form.pickWay($0, step: step) }
+                    .accessibilityIdentifier("list-price-ways")
+                Text(step.kinds.first { $0.key == way }?.detail ?? "").font(Txt.small).foregroundStyle(Palette.muted)
+                if step.gstHint(form.category, has: ways) {
+                    Text(step.words["gstHint"]).font(Txt.small).foregroundStyle(Palette.muted)
+                    Button("\(step.words["gstLink"]) ›") { nav.go(.details) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                }
+            }
+        }
+        if way == "poa" {
+            Toggle(step.words["isNew"], isOn: Binding(get: { form.text("condition") == "new" }, set: { form.set("condition", $0 ? "new" : "") }))
+                .font(Txt.body).tint(Palette.blueFill)
+            Text(step.words["isNewHint"]).font(Txt.small).foregroundStyle(Palette.muted)
+        } else if way == "plus_gst" {
+            FieldBox(label: step.words["before"], text: text("price_before_gst"), hint: step.words["beforeHint"], kind: .number)
+            if let line = step.shows(Double(form.text("price_before_gst")), kept: Double(form.text("asking_price")), buy: app.words.buy?.priceWays ?? WordSet()) {
+                NoticeBox(text: line, ok: true).accessibilityIdentifier("list-price-shows")
+            }
+        } else {
+            FieldBox(label: w?.list["asking"] ?? "", text: text("asking_price"), hint: w?.list["askingHint"], kind: .number)
+        }
+        if way != "poa" { Toggle(w?.list["nearOffer"] ?? "", isOn: flag("near_offer")).font(Txt.body).tint(Palette.blueFill) }
     }
 
     private var detailsStep: some View {
@@ -403,13 +442,16 @@ struct ListItemView: View {
                 Text((isLocked("sale") ? w?.list["saleStays"] : kinds.first { $0.key == sale }?.detail) ?? "")
                     .font(Txt.small).foregroundStyle(Palette.muted)
             }
-            if !editing {
+            if !editing && !(asking && way == "poa") {
                 // the price guide (register section 92): what similar listings sold for, and the price it suggests
-                PriceGuideBox(form: form, id: id, sale: sale) { u in form.set(u.key, Words.plain(u.amount)) }
+                PriceGuideBox(form: form, id: id, sale: sale) { u in
+                    form.set(u.key, Words.plain(u.amount))
+                    // it's the full price: one that shows plus GST has what's before it too
+                    if u.key == "asking_price" { form.set("price_before_gst", Words.plain(PriceWays.beforeGst(u.amount))) }
+                }
             }
             if asking {
-                FieldBox(label: w?.list["asking"] ?? "", text: text("asking_price"), hint: w?.list["askingHint"], kind: .number)
-                Toggle(w?.list["nearOffer"] ?? "", isOn: flag("near_offer")).font(Txt.body).tint(Palette.blueFill)
+                askingPrice
                 Toggle(w?.list["showPhone"] ?? "", isOn: flag("show_phone")).font(Txt.body).tint(Palette.blueFill)
                 Text(Words.listShowPhoneHint(Words.phoneShown(member.profile?.mobile ?? ""))).font(Txt.small).foregroundStyle(Palette.muted)
                 if !editing { Text(Words.listAskingRuns(askingDays)).font(Txt.small).foregroundStyle(Palette.muted) }
@@ -720,8 +762,9 @@ struct ListItemView: View {
             let fresh = id == nil
             let kept = try await app.api.saveListing(id: id, step: step, form: form, template: template, parcel: app.keptParcel(parcel, carried: parts))
             id = kept
-            // what a new draft can have: how many photos, and whether its seller has a store on show (a part's video is a store's)
-            if fresh, let d = try? await app.api.listingDraft(kept) { (mediaMax, videoStore) = (d.mediaMax, d.videoStore) }
+            // what a new draft can have: how many photos, whether its seller has a store on show (a part's video is a store's),
+            // and the ways its price can show
+            if fresh, let d = try? await app.api.listingDraft(kept) { (mediaMax, videoStore, ways) = (d.mediaMax, d.videoStore, d.priceWays) }
             if let next { step = next }
             return true
         } catch {
@@ -748,6 +791,7 @@ struct ListItemView: View {
                 mediaMax = d.mediaMax
                 video = d.video
                 videoStore = d.videoStore
+                ways = d.priceWays
                 template = d.shipTemplate
                 parcel = ParcelDraft(d.parcel)
                 confirmed = d.confirmed

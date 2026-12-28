@@ -43,7 +43,7 @@ struct WatchOfferTests {
             let got = Words.watchOfferLines(o, city: shared.zone(o.state).name, words: words)
             let out = c["out"]
             let want = WatchOfferLines(title: out?["title"]?.string ?? "", price: out?["price"]?.string, off: out?["off"]?.string,
-                                       extra: out?["extra"]?.string, ends: out?["ends"]?.string ?? "", ask: out?["ask"]?.string ?? "")
+                                       extra: out?["extra"]?.string, extraLabel: out?["extraLabel"]?.string ?? "", ends: out?["ends"]?.string ?? "", ask: out?["ask"]?.string ?? "")
             #expect(got == want, "\(c)")
         }
     }

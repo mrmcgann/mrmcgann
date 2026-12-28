@@ -130,6 +130,8 @@ data class SellWords(
     val covered: CoveredWords = CoveredWords(),
     /** Listing it again free, and an asking price's renewal, with their blanks (RELIST_WORDS). */
     val relist: WordSet = WordSet(),
+    /** How an asking price shows, for a dealer with a package (migration 164): the price step's choice (PRICE_STEP). */
+    val priceStep: PriceStepWords = PriceStepWords(),
 ) {
     /** What a package does, with what its background check covers on a vehicle while they're on (migration 157): money owing
      *  too with Standard and Premium, while it can be read (packageCheck()). */
@@ -232,7 +234,7 @@ private data class DraftAnswer(
     val id: Long, val status: String = "draft", val form: JsonObject = JsonObject(emptyMap()), val photos: List<ListingPhoto> = emptyList(),
     val confirmed: Boolean = false, val address: String = "", val addressNotes: String = "", val bank: SellerBank? = null,
     val mediaMax: Int = 10, val edit: EditState? = null, val video: String? = null, val videoStore: Boolean = false, val shipTemplate: Long? = null,
-    val parcel: Parcel? = null,
+    val parcel: Parcel? = null, val priceWays: List<String> = listOf("asking"),
 )
 
 /** A listing of theirs as List an item opens it: the form, its photos, its promises, the private address and account. */
@@ -245,6 +247,8 @@ data class ListingDraft(
     val shipTemplate: Long? = null,
     /** What it's sent in, for a courier's prices (migration 162). */
     val parcel: Parcel? = null,
+    /** The ways its price can show (migration 164): "asking" for everyone, more for a dealer with a package. */
+    val priceWays: List<String> = listOf("asking"),
 )
 
 /**
@@ -494,7 +498,7 @@ object SellLines {
 suspend fun TyrebiterApi.listingDraft(id: Long): ListingDraft {
     val a = decode(DraftAnswer.serializer(), call("GET", "/api/listings?id=$id"))
     return ListingDraft(a.id, a.status, ListingForm(a.form), a.photos.sortedBy { it.sort }, a.confirmed, a.address, a.addressNotes, a.bank, a.mediaMax, a.edit,
-        VideoWords.checked(a.video), a.videoStore, a.shipTemplate, a.parcel)
+        VideoWords.checked(a.video), a.videoStore, a.shipTemplate, a.parcel, a.priceWays)
 }
 
 /** Saves the draft (a new one without an id), checked by the API up to the step they're on, on this shipping template (none

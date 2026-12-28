@@ -145,11 +145,13 @@ public struct SellWords: Decodable, Sendable, Hashable {
     public var covered: CoveredWords
     /// Listing it again free, and an asking price's renewal, with their blanks (RELIST_WORDS).
     public var relist: WordSet
+    /// How an asking price shows, for a dealer with a package (migration 164): the price step's choice (PRICE_STEP).
+    public var priceStep: PriceStepWords
 
     enum CodingKeys: String, CodingKey {
         case list, plan, gate, done, photos, page, steps, saleKinds, kindsFor, quantityMax, pickups, payMethods, states, kinds, ones, kindArt, titleExamples, fields, acks, blank
         case packages, extras, runDaysMin, runDaysMax, defaultRunDays, defaultEndHour, subtitleMax, classifiedBand, partsBand, dayChips, hourChips
-        case shipModes, shipPers, shipMax, priceTest, covered, relist
+        case shipModes, shipPers, shipMax, priceTest, covered, relist, priceStep
     }
 
     public init(from decoder: Decoder) throws {
@@ -191,6 +193,7 @@ public struct SellWords: Decodable, Sendable, Hashable {
         priceTest = c.or(.priceTest, WordSet())
         covered = c.or(.covered, CoveredWords())
         relist = c.or(.relist, WordSet())
+        priceStep = c.or(.priceStep, PriceStepWords())
     }
 
     /// What a package does, with what its background check covers on a vehicle while they're on (migration 157): money owing
@@ -362,8 +365,10 @@ public struct ListingDraft: Decodable, Sendable {
     public var shipTemplate: Int64?
     /// What it's sent in, for a courier's prices (migration 162).
     public var parcel: Parcel?
+    /// The ways its price can show (migration 164): "asking" for everyone, more for a dealer with a package.
+    public var priceWays: [String]
 
-    enum CodingKeys: String, CodingKey { case id, status, form, photos, confirmed, address, addressNotes, bank, mediaMax, edit, video, videoStore, shipTemplate, parcel }
+    enum CodingKeys: String, CodingKey { case id, status, form, photos, confirmed, address, addressNotes, bank, mediaMax, edit, video, videoStore, shipTemplate, parcel, priceWays }
     struct Edit: Decodable {
         var state: String?
         var locks: [String]?
@@ -389,6 +394,7 @@ public struct ListingDraft: Decodable, Sendable {
         videoStore = c.or(.videoStore, false)
         shipTemplate = c.maybe(.shipTemplate)
         parcel = c.maybe(.parcel)
+        priceWays = c.or(.priceWays, ["asking"])
     }
 }
 

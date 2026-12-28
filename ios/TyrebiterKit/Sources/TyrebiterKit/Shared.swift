@@ -268,6 +268,8 @@ public struct BuyWords: Decodable, Sendable, Hashable {
     public var lot: WordSet
     /// An asking-price listing's (migration 64): its price, contacting the seller, buying safely.
     public var asking: WordSet
+    /// How an asking price shows (migration 164): plus GST with the full price beside it, or on application (PRICE_WAYS).
+    public var priceWays: WordSet
     /// A business's offer to the members watching its listing (migration 84), on the listing for a member who got it: its
     /// words, and its sentences with their blanks ("{store}", "{amount}", "{day}" and "{city}", "{what}").
     public var watchOffer: WordSet
@@ -313,7 +315,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case gate, bid, confirm, buyNow, closed, offer, question, report, purchase, lot, asking, buyOnly, delivery, ship, enquiry, enquiryKinds, onSale, seePurchase, reserveNote, safe, paySteps, payWarning, rights, rightsLine
-        case bidding, shipDests, deliverTo, cardShip, cancel, dispute, watchOffer, fixedOffer, makeOffer, soldByOffer, arrange, fellThrough
+        case priceWays, bidding, shipDests, deliverTo, cardShip, cancel, dispute, watchOffer, fixedOffer, makeOffer, soldByOffer, arrange, fellThrough
     }
 
     public init(from decoder: Decoder) throws {
@@ -330,6 +332,7 @@ public struct BuyWords: Decodable, Sendable, Hashable {
         purchase = c.or(.purchase, WordSet())
         lot = c.or(.lot, WordSet())
         asking = c.or(.asking, WordSet())
+        priceWays = c.or(.priceWays, WordSet())
         watchOffer = c.or(.watchOffer, WordSet())
         fixedOffer = c.or(.fixedOffer, WordSet())
         makeOffer = c.or(.makeOffer, WordSet())

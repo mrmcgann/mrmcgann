@@ -163,8 +163,9 @@ data class WatchOffer(
     /** A discount's price (none for an extra). */
     val price: Double? = null,
     /** The asking price when it was sent, and as it is now (it can have come down since). */
-    val was: Double = 0.0,
-    val asking: Double = 0.0,
+    val was: Double? = null,
+    /** None for a listing with its price on application (migration 164). */
+    val asking: Double? = null,
     /** What's included, for an extra. */
     val extra: String? = null,
     /** Its last day on the listing's clock ("2026-12-21"), and when it ends. */
@@ -176,7 +177,12 @@ data class WatchOffer(
 
 /** What a business's offer says on its listing ([BuyLines.watchOfferLines]): a discount's price and how much off, or
  *  what's included; when it ends; and the email "Ask about this offer" starts. */
-data class WatchOfferLines(val title: String, val price: String?, val off: String?, val extra: String?, val ends: String, val ask: String)
+data class WatchOfferLines(
+    val title: String, val price: String?, val off: String?, val extra: String?,
+    /** What goes over [extra]: "With it, at the asking price". */
+    val extraLabel: String,
+    val ends: String, val ask: String,
+)
 
 /** One of the member's purchases from a Buy Now only listing. */
 @Serializable
@@ -470,12 +476,12 @@ object BuyLines {
     data class Sale(val was: String, val off: String?, val ends: String)
 
     /** An asking-price listing on sale until a time still to come, below the price it was (saleOn() and saleLines()). */
-    fun saleLines(method: String?, price: Double?, was: Double?, endsAt: String?, now: java.time.Instant): Sale? {
+    fun saleLines(method: String?, price: Double?, was: Double?, endsAt: String?, now: java.time.Instant, plusGst: Boolean = false): Sale? {
         if (method != "classified" || price == null || !(price > 0) || was == null || !(was > price)) return null
         val end = Words.instant(endsAt) ?: return null
         if (!end.isAfter(now)) return null
         val off = Math.floor((was - price) * 100 / was).toInt()
-        return Sale("Was ${money(was)}", if (off >= 5) "$off% off" else null, "Sale ends ${MemberWords.dateLong(endsAt)}")
+        return Sale("Was ${money(was)}${if (plusGst) " including GST" else ""}", if (off >= 5) "$off% off" else null, "Sale ends ${MemberWords.dateLong(endsAt)}")
     }
 
     // ---- the next bid (the database's rule: place_bid() refuses less)
@@ -522,12 +528,14 @@ object BuyLines {
     fun watchOfferLines(o: WatchOffer, city: String, words: WordSet): WatchOfferLines {
         val price = o.price
         val discount = o.kind == "discount" && price != null
-        val off = if (discount) o.asking - (price ?: 0.0) else 0.0
+        val off = if (discount) (o.asking ?: 0.0) - (price ?: 0.0) else 0.0
         return WatchOfferLines(
             title = MemberWords.fill(words["title"], mapOf("store" to o.store)),
             price = if (discount) money(price) else null,
             off = if (discount && off > 0) MemberWords.fill(words["off"], mapOf("amount" to money(off))) else null,
             extra = if (discount) null else o.extra,
+            // one with its price on application (migration 164) has no price to say it's at
+            extraLabel = words[if (o.asking == null) "withIt" else "extra"],
             ends = MemberWords.fill(words["ends"], mapOf("day" to enquiryDay(o.lastDay), "city" to city)),
             ask = MemberWords.fill(words["askText"], mapOf("what" to if (discount) money(price) else "\"${o.extra ?: ""}\"")),
         )

@@ -64,6 +64,16 @@ Brisbane on 25 December 2026):
   screenshots "Listing, a business's offers", "A special offer, opened", "About this finance" and "Listing, a finance enquiry").
   `lot-offers.json` is another thing: a private listing taking offers (migration 150)
 
+How a dealer's asking price shows (migration 164; register section 118), saved from the API on test data on 29 December 2026 for
+Westside Trucks, a business with a dealer package that's registered for GST:
+
+- `lot-plus-gst.json`: `GET /api/lots/{id}`, a truck at $65,000 + GST or near offer: `price_type` "plus_gst", and `asking_price`
+  the full price ($71,500), which its finance estimate goes by too (the screenshots "Listing, plus GST")
+- `lot-on-application.json`: the same for a new tipper with its price on application (`price_type` "poa"): no `asking_price`
+  and no `finance`, with the trailer below among `more`
+- `search-price-ways.json`: `GET /api/lots/search?how=classified`: the two of them, a trailer plus GST that's on sale, and three
+  at the full price (the screenshots "Search results, a dealer's prices")
+
 A seller's own answers (My listings), saved from the API on test data for a seller (a small business, so the private
 sellers' limit of 3 a year doesn't apply) with a listing in each state: a draft, a live auction with a bid below its
 reserve and two questions (one answered), a live asking price, one bought with Buy Now, one that closed below its

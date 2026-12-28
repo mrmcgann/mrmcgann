@@ -663,6 +663,10 @@ struct OffersToAnswerBox: View {
 }
 
 extension CardLot {
-    /// What it's at, as a card writes it: its price, or just "Sold" for an auction an offer sold (never for how much).
-    func priceText(_ buy: BuyWords?) -> String { soldByOffer ? buy?.soldByOffer["title"] ?? "" : Words.money(shownPrice) }
+    /// What it's at in one figure, as a small card writes it: its price in full, that it's on application (migration 164), or
+    /// just "Sold" for an auction an offer sold (never for how much).
+    func priceText(_ buy: BuyWords?) -> String {
+        if isAsking { return askingView(buy).short }
+        return soldByOffer ? buy?.soldByOffer["title"] ?? "" : Words.money(shownPrice)
+    }
 }

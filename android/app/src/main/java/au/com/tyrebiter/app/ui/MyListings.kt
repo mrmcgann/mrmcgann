@@ -53,6 +53,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import au.com.tyrebiter.app.data.BuyWords
 import au.com.tyrebiter.app.data.FellThrough
 import au.com.tyrebiter.app.data.FixedOfferCheck
 import au.com.tyrebiter.app.data.FixedOfferInput
@@ -80,6 +81,8 @@ import au.com.tyrebiter.app.data.WordSet
 import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.data.answerOffer
 import au.com.tyrebiter.app.data.answerQuestion
+import au.com.tyrebiter.app.data.askingText
+import au.com.tyrebiter.app.data.askingView
 import au.com.tyrebiter.app.data.buyCheck
 import au.com.tyrebiter.app.data.checkFixedOffer
 import au.com.tyrebiter.app.data.confirmPaid
@@ -343,7 +346,7 @@ private fun MyListingRow(l: MyListing, shared: Shared, open: () -> Unit) {
         MyListingThumb(l, shared, Modifier.size(width = 96.dp, height = 72.dp).clip(RoundedCornerShape(14.dp)))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(title(l, shared), style = T.strong, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(priceLine(l, w.words), style = T.small, maxLines = 2)
+            Text(priceLine(l, w.words, shared.words.buy), style = T.small, maxLines = 2)
             Tag(st.label, statusColour(st.colour))
         }
         Glyph(Ico.Chevron, size = 16.dp, color = C.muted)
@@ -353,10 +356,12 @@ private fun MyListingRow(l: MyListing, shared: Shared, open: () -> Unit) {
 private fun title(l: MyListing, shared: Shared) = l.title.ifEmpty { shared.category(l.category)?.label.orEmpty() }
 
 /** The price as the facts name it ("Current bid $15,000"), or what a draft needs. */
-private fun priceLine(l: MyListing, words: WordSet): String {
+private fun priceLine(l: MyListing, words: WordSet, buy: BuyWords): String {
     if (l.status == "draft") return words[if (l.feePaid) "draftPaid" else "draftNew"]
     // Buy Now only (migration 89): its price each, and how many have sold
     if (l.buyOnly) return "${words["buyOnly"]} ${Words.money(l.shownPrice)} · ${MineLines.soldOf(l.quantitySold, maxOf(l.quantity, 1))}"
+    // an asking price in one figure: in full, or on application (migration 164)
+    if (l.asking && l.status != "sold") return l.askingView(buy).let { if (it.onApplication) it.price else "${words["asking"]} ${it.short}" }
     return "${priceLabel(l, words)} ${Words.money(l.shownPrice)}"
 }
 
@@ -526,7 +531,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Header(l, shared, nav)
-        if (l.status != "draft") Facts(l, words)
+        if (l.status != "draft") Facts(l, words, shared.words.buy)
         l.fees.forEachIndexed { k, fee ->
             // on the business's account (migration 82): the month's invoice, once it's issued
             val number = fee.invoice?.takeIf { fee.account }
@@ -727,11 +732,11 @@ private fun Header(l: MyListing, shared: Shared, nav: Nav) {
 
 /** The numbers, the website's facts: the price, bids, who's watching, views, and when it ends or its reserve. */
 @Composable
-private fun Facts(l: MyListing, words: WordSet) {
+private fun Facts(l: MyListing, words: WordSet, buy: BuyWords) {
     val rows = buildList {
-        add(priceLabel(l, words) to Words.money(l.shownPrice))
+        add(priceLabel(l, words) to if (l.asking && l.status != "sold") l.askingText(buy) else Words.money(l.shownPrice))
         // sold by an offer (migration 150): what was asked, beside what it sold for
-        if (l.asking && l.status == "sold") add(words["asking"] to Words.money(l.askingPrice ?: l.startPrice))
+        if (l.asking && l.status == "sold") add(words["asking"] to l.askingText(buy))
         // Buy Now only (migration 89): how many have sold, never bids
         if (l.buyOnly) add(words["quantity"] to MineLines.soldOf(l.quantitySold, maxOf(l.quantity, 1)))
         else if (!l.asking) add(words["bids"] to "${l.bidCount}")

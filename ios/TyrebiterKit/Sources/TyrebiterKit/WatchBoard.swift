@@ -61,12 +61,16 @@ public struct WatchBoard: Sendable {
         return i.lot.status == "sold" ? (i.lot.soldPrice ?? 0) : i.lot.isAsking ? i.lot.price : (i.lot.currentBid ?? 0)
     }
 
+    private func unpriced(_ i: WatchItem) -> Bool { i.lot.isAsking && i.lot.status != "sold" && i.lot.priceType == "poa" }
+
     /// Whether a comes before b in this order: ending soonest, recently added, lowest or highest price.
     private func before(_ a: WatchItem, _ b: WatchItem, _ sort: String) -> Bool {
         switch sort {
         case "added": return (a.addedAt ?? "") > (b.addedAt ?? "")
-        case "low": return price(a) < price(b)
-        case "high": return price(a) > price(b)
+        // one with its price on application (migration 164) has none to sort by: last, whichever way
+        case "low", "high":
+            if unpriced(a) != unpriced(b) { return unpriced(b) }
+            return sort == "low" ? price(a) < price(b) : price(a) > price(b)
         default: return Self.ends(a) < Self.ends(b)
         }
     }

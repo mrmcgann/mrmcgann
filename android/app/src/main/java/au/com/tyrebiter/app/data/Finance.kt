@@ -147,8 +147,12 @@ object FinanceLines {
 
     // ---- the finance page's sentences (FINANCE_PAGE)
 
-    fun listing(id: Long, buyNow: Boolean, asking: Boolean) =
-        "(Listing #$id). The price shown is its ${if (asking) "asking price" else if (buyNow) "Buy Now price" else "current bid"}. You pay the seller directly: there are no buyer fees."
+    fun listing(id: Long, buyNow: Boolean, asking: Boolean, onApplication: Boolean = false): String {
+        // one with its price on application (migration 164) has none to show
+        val price = if (onApplication) "Its price is on application, so put in the one the seller gives you."
+        else "The price shown is its ${if (asking) "asking price" else if (buyNow) "Buy Now price" else "current bid"}."
+        return "(Listing #$id). $price You pay the seller directly: there are no buyer fees."
+    }
     fun years(n: Int) = "$n yr${if (n > 1) "s" else ""}"
     fun rateHint(lowest: Boolean) =
         if (lowest) "Starts at the lowest advertised rate below. Yours depends on your circumstances." else "Enter a rate to estimate repayments."
@@ -203,11 +207,12 @@ object FinanceLines {
 
     private val DECIMAL = Regex("""[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?""")
 
-    /** financeStartPrice(): the listing's price, else the link's (between $1,000 and $2,000,000), else $25,000. */
+    /** financeStartPrice(): the listing's price, else the link's (between $1,000 and $2,000,000), else $25,000. One with its
+     *  price on application has none to start from (migration 164). */
     fun startPrice(lot: PriceOf?, price: String?): Double {
         if (lot != null) {
-            if (lot.method == "classified") return MemberWords.jsRound(lot.askingPrice ?: lot.startPrice ?: 0.0)
-            return MemberWords.jsRound(set(lot.buyNowPrice) ?: max(lot.currentBid ?: 0.0, lot.startPrice ?: 0.0))
+            val own = MemberWords.jsRound(if (lot.method == "classified") lot.askingPrice ?: lot.startPrice ?: 0.0 else set(lot.buyNowPrice) ?: max(lot.currentBid ?: 0.0, lot.startPrice ?: 0.0))
+            if (own > 0) return own
         }
         val n = price?.let(::jsNumber) ?: 0.0
         val wanted = if (n.isNaN() || n == 0.0) 25000.0 else n

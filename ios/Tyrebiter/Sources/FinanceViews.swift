@@ -158,7 +158,7 @@ struct FinanceView: View {
                 head
                 if let lot = model.lot {
                     ListingNotice(label: w?.page["listingLabel"] ?? "", lot: lot,
-                                  line: FinanceLines.listing(lot.id, buyNow: (lot.buyNowPrice ?? 0) != 0, asking: lot.isAsking))
+                                  line: FinanceLines.listing(lot.id, buyNow: (lot.buyNowPrice ?? 0) != 0, asking: lot.isAsking, onApplication: lot.priceType == "poa"))
                 }
                 calculator
                 result

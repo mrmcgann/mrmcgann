@@ -1505,6 +1505,7 @@
       "watchOffer": {
         "price": "Your price",
         "extra": "With it, at the asking price",
+        "withIt": "With it",
         "note": "For the members watching this listing. It ends early if the listing comes down.",
         "ask": "Ask about this offer",
         "title": "Your offer from {store}",
@@ -1689,6 +1690,18 @@
           "noteMax": 1000,
           "answerMin": 5
         }
+      },
+      "priceWays": {
+        "poa": "Price on application",
+        "poaLead": "Contact the seller for the price.",
+        "poaAsk": "Ask for the price",
+        "poaAskText": "Hi, what's the price, what does it include, and when could I have it?",
+        "poaHint": "Ask for the price, what's included and when you could have it",
+        "plus": "{money} + GST",
+        "includingLabel": "Including GST",
+        "including": "{money} including GST",
+        "both": "{plus} ({money} including GST)",
+        "nearOffer": "or near offer"
       },
       "lot": {
         "unregistered": "It's unregistered, so it can't be driven on the road until it's registered: bring a trailer or a carrier, or get a permit.",
@@ -2131,6 +2144,50 @@
           "detail": "Buyers buy it straight away at your price, with no bidding. Sell one, or several the same: each buyer chooses how many, and it closes once they've all sold."
         }
       ],
+      "priceStep": {
+        "kinds": [
+          {
+            "key": "asking",
+            "label": "The full price",
+            "detail": "Buyers see one price, with any GST in it."
+          },
+          {
+            "key": "plus_gst",
+            "label": "Plus GST",
+            "detail": "You give the price before GST. Buyers see it with the full price beside it, just as big: the law asks for that wherever part of a price is shown."
+          },
+          {
+            "key": "poa",
+            "label": "Price on application",
+            "detail": "Buyers see \"Price on application\" and contact you for it. Only for something new, like one that's made to order."
+          }
+        ],
+        "categories": {
+          "plus_gst": [
+            "trucks",
+            "buses",
+            "trailers"
+          ],
+          "poa": [
+            "trucks",
+            "buses",
+            "trailers",
+            "boats"
+          ]
+        },
+        "max": 10000000,
+        "words": {
+          "title": "How the price shows",
+          "gstHint": "Registered for GST? Say so in your business details and your price can show plus GST.",
+          "gstLink": "Your business details",
+          "before": "Price before GST",
+          "beforeHint": "Whole dollars. We add the GST.",
+          "shows": "Buyers see {plus}, and {money} including GST.",
+          "isNew": "It's new: never registered and never used",
+          "isNewHint": "Something used, or a demonstrator, needs a price.",
+          "sale": "A sale price is the full price, including GST. Buyers would see {plus} beside it."
+        }
+      },
       "kindsFor": {
         "parts": [
           "auction",
@@ -3905,6 +3962,8 @@
         "near_offer": false,
         "show_phone": true,
         "takes_offers": false,
+        "price_type": "asking",
+        "price_before_gst": "",
         "start_price": "",
         "reserve": "",
         "buy_now": "",

@@ -25,12 +25,14 @@ extension Words {
     /// shared words' (`BuyWords.watchOffer`), their blanks filled once each.
     public static func watchOfferLines(_ o: WatchOffer, city: String, words: WordSet) -> WatchOfferLines {
         let discount = o.kind == "discount" && o.price != nil
-        let off = discount ? o.asking - (o.price ?? 0) : 0
+        let off = discount ? (o.asking ?? 0) - (o.price ?? 0) : 0
         return WatchOfferLines(
             title: fill(words["title"], ["store": o.store]),
             price: discount ? money(o.price) : nil,
             off: discount && off > 0 ? fill(words["off"], ["amount": money(off)]) : nil,
             extra: discount ? nil : o.extra,
+            // one with its price on application (migration 164) has no price to say it's at
+            extraLabel: words[o.asking == nil ? "withIt" : "extra"],
             ends: fill(words["ends"], ["day": enquiryDay(o.lastDay), "city": city]),
             ask: fill(words["askText"], ["what": discount ? money(o.price) : "\"\(o.extra ?? "")\""]))
     }
@@ -114,11 +116,12 @@ extension Words {
         public var ends: String
     }
 
-    /// An asking-price listing on sale until a time still to come, below the price it was (saleOn() and saleLines()).
-    public static func saleLines(method: String?, price: Double?, was: Double?, endsAt: String?, now: Date) -> Sale? {
+    /// An asking-price listing on sale until a time still to come, below the price it was (saleOn() and saleLines()). One
+    /// whose price is plus GST (migration 164) says which of its two prices that was: the full one.
+    public static func saleLines(method: String?, price: Double?, was: Double?, endsAt: String?, plusGst: Bool = false, now: Date) -> Sale? {
         guard method == "classified", let price, price > 0, let was, was > price, let end = instant(endsAt), end > now else { return nil }
         let off = Int(((was - price) * 100 / was).rounded(.down))
-        return Sale(was: "Was \(money(was))", off: off >= 5 ? "\(off)% off" : nil, ends: "Sale ends \(dateLong(endsAt))")
+        return Sale(was: "Was \(money(was))\(plusGst ? " including GST" : "")", off: off >= 5 ? "\(off)% off" : nil, ends: "Sale ends \(dateLong(endsAt))")
     }
 
     // ---- the next bid (the database's rule: place_bid() refuses less)
@@ -418,6 +421,8 @@ public struct WatchOfferLines: Sendable, Hashable {
     public var price: String?
     public var off: String?
     public var extra: String?
+    /// What goes over `extra`: "With it, at the asking price".
+    public var extraLabel: String
     public var ends: String
     public var ask: String
 }

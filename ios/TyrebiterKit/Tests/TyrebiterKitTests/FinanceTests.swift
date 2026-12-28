@@ -42,7 +42,7 @@ struct FinanceTests {
     @Test func theFinancePagesSentences() {
         for c in Self.list("financeLines") {
             if let id = c["id"]?.number {
-                #expect(FinanceLines.listing(Int64(id), buyNow: c["buyNow"] == true, asking: c["asking"] == true) == c["listing"]?.string, "\(c)")
+                #expect(FinanceLines.listing(Int64(id), buyNow: c["buyNow"] == true, asking: c["asking"] == true, onApplication: c["poa"] == true) == c["listing"]?.string, "\(c)")
             }
             if let n = c["n"]?.number {
                 #expect(FinanceLines.years(Int(n)) == c["years"]?.string && FinanceLines.interest(Int(n)) == c["interest"]?.string, "\(c)")

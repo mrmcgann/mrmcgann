@@ -110,11 +110,15 @@ public enum Compare {
     }
 
     /// What it costs now: its sale price (one sold by an offer keeps it private), the current bid, the price bidding starts at, or its asking price (comparePrice()).
-    public static func price(_ l: JSON) -> String {
+    public static func price(_ l: JSON, buy: BuyWords?) -> String {
         if l["status"]?.string == "sold" { return n(l["sold_price"]) > 0 ? "\(Words.money(n(l["sold_price"]))) (sold)" : "Sold" }
         if l["method"]?.string == "classified" {
-            let asking = l["asking_price"].flatMap { $0 == .null ? nil : $0 } ?? l["start_price"]
-            return "\(Words.money(n(asking))) (asking\(truthy(l["near_offer"]) ? ", or near offer" : ""))"
+            // plus GST, the full price is beside it; on application, there's none (migration 164)
+            let words = buy?.priceWays ?? WordSet()
+            func amount(_ k: String) -> Double? { l[k].flatMap { $0 == .null ? nil : n($0) } }
+            let v = PriceWays.view(l["price_type"]?.string, asking: amount("asking_price"), start: amount("start_price"), words: words)
+            if v.onApplication { return v.price }
+            return "\(PriceWays.text(v, near: false, words: words)) (asking\(truthy(l["near_offer"]) ? ", or near offer" : ""))"
         }
         return n(l["bid_count"]) > 0 ? "\(Words.money(n(l["current_bid"]))) (current bid)"
             : "\(Words.money(Swift.max(n(l["current_bid"]), n(l["start_price"])))) (starting price)"
@@ -169,7 +173,7 @@ public enum Compare {
             let p = [text(l["suburb"]), text(l["state"])].compactMap { $0 }.joined(separator: ", ")
             return p.isEmpty ? nil : p
         }
-        var rows: [Row] = [Row(label: "Price", cells: lots.map(price))]
+        var rows: [Row] = [Row(label: "Price", cells: lots.map { price($0, buy: shared.words.buy) })]
         if lots.contains(where: buyNowOpen) {
             rows.append(Row(label: "Buy Now", cells: lots.map { buyNowOpen($0) ? Words.money(n($0["buy_now_price"])) : "No" }))
         }

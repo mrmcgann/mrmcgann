@@ -108,11 +108,13 @@ object Compare {
     }
 
     /** What it costs now: its sale price (just "Sold" for one an offer sold), the current bid, the price bidding starts at, or its asking price (comparePrice()). */
-    fun price(l: JsonObject): String {
+    fun price(l: JsonObject, buy: BuyWords): String {
         if (str(l, "status") == "sold") return if (n(l["sold_price"]) > 0) "${Words.money(n(l["sold_price"]))} (sold)" else "Sold"
         if (str(l, "method") == "classified") {
-            val asking = l["asking_price"]?.takeIf { it !is JsonNull } ?: l["start_price"]
-            return "${Words.money(n(asking))} (asking${if (truthy(l["near_offer"])) ", or near offer" else ""})"
+            // plus GST, the full price is beside it; on application, there's none (migration 164)
+            fun amount(k: String) = l[k]?.takeIf { it !is JsonNull }?.let { n(it) }
+            val v = PriceWays.view(str(l, "price_type"), amount("asking_price"), amount("start_price"), buy.priceWays)
+            return if (v.onApplication) v.price else "${PriceWays.text(v, false, buy.priceWays)} (asking${if (truthy(l["near_offer"])) ", or near offer" else ""})"
         }
         return if (n(l["bid_count"]) > 0) "${Words.money(n(l["current_bid"]))} (current bid)"
         else "${Words.money(maxOf(n(l["current_bid"]), n(l["start_price"])))} (starting price)"
@@ -158,7 +160,7 @@ object Compare {
             listOfNotNull(shown(l["engine"]), if (truthy(l["engine_cc"])) "${local(n(l["engine_cc"]))} cc" else null).joinToString(" · ").ifEmpty { null }
         fun place(l: JsonObject): String? = listOfNotNull(shown(l["suburb"]), shown(l["state"])).joinToString(", ").ifEmpty { null }
 
-        val rows = mutableListOf(Row("Price", lots.map(::price)))
+        val rows = mutableListOf(Row("Price", lots.map { price(it, shared.words.buy) }))
         if (lots.any(::buyNowOpen)) rows.add(Row("Buy Now", lots.map { if (buyNowOpen(it)) Words.money(n(it["buy_now_price"])) else "No" }))
         rows += listOf(
             Row("Buyer fees", lots.map { "None" }),

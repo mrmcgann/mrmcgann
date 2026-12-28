@@ -147,7 +147,7 @@ struct MyListingView: View {
         if l.asking {
             // sold by an offer (migration 150): for how much, from the sale, beside what was asked
             if l.status == "sold", let price = l.sale?.price { rows.append((words["soldFor"], Words.money(price))) }
-            rows.append((words["asking"], Words.money(l.askingPrice ?? l.startPrice)))
+            rows.append((words["asking"], l.askingText(app.words.buy)))
             rows.append((words["watching"], String(l.watchers)))
             rows.append((words["views"], Words.count(l.views)))
             let ended: String? = l.status == "cancelled" ? (l.withdrawnAt ?? l.endsAt) : l.endsAt

@@ -53,6 +53,14 @@ struct ScreenPicture {
     "photos":[],"confirmed":false,"address":"","addressNotes":"","bank":null,"mediaMax":10,"video":null,"videoStore":false,"shipTemplate":null,"edit":null}
     """
 
+    /// A dealer's draft of a truck, its price plus GST (migration 164): the dealer's package has all three ways.
+    static let truckDraft = """
+    {"id":10742,"status":"draft","form":{"category":"trucks","kind":"tipper","title":"2027 Isuzu FRR 110-240 tipper","description":"Factory tipper body with a towbar and a toolbox.","make":"Isuzu",
+    "model":"FRR 110-240","year":"2027","registration":"unregistered","suburb":"Yatala","state":"QLD","postcode":"4207","sale":"classified","price_type":"plus_gst","asking_price":"129800",
+    "price_before_gst":"118000","near_offer":false,"show_phone":true,"pickup":"allowed","shipping":[],"pay_methods":["bank"]},
+    "photos":[],"confirmed":false,"address":"","addressNotes":"","bank":null,"mediaMax":20,"video":null,"videoStore":true,"shipTemplate":null,"edit":null,"priceWays":["asking","plus_gst","poa"]}
+    """
+
     /// What can be done before buying, all of it on (migrations 159 and 160).
     static let beforeYouBuy = AppConfig(background: true, vehicle: AppConfig.Vehicle(check: 6.6, report: 24.95, inspections: true, mechanics: true),
                                         value: AppConfig.Value(on: true, shown: true, plates: true))
@@ -99,6 +107,13 @@ struct ScreenPicture {
             return AnyView(NavigationStack { ValueMyCarView(query: "", opens: "plate") })
         },
         .link("Listing, safety and fuel", "/lot/10726", at: checking, member: true, answers: ["/api/lots/10726": "lot-rated.json"]),
+        // how a dealer's asking price shows (migration 164): plus GST with the full price as big, and on application
+        .link("Listing, plus GST", "/lot/10719", at: sending, member: true, answers: ["/api/lots/10719": "lot-plus-gst.json"]),
+        .link("Listing, price on application", "/lot/10721", at: sending, member: true, answers: ["/api/lots/10721": "lot-on-application.json"]),
+        .link("Search results, a dealer's prices", "/auctions?how=classified", at: sending, member: true, answers: ["/api/lots/search": "search-price-ways.json"]),
+        ScreenPicture(name: "List an item, how the price shows", at: sending, member: true, answers: ["/api/listings": truckDraft]) { _ in
+            AnyView(NavigationStack { ListItemView(draftId: 10742, opens: "price") })
+        },
         .link("Listing, recorded as stolen", "/lot/10832", at: checking, member: true, answers: ["/api/lots/10832": "lot-stolen.json"]),
         .sheet("Make an offer, how much") { _ in
             MakeOfferSheet(title: "Warn 12V winch", sellerType: "private", range: (min: 1, max: 499), stock: 3, payNote: "You pay the seller directly: Bank transfer.",

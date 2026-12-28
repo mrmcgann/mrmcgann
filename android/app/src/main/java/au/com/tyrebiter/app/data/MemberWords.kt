@@ -412,10 +412,13 @@ class WatchBoard(val items: List<WatchItem>, private val userId: String?, val no
     // a Buy Now only listing's is its price, sold or not (migration 89)
     private fun price(i: WatchItem) = if (i.lot.isBuyOnly) i.lot.price else if (i.lot.status == "sold") i.lot.soldPrice ?: 0.0 else if (i.lot.isAsking) i.lot.price else i.lot.currentBid ?: 0.0
 
+    // one with its price on application (migration 164) has none to sort by: last, whichever way
+    private fun unpriced(i: WatchItem) = i.lot.isAsking && i.lot.status != "sold" && i.lot.priceType == "poa"
+
     private fun order(sort: String): Comparator<WatchItem> = when (sort) {
         "added" -> compareByDescending { it.side.addedAt ?: "" }
-        "low" -> compareBy { price(it) }
-        "high" -> compareByDescending { price(it) }
+        "low" -> compareBy(::unpriced).thenBy { price(it) }
+        "high" -> compareBy(::unpriced).thenByDescending { price(it) }
         else -> compareBy { ends(it) }
     }
 

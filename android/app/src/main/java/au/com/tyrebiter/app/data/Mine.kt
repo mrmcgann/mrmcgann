@@ -211,6 +211,8 @@ data class MyListing(
     @SerialName("live_state") val liveState: String? = null,
     val method: String? = null,
     @SerialName("asking_price") val askingPrice: Double? = null,
+    /** How its asking price shows (migration 164). */
+    @SerialName("price_type") val priceType: String? = null,
     @SerialName("package") val pkg: String = "basic",
     val extras: List<String> = emptyList(),
     @SerialName("run_days") val runDays: Int? = null,

@@ -169,7 +169,7 @@ class BuyingTest {
         assertTrue(buy.onSale == "On sale" && list("saleLines").size >= 8)
         for (c in list("saleLines")) {
             val l = c["lot"] as JsonObject
-            val sale = BuyLines.saleLines(l.str("method"), l.num("asking_price"), l.num("was_price"), l.str("sale_ends_at"), Instant.parse(c.str("now")))
+            val sale = BuyLines.saleLines(l.str("method"), l.num("asking_price"), l.num("was_price"), l.str("sale_ends_at"), Instant.parse(c.str("now")), plusGst = l.str("price_type") == "plus_gst")
             val out = c["out"] as? JsonObject
             assertEquals("$c", out?.let { BuyLines.Sale(it.str("was")!!, it.str("off"), it.str("ends")!!) }, sale)
         }

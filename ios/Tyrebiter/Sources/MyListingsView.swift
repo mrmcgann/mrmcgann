@@ -185,6 +185,11 @@ struct MyListingRow: View {
         // Buy Now only (migration 89): its price each, and how many have sold
         if listing.buyOnly { return "\(words["buyOnly"]) \(Words.money(listing.shownPrice)) · \(Words.soldOf(listing.quantitySold, max(listing.quantity, 1)))" }
         let label = listing.status == "sold" ? words["soldFor"] : listing.asking ? words["asking"] : listing.bidCount > 0 ? words["currentBid"] : words["startingPrice"]
+        // an asking price in one figure: in full, or on application (migration 164)
+        if listing.asking && listing.status != "sold" {
+            let ask = listing.askingView(app.words.buy)
+            return ask.onApplication ? ask.price : "\(label) \(ask.short)"
+        }
         return "\(label) \(Words.money(listing.shownPrice))"
     }
 }

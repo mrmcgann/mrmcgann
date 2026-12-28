@@ -330,7 +330,8 @@ public struct WatchOffer: Decodable, Sendable, Hashable {
     public var price: Double?
     /// The asking price when it was sent, and as it is now (it can have come down since).
     public var was: Double
-    public var asking: Double
+    /// Its asking price now; nil for a listing with its price on application (migration 164).
+    public var asking: Double?
     /// What's included, for an extra.
     public var extra: String?
     /// Its last day on the listing's clock ("2026-12-21"), and when it ends.
@@ -352,7 +353,7 @@ public struct WatchOffer: Decodable, Sendable, Hashable {
         kind = c.or(.kind, "discount")
         price = c.amount(.price)
         was = c.amount(.was) ?? 0
-        asking = c.amount(.asking) ?? 0
+        asking = c.amount(.asking)
         extra = c.maybe(.extra)
         lastDay = c.or(.lastDay, "")
         endsAt = c.maybe(.endsAt)

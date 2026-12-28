@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -35,6 +36,7 @@ import au.com.tyrebiter.app.data.CardStore
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.ShipLines
 import au.com.tyrebiter.app.data.Words
+import au.com.tyrebiter.app.data.askingView
 import coil3.compose.AsyncImage
 
 /** The listing's photo, or its silhouette on its backdrop colour while it has none. */
@@ -60,8 +62,10 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
     val live = lot.status == "live"
     val featured = live && lot.featured
     val highlighted = live && lot.highlighted
+    // an asking price in full; plus GST with the full price under it, drawn the same; or on application (migration 164)
+    val ask = if (lot.isAsking) lot.askingView(shared.words.buy) else null
     // or just "Sold" for one an offer sold (migration 150)
-    val price = lot.priceText(shared.words.buy)
+    val price = ask?.price ?: lot.priceText(shared.words.buy)
     // "Asking price, or near offer" (migration 64), else the bidding's own label
     val asking = shared.words.buy.asking
     val label = if (lot.isAsking) (if (lot.nearOffer) "${asking["label"]}, ${asking["nearOffer"]}" else asking["label"]) else lot.priceLabel
@@ -79,7 +83,8 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
             .then(if (highlighted) Modifier.background(C.sunFaint, RoundedCornerShape(Shape.card)).padding(8.dp) else Modifier)
             .clickable(role = Role.Button) { onOpen(lot.id) }
             .semantics(mergeDescendants = true) {
-                contentDescription = "${lot.title}, ${label.lowercase()}${if (lot.soldByOffer) "" else " $price"}" + (sale?.let { ", ${it.was.lowercase()}" } ?: "") +
+                contentDescription = "${lot.title}, " + (if (ask?.onApplication == true) price.lowercase() else "${label.lowercase()}${if (lot.soldByOffer) "" else " $price"}") +
+                    (ask?.full?.let { ", $it ${shared.words.buy.priceWays["includingLabel"].replaceFirstChar(Char::lowercase)}" } ?: "") + (sale?.let { ", ${it.was.lowercase()}" } ?: "") +
                     (lot.buyNow?.let { ", Buy Now ${Words.money(it)}" } ?: "") +
                     (ship?.let { ", ${it.line.lowercase()}" + (it.eta?.let { e -> ", ${e.lowercase()}" } ?: "") }
                         ?: if (lot.shipFree && !part) ", ${shared.words.buy.ship["freeTag"].lowercase()}" else "") +
@@ -108,7 +113,8 @@ fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modi
                 Text(lot.subtitle, style = T.body.copy(fontSize = 15.sp, color = C.ink2), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Words.cardSpec(lot, shared)?.let { Text(it, style = T.small, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            PriceRow(label, price)
+            PriceRow(if (ask?.onApplication == true) "" else label, price)
+            ask?.full?.let { PriceRow(shared.words.buy.priceWays["includingLabel"], it) }
             sale?.let { Text(it.was, style = T.small, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End) }
             lot.buyNow?.let { PriceRow("Buy Now", Words.money(it)) }
             // a part's shipping to where the buyer is, and when it's expected (migration 94: the reference site's "$9.99 shipping
@@ -142,11 +148,24 @@ fun StoreTag(store: CardStore) {
     }
 }
 
+/** A price at the right of its label, or under it where there isn't room for both; one with no label is where it would be. */
 @Composable
 private fun PriceRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = T.small)
+    if (label.isEmpty()) {
         Text(value, style = T.price)
+        return
+    }
+    Layout({ Text(label, style = T.small); Text(value, style = T.price) }, Modifier.fillMaxWidth()) { (name, price), room ->
+        val loose = room.copy(minWidth = 0, minHeight = 0)
+        val a = name.measure(loose)
+        val b = price.measure(loose)
+        val beside = a.width + 10.dp.roundToPx() + b.width <= room.maxWidth
+        val height = if (beside) maxOf(a.height, b.height) else a.height + b.height
+        layout(room.maxWidth, height) {
+            val middle = Alignment.CenterVertically
+            a.placeRelative(0, if (beside) middle.align(a.height, height) else 0)
+            b.placeRelative(room.maxWidth - b.width, if (beside) middle.align(b.height, height) else a.height)
+        }
     }
 }
 
@@ -178,11 +197,14 @@ fun MiniCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, featured: Boo
     val bid = lot.bidCount > 0 && !lot.isAsking
     val buyNowOnly = lot.buyNowPrice != null && !bid && !lot.isAsking
     val askingLabel = shared.words.buy.asking["label"]
+    // one figure: the full price, or that it's on application (migration 164)
     val price = if (buyNowOnly) Words.money(lot.buyNowPrice) else lot.priceText(shared.words.buy)
+    val onApplication = lot.isAsking && lot.askingView(shared.words.buy).onApplication
     Column(
         Modifier.width(220.dp).clickable(role = Role.Button) { onOpen(lot.id) }
             .semantics(mergeDescendants = true) {
                 contentDescription = if (lot.soldByOffer) "${lot.title}, ${lot.priceLabel.lowercase()}"
+                else if (onApplication) "${lot.title}, ${price.lowercase()}"
                 else "${lot.title}, ${if (lot.isAsking) askingLabel.lowercase() else if (bid) "current bid" else "starting price"} ${Words.money(lot.shownPrice)}"
             },
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -195,7 +217,7 @@ fun MiniCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, featured: Boo
         Text(lot.title, style = T.strong.copy(fontSize = 15.sp, lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(price, style = T.price)
         val what = if (lot.isAsking) askingLabel else if (buyNowOnly) "Buy Now" else if (lot.soldByOffer) lot.priceLabel else if (bid) "${lot.bidCount} bid${if (lot.bidCount == 1) "" else "s"}" else "Starting price"
-        Text("$what · ${lot.suburb ?: lot.state ?: ""}", style = T.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text((if (onApplication) "" else "$what · ") + (lot.suburb ?: lot.state ?: ""), style = T.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

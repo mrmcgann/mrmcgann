@@ -45,6 +45,8 @@ struct AskingBox: View {
 
     private var lot: CardLot { listing.lot }
     private var w: WordSet { app.words.buy?.asking ?? WordSet() }
+    /// How its price shows (migration 164).
+    private var ways: WordSet { app.words.buy?.priceWays ?? WordSet() }
     private var e: WordSet { app.words.buy?.enquiry ?? WordSet() }
     /// the business's forms, while its store is on show
     private var forms: EnquiryForms? { listing.seller?.store?.forms }
@@ -78,9 +80,17 @@ struct AskingBox: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(w["label"]).font(Txt.label).foregroundStyle(Palette.muted)
-                Text(Words.money(lot.price)).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityIdentifier("asking-price")
-                if lot.nearOffer { Text(w["nearOffer"]).font(Txt.strong).foregroundStyle(Palette.ink2) }
+                // in full; plus GST with the full price under it, just as big (the law asks for that: register section 118); or on
+                // application
+                let ask = lot.askingView(app.words.buy)
+                if !ask.onApplication { Text(w["label"]).font(Txt.label).foregroundStyle(Palette.muted) }
+                figure(ask.price).accessibilityIdentifier("asking-price")
+                if let full = ask.full {
+                    Text(ways["includingLabel"]).font(Txt.label).foregroundStyle(Palette.muted).padding(.top, 4)
+                    figure(full).accessibilityIdentifier("asking-full")
+                }
+                if ask.onApplication { Text(ways["poaLead"]).font(Txt.muted).foregroundStyle(Palette.muted) }
+                if lot.nearOffer && !ask.onApplication { Text(w["nearOffer"]).font(Txt.strong).foregroundStyle(Palette.ink2) }
                 // a store's sale (migration 67): the price it was for the 28 days before, how much off, and its end
                 let sale = lot.sale(now: now)
                 if let sale {
@@ -120,6 +130,9 @@ struct AskingBox: View {
         .overlay(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous).stroke(Palette.line, lineWidth: 1))
         .onChange(of: ask) { _, next in if let next { asked(next) } }
     }
+
+    /// Its price: every one the box shows is drawn the same.
+    private func figure(_ price: String) -> some View { Text(price).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink) }
 
     /// Its seller accepted an offer (migration 150): what it sold for stays between the two of them.
     private var soldBox: some View {
@@ -166,6 +179,8 @@ struct AskingBox: View {
     private var contact: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(w["contact"]).font(Txt.title).foregroundStyle(Palette.ink)
+            // on application: the email asking for it, ready to send
+            if onApplication { PillButton(title: ways["poaAsk"], kind: .dark, wide: true) { askAbout(ways["poaAskText"]) }.accessibilityIdentifier("asking-ask-price") }
             if lot.showPhone {
                 if let phone {
                     PillButton(title: phone.phone, wide: true) {
@@ -201,7 +216,7 @@ struct AskingBox: View {
                 .scrollContentBackground(.hidden)
                 .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(alignment: .topLeading) {
-                    if text.isEmpty && kind == "general" { Text(w["emailHint"]).font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false) }
+                    if text.isEmpty && kind == "general" { Text(onApplication ? ways["poaHint"] : w["emailHint"]).font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false) }
                 }
                 .onChange(of: text) { _, now in if now.count > 2000 { text = String(now.prefix(2000)) } }
                 .focused($writing)
@@ -233,7 +248,7 @@ struct AskingBox: View {
                     .accessibilityIdentifier("watch-offer-price")
                 if let off = o.off { Text(off).font(Txt.strong).foregroundStyle(Palette.ink) }
             } else {
-                Text(words["extra"]).font(Txt.label).foregroundStyle(Palette.ink).padding(.top, 4)
+                Text(o.extraLabel).font(Txt.label).foregroundStyle(Palette.ink).padding(.top, 4)
                 if let extra = o.extra { Text(extra).font(Txt.title).foregroundStyle(Palette.ink).accessibilityIdentifier("watch-offer-extra") }
             }
             Text(o.ends).font(Txt.muted).foregroundStyle(Palette.ink).padding(.top, 4)
@@ -249,7 +264,9 @@ struct AskingBox: View {
         .accessibilityIdentifier("watch-offer")
     }
 
-    /// "Ask about this offer": an email about it, ready to send.
+    private var onApplication: Bool { lot.askingView(app.words.buy).onApplication }
+
+    /// "Ask about this offer", or for the price: an email about it, ready to send.
     private func askAbout(_ said: String) {
         kind = "general"
         msg = nil

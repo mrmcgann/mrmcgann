@@ -83,6 +83,7 @@ import au.com.tyrebiter.app.data.ListingPhoto
 import au.com.tyrebiter.app.data.ListingStart
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.ParcelDraft
+import au.com.tyrebiter.app.data.PriceWays
 import au.com.tyrebiter.app.data.Profile
 import au.com.tyrebiter.app.data.SellLines
 import au.com.tyrebiter.app.data.SellWords
@@ -168,6 +169,8 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
     /** Its YouTube video (migration 124): its id, whether a car part's can have one, the link typed, and how it went. */
     var video by mutableStateOf<String?>(null)
     var videoStore by mutableStateOf(false)
+    /** The ways its price can show (migration 164): more than one for a dealer with a package. */
+    var priceWays by mutableStateOf(listOf("asking"))
     var videoText by mutableStateOf("")
     var videoBusy by mutableStateOf<String?>(null)
     var videoProblem by mutableStateOf<String?>(null)
@@ -245,6 +248,7 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
                 mediaMax = d.mediaMax
                 video = d.video
                 videoStore = d.videoStore
+                priceWays = d.priceWays
                 template = d.shipTemplate
                 costs.start(d.parcel)
                 confirmed = d.confirmed
@@ -276,6 +280,7 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         mediaMax = 10
         video = null
         videoStore = false
+        priceWays = listOf("asking")
         template = null
         costs.start(null)
         videoText = ""
@@ -335,7 +340,8 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
 
     fun pickCategory(key: String, parts: Boolean) {
         if (form.category != key) form = form.with("kind", "")
-        form = form.with("category", key)
+        // a price it can't show the way it does (migration 164) goes back to the full one
+        form = w.priceStep.keep(form, key).with("category", key)
         // a way of selling it doesn't have (Buy Now only is parts': migration 89) goes back to an auction
         if (w.saleKinds(parts).none { it.key == form.text("sale") }) form = form.with("sale", "auction")
         problem = null
@@ -429,7 +435,8 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         }
     }
 
-    /** What a new draft can have: how many photos, and whether its seller has a store on show (a part's video is a store's). */
+    /** What a new draft can have: how many photos, whether its seller has a store on show (a part's video is a store's), and
+     *  the ways its price can show. */
     private suspend fun media() {
         val draft = try {
             api.listingDraft(id ?: return)
@@ -440,6 +447,7 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
         }
         mediaMax = draft.mediaMax
         videoStore = draft.videoStore
+        priceWays = draft.priceWays
     }
 
     /**
@@ -1052,6 +1060,37 @@ private fun Thumb(model: ListItemModel, p: ListingPhoto, cover: Boolean, modifie
     }
 }
 
+/** Its asking price, and for a dealer with a package how it shows (migration 164): in full, plus GST, or on application. */
+@Composable
+private fun AskingPrice(model: ListItemModel, way: String, shared: Shared, nav: Nav) {
+    val step = model.w.priceStep
+    val form = model.form
+    val can = step.ways(form.category, model.priceWays)
+    if (can.size > 1) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(step.words["title"], style = T.label)
+            ChipWrap(step.kinds.filter { it.key in can }.map { it.key to it.label }, way, Modifier.testTag("list-price-ways")) { model.form = step.pick(model.form, it) }
+            Text(step.kinds.firstOrNull { it.key == way }?.detail.orEmpty(), style = T.small)
+            if (step.gstHint(form.category, model.priceWays)) {
+                Text(step.words["gstHint"], style = T.small)
+                TextLink("${step.words["gstLink"]} ›", { nav.go(Route.Details) })
+            }
+        }
+    }
+    when (way) {
+        "poa" -> {
+            SwitchRow(step.words["isNew"], form.text("condition") == "new") { model.form = model.form.with("condition", if (it) "new" else "") }
+            Text(step.words["isNewHint"], style = T.small)
+        }
+        "plus_gst" -> {
+            Field(step.words["before"], form.text("price_before_gst"), { model.form = model.form.with("price_before_gst", it) }, hint = step.words["beforeHint"], kind = FieldKind.Number)
+            step.shows(form.text("price_before_gst").toDoubleOrNull(), form.text("asking_price").toDoubleOrNull(), shared.words.buy)?.let { Notice(it, ok = true) }
+        }
+        else -> Field(model.w.list["asking"], form.text("asking_price"), { model.form = model.form.with("asking_price", it) }, hint = model.w.list["askingHint"], kind = FieldKind.Number)
+    }
+    if (way != "poa") SwitchRow(model.w.list["nearOffer"], form.flag("near_offer")) { model.form = model.form.with("near_offer", it) }
+}
+
 @Composable
 private fun PriceStep(model: ListItemModel, shared: Shared, nav: Nav) {
     val w = model.w
@@ -1078,10 +1117,17 @@ private fun PriceStep(model: ListItemModel, shared: Shared, nav: Nav) {
             ChipRow(kinds.map { it.key to it.label }, kind, enabled = !locked, edges = true) { model.form = model.form.with("sale", it) }
             Text(if (locked) w.list["saleStays"] else kinds.firstOrNull { it.key == kind }?.detail.orEmpty(), style = T.small)
         }
-        if (!model.editing) {
+        // how an asking price shows (migration 164)
+        val way = if (asking) w.priceStep.way(form) else "asking"
+        if (!model.editing && way != "poa") {
             // the price guide (register section 92): what similar listings sold for, and the price it suggests
             val sale = if (asking) "classified" else if (buyOnly) "buynow" else "auction"
-            PriceGuideBox(form, model.id, sale, shared, nav) { u -> model.form = model.form.with(u.key, MemberWords.plain(u.amount)) }
+            PriceGuideBox(form, model.id, sale, shared, nav) { u ->
+                model.form = model.form.with(u.key, MemberWords.plain(u.amount)).let {
+                    // it's the full price: one that shows plus GST has what's before it too
+                    if (u.key == "asking_price") it.with("price_before_gst", MemberWords.plain(PriceWays.beforeGst(u.amount))) else it
+                }
+            }
         }
         if (buyOnly) {
             // Buy Now only (migration 89): its price each, and how many (the reference site's "Add a quantity to the listing")
@@ -1103,8 +1149,7 @@ private fun PriceStep(model: ListItemModel, shared: Shared, nav: Nav) {
                 }
             }
         } else if (asking) {
-            Field(w.list["asking"], form.text("asking_price"), set("asking_price"), hint = w.list["askingHint"], kind = FieldKind.Number)
-            SwitchRow(w.list["nearOffer"], form.flag("near_offer")) { model.form = model.form.with("near_offer", it) }
+            AskingPrice(model, way, shared, nav)
             SwitchRow(w.list["showPhone"], form.flag("show_phone")) { model.form = model.form.with("show_phone", it) }
             Text(SellLines.showPhoneHint(SellLines.phoneShown(member.profile?.mobile.orEmpty())), style = T.small)
             if (!model.editing) Text(SellLines.askingRuns(model.askingDays), style = T.small)

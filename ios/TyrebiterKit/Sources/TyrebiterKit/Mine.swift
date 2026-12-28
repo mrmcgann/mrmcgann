@@ -358,6 +358,9 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
     public var liveState: String?
     public var method: String?
     public var askingPrice: Double?
+    /// How its asking price shows (migration 164), and whether it's open to near offers.
+    public var priceType: String?
+    public var nearOffer: Bool
     public var package: String
     public var extras: [String]
     public var runDays: Int?
@@ -391,7 +394,7 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
         case quantity, sales, quantitySold = "quantity_sold", background
         case vehicleType = "vehicle_type", coverUrl = "cover_url", currentBid = "current_bid", startPrice = "start_price", soldPrice = "sold_price"
         case bidCount = "bid_count", endsAt = "ends_at", hasReserve = "has_reserve", reserveMet = "reserve_met", buyNowPrice = "buy_now_price"
-        case relistedFrom = "relisted_from", decisionBy = "decision_by", liveState = "live_state", askingPrice = "asking_price", runDays = "run_days"
+        case relistedFrom = "relisted_from", decisionBy = "decision_by", liveState = "live_state", askingPrice = "asking_price", priceType = "price_type", nearOffer = "near_offer", runDays = "run_days"
         case endHour = "end_hour", withdrawnAt = "withdrawn_at", feePaid = "fee_paid"
     }
 
@@ -419,6 +422,8 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
         liveState = c.maybe(.liveState)
         method = c.maybe(.method)
         askingPrice = c.amount(.askingPrice)
+        priceType = c.maybe(.priceType)
+        nearOffer = c.or(.nearOffer, false)
         package = c.or(.package, "basic")
         extras = c.or(.extras, [])
         runDays = c.amount(.runDays).map { Int($0) }

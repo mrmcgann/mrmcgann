@@ -61,6 +61,7 @@ import au.com.tyrebiter.app.data.WatchBoard
 import au.com.tyrebiter.app.data.WatchItem
 import au.com.tyrebiter.app.data.Watchlist
 import au.com.tyrebiter.app.data.Words
+import au.com.tyrebiter.app.data.askingView
 import au.com.tyrebiter.app.data.now
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -340,8 +341,16 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
                 if (live && lot.isAsking) {
                     // an asking price (migration 64): its price, and how long it's listed
                     val w = shared.words.buy.asking
-                    Text(Words.money(lot.shownPrice), style = T.price)
-                    Text(if (lot.nearOffer) "${w["label"]}, ${w["nearOffer"]}" else w["label"], style = T.small)
+                    val ask = lot.askingView(shared.words.buy)
+                    Text(ask.price, style = T.price)
+                    // plus GST, the full price is under it, drawn the same (migration 164)
+                    ask.full?.let {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(it, style = T.price, modifier = Modifier.alignByBaseline())
+                            Text(shared.words.buy.priceWays["includingLabel"], style = T.small, modifier = Modifier.alignByBaseline())
+                        }
+                    }
+                    if (!ask.onApplication) Text(if (lot.nearOffer) "${w["label"]}, ${w["nearOffer"]}" else w["label"], style = T.small)
                     Text("Listed until ${MemberWords.dateTime(lot.endsAt)}", style = T.small)
                 } else if (live && lot.isBuyOnly) {
                     // Buy Now only (migration 89): its price each, how many are left, and when it closes

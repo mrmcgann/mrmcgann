@@ -342,6 +342,18 @@ fun ResultsSavedPreview() = Frame(Tab.Discover, now = members, member = me()) {
     ResultsContent(ResultsView(Load.Ready(Unit), lots, page.hasMore, page.filters + ("sort" to "newest"), page.facets, page.heading, page.chips, saved = true, seen = seen), "Cars", shared, nav, ResultsActions({}, {}, {}, {}))
 }
 
+/** A dealer's prices on the cards (migration 164, tests/fixtures/api/search-price-ways.json): in full, plus GST and on application. */
+@PreviewTest
+@Preview(name = "Search results, a dealer's prices", widthDp = 412, heightDp = 1500, showBackground = true)
+@Preview(name = "Search results, a dealer's prices, on a tablet", widthDp = 1280, heightDp = 1000, device = BIG, showBackground = true)
+@Composable
+fun PriceWayCardsPreview() = Frame(Tab.Discover, sending) {
+    val page = TyrebiterApi.json.decodeFromString(SearchPage.serializer(), fixture("search-price-ways.json"))
+    // the ones with something to say first
+    val lots = page.lots.sortedBy { if (it.priceType == "asking") 1 else 0 }
+    ResultsContent(ResultsView(Load.Ready(Unit), lots, false, page.filters, page.facets, page.heading, page.chips), "Search results", shared, nav, ResultsActions({}, {}, {}, {}))
+}
+
 /** The ads the API answered (tests/fixtures/api/ads.json), as the app's ad spots hold them; nothing's asked for. */
 private fun adSpots(): AdSpots = AdSpots(null, "https://tyrebiter.invalid", AdsData.parse(fixture("ads.json")))
 
@@ -557,6 +569,29 @@ fun ChatPreview() = Frame(Tab.Account, Instant.parse("2026-12-25T05:10:00Z"), me
 fun DealerOffersPreview() = Frame(Tab.Discover, members, me()) {
     val listing = TyrebiterApi.parseListing(fixture("lot-dealer-offers.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
     ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav)
+}
+
+/**
+ * How a dealer's asking price shows (migration 164): plus GST with the full price under it, as big (tests/fixtures/api/
+ * lot-plus-gst.json), and on application, with the email asking for it a tap away (lot-on-application.json).
+ */
+@PreviewTest
+@Preview(name = "Listing, plus GST", widthDp = 412, heightDp = 1100, showBackground = true)
+@Preview(name = "Listing, plus GST, at night", widthDp = 412, heightDp = 1100, showBackground = true, uiMode = NIGHT)
+@Composable
+fun PlusGstPreview() = Frame(Tab.Discover, sending, me()) {
+    val listing = TyrebiterApi.parseListing(fixture("lot-plus-gst.json"))
+    ListingBody(listing, remember { BidModel(api, listing) { sending } }, shared, nav)
+}
+
+@PreviewTest
+@Preview(name = "Listing, price on application", widthDp = 412, heightDp = 1400, showBackground = true)
+@Preview(name = "Listing, price on application, at night", widthDp = 412, heightDp = 1400, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Listing, price on application, on a tablet", widthDp = 1280, heightDp = 1000, device = BIG, showBackground = true)
+@Composable
+fun OnApplicationPreview() = Frame(Tab.Discover, sending, me()) {
+    val listing = TyrebiterApi.parseListing(fixture("lot-on-application.json"))
+    ListingBody(listing, remember { BidModel(api, listing) { sending } }, shared, nav)
 }
 
 /** The two offers opened: what the towbar is and who has to honour it, and every sum in the finance. */
@@ -1033,9 +1068,14 @@ fun SavedCardsPreview() = Frame(Tab.Account, members, me()) {
 /** The same member where cards are set up (Stripe's key, and Google Pay on this phone), so a fee can be paid with one. */
 private fun paying(): Me = me().let { it.copy(config = it.config!!.copy(stripe = true, stripeKey = "pk_test_x", googlePay = "test")) }
 
+/** The same member as a business, whose stock it is. */
+private fun dealing(): Me = paying().let { it.copy(profile = it.profile!!.copy(membership = "business", companyName = "Westside Trucks Pty Ltd")) }
+
 /** Tia listing her ute with an asking price (migration 64), at a step: what she's typed so far. */
 @Composable
-private fun Listing(step: String, plan: PlanView? = null, business: Boolean = false, also: (ListingForm) -> ListingForm = { it }) = Frame(Tab.Account, members, if (business) paying() else me()) {
+private fun Listing(
+    step: String, plan: PlanView? = null, business: Boolean = false, ways: List<String> = listOf("asking"), also: (ListingForm) -> ListingForm = { it },
+) = Frame(Tab.Account, members, if (business) dealing() else me()) {
     val session = LocalMember.current
     val scope = rememberCoroutineScope()
     val words = shared.words.sell
@@ -1044,6 +1084,7 @@ private fun Listing(step: String, plan: PlanView? = null, business: Boolean = fa
             id = 10600
             loaded = true
             this.step = step
+            priceWays = ways
             form = ListingForm(words.blank).with("category", "cars").with("kind", "ute").with("state", "QLD").with("suburb", "Toowoomba")
                 .with("sale", "classified").with("asking_price", "24500").with("near_offer", true).with("show_phone", true).let(also)
             if (plan != null) {
@@ -1084,6 +1125,23 @@ fun PriceGuidePreview() = Frame(Tab.Account, members, me()) {
         PriceGuidePanel(w, GuideLines.view(guide, "auction", w), guide, null, {}, {})
     }
 }
+
+/** A dealer with a package chooses how a new truck's price shows (migration 164): plus GST, with what buyers will see. */
+@PreviewTest
+@Preview(name = "List an item, how the price shows", widthDp = 412, heightDp = 1200, showBackground = true)
+@Preview(name = "List an item, how the price shows, at night", widthDp = 412, heightDp = 1200, showBackground = true, uiMode = NIGHT)
+@Composable
+fun ListItemPriceWayPreview() = Listing("price", business = true, ways = listOf("asking", "plus_gst", "poa"), also = {
+    it.with("category", "trucks").with("kind", "tipper").with("price_type", "plus_gst").with("price_before_gst", "118000").with("asking_price", "129800")
+})
+
+/** The same truck with its price on application: that it's new, and nothing to type. */
+@PreviewTest
+@Preview(name = "List an item, price on application", widthDp = 412, heightDp = 1000, showBackground = true)
+@Composable
+fun ListItemOnApplicationPreview() = Listing("price", business = true, ways = listOf("asking", "plus_gst", "poa"), also = {
+    it.with("category", "trucks").with("kind", "tipper").with("price_type", "poa").with("condition", "new")
+})
 
 @PreviewTest
 @Preview(name = "List an item, asking price", widthDp = 412, heightDp = 1000, showBackground = true)

@@ -66,7 +66,7 @@ class FinanceTest {
 
     @Test fun theFinancePagesSentences() {
         for (c in list("financeLines")) {
-            c.num("id")?.let { assertEquals("$c", c.str("listing"), FinanceLines.listing(it.toLong(), c.flag("buyNow"), c.flag("asking"))) }
+            c.num("id")?.let { assertEquals("$c", c.str("listing"), FinanceLines.listing(it.toLong(), c.flag("buyNow"), c.flag("asking"), c.flag("poa"))) }
             c.num("n")?.let {
                 assertEquals(c.str("years"), FinanceLines.years(it.toInt()))
                 assertEquals(c.str("interest"), FinanceLines.interest(it.toInt()))

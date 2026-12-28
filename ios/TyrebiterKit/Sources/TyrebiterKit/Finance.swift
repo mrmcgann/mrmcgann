@@ -212,8 +212,11 @@ public enum FinanceLines {
 
     // ---- the finance page's sentences (FINANCE_PAGE)
 
-    public static func listing(_ id: Int64, buyNow: Bool, asking: Bool) -> String {
-        "(Listing #\(id)). The price shown is its \(asking ? "asking price" : buyNow ? "Buy Now price" : "current bid"). You pay the seller directly: there are no buyer fees."
+    /// One with its price on application (`onApplication`, migration 164) has none to show.
+    public static func listing(_ id: Int64, buyNow: Bool, asking: Bool, onApplication: Bool = false) -> String {
+        let price = onApplication ? "Its price is on application, so put in the one the seller gives you."
+            : "The price shown is its \(asking ? "asking price" : buyNow ? "Buy Now price" : "current bid")."
+        return "(Listing #\(id)). \(price) You pay the seller directly: there are no buyer fees."
     }
     public static func years(_ n: Int) -> String { "\(n) yr\(n > 1 ? "s" : "")" }
     public static func rateHint(_ lowest: Bool) -> String {
@@ -264,11 +267,12 @@ public enum FinanceLines {
         }
     }
 
-    /// financeStartPrice(): the listing's price, else the link's (between $1,000 and $2,000,000), else $25,000.
+    /// financeStartPrice(): the listing's price, else the link's (between $1,000 and $2,000,000), else $25,000. One with its
+    /// price on application has none to start from (migration 164).
     public static func startPrice(_ lot: PriceOf?, price: String?) -> Double {
         if let lot {
-            if lot.method == "classified" { return Words.jsRound(lot.askingPrice ?? lot.startPrice ?? 0) }
-            return Words.jsRound(set(lot.buyNowPrice) ?? max(lot.currentBid ?? 0, lot.startPrice ?? 0))
+            let own = Words.jsRound(lot.method == "classified" ? lot.askingPrice ?? lot.startPrice ?? 0 : set(lot.buyNowPrice) ?? max(lot.currentBid ?? 0, lot.startPrice ?? 0))
+            if own > 0 { return own }
         }
         let n = price.map { JSON.string($0).jsNumber } ?? 0
         let wanted = n.isNaN || n == 0 ? 25000 : n

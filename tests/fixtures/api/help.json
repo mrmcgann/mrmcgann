@@ -32,6 +32,10 @@
      "The seller has set a price, and you deal with them direct: ring them (log in to see their number) or email them from the listing. There's no bidding. Agree the price, see it, and pay the seller and pick it up between you: Tyrebiter isn't part of a deal you make that way, so check it's theirs to sell (a PPSR check on its VIN) and never pay a deposit to hold something you haven't seen. If the listing has Make an offer, you can offer the seller a price there too: if they accept it, that's a sale on Tyrebiter, with a purchase page and feedback."
     ],
     [
+     "What do \"+ GST\" and \"Price on application\" mean?",
+     "Some dealers show a truck, bus or trailer's price before GST, such as \"$45,000 + GST\". The full price, with the GST in it, is always beside it ($49,500 there): that's what you pay, and what our search, finance estimates and Compare go by. \"Price on application\" means the dealer hasn't put a price on the listing, which they can only do for a truck, bus, trailer or boat that's new, such as one that's made to order: choose Ask for the price to email them, or ring them. It comes last when you sort by price, and a search with a price range leaves it out. If a used one says to ask for the price, report it from the listing."
+    ],
+    [
      "How do I make an offer?",
      "Some private sellers take offers while their listing's open: an auction until bidding meets its reserve, a Buy Now only listing, or an asking price. Press Make an offer on the listing, give your price in whole dollars (and how many, where there are several) and how you'd get it, then send it. The seller has 24 hours, or until the listing closes if that's sooner, to accept it, decline it or send you a counter-offer. If they accept, you've bought it at that price, so offer only what you'd really pay. You can take your offer back until they answer. You can make up to 7 offers on a listing, one at a time. Only the seller sees what you offer, with your member name and feedback. Your offers show on the listing and on your watchlist."
     ],
@@ -494,6 +498,10 @@
      "Yes, while your store is on show: on the dealer dashboard's Listing text page, you (or a manager) set a standard subtitle and standard text. The subtitle shows on each of your listings that doesn't have its own (on its search card too, when its package shows a subtitle), and the text at the end of every listing's description. Change them any time: your listings show the change within a minute. Keep them true for every listing, with no phone numbers, emails or websites, and nothing saying buyers have no refunds, returns, warranty or guarantees, or that it's sold as is (\"no refunds for change of mind\" is fine)."
     ],
     [
+     "Can I show my prices plus GST, or on application?",
+     "Yes, with any dealer package while your store is on show. On the Price step of List an item, choose how the price shows. Plus GST is for trucks, buses and trailers, once your account says your business is registered for GST: give the price before GST, and buyers see it with the full price beside it, just as big, because the law asks for the full price wherever part of one is shown. Price on application is for trucks, buses, trailers and boats that are new, never registered and never used, such as one that's made to order: buyers see no price and ask you for it. Something used, or a demonstrator, needs its price. In a stock file, use the Price before GST column, or put POA under Price with New under Condition; your software can do the same through our API."
+    ],
+    [
      "What's the dealer dashboard?",
      "If your business has a store, the dealer dashboard (in My Tyrebiter) shows how your listings are doing over the last 7, 14, 30 or 90 days, against the days before: their views and leads (emails, numbers shown, questions, bids and offers), your stock and how long each listing has been up, which are aged (up 60 days or more), how each compares with similar listings (the same category and price band), how each one's price sits against similar listings for sale (the same make, model and age) with how many there are and how quickly similar ones sell, how quickly your stock sells, where your viewers are and what buyers are searching for. You see how many (the emails and questions themselves are in your inbox), never who was shown your number or watched, and you can download your stock as a spreadsheet. You can give the people who work for you their own log-ins to it, and connect your dealer software, too. With an Ultimate dealer package, it has market insights as well."
     ],
@@ -647,7 +655,7 @@
     ],
     [
      "How do you check listings?",
-     "Once a listing is live, and whenever it changes, Claude (an AI made by Anthropic) looks over its words (its 360° spin's hotspots too) and photos, and every question and answer on it, against our rules: no contact details, nothing that can't be sold here, no signs of a scam, nothing offensive, and from a business, nothing that takes away your rights to a refund, repair or replacement. Anything it flags goes to our team, who decide what happens: it never takes anything down itself. It won't catch everything, so if something looks wrong, report it from the listing."
+     "Once a listing is live, and whenever it changes, Claude (an AI made by Anthropic) looks over its words (its 360° spin's hotspots too) and photos, and every question and answer on it, against our rules: no contact details, nothing that can't be sold here, no signs of a scam, no price that isn't the full one, nothing offensive, and from a business, nothing that takes away your rights to a refund, repair or replacement. Anything it flags goes to our team, who decide what happens: it never takes anything down itself. It won't catch everything, so if something looks wrong, report it from the listing."
     ],
     [
      "Why am I seeing an ad, and how do I report one?",
