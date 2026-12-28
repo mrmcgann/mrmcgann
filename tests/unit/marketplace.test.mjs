@@ -52,7 +52,9 @@ ok('won: an auction\'s winner chooses how they get it first (migration 90)', buy
 {
   const { SELLER_PAID_STEPS, sellerSteps } = await import('../../src/lib/marketplace.ts'), { ARRANGE_WORDS } = await import('../../src/lib/shipping.ts');
   ok('the seller\'s steps: the notice of disposal is the last, and only for something that\'s registered', [SELLER_PAID_STEPS, ARRANGE_WORDS.sellerSteps].every((s) => s.length === 4 && s.at(-1).startsWith('Lodge your notice of disposal')
-    && !sellerSteps(s, true).some((x) => /notice of disposal|registr/i.test(x)) && sellerSteps(s, true).length === 3 && sellerSteps(s, false) === s));
+    && !sellerSteps(s, true).some((x) => /notice of disposal|registr/i.test(x)) && sellerSteps(s, true).length === 3 && sellerSteps(s, false).join() === s.join()
+    // once it's paid, it's all there is left to do
+    && sellerSteps(s, false, true).join() === s.at(-1) && sellerSteps(s, true, true).length === 0));
 }
 ok('scams: the warning says never to pay anywhere else', /don't pay: it's a scam/.test(PAY_SELLER_WARNING) && PAY_SELLER_STEPS.length === 4);
 ok('fees: no buyer fees, and listing costs from the cheapest package, with nothing off the price', /No buyer fees/.test(NO_BUYER_FEES) && listingFeeLine(19).startsWith('From $19 to list, including GST')

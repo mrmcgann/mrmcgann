@@ -66,6 +66,7 @@ describe('Booking a courier (migration 162)', () => {
     await x.press('service-pay');
     expect(x.q('service-error')!.textContent).toBe("Tick that its size and weight are right, and that nothing couriers won't carry is in it.");
     expect(x.sent).toHaveLength(1);
+    expect(x.q('courier-hours')!.textContent).toBe("They come between 9am and 5pm. Have it packed and out by the start of that time. You don't have to be home.");
     await x.type('courier-day', '2027-01-06');
     await x.type('courier-note', 'By the roller door');
     await x.tick('courier-agree');

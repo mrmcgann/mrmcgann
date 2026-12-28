@@ -1021,9 +1021,10 @@ private fun SaleBox(sale: SellerSale, l: MyListing, shared: Shared, actions: Min
             }
         }
         if (!sale.paid && sale.buyerSaysPaidAt != null) Notice((arrange ?: w)["saysPaid"], ok = true)
-        MineLines.sellerSteps(arrange?.list("steps") ?: mine.paidSteps, parts = shared.category(l.category)?.parts == true).forEachIndexed { n, step ->
+        val steps = MineLines.sellerSteps(arrange?.list("steps") ?: mine.paidSteps, parts = shared.category(l.category)?.parts == true, paid = sale.paid)
+        steps.forEachIndexed { n, step ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${n + 1}.", style = T.label, modifier = Modifier.widthIn(min = 15.dp))
+                if (steps.size > 1) Text("${n + 1}.", style = T.label, modifier = Modifier.widthIn(min = 15.dp))
                 Text(step, style = T.muted.copy(color = C.ink))
             }
         }

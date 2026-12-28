@@ -296,9 +296,10 @@ data class ToSend(
 )
 
 object MineLines {
-    /** The seller's steps for what was sold: the last one (the notice of disposal) is for something registered, never for parts
-     *  and gear (sellerSteps() in src/lib/marketplace.ts). */
-    fun sellerSteps(steps: List<String>, parts: Boolean): List<String> = if (parts) steps.dropLast(1) else steps
+    /** The seller's steps still to do for what was sold: the last one (the notice of disposal) is for something registered,
+     *  never for parts and gear, and it's all that's left once it's paid (sellerSteps() in src/lib/marketplace.ts). */
+    fun sellerSteps(steps: List<String>, parts: Boolean, paid: Boolean): List<String> =
+        (if (paid) steps.takeLast(1) else steps).filter { !parts || it != steps.last() }
 
     private fun money(n: Double) = MemberWords.money(n, cents = false)
 

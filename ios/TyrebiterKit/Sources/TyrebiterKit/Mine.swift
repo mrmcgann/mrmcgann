@@ -494,9 +494,11 @@ public struct SellerQuestion: Decodable, Sendable, Hashable, Identifiable {
 // MARK: the sentences
 
 extension Words {
-    /// The seller's steps for what was sold: the last one (the notice of disposal) is for something registered, never for parts
-    /// and gear (sellerSteps() in src/lib/marketplace.ts).
-    public static func sellerSteps(_ steps: [String], parts: Bool) -> [String] { parts ? Array(steps.dropLast()) : steps }
+    /// The seller's steps still to do for what was sold: the last one (the notice of disposal) is for something registered, never
+    /// for parts and gear, and it's all that's left once it's paid (sellerSteps() in src/lib/marketplace.ts).
+    public static func sellerSteps(_ steps: [String], parts: Bool, paid: Bool) -> [String] {
+        (paid ? Array(steps.suffix(1)) : steps).filter { !parts || $0 != steps.last }
+    }
 
     // My listings (MY_WORDS)
 

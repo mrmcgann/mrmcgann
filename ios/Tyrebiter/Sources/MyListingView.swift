@@ -679,8 +679,9 @@ struct SaleBox: View {
             // the two of them arrange how it's paid (migration 150): an asking price sold by an offer, or neither a bank
             // transfer nor PayID taken
             if !sale.paid, sale.buyerSaysPaidAt != nil { NoticeBox(text: sale.arrange ? arrange["saysPaid"] : w["saysPaid"], ok: true) }
-            ForEach(Array(Words.sellerSteps(sale.arrange ? arrange.list("steps") : app.words.mine?.paidSteps ?? [], parts: app.shared.category(category)?.parts == true).enumerated()), id: \.offset) { i, step in
-                Text("\(i + 1). \(step)").font(Txt.muted).foregroundStyle(Palette.ink)
+            let steps = Words.sellerSteps(sale.arrange ? arrange.list("steps") : app.words.mine?.paidSteps ?? [], parts: app.shared.category(category)?.parts == true, paid: sale.paid)
+            ForEach(Array(steps.enumerated()), id: \.offset) { i, step in
+                Text(steps.count == 1 ? step : "\(i + 1). \(step)").font(Txt.muted).foregroundStyle(Palette.ink)
             }
             // the sale has fallen through (migration 142, the reference site's way): where telling us is up to, and taking it back
             if let line = FellThrough.sellerLine(sale.problem, words: ft) {

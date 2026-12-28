@@ -84,6 +84,11 @@ describe('My listings: Buy Now only, with a quantity (migration 89)', () => {
     // nobody lodges a notice of disposal for an alternator
     expect(q('sale-steps')!.querySelectorAll('li')).toHaveLength(3);
     expect(q('sale-steps')!.textContent).not.toContain('notice of disposal');
+    // and once it's paid there's nothing left on that list: what to do now is what the sale itself says
+    TestBed.resetTestingModule();
+    const p = await open([parts({ sales: [sale('b1', 2, 70, 'paid')] })]);
+    expect(p('market-sale')!.textContent).toContain('Paid. Arrange the pickup with your buyer.');
+    expect(p('sale-steps')).toBeNull();
     expect(q('edit-10900')).toBeNull();
     expect(q('edit-locked-10900')!.textContent).toContain('One has sold, so it stays as buyers saw it.');
   });

@@ -140,8 +140,10 @@ export const SELLER_PAID_STEPS = [
   "Arrange the pick-up with the buyer, or send it to the address they gave, with any keys and papers.",
   "Lodge your notice of disposal with your state's transport department within the time it allows.",
 ];
-/** The steps for what was sold: the last one (the notice of disposal) is for something registered, never for parts and gear. */
-export const sellerSteps = (steps: readonly string[], parts: boolean): readonly string[] => (parts ? steps.slice(0, -1) : steps);
+/** The steps still to do for what was sold: the last one (the notice of disposal) is for something registered, never for parts and
+ *  gear, and it's all that's left once it's paid (the sale's own heading says to arrange the pick-up or send it). */
+export const sellerSteps = (steps: readonly string[], parts: boolean, paid = false): readonly string[] =>
+  (paid ? steps.slice(-1) : steps).filter((s) => !parts || s !== steps.at(-1));
 
 /** What a seller agrees to when they confirm a listing (seller_agreements.acknowledgements; web and app). "owner" is
  *  what keeps every sale an owner's own (Motor Dealers and Chattel Auctioneers Act 2014 (Qld) s 13(2): register s 25). */

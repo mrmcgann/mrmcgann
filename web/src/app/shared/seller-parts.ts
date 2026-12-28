@@ -269,7 +269,11 @@ export class SellerReserve {
         }
       }
       @if (!paid() && s.buyer_says_paid_at) { <span class="notice ok" style="margin:0">{{ s.arrange ? aw.saysPaid : w.saysPaid }}</span> }
-      <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px" data-testid="sale-steps">@for (x of steps(); track x) { <li>{{ x }}</li> }</ol>
+      @if (steps().length === 1) {
+        <span data-testid="sale-steps">{{ steps()[0] }}</span>
+      } @else if (steps().length) {
+        <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px" data-testid="sale-steps">@for (x of steps(); track x) { <li>{{ x }}</li> }</ol>
+      }
       <!-- the sale has fallen through (migration 142, the reference site's way): where telling us is up to, and taking it back -->
       @if (ftLine(); as fl) {
         <div class="notice" [class.ok]="s.problem?.status !== 'open'" style="margin:0;display:flex;flex-direction:column;gap:8px" role="status" data-testid="fell-through">
@@ -319,7 +323,7 @@ export class MarketSale {
   readonly aw = ARRANGE_WORDS;
   /** parts or gear, which nobody registers */
   readonly parts = input(false);
-  readonly steps = computed(() => sellerSteps(this.sale().arrange ? ARRANGE_WORDS.sellerSteps : SELLER_PAID_STEPS, this.parts()));
+  readonly steps = computed(() => sellerSteps(this.sale().arrange ? ARRANGE_WORDS.sellerSteps : SELLER_PAID_STEPS, this.parts(), this.paid()));
   readonly paid = computed(() => this.sale().status === 'paid');
   readonly busy = signal(false);
   readonly err = signal('');
