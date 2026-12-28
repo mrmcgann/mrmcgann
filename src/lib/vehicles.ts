@@ -10,7 +10,7 @@ import { CAT, CATEGORIES, PARTS_CATEGORIES } from "./categories.ts";
 import type { CategoryKey, VehicleType } from "./categories.ts";
 
 // the categories, their groups and the menus live in categories.ts (the website's first download takes only them)
-export { CAT, CATEGORIES, CATEGORY_GROUPS, GOES_WITH, GOES_WITH_LEAD, OWN_BRAND, PARTS_CATEGORIES, groupCats, navMenus } from "./categories.ts";
+export { CAT, CATEGORIES, CATEGORY_GROUPS, GOES_WITH, GOES_WITH_LEAD, OWN_BRAND, PARTS_CATEGORIES, ROAD_VEHICLES, groupCats, navMenus } from "./categories.ts";
 export type { Category, CategoryGroup, CategoryKey, NavMenu, Usage, VehicleType } from "./categories.ts";
 
 /** Truck specifications: the words for the listing and the choices in the editor (migration 37). */

@@ -316,7 +316,7 @@ public static class PublicApiEndpoints
     }
 
     /// <summary>POST listings/validate { listing }: checked as List an item checks it, saving nothing.</summary>
-    internal static async Task<IResult> Validate(HttpContext ctx, Db db)
+    internal static async Task<IResult> Validate(HttpContext ctx, Db db, BackgroundChecks checks)
     {
         var (who, refusal) = await AppAsync(ctx, db, "write");
         if (who is null) return refusal!;
@@ -324,13 +324,14 @@ public static class PublicApiEndpoints
         var (fields, bad) = FieldsOf(b["listing"]);
         if (fields is null) return bad!;
         var form = ListItem.Form.From(fields);
+        var identity = await checks.OnAsync();
         foreach (var step in ListItem.Steps.TakeWhile((s) => s != "confirm"))
-            if (ListItem.StepProblem(step, form, business: true) is { } problem) return Fail("bad_request", problem, 400, ("step", step));
+            if (ListItem.StepProblem(step, form, business: true, identity) is { } problem) return Fail("bad_request", problem, 400, ("step", step));
         return Results.Json(new JsonObject { ["ok"] = true });
     }
 
     /// <summary>POST listings { listing, ship_template? }: a new draft, checked as List an item checks every step (201).</summary>
-    internal static async Task<IResult> Make(HttpContext ctx, Db db, Limits limits, IMediaStore media)
+    internal static async Task<IResult> Make(HttpContext ctx, Db db, Limits limits, IMediaStore media, BackgroundChecks checks)
     {
         var (who, refusal) = await AppAsync(ctx, db, "write");
         if (who is null) return refusal!;
@@ -340,7 +341,7 @@ public static class PublicApiEndpoints
         var body = new JsonObject { ["op"] = "save", ["step"] = "delivery", ["form"] = fields };
         if (b.Has("ship_template")) body["shipTemplate"] = b["ship_template"]?.DeepClone();
         Hand(ctx, body);
-        var r = await ListingsEndpoints.Change(ctx, db, limits, media);
+        var r = await ListingsEndpoints.Change(ctx, db, limits, media, checks);
         if (StatusOf(r) >= 400) return r;
         var id = (long)Js.Number(ValueOf(ctx, r)?["id"]);
         ctx.Response.Headers.Location = $"/api/v1/listings/{id}";
@@ -351,7 +352,7 @@ public static class PublicApiEndpoints
     /// PUT listings/{id} { listing, ship_template?, pay? }: a draft, or a live listing until its first bid, changed: only
     /// the fields sent change. A higher price band answers 402 edit_fee with what's due; send it back as pay to agree.
     /// </summary>
-    internal static async Task<IResult> Change(HttpContext ctx, long id, Db db, Limits limits, IMediaStore media)
+    internal static async Task<IResult> Change(HttpContext ctx, long id, Db db, Limits limits, IMediaStore media, BackgroundChecks checks)
     {
         var (who, refusal) = await AppAsync(ctx, db, "write");
         if (who is null) return refusal!;
@@ -366,18 +367,18 @@ public static class PublicApiEndpoints
         if (!draft && b.Has("pay")) body["pay"] = b["pay"]?.DeepClone();
         if (b.Has("ship_template")) body["shipTemplate"] = b["ship_template"]?.DeepClone();
         Hand(ctx, body);
-        var r = await ListingsEndpoints.Change(ctx, db, limits, media);
+        var r = await ListingsEndpoints.Change(ctx, db, limits, media, checks);
         return StatusOf(r) >= 400 ? r : Results.Json(await DocAsync(ctx, db, who, id));
     }
 
     /// <summary>DELETE listings/{id}: a draft that isn't paid for, deleted with its photos.</summary>
-    internal static async Task<IResult> Delete(HttpContext ctx, long id, Db db, Limits limits, IMediaStore media)
+    internal static async Task<IResult> Delete(HttpContext ctx, long id, Db db, Limits limits, IMediaStore media, BackgroundChecks checks)
     {
         var (who, refusal) = await AppAsync(ctx, db, "write");
         if (who is null) return refusal!;
         if (await MineAsync(db, who, id, ctx.RequestAborted) is null) return NotFound();
         Hand(ctx, new JsonObject { ["op"] = "delete", ["id"] = id });
-        return await ListingsEndpoints.Change(ctx, db, limits, media);
+        return await ListingsEndpoints.Change(ctx, db, limits, media, checks);
     }
 
     /// <summary>POST listings/{id}/photos (form data: photo): one photo, checked and stripped as the website's are (201).</summary>
@@ -499,7 +500,7 @@ public static class PublicApiEndpoints
     /// application (refused 409 if the terms have changed since); the street address and the account their buyer pays
     /// into are confirmed as on List an item's last step; what's due is paid; it goes live.
     /// </summary>
-    internal static async Task<IResult> List(HttpContext ctx, long id, Db db, Limits limits, IMediaStore media, ListingFees fees, Outbox outbox)
+    internal static async Task<IResult> List(HttpContext ctx, long id, Db db, Limits limits, IMediaStore media, ListingFees fees, Outbox outbox, BackgroundChecks checks)
     {
         var (who, refusal) = await AppAsync(ctx, db, "write");
         if (who is null) return refusal!;
@@ -513,7 +514,7 @@ public static class PublicApiEndpoints
             ["address"] = b.TextOrEmpty("address"), ["addressNotes"] = b.TextOrEmpty("address_notes"), ["bank"] = b["bank"]?.DeepClone(),
             ["memberName"] = b.TextOrEmpty("member_name"),
         });
-        var confirmed = await ListingsEndpoints.Change(ctx, db, limits, media);
+        var confirmed = await ListingsEndpoints.Change(ctx, db, limits, media, checks);
         if (StatusOf(confirmed) >= 400) return confirmed;
         var options = new JsonObject();
         foreach (var key in new[] { "run_days", "end_hour", "subtitle" })

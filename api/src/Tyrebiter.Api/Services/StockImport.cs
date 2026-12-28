@@ -27,9 +27,11 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoC
 
     private static double NowMs() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
-    /// <summary>stock_store(): the business, its package, its stock settings and what stops it, if anything.</summary>
+    /// <summary>stock_store(): the business, its package, its stock settings and what stops it, if anything; and whether
+    /// background checks are on (migration 157), so a vehicle added without a plate or VIN is told what it's missing.</summary>
     public async Task<JsonObject> StoreAsync(Guid seller, CancellationToken ct = default) =>
-        JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select stock_store($1, $2)::text", [seller, ListItem.TermsVersion], ct) ?? "{}") as JsonObject ?? [];
+        JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select (stock_store($1, $2) || jsonb_build_object('checks', (background_state()->>'on')::boolean))::text",
+            [seller, ListItem.TermsVersion], ct) ?? "{}") as JsonObject ?? [];
 
     private async Task<JsonNode?> CallAsync(string sql, object?[] args, CancellationToken ct = default) =>
         JsonNode.Parse(await db.ScalarAsync(Caller.Service, sql, args, ct) ?? "null");
@@ -180,6 +182,9 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoC
                 continue;
             }
             NoteVideo();
+            // a vehicle without a number plate or VIN is listed all the same, with no background check (migration 157)
+            if (Js.Truthy(store["checks"]) && Stock.IdentityNote(r, form) is { } noCheck)
+                problems.Add(new JsonObject { ["n"] = r.Line, ["ref"] = r.Ref, ["title"] = title, ["why"] = noCheck, ["note"] = true });
             adds.Add(Action("add", r.Line, r.Ref, title, null, row: ListItem.ListingRow(form), photos: r.Photos, parts: parts, template: template, video: video?.Id));
         }
         // what's no longer in the file

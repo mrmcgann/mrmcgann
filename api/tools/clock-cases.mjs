@@ -195,6 +195,7 @@ export function clockCases() {
   const rr = rng(104);
   const tr = rng(128);
   const abr = rng(133);
+  const bgr = rng(157);
   const replyMarks = [{ last: iso(5 * 60_000) }, { last: pgIso(40 * 3600_000) }, { last: iso(10 * 60_000), refused: iso(2 * 3600_000) },
     { last: iso(3 * 3600_000), refused: iso(60_000) }, { refused: pgIso(2 * 3600_000) }, { refused: iso(24 * 3600_000) }, { refused: iso(24 * 3600_000 + 1) },
     { last: iso(60_000), refused: iso(60_000) }, { refused: iso(-5 * 60_000) }, { last: 'x', refused: 7 }, { last: '', refused: '' }, {}, 'x', [], null];
@@ -212,6 +213,10 @@ export function clockCases() {
   const screenMarks = [{ ready: true, waiting: 0, oldest: 0, checked: 42, flagged: 3, failed: 0 }, { ready: true, waiting: 2, oldest: 150, checked: 1, flagged: 0, failed: 0 },
     { ready: false, waiting: 12, oldest: 9000, checked: 0, flagged: 0, failed: 0 }, { ready: true, waiting: 40, oldest: 3601, checked: 1200, flagged: 1500, failed: 2 },
     { ready: true, waiting: 1, oldest: 3600, checked: 5, flagged: 1, failed: 1 }, { ready: true, failed: 3 }, {}, { ready: 'true', checked: '7' }, { ready: true, oldest: -5, failed: 0.4, checked: 2.5 }];
+  const backgroundMarks = [{ ready: true, owing: true, off: false, supplier: 'Records', waiting: 0, oldest: 0, done: 31, failed: 0, problem: null }, { ready: true, owing: false, done: 1, failed: 0 },
+    { ready: false, owing: false, off: false, supplier: null, waiting: 0, oldest: 0, done: 0, failed: 0 }, { ready: true, off: true, waiting: 4, oldest: 90, done: 0 },
+    { ready: true, owing: true, waiting: 12, oldest: 3601, done: 2, failed: 1, problem: 'It took too long to answer' }, { ready: true, owing: true, waiting: 1, oldest: 3600, done: 5, failed: 1, problem: 'Refused: call 0412 345 678' },
+    { ready: true, failed: 1300, problem: 'x'.repeat(300) }, { ready: true, waiting: 1, oldest: 9000, problem: 7 }, {}, null, 'x', { ready: 'true', done: '7' }, { ready: true, off: 'yes', oldest: -5, failed: 0.4, done: 2.5 }];
   const entitlementMarks = [{ listings: 0, stores: 0, live: 120, examples: [] }, { listings: 1, stores: 0, live: 40, examples: [{ kind: 'listing', id: 10842, title: '2019 Toyota Corolla', shows: 'Premium', has: 'Standard' }] },
     { listings: 2, stores: 1, examples: [{ kind: 'listing', id: 12, title: null, shows: 'Basic + Highlight', has: null }, { kind: 'listing', id: 9, title: 'Café racer', shows: 'Standard', has: 'Basic' },
       { kind: 'store', id: 3, name: "Enid's Cars", paid_until: '2027-02-12T00:00:00+10:00', covered: null }] },
@@ -326,6 +331,11 @@ export function clockCases() {
     if (abr() < 0.4) {
       const abpick = (a) => a[Math.floor(abr() * a.length)];
       s.marks = { ...(s.marks || {}), autopay: { at: abpick([iso(abpick(ages)), pgIso(abpick(ages)), iso(30 * 60_000), iso(30 * 60_000 + 1), '', null]), value: abpick(autopayMarks) } };
+    }
+    // background checks on vehicles (migration 157), from its own generator too
+    if (bgr() < 0.4) {
+      const bgpick = (a) => a[Math.floor(bgr() * a.length)];
+      s.marks = { ...(s.marks || {}), background: { at: bgpick([iso(bgpick(ages)), pgIso(bgpick(ages)), iso(15 * 60_000), iso(15 * 60_000 + 1), '', null]), value: bgpick(backgroundMarks) } };
     }
     // staff roles (migration 128), from its own generator too
     if (tr() < 0.6) {

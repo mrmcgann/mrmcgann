@@ -145,6 +145,34 @@ export const LISTING_PAGE = {
   videoOff: "Take the video off",
   videoOffWhy: "Why (the seller is told)",
   videoOffConfirm: "The seller is told why, and can add another that follows the rules.",
+  // a vehicle's background check (migration 157): what buyers see, each time we asked, and what our team does about it
+  background: {
+    title: "Background check",
+    off: "Background checks aren't on, so buyers see none.",
+    offLast: "Background checks aren't on now. This is the last one.",
+    none: "It gives no number plate or VIN, so buyers are told there's no check.",
+    buyers: "What buyers see",
+    again: "Check it again",
+    match: "It's the right one",
+    matchWhy: "How you know (kept on file)",
+    matchConfirm: "Buyers see its check from now on. Only when the plate or VIN is this one's, and the records put its make another way.",
+    dealt: "It's dealt with",
+    dealtWhy: "What you did (kept on file)",
+    dealtConfirm: "It leaves the queue. While it's recorded as stolen, nobody can bid on it or buy it.",
+    earlier: "Each time we asked",
+    columns: ["When", "Why", "Looked up", "What came back"],
+    why: { listed: "Listed", changed: "Its details changed", added: "Money owing check added", again: "Its seller asked", sale: "An offer being accepted", staff: "Our team asked" } as Record<string, string>,
+    plate: (plate: string, state: string | null) => `${plate}${state ? ` (${state})` : ""}`,
+    vin: (vin: string) => `VIN ${vin}`,
+    waiting: (tries: number) => (tries ? `Waiting to be tried again (tried ${plural(tries, "time")})` : "Waiting"),
+    failed: "Couldn't be read",
+    skipped: "Not asked: it changed or closed first",
+    copied: "Used again from their last listing of it",
+    unmatched: (is: string | null) => (is ? `For something else: ${is}` : "Not in the records"),
+    owed: (who: string) => `Money owing to ${who}`,
+    from: (supplier: string, reference: string | null) => `${supplier}${reference ? `, ${reference}` : ""}`,
+    note: (who: string | null, when: string, note: string) => `${who ?? "Our team"} on ${when}: ${note}`,
+  },
   // the hotspots on its 360° spin and inside (migration 144): one that breaks the rules taken down, the seller told why
   spots: "Its hotspots",
   spotPlace: (place: string) => (place === "inside" ? "Inside" : "On the spin"),
@@ -249,11 +277,12 @@ export const CORRECT_WORDS = {
   labels: {
     title: "Title", subtitle: "Subtitle", description: "Description", condition: "Condition", make: "Make", model: "Model", variant: "Variant", year: "Year",
     odometer: "Odometer (km)", hours: "Hours", transmission: "Transmission", fuel: "Fuel", colour: "Colour", engine_cc: "Engine (cc)", gvm_kg: "GVM (kg)",
-    berths: "Berths", length_m: "Length (m)", lams: "Learner approved (LAMS)", registration: "Registration", rego_plate: "Plate", rego_expiry: "Registration expires", suburb: "Suburb", postcode: "Postcode",
+    berths: "Berths", length_m: "Length (m)", lams: "Learner approved (LAMS)", registration: "Registration", rego_plate: "Number plate", rego_state: "Registered in (state)", rego_expiry: "Registration expires", vin: "VIN or chassis number", suburb: "Suburb", postcode: "Postcode",
   } as Record<string, string>,
   choices: {
     condition: [["", "Not stated"], ["new", "New"], ["used", "Used"]], lams: [["", "Not stated"], ["yes", "Yes"], ["no", "No"]],
     registration: [["", "Not stated"], ["registered", "Registered"], ["unregistered", "Unregistered"]],
+    rego_state: [["", "Not stated"], ...["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"].map((x): [string, string] => [x, x])],
   } as Record<string, [string, string][]>,
 };
 

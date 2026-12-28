@@ -13,6 +13,7 @@ import { safePath } from '../../src/lib/safePath.ts';
 import { appConfig } from '../../src/lib/appConfig.ts';
 import { photoSearch, photoWords } from '../../src/lib/photoSearch.ts';
 import { readTitle } from '../../src/lib/titleCategory.ts';
+import { cleanPlate, cleanVin, recordIs, sameVehicle, stoppedLine } from '../../src/lib/background.ts';
 import { describeAsk, describeClean, describeDraftProblem, describeFacts, describeProblem, describeTagLabels } from '../../src/lib/describe.ts';
 import { legalDoc, LEGAL_DOC_NAMES } from '../../src/content/marketplace.ts';
 import { marketplaceSettings } from '../../src/lib/marketplace.ts';
@@ -126,7 +127,8 @@ const envLive = { siteUrl: 'https://tyrebiter.com.au', phone: '1300 000 000', su
   iosStore: 'https://apps.apple.com/au/app/tyrebiter/id1', androidStore: '', status: 'https://status.tyrebiter.com.au' };
 const envDev = { siteUrl: 'http://localhost:3000', phone: '[1300 XXX XXX]', supportEmail: 'help@tyrebiter.com.au', legalName: '[Company name Pty Ltd]', abn: '[ABN]', testMode: true, stripe: false, sms: false, iosStore: null, androidStore: null, status: null };
 const configs = [[settingsNow, envLive], [settingsAgent, envDev], [{}, envDev], [settingsOdd, envLive], [settingsWeek, envDev], [settingsNow, { ...envLive, status: '' }],
-  [settingsNow, { ...envLive, photo: true }], [settingsNow, { ...envLive, describe: true }], [settingsNow, { ...envLive, photo: true, describe: true }]];
+  [settingsNow, { ...envLive, photo: true }], [settingsNow, { ...envLive, describe: true }], [settingsNow, { ...envLive, photo: true, describe: true }],
+  [settingsNow, { ...envLive, background: { on: true, owing: false } }], [settingsNow, { ...envLive, background: { on: true, owing: true } }], [settingsNow, { ...envLive, background: { on: false, owing: true } }]];
 
 // listing packages and extras: what a plan is (cleanPlan), its name, the seller's own choices, and the price bands
 const plans = [null, {}, 'x', [1], { package: 'premium', extras: ['feature', 'subtitle', 'highlight'] }, { package: 'standard', extras: ['highlight', 'subtitle', 'feature', 'feature', 'bogus'] },
@@ -199,6 +201,17 @@ const wordForms = [car, { ...car, subtitle: 'x'.repeat(50) }, { ...car, subtitle
   { ...car, description: 'Great car. No refunds for change of mind, though.' }, { ...car, subtitle: 'No warranty, no refunds' }, { ...car, title: 'Toyota Camry sold as is' },
   { ...car, description: 'Change of mind: no refunds or exchanges. Everything else as the law says.' }, { ...car, description: 'NO REFUNDS!!! NO RETURNS!!!' },
   { ...part, description: 'Straight, a few scratches. Sold as-is, no returns.' }, { ...part, description: 'Straight, a few scratches. No returns if you simply change your mind.' }];
+// a road vehicle's number plate or VIN (migration 157): needed while background checks are on, and always checked when given
+const identityForms = [registered, { ...registered, rego_plate: '' }, { ...registered, rego_plate: '  ' }, { ...registered, rego_plate: 'ABCDEFGHIJ' }, { ...registered, rego_plate: '-- --' }, { ...registered, rego_plate: 'abc 12d', rego_state: 'NSW' },
+  { ...registered, rego_state: 'ZZ' }, { ...registered, vin: 'JM0KE1072A0123456' }, { ...registered, vin: 'JM0KE1O72A0123456' }, { ...car, registration: 'unregistered', rego_plate: 'ABC123' },
+  { ...car, registration: 'unregistered', vin: ' jm0 ke1072a-0123456 ' }, { ...car, registration: 'unregistered', vin: 'AB1' }, { ...car, registration: 'unregistered', vin: 'HQ81837' }, { ...car, registration: 'unregistered', vin: 'B'.repeat(21) },
+  { ...car, category: 'caravans', kind: 'caravan', registration: 'unregistered' }, { ...car, category: 'trailers', kind: 'box', registration: 'registered', rego_plate: '' }, boat, part];
+const sameVehicles = [['cars', 'Mazda', '2015', 'MAZDA', 2015], ['cars', 'Mazda', '2015', 'MAZDA', 2013], ['cars', 'Mazda', '2015', 'MAZDA', 2012], ['cars', 'Mazda', '2015', 'HOLDEN', 2015], ['cars', 'Mazda', '', 'Mazda', 1999],
+  ['cars', '', '2015', 'MAZDA', 2015], ['cars', 'Mazda', '2015', '', null], ['cars', 'Mercedes-Benz', '2018', 'MERC', 2018], ['cars', 'Mercedes-Benz', '2018', 'MERCEDES BENZ', '2019'], ['cars', 'VW', '2010', 'VOLKSWAGEN', 2010],
+  ['trucks', 'UD', '2004', 'NISSAN DIESEL', 2004], ['motorbikes', 'Harley-Davidson', '2012', 'HARLEY DAVIDSON', 2012], ['cars', 'HSV', '2008', 'HOLDEN', 2008], ['caravans', 'Jayco', '2011', 'HMDE', 1988], ['cars', 'Kia', '2020', 'KI', 2020],
+  ['cars', 'Land Rover', '2016', 'ROVER', 2016], ['trailers', 'Homemade', '', 'HMDE', null], ['cars', 'GWM', 'abc', 'GREAT WALL', 'n/a'], ['cars', 'Alfa Romeo', '2001', 'ALFA', 2001], ['cars', 'BMW', '2001', 'MG', 2001]];
+const recordSays = [{ year: 2009, make: 'HOLDEN', model: 'COMMODORE' }, { year: 2015, make: 'MAZDA', model: 'CX-5' }, { year: null, make: 'ISUZU', model: 'NPR 45-155' }, { year: '2018', make: 'BMW', model: 'X5' }, { make: 'TOYOTA' }, { year: 2018 },
+  { year: 0, make: 'Audi', model: '  A4   AVANT ' }, { year: 1968, make: 'FORD', model: 'FALCON GT HO' }, {}, { year: 'n/a', make: 'LAND ROVER', model: 'DEFENDER' }];
 // a business's note on how to pay (migration 115): checked only when "other" is a way to pay, after its own rules
 const payForms = [{ ...car, pay_methods: ['other'], pay_note: 'Cash on pick-up, no refunds' }, { ...car, pay_methods: ['bank'], pay_note: 'Cash on pick-up, no refunds' },
   { ...car, pay_methods: ['bank', 'other'], pay_note: 'Cash. No refunds for change of mind.' }, { ...car, pay_methods: ['other'], pay_note: 'Ring 0412 345 678, sold as is' },
@@ -934,6 +947,8 @@ const legals = [
   [{}, { ...liveSite, signin: 'own', whatsApp: true }],
   [{}, { ...liveSite, signin: 'own', whatsApp: false }],
   [{}, { ...liveSite, signin: 'supabase', whatsApp: true }],
+  // vehicles' background checks while they're on (register section 111)
+  [{ selling: { model: 'platform', extras: { owing: '4.4' } } }, { ...liveSite, background: true }],
 ];
 
 // search by photo (register section 82): what Claude's answers become, with the plain-English reader's own reading of
@@ -1038,6 +1053,13 @@ const cases = [
   ...metas.map((input) => ({ fn: 'planFromMeta', input, expect: JSON.stringify(planFromMeta(input)) })),
   ...forms.flatMap((form) => steps.map((step) => ({ fn: 'stepProblem', input: { step, form }, expect: stepProblem(step, form) }))),
   ...wordForms.flatMap((form) => [false, true].map((business) => ({ fn: 'stepProblem', input: { step: 'details', form, business }, expect: stepProblem('details', form, { business }) }))),
+  ...identityForms.flatMap((form) => [false, true].map((identity) => ({ fn: 'stepProblem', input: { step: 'details', form, identity }, expect: stepProblem('details', form, { identity }) }))),
+  ...identityForms.map((form) => ({ fn: 'listingRow', input: form, expect: listingRow(form) })),
+  ...sameVehicles.map(([category, make, year, theirMake, theirYear]) => ({ fn: 'sameVehicle', input: { category, make, year, record: { make: theirMake, year: theirYear } },
+    expect: String(sameVehicle({ category, make, year }, { make: theirMake, year: theirYear })) })),
+  ...recordSays.map((input) => ({ fn: 'recordIs', input, expect: recordIs(input) })),
+  ...[' abc 12d ', 'ABC-123-456-7', '', 'ñ1'].flatMap((input) => [{ fn: 'cleanPlate', input, expect: cleanPlate(input) }, { fn: 'cleanVin', input, expect: cleanVin(input) }]),
+  ...[['stolen'], ['owing'], ['written', 'owing'], ['owing', 'written', 'stolen'], []].flatMap((news) => ['seller', 'buyer'].map((side) => ({ fn: 'stoppedLine', input: { side, news }, expect: stoppedLine(side, news) }))),
   ...payForms.flatMap((form) => [false, true].map((business) => ({ fn: 'stepProblem', input: { step: 'delivery', form, business }, expect: stepProblem('delivery', form, { business }) }))),
   ...shipForms.flatMap((form) => [false, true].map((business) => ({ fn: 'stepProblem', input: { step: 'delivery', form, business }, expect: stepProblem('delivery', form, { business }) }))),
   ...rightsPhrases.map((input) => ({ fn: 'excludesRights', input, expect: String(excludesRights(input)) })),

@@ -20,10 +20,10 @@ public static partial class Legal
 
     /// <summary>
     /// The business's own details (the API's Site options; blank ones show the copy's placeholders), who signs members in
-    /// ("own": ours, whose second steps the copy marked [[signin]] describes) and whether log-in codes can go by WhatsApp
-    /// ([[whatsapp]]).
+    /// ("own": ours, whose second steps the copy marked [[signin]] describes), whether log-in codes can go by WhatsApp
+    /// ([[whatsapp]]) and whether vehicles' background checks are on ([[background]]).
     /// </summary>
-    public sealed record Site(string? LegalName, string? Abn, string? Phone, string? Email, string? SiteUrl, string? SignIn = null, bool WhatsApp = false);
+    public sealed record Site(string? LegalName, string? Abn, string? Phone, string? Email, string? SiteUrl, string? SignIn = null, bool WhatsApp = false, bool Background = false);
 
     private static readonly Dictionary<string, Raw> Docs = Load();
 
@@ -63,7 +63,9 @@ public static partial class Legal
         var unreg = (s["selling"] as JsonObject)?["unregistered_only"] is JsonValue u && u.GetValueKind() == JsonValueKind.True;
         // our own sign-in (register section 87): its second steps, and WhatsApp codes while they're on
         var own = site.SignIn == "own";
-        return [pay, auction, unreg ? "unreg" : "rego", own ? "signin" : "supabase", .. own && site.WhatsApp ? new[] { "whatsapp" } : []];
+        return [pay, auction, unreg ? "unreg" : "rego", own ? "signin" : "supabase", .. own && site.WhatsApp ? new[] { "whatsapp" } : [],
+            // vehicles' background checks, while they're on (register section 111)
+            .. site.Background ? new[] { "background" } : []];
     }
 
     private static List<string[]>? TagsOf(JsonNode? v)
@@ -141,7 +143,7 @@ public static partial class Legal
     {
         ["basic"] = [19, 39, 49], ["standard"] = [39, 69, 89], ["premium"] = [69, 109, 149],
     };
-    private static readonly Dictionary<string, double> DefaultExtras = new(StringComparer.Ordinal) { ["subtitle"] = 5, ["highlight"] = 9, ["feature"] = 29 };
+    private static readonly Dictionary<string, double> DefaultExtras = new(StringComparer.Ordinal) { ["subtitle"] = 5, ["highlight"] = 9, ["feature"] = 29, ["owing"] = 3.3 };
 
     /// <summary>An asking price's packages (migration 64): $10 less than an auction's in each band.</summary>
     private static readonly Dictionary<string, double[]> DefaultClassified = new(StringComparer.Ordinal)
@@ -237,6 +239,7 @@ public static partial class Legal
             ["RENEW_WINDOW"] = Days("renew_window_days", 45),
             ["RENEW_DAYS"] = Days("renew_days", 30),
             ["LISTING_EXTRAS"] = ExtrasText(sel),
+            ["OWING_PRICE"] = MoneyAuto(ExtraPrice(sel, "owing")),
             ["FREE_RELIST_DAYS"] = Js.NumberToString(relist > 0 ? relist : 90),
             ["STORE_PRICE"] = MoneyAuto(Stores.StorePrice(selNode)),
             ["STORE_SETUP"] = MoneyAuto(Stores.StoreSetup(selNode)),
@@ -255,6 +258,6 @@ public static partial class Legal
     [GeneratedRegex(@"^(?:\[\[[a-z|]+\]\])+")] private static partial Regex Tags();
     [GeneratedRegex(@"\[\[([a-z|]+)\]\]")] private static partial Regex Tag();
     [GeneratedRegex(@"\{\{([A-Za-z0-9_]+)\}\}")] private static partial Regex Token();
-    [GeneratedRegex(@"\{\{(LISTING_FEE|PRIVATE_LIMIT|LISTING_FROM|LISTING_PRICES|ASKING_PRICES|CLASSIFIED_DAYS|RENEW_WINDOW|RENEW_DAYS|LISTING_EXTRAS|FREE_RELIST_DAYS|STORE_PRICE|STORE_SETUP|DEALER_PRICES|DEALER_MIN|DEALER_MAX|MIN_TOPUP|TOPUP_FEE|CASHOUT_FEE|SUCCESS_RATE|SUCCESS_CAP)\}\}")]
+    [GeneratedRegex(@"\{\{(LISTING_FEE|PRIVATE_LIMIT|LISTING_FROM|LISTING_PRICES|ASKING_PRICES|CLASSIFIED_DAYS|RENEW_WINDOW|RENEW_DAYS|LISTING_EXTRAS|OWING_PRICE|FREE_RELIST_DAYS|STORE_PRICE|STORE_SETUP|DEALER_PRICES|DEALER_MIN|DEALER_MAX|MIN_TOPUP|TOPUP_FEE|CASHOUT_FEE|SUCCESS_RATE|SUCCESS_CAP)\}\}")]
     private static partial Regex MarketToken();
 }

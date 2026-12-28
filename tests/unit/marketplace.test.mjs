@@ -135,7 +135,7 @@ ok('terms: a falling-through sale, the reference site\'s way: the buyer is asked
 ok('terms: changes with 14 days’ notice, Queensland law without taking away your own state’s', /at least 14 days before a change/.test(T) && /Queensland law governs/.test(T));
 ok('seller terms: the owner sells for themselves, never for someone else, and Tyrebiter is not their agent', /Tyrebiter isn’t your agent/.test(JSON.stringify(MARKET_SELLER_TERMS)) && /not for anyone else/.test(JSON.stringify(MARKET_SELLER_TERMS)));
 ok('seller acknowledgements: the owner declaration comes first', MARKET_SELLER_ACKS[0][0] === 'owner' && /not someone else's/.test(MARKET_SELLER_ACKS[0][1]) && MARKET_SELLER_ACKS.length === 4);
-ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-27' && /"buyer_version": "2026-12-27", "seller_version": "2026-12-27"/.test(fs.readFileSync(new URL('../../supabase/migrations/20261231000148_dealer_promotions.sql', import.meta.url), 'utf8')));
+ok('version: the database asks members to accept these', MARKET_TERMS_VERSION === '2026-12-28' && /'buyer_version', '2026-12-28', 'seller_version', '2026-12-28'/.test(fs.readFileSync(new URL('../../supabase/migrations/20261231000157_background_checks.sql', import.meta.url), 'utf8')));
 // asking-price listings (migration 64): an advertisement, not a sale on Tyrebiter, the way the reference site runs classifieds
 const SL2 = JSON.stringify(MARKET_SELLER_TERMS), H2 = JSON.stringify(MARKET_HELP), P2 = JSON.stringify(MARKET_PRIVACY);
 ok('terms: an asking-price listing has no bidding, and a deal made off Tyrebiter isn\'t a sale here: the price, payment and pick-up are between buyer and seller (an accepted offer is the one sale on it: migration 150)',
@@ -167,7 +167,9 @@ const LP = await import('../../src/lib/listingPlans.ts');
   ok('plans: and the extras', LP.EXTRA_KEYS.every((e) => LP.extraPrice(e) === ex[e]) && ex.subtitle === 5 && ex.highlight === 9 && ex.feature === 29, JSON.stringify(ex));
   ok('plans: the settings say the same', /'package_bands', jsonb_build_array\(5000, 20000\)/.test(m47) && /'packages', jsonb_build_object\('basic', jsonb_build_array\(19, 39, 49\), 'standard', jsonb_build_array\(39, 69, 89\), 'premium', jsonb_build_array\(69, 109, 149\)\)/.test(m47)
     && /'extras', jsonb_build_object\('subtitle', 5, 'highlight', 9, 'feature', 29\)/.test(m47) && /'free_relist_days', 90/.test(m47));
-  const inc = (k) => ((m47.match(new RegExp(`when '${k}' then array\\[([^\\]]*)\\]`)) || [, ''])[1]).replace(/'/g, '').split(',').map((x) => x.trim()).filter(Boolean);
+  // (migration 157's: the money owing check with Standard and Premium)
+  const m157 = fs.readFileSync(new URL('../../supabase/migrations/20261231000157_background_checks.sql', import.meta.url), 'utf8');
+  const inc = (k) => ((m157.match(new RegExp(`when '${k}' then array\\[([^\\]]*)\\]`)) || [, ''])[1]).replace(/'/g, '').split(',').map((x) => x.trim()).filter(Boolean);
   ok('plans: what each package includes, the same in both', JSON.stringify(inc('premium')) === JSON.stringify(LP.INCLUDED.premium) && JSON.stringify(inc('standard')) === JSON.stringify(LP.INCLUDED.standard)
     && LP.INCLUDED.basic.length === 0, JSON.stringify([inc('premium'), inc('standard')]));
   {

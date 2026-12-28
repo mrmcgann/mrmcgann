@@ -200,8 +200,9 @@ public static partial class ListItem
     private static JsonValue? Number(double? d) => d is { } v ? Number(v) : null;
 
     /// <summary>stepProblem(): what's wrong with a step, or null. A business seller's buyers keep their rights whatever its
-    /// listing says (migration 112: its membership, or a stock file's, which is always a business's).</summary>
-    public static string? StepProblem(string step, Form f, bool business = false)
+    /// listing says (migration 112: its membership, or a stock file's, which is always a business's). While background
+    /// checks are on (identity: migration 157), a road vehicle gives its number plate or its VIN.</summary>
+    public static string? StepProblem(string step, Form f, bool business = false, bool identity = false)
     {
         var category = f.S("category");
         Shared.Categories.TryGetValue(category, out var cat);
@@ -238,6 +239,7 @@ public static partial class ListItem
                     if (Js.Trim(f.S("hours")).Length > 0 && (hrs is null || hrs < 0 || hrs > 200_000)) return "Check the hours.";
                     if (fields.Contains("registration") && f.S("registration").Length == 0) return "Say whether it's registered.";
                     if (f.S("registration") == "registered" && f.S("rego_expiry").Length > 0 && !IsoDate().IsMatch(f.S("rego_expiry"))) return "Check the registration expiry date.";
+                    if (Background.IdentityProblem(category, f.S("registration"), f.S("rego_plate"), f.S("rego_state"), f.S("vin"), identity) is { } wrong) return wrong;
                 }
                 if (Js.Trim(f.S("suburb")).Length < 2 || !Shared.States.Contains(f.S("state")) || !Postcode().IsMatch(f.S("postcode"))) return "Add the suburb, state and postcode where it is.";
                 return null;
@@ -329,7 +331,6 @@ public static partial class ListItem
         Shared.Categories.TryGetValue(category, out var c);
         var reg = !parts && IsRoad(category) ? OrNull(f.S("registration")) : null;
         var registered = reg == "registered";
-        var plate = Js.Trim(f.S("rego_plate")).ToUpperInvariant();
         var payMethods = f.PayMethods;
         var payNote = Js.Trim(f.S("pay_note"));
         var must = IsText(f["pickup"], "must");
@@ -351,8 +352,10 @@ public static partial class ListItem
             ["colour"] = OrNull(Js.Trim(f.S("colour"))),
             ["engine_cc"] = Number(Whole(f.S("engine_cc"))), ["gvm_kg"] = Number(Whole(f.S("gvm_kg"))), ["berths"] = Number(Whole(f.S("berths"))), ["length_m"] = Number(Num(f.S("length_m"))),
             ["lams"] = Js.Truthy(f["lams"]) ? f.S("lams") == "yes" : null,
-            ["registration"] = reg, ["rego_plate"] = registered ? OrNull(plate.Length > 10 ? plate[..10] : plate) : null,
-            ["rego_state"] = registered ? f["state"]?.DeepClone() : null,
+            ["registration"] = reg, ["rego_plate"] = registered ? OrNull(Background.CleanPlate(f.S("rego_plate"))) : null,
+            // the state it's registered in, its own unless they say, and its VIN (migration 157)
+            ["rego_state"] = registered ? (Js.Truthy(f["rego_state"]) ? f["rego_state"] : f["state"])?.DeepClone() : null,
+            ["vin"] = IsRoad(category) ? OrNull(Background.CleanVin(f.S("vin"))) : null,
             ["rego_expiry"] = registered && IsoDate().IsMatch(f.S("rego_expiry")) ? f.S("rego_expiry") : null,
             ["suburb"] = Js.Trim(f.S("suburb")), ["state"] = f["state"]?.DeepClone(), ["postcode"] = Js.Trim(f.S("postcode")),
             ["start_price"] = Number((asking ? Whole(f.S("asking_price")) : buyOnly ? Whole(f.S("buy_now")) : Whole(f.S("start_price"))) ?? 1),
@@ -378,7 +381,7 @@ public static partial class ListItem
         foreach (var (key, from) in new[] { ("category", "category"), ("kind", "kind"), ("title", "title"), ("subtitle", "subtitle"), ("description", "take"),
             ("condition", "condition"), ("make", "make"), ("model", "model"), ("variant", "variant"), ("year", "year"), ("odometer", "odometer"), ("hours", "hours"),
             ("transmission", "transmission"), ("fuel", "fuel"), ("colour", "colour"), ("engine_cc", "engine_cc"), ("gvm_kg", "gvm_kg"), ("berths", "berths"),
-            ("length_m", "length_m"), ("registration", "registration"), ("rego_plate", "rego_plate"), ("suburb", "suburb"), ("state", "state"),
+            ("length_m", "length_m"), ("registration", "registration"), ("rego_plate", "rego_plate"), ("rego_state", "rego_state"), ("vin", "vin"), ("suburb", "suburb"), ("state", "state"),
             ("postcode", "postcode"), ("start_price", "start_price"), ("buy_now", "buy_now_price"), ("pay_note", "pay_note"), ("asking_price", "asking_price") })
             f[key] = S(from);
         var classified = IsText(l["method"], "classified");

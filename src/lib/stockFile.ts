@@ -55,6 +55,9 @@ export const STOCK_COLUMNS: StockColumn[] = [
   { key: "registered", head: "Registered", example: "Yes", names: ["registration status", "rego status", "is registered"], what: "Yes or No. A row with a plate or an expiry date is registered." },
   { key: "rego_plate", head: "Rego", example: "123ABC", names: ["registration", "registration number", "rego number", "rego no", "registration no", "plate", "number plate", "plate number"], what: "Its plate number." },
   { key: "rego_expiry", head: "Rego expiry", example: "2027-08-31", names: ["registration expiry", "rego expires", "registration expires", "rego expiry date", "registration expiry date", "rego due"], what: "The day its registration runs out (31/08/2027 or 2027-08-31)." },
+  { key: "rego_state", head: "Rego state", example: "", names: ["registration state", "state of registration", "state registered", "plate state"], what: "The state it's registered in, when that isn't the state it's in." },
+  { key: "vin", head: "VIN", example: "", names: ["vin number", "vin no", "vin chassis", "vin or chassis number", "vin chassis number", "chassis", "chassis number", "chassis no", "vehicle identification number"],
+    what: "Its VIN (17 letters and numbers), or its chassis number if it's older or imported. It's what its background check is done by when it isn't registered, and it's shown on its listing." },
   { key: "suburb", head: "Suburb", example: "Eagle Farm", names: ["location", "city", "town", "yard suburb"], what: "Where it is. Leave it out to use your stock settings' suburb." },
   { key: "state", head: "State", example: "QLD", names: ["yard state"], what: "QLD, NSW, VIC, WA, SA, TAS, ACT or NT." },
   { key: "postcode", head: "Postcode", example: "4009", names: ["post code", "postal code", "zip"], what: "Where it is, 4 digits." },
@@ -249,6 +252,11 @@ export const STOCK_WORDS = {
     had: "Its video wasn't added: its listing already has a video.",
     off: "Its video wasn't added: our team took that video off its listing. Add a different one.",
   } as Record<string, string>,
+  // its background check (migration 157): the listing goes up either way
+  background: {
+    vin: "Its VIN wasn't added: a VIN is 17 letters and numbers, and never has I, O or Q (a chassis number is 5 to 20). Its listing has no background check without it.",
+    none: "Its listing has no background check: give its rego (its plate), or its VIN if it isn't registered.",
+  } as Record<string, string>,
   // what can stop a business loading stock
   cant: {
     no_store: "Stock uploads are for businesses with a store on Tyrebiter. Set yours up first.",
@@ -352,7 +360,7 @@ export const STOCK_UPLOAD_PAGE = {
   fullLede: "Your package covers no more at once, so these are left for a later file. Take some down, or cover more listings on Your store.",
   sold: "marked sold",
   outOfStock: "out of stock",
-  notesTitle: "Only partly changed",
+  notesTitle: "Worth checking",
   noPhotos: "Your file has no photo column, so new listings won't have photos. Add their web addresses to your file, or add photos on My listings.",
   nothing: "This file changes nothing.",
   bringIn: "Bring it in",

@@ -94,7 +94,8 @@ own `seller.store` has); the other saved cards were saved before it and leave it
 - `compare.json`: `GET /api/lots/cards?ids=10599,10432,10633` (two auctions and one with Buy Now)
 
 The legal documents and Help as the API serves them (`GET /api/legal/{doc}`), saved from the same API: its business
-details weren't set, so the copy shows the placeholders in [brackets] that the live site fills in.
+details weren't set, so the copy shows the placeholders in [brackets] that the live site fills in. Background checks were on
+(the test supplier: `Checks:Supplier` "test"), so Help and Privacy say what one is.
 
 - `legal-terms.json`: `GET /api/legal/terms` (with bold)
 - `legal-website-terms.json`: `GET /api/legal/website-terms` (with links to our own pages)
@@ -146,3 +147,17 @@ mobiles from the range kept for fiction, the emails on `example.com` or `.exampl
 - `plan-account.json`: `GET /api/listing-fee?lotId=` for a business's draft car: a small balance, a monthly account with
   room, and two saved cards
 - `plan-covered.json`: the same car covered by the business's Premium dealer package, its account on hold
+
+Background checks (migration 157; register section 111), saved from the API on a private seller's sample vehicles with
+the test supplier (`Checks:Supplier` "test"), at midday on Monday 28 December 2026 in Brisbane: the ids and number plates
+stand-ins ("SAMPLE1"), the VINs made up ("TEST9EAANS6187553"), the lender "Sample Finance Pty Ltd":
+
+- `lot-background.json`: `GET /api/lots/{id}`, an asking price with its check (`background`): written off once, registered,
+  money owing not checked
+- `lot-stolen.json`: the same for one recorded as stolen, so there's nothing to bid, buy or ask with
+- `seller-background.json`: `GET /api/seller/listings`: money owing (and to whom), the written-off one, the stolen one, a
+  number plate the records say is something else's, one with no VIN to look up, and a clear one, each with its seller's side
+  (`background`: what was looked up, whether it can be checked again, and what adding a money owing check costs)
+- `purchase-background.json`: `GET /api/purchases/{id}` for a clear one sold by an offer: its check and its whole VIN
+- `plan-background.json`: `GET /api/listing-fee?lotId=` for the written-off one, live on Basic: a money owing check can be
+  added (`background.owing`, `extraPrices.owing`)

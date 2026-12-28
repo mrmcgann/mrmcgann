@@ -122,7 +122,7 @@ public static partial class ListingsEndpoints
     }
 
     /// <summary>POST { op: "save" | "confirm" | "edit" | "delete", … }.</summary>
-    internal static async Task<IResult> Change(HttpContext ctx, Db db, Limits limits, IMediaStore media)
+    internal static async Task<IResult> Change(HttpContext ctx, Db db, Limits limits, IMediaStore media, BackgroundChecks checks)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
@@ -141,13 +141,15 @@ public static partial class ListingsEndpoints
         if (Js.Truthy(me!["suspended"])) return Members.Fail("Your account is suspended. Contact us.");
         // who's selling: a business's buyers keep their rights whatever its listing says (migration 112)
         var business = me["membership"] is JsonValue ms && ms.GetValueKind() == JsonValueKind.String && ms.GetValue<string>() == "business";
+        // a vehicle's number plate or VIN, asked for while background checks are on (migration 157)
+        var identity = await checks.OnAsync();
         try
         {
             return b.Text("op") switch
             {
-                "save" => await SaveAsync(ctx, db, b, who.UserId!.Value, business),
-                "confirm" => await ConfirmAsync(ctx, db, b, who, me!, business),
-                "edit" => await EditAsync(ctx, db, b, who, business),
+                "save" => await SaveAsync(ctx, db, b, who.UserId!.Value, business, identity),
+                "confirm" => await ConfirmAsync(ctx, db, b, who, me!, business, identity),
+                "edit" => await EditAsync(ctx, db, b, who, business, identity),
                 "delete" => await DeleteAsync(db, media, b, who.UserId!.Value),
                 _ => Members.Fail("Unknown request."),
             };
@@ -164,12 +166,12 @@ public static partial class ListingsEndpoints
     private static string Columns(JsonObject row) => string.Join(", ", row.Select((kv) => $"\"{kv.Key}\""));
 
     /// <summary>{ op: "save", id?, step, form }: creates or updates the draft, checked up to the step they've reached.</summary>
-    private static async Task<IResult> SaveAsync(HttpContext ctx, Db db, Body b, Guid userId, bool business)
+    private static async Task<IResult> SaveAsync(HttpContext ctx, Db db, Body b, Guid userId, bool business, bool identity)
     {
         var form = ListItem.Form.From(b.Truthy("form") ? b["form"] : null);
         var step = b.Text("step") is { } s && Order.Contains(s) ? s : "category";
         foreach (var each in Order.Take(Array.IndexOf(Order, step) + 1))
-            if (ListItem.StepProblem(each, form, business) is { } problem) return Members.Fail(problem);
+            if (ListItem.StepProblem(each, form, business, identity) is { } problem) return Members.Fail(problem);
         var row = ListItem.ListingRow(form);
         var reserve = ReserveOf(form);
         var cols = Columns(row);
@@ -219,7 +221,7 @@ public static partial class ListingsEndpoints
     /// 402 with code "edit_fee" and the amount `due`, taken from the balance once it's sent back as `pay` (on the seller's
     /// account while monthly invoicing is on: `account`).
     /// </summary>
-    private static async Task<IResult> EditAsync(HttpContext ctx, Db db, Body b, Caller who, bool business)
+    private static async Task<IResult> EditAsync(HttpContext ctx, Db db, Body b, Caller who, bool business, bool identity)
     {
         var userId = who.UserId!.Value;
         var id = Js.Id(b.Number("id"));
@@ -236,7 +238,7 @@ public static partial class ListingsEndpoints
         bool? offers = sent is JsonObject said && said.ContainsKey("takes_offers") && Js.Truthy(said["takes_offers"]) != Js.Truthy(lot["takes_offers"])
             ? Js.Truthy(said["takes_offers"]) : null;
         foreach (var each in Order)
-            if (ListItem.StepProblem(each, form, business) is { } problem) return Members.Fail(problem);
+            if (ListItem.StepProblem(each, form, business, identity) is { } problem) return Members.Fail(problem);
         var before = await db.ScalarAsync(Caller.Service, "select reserve_price::text from lot_private where lot_id = $1", [id]);
         var was = new ListItem.Form(ListItem.FormFromRow(lot, before is null ? null : Js.StringToNumber(before)));
         if (ListItem.EditProblem(was, form, ListItem.EditLocks(lot, now)) is { } locked) return Members.Fail(locked);
@@ -273,7 +275,7 @@ public static partial class ListingsEndpoints
     /// business selling (with its ABN and GST) is the seller's membership (migration 87), never something asked here.
     /// With an asking price (migration 64) the seller gives a buyer their address and account themselves: we keep neither.
     /// </summary>
-    private static async Task<IResult> ConfirmAsync(HttpContext ctx, Db db, Body b, Caller who, JsonNode me, bool business)
+    private static async Task<IResult> ConfirmAsync(HttpContext ctx, Db db, Body b, Caller who, JsonNode me, bool business, bool identity)
     {
         var userId = who.UserId!.Value;
         var id = Js.Id(b.Number("id"));
@@ -281,7 +283,7 @@ public static partial class ListingsEndpoints
         if ((string?)lot["status"] != "draft") return Members.Fail("It's listed already.");
         var form = new ListItem.Form(ListItem.FormFromRow(lot));
         foreach (var each in Order.Take(Array.IndexOf(Order, "delivery") + 1))
-            if (ListItem.StepProblem(each, form, business) is { } problem) return Members.Fail(problem);
+            if (ListItem.StepProblem(each, form, business, identity) is { } problem) return Members.Fail(problem);
         var ticked = b["acknowledgements"] as JsonArray;
         var acks = ListItem.SellerAcks
             .Where((k) => ticked?.Any((x) => x is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>() == k) == true).ToArray();

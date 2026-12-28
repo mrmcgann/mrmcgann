@@ -23,6 +23,9 @@ export interface AppEnv {
   photo?: boolean;
   /** writing a listing's description with Claude is set up (Claude's key, and not switched off: register section 92) */
   describe?: boolean;
+  /** background checks on vehicles are set up (a supplier's connected, and they're not switched off: migration 157), and
+   *  whether money owing can be read too */
+  background?: { on: boolean; owing: boolean } | null;
 }
 
 type Settings = Record<string, Record<string, unknown> | undefined>;
@@ -65,6 +68,9 @@ export function appConfig(raw: Settings, env: AppEnv) {
     photoSearch: env.photo === true,
     // writing a listing's description with Claude (register section 92): List an item offers it only while it's set up
     describe: env.describe === true,
+    // background checks on vehicles (migration 157): List an item asks for a number plate or VIN, and each package says
+    // what its check has, only while they're on; `owing`: money owing can be read, so it's in Standard and Premium
+    background: { on: env.background?.on === true, owing: env.background?.on === true && env.background?.owing === true },
     // every vehicle is sold only under the hammer (no Buy Now, tenders or offers)
     liveOnly: (settings.auction as { live_only?: boolean } | undefined)?.live_only === true,
     // how the auctions run: "own" (the marketplace: each listing closes when its seller chose), "weekly" or "live"

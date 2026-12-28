@@ -47,7 +47,7 @@ ok('words: deciding is binding, and the buyer pays the seller', DECIDE.acceptAsk
 ok('words: the reserve only goes down', RESERVE_WORDS.lowerAsk(4000) === "Lower your reserve to $4,000? Once it's lowered it can't go back up." && RESERVE_WORDS.lowered(4000, true).includes('when it closes'));
 ok('words: a sale', SALE_WORDS.sold(299, null) === 'Sold for $299. Your buyer pays you directly.');
 ok('words: paying to list', PLAN_WORDS.go(19, true, false) === 'Pay $19 from my balance and list it' && PLAN_WORDS.go(0, false, false) === 'List it now'
-  && PLAN_WORDS.go(9, false, true) === 'Pay $9 by card to promote it' && PLAN_WORDS.go(0, false, true) === 'Save the subtitle');
+  && PLAN_WORDS.go(9, false, true) === 'Pay $9 by card to upgrade it' && PLAN_WORDS.go(0, false, true) === 'Save the subtitle');
 ok('words: run days', LIST_WORDS.days(14, 14) === '14 days (most choose this)' && LIST_WORDS.days(7, 14) === '7 days');
 ok('words: hours', LIST_WORDS.hours('aircraft', 'hours') === 'Airframe hours' && LIST_WORDS.hours('boats', 'hours') === 'Engine hours' && LIST_WORDS.hours('cars', 'km') === 'Hours');
 ok('words: an edit saved', LIST_WORDS.saved('$20', 'Sunday 7pm') === 'Saved: your listing shows the changes now. $20 came off your balance; the tax invoice is in My listings. It now closes Sunday 7pm.'

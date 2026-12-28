@@ -30,6 +30,7 @@ import { NEAR_DEFAULT, NEAR_ME, NEAR_SORT, NEAR_WITHIN, NEAR_WORDS, distanceLine
 import { VIDEO_HOSTS, VIDEO_RX, VIDEO_SHORT_HOSTS, VIDEO_WORDS, youtubeId, youtubeWatch } from '../../src/lib/listingVideo.ts';
 import { READER_RX, KIND_WORDS, FLAG_WORDS, STOP, GENERIC_MODELS, GENERIC_MAKES, MODEL_NICKNAMES, PARTS_FOR } from '../../src/lib/search.ts';
 import { CAT, CATEGORIES, GOES_WITH, GOES_WITH_LEAD, PARTS_CATEGORIES, PARTS_SUIT, PART_BRANDS, STATE_NAMES, FUELS, LICENCES, TRANS } from '../../src/lib/vehicles.ts';
+import { ROAD_VEHICLES } from '../../src/lib/categories.ts';
 import { MAKES, MAKE_ALIASES, STATE_WORDS } from '../../src/lib/vehicles.ts';
 import { ALL_CATEGORIES, DISCOVER_ORDER, HEADER_WORDS, HOME_TILES, MARKET_CATEGORIES, MARKET_STATES, MARKET_FEES } from '../../src/lib/marketplace.ts';
 import { DEFAULT_FEES } from '../../src/lib/types.ts';
@@ -39,7 +40,7 @@ import { LISTING_WORDS, LONG_WORD, RIGHTS_EXCLUDED, RIGHTS_LAWFUL, RIGHTS_SPLIT,
 import { MARKET_SELLER_ACKS } from '../../src/lib/marketplace.ts';
 import { MARKET_TERMS_VERSION, MARKET_API_TERMS_VERSION, LEGAL_DOCS, legalDoc } from '../../src/content/marketplace.ts';
 import { marketplaceSettings } from '../../src/lib/marketplace.ts';
-import { PACKAGES, EXTRAS, INCLUDED, PACKAGE_KEYS, EXTRA_KEYS, RUN_DAYS_MIN, RUN_DAYS_MAX, SUBTITLE_MAX, PARTS_BAND, DEFAULT_BANDS } from '../../src/lib/listingPlans.ts';
+import { PACKAGES, EXTRAS, INCLUDED, PACKAGE_KEYS, PLAN_EXTRAS, RUN_DAYS_MIN, RUN_DAYS_MAX, SUBTITLE_MAX, PARTS_BAND, DEFAULT_BANDS } from '../../src/lib/listingPlans.ts';
 import { TZ, ZONE, FEATURED_LABEL } from '../../src/lib/listingPlans.ts';
 import { ENQUIRY_KINDS, ENQUIRY_WORDS, HOURS_DAYS, enquiryDay, enquiryTime, hoursLine } from '../../src/lib/enquiries.ts';
 import { PICKUP_LINE, PAY_LABEL, isPartsCategory } from '../../src/lib/listItem.ts';
@@ -93,6 +94,11 @@ import { SHOP_LIMITS, SHOP_SAID, SHOPIFY, WOOCOMMERCE } from '../../src/lib/shop
 import { INSIDE_LIMITS, INSIDE_VIEW, INSIDE_WORDS, insideAngle, insideDrag, insideFacing, insideFacingLine, insideFocal, insideProject, insideStart, insideTurn, insideZoom } from '../../src/lib/insides.ts';
 import { SPOT_KINDS, SPOT_KIND_KEYS, SPOT_LIMITS, SPOT_WORDS, spotAt, spotOffset } from '../../src/lib/spinSpots.ts';
 import { BLUR_LIMITS, BLUR_WORDS } from '../../src/lib/spinBlur.ts';
+import {
+  BACKGROUND, BACKGROUND_LIMITS, BACKGROUND_OFFER, BACKGROUND_PLANS, BACKGROUND_SAID, BACKGROUND_SALE, BACKGROUND_SELLER, IDENTITY, SAME_MAKES, VIN_OPTIONAL,
+  BACKGROUND_BRIEF, backgroundBrief, backgroundFoot, backgroundLook, backgroundRows, backgroundWhyNot, recordDay, recordPlace, registrationLine, sellerAgain,
+  sellerBackgroundAct, sellerBackgroundLines,
+} from '../../src/lib/background.ts';
 import { PAGE_STATES, POST_STATUSES, STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
 import { STATUS_SITE, serverNow } from '../../src/lib/statusSite.ts';
 import { APP_STATUS, APP_STATUS_TIMES, appBanner, appReach, statusPageFor, troubled } from '../../src/lib/appStatus.ts';
@@ -362,8 +368,10 @@ const apps = {
       kindArt: KIND_ART, titleExamples: TITLE_EXAMPLES,
       fields: Object.fromEntries(DISCOVER_ORDER.map((c) => [c, appFields(c)])),
       acks: MARKET_SELLER_ACKS.map(([key, text]) => ({ key, text })), blank: BLANK_LISTING,
-      packages: PACKAGE_KEYS.map((k) => ({ key: k, name: PACKAGES[k].name, does: PACKAGES[k].does, includes: INCLUDED[k] })),
-      extras: EXTRA_KEYS.map((k) => ({ key: k, name: EXTRAS[k].name, does: EXTRAS[k].does })),
+      // (`check`: what each says of its background check, on a road vehicle while they're on: migration 157; the money owing
+      // extra is offered only when the listing's prices have it)
+      packages: PACKAGE_KEYS.map((k) => ({ key: k, name: PACKAGES[k].name, does: PACKAGES[k].does, includes: INCLUDED[k], check: k === 'basic' ? BACKGROUND_PLANS.basic : BACKGROUND_PLANS.more })),
+      extras: PLAN_EXTRAS.map((k) => ({ key: k, name: EXTRAS[k].name, does: EXTRAS[k].does })),
       runDaysMin: RUN_DAYS_MIN, runDaysMax: RUN_DAYS_MAX, defaultRunDays: DEFAULT_RUN_DAYS, defaultEndHour: DEFAULT_END_HOUR, subtitleMax: SUBTITLE_MAX,
       classifiedBand: CLASSIFIED_BAND, partsBand: PARTS_BAND, dayChips: RUN_DAY_CHIPS, hourChips: END_HOUR_CHIPS,
       // a listing a dealer package covers (migration 75), in the plan picker: each level's name, the line while it's this
@@ -553,6 +561,13 @@ const apps = {
         ended: chatEndedLine(null, 'buyer', '{store}', null),
       },
     },
+    // a vehicle's background check (src/lib/background.ts, migration 157): what buyers read on a listing and a purchase, its
+    // seller's side, what Start a listing asks for (the API checks it), and what's said beside an offer; sentences with
+    // their blanks in braces, put together as backgroundRows(), backgroundFoot(), backgroundBrief(), sellerBackgroundLines()
+    // and sellerAgain() do it (held by app.json)
+    background: { ...BACKGROUND, brief: BACKGROUND_BRIEF, seller: BACKGROUND_SELLER, sale: BACKGROUND_SALE,
+      identity: { plate: IDENTITY.plate, plateHint: IDENTITY.plateHint, plateState: IDENTITY.plateState, vin: IDENTITY.vin, vinHint: IDENTITY.vinHint }, offer: { buyer: BACKGROUND_OFFER.buyer, accept: BACKGROUND_OFFER.accept, seller: BACKGROUND_OFFER.seller, checking: BACKGROUND_OFFER.checking },
+      places: Object.fromEntries(LIST_STATES.map((k) => [k, recordPlace(k)])), categories: ROAD_VEHICLES, again: BACKGROUND_LIMITS.again },
     // help writing a listing (src/lib/describe.ts and priceGuide.ts, register section 92): the description panel's words,
     // what the API says, its limits and what can be picked, by group, with the categories each is for (describeTagsFor(),
     // held by app.json's describeTags); the price guide's sentences with their blanks ({n}, {low}, {mid}, {high}, {sold},
@@ -563,6 +578,23 @@ const apps = {
     },
   },
 };
+
+// background checks (migration 157): what lot_background() and seller_background() answer
+const BG_NOW = '2026-12-28T02:00:00Z';
+const BG_DONE = { state: 'done', at: '2026-12-28T01:12:00Z', owing_at: '2026-12-28T01:12:00Z', vin_end: '123456', stolen: false, written_off: 'none', written_state: null, written_on: null, registered: 'registered',
+  rego_state: 'QLD', rego_until: '2027-03-14', owing: false, owing_waiting: false };
+const BG_DOCS = [BG_DONE, { ...BG_DONE, owing: null, owing_at: null }, { ...BG_DONE, owing: null, owing_at: null, owing_waiting: true }, { ...BG_DONE, owing: true, owing_at: '2026-12-30T22:00:00Z' },
+  { ...BG_DONE, stolen: true, registered: 'suspended', rego_until: null }, { ...BG_DONE, written_off: 'repairable', written_state: 'VIC', written_on: '2021-03-09', registered: 'unregistered', rego_state: null, rego_until: null },
+  { ...BG_DONE, written_off: 'statutory', written_state: 'NT' }, { ...BG_DONE, written_off: 'inspected', written_on: '2019-11-30' }, { ...BG_DONE, written_off: 'other', rego_state: 'ACT', rego_until: null },
+  { ...BG_DONE, stolen: null, written_off: null, registered: null, vin_end: null, rego_state: null }, { ...BG_DONE, rego_state: null }, { state: 'waiting' }, { state: 'failed' }, { state: 'unmatched' },
+  { state: 'none', need: 'plate' }, { state: 'none', need: 'vin' }];
+const BG_MINE = { ...BG_DONE, plate: 'ABC12D', plate_state: 'QLD', vin: null, is: null, holders: null, says_registered: true, can_edit: true, owing_price: null, checking: false, again_left: 3, again_at: null, open: true };
+const BG_SELLER = [BG_MINE, { ...BG_MINE, owing: null, owing_at: null, owing_price: 3.3 }, { ...BG_MINE, owing: null, owing_at: null, owing_waiting: true, owing_price: 3.3, checking: true },
+  { ...BG_MINE, owing: true, holders: ['Sample Finance Pty Ltd'], again_left: 2, again_at: '2026-12-29T05:40:00Z' }, { ...BG_MINE, owing: true, holders: ['A Bank', 'B Bank', 'C Finance'], again_left: 0 }, { ...BG_MINE, owing: true, holders: null },
+  { ...BG_MINE, stolen: true, again_left: 1, again_at: '2026-12-28T01:00:00Z' }, { ...BG_MINE, stolen: true, owing: null, owing_at: null, owing_price: 3.3 }, { ...BG_MINE, registered: 'suspended', rego_until: null }, { ...BG_MINE, written_off: 'repairable', registered: 'unregistered' }, { ...BG_MINE, registered: 'unregistered', can_edit: false },
+  { ...BG_MINE, registered: 'unregistered', says_registered: false, owing: null }, { ...BG_MINE, open: false }, { ...BG_MINE, state: 'unmatched', is: 'a 2009 Holden Commodore' }, { ...BG_MINE, state: 'unmatched', can_edit: false },
+  { ...BG_MINE, state: 'unmatched', plate: null, plate_state: null, vin: 'JM0KE1072A0123456' }, { ...BG_MINE, state: 'none', need: 'vin', plate: null }, { ...BG_MINE, state: 'none', need: 'plate', can_edit: false },
+  { ...BG_MINE, state: 'waiting', checking: true }, { ...BG_MINE, state: 'failed' }];
 
 // ads in the apps (migration 121): the banners /api/ads might give, in two lists (one with a spot a business has to
 // itself by the day, one with only views shared and ours), for adFor()'s cases
@@ -1404,6 +1436,13 @@ const appCases = {
   offersNow: [[true, null], [false, null], [false, 'it isn\'t listed now'], [true, 'bidding has met the reserve, so it isn\'t taking offers any more'], [true, 'they\'ve all sold']]
     .map(([on, problem]) => ({ on, problem, out: offersNowLine({ on, problem }) })),
   acceptAsk: [[250, 1, 1], [30, 2, 5], [30, 5, 5], [30, 1, 5]].map(([amount, quantity, left]) => ({ amount, quantity, left, out: acceptAskLine({ amount, quantity }, left) })),
+  // a vehicle's background check (migration 157): what buyers read, line by line, why there's none, what's under it, and its
+  // seller's own lines and whether they can ask again
+  background: BG_DOCS.map((b) => ({ b, rows: backgroundRows(b), why: backgroundWhyNot(b), foot: backgroundFoot(b), footSale: backgroundFoot(b, true), brief: backgroundBrief(b), look: backgroundLook(b) })),
+  sellerBackground: BG_SELLER.map((b) => ({ b, now: BG_NOW, lines: sellerBackgroundLines(b), again: sellerAgain(b, new Date(BG_NOW)), act: sellerBackgroundAct(b) })),
+  registrationLine: [['registered', 'QLD', '2027-03-14'], ['registered', 'NSW', null], ['registered', null, '2027-11-01'], ['registered', null, null], ['unregistered', null, null], ['', null, null], [null, null, null]]
+    .map(([registration, rego_state, rego_expiry]) => ({ registration, rego_state, rego_expiry, out: registrationLine({ registration, rego_state, rego_expiry }) })),
+  recordDay: ['2026-12-28', '2027-03-04', '2026-12-28T13:59:59Z', '2026-12-28T14:00:00Z', '2026-13-01', '', null, 'soon'].map((when) => ({ when, out: recordDay(when) })),
   offersToAnswer: [[
     { id: 1, title: 'Alternator', state: 'QLD', price_offers: { on: true, can: true, max: 199, open: [
       { id: 4, n: 1, amount: 150, quantity: 1, sent_at: '2026-12-27T05:42:00Z', ends_at: '2026-12-28T05:42:00Z', status: 'open', from: 'Ava150' },
@@ -1664,7 +1703,7 @@ const out = {
   },
   // the listing packages and extras (src/lib/listingPlans.ts; Plans.cs)
   plans: {
-    packageKeys: PACKAGE_KEYS, extraKeys: EXTRA_KEYS, included: INCLUDED,
+    packageKeys: PACKAGE_KEYS, extraKeys: PLAN_EXTRAS, included: INCLUDED,
     packageNames: Object.fromEntries(Object.entries(PACKAGES).map(([k, v]) => [k, v.name])), extraNames: Object.fromEntries(Object.entries(EXTRAS).map(([k, v]) => [k, v.name])),
     runDaysMin: RUN_DAYS_MIN, runDaysMax: RUN_DAYS_MAX, subtitleMax: SUBTITLE_MAX, partsBand: PARTS_BAND, defaultBands: DEFAULT_BANDS,
   },
@@ -1748,6 +1787,9 @@ const out = {
     categories: Object.fromEntries(MARKET_CATEGORIES.map((k) => [k, { label: CAT[k].label, kinds: Object.fromEntries(CAT[k].kinds) }])),
     transmissions: Object.fromEntries(SELL_TRANSMISSIONS), groups: describeGroups(), again: DESCRIBE_AGAIN, said: DESCRIBE_SAID },
   priceGuide: { limits: { ...PRICE_GUIDE_LIMITS }, said: { many: PRICE_GUIDE.many } },
+  // background checks (src/lib/background.ts; Words/Background.cs, migration 157): which listings have one, what's wrong with
+  // a plate or VIN, the makes that go by more than one name, what's said when an offer turns something up, and the limits
+  background: { categories: ROAD_VEHICLES, vinOptional: VIN_OPTIONAL, states: LIST_STATES, identity: IDENTITY, sameMakes: SAME_MAKES, offer: BACKGROUND_OFFER, said: BACKGROUND_SAID, limits: { ...BACKGROUND_LIMITS } },
   // live chat (src/lib/chatWords.ts; Words/Chat.cs, migration 137): its limits, and what the API says of its own
   chat: { limits: { ...CHAT_LIMITS }, said: CHAT_SAID },
   // a business's online shop (src/lib/shopWords.ts; Words/Shops.cs, migration 139): its limits, what it reads and does in

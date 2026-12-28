@@ -70,8 +70,10 @@ ok('delivery: a shipping cost on top', offerDeliveryLine({ kind: 'ship', label: 
   && del.includes("'They''d have it sent: ' || (p->>'label')") && del.includes("' on top.' else ', free.' end") && del.includes("'They''d have it sent with their other purchase from you'"));
 
 // ---- why one closed, word for word with the notice
-const closed = fnText(m150, 'price_offer_closed_text');
-const reasons = /why in \(([^)]+)\)/.exec(m150)[1].match(/'(\w+)'/g).map((x) => x.slice(1, -1));
+// (migration 157's: two more, for what turned up as an offer was accepted; background.test.mjs holds it to migration 150's)
+const m157 = fs.readFileSync(new URL('../../supabase/migrations/20261231000157_background_checks.sql', import.meta.url), 'utf8');
+const closed = fnText(m157, 'price_offer_closed_text');
+const reasons = /price_offers_why_check\s+check \(why = any \(array\[([^\]]+)\]/.exec(m157)[1].match(/'(\w+)'/g).map((x) => x.slice(1, -1));
 ok('closed: every reason the database has, and only those, on both sides', JSON.stringify([...reasons].sort()) === JSON.stringify(Object.keys(OFFER_CLOSED).sort()) && reasons.every((k) => typeof SELL_OFFERS.how[k] === 'string'), reasons);
 for (const [k, said] of Object.entries(OFFER_CLOSED)) ok(`closed: ${k}, as price_offer_closed_text() says it`, closed.includes(`when '${k}' then '${said.replace(/'/g, "''")}'`), said);
 

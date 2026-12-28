@@ -7,7 +7,7 @@
 //
 // Never a number of extra views: each package and extra says what it does, not how many more people will see it.
 
-import { PARTS_CATEGORIES } from "./categories.ts";
+import { PARTS_CATEGORIES, ROAD_VEHICLES } from "./categories.ts";
 import { money, moneyAuto } from "./format.ts";
 import { LISTING_WORDS, SUBTITLE_MAX, hasLongWord, hasSubtitleMarks } from "./listingWords.ts";
 
@@ -15,7 +15,7 @@ import { LISTING_WORDS, SUBTITLE_MAX, hasLongWord, hasSubtitleMarks } from "./li
 export { SUBTITLE_MAX };
 
 export type PackageKey = "basic" | "standard" | "premium";
-export type ExtraKey = "subtitle" | "highlight" | "feature";
+export type ExtraKey = "subtitle" | "highlight" | "feature" | "owing";
 export interface ListingPlan { package: PackageKey; extras: ExtraKey[] }
 export interface PlanChoice extends ListingPlan { run_days?: number | null; end_hour?: number | null; subtitle?: string | null }
 export type SellingPrices = { package_bands?: unknown; packages?: unknown; extras?: unknown; free_relist_days?: unknown; parts?: unknown;
@@ -23,6 +23,14 @@ export type SellingPrices = { package_bands?: unknown; packages?: unknown; extra
 
 export const PACKAGE_KEYS: PackageKey[] = ["basic", "standard", "premium"];
 export const EXTRA_KEYS: ExtraKey[] = ["subtitle", "highlight", "feature"];
+/** The extra that isn't a promotion (migration 157; background.ts): whether money is owing on it, in a listing's background
+ *  check. Standard and Premium include it, as the reference site's do; a Basic listing's seller can add it. Offered only on a
+ *  road vehicle while the checks are on (background_offered()), so it's never in EXTRA_KEYS. */
+export const CHECK_EXTRA: ExtraKey = "owing";
+export const PLAN_EXTRAS: ExtraKey[] = [...EXTRA_KEYS, CHECK_EXTRA];
+/** The extras a listing is offered: the promotions, and the money owing check where there is one. */
+export const extrasFor = (category: string | null | undefined, checks: boolean): ExtraKey[] =>
+  (checks && (ROAD_VEHICLES as string[]).includes(String(category || "")) ? PLAN_EXTRAS : EXTRA_KEYS);
 
 /** What each package gives, in the order the seller sees them. */
 export const PACKAGES: Record<PackageKey, { name: string; does: string[] }> = {
@@ -36,10 +44,11 @@ export const EXTRAS: Record<ExtraKey, { name: string; does: string }> = {
   subtitle: { name: "Subtitle", does: `A second line under the title on the search card (up to ${SUBTITLE_MAX} characters).` },
   highlight: { name: "Highlight", does: "A coloured card with a bold title in search results." },
   feature: { name: "Home page", does: "A spot in the Featured row on the home page, taking turns with other featured listings." },
+  owing: { name: "Money owing check", does: "Your listing's background check shows buyers whether any money owing is recorded on it, from the national register (the PPSR)." },
 };
 
 /** The extras a package already includes (listing_included()). */
-export const INCLUDED: Record<PackageKey, ExtraKey[]> = { basic: [], standard: ["subtitle"], premium: ["subtitle", "highlight", "feature"] };
+export const INCLUDED: Record<PackageKey, ExtraKey[]> = { basic: [], standard: ["subtitle", "owing"], premium: ["subtitle", "highlight", "feature", "owing"] };
 
 export const DEFAULT_BANDS = [5000, 20000];
 const DEFAULT_PRICES: Record<PackageKey, number[]> = { basic: [19, 39, 49], standard: [39, 69, 89], premium: [69, 109, 149] };
@@ -49,13 +58,14 @@ export const CLASSIFIED_BAND = 4;
 const DEFAULT_CLASSIFIED_PRICES: Record<PackageKey, number[]> = { basic: [9, 29, 39], standard: [29, 59, 79], premium: [59, 99, 139] };
 /** Is this band an asking price's (4 to 6)? */
 export const isClassifiedBand = (band: number) => band >= CLASSIFIED_BAND && band <= CLASSIFIED_BAND + 2;
-const DEFAULT_EXTRAS: Record<ExtraKey, number> = { subtitle: 5, highlight: 9, feature: 29 };
+// the money owing check is the reference site's NZ$4 at about A$0.82
+const DEFAULT_EXTRAS: Record<ExtraKey, number> = { subtitle: 5, highlight: 9, feature: 29, owing: 3.3 };
 // Parts and gear (migrations 50 and 155): free to list, promotions at the reference site's general-item prices in Australian
 // dollars (Gallery NZ$0.99, Feature Combo NZ$3.95, Subtitle NZ$0.55, Feature NZ$3.45 at about A$0.82 each)
 export const PARTS_BAND = 3;
 const DEFAULT_PARTS_CATEGORIES: readonly string[] = PARTS_CATEGORIES;
 const DEFAULT_PARTS_PRICES: Record<PackageKey, number> = { basic: 0, standard: 0.81, premium: 3.24 };
-const DEFAULT_PARTS_EXTRAS: Record<ExtraKey, number> = { subtitle: 0.45, highlight: 0.81, feature: 2.83 };
+const DEFAULT_PARTS_EXTRAS: Record<ExtraKey, number> = { subtitle: 0.45, highlight: 0.81, feature: 2.83, owing: 0 };
 type PartsSettings = { categories?: unknown; packages?: Record<string, unknown>; extras?: Record<string, unknown> } | undefined;
 const partsOf = (s?: SellingPrices) => (s?.parts && typeof s.parts === "object" ? (s.parts as PartsSettings) : undefined);
 
@@ -127,10 +137,10 @@ export const extraPrice = (e: ExtraKey, s?: SellingPrices, band?: number) => (ba
 
 /** A listing's own prices for the apps' plan picker: each package and each extra in its band (listing_price()), so an app
  *  adds them up without the price rules. Both APIs send them with the plan view. */
-export function bandPrices(band: number, s?: SellingPrices): { packagePrices: Record<PackageKey, number>; extraPrices: Record<ExtraKey, number> } {
+export function bandPrices(band: number, s?: SellingPrices, extras: ExtraKey[] = EXTRA_KEYS): { packagePrices: Record<PackageKey, number>; extraPrices: Partial<Record<ExtraKey, number>> } {
   return {
     packagePrices: Object.fromEntries(PACKAGE_KEYS.map((k) => [k, packagePrice(k, band, s)])) as Record<PackageKey, number>,
-    extraPrices: Object.fromEntries(EXTRA_KEYS.map((e) => [e, extraPrice(e, s, band)])) as Record<ExtraKey, number>,
+    extraPrices: Object.fromEntries(extras.map((e) => [e, extraPrice(e, s, band)])) as Partial<Record<ExtraKey, number>>,
   };
 }
 
@@ -138,7 +148,7 @@ export function bandPrices(band: number, s?: SellingPrices): { packagePrices: Re
 export function cleanPlan(p: { package?: unknown; extras?: unknown } | null | undefined): ListingPlan {
   const pkg = (PACKAGE_KEYS as string[]).includes(String(p?.package)) ? (p!.package as PackageKey) : "basic";
   const want = Array.isArray(p?.extras) ? (p!.extras as unknown[]).map(String) : [];
-  const extras = [...new Set(want)].filter((e): e is ExtraKey => (EXTRA_KEYS as string[]).includes(e) && !INCLUDED[pkg].includes(e as ExtraKey)).sort();
+  const extras = [...new Set(want)].filter((e): e is ExtraKey => (PLAN_EXTRAS as string[]).includes(e) && !INCLUDED[pkg].includes(e as ExtraKey)).sort();
   return { package: pkg, extras };
 }
 

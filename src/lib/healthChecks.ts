@@ -708,6 +708,36 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           detail: `${plural(n("checked"), "check")} in the last day, ${n("flagged").toLocaleString("en-AU")} flagged for the team.` });
   }
 
+  // ---- Background checks on vehicles (migration 157): the API's clock says every minute whether a supplier's connected and
+  // what's waiting; nothing shows until it has said once.
+  const looked = s.marks?.background;
+  if (looked?.at) {
+    const v = looked.value || {};
+    const n = (k: string) => Math.max(0, Math.round(Number(v[k]) || 0));
+    const age = now - new Date(looked.at).getTime();
+    const oldest = n("oldest"), failed = n("failed");
+    const said = typeof v.problem === "string" && v.problem ? ` The last one said: “${scrub(v.problem, 160)}”.` : "";
+    add(v.ready !== true
+      ? { key: "jobs.background", area: AREA_JOBS, status: "warn", title: "Background checks on vehicles are off",
+          detail: "No supplier is connected, so listings don't say whether a vehicle is recorded as stolen or written off, or has money owing.",
+          fix: "Choose a supplier and connect it (infra/README.md, step 21)." }
+      : v.off === true
+      ? { key: "jobs.background", area: AREA_JOBS, status: "warn", title: "Background checks on vehicles are switched off",
+          detail: "A supplier is connected, but our team turned the checks off.", fix: "Switch them back on (the background setting)." }
+      : !(age <= 15 * MIN)
+      ? { key: "jobs.background", area: AREA_JOBS, status: "warn", title: `Background checks haven't run for ${ago(age)}`,
+          detail: "The clock runs them every minute.", fix: "If the clock is running, look for its errors below." }
+      : oldest > 3600
+      ? { key: "jobs.background", area: AREA_JOBS, status: "warn", title: `Background checks are behind: ${plural(n("waiting"), "vehicle")} waiting`,
+          detail: `The oldest has waited ${ago(oldest * 1000)}.${said}`, fix: "They catch up by themselves once the supplier answers. If it goes on, look at the supplier's own status page." }
+      : failed
+      ? { key: "jobs.background", area: AREA_JOBS, status: "warn", title: `${plural(failed, "background check")} couldn't be done`,
+          detail: `Each was tried 5 times in the last day, so its listing says the records couldn't be read.${said}`,
+          fix: "Check the supplier's own status page and its key, then check each one again from its listing's staff page." }
+      : { key: "jobs.background", area: AREA_JOBS, status: "ok", title: "Background checks on vehicles are running",
+          detail: `${plural(n("done"), "check")} in the last day${v.owing === true ? "" : ", without money owing: the supplier isn't set up for it"}.` });
+  }
+
   // ---- On call (migration 101): each Site health run says who's on call (oncall_tick()); nothing shows until the rota
   // has been used. Nobody on call means everyone on the team is texted, and someone without a checked mobile only emailed.
   const rota = s.marks?.oncall;

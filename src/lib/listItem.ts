@@ -1,11 +1,12 @@
 // List an item, the reference site's way (migration 52; register section 27): the steps, the checks and the words. Pure: the
 // website's form, the server's route and the app all use it, so a draft is checked the same everywhere.
 
-import { CAT, OWN_BRAND, PARTS_CATEGORIES, kindLabel, type CategoryKey } from "./vehicles.ts";
+import { CAT, OWN_BRAND, PARTS_CATEGORIES, ROAD_VEHICLES, kindLabel, type CategoryKey } from "./vehicles.ts";
 import { MARKET_CATEGORIES } from "./marketplace.ts";
 import { RUN_DAYS_MIN, RUN_DAYS_MAX, DEFAULT_RUN_DAYS, DEFAULT_END_HOUR } from "./listingPlans.ts";
 import { LISTING_WORDS, excludesRights, listingWordsProblem, rightsProblem } from "./listingWords.ts";
 import { moneyAuto } from "./format.ts";
+import { cleanPlate, cleanVin, identityProblem } from "./background.ts";
 import { SHIP_DESTS, SHIP_MAX, SHIP_WORDS, combineLine, destOnly, dispatchLine, pickupFrom, shipTimeLabel, type ShipPer } from "./shipping.ts";
 
 export type Pickup = "allowed" | "must" | "none";
@@ -29,6 +30,9 @@ export interface ListingForm {
   odometer: string; hours: string; transmission: string; fuel: string; colour: string;
   engine_cc: string; gvm_kg: string; berths: string; length_m: string; lams: "" | "yes" | "no";
   registration: "" | "registered" | "unregistered"; rego_plate: string; rego_expiry: string;
+  /** the state it's registered in (the listing's own state unless they say), and its VIN or chassis number: what its
+   *  background check goes by (migration 157; background.ts) */
+  rego_state: string; vin: string;
   suburb: string; state: string; postcode: string;
   sale: SaleKind; asking_price: string; near_offer: boolean; show_phone: boolean;
   /** buyers can make an offer (migration 150): a private seller's choice; a business's listing never takes them */
@@ -48,7 +52,7 @@ export const BLANK_LISTING: ListingForm = {
   category: "", kind: "", title: "", subtitle: "", description: "", condition: "",
   make: "", model: "", variant: "", year: "", odometer: "", hours: "", transmission: "", fuel: "", colour: "",
   engine_cc: "", gvm_kg: "", berths: "", length_m: "", lams: "",
-  registration: "", rego_plate: "", rego_expiry: "",
+  registration: "", rego_plate: "", rego_expiry: "", rego_state: "", vin: "",
   suburb: "", state: "", postcode: "",
   sale: "auction", asking_price: "", near_offer: false, show_phone: true, takes_offers: false,
   start_price: "", reserve: "", buy_now: "", quantity: "1",
@@ -100,7 +104,7 @@ export const partFacts = (lot: { category: string; kind?: string | null; conditi
   ...partRows(lot.category).map((r): [string, string | null] => [r.label, r.of.map((k) => lot[k]).filter(Boolean).join(" ") || null]),
 ];
 /** A road vehicle someone registers (so the listing says whether it is). */
-export const isRoadVehicle = (c: string) => ["cars", "specialist-cars", "wrecked-cars", "motorbikes", "trucks", "buses", "caravans", "trailers", "horse-floats"].includes(c);
+export const isRoadVehicle = (c: string) => (ROAD_VEHICLES as string[]).includes(c);
 
 /** The fields the details step asks for, by category (from its meter and extras in vehicles.ts). */
 export function detailFields(category: string): (keyof ListingForm)[] {
@@ -187,7 +191,12 @@ export const hasContact = (s: string) => CONTACT.test(s) || /\d{8,}/.test(String
 
 /** Who's selling, for the rules that depend on it: a business never says its buyers have no refunds, returns, warranty or
  *  guarantees, or that it's sold as is (migration 112; a member's membership, migration 87; a stock file's is a business's). */
-export interface ListingSeller { business?: boolean }
+export interface ListingSeller {
+  business?: boolean;
+  /** background checks are on, so a road vehicle gives its number plate or its VIN (migration 157: the websites', apps' and
+   *  business API's listings; a stock file's row without one is listed, and its buyers are told there's no check) */
+  identity?: boolean;
+}
 
 /** What's wrong with a step (null when it's fine). The server checks every step before saving or listing. */
 export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm, seller?: ListingSeller): string | null {
@@ -221,6 +230,8 @@ export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm
       if (f.hours.trim() && (hrs == null || hrs < 0 || hrs > 200_000)) return "Check the hours.";
       if (fields.includes("registration") && !f.registration) return "Say whether it's registered.";
       if (f.registration === "registered" && f.rego_expiry && !/^\d{4}-\d{2}-\d{2}$/.test(f.rego_expiry)) return "Check the registration expiry date.";
+      const identity = identityProblem(f, !!seller?.identity);
+      if (identity) return identity;
     }
     if (f.suburb.trim().length < 2 || !STATES.includes(f.state) || !/^\d{4}$/.test(f.postcode)) return "Add the suburb, state and postcode where it is.";
     return null;
@@ -304,8 +315,8 @@ export function listingRow(f: ListingForm) {
     year: parts ? null : whole(f.year), odometer: parts ? null : whole(f.odometer), hours: parts ? null : whole(f.hours),
     transmission: f.transmission || null, fuel: f.fuel || null, colour: f.colour.trim() || null,
     engine_cc: whole(f.engine_cc), gvm_kg: whole(f.gvm_kg), berths: whole(f.berths), length_m: num(f.length_m), lams: f.lams ? f.lams === "yes" : null,
-    registration: reg, rego_plate: reg === "registered" ? f.rego_plate.trim().toUpperCase().slice(0, 10) || null : null,
-    rego_state: reg === "registered" ? f.state : null, rego_expiry: reg === "registered" && /^\d{4}-\d{2}-\d{2}$/.test(f.rego_expiry) ? f.rego_expiry : null,
+    registration: reg, rego_plate: reg === "registered" ? cleanPlate(f.rego_plate) || null : null,
+    rego_state: reg === "registered" ? f.rego_state || f.state : null, vin: isRoadVehicle(f.category) ? cleanVin(f.vin) || null : null, rego_expiry: reg === "registered" && /^\d{4}-\d{2}-\d{2}$/.test(f.rego_expiry) ? f.rego_expiry : null,
     suburb: f.suburb.trim(), state: f.state, postcode: f.postcode.trim(),
     start_price: (asking ? whole(f.asking_price) : buyOnly ? whole(f.buy_now) : whole(f.start_price)) ?? 1, buy_now_price: asking ? null : whole(f.buy_now),
     quantity: buyOnly ? whole(f.quantity) ?? 1 : 1,
@@ -329,6 +340,7 @@ export function formFromRow(l: Record<string, unknown>, reserve?: number | null)
     odometer: s(l.odometer), hours: s(l.hours), transmission: s(l.transmission), fuel: s(l.fuel), colour: s(l.colour),
     engine_cc: s(l.engine_cc), gvm_kg: s(l.gvm_kg), berths: s(l.berths), length_m: s(l.length_m), lams: l.lams == null ? "" : l.lams ? "yes" : "no",
     registration: (s(l.registration) as ListingForm["registration"]) || "", rego_plate: s(l.rego_plate), rego_expiry: s(l.rego_expiry).slice(0, 10),
+    rego_state: s(l.rego_state), vin: s(l.vin),
     suburb: s(l.suburb), state: s(l.state), postcode: s(l.postcode),
     sale: l.method === "classified" ? "classified" : l.method === "buynow" ? "buynow" : "auction", asking_price: s(l.asking_price), near_offer: !!l.near_offer, show_phone: l.show_phone !== false,
     takes_offers: !!l.takes_offers,

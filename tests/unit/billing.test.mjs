@@ -71,7 +71,7 @@ ok('declined, with why or without', INVOICING_PAGE.declined('ABN not active') ==
 ok('pay now', INVOICING_PAGE.payNow(81.4) === 'Pay $81.40 now by card');
 
 // ----- putting something on the account -----
-ok('the plan picker', ACCOUNT_PAY.go(43.5, false) === 'Put $43.50 on my account and list it' && ACCOUNT_PAY.go(20, true) === 'Put $20 on my account to promote it');
+ok('the plan picker', ACCOUNT_PAY.go(43.5, false) === 'Put $43.50 on my account and list it' && ACCOUNT_PAY.go(20, true) === 'Put $20 on my account to upgrade it');
 ok('a full account says how much room is left, never less than nothing', ACCOUNT_PAY.full(-5) === 'Your account has $0 left before its limit, so pay this from your balance or by card.');
 ok('editing a live listing', ACCOUNT_PAY.edit(43) === 'Put $43 on my account and save'
   && BILLING_SAID.editFee.replace('{due}', '$43') === 'That puts it in a higher price band, so it costs $43 more to list. It goes on your account, for your next monthly invoice.');

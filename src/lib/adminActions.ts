@@ -8,6 +8,7 @@ import { AD_IMAGE_MAX, AD_SIZES, brisbaneEnd, brisbaneStart, fitsSize, isNative,
 import { cutText } from "./askWords.ts";
 import { INSURANCE_FEATURES, WARRANTY_FEATURES } from "./finance.ts";
 import { formFromRow, listingRow, stepProblem, type ListingForm } from "./listItem.ts";
+import { PLAN_EXTRAS } from "./listingPlans.ts";
 
 export const ACTION_WORDS = {
   // ad campaigns (migration 118): booked, changed, paused, going again or cancelled
@@ -177,6 +178,12 @@ export const ACTION_WORDS = {
   spotNumber: "Choose the hotspot.",
   spotOffWhy: "Say why, in a few words: the seller is told.",
   spotOff: "The hotspot's off the spin. The seller's been told why.",
+  // A vehicle's background check (migration 157)
+  backgroundDo: "Say what to do: check it again, that it's the right vehicle, or that it's dealt with.",
+  backgroundWhy: "Say how you know or what you did, in 5 to 300 characters: it's kept on file.",
+  backgroundAgain: "It's being checked again now. Have another look in a minute.",
+  backgroundMatch: "Buyers see its background check now.",
+  backgroundDealt: "Noted. It's off the queue, and its listing still says what's recorded.",
   // A free promotion (migration 83)
   giveWhy: "Say why, in a few words: the seller is told.",
   given: "Given: {plan}, free. The seller's been told.",
@@ -520,7 +527,7 @@ export function feeRefundNote(raw: unknown): string {
 export function givePlan(raw: unknown): { package: string; extras: string[] } {
   const b = body(raw);
   const pkg = ["basic", "standard", "premium"].includes(String(b.package)) ? String(b.package) : "basic";
-  const extras = Array.isArray(b.extras) ? [...new Set(b.extras.map(String).filter((e) => ["subtitle", "highlight", "feature"].includes(e)))].sort() : [];
+  const extras = Array.isArray(b.extras) ? [...new Set(b.extras.map(String).filter((e) => (PLAN_EXTRAS as readonly string[]).includes(e)))].sort() : [];
   return { package: pkg, extras };
 }
 
@@ -538,7 +545,7 @@ export const CORRECTABLE: Record<string, string[]> = {
   title: ["title"], subtitle: ["subtitle"], description: ["take"], condition: ["condition"], make: ["make"], model: ["model"], variant: ["variant"],
   year: ["year"], odometer: ["odometer"], hours: ["hours"], transmission: ["transmission"], fuel: ["fuel"], colour: ["colour"],
   engine_cc: ["engine_cc"], gvm_kg: ["gvm_kg"], berths: ["berths"], length_m: ["length_m"], lams: ["lams"],
-  registration: ["registration", "rego_plate", "rego_state", "rego_expiry"], rego_plate: ["rego_plate"], rego_expiry: ["rego_expiry"],
+  registration: ["registration", "rego_plate", "rego_state", "rego_expiry"], rego_plate: ["rego_plate"], rego_state: ["rego_state"], rego_expiry: ["rego_expiry"], vin: ["vin"],
   suburb: ["suburb"], postcode: ["postcode"],
 };
 /** The details with fixed choices, and what each can be ("" is not stated). */

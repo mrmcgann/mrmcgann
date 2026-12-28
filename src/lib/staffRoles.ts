@@ -64,6 +64,8 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   "member-note": ["support", "safety", "finance"],
   // listings
   "listing-correct": ["support", "safety"], "listing-give": ["support", "sales"], "listing-withdraw": ["safety"], "listing-video-off": ["safety"], "spin-spot-off": ["safety"],
+  // a vehicle's background check (migration 157): asked again, said to be the right vehicle, or dealt with
+  background: ["safety", "support"],
   "remove-bidder": ["safety"], "listing-fee-refund": ["finance"],
   // refunds of our fees (migration 142): any fee, in part or in full, back the way it was paid
   "fee-refund": ["finance"],
@@ -102,7 +104,7 @@ export const SETTING_ROLES: Record<string, readonly StaffRole[]> = {
 
 /** Each kind in the queue (queue_days()) and the roles it's waiting on: staff_queue_roles() in the database, word for word. */
 export const QUEUE_ROLES: Record<string, readonly StaffRole[]> = {
-  report: ["safety"], check: ["safety"], pattern: ["safety"], risk: ["safety"], feedback: ["safety"], chat: ["safety"],
+  report: ["safety"], check: ["safety"], background: ["safety"], pattern: ["safety"], risk: ["safety"], feedback: ["safety"], chat: ["safety"],
   dispute: ["support"], sale: ["support"], message: ["support"],
   store: ["sales", "safety"], licence: ["sales", "safety"], make: ["sales"], campaign: ["sales"], adcomplaint: ["sales"],
   invoicing: ["finance"], cashout: ["finance"], apiapp: ["tech"],

@@ -223,6 +223,8 @@ public static class PublicEndpoints
               'history', coalesce((select jsonb_agg(jsonb_build_object('amount', h.amount, 'created_at', h.created_at, 'bidder_tag', h.bidder_tag, 'bidder_mask', h.bidder_mask, 'is_auto', h.is_auto)) from bid_history(l.id, 10) h), '[]'),
               'relist', (select jsonb_build_object('id', r.id, 'sale', null) from lots r where l.status in ('passed', 'cancelled') and r.relisted_from = l.id and r.status in ('live', 'scheduled') order by r.id desc limit 1),
               'delivery', lot_delivery_choices(l),
+              -- a vehicle's background check (migration 157), as buyers see it: null for anything else
+              'background', lot_background(l.id),
               'consultant', null, 'depot', null, 'sale', null, 'finance', null, 'inspector', null, 'insurers', false, 'warranty', false, 'transporter', null)::text end
             from (select 1) one left join lots l on l.id = $3 and l.status not in ('draft', 'scheduled', 'cancelled')
             """, [site.Value.PhotoBase, site.Value.VideoBase, id]), id, db, partners, settings));
@@ -396,7 +398,7 @@ public static class PublicEndpoints
     /// for a minute, the edge for five.
     /// </summary>
     internal static async Task<IResult> AppSettings(HttpContext ctx, Settings settings, IOptions<SiteOptions> site, IPayments payments, IConfiguration config,
-        StatusSite statusSite, IClaudeChat chat)
+        StatusSite statusSite, IClaudeChat chat, BackgroundChecks checks)
     {
         var s = site.Value;
         var env = new AppEnv(s.SiteUrl, s.Phone, s.SupportEmail, s.LegalName, s.Abn, s.TestMode,
@@ -405,7 +407,8 @@ public static class PublicEndpoints
             s.IosStoreUrl, s.AndroidStoreUrl,
             Status: statusSite.Ready ? statusSite.Url : null,
             Photo: await PhotoSearchEndpoints.ReadyAsync(chat, settings),
-            Describe: await ListingHelpEndpoints.ReadyAsync(chat, settings));
+            Describe: await ListingHelpEndpoints.ReadyAsync(chat, settings),
+            Background: await checks.OnAsync(), Owing: checks.OwingReady);
         ctx.Response.Headers.CacheControl = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
         ctx.Response.Headers["Surrogate-Control"] = "max-age=300, stale-while-revalidate=600, stale-if-error=86400";
         return Edge.Json(AppConfig.Build(await settings.AllAsync(), env).ToJsonString());

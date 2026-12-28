@@ -269,8 +269,8 @@ ok('feedback: the refusals in the business\'s words, on the website and through 
 }) && shared.storeWhere.feedback === W.feedback && shared.storeWhere.feedbackReply === W.feedbackReply);
 const listCs = read('api/src/Tyrebiter.Api/Words/ListItem.cs'), stockCs = read('api/src/Tyrebiter.Api/Words/Stock.cs'), endpoints = read('api/src/Tyrebiter.Api/Endpoints/ListingsEndpoints.cs');
 ok('API: a stock file is a business\'s, and List an item is checked by the member\'s membership', stockCs.includes('ListItem.StepProblem(step, f, business: true)')
-  && endpoints.includes('ListItem.StepProblem(each, form, business)') && /var business = me\["membership"\]/.test(endpoints)
-  && listCs.includes('public static string? StepProblem(string step, Form f, bool business = false)'));
+  && endpoints.split('ListItem.StepProblem(each, form, business, identity)').length === 4 && /var business = me\["membership"\]/.test(endpoints)
+  && /public static string\? StepProblem\(string step, Form f, bool business = false, bool identity = false\)/.test(listCs));
 
 // ---------- the words: never "vehicle", and the legal copy ----------
 ok('words: never "vehicle", and the rights sentence says the law', !/\bvehicles?\b/i.test(text(L.LISTING_WORDS) + L.LISTING_WORDS.rights('title'))

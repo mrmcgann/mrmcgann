@@ -603,7 +603,7 @@ public static partial class AdminActions
     {
         var b = raw as JsonObject;
         var pkg = b?["package"] is { } p && Js.String(p) is "basic" or "standard" or "premium" ? Js.String(p) : "basic";
-        var extras = (b?["extras"] as JsonArray ?? []).Select((e) => e is null ? "null" : Js.String(e)).Where((e) => e is "subtitle" or "highlight" or "feature")
+        var extras = (b?["extras"] as JsonArray ?? []).Select((e) => e is null ? "null" : Js.String(e)).Where((e) => Plans.AllExtras.Contains(e))
             .Distinct().Order(StringComparer.Ordinal).Select((e) => (JsonNode?)JsonValue.Create(e)).ToArray();
         return new JsonObject { ["package"] = pkg, ["extras"] = new JsonArray(extras) };
     }

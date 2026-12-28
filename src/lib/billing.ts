@@ -171,7 +171,7 @@ export const INVOICING_PAGE = {
 /** Putting something on the account: the plan picker, editing a live listing, and Your store. */
 export const ACCOUNT_PAY = {
   option: "On my account",
-  go: (due: number, live: boolean) => `Put ${moneyAuto(due)} on my account${live ? " to promote it" : " and list it"}`,
+  go: (due: number, live: boolean) => `Put ${moneyAuto(due)} on my account${live ? " to upgrade it" : " and list it"}`,
   note: "It goes on your next monthly invoice, as its tax invoice.",
   held: "Your account is on hold, so pay from your balance or by card for now.",
   full: (room: number) => `Your account has ${moneyAuto(Math.max(room, 0))} left before its limit, so pay this from your balance or by card.`,

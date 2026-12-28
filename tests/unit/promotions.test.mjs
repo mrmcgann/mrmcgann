@@ -107,7 +107,7 @@ ok("grants: a member's own look, and a business's counts (through its team's rig
 ok('the tables: the server only', /revoke all on public\.discover_mores from public, anon, authenticated;/.test(m148) && /revoke all on public\.promotion_days from public, anon, authenticated;/.test(m148));
 ok("the member's own switch, on until they turn it off", /coalesce\(\(p\.notify -> 'discover' ->> 'email'\)::boolean, true\)/.test(m148)
   && alertOn(null, 'discover', 'email', true) && !alertOn({ discover: { email: false } }, 'discover', 'email', true) && !OFF_BY_DEFAULT.includes('discover'));
-ok('the terms: members accept them again', /"buyer_version": "2026-12-27", "seller_version": "2026-12-27"/.test(m148) && MARKET_TERMS_VERSION === '2026-12-27');
+ok('the terms: members accept them again', /"buyer_version": "2026-12-27", "seller_version": "2026-12-27"/.test(m148) && MARKET_TERMS_VERSION >= '2026-12-27');
 
 // ---- the alert row and the unsubscribe, everywhere
 ok("the alert settings' row: its own kind, by email only", ALERT_KINDS.includes('discover') && EMAIL_ONLY_ALERTS.includes('discover')

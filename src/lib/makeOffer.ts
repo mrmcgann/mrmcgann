@@ -91,6 +91,9 @@ export const OFFER_CLOSED: Record<string, string> = {
   quantity: "There aren't that many left.",
   changed: "The seller has changed the listing. See what's different, and offer again if you still want it.",
   account: "Their account has been closed.",
+  // its background check, read again as the offer was accepted (migration 157)
+  check: "When we checked it again, its background check had changed. See what's recorded now, and offer again if you still want it.",
+  stolen: "When we checked it again, it was recorded as stolen, so it can't be sold here. Don't buy it.",
 };
 
 /** The seller's side: Start a listing's tick, My listings' offers and answering one. */
@@ -131,7 +134,7 @@ export const SELL_OFFERS = {
   takeBackAsk: "Take back your counter-offer of {counter}?",
   takeBackYes: "Take it back",
   keep: "Keep it",
-  none: "No offers yet.",
+  none: "No offers waiting.",
   on: "This listing takes offers.",
   off: "This listing doesn't take offers.",
   turnOn: "Take offers",
@@ -160,6 +163,8 @@ export const SELL_OFFERS = {
     quantity: "it closed when there weren't that many left",
     changed: "it closed when you changed the listing",
     account: "their account was closed",
+    check: "it closed when the background check changed",
+    stolen: "it closed when it was recorded as stolen",
   },
 } as const;
 

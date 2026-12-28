@@ -292,6 +292,12 @@
     "punct": true,
     "trim": true
    },
+   "background": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "bad_docs": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

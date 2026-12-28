@@ -32,6 +32,29 @@ public static class SellingEndpoints
         app.MapPost("/api/seller/decide", Decide).RequireRateLimiting("member");
         app.MapGet("/api/seller/report", Report);
         app.MapGet("/api/seller/listings", Listings);
+        app.MapPost("/api/seller/background", CheckAgain).RequireRateLimiting("member");
+    }
+
+    /// <summary>
+    /// POST { lotId }: the seller has a vehicle's background check done again (background_again(), migration 157), after a
+    /// record's been put right: 3 times a listing, a day apart. Answers with their side of it, the check on its way.
+    /// </summary>
+    internal static async Task<IResult> CheckAgain(HttpContext ctx, Db db, BackgroundChecks checks, PublicCache cache)
+    {
+        Edge.Private(ctx);
+        var b = await Body.ReadAsync(ctx);
+        if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (Positive(b.Number("lotId")) is not { } lot) return Members.Fail("Which listing?");
+        try
+        {
+            var json = await checks.AgainAsync(who, lot);
+            cache.Forget($"lot:{lot}");
+            return Edge.Json(json ?? "null");
+        }
+        catch (PostgresException e)
+        {
+            return Members.Fail(Members.Friendly(e, Log(ctx)));
+        }
     }
 
     /// <summary>
@@ -97,7 +120,9 @@ public static class SellingEndpoints
                 -- many asked for one, and the offer once it's sent
                 'fixed_offer', fixed_offer_brief(l),
                 -- the offers on one that takes them, or has had one (migration 150): each by the buyer's member name and feedback
-                'price_offers', price_offers_for(l.id))
+                'price_offers', price_offers_for(l.id),
+                -- a vehicle's background check (migration 157), with its seller's side: what doesn't match, who's owed, asking again
+                'background', seller_background(l.id))
                 order by l.created_at desc) from mine l), '[]'::jsonb),
               'store', exists (select 1 from stores s where s.owner_id = auth.uid() and store_live(s)))::text
             """, [site.Value.PhotoBase], ctx.RequestAborted);
@@ -120,7 +145,7 @@ public static class SellingEndpoints
         var me = JsonNode.Parse(await db.ScalarAsync(who, "select me()::text") ?? "null");
         var q = await fees.QuoteAsync(lotId, null);
         var lot = JsonNode.Parse(await db.ScalarAsync(Caller.Service,
-            "select jsonb_build_object('status', status, 'state', state, 'run_days', run_days, 'end_hour', end_hour, 'subtitle', subtitle, 'asking', method = 'classified')::text from lots where id = $1", [lotId]) ?? "null");
+            "select jsonb_build_object('status', status, 'state', state, 'run_days', run_days, 'end_hour', end_hour, 'subtitle', subtitle, 'asking', method = 'classified', 'owing', background_offered(category), 'checked', category = any (background_categories()) and (background_state()->>'on')::boolean)::text from lots where id = $1", [lotId]) ?? "null");
         if (q is null || lot is null) return Members.Fail("We couldn't work out the price. Try again.");
         var raw = await settings.AllAsync();
         var selling = AppConfig.Overlay(raw)["selling"];
@@ -128,18 +153,20 @@ public static class SellingEndpoints
         // its own prices, for the apps' plan picker: each package and each extra in its band at the member's own prices
         // (listing_price_lot(): the usual ones, with a price test's written in for its test group, migration 145), the
         // usual ones beside them, the member's own settings for the website's picker, and what the picker says of a test
-        // (price_test_saw(), which counts the member in their test's group, once)
+        // (price_test_saw(), which counts the member in their test's group, once). A vehicle has the money owing check
+        // among its extras while it can be done (migration 157).
+        var extras = Plans.AllExtras.Where((e) => e != "owing" || Js.Truthy(lot["owing"])).ToArray();
         var priced = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
             select jsonb_build_object(
               'packagePrices', (select jsonb_object_agg(k, listing_price_lot($2, jsonb_build_object('package', k), $1)) from unnest(array['basic', 'standard', 'premium']) k),
               'extraPrices', (select jsonb_object_agg(e, listing_price_lot($2, jsonb_build_object('package', 'basic', 'extras', jsonb_build_array(e)), $1)
-                                - listing_price_lot($2, '{"package":"basic"}'::jsonb, $1)) from unnest(array['subtitle', 'highlight', 'feature']) e),
+                                - listing_price_lot($2, '{"package":"basic"}'::jsonb, $1)) from unnest($3::text[]) e),
               'usualPackagePrices', (select jsonb_object_agg(k, listing_price(jsonb_build_object('package', k), $1)) from unnest(array['basic', 'standard', 'premium']) k),
               'usualExtraPrices', (select jsonb_object_agg(e, listing_price(jsonb_build_object('package', 'basic', 'extras', jsonb_build_array(e)), $1)
-                                - listing_price('{"package":"basic"}'::jsonb, $1)) from unnest(array['subtitle', 'highlight', 'feature']) e),
+                                - listing_price('{"package":"basic"}'::jsonb, $1)) from unnest($3::text[]) e),
               'mine', (select listing_selling_for(l.seller_id, l.category, $1) from lots l where l.id = $2 and l.dealer_tier is null and dealer_cover(l.id) is null),
               'test', price_test_saw($2))::text
-            """, [q.Band, lotId]) ?? "{}")!;
+            """, [q.Band, lotId, extras]) ?? "{}")!;
         // a price test changes some of the member's prices: their own settings, and the usual ones beside them
         var testing = !SamePrices(priced["packagePrices"], priced["usualPackagePrices"]) || !SamePrices(priced["extraPrices"], priced["usualExtraPrices"]);
         var prices = selling;
@@ -164,6 +191,9 @@ public static class SellingEndpoints
             ["usualPackagePrices"] = testing ? priced["usualPackagePrices"]?.DeepClone() : null,
             ["usualExtraPrices"] = testing ? priced["usualExtraPrices"]?.DeepClone() : null,
             ["test"] = priced["test"]?.DeepClone(),
+            // a vehicle's background check (migration 157): whether they're on, and whether money owing can be checked, for
+            // what each package says it has and the money owing check among its extras
+            ["background"] = Js.Truthy(lot["checked"]) ? new JsonObject { ["owing"] = Js.Truthy(lot["owing"]) } : null,
             // a dealer package covering it (migration 75): its level, how much of it is in use, and whether it's this listing's now
             ["covered"] = q.Covered?.DeepClone(),
             // the seller's saved cards (migration 132), to pay with in a tap: the one used last first, never Stripe's ids

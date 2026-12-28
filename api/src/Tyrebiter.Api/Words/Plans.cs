@@ -33,6 +33,9 @@ public static class Plans
 
     public static int PartsBand => Shared.PartsBand;
 
+    /// <summary>PLAN_EXTRAS: every extra a listing can have on top of its package, the money owing check (migration 157) with them.</summary>
+    public static IReadOnlyList<string> AllExtras => Shared.ExtraKeys;
+
     /// <summary>RUN_DAYS_MAX: the longest a listing runs (a part from a stock file runs this long, then a file lists it again).</summary>
     public static int RunDaysMax => Shared.RunDaysMax;
 

@@ -125,6 +125,33 @@ public sealed class StockUploadApiTests(ApiFactory api)
     }
 
     [Fact]
+    public void AVehiclesRowGivesItsVinAndTheStateItsRegisteredIn()
+    {
+        const string Words = "One owner with a full service history.";
+        var (file, _) = Stock.Read("Stock number,Category,Body style,Make,Model,Year,Price,Description,Registered,Rego,Registration State,VIN Number\n"
+            + $"V1,Cars,SUV,Mazda,CX-5,2015,15000,{Words},,abc 12d,New South Wales,\n"
+            + $"V2,Cars,SUV,Mazda,CX-5,2015,15000,{Words},No,,,jm0 ke1072a0123456\n"
+            + $"V3,Cars,SUV,Mazda,CX-5,2015,15000,{Words},No,,,Unknown\n"
+            + $"V4,Cars,SUV,Mazda,CX-5,2015,15000,{Words},No,,,\n"
+            + $"V5,Boats & marine,Runabout,Quintrex,Dart,2015,9000,{Words},,,,\n");
+        var place = new JsonObject { ["suburb"] = "Eagle Farm", ["state"] = "QLD", ["postcode"] = "4009" };
+        var forms = file!.Rows.Select((r) => Stock.Form(r, null, place)).ToList();
+        var row = ListItem.ListingRow(forms[0]);
+        // registered in New South Wales, and for sale in Queensland; its plate and VIN as the records have them
+        Assert.Equal(("registered", "ABC12D", "NSW", "QLD"), ((string?)row["registration"], (string?)row["rego_plate"], (string?)row["rego_state"], (string?)row["state"]));
+        Assert.Equal("JM0KE1072A0123456", (string?)ListItem.ListingRow(forms[1])["vin"]);
+        Assert.Null(ListItem.ListingRow(forms[2])["vin"]);
+        // while background checks are on (migration 157), one that can't have one is listed all the same, and says why
+        JsonArray Plan(bool on) => StockImport.Decide(file, new JsonObject { ["settings"] = place.DeepClone(), ["package"] = true, ["limit"] = 10, ["used"] = 0, ["checks"] = on }, [], [], false, false,
+            DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())["problems"]!.AsArray();
+        Assert.Empty(Plan(false));
+        Assert.Equal([$"V3|{Stock.Words("background.vin")}|true", $"V4|{Stock.Words("background.none")}|true"], Plan(true).Select((p) => $"{p!["ref"]}|{p["why"]}|{p["note"]}"));
+        // a change to a listing says which column changed
+        Assert.Equal(["Rego state", "VIN"], Stock.Changed(ListItem.ListingRow(forms[0]), ListItem.ListingRow(new ListItem.Form(JsonNode.Parse(new JsonObject(forms[0].Values.Select((kv) =>
+            KeyValuePair.Create(kv.Key, kv.Key == "rego_state" ? "VIC" : kv.Key == "vin" ? "JM0KE1072A0123456" : kv.Value?.DeepClone()))).ToJsonString())!.AsObject()))).Order());
+    }
+
+    [Fact]
     public void TheFetcherOnlyReachesThePublicInternet()
     {
         foreach (var ok in new[] { "https://img.example.com/a.jpg", "https://photos.dealer.com.au/u4521/1.jpg?w=1200" })

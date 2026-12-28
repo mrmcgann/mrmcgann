@@ -28,7 +28,7 @@ public sealed class DatabaseErrorException : Exception
 /// </summary>
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
     StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, AutoPay autopay, SuggestEmails suggestEmails,
-    ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails)
+    ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails, BackgroundChecks background)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -46,6 +46,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["notesPrune"] = "staff notes tidy-up",
         ["suggestEmailsPrune"] = "listings you might like emails tidy-up",
         ["promotionsPrune"] = "dealer promotions tidy-up",
+        ["backgroundPrune"] = "background checks tidy-up",
     };
 
     /// <summary>
@@ -248,6 +249,13 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             var r = await screening.RunAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 45_000)));
             if (Js.Number(r["checked"]) + Js.Number(r["failed"]) > 0) s["checks"] = r;
+        });
+        // background checks on vehicles (migration 157): the listings waiting for one asked about, once a supplier's connected
+        // (Site health is told every minute whether one is, and what's waiting)
+        await Guard("background checks", async () =>
+        {
+            var r = await background.RunAsync(now, TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 40_000)));
+            if (Js.Number(r["queued"]) + Js.Number(r["done"]) + Js.Number(r["failed"]) > 0) s["background"] = r;
         });
         // the status page kept apart from the site (status.<domain>): what's posted, written there when it changes and every
         // few minutes besides (so the page can tell if this stops), and the page's own files once each time the API starts
@@ -525,6 +533,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("screen_prune", 4, 40) && Left() > 60_000)
         {
             if (await Step("screenPrune", async () => JsonValue.Create(await screening.PruneAsync()))) await Done("screen_prune");
+        }
+        // background checks (migration 157): a year after a listing ends, what was recorded about it goes
+        if (Due("background_prune", 5, 35) && Left() > 60_000)
+        {
+            if (await Step("backgroundPrune", async () => JsonValue.Create(await background.PruneAsync()))) await Done("background_prune");
         }
         // patterns (migration 99): what our team dealt with, 2 years after (and the details of a deleted account we didn't close)
         if (Due("patterns_prune", 4, 45) && Left() > 60_000)

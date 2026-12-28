@@ -656,6 +656,38 @@ public static partial class HealthChecks
                             : new("jobs.screening", AreaJobs, "ok", "Claude is checking new listings, photos and questions",
                                 $"{Plural(Count("checked"), "check")} in the last day, {Js.Locale(Count("flagged"))} flagged for the team."));
         }
+        // ---- Background checks on vehicles (migration 157): the API's clock says every minute whether a supplier's
+        // connected and what's waiting; nothing shows until it has said once
+        if ((s["marks"] as JsonObject)?["background"] is JsonObject bg && Js.Truthy(bg["at"]))
+        {
+            const string AreaJobs = "Background jobs";
+            var v = bg["value"] as JsonObject;
+            double Count(string k) { var x = Js.Number(v?[k]); return double.IsNaN(x) ? 0 : Math.Max(0, Math.Round(x, MidpointRounding.AwayFromZero)); }
+            var age = now - Js.DateMs(Js.String(bg["at"]));
+            var waited = Count("oldest");
+            var failed = Count("failed");
+            var said = TextOf(v?["problem"]) is { Length: > 0 } problem ? $" The last one said: “{ErrorTrack.Scrub(problem, 160)}”." : "";
+            Add(!IsTrue(v?["ready"])
+                ? new("jobs.background", AreaJobs, "warn", "Background checks on vehicles are off",
+                    "No supplier is connected, so listings don't say whether a vehicle is recorded as stolen or written off, or has money owing.",
+                    "Choose a supplier and connect it (infra/README.md, step 21).")
+                : IsTrue(v?["off"])
+                    ? new("jobs.background", AreaJobs, "warn", "Background checks on vehicles are switched off",
+                        "A supplier is connected, but our team turned the checks off.", "Switch them back on (the background setting).")
+                    : !(age <= 15 * Min)
+                        ? new("jobs.background", AreaJobs, "warn", $"Background checks haven't run for {Ago(age)}",
+                            "The clock runs them every minute.", "If the clock is running, look for its errors below.")
+                        : waited > 3600
+                            ? new("jobs.background", AreaJobs, "warn", $"Background checks are behind: {Plural(Count("waiting"), "vehicle")} waiting",
+                                $"The oldest has waited {Ago(waited * 1000)}.{said}",
+                                "They catch up by themselves once the supplier answers. If it goes on, look at the supplier's own status page.")
+                            : failed != 0
+                                ? new("jobs.background", AreaJobs, "warn", $"{Plural(failed, "background check")} couldn't be done",
+                                    $"Each was tried 5 times in the last day, so its listing says the records couldn't be read.{said}",
+                                    "Check the supplier's own status page and its key, then check each one again from its listing's staff page.")
+                                : new("jobs.background", AreaJobs, "ok", "Background checks on vehicles are running",
+                                    $"{Plural(Count("done"), "check")} in the last day{(IsTrue(v?["owing"]) ? "" : ", without money owing: the supplier isn't set up for it")}."));
+        }
         // ---- On call (migration 101): each Site health run says who's on call (oncall_tick()); nothing shows until the
         // rota has been used
         if ((s["marks"] as JsonObject)?["oncall"] is JsonObject oc && Js.Truthy(oc["at"]) && IsTrue((oc["value"] as JsonObject)?["used"]))

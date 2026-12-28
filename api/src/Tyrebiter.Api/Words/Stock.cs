@@ -364,7 +364,10 @@ public static partial class Stock
             f["rego_expiry"] = BankStatement.Day(exp) is { } day ? day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : exp;
             registered ??= true;
         }
+        if (C("rego_state") is { } rs) f["rego_state"] = Shared.Values.States.TryGetValue(Norm(rs), out var regoIn) ? regoIn : rs;
         if (registered is { } isReg) f["registration"] = isReg ? "registered" : "unregistered";
+        // its VIN or chassis number (migration 157): one that can't be right is left off, and said (IdentityNote)
+        if (C("vin") is { } vin && Background.VinProblem(vin) is null) f["vin"] = Background.CleanVin(vin);
         if (C("suburb") is { } sub) f["suburb"] = sub;
         if (C("state") is { } st) f["state"] = Shared.Values.States.TryGetValue(Norm(st), out var code) ? code : st;
         if (C("postcode") is { } pc) f["postcode"] = pc;
@@ -431,6 +434,16 @@ public static partial class Stock
         return null;
     }
 
+    /// <summary>
+    /// What a new listing's row says of its background check (migration 157), while they're on: its VIN couldn't be read,
+    /// or it gives neither a number plate nor a VIN, so there's no check. The listing goes up either way.
+    /// </summary>
+    public static string? IdentityNote(Row r, ListItem.Form f)
+    {
+        if (!Background.Has(f.S("category")) || Background.Identified(f.S("registration"), f.S("rego_plate"), f.S("vin"))) return null;
+        return Words(r.Cells.TryGetValue("vin", out var vin) && Background.VinProblem(vin) is not null ? "background.vin" : "background.none");
+    }
+
     /// <summary>An online shop's product's stock number (migration 139): SHOP- and its number, in any case.</summary>
     public static bool ShopRef(string reference) =>
         reference.Length is > 5 and <= 24 && reference.StartsWith("SHOP-", StringComparison.OrdinalIgnoreCase) && reference[5..].All(char.IsAsciiDigit);
@@ -463,7 +476,7 @@ public static partial class Stock
     {
         static string Key(string column) => column switch
         {
-            "take" => "description", "registration" => "registered", "rego_state" => "state", "start_price" or "buy_now_price" => "asking_price",
+            "take" => "description", "registration" => "registered", "start_price" or "buy_now_price" => "asking_price",
             "vehicle_type" or "backdrop" => "category", "ship_free" or "ship_arrange" => "shipping", _ => column,
         };
         return before.Select((kv) => kv.Key).Union(after.Select((kv) => kv.Key))

@@ -26,6 +26,9 @@ export const SELL_PAGE = {
   askingLine: (days: number, window: number, renew: number) =>
     `Priced by your asking price. It runs ${days} days; still for sale then, renew it free on Basic within ${window} days, for ${renew} more.`,
   extrasLine: (list: string) => `Extras one by one: ${list}.`,
+  // while background checks are on (migration 157): boats, aircraft and parts have no number plate or VIN to look up
+  checksLine: (owing: string | null) => "Cars, motorbikes, trucks, buses, caravans, trailers and horse floats come with a background check for buyers: whether it's recorded as stolen or written off, and whether it's registered."
+    + (owing ? ` Money owing is checked too with Standard and Premium, or add it to a Basic listing for ${owing}.` : ""),
   parts: "Parts and gear",
   partsFree: "Free to list: car, motorbike and boat parts, motorbike helmets and clothing, and car stereos.",
   partsFee: (rate: number, cap: number) => `A success fee of ${Math.round(rate * 1000) / 10}% of the price when it sells (for a business, of the price and the shipping), at most ${moneyAuto(cap)}, taken from your balance.`,
@@ -299,11 +302,11 @@ export const PLAN_WORDS = {
   noPromise: "Packages and extras change where and how your listing is shown. They don't change what buyers pay, and we can't promise how many people will see it.",
   nothingNew: "Choose a package or an extra your listing doesn't have yet.",
   go: (due: number, fromBalance: boolean, live: boolean) =>
-    due > 0 ? `Pay ${moneyAuto(due)}${fromBalance ? " from my balance" : " by card"}${live ? " to promote it" : " and list it"}` : live ? "Save the subtitle" : "List it now",
+    due > 0 ? `Pay ${moneyAuto(due)}${fromBalance ? " from my balance" : " by card"}${live ? " to upgrade it" : " and list it"}` : live ? "Save the subtitle" : "List it now",
   busy: "One moment…",
   notLive: (why: string) => `Paid. It isn't live yet: ${why}`,
-  // the apps' plan picker, once a live listing has its new look or its new subtitle
-  promoted: "Done: your listing has its new look.",
+  // the apps' plan picker, once a live listing has its upgrade or its new subtitle
+  promoted: "Done: your listing's been upgraded.",
   subtitleSaved: "Subtitle saved.",
   short: "Top it up, then come back here to list it.",
 };
@@ -536,7 +539,7 @@ export interface MarketBalance { minTopup: number; feeRate: number; feeMin: numb
  * Every fee, worked out from the public settings: the sell page's fee table and Admin → Fees & settings, on both
  * websites. Prices with cents show them ("$0.81"); a store's are given with and without GST.
  */
-export function marketFees(p: MarketPrices, balance: MarketBalance) {
+export function marketFees(p: MarketPrices, balance: MarketBalance, checks?: { on: boolean; owing: boolean } | null) {
   const parts = p?.parts || {};
   const store = storePrice(p), setup = storeSetup(p);
   const ex = (n: number) => moneyAuto(Math.round((n / 1.1) * 100) / 100);
@@ -548,6 +551,8 @@ export function marketFees(p: MarketPrices, balance: MarketBalance) {
     privateLimit: Number(p?.private_limit) > 0 ? Number(p?.private_limit) : 3,
     bands: [0, 1, 2].map((b) => ({ label: bandLabel(b, p), prices: PACKAGE_KEYS.map((k) => moneyAuto(packagePrice(k, b, p))) })),
     extras: EXTRA_KEYS.map((e) => `${EXTRAS[e].name.toLowerCase()} ${moneyAuto(extraPrice(e, p))}`).join(", "),
+    // background checks (migration 157; /api/app/config's background), while they're on
+    checks: checks?.on ? SELL_PAGE.checksLine(checks.owing ? moneyAuto(extraPrice("owing", p)) : null) : null,
     rate: Number(parts.success_rate) > 0 ? Number(parts.success_rate) : 0.099,
     cap: Number(parts.success_cap) > 0 ? Number(parts.success_cap) : 409,
     standard: `${PACKAGES.standard.name} ${moneyAuto(packagePrice("standard", PARTS_BAND, p))}`,

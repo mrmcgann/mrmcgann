@@ -41,7 +41,7 @@
     ],
     [
      "Why did my offer close?",
-     "An offer ends when its 24 hours are up without an answer, and closes sooner when it can't stand any longer: the listing sold or came down, there weren't that many left, bidding met the reserve or reached what you offered, the seller brought the price down to your offer or below, or something important on the listing changed (have a look, and offer again if you still want it). We tell you which."
+     "An offer ends when its 24 hours are up without an answer, and closes sooner when it can't stand any longer: the listing sold or came down, there weren't that many left, bidding met the reserve or reached what you offered, the seller brought the price down to your offer or below, or something important on the listing changed, its background check included (have a look, and offer again if you still want it). We tell you which."
     ],
     [
      "How do I buy more than one?",
@@ -205,11 +205,15 @@
     ],
     [
      "What's a shipping template?",
-     "A way to set your pick-up and shipping once and use it on as many listings as you like. On the website, open Shipping templates from My listings: give each one a name, its pick-up and shipping, its delivery times (your handling time, your order cut-off and how long each way takes to arrive, which give buyers an estimated delivery), where each shipping cost goes (Australia-wide, or one state or territory: buyers in search see the cheapest that reaches them) and if you like combined shipping (a lower price, or none, for an item sent with another your buyer has bought from you and hasn't paid for yet). Choose one in List an item's Shipping & payment step, put it on many listings at once from the templates page, or name it in your stock file. Change a template and every listing on it that hasn't had a bid or a sale changes too; the rest keep theirs until they're relisted."
+     "A way to set your pick-up and shipping once and use it on as many listings as you like. Open Shipping templates from My listings, on the website or in the Tyrebiter app: give each one a name, its pick-up and shipping, its delivery times (your handling time, your order cut-off and how long each way takes to arrive, which give buyers an estimated delivery), where each shipping cost goes (Australia-wide, or one state or territory: buyers in search see the cheapest that reaches them) and if you like combined shipping (a lower price, or none, for an item sent with another your buyer has bought from you and hasn't paid for yet). Choose one in List an item's Shipping & payment step, put it on many listings at once from the templates page, or name it in your stock file. Change a template and every listing on it that hasn't had a bid or a sale changes too; the rest keep theirs until they're relisted."
     ],
     [
      "What does it cost to sell?",
      "Vehicles, boats and aircraft from $9 including GST, paid when you list, depending on the package and its price. By auction: Basic $19, $39 or $49; Standard $39, $69 or $89; Premium $69, $109 or $149 (for a vehicle under $5,000, from $5,000 to $19,999, and from $20,000, going by the reserve, or the Buy Now price if there's no reserve). With an asking price: Basic $9, $29 or $39; Standard $29, $59 or $79; Premium $59, $99 or $139 (for an asking price under $5,000, from $5,000 to $19,999, and from $20,000). Extras: a subtitle on the search card $5, a highlighted card $9 and a spot on the home page $29. Nothing comes off the price when it sells. Parts and gear (car, motorbike and boat parts, motorbike helmets and clothing, and car stereos) are free to list, with a success fee of 9.9% (at most $409) when they sell: of the price, or for a business, of the price and the shipping."
+    ],
+    [
+     "Does a background check cost anything?",
+     "Not for stolen, written off and registered: every car, motorbike, truck, bus, caravan, trailer and horse float you list has that check for its buyers, at no extra cost. Whether money is owing on it is included with Standard and Premium, and with Basic you can add it for $3.30, as you list or later from My listings (Add a money owing check)."
     ],
     [
      "Why is my price different from the fees page?",
@@ -526,6 +530,22 @@
     [
      "Do you check sellers?",
      "Every member who bids or sells is authenticated with a top-up from a card or bank account, and has checked their mobile. Listings go live without our checking them first, and we never look at the item, so ask questions, look at it if you can, and check the PPSR for a vehicle before you pay."
+    ],
+    [
+     "What's a background check?",
+     "On the listing of a car, motorbike, truck, bus, caravan, trailer or horse float, it says what the national records had for it on the day shown: whether it's recorded as stolen or written off, whether it's registered and, where the seller's listing includes it, whether money is owing on it (from the PPSR, the national register of money owing on things). A tick means nothing was recorded against it. It isn't an inspection or a promise: records can be late or wrong, and a number plate can be swapped, so match the last six characters of the VIN on the check to the VIN on the vehicle. Look it over, and search the PPSR yourself just before you pay (a few dollars at ppsr.gov.au). Once you've bought it on Tyrebiter, its whole VIN is on your purchase page. Where it says Not checked, that part hasn't been looked at."
+    ],
+    [
+     "What does written off mean?",
+     "That it was recorded as damaged badly enough not to be worth repairing, or not to be safe to. A repairable write-off may be registered again once it's repaired and passes its inspections, but not in every state. A statutory write-off can never be registered again anywhere in Australia: it's only good for parts or scrap. Ask your state's road authority before you buy one, and ask the seller what was damaged and who repaired it."
+    ],
+    [
+     "My listing's background check is wrong. How do I fix it?",
+     "Open the listing in My listings, then Background check: it says what's recorded and what you can do. If we looked up the wrong number plate or VIN, change it in Edit listing and we look again. Otherwise the record itself has to be put right by whoever keeps it: the police for one that's been found, the road authority that recorded a write-off, or the lender for money you've paid off (they take it off the PPSR). Then choose Check it again, up to 3 times, a day apart. Nobody can change a result by hand, our team included. While it's recorded as stolen, nobody can bid on it or buy it."
+    ],
+    [
+     "Why didn't a sale go ahead when an offer was accepted?",
+     "When an offer or a counter-offer is accepted on a listing with a background check, we check it again first, for stolen and money owing. If something new has been recorded against it since the check buyers saw, there's no sale: the offer closes, nobody owes anything, and we tell the buyer and the seller. The listing shows what's recorded now, and the buyer can offer again if they still want it (nobody can while it's recorded as stolen)."
     ],
     [
      "How do you check listings?",

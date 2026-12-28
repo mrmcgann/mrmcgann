@@ -91,6 +91,10 @@ export const CATEGORY_GROUPS: CategoryGroup[] = [
  *  condition and kind, sold by auction or Buy Now only (never with an asking price), and sent as often as it's picked up. */
 export const PARTS_CATEGORIES: CategoryKey[] = ["car-parts", "motorbike-parts", "motorbike-gear", "boat-parts", "car-stereos"];
 
+/** Road vehicles: what someone registers, so what a listing says is registered or not, and what has a number plate or a VIN for
+ *  its background check (background_categories() in the database; background.ts). */
+export const ROAD_VEHICLES: CategoryKey[] = ["cars", "specialist-cars", "wrecked-cars", "motorbikes", "trucks", "buses", "caravans", "trailers", "horse-floats"];
+
 /** What goes with a category, the way the reference site lists a motorbike's parts and gear under Motorbikes: its search
  *  offers these beside its own listings, and they offer it back. */
 export const GOES_WITH: Partial<Record<CategoryKey, CategoryKey[]>> = {

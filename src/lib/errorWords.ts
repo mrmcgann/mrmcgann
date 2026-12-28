@@ -234,6 +234,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     "fixed_offer", "fixed_offer_open",
     // offers on an open listing (migration 150)
     "price_offer",
+    // a vehicle's background check (migration 157)
+    "background",
     // staff notes on a member (migration 129): writing, pinning and removing one
     "member_note",
     // saved cards (migration 132): saving one, paying with one, and removing one

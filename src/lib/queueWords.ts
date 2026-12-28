@@ -13,16 +13,17 @@ import { RISK_PAGE, riskReasonsLine, type RiskBrief } from "./riskWords.ts";
 import type { PinnedNote } from "./noteWords.ts";
 import { SCREEN_PAGE, screenReasonsLine } from "./screenWords.ts";
 
-export type QueueKind = "report" | "check" | "pattern" | "risk" | "chat" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "campaign" | "adcomplaint" | "invoicing" | "cashout" | "apiapp";
+export type QueueKind = "report" | "check" | "background" | "pattern" | "risk" | "chat" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "campaign" | "adcomplaint" | "invoicing" | "cashout" | "apiapp";
 
-/** How long each kind may wait (queue_days(), latest in migration 140, held by unit queue): business days, but a feedback
+/** How long each kind may wait (queue_days(), latest in migration 157, held by unit queue): business days, but a feedback
  *  report's are calendar days; a sale that fell through comes to us only once our team's needed (migration 142). */
-export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, pattern: 1, risk: 1, chat: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, make: 2, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1, apiapp: 2 };
+export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, background: 1, pattern: 1, risk: 1, chat: 1, dispute: 5, feedback: 7, sale: 1, message: 1, store: 2, licence: 2, make: 2, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1, apiapp: 2 };
 
 /** Each kind: its name on an item and its tab, its colour, and why it's due when it is (what we told members). */
 export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: string; basis: string }[] = [
   { key: "report", label: "Listing report", tab: "Listing reports", colour: "coral", basis: "Our own target: the next business day, or before the listing closes if that's sooner." },
   { key: "check", label: "Automatic check", tab: "Automatic checks", colour: "tangerine", basis: "What Claude flagged, or couldn't check: as a listing report, the next business day, or before the listing closes if that's sooner." },
+  { key: "background", label: "Background check", tab: "Background checks", colour: "coral", basis: "A listing recorded as stolen, or whose number plate or VIN is for something else: as a listing report, the next business day, or before the listing closes if that's sooner." },
   { key: "pattern", label: "Pattern to look at", tab: "Patterns", colour: "sky", basis: "Shill bidding or payment fraud the database spotted: as a listing report, the next business day, or before the auction it's about closes if that's sooner." },
   { key: "risk", label: "Member at high risk", tab: "High risk", colour: "coral", basis: "A member whose risk score is high, with no pattern of theirs here already: as a pattern, the next business day." },
   { key: "chat", label: "Chat reported", tab: "Chats reported", colour: "coral", basis: "A buyer or a business reported a live chat: we look the next business day, and every report about one chat is one item. Our team reads a chat only once it's reported." },
@@ -75,6 +76,12 @@ export const QUEUE_PAGE = {
   makeAgain: "Back: a year since it was last checked on the maker's dealer list",
   makeLink: (link: string) => `Where they say the maker lists them: ${link}`,
   waitingLine: (when: string) => `Waiting for the buyer's side until ${when}`,
+  // a vehicle's background check (migration 157): what the records say, and whether it's still for sale
+  stolen: "Recorded as stolen. Nobody can bid on it or buy it until that's cleared up",
+  stolenSold: "Recorded as stolen, and it's sold: talk to its buyer and its seller now",
+  isPlate: (plate: string, is: string) => `Its number plate (${plate}) is for ${is}`,
+  isVin: (vin: string, is: string) => `Its VIN (${vin}) is for ${is}`,
+  isSold: "It's sold",
   // an ad campaign (migration 119): why it's here
   campaignBanners: (starts: string, started: boolean) => (started ? `No banner showing since it started on ${starts}` : `No banner showing yet, and it starts on ${starts}`),
   campaignBehind: (shown: string, expected: string, ends: string) => `Behind: ${shown} of the ${expected} views it should have had by now. Talk to them before it ends on ${ends}`,
@@ -165,6 +172,7 @@ export function queueTitle(item: QueueItem): string {
   switch (item.kind) {
     case "report": return text(f.title) ?? (f.lot != null ? `Listing #${f.lot}` : "A listing");
     case "check": return f.what === "question" ? SCREEN_PAGE.questionOn(text(f.title) ?? `listing #${f.lot}`) : text(f.title) ?? `Listing #${f.lot}`;
+    case "background": return text(f.title) ?? `Listing #${f.lot}`;
     case "pattern": return patternLabel(f.pattern);
     case "risk": return RISK_PAGE.queueTitle(Number(f.score ?? 0));
     case "chat": return `${text(f.store) ?? "A business"}: ${text(f.title) ?? "a listing"}`;
@@ -190,6 +198,11 @@ export function queueDetail(item: QueueItem): string | null {
   switch (item.kind) {
     case "report": return text(f.details) ? `${text(f.type) ?? "Report"}: ${cut(text(f.details)!)}` : text(f.type);
     case "check": return queueCheckLine(f);
+    case "background": {
+      if (f.stolen === true) return f.sold === true ? QUEUE_PAGE.stolenSold : QUEUE_PAGE.stolen;
+      const is = text(f.is) ?? "something else", plate = text(f.plate);
+      return [plate ? QUEUE_PAGE.isPlate(plate, is) : QUEUE_PAGE.isVin(text(f.vin) ?? "", is), f.sold === true ? QUEUE_PAGE.isSold : null].filter(Boolean).join(" · ");
+    }
     case "pattern": return queuePatternLine(f);
     case "risk": return [f.again === true ? QUEUE_PAGE.riskAgain : null, riskReasonsLine(f.reasons) || null].filter(Boolean).join(" · ") || null;
     case "chat": {
@@ -261,12 +274,12 @@ export function queueWho(item: QueueItem): string | null {
   return text(item.who?.name) ?? text(item.who?.member) ?? (item.kind === "message" ? text(item.facts.name) : null);
 }
 
-/** "From …"; for feedback, "Reported by …" (the member it's about); for an automatic check, "Listed by …" (the seller); for
+/** "From …"; for feedback, "Reported by …" (the member it's about); for an automatic or a background check, "Listed by …" (the seller); for
  *  a pattern, a member at high risk or a chat reported, "About …" (whose it is; a chat's other side). */
 export function queueFromLine(item: QueueItem): string | null {
   const who = queueWho(item);
   return who
-    ? (item.kind === "feedback" ? QUEUE_PAGE.reportedBy(who) : item.kind === "check" ? QUEUE_PAGE.listedBy(who)
+    ? (item.kind === "feedback" ? QUEUE_PAGE.reportedBy(who) : item.kind === "check" || item.kind === "background" ? QUEUE_PAGE.listedBy(who)
       : item.kind === "pattern" || item.kind === "risk" || item.kind === "chat" ? QUEUE_PAGE.about(who) : QUEUE_PAGE.from(who))
     : null;
 }
@@ -278,6 +291,7 @@ export function queueLink(item: QueueItem): { path: string; query: Record<string
     case "check": return item.facts.what === "question" && text(item.facts.qid)
       ? { path: "/admin/questions", query: { id: text(item.facts.qid)! } }
       : { path: `/admin/listings/${Number(item.facts.lot)}`, query: {} };
+    case "background": return { path: `/admin/listings/${Number(item.facts.lot)}`, query: {} };
     case "pattern": return { path: `/admin/users/${text(item.facts.member) ?? ""}`, query: { pattern: item.id } };
     case "risk": return { path: `/admin/users/${item.id}`, query: {} };
     case "chat": return { path: `/admin/chats/${item.id}`, query: {} };

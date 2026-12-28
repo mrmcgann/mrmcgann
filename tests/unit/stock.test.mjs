@@ -62,7 +62,7 @@ ok('migration: one open listing a stock number, server-only tables, the descript
 // the words: plain, never promising, and the database's refusals worded
 const words = text([S.STOCK_WORDS, S.STOCK_UPLOAD_PAGE, S.DEALER_STOCK_ACKS, S.STOCK_COLUMNS]);
 ok('words: never a number of views, enquiries or sales promised', !/(more|extra) (views|enquiries|leads|buyers)|sell faster|guarantee/i.test(words));
-ok('words: never "vehicle" where it can be anything', !/\bvehicles?\b/i.test(words.replace(/vehicle category|passenger vehicle|sports utility vehicle|gross vehicle mass/gi, '')));
+ok('words: never "vehicle" where it can be anything', !/\bvehicles?\b/i.test(words.replace(/vehicle category|vehicle identification number|passenger vehicle|sports utility vehicle|gross vehicle mass/gi, '')));
 ok('words: the stock refusals are worded', ['stock_full', 'stock_listed', 'stock_gone', 'stock_running', 'stock_settings', 'stock_row'].every((c) => !errorWords(c).text.startsWith('Something')));
 ok('words: every reason a business can\'t load stock, and why a photo didn\'t come in', ['no_store', 'not_live', 'not_authenticated', 'suspended', 'in_debt', 'acks', 'gst', 'running'].every((k) => S.STOCK_WORDS.cant[k])
   && ['not_image', 'too_big', 'address', 'unreachable', 'status', 'limit'].every((k) => S.STOCK_WORDS.photo[k]));

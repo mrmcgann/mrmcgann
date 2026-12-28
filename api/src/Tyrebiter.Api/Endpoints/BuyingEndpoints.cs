@@ -74,7 +74,9 @@ public static class BuyingEndpoints
               'contacts', sale_contacts(i.id),
               'feedback', sale_feedback(i.id),
               -- the seller told us it isn't going ahead (migration 142): what they said, and the buyer's answer
-              'problem', failed_sale_view(i.id))::text
+              'problem', failed_sale_view(i.id),
+              -- a vehicle's background check (migration 157), with its whole VIN to search the PPSR by before paying
+              'background', sale_background(i.id))::text
               from invoices i join lots l on l.id = i.lot_id
              where i.id = $1 and i.buyer_id = auth.uid()
             """, [id], ctx.RequestAborted);

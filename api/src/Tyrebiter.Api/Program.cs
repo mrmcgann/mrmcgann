@@ -265,6 +265,14 @@ builder.Services.AddHttpClient("vision", (c) => c.Timeout = TimeSpan.FromSeconds
 builder.Services.AddSingleton<IVehicleFinder>((sp) => vision.On
     ? new VisionVehicleFinder(sp.GetRequiredService<IHttpClientFactory>().CreateClient("vision"), vision)
     : new NoVehicleFinder());
+// background checks on vehicle listings (migration 157; register section 111): the supplier that may read NEVDIS and the
+// PPSR for us, once one's chosen (IVehicleChecks). Until then there's none, so nothing's asked for, sold or shown;
+// Checks__Supplier "test" (never on the live site) gives made-up answers for development.
+builder.Services.Configure<CheckOptions>(config.GetSection("Checks"));
+builder.Services.AddSingleton<IVehicleChecks>((sp) =>
+    string.Equals(config["Checks:Supplier"], "test", StringComparison.OrdinalIgnoreCase) && sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.TestMode
+        ? new TestVehicleChecks() : new NoVehicleChecks());
+builder.Services.AddSingleton<BackgroundChecks>();
 builder.Services.AddSingleton<Clock>();
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
     ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)
@@ -426,17 +434,22 @@ app.UseRateLimiter();
 
 // A change the API made (a bid, a listing saved or paid for, a sale) reaches the search engine in a moment rather than at
 // the clock's next minute (SearchIndexer.Kick; nothing happens without an engine). Visits, errors, sign-in, the clock and
-// a category for a title change no listing.
+// a category for a title change no listing. A listing that's just gone live gets its background check the same way
+// (BackgroundChecks.Kick; nothing happens without a supplier).
 var indexer = app.Services.GetRequiredService<SearchIndexer>();
+var checkups = app.Services.GetRequiredService<BackgroundChecks>();
 app.Use(async (ctx, next) =>
 {
     await next();
     var p = ctx.Request.Path;
-    if (indexer.Enabled && !HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method) && !HttpMethods.IsOptions(ctx.Request.Method)
+    if (!HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method) && !HttpMethods.IsOptions(ctx.Request.Method)
         && ctx.Response.StatusCode < 400 && p.StartsWithSegments("/api")
         && !(p.StartsWithSegments("/api/t") || p.StartsWithSegments("/api/errors") || p.StartsWithSegments("/api/ads/seen") || p.StartsWithSegments("/api/auth") || p.StartsWithSegments("/api/cron")
             || p.StartsWithSegments("/api/listings/category")))
+    {
         indexer.Kick();
+        checkups.Kick();
+    }
 });
 
 app.MapGet("/healthz", () => Results.Text("ok")).ExcludeFromDescription();

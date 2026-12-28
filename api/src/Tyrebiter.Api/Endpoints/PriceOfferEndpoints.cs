@@ -41,7 +41,7 @@ public static class PriceOfferEndpoints
     /// answering the seller's counter-offer. Answers with the member's side of the listing (price_offer_mine()), and the
     /// purchase's id once a counter-offer is accepted.
     /// </summary>
-    internal static async Task<IResult> Buyer(HttpContext ctx, Db db, Limits limits, Outbox outbox, Sales sales, PublicCache cache)
+    internal static async Task<IResult> Buyer(HttpContext ctx, Db db, Limits limits, Outbox outbox, Sales sales, PublicCache cache, BackgroundChecks checks)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
@@ -62,6 +62,7 @@ public static class PriceOfferEndpoints
             }
             else
             {
+                if (op == "accept" && Stopped(ctx, "buyer", await checks.BeforeSaleAsync(who, lot, null), outbox) is { } stopped) return stopped;
                 json = await db.ScalarAsync(who, "select price_offer_reply($1, $2)::text", [lot, op]);
                 if (op == "accept") await SoldAsync(json, db, sales, cache);
             }
@@ -80,7 +81,7 @@ public static class PriceOfferEndpoints
     /// listing, or takes their counter-offer back; { lotId, op: "switch", on } starts or stops taking offers on it. Answers
     /// with the listing's offers as they are now (price_offers_for()), and the sale's id once one is accepted.
     /// </summary>
-    internal static async Task<IResult> Seller(HttpContext ctx, Db db, Limits limits, Outbox outbox, Sales sales, PublicCache cache)
+    internal static async Task<IResult> Seller(HttpContext ctx, Db db, Limits limits, Outbox outbox, Sales sales, PublicCache cache, BackgroundChecks checks)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
@@ -98,6 +99,7 @@ public static class PriceOfferEndpoints
                 return Edge.Json(now ?? "null");
             }
             if (Id(b.Number("offerId")) is not { } offer) return Members.Fail("Which offer?");
+            if (op == "accept" && Stopped(ctx, "seller", await checks.BeforeSaleAsync(who, null, offer), outbox) is { } stopped) return stopped;
             var json = await db.ScalarAsync(who, "select price_offer_answer($1, $2, $3)::text",
                 [offer, op == "take-back" ? "take_back" : op, op == "counter" ? Amount(b) : DBNull.Value]);
             if (op == "accept") await SoldAsync(json, db, sales, cache);
@@ -108,6 +110,18 @@ public static class PriceOfferEndpoints
         {
             return Members.Fail(Members.Friendly(e, Log(ctx)));
         }
+    }
+
+    /// <summary>
+    /// A vehicle is checked again as an offer on it is accepted (migration 157), as the reference site does: something new
+    /// against it (stolen, written off or money owing its listing hadn't shown) and the sale doesn't go ahead, 422 in
+    /// words (a 409 is the Terms changing). Its offers are closed and everyone's told by then.
+    /// </summary>
+    private static IResult? Stopped(HttpContext ctx, string side, IReadOnlyList<string> news, Outbox outbox)
+    {
+        if (news.Count == 0) return null;
+        outbox.Kick(ctx);
+        return Results.Json(new { error = Background.StoppedLine(side, news), code = "background" }, statusCode: 422);
     }
 
     /// <summary>An accepted offer's sale finished straight away, as Buy Now's is: the buyer's told what they've bought and

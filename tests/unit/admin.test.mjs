@@ -140,7 +140,8 @@ ok("listings: a correction changes only what staff changed, checked by List an i
   && correctionInput(LOT, { changes: { odometer: '1' }, note: 'ok' }).error === ACTION_WORDS.correctNote && correctionInput(LOT, { changes: { registration: 'sold' }, note: 'Seller rang' }).error === ACTION_WORDS.correctChoice);
 ok('listings: never its category, state, prices or close', JSON.stringify(correctionInput(LOT, { changes: { category: 'trucks', state: 'QLD', start_price: '1', run_days: '30' }, note: 'Seller rang' })) === JSON.stringify({ error: ACTION_WORDS.correctNothing })
   && !Object.values(CORRECTABLE).flat().some((c) => ['category', 'state', 'start_price', 'buy_now_price', 'run_days', 'end_hour', 'status', 'seller_id'].includes(c)));
-const correctSql = read('supabase/migrations/20261218000058_staff_tools.sql').split('create or replace function public.admin_correct_listing')[1].split('end $$;')[0];
+// its newest copy, with the VIN (migration 157: background.test.mjs holds it to the one before)
+const correctSql = read('supabase/migrations/20261231000157_background_checks.sql').split('create or replace function public.admin_correct_listing')[1].split('end $$;')[0];
 ok('listings: the database takes the same columns', Object.values(CORRECTABLE).flat().every((c) => correctSql.includes(`'${c}'`)));
 ok('listings: what staff are told', withdrawnNote({ bidders: 2 }) === 'Taken down. The seller has been told why, and 2 bidders that nothing was sold.' && withdrawnNote({}) === 'Taken down. The seller has been told why.'
   && refundedNote(49) === "Refunded $49.00 to the seller's balance. They've been told.");

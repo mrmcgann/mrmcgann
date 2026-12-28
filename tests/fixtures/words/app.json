@@ -10108,7 +10108,7 @@
       },
       {
         "q": "Why did my offer close?",
-        "a": "An offer ends when its 24 hours are up without an answer, and closes sooner when it can't stand any longer: the listing sold or came down, there weren't that many left, bidding met the reserve or reached what you offered, the seller brought the price down to your offer or below, or something important on the listing changed (have a look, and offer again if you still want it). We tell you which."
+        "a": "An offer ends when its 24 hours are up without an answer, and closes sooner when it can't stand any longer: the listing sold or came down, there weren't that many left, bidding met the reserve or reached what you offered, the seller brought the price down to your offer or below, or something important on the listing changed, its background check included (have a look, and offer again if you still want it). We tell you which."
       },
       {
         "q": "How do I buy more than one?",
@@ -11123,6 +11123,18 @@
       ]
     },
     {
+      "html": "<b>Background checks.</b> The listing of a car, motorbike, truck, bus, caravan, trailer or horse float can show a background check: what the national vehicle and police records, and the PPSR where money owing is checked, had for the number plate or VIN its seller gave, on the day the check says. We show what those records said when we read them. It isn’t an inspection, a certificate or our word that the vehicle is sound or clear: records can be late, incomplete or wrong, and a number plate or VIN can be the wrong one. So match the end of the VIN on the check to the one on the vehicle, and search the PPSR yourself just before you pay (section 10). While a vehicle is recorded as stolen, nobody can bid on it, buy it, make an offer on it or be put in touch with its seller through Tyrebiter, and if it’s in an auction, it doesn’t sell when bidding closes.",
+      "runs": [
+        {
+          "text": "Background checks.",
+          "bold": true
+        },
+        {
+          "text": " The listing of a car, motorbike, truck, bus, caravan, trailer or horse float can show a background check: what the national vehicle and police records, and the PPSR where money owing is checked, had for the number plate or VIN its seller gave, on the day the check says. We show what those records said when we read them. It isn’t an inspection, a certificate or our word that the vehicle is sound or clear: records can be late, incomplete or wrong, and a number plate or VIN can be the wrong one. So match the end of the VIN on the check to the one on the vehicle, and search the PPSR yourself just before you pay (section 10). While a vehicle is recorded as stolen, nobody can bid on it, buy it, make an offer on it or be put in touch with its seller through Tyrebiter, and if it’s in an auction, it doesn’t sell when bidding closes."
+        }
+      ]
+    },
+    {
       "html": "<b>Bids and auto-bids.</b> A bid goes in at the full amount you enter. With an auto-bid, you enter the most you’d pay, and we bid for you, one step at a time, only as far as it takes to keep you in front. When another member’s bid is the same as an auto-bid set before it, the auto-bid stays in front; so does the first of two auto-bids that are the same. While bidding hasn’t met the reserve, an auto-bid at or below the reserve goes in as your bid in full; with one above it, your bid goes to the reserve, and we bid for you from there. You can raise your auto-bid, or lower it to what you’ve already bid, until the auction closes.",
       "runs": [
         {
@@ -11328,6 +11340,18 @@
       ]
     },
     {
+      "html": "<b>Background checks.</b> For a car, motorbike, truck, bus, caravan, trailer or horse float, give its own number plate and the state it’s registered in, or its VIN (or chassis number) if it isn’t registered. They show on your listing, and by listing it you agree to us looking it up in the national vehicle and police records and the PPSR, through a company allowed to read them, and showing buyers what’s recorded: whether it’s recorded as stolen or written off, whether it’s registered and, where your listing includes it, whether money is owing on it. We look it up when you list, when you change its number plate, VIN, make or year, when an offer on it is accepted, and when you ask us to look again (up to 3 times, a day apart). Nobody can change a result by hand, our team included: if a record is wrong, ask whoever keeps it (the police, the road authority or the lender) to put it right, then have it checked again. While it’s recorded as stolen, nobody can bid on it, buy it or be put in touch with you through its listing, its auction closes without a sale, and we can take it down and give the police what the law allows. A clear check doesn’t replace telling buyers what you know yourself.",
+      "runs": [
+        {
+          "text": "Background checks.",
+          "bold": true
+        },
+        {
+          "text": " For a car, motorbike, truck, bus, caravan, trailer or horse float, give its own number plate and the state it’s registered in, or its VIN (or chassis number) if it isn’t registered. They show on your listing, and by listing it you agree to us looking it up in the national vehicle and police records and the PPSR, through a company allowed to read them, and showing buyers what’s recorded: whether it’s recorded as stolen or written off, whether it’s registered and, where your listing includes it, whether money is owing on it. We look it up when you list, when you change its number plate, VIN, make or year, when an offer on it is accepted, and when you ask us to look again (up to 3 times, a day apart). Nobody can change a result by hand, our team included: if a record is wrong, ask whoever keeps it (the police, the road authority or the lender) to put it right, then have it checked again. While it’s recorded as stolen, nobody can bid on it, buy it or be put in touch with you through its listing, its auction closes without a sale, and we can take it down and give the police what the law allows. A clear check doesn’t replace telling buyers what you know yourself."
+        }
+      ]
+    },
+    {
       "html": "<b>The people who live or work with you can’t bid on your auctions</b> (your household, and the people on your business’s team): they can still use Buy Now or an asking price. Bidding to push your price up is shill bidding. We look for it, including bids between accounts that share details, take those bids off and close the accounts involved, and the buyer of a sale it pushed up can treat the sale as fraudulent and cancel it. We look into a change to the bank account your buyers pay into, too, if it’s made while a buyer may be paying.",
       "runs": [
         {
@@ -11352,14 +11376,14 @@
       ]
     },
     {
-      "html": "<b>Taking offers.</b> Selling privately, you can let buyers make you an offer while your listing’s open: an auction until bidding meets your reserve (or, with no reserve, for more than the bidding), a Buy Now only listing, or an asking price. It’s free, it’s on for a new listing unless you turn it off, and you can turn it on or off at any time (offers already sent run their time). We tell you about each offer straight away, with the buyer’s member name and feedback and how they’d get the item. You have 24 hours, or until the listing closes if that’s sooner, to accept it, decline it or send one counter-offer: more than they offered, up to your asking price or below your Buy Now price. They have 24 hours in the same way to accept or decline that. A buyer can take back an offer until you answer it, and you can take back a counter-offer until they answer that.",
+      "html": "<b>Taking offers.</b> Selling privately, you can let buyers make you an offer while your listing’s open: an auction until bidding meets your reserve (or, with no reserve, for more than the bidding), a Buy Now only listing, or an asking price. It’s free, it’s on for a new listing unless you turn it off, and you can turn it on or off at any time (offers already sent run their time). We tell you about each offer straight away, with the buyer’s member name and feedback and how they’d get the item. You have 24 hours, or until the listing closes if that’s sooner, to accept it, decline it or send one counter-offer: more than they offered, up to your asking price or below your Buy Now price. They have 24 hours in the same way to accept or decline that. A buyer can take back an offer until you answer it, and you can take back a counter-offer until they answer that. Where your listing has a background check, we check it again as an offer or a counter-offer is accepted, for stolen and money owing: if that shows something new against it, there’s no sale, your open offers close, and we tell you both.",
       "runs": [
         {
           "text": "Taking offers.",
           "bold": true
         },
         {
-          "text": " Selling privately, you can let buyers make you an offer while your listing’s open: an auction until bidding meets your reserve (or, with no reserve, for more than the bidding), a Buy Now only listing, or an asking price. It’s free, it’s on for a new listing unless you turn it off, and you can turn it on or off at any time (offers already sent run their time). We tell you about each offer straight away, with the buyer’s member name and feedback and how they’d get the item. You have 24 hours, or until the listing closes if that’s sooner, to accept it, decline it or send one counter-offer: more than they offered, up to your asking price or below your Buy Now price. They have 24 hours in the same way to accept or decline that. A buyer can take back an offer until you answer it, and you can take back a counter-offer until they answer that."
+          "text": " Selling privately, you can let buyers make you an offer while your listing’s open: an auction until bidding meets your reserve (or, with no reserve, for more than the bidding), a Buy Now only listing, or an asking price. It’s free, it’s on for a new listing unless you turn it off, and you can turn it on or off at any time (offers already sent run their time). We tell you about each offer straight away, with the buyer’s member name and feedback and how they’d get the item. You have 24 hours, or until the listing closes if that’s sooner, to accept it, decline it or send one counter-offer: more than they offered, up to your asking price or below your Buy Now price. They have 24 hours in the same way to accept or decline that. A buyer can take back an offer until you answer it, and you can take back a counter-offer until they answer that. Where your listing has a background check, we check it again as an offer or a counter-offer is accepted, for stolen and money owing: if that shows something new against it, there’s no sale, your open offers close, and we tell you both."
         }
       ]
     },
@@ -70271,7 +70295,7 @@
       "due": 49,
       "room": 2000,
       "go": "Put $49 on my account and list it",
-      "goLive": "Put $49 on my account to promote it",
+      "goLive": "Put $49 on my account to upgrade it",
       "full": "Your account has $2,000 left before its limit, so pay this from your balance or by card.",
       "edit": "Put $49 on my account and save"
     },
@@ -70279,7 +70303,7 @@
       "due": 19.5,
       "room": 12.25,
       "go": "Put $19.50 on my account and list it",
-      "goLive": "Put $19.50 on my account to promote it",
+      "goLive": "Put $19.50 on my account to upgrade it",
       "full": "Your account has $12.25 left before its limit, so pay this from your balance or by card.",
       "edit": "Put $19.50 on my account and save"
     },
@@ -70287,7 +70311,7 @@
       "due": 1249,
       "room": 0,
       "go": "Put $1,249 on my account and list it",
-      "goLive": "Put $1,249 on my account to promote it",
+      "goLive": "Put $1,249 on my account to upgrade it",
       "full": "Your account has $0 left before its limit, so pay this from your balance or by card.",
       "edit": "Put $1,249 on my account and save"
     },
@@ -70295,7 +70319,7 @@
       "due": 59,
       "room": -30,
       "go": "Put $59 on my account and list it",
-      "goLive": "Put $59 on my account to promote it",
+      "goLive": "Put $59 on my account to upgrade it",
       "full": "Your account has $0 left before its limit, so pay this from your balance or by card.",
       "edit": "Put $59 on my account and save"
     }
@@ -76385,6 +76409,80 @@
           "sent_at": "2026-12-27T05:42:00Z",
           "ends_at": "2026-12-28T05:42:00Z",
           "status": "closed",
+          "why": "check",
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "ACT",
+      "out": {
+        "title": "Your offer",
+        "line": "Your offer of $250 has closed. When we checked it again, its background check had changed. See what's recorded now, and offer again if you still want it.",
+        "until": null,
+        "act": null,
+        "again": null
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "closed",
+          "why": "stolen",
+          "counter": null,
+          "counter_ends_at": null,
+          "decided_at": null
+        }
+      },
+      "state": "ACT",
+      "out": {
+        "title": "Your offer",
+        "line": "Your offer of $250 has closed. When we checked it again, it was recorded as stolen, so it can't be sold here. Don't buy it.",
+        "until": null,
+        "act": null,
+        "again": null
+      },
+      "watch": null
+    },
+    {
+      "m": {
+        "can": false,
+        "problem": null,
+        "min": 1,
+        "max": 399,
+        "stock": 1,
+        "used": 1,
+        "left": 6,
+        "offer": {
+          "id": 7,
+          "n": 1,
+          "amount": 250,
+          "quantity": 1,
+          "delivery": {
+            "kind": "pickup"
+          },
+          "shipping": null,
+          "sent_at": "2026-12-27T05:42:00Z",
+          "ends_at": "2026-12-28T05:42:00Z",
+          "status": "closed",
           "why": "mystery",
           "counter": null,
           "counter_ends_at": null,
@@ -77520,6 +77618,78 @@
         "sent_at": "2026-12-27T05:42:00Z",
         "ends_at": "2026-12-28T05:42:00Z",
         "status": "closed",
+        "why": "check",
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: it closed when the background check changed"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "closed",
+        "why": "stolen",
+        "counter": null,
+        "counter_ends_at": null,
+        "decided_at": null,
+        "from": "Ava150",
+        "feedback": {
+          "positive": 12,
+          "neutral": 0,
+          "negative": 0,
+          "total": 12,
+          "percent": 100
+        }
+      },
+      "state": "QLD",
+      "out": {
+        "who": "Ava150",
+        "feedback": "100% positive feedback (12)",
+        "price": "$250",
+        "how": "They'd pick it up.",
+        "until": "Answer by Mon 28th Dec, 3:42pm Brisbane time."
+      },
+      "earlier": "Ava150 offered $250: it closed when it was recorded as stolen"
+    },
+    {
+      "o": {
+        "id": 9,
+        "n": 1,
+        "amount": 250,
+        "quantity": 1,
+        "delivery": {
+          "kind": "pickup"
+        },
+        "shipping": null,
+        "sent_at": "2026-12-27T05:42:00Z",
+        "ends_at": "2026-12-28T05:42:00Z",
+        "status": "closed",
         "why": "mystery",
         "counter": null,
         "counter_ends_at": null,
@@ -77631,6 +77801,1622 @@
       "quantity": 1,
       "left": 5,
       "out": "Accept $30? That's a sale at that price, and the rest stay listed."
+    }
+  ],
+  "background": [
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false
+      },
+      "rows": [
+        {
+          "key": "stolen",
+          "label": "Reported stolen",
+          "look": "ok",
+          "text": "Not recorded as stolen",
+          "help": null
+        },
+        {
+          "key": "written",
+          "label": "Written off",
+          "look": "ok",
+          "text": "Not recorded as written off",
+          "help": null
+        },
+        {
+          "key": "registered",
+          "label": "Registered",
+          "look": "ok",
+          "text": "Registered in Queensland until 14 March 2027",
+          "help": null
+        },
+        {
+          "key": "owing",
+          "label": "Money owing",
+          "look": "ok",
+          "text": "No money owing recorded",
+          "help": null
+        }
+      ],
+      "why": null,
+      "foot": [
+        "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection. Search the PPSR yourself just before you pay."
+      ],
+      "footSale": [
+        "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection."
+      ],
+      "brief": "Nothing recorded against it",
+      "look": "ok"
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": null,
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": null,
+        "owing_waiting": false
+      },
+      "rows": [
+        {
+          "key": "stolen",
+          "label": "Reported stolen",
+          "look": "ok",
+          "text": "Not recorded as stolen",
+          "help": null
+        },
+        {
+          "key": "written",
+          "label": "Written off",
+          "look": "ok",
+          "text": "Not recorded as written off",
+          "help": null
+        },
+        {
+          "key": "registered",
+          "label": "Registered",
+          "look": "ok",
+          "text": "Registered in Queensland until 14 March 2027",
+          "help": null
+        },
+        {
+          "key": "owing",
+          "label": "Money owing",
+          "look": "none",
+          "text": "Not checked",
+          "help": "Search the PPSR yourself before you pay. It's a few dollars at ppsr.gov.au, with its VIN."
+        }
+      ],
+      "why": null,
+      "foot": [
+        "Read from the national vehicle and police records on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection. Search the PPSR yourself just before you pay."
+      ],
+      "footSale": [
+        "Read from the national vehicle and police records on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection."
+      ],
+      "brief": "Nothing recorded, money owing not checked",
+      "look": "none"
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": null,
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": null,
+        "owing_waiting": true
+      },
+      "rows": [
+        {
+          "key": "stolen",
+          "label": "Reported stolen",
+          "look": "ok",
+          "text": "Not recorded as stolen",
+          "help": null
+        },
+        {
+          "key": "written",
+          "label": "Written off",
+          "look": "ok",
+          "text": "Not recorded as written off",
+          "help": null
+        },
+        {
+          "key": "registered",
+          "label": "Registered",
+          "look": "ok",
+          "text": "Registered in Queensland until 14 March 2027",
+          "help": null
+        },
+        {
+          "key": "owing",
+          "label": "Money owing",
+          "look": "none",
+          "text": "Being checked now",
+          "help": null
+        }
+      ],
+      "why": null,
+      "foot": [
+        "Read from the national vehicle and police records on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection. Search the PPSR yourself just before you pay."
+      ],
+      "footSale": [
+        "Read from the national vehicle and police records on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection."
+      ],
+      "brief": "Nothing recorded, money owing not checked",
+      "look": "none"
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-30T22:00:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": true,
+        "owing_waiting": false
+      },
+      "rows": [
+        {
+          "key": "stolen",
+          "label": "Reported stolen",
+          "look": "ok",
+          "text": "Not recorded as stolen",
+          "help": null
+        },
+        {
+          "key": "written",
+          "label": "Written off",
+          "look": "ok",
+          "text": "Not recorded as written off",
+          "help": null
+        },
+        {
+          "key": "registered",
+          "label": "Registered",
+          "look": "ok",
+          "text": "Registered in Queensland until 14 March 2027",
+          "help": null
+        },
+        {
+          "key": "owing",
+          "label": "Money owing",
+          "look": "note",
+          "text": "Money owing recorded",
+          "help": "A lender, or someone else, has a claim on it until they're paid, and could take it back even after you've bought it. Ask the seller who it's owed to, and get proof it's been paid off before you pay."
+        }
+      ],
+      "why": null,
+      "foot": [
+        "Read from the national vehicle and police records on 28 December 2026, and from the PPSR for money owing on 31 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection. Search the PPSR yourself just before you pay."
+      ],
+      "footSale": [
+        "Read from the national vehicle and police records on 28 December 2026, and from the PPSR for money owing on 31 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection."
+      ],
+      "brief": "Money owing recorded",
+      "look": "note"
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": true,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "suspended",
+        "rego_state": "QLD",
+        "rego_until": null,
+        "owing": false,
+        "owing_waiting": false
+      },
+      "rows": [
+        {
+          "key": "stolen",
+          "label": "Reported stolen",
+          "look": "bad",
+          "text": "Recorded as stolen",
+          "help": "Don't buy it. Nobody can bid on it or buy it here while it's recorded as stolen."
+        },
+        {
+          "key": "written",
+          "label": "Written off",
+          "look": "ok",
+          "text": "Not recorded as written off",
+          "help": null
+        },
+        {
+          "key": "registered",
+          "label": "Registered",
+          "look": "note",
+          "text": "Registration suspended",
+          "help": "It can't be driven on a road until that's cleared up. Ask the seller why."
+        },
+        {
+          "key": "owing",
+          "label": "Money owing",
+          "look": "ok",
+          "text": "No money owing recorded",
+          "help": null
+        }
+      ],
+      "why": null,
+      "foot": [
+        "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection. Search the PPSR yourself just before you pay."
+      ],
+      "footSale": [
+        "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection."
+      ],
+      "brief": "Recorded as stolen · Registration suspended",
+      "look": "bad"
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "repairable",
+        "written_state": "VIC",
+        "written_on": "2021-03-09",
+        "registered": "unregistered",
+        "rego_state": null,
+        "rego_until": null,
+        "owing": false,
+        "owing_waiting": false
+      },
+      "rows": [
+        {
+          "key": "stolen",
+          "label": "Reported stolen",
+          "look": "ok",
+          "text": "Not recorded as stolen",
+          "help": null
+        },
+        {
+          "key": "written",
+          "label": "Written off",
+          "look": "note",
+          "text": "Recorded as a repairable write-off (Victoria, March 2021)",
+          "help": "It was damaged badly enough to be written off. It may be registered again once it's repaired and inspected, but not in every state, so ask your state's road authority first."
+        },
+        {
+          "key": "registered",
+          "label": "Registered",
+          "look": "note",
+          "text": "Not registered",
+          "help": "It has to be registered before it's driven on a road."
+        },
+        {
+          "key": "owing",
+          "label": "Money owing",
+          "look": "ok",
+          "text": "No money owing recorded",
+          "help": null
+        }
+      ],
+      "why": null,
+      "foot": [
+        "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection. Search the PPSR yourself just before you pay."
+      ],
+      "footSale": [
+        "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection."
+      ],
+      "brief": "Recorded as a repairable write-off (Victoria, March 2021)",
+      "look": "note"
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "statutory",
+        "written_state": "NT",
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false
+      },
+      "rows": [
+        {
+          "key": "stolen",
+          "label": "Reported stolen",
+          "look": "ok",
+          "text": "Not recorded as stolen",
+          "help": null
+        },
+        {
+          "key": "written",
+          "label": "Written off",
+          "look": "bad",
+          "text": "Recorded as a statutory write-off (the Northern Territory)",
+          "help": "It can't be registered again anywhere in Australia, so it's only good for parts or scrap."
+        },
+        {
+          "key": "registered",
+          "label": "Registered",
+          "look": "ok",
+          "text": "Registered in Queensland until 14 March 2027",
+          "help": null
+        },
+        {
+          "key": "owing",
+          "label": "Money owing",
+          "look": "ok",
+          "text": "No money owing recorded",
+          "help": null
+        }
+      ],
+      "why": null,
+      "foot": [
+        "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection. Search the PPSR yourself just before you pay."
+      ],
+      "footSale": [
+        "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection."
+      ],
+      "brief": "Recorded as a statutory write-off (the Northern Territory)",
+      "look": "bad"
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "inspected",
+        "written_state": null,
+        "written_on": "2019-11-30",
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false
+      },
+      "rows": [
+        {
+          "key": "stolen",
+          "label": "Reported stolen",
+          "look": "ok",
+          "text": "Not recorded as stolen",
+          "help": null
+        },
+        {
+          "key": "written",
+          "label": "Written off",
+          "look": "note",
+          "text": "Written off, then repaired and inspected (November 2019)",
+          "help": "It was written off, then passed the inspection to be registered again. Ask the seller for the repair records."
+        },
+        {
+          "key": "registered",
+          "label": "Registered",
+          "look": "ok",
+          "text": "Registered in Queensland until 14 March 2027",
+          "help": null
+        },
+        {
+          "key": "owing",
+          "label": "Money owing",
+          "look": "ok",
+          "text": "No money owing recorded",
+          "help": null
+        }
+      ],
+      "why": null,
+      "foot": [
+        "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection. Search the PPSR yourself just before you pay."
+      ],
+      "footSale": [
+        "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection."
+      ],
+      "brief": "Written off, then repaired and inspected (November 2019)",
+      "look": "note"
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "other",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "ACT",
+        "rego_until": null,
+        "owing": false,
+        "owing_waiting": false
+      },
+      "rows": [
+        {
+          "key": "stolen",
+          "label": "Reported stolen",
+          "look": "ok",
+          "text": "Not recorded as stolen",
+          "help": null
+        },
+        {
+          "key": "written",
+          "label": "Written off",
+          "look": "note",
+          "text": "Recorded as written off",
+          "help": "Ask the seller what happened, and ask your state's road authority whether it can be registered."
+        },
+        {
+          "key": "registered",
+          "label": "Registered",
+          "look": "ok",
+          "text": "Registered in the Australian Capital Territory",
+          "help": null
+        },
+        {
+          "key": "owing",
+          "label": "Money owing",
+          "look": "ok",
+          "text": "No money owing recorded",
+          "help": null
+        }
+      ],
+      "why": null,
+      "foot": [
+        "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection. Search the PPSR yourself just before you pay."
+      ],
+      "footSale": [
+        "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection."
+      ],
+      "brief": "Recorded as written off",
+      "look": "note"
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": null,
+        "stolen": null,
+        "written_off": null,
+        "written_state": null,
+        "written_on": null,
+        "registered": null,
+        "rego_state": null,
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false
+      },
+      "rows": [
+        {
+          "key": "stolen",
+          "label": "Reported stolen",
+          "look": "none",
+          "text": "The records didn't say",
+          "help": null
+        },
+        {
+          "key": "written",
+          "label": "Written off",
+          "look": "none",
+          "text": "The records didn't say",
+          "help": null
+        },
+        {
+          "key": "registered",
+          "label": "Registered",
+          "look": "none",
+          "text": "The records didn't say",
+          "help": null
+        },
+        {
+          "key": "owing",
+          "label": "Money owing",
+          "look": "ok",
+          "text": "No money owing recorded",
+          "help": null
+        }
+      ],
+      "why": null,
+      "foot": [
+        "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
+        "Records can be late or wrong, and this isn't an inspection. Search the PPSR yourself just before you pay."
+      ],
+      "footSale": [
+        "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
+        "Records can be late or wrong, and this isn't an inspection."
+      ],
+      "brief": "Nothing recorded against it",
+      "look": "ok"
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": null,
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false
+      },
+      "rows": [
+        {
+          "key": "stolen",
+          "label": "Reported stolen",
+          "look": "ok",
+          "text": "Not recorded as stolen",
+          "help": null
+        },
+        {
+          "key": "written",
+          "label": "Written off",
+          "look": "ok",
+          "text": "Not recorded as written off",
+          "help": null
+        },
+        {
+          "key": "registered",
+          "label": "Registered",
+          "look": "ok",
+          "text": "Registered until 14 March 2027",
+          "help": null
+        },
+        {
+          "key": "owing",
+          "label": "Money owing",
+          "look": "ok",
+          "text": "No money owing recorded",
+          "help": null
+        }
+      ],
+      "why": null,
+      "foot": [
+        "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection. Search the PPSR yourself just before you pay."
+      ],
+      "footSale": [
+        "Read from the national vehicle and police records, and from the PPSR for money owing, on 28 December 2026.",
+        "It's for the one with a VIN ending in 123456, so make sure that's what's on it.",
+        "Records can be late or wrong, and this isn't an inspection."
+      ],
+      "brief": "Nothing recorded against it",
+      "look": "ok"
+    },
+    {
+      "b": {
+        "state": "waiting"
+      },
+      "rows": [],
+      "why": "We're checking it now. Have another look in a few minutes.",
+      "foot": [],
+      "footSale": [],
+      "brief": "Being checked now",
+      "look": "none"
+    },
+    {
+      "b": {
+        "state": "failed"
+      },
+      "rows": [],
+      "why": "We couldn't check this one.",
+      "foot": [
+        "Search the PPSR yourself just before you pay."
+      ],
+      "footSale": [],
+      "brief": "Couldn't be checked",
+      "look": "none"
+    },
+    {
+      "b": {
+        "state": "unmatched"
+      },
+      "rows": [],
+      "why": "We couldn't match it to the national records, so there's no background check. Ask the seller for its VIN.",
+      "foot": [
+        "Search the PPSR yourself just before you pay."
+      ],
+      "footSale": [],
+      "brief": "Couldn't be matched",
+      "look": "none"
+    },
+    {
+      "b": {
+        "state": "none",
+        "need": "plate"
+      },
+      "rows": [],
+      "why": "There's no background check, because the seller hasn't given its number plate.",
+      "foot": [
+        "Search the PPSR yourself just before you pay."
+      ],
+      "footSale": [],
+      "brief": "None yet: it needs its number plate or VIN",
+      "look": "none"
+    },
+    {
+      "b": {
+        "state": "none",
+        "need": "vin"
+      },
+      "rows": [],
+      "why": "There's no background check, because the seller hasn't given its VIN.",
+      "foot": [
+        "Search the PPSR yourself just before you pay."
+      ],
+      "footSale": [],
+      "brief": "None yet: it needs its number plate or VIN",
+      "look": "none"
+    }
+  ],
+  "sellerBackground": [
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": null,
+        "says_registered": true,
+        "can_edit": true,
+        "owing_price": null,
+        "checking": false,
+        "again_left": 3,
+        "again_at": null,
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [],
+      "again": {
+        "can": true,
+        "why": null
+      },
+      "act": false
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": null,
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": null,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": null,
+        "says_registered": true,
+        "can_edit": true,
+        "owing_price": 3.3,
+        "checking": false,
+        "again_left": 3,
+        "again_at": null,
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [
+        {
+          "key": "owing",
+          "text": "Buyers see that money owing hasn't been checked. Add it for $3.30, or it's free with Standard and Premium."
+        }
+      ],
+      "again": {
+        "can": true,
+        "why": null
+      },
+      "act": false
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": null,
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": null,
+        "owing_waiting": true,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": null,
+        "says_registered": true,
+        "can_edit": true,
+        "owing_price": 3.3,
+        "checking": true,
+        "again_left": 3,
+        "again_at": null,
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [],
+      "again": {
+        "can": false,
+        "why": "We're checking it again now."
+      },
+      "act": false
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": true,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": [
+          "Sample Finance Pty Ltd"
+        ],
+        "says_registered": true,
+        "can_edit": true,
+        "owing_price": null,
+        "checking": false,
+        "again_left": 2,
+        "again_at": "2026-12-29T05:40:00Z",
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [
+        {
+          "key": "owing",
+          "text": "Recorded for Sample Finance Pty Ltd. If it's been paid off, ask them to take it off the PPSR, then check it again. If it hasn't, tell buyers how you'll pay it off."
+        }
+      ],
+      "again": {
+        "can": false,
+        "why": "You can check it again from 3:40pm Brisbane time on 29 December 2026."
+      },
+      "act": true
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": true,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": [
+          "A Bank",
+          "B Bank",
+          "C Finance"
+        ],
+        "says_registered": true,
+        "can_edit": true,
+        "owing_price": null,
+        "checking": false,
+        "again_left": 0,
+        "again_at": null,
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [
+        {
+          "key": "owing",
+          "text": "Recorded for A Bank, B Bank and C Finance. If it's been paid off, ask them to take it off the PPSR, then check it again. If it hasn't, tell buyers how you'll pay it off."
+        }
+      ],
+      "again": {
+        "can": false,
+        "why": "You've checked it again 3 times. If something's still wrong, contact us."
+      },
+      "act": true
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": true,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": null,
+        "says_registered": true,
+        "can_edit": true,
+        "owing_price": null,
+        "checking": false,
+        "again_left": 3,
+        "again_at": null,
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [
+        {
+          "key": "owing",
+          "text": "If it's been paid off, ask the lender to take it off the PPSR, then check it again. If it hasn't, tell buyers how you'll pay it off."
+        }
+      ],
+      "again": {
+        "can": true,
+        "why": null
+      },
+      "act": true
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": true,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": null,
+        "says_registered": true,
+        "can_edit": true,
+        "owing_price": null,
+        "checking": false,
+        "again_left": 1,
+        "again_at": "2026-12-28T01:00:00Z",
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [
+        {
+          "key": "stolen",
+          "text": "Nobody can bid on it or buy it while it's recorded as stolen. If it's been found, or the record's wrong, ask the police to update it, then check it again."
+        }
+      ],
+      "again": {
+        "can": true,
+        "why": null
+      },
+      "act": true
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": null,
+        "vin_end": "123456",
+        "stolen": true,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": null,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": null,
+        "says_registered": true,
+        "can_edit": true,
+        "owing_price": 3.3,
+        "checking": false,
+        "again_left": 3,
+        "again_at": null,
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [
+        {
+          "key": "stolen",
+          "text": "Nobody can bid on it or buy it while it's recorded as stolen. If it's been found, or the record's wrong, ask the police to update it, then check it again."
+        },
+        {
+          "key": "owing",
+          "text": ""
+        }
+      ],
+      "again": {
+        "can": true,
+        "why": null
+      },
+      "act": true
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "suspended",
+        "rego_state": "QLD",
+        "rego_until": null,
+        "owing": false,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": null,
+        "says_registered": true,
+        "can_edit": true,
+        "owing_price": null,
+        "checking": false,
+        "again_left": 3,
+        "again_at": null,
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [
+        {
+          "key": "registered",
+          "text": "If that's wrong, ask the road authority to fix it, then check it again."
+        }
+      ],
+      "again": {
+        "can": true,
+        "why": null
+      },
+      "act": true
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "repairable",
+        "written_state": null,
+        "written_on": null,
+        "registered": "unregistered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": null,
+        "says_registered": true,
+        "can_edit": true,
+        "owing_price": null,
+        "checking": false,
+        "again_left": 3,
+        "again_at": null,
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [
+        {
+          "key": "written",
+          "text": "If that's wrong, ask the road authority that recorded it to fix it, then check it again. If it's right, say so in your description."
+        },
+        {
+          "key": "registered",
+          "text": "Your listing says it's registered, and the records say it isn't. Check it in Edit listing, and we'll look again."
+        }
+      ],
+      "again": {
+        "can": true,
+        "why": null
+      },
+      "act": true
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "unregistered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": null,
+        "says_registered": true,
+        "can_edit": false,
+        "owing_price": null,
+        "checking": false,
+        "again_left": 3,
+        "again_at": null,
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [
+        {
+          "key": "registered",
+          "text": "Your listing says it's registered, and the records say it isn't. If it's wrong, contact us: its details can't change once it's had a bid."
+        }
+      ],
+      "again": {
+        "can": true,
+        "why": null
+      },
+      "act": true
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "unregistered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": null,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": null,
+        "says_registered": false,
+        "can_edit": true,
+        "owing_price": null,
+        "checking": false,
+        "again_left": 3,
+        "again_at": null,
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [
+        {
+          "key": "owing",
+          "text": ""
+        }
+      ],
+      "again": {
+        "can": true,
+        "why": null
+      },
+      "act": false
+    },
+    {
+      "b": {
+        "state": "done",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": null,
+        "says_registered": true,
+        "can_edit": true,
+        "owing_price": null,
+        "checking": false,
+        "again_left": 3,
+        "again_at": null,
+        "open": false
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [],
+      "again": {
+        "can": false,
+        "why": null
+      },
+      "act": false
+    },
+    {
+      "b": {
+        "state": "unmatched",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": "a 2009 Holden Commodore",
+        "holders": null,
+        "says_registered": true,
+        "can_edit": true,
+        "owing_price": null,
+        "checking": false,
+        "again_left": 3,
+        "again_at": null,
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [
+        {
+          "key": "",
+          "text": "The records say number plate ABC12D (QLD) is a 2009 Holden Commodore. Check it in Edit listing, and we'll look again."
+        }
+      ],
+      "again": {
+        "can": true,
+        "why": null
+      },
+      "act": true
+    },
+    {
+      "b": {
+        "state": "unmatched",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": null,
+        "says_registered": true,
+        "can_edit": false,
+        "owing_price": null,
+        "checking": false,
+        "again_left": 3,
+        "again_at": null,
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [
+        {
+          "key": "",
+          "text": "We couldn't find number plate ABC12D (QLD) in the records. If it's wrong, contact us: its details can't change once it's had a bid."
+        }
+      ],
+      "again": {
+        "can": true,
+        "why": null
+      },
+      "act": true
+    },
+    {
+      "b": {
+        "state": "unmatched",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false,
+        "plate": null,
+        "plate_state": null,
+        "vin": "JM0KE1072A0123456",
+        "is": null,
+        "holders": null,
+        "says_registered": true,
+        "can_edit": true,
+        "owing_price": null,
+        "checking": false,
+        "again_left": 3,
+        "again_at": null,
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [
+        {
+          "key": "",
+          "text": "We couldn't find VIN JM0KE1072A0123456 in the records. Check it in Edit listing, and we'll look again."
+        }
+      ],
+      "again": {
+        "can": true,
+        "why": null
+      },
+      "act": true
+    },
+    {
+      "b": {
+        "state": "none",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false,
+        "plate": null,
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": null,
+        "says_registered": true,
+        "can_edit": true,
+        "owing_price": null,
+        "checking": false,
+        "again_left": 3,
+        "again_at": null,
+        "open": true,
+        "need": "vin"
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [
+        {
+          "key": "",
+          "text": "Add its VIN in Edit listing, and buyers see a background check."
+        }
+      ],
+      "again": {
+        "can": false,
+        "why": null
+      },
+      "act": true
+    },
+    {
+      "b": {
+        "state": "none",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": null,
+        "says_registered": true,
+        "can_edit": false,
+        "owing_price": null,
+        "checking": false,
+        "again_left": 3,
+        "again_at": null,
+        "open": true,
+        "need": "plate"
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [
+        {
+          "key": "",
+          "text": "Buyers see that there's no background check. Contact us to add its number plate: its details can't change once it's had a bid."
+        }
+      ],
+      "again": {
+        "can": false,
+        "why": null
+      },
+      "act": true
+    },
+    {
+      "b": {
+        "state": "waiting",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": null,
+        "says_registered": true,
+        "can_edit": true,
+        "owing_price": null,
+        "checking": true,
+        "again_left": 3,
+        "again_at": null,
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [],
+      "again": {
+        "can": false,
+        "why": null
+      },
+      "act": false
+    },
+    {
+      "b": {
+        "state": "failed",
+        "at": "2026-12-28T01:12:00Z",
+        "owing_at": "2026-12-28T01:12:00Z",
+        "vin_end": "123456",
+        "stolen": false,
+        "written_off": "none",
+        "written_state": null,
+        "written_on": null,
+        "registered": "registered",
+        "rego_state": "QLD",
+        "rego_until": "2027-03-14",
+        "owing": false,
+        "owing_waiting": false,
+        "plate": "ABC12D",
+        "plate_state": "QLD",
+        "vin": null,
+        "is": null,
+        "holders": null,
+        "says_registered": true,
+        "can_edit": true,
+        "owing_price": null,
+        "checking": false,
+        "again_left": 3,
+        "again_at": null,
+        "open": true
+      },
+      "now": "2026-12-28T02:00:00Z",
+      "lines": [],
+      "again": {
+        "can": true,
+        "why": null
+      },
+      "act": true
+    }
+  ],
+  "registrationLine": [
+    {
+      "registration": "registered",
+      "rego_state": "QLD",
+      "rego_expiry": "2027-03-14",
+      "out": "Registered (QLD), until 14 March 2027"
+    },
+    {
+      "registration": "registered",
+      "rego_state": "NSW",
+      "rego_expiry": null,
+      "out": "Registered (NSW)"
+    },
+    {
+      "registration": "registered",
+      "rego_state": null,
+      "rego_expiry": "2027-11-01",
+      "out": "Registered, until 1 November 2027"
+    },
+    {
+      "registration": "registered",
+      "rego_state": null,
+      "rego_expiry": null,
+      "out": "Registered"
+    },
+    {
+      "registration": "unregistered",
+      "rego_state": null,
+      "rego_expiry": null,
+      "out": "Unregistered"
+    },
+    {
+      "registration": "",
+      "rego_state": null,
+      "rego_expiry": null,
+      "out": null
+    },
+    {
+      "registration": null,
+      "rego_state": null,
+      "rego_expiry": null,
+      "out": null
+    }
+  ],
+  "recordDay": [
+    {
+      "when": "2026-12-28",
+      "out": "28 December 2026"
+    },
+    {
+      "when": "2027-03-04",
+      "out": "4 March 2027"
+    },
+    {
+      "when": "2026-12-28T13:59:59Z",
+      "out": "28 December 2026"
+    },
+    {
+      "when": "2026-12-28T14:00:00Z",
+      "out": "29 December 2026"
+    },
+    {
+      "when": "2026-13-01",
+      "out": ""
+    },
+    {
+      "when": "",
+      "out": ""
+    },
+    {
+      "when": null,
+      "out": ""
+    },
+    {
+      "when": "soon",
+      "out": ""
     }
   ],
   "offersToAnswer": [
@@ -81287,7 +83073,7 @@
           "due": 12.5,
           "fromBalance": true,
           "live": true,
-          "out": "Pay $12.50 from my balance to promote it"
+          "out": "Pay $12.50 from my balance to upgrade it"
         },
         {
           "due": 0,
