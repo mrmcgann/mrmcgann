@@ -3425,3 +3425,55 @@ Sources:
 - Apple, device sensors (the accelerometer and gyroscope need no usage description): https://developer.apple.com/documentation/technologyoverviews/device-sensors.md
 - Android, sensor rates and HIGH_SAMPLING_RATE_SENSORS, as Expo's guide to them says: https://docs.expo.dev/versions/latest/sdk/sensors.md
 - Privacy Act 1988 (Cth) Schedule 1: https://www.legislation.gov.au/C2004A03712/latest/text
+
+## 122. Reviews & advice, and the New Car Showroom (30 December 2026)
+
+Rory (30 December 2026 in Auckland): "next is build 18". Trade Me's Motors menu has both. **Reviews & advice** is on its own site: car
+reviews, car news and feature articles, then buying advice and selling advice, with a search box; reviews can be narrowed by make and
+model, and most are its partner CarExpert's, each with a link to where CarExpert first published it. A review there shows who wrote it but
+no score, no date and nothing about who lent the car, and it doesn't link to cars for sale. **New Car Showroom** isn't on its site at all:
+the menu opens CarExpert's own (Trade Me part-owns CarExpert New Zealand), where every make and model on sale new has its versions,
+drive-away prices and reviews, with a data company's figures.
+
+Ours takes either his own writers or a publisher (his decision 4), so it was built without waiting for one. Reviews & advice shows once
+there's something in it. The showroom is made from what's here, new cars and demonstrators that businesses list, and shows by itself once
+there's one; our team can point the menu at a partner's site instead, as Trade Me does. A data company's versions and prices go beside
+ours once there's one. Nothing in it costs anything for each look. Migration 168.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| **New means never registered and never used.** The form says so under the choice. A vehicle that's registered, or has more than 5,000 km on it, can't be listed as new, whichever way it's sent (the form, a stock file, an online shop, dealer software, our API). Everything else is used, or a business's demonstrator. | `lot_condition_rules()`, `condition_limits()`; `conditionProblem()` (`src/lib/newOrUsed.ts`); seller terms s 3 | Australian Consumer Law (ACL) ss 18, 29(1)(c) (saying goods are new when they aren't) |
+| A demonstrator says it's one everywhere it's shown, and never that it's new. Only a business can list one: it's the business's own, driven by its staff and by people trying it out, and never sold to anyone. | `conditionTag()`, `cardFacts()`; the listing, Compare, Refine, and the showroom's counts ("2 new, 1 demonstrator") | ACL ss 18, 29(1)(a), (c) |
+| A new one that was built in an earlier year has to say so. The seller terms ask it, and Help and our guide tell buyers to ask. | seller terms s 3; Help "How do I list a new car or a demonstrator?" | ACL ss 18, 29(1)(a) |
+| A new car's price is only ever the whole drive-away price, with the state and the day it's for and whose figure it is, in the same line of sight. A price before on-road costs is never taken, shown or worked out: without a whole one it says "Ask the dealer". | `new_car_load()`, `versionNote()`, `fromLine()`; `tests/unit/newcars.test.mjs` | ACL ss 29(1)(i), 48; section 118 |
+| A data company's prices go by themselves once they're more than a week old, whether or not anyone's looking: an old price is worse than none. An answer with less than half of what we had changes nothing, and Site health says so. | `new_cars_fresh()`, `new_car_load()`; `jobs.new_cars` | ACL s 18 |
+| "Who's authorised to sell it" is only the businesses our team has checked with the maker (section 64), and says our team checked. | `new_cars_make()` by `store_makes`; `SHOWROOM_PAGE.dealersNote` | ACL ss 18, 29(1)(g), (h) |
+| Nobody pays to be in the showroom, and a model's cars go cheapest first, so nothing there is an ad that has to say so. | `new_cars_model()`; Help "What's the New Car Showroom?" | ACL s 18; section 119 (paid places are marked) |
+| When the menu opens a partner's showroom, it says whose it is before it's opened, and opens in the browser from our apps. | `SHOWROOM_PAGE.partnerLede`, `partnerGo`; `new_cars_state()` | ACL s 18 |
+| **Every article says whose it is.** Ours name who wrote them. A publisher's names the publisher and links to where it was first published. | `articleByline()`, `ArticleBody` in the website and both apps | ACL ss 18, 29(1)(h) |
+| **Whether anyone paid is said before anything else.** Our team has to answer it before one of ours goes up. Paid for: a yellow "Paid for by …" on its card, then "This is an ad. … paid us to publish it." at the top, and search engines are told its links are paid. Lent the car: "… lent us what this is about. They had no say in what we wrote." | `article_ready()`, `ARTICLE_MONEY`; `rel="sponsored"` on a paid piece's links | ACL ss 18, 29(1)(e), (f); ACCC, online reviews (a commercial relationship behind a review that isn't disclosed may mislead) |
+| A review of ours is by someone who drove the car: our team confirms it before it goes up. | `article_ready()` (`driven`) | ACL s 29(1)(e), (f); ACCC, online reviews (a review by someone who hasn't used it) |
+| A publisher's articles are run only with its permission, written down here before its feed can be read: who gave it, when, and what it covers. They go up by themselves only if our team ticks it, and anything that says it was paid for always waits for a person. | `admin_article_feed_save()` (`agreement`), `article_feed_put()` | Copyright Act 1968 (Cth) ss 31, 36 |
+| When its permission ends, everything of theirs goes at once, the pictures out of storage too. | `admin_article_feed_end()`; `ArticleFeeds.TidyAsync()` | Copyright Act 1968 (Cth) ss 31, 36 |
+| A publisher's article is theirs to be found by in search engines: ours asks not to be indexed and isn't in our sitemap, and links to the original. | `articles_sitemap()`; the article page's robots rule | Copyright Act 1968 (Cth) s 31; ACL s 18 |
+| Our buying and selling advice is general information, says so under every guide, and names the authority to check with. Each shows the day it was last checked against the rules, and our team's own page lists it as due another check a year on. | `READING_PAGE`'s general line; `checked_on`, `ARTICLE_LIMITS.checkDays`; `article_staff_doc()` (`due`) | ACL s 18; Legal Profession Act 2007 (Qld) s 24 (we don't engage in legal practice) |
+| We start with 20 short guides of our own, 11 on buying and 9 on selling. They're drafts by "The Tyrebiter team": nobody reads one until someone on our team has read it and put it up. The unit test holds what they say about Tyrebiter to what it does (the late-bid minutes, a sale that falls through, each state's transfer days), and that none tells a buyer they have no rights. | `api/src/Tyrebiter.Api/Guides`, `POST /api/admin` `article-starters`; `tests/unit/articles.test.mjs` | sections 27, 65 and 91 |
+| Nothing in an article can run. What's typed, or read from a feed, is taken apart into headings, paragraphs, lists, tables, pictures and links, and the website and both apps draw those. Links go to our own pages or to https:// addresses only. | `Words/ArticleText.cs`, `Words/FeedText.cs`; `ArticleTextTests` | section 27 (security) |
+| Reading one tells nobody else anything. Every picture is copied, drawn afresh without its hidden data, and kept on our own site; a video plays from YouTube only once it's pressed. | `Services/ArticlePictures.cs`; `VideoBlock`; Privacy "Reviews and advice" | Privacy Act 1988 (Cth) Sch 1, Australian Privacy Principles 1 and 5 |
+| Articles aren't shown on a seller's listing. A review of the model is about the model, not the car for sale, and Trade Me doesn't show them there either. They're beside the make's and model's own pages. | the makes pages' and the showroom's "Reviews and news" | ACL s 18 |
+| What members are told: buyer terms s 4, seller terms s 3 ("New, a demonstrator or used"), website terms ss 4 and 5, Help ("New cars, and reviews and advice") and Privacy ("Reviews and advice"). Version 31 December 2026. The questions about the showroom show while ours is open, and those about articles once there are some. | `src/content/marketplace.ts`; `Legal.Site(…, Reading, Showroom)`; `tests/unit/newcars.test.mjs` | APPs 1 and 5 |
+
+For Rory: whom to ask. CarExpert first, because Trade Me uses it. It already gives its reviews to another Australian publisher (ACM, for the
+Canberra Times and others). But Trade Me and Seven West Media both own part of it, so it may not want to supply us. Then Drive or Chasing
+Cars. For new cars' versions and prices: AutoGrab, JATO (CarExpert's own supplier) or RedBook. Whoever it is, the agreement should say
+we can run the pictures too, in the apps as well as the website, and what happens to them when it ends.
+
+Not yet: anybody signed; scores or star ratings on a review (Trade Me's have none); comments; articles for boats, bikes or trucks in a
+section of their own; and the first website and the Expo app.
+
+Sources:
+- Trade Me, car reviews: https://www.trademe.co.nz/c/motors/car-reviews; one of them: https://www.trademe.co.nz/c/motors/review/car-reviews/2026-gwm-haval-h7-review; buying advice: https://www.trademe.co.nz/c/motors/vehicle-buying-advice; selling advice: https://www.trademe.co.nz/c/motors/vehicle-selling-advice
+- CarExpert, its showroom: https://www.carexpert.com.au/browse-cars; a model in it: https://www.carexpert.com.au/gwm/h7/2026; on Trade Me's share in it: https://www.carexpert.com.au/car-news/trade-me-invests-in-carexpert-as-we-launch-into-new-zealand; its agreement with ACM: https://corporate.carexpert.com.au/newsroom/carexpert-enters-new-partnership-with-australia-community-media
+- ACCC, online reviews for products and services: https://www.accc.gov.au/business/advertising-and-promotions/online-reviews-for-product-and-services
+- New-car data: AutoGrab: https://autograb.com.au/vehicle-data-catalogue/; JATO: https://info.jato.com/jato-australia-anz; RedBook: https://commercial.redbook.com.au/products/researched-vehicles/
+- Competition and Consumer Act 2010 (Cth), Schedule 2 (Australian Consumer Law), compilation of 1 July 2025: https://www.legislation.gov.au/C2004A00109/2025-07-01/2025-07-01/text/original/pdf/4

@@ -1049,6 +1049,9 @@ const legals = [
   [{}, { ...liveSite, value: true, plates: true }],
   // Book a courier, once there's a company to book them through (register section 116)
   [{}, { ...liveSite, couriers: true }],
+  // Reviews & advice once there's something in it, and our own New Car Showroom while it's open (register section 122)
+  [{}, { ...liveSite, reading: true }],
+  [{}, { ...liveSite, reading: true, showroom: true }],
 ];
 
 // search by photo (register section 82): what Claude's answers become, with the plain-English reader's own reading of

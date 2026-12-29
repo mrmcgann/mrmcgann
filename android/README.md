@@ -392,6 +392,25 @@ In the Play Console's Data safety, the names, addresses and phone numbers a memb
 (Name, Address, Phone number), and the booking is Financial info, Purchase history: collected, for app functionality. The
 courier company carries the parcel for us, so what it's sent isn't sharing.
 
+## Reviews & advice, and the New Car Showroom
+
+Migration 168; `docs/legal-basis.md` section 122. Each is on Discover and in My Tyrebiter's menu once there's something in it
+(`AppConfig.reading`, `AppConfig.showroom`: ours, or a partner's own website, which opens in the browser), and any link to
+`/reviews-advice…` or `/new-cars…` opens it.
+
+- `ui/Reading.kt`: the front page (each section's newest), a section or what a search found (`ReadingListScreen`: reviews by make
+  and model, advice under its topics), and a piece (`ArticleScreen`), drawn from `data/Reading.kt`'s `ArticleBlock`s: an article is
+  never markup. Who paid for it, who lent the car and whose it is come before the piece itself. A link to one of our own pages
+  opens here; any other, and a video, opens outside the app.
+- `ui/Showroom.kt`: the makes, a make's models, and a model: what's for sale (`LotCard`), and its versions with their drive-away
+  prices once a data company has them. The table's lines scroll together, each one's name staying where it is.
+- New, a demonstrator or used: the first question in List an item's details (`ListField.start`, `hints`, `choices(business)`,
+  `ListingForm.picked()`), a row on a listing, the first word on a card when it's new or a demonstrator, and Refine's "New or used".
+- `data/Reading.kt` and `data/Showroom.kt` hold the answers and the words (shared.json's `words.reading`, `words.showroom`,
+  `words.condition`), held by `ReadingTest` and app.json's cases. Screenshots "Reviews and advice", "Car reviews", "Buying advice",
+  "An article", "A buying guide", "New Car Showroom", "A make in the showroom", "A model in the showroom" and "List an item, new or
+  used", from `tests/fixtures/api`: nobody and nothing in them is real.
+
 ## Taking 360° spins
 
 For a business's team, whose role includes 360° spins (migration 167; `docs/legal-basis.md` section 121; the rules
@@ -471,5 +490,6 @@ report on it, and a report: `/account/disputes/…`), a member's page, List an i
 listings (`/sell/dashboard`, a tab with `?tab=`), shipping templates (`/sell/shipping-templates`), every store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`), compare (`/compare?ids=`), Help (`/help`, with
 `#section`), the legal documents (`/terms`, `/seller-agreement`, `/website-terms`, `/privacy`), finance (`/finance`,
 with `?lot=` or `?price=`), insurance (`/insurance`, with `?lot=`, `?make=`, `?model=`, `?year=`), inspections (`/inspections`, with `?lot=`), Find a
-mechanic (`/mechanics`, with `?near=` and `?within=`), Value my car (`/value-my-car`, with what's asked), the history reports they've bought (`/account/reports`, one at
+mechanic (`/mechanics`, with `?near=` and `?within=`), Value my car (`/value-my-car`, with what's asked), Reviews & advice (`/reviews-advice`, a
+section, and a piece in it), the New Car Showroom (`/new-cars`, a make, and a model of it), the history reports they've bought (`/account/reports`, one at
 `/account/reports/…`), signing in and joining. Every other page of the website opens in the phone's browser (`Browser.open`), never back into the app.

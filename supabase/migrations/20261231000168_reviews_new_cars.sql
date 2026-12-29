@@ -262,7 +262,7 @@ language sql stable security definer set search_path = public as $$
      order by b.section <> 'reviews', b.published_at desc limit least(greatest(p_limit, 1), 12)) a
 $$;
 
--- What the sitemap lists: our own (a publisher's points search engines at their page), and whether there's anything to read
+-- What the sitemap lists: our own (a publisher's is theirs to be found by), and whether there's anything to read
 create or replace function public.articles_sitemap() returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('sections', coalesce((select jsonb_agg(k order by at) from unnest(article_sections()) with ordinality x(k, at)
@@ -344,6 +344,7 @@ begin
     -- a publisher's words are theirs: where it goes and what it's about are ours to say
     if v_money is not null and v_money not in ('none', 'lent', 'paid') then raise exception 'article:say whether anyone paid for it or lent us anything for it'; end if;
     if v_money in ('lent', 'paid') and (v_by is null or char_length(v_by) > 80) then raise exception 'article:say who paid for it, or lent us what it''s about, in up to 80 characters'; end if;
+    if a.status = 'live' and a.flagged and v_money is null then raise exception 'article:say whether anyone paid for it or lent us anything for it'; end if;
     update articles set section = v_section, topic = v_topic, make = v_make, model = v_model, year = v_year, money = v_money, money_by = case when v_money in ('lent', 'paid') then v_by end,
       edited_by = auth.uid(), edited_at = now() where id = a.id returning * into a;
     return article_staff_doc(a);
@@ -482,17 +483,21 @@ $$;
 create or replace function public.article_feed_put(p_feed bigint, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare f article_feeds%rowtype; a articles%rowtype; v_title text := left(btrim(coalesce(p->>'title', '')), 140); v_at timestamptz := least(coalesce((p->>'published_at')::timestamptz, now()), now());
-  v_changed timestamptz := case when p->>'changed_at' is not null then least((p->>'changed_at')::timestamptz, now()) end; v_live boolean; v_had jsonb;
+  v_changed timestamptz := case when p->>'changed_at' is not null then least((p->>'changed_at')::timestamptz, now()) end; v_live boolean; v_had jsonb; v_held boolean;
 begin
   select * into f from article_feeds where id = p_feed;
   if f.id is null or not f.running then return null; end if;
   if char_length(v_title) < 5 or coalesce(p->>'guid', '') = '' then return null; end if;
   select * into a from articles where feed_id = p_feed and guid = left(p->>'guid', 500) for update;
   if a.id is not null then
-    -- the publisher changed it: their words, not where our team put it
+    -- the publisher changed it: their words, not where our team put it. If it says now that somebody paid for it, it waits for
+    -- one of us again, as it would have if it had come that way
+    v_held := coalesce((p->>'hold')::boolean, false) and not a.flagged and a.money is distinct from 'paid';
     v_had := jsonb_build_object('body', a.body, 'picture', a.picture);
     update articles set title = v_title, standfirst = left(coalesce(p->>'standfirst', ''), 300), body = p->'body', words = coalesce((p->>'words')::int, 0), author = left(nullif(p->>'author', ''), 80),
-      picture = nullif(p->'picture', 'null'::jsonb), original = p->>'original', changed_at = coalesce(v_changed, now()) where id = a.id;
+      picture = nullif(p->'picture', 'null'::jsonb), original = p->>'original', changed_at = coalesce(v_changed, now()),
+      flagged = a.flagged or coalesce((p->>'hold')::boolean, false), status = case when v_held and a.status = 'live' then 'draft' else a.status end,
+      money = case when not v_held then a.money end, money_by = case when not v_held then a.money_by end where id = a.id;
     return jsonb_build_object('id', a.id, 'new', false, 'had', v_had);
   end if;
   -- anything that says it was paid for waits for one of us, whatever was agreed

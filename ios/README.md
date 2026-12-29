@@ -347,6 +347,24 @@ In App Store Connect's App Privacy, the names, addresses and phone numbers a mem
 (Name, Physical Address, Phone Number), and the booking is Purchases, Purchase History: linked to them, for app functionality, not
 used for tracking. A courier is a service for something real, so it's paid for by card, never through Apple's own system.
 
+## Reviews & advice, and the New Car Showroom
+
+Migration 168; `docs/legal-basis.md` section 122. Each is on Discover and in My Tyrebiter's menu once there's something in it
+(`AppConfig.reading`, `AppConfig.showroom`: ours, or a partner's own website, which opens in the browser), and any link to
+`/reviews-advice…` or `/new-cars…` opens it.
+
+- `ReadingViews.swift`: the front page (each section's newest), a section or what a search found (`ReadingListView`: reviews by
+  make and model, advice under its topics), and a piece (`ArticleView`), drawn from the kit's `ArticleBlock`s: an article is never
+  markup. Who paid for it, who lent the car and whose it is come before the piece itself. A link to one of our own pages opens
+  here; any other, and a video, opens outside the app.
+- `ShowroomViews.swift`: the makes, a make's models, and a model: what's for sale (`LotCardView`), and its versions with their
+  drive-away prices once a data company has them. The table's lines scroll together, each one's name staying where it is.
+- New, a demonstrator or used: the first question in List an item's details (`ListField.start`, `hints`, `choices(business:)`,
+  `ListingForm.pick(condition:asks:)`), a row on a listing, the first word on a card when it's new or a demonstrator, and Refine's
+  "New or used".
+- The kit's `Reading.swift` and `Showroom.swift` hold the answers and the words (shared.json's `words.reading`, `words.showroom`,
+  `words.condition`), held by `ReadingTests` and app.json's cases.
+
 ## Taking 360° spins
 
 For a business's team, whose role includes 360° spins (migration 167; `docs/legal-basis.md` section 121; the rules
@@ -423,4 +441,4 @@ prompt. The app never asks to track: it has no advertising identifier.
 Links to the website open in the app (universal links, from the website's apple-app-site-association): a listing, a
 search, the watchlist, the account's pages (a purchase, filing a dispute report on it, and a report:
 `/account/disputes/…`), List an item (`/sell/new`, a draft with `?id=`), My listings (`/sell/dashboard`, a tab with
-`?tab=`), shipping templates (`/sell/shipping-templates`), signing in and joining (`Route.fromLink`, the Android app's are the same). An alert's link to every store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`), compare (`/compare?ids=`), Help (`/help`, with `#section`) or a legal document (`/terms`, `/seller-agreement`, `/website-terms`, `/privacy`), finance (`/finance`, with `?lot=` or `?price=`), insurance (`/insurance`, with `?lot=`, `?make=`, `?model=`, `?year=`), inspections (`/inspections`, with `?lot=`), Find a mechanic (`/mechanics`, with `?near=` and `?within=`), Value my car (`/value-my-car`, with what's asked) or the history reports they've bought (`/account/reports`, one at `/account/reports/…`) opens in the app too; the website's apple-app-site-association adds those paths once this app replaces the first one, which hasn't got them. Any other page of the website opens in Safari.
+`?tab=`), shipping templates (`/sell/shipping-templates`), signing in and joining (`Route.fromLink`, the Android app's are the same). An alert's link to every store (`/stores`), a store's page (`/stores/…`, with `?cat=` or `?q=`), compare (`/compare?ids=`), Help (`/help`, with `#section`) or a legal document (`/terms`, `/seller-agreement`, `/website-terms`, `/privacy`), finance (`/finance`, with `?lot=` or `?price=`), insurance (`/insurance`, with `?lot=`, `?make=`, `?model=`, `?year=`), inspections (`/inspections`, with `?lot=`), Find a mechanic (`/mechanics`, with `?near=` and `?within=`), Value my car (`/value-my-car`, with what's asked), Reviews & advice (`/reviews-advice`, a section, and a piece in it), the New Car Showroom (`/new-cars`, a make, and a model of it) or the history reports they've bought (`/account/reports`, one at `/account/reports/…`) opens in the app too; the website's apple-app-site-association adds those paths once this app replaces the first one, which hasn't got them. Any other page of the website opens in Safari.

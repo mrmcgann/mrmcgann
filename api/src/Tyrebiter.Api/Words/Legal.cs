@@ -25,10 +25,11 @@ public static partial class Legal
     /// Guide's fuel figures ([[fuel]]); and before you buy (register section 114): whether history reports are sold ([[reports]]),
     /// and whether there's anyone to book an inspection or a mechanic with ([[inspections]], [[mechanics]]; [[booking]] is either).
     /// Value my car (section 115): whether it's in the menus ([[value]]) and values number plates ([[plates]]); and whether couriers
-    /// can be booked (section 116: [[couriers]]).
+    /// can be booked (section 116: [[couriers]]). And (section 122) whether there's anything in Reviews &amp; advice ([[reading]]), and
+    /// whether our own New Car Showroom is open ([[showroom]]).
     /// </summary>
     public sealed record Site(string? LegalName, string? Abn, string? Phone, string? Email, string? SiteUrl, string? SignIn = null, bool WhatsApp = false, bool Background = false, bool Fuel = false,
-        bool Reports = false, bool Inspections = false, bool Mechanics = false, bool Value = false, bool Plates = false, bool Couriers = false);
+        bool Reports = false, bool Inspections = false, bool Mechanics = false, bool Value = false, bool Plates = false, bool Couriers = false, bool Reading = false, bool Showroom = false);
 
     private static readonly Dictionary<string, Raw> Docs = Load();
 
@@ -79,7 +80,9 @@ public static partial class Legal
             // Value my car, once it's in the menus, and by number plate once a valuer's connected (register section 115)
             .. site.Value ? new[] { "value" } : [], .. site.Plates ? new[] { "plates" } : [],
             // Book a courier, once there's a company to book them through (register section 116)
-            .. site.Couriers ? new[] { "couriers" } : []];
+            .. site.Couriers ? new[] { "couriers" } : [],
+            // Reviews & advice, once there's something in it, and our own New Car Showroom while it's open (register section 122)
+            .. site.Reading ? new[] { "reading" } : [], .. site.Showroom ? new[] { "showroom" } : []];
     }
 
     private static List<string[]>? TagsOf(JsonNode? v)

@@ -312,6 +312,18 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       one before it. Site health says when the API can't read it or can't draw, and when it's over a year old (`jobs.maps`).
       GitHub stops a workflow's schedule in a public repository nothing's been pushed to for 60 days.
     - Until there's one, businesses' addresses and "Get directions" show without a map, and Your store has no pin to put on.
+28. **Reviews & advice, and the New Car Showroom** (docs/legal-basis.md section 122; the reference site's are a publisher's). Both run
+    without anyone else: our team writes on Admin → Reviews & advice (the 20 guides that come with Tyrebiter are added there as
+    drafts, to read and put up before launch), and the showroom opens by itself with the first new car or demonstrator a business lists.
+    - **A publisher**: once it has agreed in writing, Admin → Reviews & advice → Add a publisher: its name, its feed's address (RSS
+      or Atom, https), and who gave the permission, when and what for. It's read each hour, and what comes in waits for our team
+      unless "Put new ones up without waiting for us" is ticked. Site health says when one hasn't come through (`jobs.feeds`).
+      "Their permission has ended" deletes everything of theirs, pictures and all.
+    - **New cars' versions and prices**: a data company's own class beside the one for development (`INewCarData` in
+      `Services/NewCarData.cs`: each model's versions, with whole drive-away prices for one state), its key as a secret, and its
+      name as `NewCars__Supplier`. It's read each day; Site health says when it hasn't come (`jobs.new_cars`), and its prices go by
+      themselves after a week.
+    - **A partner's showroom in place of ours**: Admin → New Car Showroom → "Send people to a partner's showroom", with its name and address.
 
 ## What it costs to run
 

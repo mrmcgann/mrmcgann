@@ -1654,4 +1654,28 @@ app of its own, Dealer 360°. Ours is in the Tyrebiter app itself, on iPhone and
 Not yet: tried on a real phone (with the testing before launch), a Ricoh camera joined straight to the app, an iPhone sending a spin with the
 app closed, and the first website and the Expo app.
 
-Next: the comparison's eighteenth build, reviews and advice with a new car showroom, waits on Rory's decision 4 there.
+## Stage 6, part 44: Reviews & advice, and the New Car Showroom (built; a publisher and a data company can be added)
+
+Rory (30 December 2026 in Auckland): "next is build 18", the comparison's eighteenth build. Trade Me has car reviews, news and buying and
+selling advice on its own site, most of it from CarExpert, and its New Car Showroom is a link to CarExpert's. Ours take either his own
+writers or a publisher, so neither waited for his decision 4. Migration 168, register section 122.
+
+- **New, a demonstrator or used.** Every vehicle, boat and aircraft listed says which it is now, as parts and gear always have. Something
+  that's been registered can't be listed as new, and only a business can list a demonstrator. Refine finds each.
+- **The New Car Showroom** gathers the new cars and demonstrators businesses list, by make and model, with who's authorised to sell the make,
+  what there is to read about it, and used ones. It opens by itself with the first one listed, and costs nothing to run. Our team can point
+  it at a partner's site instead, as Trade Me does.
+- **A data company's figures** go beside them once there's one: each model's versions, what each is like, and its whole drive-away price for
+  a state on a day. A price more than a week old goes by itself.
+- **Reviews & advice**: car reviews, news, features, and buying and selling advice, with a search, and reviews by make and model. Our team
+  writes them on a staff page, or a publisher's come in from its feed each hour once it's agreed in writing. Each says who wrote it, whose it
+  is, who lent the car, and who paid if anyone did.
+- **Twenty guides to start with**, 11 on buying and 9 on selling, written for Australia and for how Tyrebiter works. They're drafts: someone
+  on our team reads each one and puts it up.
+- On the website and in both apps, with staff pages for the articles and the showroom.
+
+Not yet: a publisher or a data company (whom to ask is in section 122), and the first website and the Expo app.
+
+Next: the comparison's nineteenth build, market data from other websites, waits on Rory's decision 5 there, and its twentieth, the rest of
+advertising, on his ad prices (decision 6). Its twenty-first, the last of the staff tools, and its twenty-second, an Apple Watch app and Siri,
+need nothing from him.

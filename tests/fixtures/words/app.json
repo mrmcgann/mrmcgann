@@ -12440,6 +12440,22 @@
         "a": "Yes. Businesses book our banner spots direct with us: the home page, between and beside search results, listing pages and watchlists, on the website and in our iPhone and Android apps (all but beside search results). A spot can be yours alone by the day or the week. Or buy it by the thousand views: the views you book are spread evenly over your dates and, between and beside search results and on listings, can be aimed at the categories, states and price ranges you choose. You can also have a native ad among the listings in search results, laid out like a listing with your picture, headline, words and button; it's bought by the thousand views and can be aimed the same way. So is the first ad place there on desktops and tablets: a large banner (640 × 360), or a video of up to 30 seconds that plays with the sound off until someone turns it on, with the banner in its place whenever it can't play. Up to three banners in each booking take turns. Every ad is marked \"Advertisement\" and checked before it runs. You can see how it's going any time: log in with the email address you gave us and open Advertising in My Tyrebiter, for its views, clicks and click-through rate by day, banner, size and page (and a video's plays, how far through people watched and the seconds watched), and your report comes the morning after it ends (totals only, never who). If a booking by the thousand views falls behind, we talk to you before it ends. A business with its store on show can also book Dealer Ads: its own ads on the home page and in search results, shown to people in the postcodes it chooses and to members who looked at its listings, or listings like them, from $1,230 + GST, and at least $410 + GST a month. See Advertise with us at the bottom of any page."
       },
       {
+        "q": "What's a demonstrator?",
+        "a": "A car (or any other vehicle or boat) that belongs to the business selling it: its staff have driven it, and so have people trying it out, but it's never been sold to anyone. It usually costs less than a new one. Ask how far it's been driven, whether it's been registered and since when, and how long the maker's warranty has left: it usually starts the day a car's first registered. Only businesses can list one."
+      },
+      {
+        "q": "What do new and used mean on a listing?",
+        "a": "New means it's never been registered and never been used (parts and gear: never fitted or worn). Used is everything else, apart from a business's demonstrators. The seller says which it is, and has to get it right. If something listed as new turns out to have been registered or used, tell us with Report this listing."
+      },
+      {
+        "q": "How do I find one?",
+        "a": "In Refine, under New or used, choose New, Demonstrators or Used. On a card, new things and demonstrators say so."
+      },
+      {
+        "q": "How do I list a new car or a demonstrator?",
+        "a": "On the Details step of List an item, choose New or Demonstrator under New or used (a demonstrator needs a business membership). It can't be new if it's been registered, or if it's been driven more than the trip to your yard and a little around it. If it was built in an earlier year, say so in your description. In a stock file, use the Condition column. While our New Car Showroom is open, a car listed as either shows there too, at no extra cost."
+      },
+      {
         "q": "What do the safety stars on a car mean?",
         "a": "How that model has done in real crashes in Australia and New Zealand, from 1 star (worst) to 5 (best). Protecting its driver is how well it looks after the person driving in a crash. Protecting other people is how well it looks after everyone outside it: people in other cars, on bikes and on foot. Avoiding a crash is how seldom it's in one, measured only against cars of its own kind (a small car against other small cars, not against utes). The stars are for the model and years shown, as it was built. They say nothing about the condition of the one for sale, so have it looked over before you buy."
       },
@@ -13329,6 +13345,18 @@
         },
         {
           "text": " We take it down when it breaks these rules, or when a court or tribunal tells us to, and we tell both people why. The person feedback is about can report it from their sale page: we look at every report and decide within 7 days."
+        }
+      ]
+    },
+    {
+      "html": "<b>New, a demonstrator or used.</b> Your listing says which it is, and it has to be right. New means it has never been registered and never been used, by you or anyone else (parts and gear: never fitted or worn); a new vehicle has only the kilometres it took to deliver it and move it around. If it was built in an earlier year, say so. A demonstrator is a business’s own vehicle, driven by its staff and by people trying it out, and never sold to anyone: only a business can list one. Everything else is used, however little it’s been driven. A business’s new cars and demonstrators can also show in our New Car Showroom, at no extra cost, while they’re listed.",
+      "runs": [
+        {
+          "text": "New, a demonstrator or used.",
+          "bold": true
+        },
+        {
+          "text": " Your listing says which it is, and it has to be right. New means it has never been registered and never been used, by you or anyone else (parts and gear: never fitted or worn); a new vehicle has only the kilometres it took to deliver it and move it around. If it was built in an earlier year, say so. A demonstrator is a business’s own vehicle, driven by its staff and by people trying it out, and never sold to anyone: only a business can list one. Everything else is used, however little it’s been driven. A business’s new cars and demonstrators can also show in our New Car Showroom, at no extra cost, while they’re listed."
         }
       ]
     },

@@ -18539,6 +18539,17 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('publishers: their words stay theirs', !r.error && r.rows[0].x.title === 'Lyrebird Alto priced' && r.rows[0].x.section === 'features', r.error);
   q = await put({ title: 'Lyrebird Alto priced again', changed_at: '2026-12-02T00:00:00Z', body: [BODY[0]] });
   ok('publishers: changed by them, it is changed here, where our team put it', q.new === false && q.had.body.length === 2 && (await srv(`select section || ' ' || title x from articles where id = ${P1}`)) === 'features Lyrebird Alto priced again', JSON.stringify(q));
+  // one that was up, and says now that somebody paid for it
+  q = await put({ title: 'Lyrebird Alto priced again', hold: true, changed_at: '2026-12-02T00:00:00Z', body: [BODY[0]] });
+  ok('publishers: one that says since that somebody paid for it comes down until one of us has said who by', q.new === false && (await srv(`select status || flagged || (money is null) x from articles where id = ${P1}`)) === 'drafttruetrue', JSON.stringify(q));
+  r = await act(P1, 'publish');
+  ok('publishers: and is not put back without it', !!r.error && r.error.includes('say whether anyone paid'), r.error);
+  await save({ id: P1, title: 'x', section: 'features', make: 'Lyrebird', model: 'Alto', money: 'paid', money_by: 'Sample Tyres' });
+  r = await act(P1, 'publish');
+  await put({ title: 'Lyrebird Alto priced again', hold: true, changed_at: '2026-12-02T00:00:00Z', body: [BODY[0]] });
+  ok('publishers: once it is said, it goes back up, and stays up when they change it again', !r.error && (await srv(`select status || ' ' || money || ' ' || money_by x from articles where id = ${P1}`)) === 'live paid Sample Tyres', r.error);
+  r = await save({ id: P1, title: 'x', section: 'features', make: 'Lyrebird', model: 'Alto', money: null });
+  ok('publishers: and what is up never stops saying it', !!r.error && r.error.includes('say whether anyone paid'), r.error);
   q = await srv(`select article_feed_known(${F.id}, array['g1', 'nope']) x`);
   ok('publishers: the API asks which it has', same(Object.keys(q), ['g1']) && q.g1.at.startsWith('2026-12-02'), JSON.stringify(q));
   ok("publishers: theirs aren't in our sitemap", !(await srv(`select articles_sitemap() x`)).articles.some((a) => a.slug.includes('alto-priced')));

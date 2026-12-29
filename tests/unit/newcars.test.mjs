@@ -13,6 +13,8 @@ import { MARKET_CATEGORIES } from '../../src/lib/marketplace.ts';
 import { STOCK_VALUES } from '../../src/lib/stockFile.ts';
 import { MARKET_PAGES, readingSitemap, ROBOTS_DISALLOW } from '../../src/lib/sitemap.ts';
 import { staffCanDo, staffCanOpen } from '../../src/lib/staffRoles.ts';
+import { ARTICLE_LIMITS } from '../../src/lib/articles.ts';
+import { LEGAL_DOCS, legalDoc, MARKET_TERMS_VERSION } from '../../src/content/marketplace.ts';
 import { fnText, migration, writtenAgain } from './copies.mjs';
 
 let pass = 0, fail = 0;
@@ -109,6 +111,20 @@ const rows = { listings: [], stores: [], showroom: ['bilby/digger', 'bilby/outba
 same('sitemap: the showroom, each make and each model', readingSitemap(rows, 'https://t').map((e) => e.url), ['https://t/new-cars', 'https://t/new-cars/bilby', 'https://t/new-cars/wombat', 'https://t/new-cars/bilby/digger', 'https://t/new-cars/bilby/outback', 'https://t/new-cars/wombat/one']);
 ok('sitemap: nothing while it isn\'t shown, or is a partner\'s', readingSitemap({ listings: [], stores: [], showroom: null }, 'https://t').length === 0 && readingSitemap({ listings: [], stores: [] }, 'https://t').length === 0
   && !MARKET_PAGES.some((p) => p.startsWith('/new-cars')) && !ROBOTS_DISALLOW.some((p) => '/new-cars'.startsWith(p)));
+
+// ---------- the legal copy ----------
+const docs = (site) => Object.fromEntries(Object.keys(LEGAL_DOCS).map((d) => [d, JSON.stringify(legalDoc(d, {}, { siteUrl: 'https://t', ...site }))]));
+const shut = docs({}), open = docs({ reading: true, showroom: true });
+ok('Help: what a demonstrator is comes first where its link goes, always', S.SHOWROOM_PAGE.aboutHref === '/help#h-new-cars' && [shut, open].every((x) => /"h-new-cars","New cars, and reviews and advice",\[\["What's a demonstrator\?/.test(x.help)));
+ok('Help: the showroom only while ours is open, and the articles only once there are some', !/What's the New Car Showroom\?|Who writes the reviews/.test(shut.help) && /What's the New Car Showroom\?/.test(open.help) && /Who writes the reviews/.test(open.help)
+  && !/Who writes the reviews/.test(docs({ showroom: true }).help) && !/What's the New Car Showroom\?/.test(docs({ reading: true }).help) && !/\[\[[a-z|]+\]\]/.test(shut.help + open.help + shut.privacy + open.privacy));
+ok('Privacy: what reading an article tells anybody, once there are some', !/Reviews and advice/.test(shut.privacy) && /tells its writer or publisher nothing about you/.test(open.privacy));
+ok('Help: a data company\'s prices are the whole price, and go once they\'re a week old', /the whole price for a private buyer in the state it names, on the day it says/.test(open.help) && /more than a week old/.test(open.help));
+ok('Help: our guides are checked at least once a year, as our team\'s list asks', ARTICLE_LIMITS.checkDays === 365 && /checks each guide against the rules at least once a year/.test(open.help));
+ok('seller terms: what new and a demonstrator mean, as the form says them', /New means it has never been registered and never been used/.test(shut['seller-terms']) && /never sold to anyone: only a business can list one/.test(shut['seller-terms'])
+  && /never been registered and never used/.test(N.CONDITION_WORDS.hints.new) && /never sold to anyone/.test(N.CONDITION_WORDS.hints.demo));
+ok('terms: the seller answers for it, and our articles aren\'t legal advice', /whether it’s new, a demonstrator or used/.test(shut.terms) && /not legal or financial advice/.test(shut['website-terms']));
+ok('terms: their version is the database\'s', sql.includes(`"buyer_version": "${MARKET_TERMS_VERSION}", "seller_version": "${MARKET_TERMS_VERSION}"`));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
