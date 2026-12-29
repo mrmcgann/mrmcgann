@@ -226,20 +226,37 @@ extension AppWindow {
 /// three views either way (a message half written stays written when the iPad's turned).
 struct TwoColumns: Layout {
     let paired: Bool
-    /// how wide the side is
-    let side: CGFloat
+    /// how wide the side is, or its share of the page
+    private let side: CGFloat
+    private let share: CGFloat?
     var spacing: CGFloat = 20
 
     init(_ window: AppWindow, spacing: CGFloat = 20) {
         paired = window.paired
         // as wide as it needs, and never more than about half of a narrow page
         side = min(Layouts.price, window.pane * 0.46 - Layouts.gutterWide)
+        share = nil
         self.spacing = spacing
     }
 
+    /// The side's something to look at (a spin): down the left and the wider of the two, with what's said and done about it
+    /// beside it.
+    init(looking window: AppWindow, spacing: CGFloat = 20) {
+        paired = window.paired
+        side = 0
+        share = 0.56
+        self.spacing = spacing
+    }
+
+    /// How wide the side is, and the column beside it.
+    private func columns(_ width: CGFloat) -> (side: CGFloat, beside: CGFloat) {
+        let side = share.map { (width - Layouts.between) * $0 } ?? side
+        return (side, width - side - Layouts.between)
+    }
+
     private func widths(_ width: CGFloat) -> [CGFloat] {
-        let left = width - side - Layouts.between
-        return paired ? [left, side, left] : [width, width, width]
+        let two = columns(width)
+        return paired ? [two.beside, two.side, two.beside] : [width, width, width]
     }
 
     private func heights(_ width: CGFloat, _ parts: Subviews) -> [CGFloat] {
@@ -257,8 +274,12 @@ struct TwoColumns: Layout {
         let w = widths(bounds.width), h = heights(bounds.width, subviews)
         guard h.count == 3 else { return }
         let under = bounds.minY + h[0] + spacing
+        // the side's on the right, or on the left when it's something to look at
+        let two = columns(bounds.width)
+        let main = share == nil ? bounds.minX : bounds.maxX - two.beside
+        let aside = share == nil ? bounds.maxX - two.side : bounds.minX
         let at = paired
-            ? [CGPoint(x: bounds.minX, y: bounds.minY), CGPoint(x: bounds.maxX - side, y: bounds.minY), CGPoint(x: bounds.minX, y: under)]
+            ? [CGPoint(x: main, y: bounds.minY), CGPoint(x: aside, y: bounds.minY), CGPoint(x: main, y: under)]
             : [CGPoint(x: bounds.minX, y: bounds.minY), CGPoint(x: bounds.minX, y: under), CGPoint(x: bounds.minX, y: under + h[1] + spacing)]
         // each as it was measured: told its own height, a stack shares it out and can cut a line of words short
         for i in 0..<3 { subviews[i].place(at: at[i], proposal: ProposedViewSize(width: w[i], height: nil)) }

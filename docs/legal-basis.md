@@ -3392,8 +3392,9 @@ are marked in the app; the background blur is applied by itself for those who've
 taken of something that isn't in the inventory yet, and is joined to it later by its stock number. Trade Me's page for the app in the App
 Store says a later version stops taking pictures when the phone's tilted. Its interior spins need a Ricoh camera the app supports.
 
-Ours is in the Tyrebiter app itself, under 360° spins in My Tyrebiter, for a business's owner and the people on its team. It takes the outside, looks at it and
-sends it, adds the inside from a 360° camera's own photo, marks the hotspots, and turns the blur on and off. Migration 167.
+Ours is in the Tyrebiter app itself, under 360° spins in My Tyrebiter, for a business's owner and the people on its team. It takes the
+outside, looks at it and sends it, adds the inside from a 360° camera's own photo, marks the hotspots, and turns the blur on and off.
+Migration 167.
 
 | Position | Built in | Source |
 | --- | --- | --- |
@@ -3413,7 +3414,7 @@ sends it, adds the inside from a 360° camera's own photo, marks the hotspots, a
 | What members are told: seller terms s 11 (a spin can be taken in our apps, and our servers draw the blur), Help ("How do I add a 360° spin?" and "How do I add the inside, hotspots or a blurred background to a spin?") and Privacy ("What we collect", "Blurring a spin's background"). Version 30 December 2026. | `src/content/marketplace.ts`; `tests/unit/spincapture.test.mjs`, `spinspots.test.mjs` | APPs 1 and 5 |
 
 Not yet: tried on a real phone (with the testing before launch); a Ricoh camera joined to the app itself (its own app takes the photo, and
-ours reads it); an iPhone sending a spin with the app closed; more than one spin of a listing; and the first website and the Expo app.
+ours reads it); an iPhone sending a spin with the app closed; and the first website and the Expo app.
 
 Sources:
 - Trade Me, "A guide to Dealer 360°": https://www.trademe.co.nz/c/dealership/article/dealer-360-guide

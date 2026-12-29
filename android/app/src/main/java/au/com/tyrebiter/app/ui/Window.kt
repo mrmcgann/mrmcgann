@@ -236,11 +236,13 @@ private fun SideTab(t: Tab, on: Boolean, unread: Int, named: Boolean, pick: () -
  * A page of a [first] part, a [side] (what it costs and what to do about it) and the [rest]: one above the other on a phone,
  * or with room for two columns the side down the right, each column scrolled on its own so the price is there however far down
  * the rest goes. The parts are the same ones either way (a message half written stays written when the tablet's turned).
+ * [looking]: the side's something to look at (a spin), so it's down the left and the wider of the two, with what's said and
+ * done about it beside it.
  */
 @Composable
 fun TwoColumns(
     scroll: ScrollState, first: @Composable () -> Unit, side: @Composable () -> Unit, rest: @Composable () -> Unit,
-    modifier: Modifier = Modifier, gap: Dp = 20.dp,
+    modifier: Modifier = Modifier, gap: Dp = 20.dp, looking: Boolean = false,
 ) {
     val window = LocalAppWindow.current
     val firstNow by rememberUpdatedState(first)
@@ -256,15 +258,25 @@ fun TwoColumns(
         // the page's margin is each column's own, so a finger or a wheel anywhere across the page scrolls the one it's over
         Row(modifier.fillMaxSize()) {
             CompositionLocalProvider(LocalGutter provides 0.dp) {
+                val aside = rememberScrollState()
+                if (looking) {
+                    Column(
+                        Modifier.weight(0.56f).fillMaxHeight().verticalScroll(aside).padding(start = gutter, end = Layouts.between / 2, bottom = 32.dp),
+                        verticalArrangement = space,
+                    ) { beside() }
+                }
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().verticalScroll(scroll).padding(start = gutter, end = Layouts.between / 2, bottom = 32.dp),
+                    Modifier.weight(if (looking) 0.44f else 1f).fillMaxHeight().verticalScroll(scroll)
+                        .padding(start = if (looking) Layouts.between / 2 else gutter, end = if (looking) gutter else Layouts.between / 2, bottom = 32.dp),
                     verticalArrangement = space,
                 ) { one(); more() }
-                Column(
-                    Modifier.width(width + gutter + Layouts.between / 2).fillMaxHeight().verticalScroll(rememberScrollState())
-                        .padding(start = Layouts.between / 2, end = gutter, bottom = 32.dp),
-                    verticalArrangement = space,
-                ) { beside() }
+                if (!looking) {
+                    Column(
+                        Modifier.width(width + gutter + Layouts.between / 2).fillMaxHeight().verticalScroll(aside)
+                            .padding(start = Layouts.between / 2, end = gutter, bottom = 32.dp),
+                        verticalArrangement = space,
+                    ) { beside() }
+                }
             }
         }
     } else {

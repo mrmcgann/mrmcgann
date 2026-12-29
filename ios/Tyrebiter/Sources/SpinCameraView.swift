@@ -654,7 +654,11 @@ struct SpinOverlay: View {
                         }
                     }
                     .frame(maxWidth: .infinity)
-                    if let widest, !going { lensButton(widest) }
+                    ZStack(alignment: .topTrailing) {
+                        // as wide as Cancel where there's room, so what it says is over the middle of the picture
+                        if across { PillButton(title: a["cancel"], kind: .white, height: 44) {}.hidden().accessibilityHidden(true) }
+                        if let widest, !going { lensButton(widest) }
+                    }
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
                 // Start and Stop stay where they are, under a thumb, whatever else there is to say

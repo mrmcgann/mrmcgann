@@ -58,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -455,7 +456,11 @@ fun BoxScope.SpinOverlay(
                         )
                     }
                 }
-                if (widest != null && !going) LensButton(widest, wide, a["lens"], lens)
+                Box(contentAlignment = Alignment.TopEnd) {
+                    // as wide as Cancel where there's room, so what it says is over the middle of the picture
+                    if (across) PillButton(a["cancel"], {}, Modifier.alpha(0f).clearAndSetSemantics {}, kind = ButtonKind.White, height = 44.dp, enabled = false)
+                    if (widest != null && !going) LensButton(widest, wide, a["lens"], lens)
+                }
             }
             if (taker.stage == SpinTaker.Stage.Counting) {
                 Text(

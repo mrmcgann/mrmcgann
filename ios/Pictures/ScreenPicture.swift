@@ -292,11 +292,11 @@ struct ScreenPicture {
             model.draft?.kind = "damage"
             model.draft?.label = "Scratch on the tailgate"
             model.draft?.note = "About 10 cm long."
-            return AnyView(NavigationStack { SpotsEditorView(lot: 10717, w: w, model: model) {} })
+            return AnyView(InWindow { SpotsEditorView(lot: 10717, w: w, model: model) {} })
         },
         ScreenPicture(name: "Hotspots, the list", at: spinning, member: true, answers: spins) { room in
             guard let w = room.app.words.spinMake else { return AnyView(EmptyView()) }
-            return AnyView(NavigationStack { SpotsEditorView(lot: 10717, w: w) {} })
+            return AnyView(InWindow { SpotsEditorView(lot: 10717, w: w) {} })
         },
         ScreenPicture(name: "Time for an update") { room in
             room.app.config = AppConfig(minIOS: "99.0.0")
@@ -324,6 +324,18 @@ private struct FilterPicture: View {
         if let words = room.app.words.search, let data = try? room.answer("search.json"), let page = try? JSONDecoder().decode(SearchPage.self, from: data) {
             FilterSheet(words: words, categories: room.app.shared.categories, kinds: room.app.words.sell?.kinds ?? [:], filters: page.filters,
                         facets: page.facets, total: page.facets?.total, apply: { _ in }, close: {})
+        }
+    }
+}
+
+/// A page on its own, told the window it's in and given a page's margin, as the app's own root does.
+private struct InWindow<Screen: View>: View {
+    @ViewBuilder let screen: () -> Screen
+
+    var body: some View {
+        GeometryReader { geo in
+            let window = AppWindow(width: geo.size.width, height: geo.size.height)
+            NavigationStack { screen().safeAreaPadding(.horizontal, window.margin(.page)) }.environment(\.appWindow, window)
         }
     }
 }

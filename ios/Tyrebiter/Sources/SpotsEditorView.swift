@@ -157,6 +157,7 @@ struct SpotsEditorView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     @Environment(\.openURL) private var openURL
+    @Environment(\.appWindow) private var window
     let w: SpinMakeWords
     let done: () -> Void
     @State private var model: SpotsModel
@@ -171,9 +172,14 @@ struct SpotsEditorView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            Group {
                 if let page = model.page {
-                    content(page)
+                    // with room for two, the spin stays in sight beside the form
+                    TwoColumns(looking: window, spacing: 16) {
+                        part { head(page) }
+                        part { view(page) }.staysInSight(window.paired)
+                        part { rest(page) }
+                    }
                 } else if model.failed {
                     EmptyBox(title: s["failed"], sub: "") { PillButton(title: s["again"]) { Task { await model.load(app.api, member) } } }
                 } else {
@@ -181,15 +187,23 @@ struct SpotsEditorView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Metrics.gutter)
+            .coordinateSpace(.named(TwoColumns.page))
+            // side by side it has all the room there is, not just the listing's own page's
+            .padding(.horizontal, Metrics.gutter + window.margin(.full) - window.margin(.page))
             .padding(.vertical, 20)
         }
+        .coordinateSpace(.named(TwoColumns.screen))
         .background(Palette.bg)
         .task { if model.page == nil { await model.load(app.api, member) } }
     }
 
+    private func part(@ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 16) { content() }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Whose they are, and which of them: on the spin or inside.
     @ViewBuilder
-    private func content(_ page: SpotsPage) -> some View {
+    private func head(_ page: SpotsPage) -> some View {
         Text(Words.fill(s["title"], ["title": page.title])).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
         if model.draft == nil { Text(s["lede"]).font(Txt.muted).foregroundStyle(Palette.muted) }
         if page.inside != nil {
@@ -198,7 +212,11 @@ struct SpotsEditorView: View {
             }
             .disabled(model.draft != nil)
         }
-        view(page)
+    }
+
+    /// What's under the spin, or beside it: the one being placed, or the list of them.
+    @ViewBuilder
+    private func rest(_ page: SpotsPage) -> some View {
         if let said = model.said { NoticeBox(text: said, ok: true) }
         if model.draft != nil {
             form(page)

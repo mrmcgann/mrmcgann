@@ -1905,6 +1905,7 @@ fun SpinReadyPreview() = OverTheCamera(remember { walked(0.0) })
 
 @PreviewTest
 @Preview(name = "Take a spin, walking round", widthDp = 860, heightDp = 400, showBackground = true)
+@Preview(name = "Take a spin, walking round, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
 @Composable
 fun SpinWalkingPreview() = OverTheCamera(remember { walked(128.0) })
 
@@ -1938,6 +1939,7 @@ fun SpinLookPreview() = TyrebiterTheme {
 @PreviewTest
 @Preview(name = "Hotspots, adding one", widthDp = 412, heightDp = 1900, showBackground = true)
 @Preview(name = "Hotspots, the list", widthDp = 412, heightDp = 1500, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Hotspots, adding one, on a tablet", widthDp = 1280, heightDp = 1000, device = BIG, showBackground = true)
 @Composable
 fun SpotsEditorPreview() = Frame(Tab.Account, spinning, dealer(), on = listOf(Route.Account, Route.DealerSpins, Route.DealerSpin(10717))) {
     val session = LocalMember.current

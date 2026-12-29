@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -206,38 +207,52 @@ fun SpotsEditor(lot: Long, shared: Shared, done: () -> Unit) {
 fun SpotsContent(model: SpotsModel, shared: Shared, done: () -> Unit) {
     val s = shared.words.spinMake.spots
     val page = model.page
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        when {
-            page == null && model.failed -> Empty(s["failed"], "") { PillButton(s["again"], model::load) }
-            page == null -> Loading()
-            else -> {
-                Text(MemberWords.fill(s["title"], mapOf("title" to page.title)), style = T.d3, modifier = Modifier.semantics { heading() })
-                val d = model.draft
-                if (d == null) Text(s["lede"], style = T.muted)
-                if (page.inside != null) {
-                    ChipRow(
-                        listOf("outside" to "${s["onSpin"]} (${model.count("outside")})", "inside" to "${s["onInside"]} (${model.count("inside")})"),
-                        model.place, enabled = d == null, pick = model::choose,
-                    )
-                }
-                View(model, page, shared)
-                model.said?.let { Notice(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, ok = true) }
-                if (d != null) SpotForm(model, page, d, shared)
-                else {
-                    model.error?.let { Notice(it) }
-                    Mine(model, page, shared)
-                }
-                if (d == null) {
-                    PillButton(s["done"], done, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
-                    s.list("rules").forEach { Text("• $it", style = T.small) }
-                }
-            }
+    if (page == null) {
+        Column(Modifier.fillMaxSize().padding(horizontal = Shape.gutter, vertical = 20.dp)) {
+            if (model.failed) Empty(s["failed"], "") { PillButton(s["again"], model::load) } else Loading()
         }
+        return
+    }
+    // with room for two, the spin stays in sight beside the form: then the page has all the room there is, not the listing's own
+    Pane(Spread.Full) {
+        TwoColumns(
+            rememberScrollState(),
+            first = {
+                Part {
+                    Text(MemberWords.fill(s["title"], mapOf("title" to page.title)), style = T.d3, modifier = Modifier.semantics { heading() })
+                    if (model.draft == null) Text(s["lede"], style = T.muted)
+                    if (page.inside != null) {
+                        ChipRow(
+                            listOf("outside" to "${s["onSpin"]} (${model.count("outside")})", "inside" to "${s["onInside"]} (${model.count("inside")})"),
+                            model.place, enabled = model.draft == null, pick = model::choose,
+                        )
+                    }
+                }
+            },
+            side = { Part { View(model, page, shared) } },
+            rest = {
+                Part {
+                    val d = model.draft
+                    model.said?.let { Notice(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, ok = true) }
+                    if (d != null) {
+                        SpotForm(model, page, d, shared)
+                    } else {
+                        model.error?.let { Notice(it) }
+                        Mine(model, page, shared)
+                        PillButton(s["done"], done, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)
+                        s.list("rules").forEach { Text("• $it", style = T.small) }
+                    }
+                }
+            },
+            modifier = Modifier.padding(top = 20.dp), gap = 16.dp, looking = true,
+        )
     }
 }
+
+/** One of the editor's parts, in from the page's edge while it's the only column. */
+@Composable
+private fun Part(content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxWidth().padding(horizontal = Shape.gutter), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
 
 /** The spin or the inside with its dots: tapped where a hotspot is while one's being placed. */
 @Composable
