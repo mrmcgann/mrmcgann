@@ -123,8 +123,8 @@ ok('inbox: a viewing request quoted with its time', W.leadSaid({ ...lead, kind: 
   && W.leadSaid({ kind: 'general', message: ' Hi ' }) === 'Hi');
 const href = W.leadReplyHref({ ...lead, kind: 'trade_in', trade_in: { year: 2015, make: 'Toyota', model: 'Corolla', km: 120500 } });
 ok('inbox: and in the reply', decodeURIComponent(href.split('&body=')[1]).endsWith('wrote:\r\n> 2015 Toyota Corolla\r\n> Kilometres: 120,500\r\n> \r\n> Can I bring it Saturday?'), href);
-ok('inbox: a finance enquiry says it is one, and the menu has the enquiry forms after the inbox, live chat and its offers', W.leadSaid({ kind: 'finance', message: 'Could I put $5,000 in?' }) === 'Asked about finance.\n\nCould I put $5,000 in?'
-  && W.DEALER_NAV.map(([, l]) => l).slice(0, 6).join() === 'Dashboard,Inbox,Live chat,Special and finance offers,Watchlist offers,Enquiry forms');
+ok('inbox: a finance enquiry says it is one, and the menu has the enquiry forms after the inbox, live chat, its offers and its boosts', W.leadSaid({ kind: 'finance', message: 'Could I put $5,000 in?' }) === 'Asked about finance.\n\nCould I put $5,000 in?'
+  && W.DEALER_NAV.map(([, l]) => l).slice(0, 7).join() === 'Dashboard,Inbox,Live chat,Special and finance offers,Watchlist offers,Boosts,Enquiry forms');
 
 // the words: a listing (never "vehicle"), never "Sign in", plain sentences
 const words = text([E.ENQUIRY_WORDS, E.ENQUIRY_KINDS, E.REPLY_WORDS, E.REPLY_DEFAULTS, W.FORMS_PAGE, W.INBOX_KINDS, W.LEAD_KIND_TAG, W.INBOX_PAGE, MARKET_ALERT_ROWS]);

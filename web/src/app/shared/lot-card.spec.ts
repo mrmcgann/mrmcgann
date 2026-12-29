@@ -38,6 +38,20 @@ describe('LotCard', () => {
     expect((f.nativeElement as HTMLElement).querySelector('[data-testid="card-asking"]')!.textContent!.trim()).toBe('Asking price$49,500');
   });
 
+  it('says Featured, and why, on what a seller paid to come before others: Premium, or a dealer\'s boost (migration 165)', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const f = TestBed.createComponent(LotCard);
+    for (const wide of [false, true]) {
+      for (const [o, featured] of [[{ package: 'premium' }, true], [{ package: 'basic', boosted: true }, true], [{ package: 'standard', boosted: false }, false], [{ package: 'premium', status: 'sold', sold_price: 9 }, false]] as const) {
+        f.componentRef.setInput('lot', { ...(lot as object), ...o });
+        f.componentRef.setInput('wide', wide);
+        await f.whenStable();
+        const tag = (f.nativeElement as HTMLElement).querySelector('.feat-tag');
+        expect([JSON.stringify(o), tag?.textContent ?? null, tag?.getAttribute('title') ?? null]).toEqual([JSON.stringify(o), featured ? 'Featured' : null, featured ? 'The seller paid for this listing to come before others in the default order' : null]);
+      }
+    }
+  });
+
   it("lays out a search result as the reference site's: who's selling, the facts with their icons, the prices", async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const f = TestBed.createComponent(LotCard);

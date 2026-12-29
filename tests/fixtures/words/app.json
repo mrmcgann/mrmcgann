@@ -2155,6 +2155,56 @@
       "watch": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
     }
   ],
+  "paidOrder": [
+    {
+      "f": {},
+      "out": true
+    },
+    {
+      "f": {
+        "sort": "featured"
+      },
+      "out": true
+    },
+    {
+      "f": {
+        "sort": "price"
+      },
+      "out": false
+    },
+    {
+      "f": {
+        "sort": "near",
+        "near": "Toowoomba, QLD 4350"
+      },
+      "out": false
+    },
+    {
+      "f": {
+        "sort": "near"
+      },
+      "out": true
+    },
+    {
+      "f": {
+        "view": "closed"
+      },
+      "out": false
+    },
+    {
+      "f": {
+        "cat": "trucks"
+      },
+      "out": true
+    },
+    {
+      "f": {
+        "cat": "trucks",
+        "sort": "ending"
+      },
+      "out": false
+    }
+  ],
   "saveLabel": [
     {
       "f": {},
@@ -10713,7 +10763,11 @@
       },
       {
         "q": "What does Featured mean?",
-        "a": "The seller paid for Premium, so their listing comes first in our default order, “Featured first”. It's not our recommendation. Choose “Closing soonest” or another order to see every listing alike."
+        "a": "The seller paid for their listing to come before others in our default order, “Featured first”: for Premium or, if they're a dealer, for a package that includes it or a boost. It's not our recommendation. Choose “Closing soon” or another order to see every listing alike."
+      },
+      {
+        "q": "How are search results ordered?",
+        "a": "The way you choose, at the top of the results: the lowest price, the ones closing soon, the latest, the nearest to you and more. Each of those treats every listing alike. If you don't choose, you see “Featured first”, the only order sellers can pay to be higher in. Listings a dealer has boosted come first, for the 7 days it paid for. The rest go by what their seller paid for: a dealer's Ultimate package, then Premium, a dealer's Enhanced package, Standard, and a dealer's Lite package, with the ones listed (or put back up) last first in each. Basic listings come after those, the soonest to close first. Premium and boosted ones are marked “Featured”."
       },
       {
         "q": "Can I change my mind about a bid?",
@@ -10809,7 +10863,7 @@
       },
       {
         "q": "What do the packages do?",
-        "a": "They change where and how your listing is shown: Standard comes above Basic in our default order with up to 20 photos and a subtitle; Premium comes first, marked Featured, with a highlighted card and a spot on the home page too. They don't change what buyers pay, and we don't promise a number of views or bids. You can promote a live listing later and pay only the difference."
+        "a": "They change where and how your listing is shown: Standard comes above Basic in our default order with up to 20 photos and a subtitle; Premium comes above Standard, marked Featured, with a highlighted card and a spot on the home page too. (Dealers can pay to come above Premium, with their dearest package or a boost.) They don't change what buyers pay, and we don't promise a number of views or bids. You can promote a live listing later and pay only the difference."
       },
       {
         "q": "How long does my auction run?",
@@ -10974,6 +11028,10 @@
       {
         "q": "What's a dealer package?",
         "a": "For dealers listing more than 10 at a time: you pay by the month for a level and how many listings you have up at once (each listing a month: Lite $47.30, Standard $81.40, Enhanced $95.70, Premium $162.80 and Ultimate $234.30, including GST), your store page is included, and each listing up to your number lists with no listing fee, shown your level's way and placed in search by it. Asking-price listings stay up while your package does. Choose one on Your store once we've checked your dealer licence (not a motor dealer, but listing lots? Call us). A dearer package starts straight away, a cheaper one with your next month."
+      },
+      {
+        "q": "What's a boost?",
+        "a": "A way back to the top of search for a business with a Premium or Ultimate dealer package. One comes with the package: two weeks after a listing was last at the top of its level, it goes back there by itself. The other you buy for 7 days, at $16.50 (including GST) for each listing it lifts: on your dealer dashboard, go to Boosts. Everything you have live but cars, parts and gear then comes before every listing that isn't boosted, in our default order, and what you put up in those 7 days is lifted too at no extra cost. For cars, your package alone decides where they come. Afterwards, the page shows how many views and leads your listings had, beside the days before. We can't promise more views or a sale."
       },
       {
         "q": "What's a branded listing page?",
@@ -11171,15 +11229,15 @@
         ],
         "hits": [
           1,
-          30,
-          36,
+          31,
           37,
           38,
           39,
           40,
-          65,
-          111,
-          122
+          41,
+          66,
+          113,
+          124
         ]
       },
       {
@@ -11189,15 +11247,15 @@
         ],
         "hits": [
           1,
-          30,
-          36,
+          31,
           37,
           38,
           39,
           40,
-          65,
-          111,
-          122
+          41,
+          66,
+          113,
+          124
         ]
       },
       {
@@ -11208,17 +11266,17 @@
         ],
         "hits": [
           1,
-          31,
+          27,
           32,
-          35,
+          33,
           36,
-          38,
+          37,
           39,
           40,
-          49,
-          64,
-          78,
-          80
+          41,
+          50,
+          65,
+          79
         ]
       },
       {
@@ -11231,8 +11289,8 @@
           9,
           20,
           22,
-          42,
-          48
+          43,
+          49
         ]
       },
       {
@@ -11245,11 +11303,11 @@
           13,
           15,
           18,
-          46,
           47,
-          70,
-          86,
-          108
+          48,
+          71,
+          87,
+          110
         ]
       },
       {
@@ -11259,9 +11317,9 @@
           "gst"
         ],
         "hits": [
-          39,
-          48,
-          91
+          40,
+          49,
+          92
         ]
       },
       {
@@ -11284,8 +11342,8 @@
         ],
         "hits": [
           0,
-          111,
-          114
+          113,
+          116
         ]
       },
       {
@@ -11294,18 +11352,18 @@
           "store"
         ],
         "hits": [
-          39,
           40,
-          43,
-          49,
-          53,
-          58,
-          71,
-          81,
-          86,
+          41,
+          44,
+          50,
+          54,
+          59,
+          72,
+          82,
           87,
           88,
-          89
+          89,
+          90
         ]
       },
       {
@@ -11315,8 +11373,8 @@
           "reply"
         ],
         "hits": [
-          53,
-          83
+          54,
+          84
         ]
       },
       {
@@ -12196,14 +12254,26 @@
       ]
     },
     {
-      "html": "<b>Dealer packages.</b> A licensed motor dealer, or a business we’ve cleared to have one (call us), can pay for its store by a dealer package instead: a level, and how many listings it covers at once (from 10 to 500), priced each listing a month at Lite $47.30, Standard $81.40, Enhanced $95.70, Premium $162.80 and Ultimate $234.30, including GST, with your store page included and no setup fee. Each listing up to that number lists with no listing fee and is shown its level’s way: Lite on Basic, Standard on Standard, Enhanced on Standard with Highlight, Premium and Ultimate on Premium, each placed in our default search order by its level (Ultimate first). An asking-price listing it covers stays up while the package does, with no relisting. Parts aren’t covered (they’re free to list), and a listing over the number pays its own fee. A level changes where and how your listings are shown; we don’t promise any number of views, enquiries or a sale.",
+      "html": "<b>Dealer packages.</b> A licensed motor dealer, or a business we’ve cleared to have one (call us), can pay for its store by a dealer package instead: a level, and how many listings it covers at once (from 10 to 500), priced each listing a month at Lite $47.30, Standard $81.40, Enhanced $95.70, Premium $162.80 and Ultimate $234.30, including GST, with your store page included and no setup fee. Each listing up to that number lists with no listing fee and is shown its level’s way: Lite on Basic, Standard on Standard, Enhanced on Standard with Highlight, Premium and Ultimate on Premium, each placed in our default search order by its level (Ultimate above the rest). An asking-price listing it covers stays up while the package does, with no relisting. Parts aren’t covered (they’re free to list), and a listing over the number pays its own fee. A level changes where and how your listings are shown; we don’t promise any number of views, enquiries or a sale.",
       "runs": [
         {
           "text": "Dealer packages.",
           "bold": true
         },
         {
-          "text": " A licensed motor dealer, or a business we’ve cleared to have one (call us), can pay for its store by a dealer package instead: a level, and how many listings it covers at once (from 10 to 500), priced each listing a month at Lite $47.30, Standard $81.40, Enhanced $95.70, Premium $162.80 and Ultimate $234.30, including GST, with your store page included and no setup fee. Each listing up to that number lists with no listing fee and is shown its level’s way: Lite on Basic, Standard on Standard, Enhanced on Standard with Highlight, Premium and Ultimate on Premium, each placed in our default search order by its level (Ultimate first). An asking-price listing it covers stays up while the package does, with no relisting. Parts aren’t covered (they’re free to list), and a listing over the number pays its own fee. A level changes where and how your listings are shown; we don’t promise any number of views, enquiries or a sale."
+          "text": " A licensed motor dealer, or a business we’ve cleared to have one (call us), can pay for its store by a dealer package instead: a level, and how many listings it covers at once (from 10 to 500), priced each listing a month at Lite $47.30, Standard $81.40, Enhanced $95.70, Premium $162.80 and Ultimate $234.30, including GST, with your store page included and no setup fee. Each listing up to that number lists with no listing fee and is shown its level’s way: Lite on Basic, Standard on Standard, Enhanced on Standard with Highlight, Premium and Ultimate on Premium, each placed in our default search order by its level (Ultimate above the rest). An asking-price listing it covers stays up while the package does, with no relisting. Parts aren’t covered (they’re free to list), and a listing over the number pays its own fee. A level changes where and how your listings are shown; we don’t promise any number of views, enquiries or a sale."
+        }
+      ]
+    },
+    {
+      "html": "<b>Boosts.</b> With a Premium or Ultimate dealer package, two weeks after a listing it covers was last at the top of its level in our default search order, we put it back there, for as long as it’s up: it happens by itself, and costs nothing more. While your store is on show, you can also buy a boost for 7 days, at $16.50 including GST for each listing it lifts when you buy it, paid from your balance, on your monthly account or by card. It lifts everything you have live but cars, parts and gear, and anything like that you put live in those 7 days at no extra cost, above every listing that isn’t boosted, in our default search order only. For cars, the package alone decides who comes first. When more than one business is boosted, their listings are placed among each other by their levels. You can have one boost at a time and one more lined up behind it, which starts when the first ends.",
+      "runs": [
+        {
+          "text": "Boosts.",
+          "bold": true
+        },
+        {
+          "text": " With a Premium or Ultimate dealer package, two weeks after a listing it covers was last at the top of its level in our default search order, we put it back there, for as long as it’s up: it happens by itself, and costs nothing more. While your store is on show, you can also buy a boost for 7 days, at $16.50 including GST for each listing it lifts when you buy it, paid from your balance, on your monthly account or by card. It lifts everything you have live but cars, parts and gear, and anything like that you put live in those 7 days at no extra cost, above every listing that isn’t boosted, in our default search order only. For cars, the package alone decides who comes first. When more than one business is boosted, their listings are placed among each other by their levels. You can have one boost at a time and one more lined up behind it, which starts when the first ends."
         }
       ]
     },

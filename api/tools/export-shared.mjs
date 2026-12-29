@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, SAFETY_RATINGS, ENDINGS, LISTING_TYPES, VEHICLE_SORTS, NO_TRANS_CATEGORIES, NO_WRITE_OFF_CATEGORIES, SHIP_FILTER_CATEGORIES, sortsFor, saveLabel } from '../../src/lib/search.ts';
 import {
   BIG_KM_CATEGORIES, CATEGORY_CLEARS, CHIP_TAKES, FILTER_BERTHS, FILTER_BIG_KMS, FILTER_CCS, FILTER_HOURS, FILTER_KMS, FILTER_LENGTHS, FILTER_PRICES,
-  FILTER_REGOS, FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, FILTER_YEAR_SPAN, NO_FUEL_CATEGORIES, SAVE_SEARCH, filterCount, filterGroups, filterMakes,
+  FILTER_REGOS, FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, FILTER_YEAR_SPAN, NO_FUEL_CATEGORIES, SAVE_SEARCH, filterCount, paidOrder, filterGroups, filterMakes,
   alsoSee, filterAnyMake, filterDistricts, filterMakeTitle, filterModels, filterYears,
 } from '../../src/lib/search.ts';
 import { DISTRICTS } from '../../src/lib/districts.ts';
@@ -827,6 +827,8 @@ const appCases = {
     'https://youtu.be/dQw4w9WgXcQ/extra', 'javascript:alert(1)//youtu.be/dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&v=aBcDeFgHiJk']
     .map((text) => { const id = youtubeId(text); return { text, out: id, watch: id ? youtubeWatch(id) : null }; }),
 
+  paidOrder: [{}, { sort: 'featured' }, { sort: 'price' }, { sort: 'near', near: 'Toowoomba, QLD 4350' }, { sort: 'near' }, { view: 'closed' }, { cat: 'trucks' }, { cat: 'trucks', sort: 'ending' }]
+    .map((f) => ({ f, out: paidOrder(f) })),
   saveLabel: [{}, { cat: 'cars' }, { cat: 'cars', sort: 'price' }, { cat: 'cars', make: 'Ford' }, { q: 'tinny' }, { sort: 'ending' }, { cat: 'trucks', view: 'closed' }]
     .map((f) => ({ f, out: saveLabel(f) })),
   // a saved search's new listings (migration 153; savedSearches.ts): the count beside it, the line under it, which listings

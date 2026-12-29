@@ -107,7 +107,7 @@ public static class Invoices
         return (p, $"Tyrebiter-{reference}.pdf");
     }
 
-    /// <summary>serviceInvoice(): another background check, a vehicle history report, or a courier (service_invoice_doc(), migrations 159 and 162).</summary>
+    /// <summary>serviceInvoice(): another background check, a vehicle history report, a courier or a dealer's boost (service_invoice_doc(), migrations 159, 162 and 165).</summary>
     public static (Paper Paper, string Filename) Service(JsonObject d, PaperBusiness b)
     {
         ArgumentNullException.ThrowIfNull(d);
@@ -119,7 +119,7 @@ public static class Invoices
         var refunded = (string?)d["status"] == "refunded";
         Top(p, reference, Str(d["paid_at"]), [Str(who?["company_name"]), FullName(who), Str(who?["abn"]) is { } abn ? $"ABN {abn}" : null, Str(who?["email"])],
             [name, Js.String(d["what"]), Js.Truthy(d["lot"]) ? $"Listing #{Js.String(d["lot"])}" : null]);
-        p.Row($"{name}: one", Paper.Aud(Js.Number(d["amount"])));
+        p.Row($"{name}: {((string?)d["kind"] == "boost" ? Js.String(d["what"]) : "one")}", Paper.Aud(Js.Number(d["amount"])));
         p.Rule();
         p.Row("Total (AUD, includes GST)", Paper.Aud(Js.Number(d["amount"])), bold: true);
         p.Row("GST included", Paper.Aud(Js.Number(d["gst"])));
@@ -131,6 +131,7 @@ public static class Invoices
         {
             "courier" => "a courier booked for you, who picks it up and delivers it under their own conditions.",
             "courier_extra" => "what the courier charged on top of the booking, passed on as it was.",
+            "boost" => "your listings placed before listings that aren't boosted, in the default search order, for 7 days. It isn't a promise of views, enquiries or sales.",
             _ => "what the national vehicle and police records, and the PPSR, said on the day they were read. It isn't an inspection, a certificate or a promise that nothing's wrong.",
         }}", 50, 495, 8);
         return (p, $"Tyrebiter-{reference}.pdf");

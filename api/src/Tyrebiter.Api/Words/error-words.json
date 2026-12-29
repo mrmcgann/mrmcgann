@@ -343,6 +343,12 @@
     "punct": true,
     "trim": true
    },
+   "boost": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "buy_now_closed": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

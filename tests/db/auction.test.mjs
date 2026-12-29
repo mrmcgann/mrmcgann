@@ -4581,7 +4581,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const acct = (code) => (MO.accounts || []).find((a) => a.code === code) || {};
   const cents = (n) => Math.round(Number(n) * 100);
   ok("ledger: this month: every account, Members' balances owing exactly what members hold, and the latest check",
-    MO.accounts?.length === 19 && cents(acct('2110').closing) === -cents(r.rows[0].held) && MO.journals > 0 && MO.xero_lines > 0 && MO.check?.value?.unposted === 0
+    MO.accounts?.length === 20 && cents(acct('2110').closing) === -cents(r.rows[0].held) && MO.journals > 0 && MO.xero_lines > 0 && MO.check?.value?.unposted === 0
     && cents(acct('2110').opening) + cents(acct('2110').debit) - cents(acct('2110').credit) === cents(acct('2110').closing), JSON.stringify(MO).slice(0, 600));
   ok('ledger: the accounts add up to nothing at the end of the month', (MO.accounts || []).reduce((s, a) => s + cents(a.closing), 0) === 0, JSON.stringify(MO.accounts));
   r = await as('ADM', `select ledger_month('2020-01') m`); ok('ledger: a month before anything happened is empty', r.rows?.[0]?.m?.journals === 0 && r.rows[0].m.ended === true && r.rows[0].m.accounts.every((a) => Number(a.closing) === 0), JSON.stringify(r.rows?.[0]?.m).slice(0, 300));
@@ -4820,7 +4820,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     as(who, `select admin_price_plan($1, $2::int, $3::numeric, $4::numeric, $5::numeric, '${today}'::date + ${days}, $6, $7) p`, [product, band, amount, rate, lim, why, dry]);
   let q = await c.query(`select catalogue_check() k, (select count(*)::int from catalogue_products) n, (select count(*)::int from catalogue_prices where planned_by is null and applied_at is not null) launch,
     (select amount::numeric from catalogue_prices where product = 'auction.premium' and band = 2) top, (select rate::numeric || '/' || lim::numeric from catalogue_prices where product = 'topup.fee') fee`);
-  ok("catalogue: 28 products, 40 prices at launch (each listing package in three bands, the five dealer packages), the settings' own", q.rows[0].n === 28 && q.rows[0].launch === 40
+  ok("catalogue: 29 products, 41 prices at launch (each listing package in three bands, the five dealer packages), the settings' own", q.rows[0].n === 29 && q.rows[0].launch === 41
     && q.rows[0].k.length === 0 && Number(q.rows[0].top) === 149 && q.rows[0].fee === '0.0250/1.00', JSON.stringify(q.rows));
   q = await c.query(`select catalogue_price_words(null, 0.025, 1, 'min') a, catalogue_price_words(null, 0.099, 409, 'cap') b, catalogue_price_words(4.1, null, null, null) c,
     catalogue_price_words(149, null, null, null) d, catalogue_name('Basic auction listing', 1) e, catalogue_name('Premium auction listing', 2) f, catalogue_name('Subtitle', null) g`);
@@ -4876,7 +4876,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('anon', `select catalogue_now()`); ok('catalogue: closed to visitors', !!r.error, r.error);
   r = await as('ADM', `select catalogue_now() n`); const N = r.rows?.[0]?.n || {};
   const basic0 = (N.products || []).find((x) => x.code === 'auction.basic' && x.band === 0) || {};
-  ok("catalogue: staff see every price with since when, what's planned (soonest first) and what was cancelled", (N.products || []).length === 40 && basic0.words === '$19'
+  ok("catalogue: staff see every price with since when, what's planned (soonest first) and what was cancelled", (N.products || []).length === 41 && basic0.words === '$19'
     && basic0.name === 'Basic auction listing, under $5,000' && basic0.since === '2026-01-01' && basic0.earliest === D.earliest && basic0.plannable === true
     && (N.planned || []).map((x) => x.id).join() === [CUT.id, RISE.id].join() && N.planned[1].told === members && N.planned[1].words === '$25'
     && (N.changed || []).length === 1 && N.changed[0].cancelled === true && N.members === members
@@ -18067,6 +18067,214 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('price ways: listed again, it shows the way it did', !r.error && JSON.stringify(q) === '{"t":"plus_gst","a":49500,"s":49500,"status":"draft"}', r.error || JSON.stringify(q));
   if (!r.error) await c.query(`update lots set status = 'cancelled' where id = $1`, [r.rows[0].id]);
   await c.query(`delete from saved_searches where user_id = '${U.PWB}'`);
+}
+
+// ---------- boosts for dealers (migration 165): back to the top of a level every two weeks with the dearest packages, and a business's listings first for 7 days ----------
+{
+  let q, r, v;
+  Object.assign(U, { BOD: '1650aaaa-0000-4000-8000-000000000165', BOP: '1650bbbb-0000-4000-8000-000000000165', BOM: '1650cccc-0000-4000-8000-000000000165', BOX: '1650dddd-0000-4000-8000-000000000165' });
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  for (const [k, first, mobile, email, company] of [['BOD', 'Dell', '0491570165', 'dell@x.example', 'Boxthorn Trucks Pty Ltd'], ['BOP', 'Pia', '0491570175', 'pia@x.example', null],
+    ['BOM', 'Max', '0491570185', 'max@x.example', null], ['BOX', 'Xan', '0491570195', 'xan@x.example', 'Mulga Marine Pty Ltd']]) {
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], email]);
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Boost', mobile = $3, mobile_verified = true, authenticated_at = now(), terms_version = $4,
+      company_name = $5, abn = case when $5::text is not null then '51824753556' end, state = 'QLD' where id = $1`, [U[k], first, mobile, TERMS, company]);
+  }
+  const one = async (sql, params) => (await c.query(sql, params)).rows[0]?.x;
+  const said = (e) => { const t = String(e ?? '').split('boost:')[1]?.split('\n')[0].trim(); return t ?? (e ? `(${e})` : null); };
+  const store = async (who, slug, name, plan) => {
+    const id = Number(await one(`insert into stores (owner_id, slug, name, state, suburb, status, approval, paid_until) values ('${U[who]}', $1, $2, 'QLD', 'Yatala', 'active', 'approved', now() + interval '20 days') returning id x`, [slug, name]));
+    await c.query(`insert into store_private (store_id, plan, listing_limit) values (${id}, $1::text, case when $1::text <> 'store' then 30 end) on conflict (store_id) do update set plan = excluded.plan, listing_limit = excluded.listing_limit`, [plan]);
+    return id;
+  };
+
+  // ---- a listing's level, and what a boost lifts
+  q = (await c.query(`select count(*)::int n, count(*) filter (where l.promo_rank is distinct from lot_level(l.package, l.dealer_tier))::int off from lots l`)).rows[0];
+  ok("boosts: a listing's level is the one it's placed by", q.n >= 20 && q.off === 0, JSON.stringify(q));
+  q = (await c.query(`select string_agg(t || '/' || p || ' ' || lot_level(p, nullif(t, '')), ', ' order by o, p) x from unnest(array['', 'lite', 'standard', 'enhanced', 'premium', 'ultimate']) with ordinality t(t, o) cross join unnest(array['basic', 'standard', 'premium']) p`)).rows[0].x;
+  ok('boosts: for every package and extra a dealer has too', q === '/basic 0, /premium 4, /standard 2, lite/basic 1, lite/premium 4, lite/standard 2, standard/basic 0, standard/premium 4, standard/standard 2, enhanced/basic 3, enhanced/premium 4, enhanced/standard 3, premium/basic 0, premium/premium 4, premium/standard 2, ultimate/basic 5, ultimate/premium 5, ultimate/standard 5', q);
+  q = (await c.query(`select array(select unnest(boost_categories(false)) order by 1) a, array(select unnest(boost_categories(true)) order by 1) b`)).rows[0];
+  ok("boosts: lift everything sold here but cars, parts and gear", q.a.join() === 'aircraft,boats,buses,caravans,horse-floats,motorbikes,trailers,trucks', q.a.join());
+  ok('boosts: and cars too when it was sold with them', q.b.join() === 'aircraft,boats,buses,caravans,cars,horse-floats,motorbikes,specialist-cars,trailers,trucks,wrecked-cars', q.b.join());
+
+  // ---- the default order: boosted, then by level, the last put at the top first; Basic by which closes soonest
+  const lot = async (who, title, o = {}) => {
+    const id = Number(await one(`select nextval('lot_number_seq')::bigint x`));
+    await c.query(`insert into lots (id, status, title, category, vehicle_type, kind, make, model, year, odometer, state, suburb, postcode, method, asking_price, start_price, seller_id, condition, registration, pickup, shipping, pay_methods, take)
+      values ($1, 'draft', $2, $3, 'truck', $4, 'Boxthorn', 'BT', 2019, 1200, 'QLD', 'Yatala', '4207', 'classified', 49500, 49500, $5, 'used', 'unregistered', 'allowed', '[]', '{bank}', 'Factory body with a towbar and a toolbox.')`,
+    [id, title, o.cat ?? 'trucks', o.kind ?? 'tipper', U[who]]);
+    await c.query(`insert into lot_private (lot_id, seller_address) values ($1, '9 Sample Road, Yatala QLD 4207')`, [id]);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Dell Boost', '{}', '{}')`, [id, U[who]]);
+    if (o.plan) await c.query(`insert into listing_fees (lot_id, seller_id, kind, amount, gst, reason, plan) values ($1, $2, 'credit', 500, 0, 'Test', $3)`, [id, U[who], JSON.stringify({ package: o.plan, extras: [] })]);
+    return id;
+  };
+  const up = async (id, who, plan = 'basic') => { const p = await as('service', `select apply_listing_plan(${id}, '${U[who]}', '{"package":"${plan}"}') q`); return p.error ? p : as('service', `update lots set status = 'live', published_at = now() where id = ${id} returning status, boosted, top_at = now() fresh, promo_rank`); };
+  const at = async (id) => (await c.query(`select status, boosted, promo_rank r, top_at, dealer_tier t, extract(epoch from now() - top_at)::float ago from lots where id = $1`, [id])).rows[0];
+  const order = async (ids) => (await c.query(`select coalesce(array_agg(x.id::int order by n), '{}') x from (select l.id, row_number() over () n from search_lots('{"q": "Boxthorn"}', 100, 0) l) x where x.id = any ($1)`, [ids])).rows[0].x;
+  const ST = await store('BOD', 'boxthorn-165', 'Boxthorn Trucks', 'premium');
+  const T1 = await lot('BOD', 'Boxthorn tipper one'), T2 = await lot('BOD', 'Boxthorn tipper two'), B1 = await lot('BOD', 'Boxthorn boat', { cat: 'boats', kind: 'tinny' }), C1 = await lot('BOD', 'Boxthorn ute', { cat: 'cars', kind: 'ute' });
+  const P1 = await lot('BOP', 'Boxthorn Premium', { plan: 'premium' }), S1 = await lot('BOP', 'Boxthorn Standard', { plan: 'standard' }), Z1 = await lot('BOM', 'Boxthorn Basic one', { plan: 'basic' }), Z2 = await lot('BOM', 'Boxthorn Basic two', { plan: 'basic' });
+  ok('boosts: a draft has no place', (await at(T1)).top_at === null && (await at(T1)).boosted === false);
+  r = [await up(T1, 'BOD'), await up(T2, 'BOD'), await up(B1, 'BOD'), await up(C1, 'BOD'), await up(P1, 'BOP', 'premium'), await up(S1, 'BOP', 'standard'), await up(Z1, 'BOM'), await up(Z2, 'BOM')];
+  ok('boosts: a listing goes to the top of its level as it goes up', r.every((x) => x.rows?.[0]?.status === 'live' && x.rows[0].fresh === true && x.rows[0].boosted === false), JSON.stringify(r.map((x) => x.rows?.[0] ?? x.error)));
+  const ago = (id, days) => c.query(`update lots set top_at = now() - make_interval(hours => $2) where id = $1`, [id, Math.round(days * 24)]);
+  await ago(T1, 3); await ago(T2, 1); await ago(B1, 5); await ago(C1, 2); await ago(P1, 4); await ago(S1, 0);
+  await c.query(`update lots set ends_at = now() + interval '9 days' where id = ${Z1}`); await c.query(`update lots set ends_at = now() + interval '4 days' where id = ${Z2}`); await ago(Z1, 0); await ago(Z2, 6);
+  const ALL = [T1, T2, B1, C1, P1, S1, Z1, Z2];
+  q = await order(ALL);
+  ok('boosts: within a level that was paid for, the last put at the top comes first, a person\'s Premium with a dealer\'s; then Basic by which closes soonest', q.join() === [T2, C1, T1, P1, B1, S1, Z2, Z1].join(), `${q} not ${[T2, C1, T1, P1, B1, S1, Z2, Z1]}`);
+  q = (await c.query(`select array_agg(l.id::int) x from (select id from search_lots('{"q": "Boxthorn", "near": "Yatala, QLD 4207", "sort": "near"}', 100, 0)) l`)).rows[0].x;
+  ok('boosts: nearest first is never paid for: the same distance away, the soonest to close', JSON.stringify(q) === JSON.stringify((await c.query(`select array_agg(id::int order by ends_at, id) x from lots where id = any ($1)`, [ALL])).rows[0].x), JSON.stringify(q));
+  q = (await c.query(`explain (format json) select id from lots l where l.status = 'live' order by l.boosted desc, l.promo_rank desc, case when l.promo_rank > 0 then l.top_at end desc nulls last, l.ends_at asc, l.id limit 24`)).rows[0]['QUERY PLAN'];
+  await c.query('begin'); await c.query('set local enable_seqscan = off'); await c.query('set local enable_sort = off');
+  q = JSON.stringify((await c.query(`explain (format json) select id from lots l where l.status = 'live' order by l.boosted desc, l.promo_rank desc, case when l.promo_rank > 0 then l.top_at end desc nulls last, l.ends_at asc, l.id limit 24`)).rows[0]['QUERY PLAN']);
+  await c.query('rollback');
+  ok('boosts: and an index has that order', q.includes('lots_live_place') && !q.includes('"Sort"'), q.slice(0, 300));
+  q = (await c.query(`select search_doc(l) x from lots l where id = ${T1}`)).rows[0].x, v = (await c.query(`select search_doc(l) x from lots l where id = ${Z1}`)).rows[0].x;
+  ok("boosts: the search engine's copy has where a listing's placed", q.boosted === false && q.promo_rank === 4 && !!q.top_at && v.promo_rank === 0 && !('top_at' in v), JSON.stringify([q.boosted, q.top_at, v.top_at]));
+
+  // ---- moving up to a higher level is a new place at the top of it; moving down isn't
+  await c.query(`update lots set package = 'premium' where id = ${S1}`); r = [await at(S1)]; await ago(S1, 2); await c.query(`update lots set package = 'standard' where id = ${S1}`); r.push(await at(S1));
+  ok('boosts: moving up to a level puts it at the top of it, and moving down leaves it be', r[0].ago < 5 && r[0].r === 4 && r[1].ago > 100000 && r[1].r === 2, JSON.stringify(r));
+  await ago(S1, 0);
+
+  // ---- every two weeks, with a Premium or Ultimate dealer package
+  await ago(T1, 14.01); await ago(T2, 13.9); await ago(P1, 30); await ago(S1, 30);
+  r = await as('service', `select boost_sweep() x`);
+  q = [await at(T1), await at(T2), await at(P1), await at(S1)];
+  ok("boosts: two weeks after it was last at the top, a Premium dealer's listing goes back there by itself", r.rows?.[0]?.x?.again === 1 && q[0].ago < 5 && q[1].ago > 100000, JSON.stringify([r, q]));
+  ok("boosts: a person's never does", q[2].ago > 2500000 && q[3].ago > 2500000, JSON.stringify(q));
+  const tiers = [];
+  for (const t of ['lite', 'standard', 'enhanced', 'premium', 'ultimate']) { await c.query(`update lots set dealer_tier = $1 where id = ${T2}`, [t]); await ago(T2, 15); r = await as('service', `select boost_sweep() x`); tiers.push(`${t} ${r.rows?.[0]?.x?.again}`); }
+  ok('boosts: only with the two dearest packages', tiers.join() === 'lite 0,standard 0,enhanced 0,premium 1,ultimate 1', tiers.join());
+  await c.query(`update lots set dealer_tier = 'premium' where id = ${T2}`);
+
+  // ---- buying one: the price for what it lifts, who can, and when
+  const page = async (who = 'BOD') => { const p = await as(who, 'select dealer_boosts() x'); return p.error ? { error: p.error } : p.rows[0].x; };
+  v = await page();
+  ok("boosts: the page: what comes with the package, and what one costs", v.plan === 'premium' && v.live === true && v.owner === true && v.again.on === true && v.again.days === 14 && v.again.listings === 4 && v.again.next.length === 3
+    && v.offer.why === null && v.offer.listings === 3 && Number(v.offer.each) === 16.5 && Number(v.offer.price) === 49.5 && v.offer.cars === false && v.offer.cars_up === 1 && v.offer.days === 7 && v.running === null && v.past.length === 0, JSON.stringify(v));
+  ok("boosts: the next to go back up, on the store's own clock", v.again.next[0].id === B1 && /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day \d+ [A-Z][a-z]+$/.test(v.again.next[0].on), JSON.stringify(v.again.next));
+  r = await page('BOP'); ok("boosts: not for a member without a business", /no_store/.test(r.error || ''), JSON.stringify(r));
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, invited_by, expires_at) values (${ST}, 'max@x.example', '${U.BOM}', 'manager', 'active', '${U.BOD}', now() + interval '9 days')`);
+  v = await page('BOM'); r = await as('BOM', 'select boost_start(3)');
+  ok("boosts: a manager sees the page, and only the owner buys one", v.owner === false && v.offer.listings === 3 && /only the business's owner can do that/.test(r.error || ''), JSON.stringify([v.owner, r]));
+  r = await as('BOD', 'select boost_start(4)'); ok("boosts: never at a price they didn't see", said(r.error) === 'it lifts 3 listings now, so the price has changed to $49.50. Check it, then pay', r.error);
+  const no = async (before, after) => { await c.query(before); const p = (await page()).offer.why, e = said((await as('BOD', 'select boost_start(3)')).error); await c.query(after); return `${p}: ${e}`; };
+  ok('boosts: not without one of the packages that has them', await no(`update store_private set plan = 'enhanced' where store_id = ${ST}`, `update store_private set plan = 'premium' where store_id = ${ST}`) === 'package: boosts come with a Premium or Ultimate dealer package');
+  ok("boosts: nor while the store's off show", await no(`update stores set approval = 'asked' where id = ${ST}`, `update stores set approval = 'approved' where id = ${ST}`) === 'store: your store has to be on show to boost its listings');
+  ok("boosts: nor when our team's stopped selling them", await no(`update settings set value = value || '{"on": false}' where key = 'boosts'`, `update settings set value = value || '{"on": true}' where key = 'boosts'`) === "off: boosts aren't for sale right now. Try again later");
+  ok('boosts: nor with nothing up that one lifts', await no(`update lots set status = 'cancelled' where id in (${T1}, ${T2}, ${B1})`, `update lots set status = 'live' where id in (${T1}, ${T2}, ${B1})`) === 'none: you have nothing up that a boost lifts', JSON.stringify(await page()));
+  await c.query(`update profiles set suspended = true where id = '${U.BOD}'`); r = await as('BOD', 'select boost_start(3)'); await c.query(`update profiles set suspended = false where id = '${U.BOD}'`);
+  ok("boosts: nor for a business we've closed", /account_suspended/.test(r.error || ''), JSON.stringify(r));
+
+  // ---- paid for: everything it lifts comes first, but its cars, for 7 days
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ('${U.BOD}', 'adjustment', 1000, 'Test')`);
+  await c.query(`update stores set state = 'WA' where id = ${ST}`);
+  const buy = async (n) => { const s = await as('BOD', `select boost_start(${n}) x`); if (s.error) return s; const p = await as('BOD', `select pay_service_from_balance(${s.rows[0].x.id}) x`); return p.error ? p : { start: s.rows[0].x, doc: p.rows[0].x }; };
+  await ago(T1, 6); await ago(T2, 6); await ago(B1, 6); await ago(C1, 6);
+  const A = await buy(3);
+  ok('boosts: a price for each listing it lifts, GST in it', A.start?.kind === 'boost' && A.start.name === '7-day boost' && A.start.what === '3 listings' && Number(A.start.amount) === 49.5 && Number(A.start.gst) === 4.5 && A.doc?.status === 'paid' && A.doc.how === 'balance', JSON.stringify(A));
+  q = [await at(T1), await at(T2), await at(B1), await at(C1)];
+  ok("boosts: its trucks and boats are lifted straight away, and its cars stay where they were", q.slice(0, 3).every((x) => x.boosted && x.ago < 5) && !q[3].boosted && q[3].ago > 500000, JSON.stringify(q));
+  await c.query(`update lots set dealer_tier = 'ultimate' where id = ${P1}`); q = await order(ALL); await c.query(`update lots set dealer_tier = null where id = ${P1}`);
+  ok("boosts: before every listing that isn't boosted, an Ultimate dealer's too", q.slice(0, 3).sort().join() === [T1, T2, B1].sort().join() && q[3] === P1, q.join());
+  q = (await c.query(`select title, body, link from notifications where user_id = '${U.BOD}' order by created_at desc, id desc limit 1`)).rows[0];
+  ok("boosts: the business is told until when, on its own clock", q.title === 'Your boost has started' && /^Your 3 listings come before every listing that isn't boosted, in our default search order, until [A-Z][a-z]+day \d+ [A-Z][a-z]+, \d+:\d\d (am|pm) \(Perth time\)\. Any you put up before then are boosted too\.$/.test(q.body) && q.link === '/dealer/boosts', JSON.stringify(q));
+  q = (await c.query(`select l.account, l.amount::float a, l.member from ledger_journals j join ledger_lines l on l.journal_id = j.id where j.source = 'service' and j.ref = $1 order by l.account`, [String(A.start.id)])).rows;
+  ok('boosts: in the books as dealer boosts', JSON.stringify(q.map((x) => [x.account, x.a])) === '[["2110",49.5],["2200",-4.5],["4190",-45]]', JSON.stringify(q));
+  const N1 = await lot('BOD', 'Boxthorn trailer', { cat: 'trailers', kind: 'flat-top' }), N2 = await lot('BOD', 'Boxthorn van', { cat: 'cars', kind: 'van' });
+  r = [await up(N1, 'BOD'), await up(N2, 'BOD')];
+  ok('boosts: one put up while it runs is lifted too, at no more, and a car isn\'t', r[0].rows?.[0]?.boosted === true && r[1].rows?.[0]?.boosted === false, JSON.stringify(r));
+  v = await page();
+  ok("boosts: the page says it's running, and till when", v.running?.status === 'running' && v.running.listings === 3 && v.running.ref === `BO-${String(v.running.id).padStart(5, '0')}` && /\(Perth time\)$/.test(v.running.ends) && v.running.results === null && v.waiting === null && v.offer.why === null && v.offer.listings === 4, JSON.stringify(v));
+  r = await as('service', `select boost_lifts('${U.BOD}', 'trucks') a, boost_lifts('${U.BOD}', 'cars') b, boost_lifts('${U.BOD}', 'car-parts') c, boost_lifts('${U.BOP}', 'trucks') d, boost_lifts(null, 'trucks') e`);
+  ok('boosts: what lifts, and whose', JSON.stringify(Object.values(r.rows?.[0] ?? {})) === '[true,false,false,false,false]', JSON.stringify(r));
+
+  // ---- off show, nothing's lifted; back on, it is
+  await c.query(`update stores set status = 'suspended' where id = ${ST}`); await as('service', 'select boost_sweep()'); q = [await at(T1)]; await c.query(`update stores set status = 'active' where id = ${ST}`); await as('service', 'select boost_sweep()'); q.push(await at(T1));
+  ok("boosts: nothing's lifted while the store's off show, and it is again once it's back", q[0].boosted === false && q[1].boosted === true, JSON.stringify(q));
+
+  // ---- the next one lined up, and only one
+  const B = await buy(4); v = await page();
+  ok('boosts: the next one waits for this one to end', B.doc?.status === 'paid' && v.waiting?.status === 'waiting' && v.waiting.starts_at === v.running.ends_at && v.offer.why === 'ahead', JSON.stringify(v.waiting));
+  r = await buy(4); ok('boosts: one at a time', said(r.error) === "you've lined up your next boost already. You can buy another once it starts", JSON.stringify(r));
+
+  // ---- it ends: the next starts, and what it did
+  const RUN = v.running.id, NEXT = v.waiting.id;
+  await c.query(`update boosts set starts_at = date_trunc('day', now()) - interval '7 days' + interval '9 hours', ends_at = date_trunc('day', now()) + interval '9 hours' - interval '1 day' where id = ${RUN}`);
+  await c.query(`update boosts set starts_at = now() - interval '1 minute' where id = ${NEXT}`);
+  await c.query(`update lots set published_at = now() - interval '40 days' where seller_id = '${U.BOD}'`);
+  await c.query(`insert into lot_daily (lot_id, day, views) select l, (now() at time zone 'Australia/Brisbane')::date - g, case when g <= 6 then 20 else 5 end from unnest(array[${T1}, ${T2}]::bigint[]) l cross join generate_series(1, 13) g on conflict (lot_id, day) do update set views = excluded.views`);
+  await c.query(`insert into lot_daily (lot_id, day, views) select ${C1}, (now() at time zone 'Australia/Brisbane')::date - g, 999 from generate_series(1, 13) g on conflict (lot_id, day) do update set views = excluded.views`);
+  r = await as('service', 'select boost_sweep() x'); v = await page();
+  ok('boosts: when it ends the next one starts, for its own 7 days', r.rows?.[0]?.x?.ended === 1 && r.rows[0].x.started === 1 && v.running?.id === NEXT && v.waiting === null && Math.abs(new Date(v.running.ends_at) - Date.now() - 7 * 864e5) < 6e4 && v.past.length === 1 && v.past[0].id === RUN && v.past[0].status === 'ended', JSON.stringify([r, v.running, v.past]));
+  ok('boosts: what it did in its full days, beside as many before it, its cars left out', v.past[0].results?.days === 5 && v.past[0].results.during.views === 200 && v.past[0].results.before.views > 0 && v.past[0].results.before.views < 110, JSON.stringify(v.past[0].results));
+  q = (await c.query(`select boost_results_words('{"days": 5, "during": {"views": 1200, "leads": 4}, "before": {"views": 60, "leads": 1}}') a, boost_results_words('{"days": 1, "during": {"views": 1, "leads": 0}, "before": {"views": 0, "leads": 2}}') b, boost_results_words(null) c`)).rows[0];
+  ok('boosts: said the way its page says it', q.a === ' In its 5 full days your listings had 1,200 views and 4 leads, against 60 views and 1 lead in the 5 days before.'
+    && q.b === ' In its full day your listings had 1 view and 0 leads, against 0 views and 2 leads in the day before.' && q.c === '', JSON.stringify(q));
+  q = (await c.query(`select title, body from notifications where user_id = '${U.BOD}' and title = 'Your boost has ended'`)).rows;
+  ok('boosts: and the business is told', q.length === 1 && /^Your 7-day boost has ended\. In its 5 full days your listings had 200 views and 0 leads, against \d+ views and 0 leads in the 5 days before\. Your next one starts now\.$/.test(q[0].body), JSON.stringify(q));
+  await c.query(`update boosts set ends_at = now() - interval '1 second' where id = ${NEXT}`); r = await as('service', 'select boost_sweep() x'); q = [await at(T1), await at(B1), await at(N1)];
+  ok('boosts: nothing stays lifted once the last one ends', r.rows?.[0]?.x?.ended === 1 && q.every((x) => x.boosted === false), JSON.stringify([r, q]));
+  v = await page(); ok('boosts: and one that was too short to tell says nothing', v.running === null && v.past.length === 2 && v.past[0].results === null, JSON.stringify(v.past));
+
+  // ---- given back in full by our team, it stops; in part, it doesn't
+  const D = await buy(4);
+  r = await as('ADM', `select admin_fee_refund('service', ${D.start.id}, 10, 'A goodwill gesture', null, false) x`); q = [(await page()).running?.status, await at(T1)];
+  ok('boosts: part of it given back leaves it running', !r.error && q[0] === 'running' && q[1].boosted, JSON.stringify([r, q]));
+  r = await as('ADM', `select admin_fee_refund('service', ${D.start.id}, null, 'They bought it by mistake', null, false) x`); v = await page(); q = await at(T1);
+  ok('boosts: all of it stops it', !r.error && v.running === null && v.past[0]?.status === 'stopped' && q.boosted === false, JSON.stringify([r, v.past[0], q]));
+  q = (await c.query(`select l.account, l.amount::float a from ledger_journals j join ledger_lines l on l.journal_id = j.id where j.source = 'fee_refund' and l.account = '4190' order by l.id`)).rows;
+  ok('boosts: and comes out of the same account in the books', q.length === 2 && Math.abs(q[0].a + q[1].a - 60) < 0.011, JSON.stringify(q));
+
+  // ---- paid for twice at once, or too late: given straight back
+  const s1 = await as('BOD', 'select boost_start(4) x'), s2 = await as('BOD', 'select boost_start(4) x'), s3 = await as('BOD', 'select boost_start(4) x');
+  for (const s of [s1, s2, s3]) await as('BOD', `select pay_service_from_balance(${s.rows[0].x.id})`);
+  q = (await c.query(`select b.status b, s.status s from boosts b join service_sales s on s.id = b.sale_id where b.sale_id = any ($1) order by b.id`, [[s1, s2, s3].map((s) => s.rows[0].x.id)])).rows;
+  ok("boosts: bought three times over: one runs, one's next, and the third goes straight back", JSON.stringify(q.map((x) => `${x.b}/${x.s}`)) === '["running/paid","waiting/paid","stopped/refunded"]', JSON.stringify(q));
+  r = await as('ADM', `select admin_fee_refund('service', ${s2.rows[0].x.id}, null, 'They changed their mind', null, false) x`);
+  const s4 = await as('BOD', 'select boost_start(4) x'); await c.query(`update store_private set plan = 'lite' where store_id = ${ST}`); await as('BOD', `select pay_service_from_balance(${s4.rows[0].x.id})`); await c.query(`update store_private set plan = 'premium' where store_id = ${ST}`);
+  q = (await c.query(`select b.status b, s.status s, (select why from fee_refunds f where f.kind = 'service' and f.fee_id = s.id) why from boosts b join service_sales s on s.id = b.sale_id where b.sale_id = ${s4.rows[0].x.id}`)).rows[0];
+  ok("boosts: and one paid for after the package went", !r.error && q.b === 'stopped' && q.s === 'refunded' && q.why === 'Boosts need a Premium or Ultimate dealer package, with your store on show', JSON.stringify([r, q]));
+
+  // ---- on a business's monthly account
+  await c.query(`update boosts set status = 'ended' where store_id = ${ST} and status = 'running'`); await as('service', 'select boost_sweep()');
+  await c.query('begin'); await c.query(`set local session_replication_role = replica`); await c.query(`insert into billing_accounts (user_id, status) values ('${U.BOD}', 'open')`); await c.query('commit');
+  const s5 = await as('BOD', 'select boost_start(4) x'); r = await as('BOD', `select pay_service_on_account(${s5.rows[0].x.id}) x`);
+  q = (await c.query(`select kind, amount::float a, fee_account f, note from billing_charges where user_id = '${U.BOD}'`)).rows; v = (await c.query(`select fee_refund_of('service', ${s5.rows[0].x.id}) x`)).rows[0].x;
+  ok("boosts: or on the business's monthly invoice", r.rows?.[0]?.x?.how === 'account' && q.length === 1 && q[0].a === 66 && q[0].f === '4190' && q[0].note === '7-day boost: 4 listings' && v.what === 'Boost: 7-day boost: 4 listings', JSON.stringify([r, q, v?.what]));
+  q = (await c.query(`select j.memo m from ledger_journals j where j.source = 'billing_charge' order by j.id desc limit 1`)).rows[0]; ok('boosts: said as a boost in the books', /^On account: boost/.test(q?.m || ''), JSON.stringify(q));
+
+  // ---- our team's: on and off, for cars too, and who's boosted
+  r = await as('BOD', 'select admin_boosts_set(false, true)'); ok('boosts: our team\'s switch is our team\'s', /not_admin/.test(r.error || ''), JSON.stringify(r));
+  r = await as('service', 'select boosts_staff() x'); v = r.rows?.[0]?.x;
+  ok("boosts: whether they're for sale, for cars or not, and who's boosted now", v?.on === true && v.cars === false && Number(v.each) === 16.5 && v.running.length === 1 && v.running[0].name === 'Boxthorn Trucks' && v.running[0].listings === 4 && v.sold.n >= 3, JSON.stringify(r));
+  r = await as('ADM', 'select admin_boosts_set(null, true) x'); v = (await page()).offer;
+  ok('boosts: once our team sells them for cars too, a new one counts and lifts them', r.rows?.[0]?.x?.cars === true && r.rows[0].x.on === true && v.cars === true && v.listings === 6 && (await at(C1)).boosted === false, JSON.stringify([r, v]));
+  await c.query(`update boosts set status = 'ended' where store_id = ${ST} and status = 'running'`); await buy(6); q = [await at(C1), await at(N2), await at(T1)]; await as('ADM', 'select admin_boosts_set(null, false)'); await as('service', 'select boost_sweep()'); q.push(await at(C1));
+  ok('boosts: and one sold with cars keeps them if our team goes back', q.every((x) => x.boosted === true), JSON.stringify(q));
+
+  // ---- a listing that ends isn't lifted, and one listed again starts afresh
+  await c.query(`update lots set status = 'cancelled' where id = ${T2}`); q = await at(T2); r = (await as('service', `select relist_core(${T2}) x`)).rows?.[0]?.x; v = await at(Number(r));
+  ok('boosts: one that comes down isn\'t lifted any more, and its next draft has no place yet', q.boosted === false && v.status === 'draft' && v.boosted === false && v.top_at === null, JSON.stringify([q, v]));
+
+  // ---- its price: planned like any other, and only businesses are told when it goes up
+  q = (await c.query(`select catalogue_name(name, null) n, account, plannable from catalogue_products where code = 'boost.week'`)).rows[0];
+  ok('boosts: on the price list', q.n === '7-day boost for a dealer, each listing' && q.account === '4190' && q.plannable, JSON.stringify(q));
+  r = await as('ADM', `select admin_price_plan('boost.week', null, 19.8, null, null, (now() at time zone 'Australia/Brisbane')::date + 20, 'Testing', true) x`); q = (await c.query(`select count(*)::int n from profiles p where p.deleted_at is null and not p.suspended and p.email is not null and exists (select 1 from stores s where s.owner_id = p.id)`)).rows[0].n; v = (await c.query('select count(*)::int n from catalogue_members()')).rows[0].n;
+  ok('boosts: a rise is told to businesses with a store, not every member', r.rows?.[0]?.x?.rise === true && r.rows[0].x.members === q && q > 0 && q < v && /a 7-day boost \(each listing\) costs \$19\.80, up from \$16\.50/.test(r.rows[0].x.body), JSON.stringify([r, q, v]));
+  r = await as('ADM', `select admin_price_plan('extra.subtitle', null, 9, null, null, (now() at time zone 'Australia/Brisbane')::date + 20, 'Testing', true) x`); ok('boosts: every other price still to every member', r.rows?.[0]?.x?.members === v, JSON.stringify([r.rows?.[0]?.x?.members ?? r.error, v]));
+  q = (await c.query(`select catalogue_check() x`)).rows[0].x; ok('boosts: the price charged is the price on the list', JSON.stringify(q).includes('boost') === false, JSON.stringify(q).slice(0, 300));
+
+  // ---- who can reach what
+  r = await as('BOD', 'select * from boosts'); ok("boosts: the record's our server's", /permission denied/.test(r.error || ''), JSON.stringify(r));
+  const shut = [];
+  for (const f of [`boost_paid(1)`, `boost_begin(1)`, `boost_sweep(now())`, `boost_flags(null)`, `boost_offer(${ST})`, `boost_lifts('${U.BOD}', 'trucks')`, `boost_counts('${U.BOD}', false, current_date, current_date)`, 'boosts_staff()']) { r = await as('BOD', `select ${f}`); if (!/permission denied/.test(r.error || '')) shut.push(f); }
+  for (const f of ['dealer_boosts()', 'boost_start(3)', 'admin_boosts_set(true, true)']) { r = await as('anon', `select ${f}`); if (!/permission denied/.test(r.error || '')) shut.push(`anon ${f}`); }
+  ok('boosts: and so is everything it runs on', shut.length === 0, shut.join(', '));
+  r = await as('BOD', `select value from settings where key = 'boosts'`); ok("boosts: whether they're for sale is kept to us", r.rows?.length === 0, JSON.stringify(r));
+  r = (await c.query('select ledger_check() x')).rows[0].x; ok('boosts: the books still add up', Number(r.total ?? r.off ?? 0) === 0 && !(r.unbalanced?.length || r.members?.length), JSON.stringify(r).slice(0, 400));
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

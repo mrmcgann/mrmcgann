@@ -203,6 +203,14 @@ public static partial class AdminEndpoints
                         [Js.Id(b.Number("id")), b.Truthy("note") ? Js.String(b["note"]) : null], cancel);
                     return Done(new JsonObject { ["note"] = AdminActions.Word("listingOfferOff") });
 
+                // ---- Boosts for dealers (migration 165): whether they're for sale, and for cars too ----
+                case "boost-settings":
+                {
+                    static bool? Said(Body b, string key) => b[key] is JsonValue v && v.GetValueKind() is JsonValueKind.True or JsonValueKind.False ? b.Truthy(key) : null;
+                    var page = await db.ScalarAsync(who, "select admin_boosts_set($1::boolean, $2::boolean)::text", [Said(b, "on"), Said(b, "cars")], cancel);
+                    return Done(new JsonObject { ["boosts"] = JsonNode.Parse(page ?? "null"), ["note"] = AdminActions.Word("boostSettings") });
+                }
+
                 // ---- Members ----
                 case "ban":
                 {
@@ -612,10 +620,11 @@ public static partial class AdminEndpoints
     /// connections (never a secret), with those our team switched off in the last 90 days and why (migration 106); the
     /// other locations it's linked with (migration 109), by name; and the makes it asked us to show (migration 111): each
     /// waiting or shown, with when it was last checked and how, and those that ended in the last 90 days, with why; and its
-    /// lenders and its special and finance offers (migration 163), the same way.
+    /// lenders and its special and finance offers (migration 163), the same way. And dealers' boosts (migration 165): whether
+    /// they're for sale, for cars too or not, and who's boosted.
     /// </summary>
     internal static Task<IResult> StoresPage(HttpContext ctx, Db db, IOptions<SiteOptions> site) => PageAsync(ctx, db, "stores", $"""
-        select jsonb_build_object('rows', coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc, x.id desc), '[]'))::text from (
+        select jsonb_build_object('boosts', boosts_staff(), 'rows', coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc, x.id desc), '[]'))::text from (
           select s.id, s.slug, s.name, s.status, s.approval, s.asked_at, s.decided_at, s.paid_until, s.abn, s.licence, s.owner_id, s.created_at,
                  (select to_jsonb(v) from (select dealer_licence, dealer_licence_state, licence_checked_at, cancel_at, note, declined_why, plan, listing_limit,
                     next_plan, next_limit, next_from, dealer_ok_at, dealer_ok_why, offers_stopped_at, offers_stopped_why from store_private where store_id = s.id) v) store_private,

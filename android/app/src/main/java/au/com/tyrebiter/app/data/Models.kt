@@ -56,7 +56,9 @@ data class CardLot(
     val condition: String? = null,
     val subtitle: String? = null,
     @SerialName("card_subtitle") val cardSubtitle: Boolean = false,
-    val featured: Boolean = false,
+    /** What its seller paid for: its package ("premium"), or a dealer's boost that lifts it (migration 165). */
+    @SerialName("package") val plan: String? = null,
+    val boosted: Boolean = false,
     val highlighted: Boolean = false,
     val registration: String? = null,
     /** An asking price (migration 64): "classified", with its price, "or near offer", whether the seller shows their mobile,
@@ -101,6 +103,8 @@ data class CardLot(
 ) {
     /** A template's delivery times, one for each way it ships (none without them). */
     val shipTimes: List<String?> get() = shipTimesSent ?: emptyList()
+    /** Its seller paid for it to come before others in the default order, so its card says "Featured" (cardLook()). */
+    val featured: Boolean get() = plan == "premium" || boosted
     /** Sold with an asking price (migration 64): contacted, not bid on. */
     val isAsking: Boolean get() = method == "classified"
     /** Buy Now only (migration 89): bought at its price, as many as are left; never bid on. */

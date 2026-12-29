@@ -108,6 +108,8 @@ export const ACTION_WORDS = {
   lenderConfirmed: "Checked again: it comes back to the queue in a year.",
   lenderRemoved: "Taken off: its offers stopped showing straight away, and the business's owner has been told why.",
   listingOfferOff: "Taken off: it stopped showing straight away, and the business's owner has been told why.",
+  // boosts for dealers (migration 165): for sale or not, and for cars too or not
+  boostSettings: "Saved. It changes boosts bought from now on.",
   // Balances: a PayID or bank top-up matched by its reference, a withdrawal paid or cancelled, a correction
   topupAmount: "Enter the amount that arrived.",
   topupNotFound: "No PayID or bank top-up has that reference.",

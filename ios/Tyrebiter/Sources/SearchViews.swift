@@ -391,7 +391,30 @@ struct ResultsView: View {
             if let error = model.saveError { NoticeBox(text: error).padding(.horizontal, Metrics.gutter) }
             if let note = photoNote { PhotoNoteBox(note: note) { photo = true } }
             if let seen = model.saved { SavedNoteBox(seen: seen) }
+            paidLine
         }
+    }
+
+    /// The default order is the only one sellers can pay to be higher in, so its results say so, with how they're ordered in Help
+    /// (register section 119): there's nothing to hover on here.
+    @ViewBuilder
+    private var paidLine: some View {
+        if let words, words.paidOrder(model.filters), !model.lots.isEmpty {
+            NavigationLink(value: Route.help(anchor: "h-buying")) {
+                Text(paidText(words["paid"], how: words["paidHow"])).font(Txt.small).multilineTextAlignment(.leading)
+            }
+            .buttonStyle(PressStyle())
+            .padding(.horizontal, Metrics.gutter)
+        }
+    }
+
+    private func paidText(_ line: String, how: String) -> AttributedString {
+        var s = AttributedString(line + " ")
+        s.foregroundColor = Palette.muted
+        var link = AttributedString(how + " ›")
+        link.foregroundColor = Palette.blue
+        s += link
+        return s
     }
 
     /// "Showing 1,234 results".

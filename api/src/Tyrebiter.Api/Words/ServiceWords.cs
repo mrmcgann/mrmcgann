@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 namespace Tyrebiter.Api.Wording;
 
 /// <summary>
-/// What a member buys on its own (migration 159; src/lib/services.ts): another background check, or a vehicle history report.
+/// What a member buys on its own (migration 159; src/lib/services.ts): another background check, a vehicle history report, a courier or a dealer's boost.
 /// Their names, what the API says about paying for one, and the launch prices (Search/shared.json, "services").
 /// </summary>
 public static class ServiceWords

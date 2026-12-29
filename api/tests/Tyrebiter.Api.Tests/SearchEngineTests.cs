@@ -128,6 +128,15 @@ public sealed class SearchEngineTests(ApiFactory api)
                    (nextval('lot_number_seq'), 'offers', 'Engine test offers truck', 'trucks', 'truck', 'Isuzu', 'NPR', 'VIC', 'Melbourne', '3000', 20000, 18000, null, now() - interval '2 days', 'auction'),
                    (nextval('lot_number_seq'), 'sold', 'Engine test old sale', 'cars', 'car', 'Mazda', '3', 'WA', 'Perth', '6000', 900, 4000, 4000, now() - interval '90 days', 'auction')
             """);
+        // and in the default order (migration 165): boosted ones, then each level by the last put at the top of it
+        await api.Database.RunAsync("""
+            insert into lots (id, status, title, category, vehicle_type, make, model, state, suburb, postcode, start_price, current_bid, ends_at, method, package)
+            select nextval('lot_number_seq'), 'live', 'Engine test ' || t, 'trucks', 'truck', 'Isuzu', 'NPR', 'VIC', 'Melbourne', '3000', 20000, 0, now() + make_interval(days => d), 'auction', p
+              from (values ('Premium, up last week', 4, 'premium'), ('Premium, up today', 6, 'premium'), ('Standard, up last week', 3, 'standard'), ('Standard, up today', 5, 'standard'),
+                           ('boosted Basic', 9, 'basic'), ('Basic', 2, 'basic')) v(t, d, p)
+            """);
+        await api.Database.RunAsync("update lots set top_at = now() - interval '7 days' where title like 'Engine test %, up last week'");
+        await api.Database.RunAsync("update lots set boosted = true where title = 'Engine test boosted Basic'");
         using var factory = WithEngine(url, alias);
         try
         {

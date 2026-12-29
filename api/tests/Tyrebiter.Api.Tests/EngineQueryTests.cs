@@ -19,7 +19,7 @@ public sealed class EngineQueryTests
     {
         var body = EngineQuery.Search(G("{}"), 49, 0);
         Assert.Equal("""{"bool":{"filter":[{"term":{"status":"live"}}]}}""", body["query"]!.ToJsonString());
-        Assert.Equal("""[{"promo_rank":{"order":"desc","missing":"_first"}},{"ends_at":{"order":"asc","missing":"_last"}},{"id":{"order":"asc","missing":"_last"}}]""", body["sort"]!.ToJsonString());
+        Assert.Equal("""[{"boosted":{"order":"desc","missing":"_last"}},{"promo_rank":{"order":"desc","missing":"_first"}},{"top_at":{"order":"desc","missing":"_last"}},{"ends_at":{"order":"asc","missing":"_last"}},{"id":{"order":"asc","missing":"_last"}}]""", body["sort"]!.ToJsonString());
         Assert.Equal(49, (int)body["size"]!);
         Assert.False((bool)body["_source"]!);
         Assert.True((bool)body["track_total_hits"]!);
@@ -176,7 +176,7 @@ public sealed class EngineQueryTests
         var near = """{"near":"Toowoomba, QLD 4350","within":"25","_o":[-27.5606,151.9539,25],"sort":"near"}""";
         Assert.Contains("""{"geo_distance":{"distance":"25km","distance_type":"arc","location":{"lat":-27.5606,"lon":151.9539}}}""", Q(near), StringComparison.Ordinal);
         Assert.Equal("""[{"_geo_distance":{"location":{"lat":-27.5606,"lon":151.9539},"order":"asc","unit":"km","distance_type":"arc","mode":"min"}},""" +
-            """{"promo_rank":{"order":"desc","missing":"_first"}},{"ends_at":{"order":"asc","missing":"_last"}},{"id":{"order":"asc","missing":"_last"}}]""", Sort(near));
+            """{"ends_at":{"order":"asc","missing":"_last"}},{"id":{"order":"asc","missing":"_last"}}]""", Sort(near));
         // a place there isn't finds nothing; nearest first without a place is the usual order
         Assert.Contains("""{"bool":{"must_not":[{"match_all":{}}]}}""", Q("""{"near":"9999","_o":null}"""), StringComparison.Ordinal);
         Assert.Equal(Sort("{}"), Sort("""{"sort":"near"}"""));
@@ -210,7 +210,9 @@ public sealed class EngineQueryTests
         Assert.Equal("boolean", (string?)props["pickup_ok"]!["type"]);
         Assert.Equal("keyword", (string?)props["district"]!["type"]);
         Assert.Equal("integer", (string?)props["safety"]!["type"]);
-        Assert.Equal(6, EngineQuery.IndexVersion);
+        Assert.Equal("boolean", (string?)props["boosted"]!["type"]);
+        Assert.Equal("date_nanos", (string?)props["top_at"]!["type"]);
+        Assert.Equal(7, EngineQuery.IndexVersion);
         Assert.Equal(0, (int)EngineQuery.IndexDefinition(0)["settings"]!["number_of_replicas"]!);
         Assert.Equal(1, (int)EngineQuery.IndexDefinition(1)["settings"]!["number_of_replicas"]!);
     }

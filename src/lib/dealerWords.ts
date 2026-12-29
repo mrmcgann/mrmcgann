@@ -67,7 +67,7 @@ export interface DealerMarket {
 
 /** The menu, in the dealer tool's order: the dashboard, the stock, then the reports. */
 export const DEALER_NAV: [string, string][] = [
-  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/chat", "Live chat"], ["/dealer/special-offers", "Special and finance offers"], ["/dealer/offers", "Watchlist offers"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/services", "Dealer services"], ["/dealer/locations", "Other locations"], ["/dealer/makes", "Authorised makes"], ["/dealer/stock", "Stock"], ["/dealer/top-picks", "Top picks"], ["/dealer/upload", "Stock upload"], ["/dealer/shop", "Online shop"], ["/dealer/spins", "360° spins"], ["/dealer/insights", "Market insights"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
+  ["/dealer", "Dashboard"], ["/dealer/inbox", "Inbox"], ["/dealer/chat", "Live chat"], ["/dealer/special-offers", "Special and finance offers"], ["/dealer/offers", "Watchlist offers"], ["/dealer/boosts", "Boosts"], ["/dealer/enquiry-forms", "Enquiry forms"], ["/dealer/listing-text", "Listing text"], ["/dealer/services", "Dealer services"], ["/dealer/locations", "Other locations"], ["/dealer/makes", "Authorised makes"], ["/dealer/stock", "Stock"], ["/dealer/top-picks", "Top picks"], ["/dealer/upload", "Stock upload"], ["/dealer/shop", "Online shop"], ["/dealer/spins", "360° spins"], ["/dealer/insights", "Market insights"], ["/dealer/leads", "Leads"], ["/dealer/aged", "Aged stock"],
   ["/dealer/popular", "Popular listings"], ["/dealer/time-to-sell", "Time to sell"], ["/dealer/audience", "Audience"],
   ["/dealer/searches", "What buyers want"], ["/dealer/team", "Team"], ["/dealer/software", "Software"],
 ];

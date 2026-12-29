@@ -80,6 +80,13 @@ struct SearchTests {
             if case let .object(o)? = c["f"] { for (k, v) in o { if let text = v.string { f[k] = text } } }
             #expect(search.saveLabel(f) == c["out"]?.string, "\(c)")
         }
+        // the one order sellers can pay to be higher in (migration 165), and its line over the results
+        for c in Self.list("paidOrder") {
+            var f: [String: String] = [:]
+            if case let .object(o)? = c["f"] { for (k, v) in o { if let text = v.string { f[k] = text } } }
+            #expect(search.paidOrder(f) == c["out"]?.bool, "\(c)")
+        }
+        #expect(!search["paid"].isEmpty && !search["paidHow"].isEmpty)
         #expect(search.kms("trucks").first { $0.value == "1000000" }?.label == "Under 1,000,000 km")
         #expect(search.kms("cars") == search.kms)
     }
@@ -139,6 +146,10 @@ struct SearchTests {
 
     @Test func readsTheApisSearchAnswer() throws {
         let page = try JSONDecoder().decode(SearchPage.self, from: try Fixture.api("search.json"))
+        // "Featured" is what a seller paid for, Premium or a dealer's boost (migration 165), never the old hand-picked column
+        #expect(page.lots.first { $0.id == 10599 }?.featured == true && page.lots.first { $0.id == 10432 }?.featured == false)
+        let boosted = try JSONDecoder().decode(CardLot.self, from: Data(#"{"id": 1, "title": "Tipper", "status": "live", "package": "basic", "boosted": true, "featured": false}"#.utf8))
+        #expect(boosted.featured && boosted.plan == "basic")
         #expect(!page.lots.isEmpty)
         #expect(page.filters == ["cat": "cars", "max": "40000"])
         #expect(page.heading == "Cars for sale")

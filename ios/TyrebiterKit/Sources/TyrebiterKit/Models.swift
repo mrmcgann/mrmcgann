@@ -36,7 +36,11 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
     public var condition: String?
     public var subtitle: String?
     public var cardSubtitle: Bool
-    public var featured: Bool
+    /// What its seller paid for: its package ("premium"), or a dealer's boost that lifts it (migration 165).
+    public var plan: String?
+    public var boosted: Bool
+    /// Its seller paid for it to come before others in the default order, so its card says "Featured" (cardLook()).
+    public var featured: Bool { plan == "premium" || boosted }
     public var highlighted: Bool
     public var registration: String?
     /// An asking price (migration 64): "classified", with its price, "or near offer", whether the seller shows their
@@ -81,7 +85,8 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
 
     enum CodingKeys: String, CodingKey {
         case id, title, status, category, suburb, state, postcode, backdrop, year, make, model, odometer, hours, transmission, fuel
-        case lams, berths, kind, condition, subtitle, featured, highlighted, registration, method
+        case lams, berths, kind, condition, subtitle, boosted, highlighted, registration, method
+        case plan = "package"
         case askingPrice = "asking_price", priceType = "price_type", nearOffer = "near_offer", showPhone = "show_phone", startsAt = "starts_at", publishedAt = "published_at"
         case takesOffers = "takes_offers", sellerType = "seller_type"
         case wasPrice = "was_price", saleEndsAt = "sale_ends_at"
@@ -95,7 +100,7 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
 
     public init(id: Int64, title: String, status: String, category: String? = nil) {
         self.id = id; self.title = title; self.status = status; self.category = category
-        bidCount = 0; hasReserve = false; reserveMet = false; cardSubtitle = false; featured = false; highlighted = false
+        bidCount = 0; hasReserve = false; reserveMet = false; cardSubtitle = false; boosted = false; highlighted = false
         nearOffer = false; showPhone = true; takesOffers = false; spin = false; quantity = 1; quantitySold = 0; shipFree = false
         shipping = []; shipArrange = false; shipTimes = []; rev = 0
     }
@@ -137,7 +142,8 @@ public struct CardLot: Decodable, Sendable, Hashable, Identifiable {
         condition = try c.decodeIfPresent(String.self, forKey: .condition)
         subtitle = try c.decodeIfPresent(String.self, forKey: .subtitle)
         cardSubtitle = try c.decodeIfPresent(Bool.self, forKey: .cardSubtitle) ?? false
-        featured = try c.decodeIfPresent(Bool.self, forKey: .featured) ?? false
+        plan = c.maybe(.plan)
+        boosted = try c.decodeIfPresent(Bool.self, forKey: .boosted) ?? false
         highlighted = try c.decodeIfPresent(Bool.self, forKey: .highlighted) ?? false
         registration = try c.decodeIfPresent(String.self, forKey: .registration)
         method = try c.decodeIfPresent(String.self, forKey: .method)

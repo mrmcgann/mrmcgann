@@ -153,7 +153,7 @@ export function listingFeeInvoice(f: ListingFeeRow, who: BilledTo, earlier: numb
   return { paper: p, filename: `Tyrebiter-${ref}.pdf` };
 }
 
-/** Another background check, a vehicle history report, or a courier (service_invoice_doc(), migrations 159 and 162). */
+/** Another background check, a vehicle history report, a courier or a dealer's boost (service_invoice_doc(), migrations 159, 162 and 165). */
 export type ServiceInvoiceRow = {
   kind?: string; ref: string; name: string; what: string; lot?: number | string | null; amount: number | string; gst: number | string; status: string; paid_at: string | null; refunded_at?: string | null;
   card?: { brand?: string | null; last4?: string | null } | null; who?: BilledTo;
@@ -164,7 +164,7 @@ export function serviceInvoice(d: ServiceInvoiceRow, b: PaperBusiness) {
   letterhead(p, b);
   const who = d.who || null;
   invoiceTop(p, d.ref, d.paid_at, [who?.company_name, fullName(who), who?.abn ? `ABN ${who.abn}` : null, who?.email], [d.name, d.what, d.lot ? `Listing #${d.lot}` : null]);
-  p.row(`${d.name}: one`, aud(Number(d.amount)));
+  p.row(`${d.name}: ${d.kind === "boost" ? d.what : "one"}`, aud(Number(d.amount)));
   p.rule();
   p.row("Total (AUD, includes GST)", aud(Number(d.amount)), { bold: true });
   p.row("GST included", aud(Number(d.gst)));
@@ -173,6 +173,7 @@ export function serviceInvoice(d: ServiceInvoiceRow, b: PaperBusiness) {
   p.line(10); p.rule();
   p.wrap(`Supplied by ${b.legalName} (ABN ${b.abn}), trading as Tyrebiter: ${d.kind === "courier" ? "a courier booked for you, who picks it up and delivers it under their own conditions."
     : d.kind === "courier_extra" ? "what the courier charged on top of the booking, passed on as it was."
+    : d.kind === "boost" ? "your listings placed before listings that aren't boosted, in the default search order, for 7 days. It isn't a promise of views, enquiries or sales."
     : "what the national vehicle and police records, and the PPSR, said on the day they were read. It isn't an inspection, a certificate or a promise that nothing's wrong."}`, 50, 495, 8);
   return { paper: p, filename: `Tyrebiter-${d.ref}.pdf` };
 }

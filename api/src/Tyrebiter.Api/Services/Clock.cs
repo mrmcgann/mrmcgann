@@ -220,6 +220,8 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
 
         // 4b. and dealer packages (migration 75): a cheaper plan on its day, a package that ended, covered asking prices kept up
         await Guard("dealer packages", async () => s["dealers"] = JsonNode.Parse(await CallAsync("dealer_sweep") ?? "null"));
+        // dealers' boosts (migration 165): one that's over, the next one, and every listing due back at the top of its level
+        await Guard("boosts", async () => s["boosts"] = JsonNode.Parse(await CallAsync("boost_sweep") ?? "null"));
 
         // 4c. the search engine's index (migration 69): every listing that changed this minute (closed, bid on, edited, sold)
         //     sent to it; without an engine the queue is only emptied

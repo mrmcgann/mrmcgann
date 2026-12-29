@@ -92,7 +92,7 @@ export const MARKET_KPIS: Kpi[] = [
   mk("revenue", { hint: "Listing fees and promotions, vehicle checks and reports, success fees, stores, and top-up and cash-out fees, ex GST, less refunds." }),
   mk("take_rate", { hint: "Revenue as a share of sales value." }),
   { key: "listing_fees", label: "Listing fees and promotions", group: "Money", fmt: "money", good: "up", hint: "Ex GST, less refunds.", calc: (g) => g("listing_fees") },
-  { key: "service_fees", label: "Checks, reports and couriers", group: "Money", fmt: "money", good: "up", hint: "Background checks and history reports bought on their own, and what we keep of a courier booking: ex GST, less refunds.", calc: (g) => g("service_fees") },
+  { key: "service_fees", label: "Checks, reports, couriers and boosts", group: "Money", fmt: "money", good: "up", hint: "Background checks and history reports bought on their own, what we keep of a courier booking, and dealers' 7-day boosts: ex GST, less refunds.", calc: (g) => g("service_fees") },
   { key: "success_fees", label: "Success fees", group: "Money", fmt: "money", good: "up", hint: "On parts and gear that sold: ex GST, less refunds.", calc: (g) => g("success_fees") },
   { key: "store_fees", label: "Store fees", group: "Money", fmt: "money", good: "up", hint: "Monthly payments and setups, ex GST.", calc: (g) => g("store_fees") },
   { key: "balance_fees", label: "Top-up and cash-out fees", group: "Money", fmt: "money", good: "up", hint: "Ex GST.", calc: (g) => g("balance_fees") },

@@ -95,6 +95,8 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   "creator-adjust": ["finance"], "creator-pay": ["finance"],
   // stores, ads, partners and creators
   store: ["sales", "safety"], "software-off": ["sales", "safety"], "location-out": ["sales", "safety"], "store-make": ["sales"], "store-lender": ["sales", "safety"], "listing-offer-off": ["sales", "safety"],
+  // boosts for dealers (migration 165): whether they're for sale, and for cars too
+  "boost-settings": ["sales"],
   "ad-save": ["sales"], "ad-stop": ["sales"], "ad-image": ["sales"], "ad-video": ["sales"], "ad-campaign-save": ["sales"], "ad-campaign": ["sales"], "ad-complaint": ["sales"],
   "partner-save": ["sales"], "lead-update": ["sales"],
   "creator-save": ["sales"], "creator-end": ["sales"], "creator-reinstate": ["sales"], "creator-attach": ["sales"], "creator-detach": ["sales"],

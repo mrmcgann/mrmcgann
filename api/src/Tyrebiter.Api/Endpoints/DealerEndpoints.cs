@@ -27,7 +27,12 @@ public static class DealerEndpoints
         app.MapGet("/api/dealer/stock.csv", StockSheet).RequireRateLimiting("member");
         app.MapGet("/api/dealer/insights", Insights).RequireRateLimiting("member");
         app.MapGet("/api/dealer/insights.csv", InsightsSheet).RequireRateLimiting("member");
+        app.MapGet("/api/dealer/boosts", Boosts).RequireRateLimiting("member");
     }
+
+    /// <summary>Boosts (migration 165; dealer_boosts()): the one that comes with the package, what 7 days would lift and cost now, and the
+    /// ones the business has had, with what they did. Bought through <see cref="ServiceEndpoints"/>, by its owner.</summary>
+    internal static Task<IResult> Boosts(HttpContext ctx, Db db) => Read(ctx, db, "select dealer_boosts()::text", []);
 
     /// <summary>
     /// Market insights' filters as they're asked (?cat=&amp;state=&amp;kind=&amp;make=&amp;model=&amp;age=&amp;fuel=&amp;seller=&amp;months=),

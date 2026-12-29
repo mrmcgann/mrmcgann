@@ -70,6 +70,23 @@ describe('SearchPage', () => {
     expect(Array.from((anywhere.el.querySelector('#sort') as HTMLSelectElement).options).map((o) => o.textContent)).not.toContain('Sort: Nearest first');
   });
 
+  it('says the default order can be paid for, and no other order does (migration 165)', async () => {
+    const lots = [{ id: 1, title: 'Tipper', status: 'live', category: 'trucks', package: 'basic', boosted: true, start_price: 1, current_bid: 0, bid_count: 0, ends_at: null, state: 'QLD', suburb: 'Yatala', fees: {} }];
+    for (const [filters, said] of [[{ cat: 'trucks' }, true], [{ cat: 'trucks', sort: 'price' }, false], [{ cat: 'trucks', view: 'closed' }, false]] as const) {
+      TestBed.resetTestingModule();
+      const { el } = await page(false, { ...filters }, { ...answer, lots, filters, chips: [] });
+      const line = el.querySelector('[data-testid="paid-order"]');
+      expect([JSON.stringify(filters), !!line]).toEqual([JSON.stringify(filters), said]);
+      if (line) {
+        expect(line.textContent).toContain('Sellers can pay to be higher in this order. Featured ones come first.');
+        expect(line.querySelector('a')!.getAttribute('href')).toBe('/help#h-buying');
+      }
+    }
+    // nothing found, nothing to say about its order
+    TestBed.resetTestingModule();
+    expect((await page(false)).el.querySelector('[data-testid="paid-order"]')).toBeNull();
+  });
+
   it('heads the results: Search within, Refine and the main filters as chips', async () => {
     const { f, el } = await page(false);
     expect(el.querySelector('h1')?.textContent).toBe('Toyota for sale');

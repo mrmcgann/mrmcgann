@@ -130,7 +130,8 @@ ok('paid: a listing that costs nothing pays for nothing', /if new\.amount <= 0|a
 
 // ---------- names, prices and refusals ----------
 for (const [k, v] of Object.entries(SERVICE_NAMES)) ok(`names: ${k}, as service_name() says it`, functionBefore('service_name', null).includes(`when '${k}' then '${v}'`));
-same('prices: the launch ones, as the settings have them', JSON.parse(/'(\{"services": \{[^']+\})'::jsonb/.exec(sql)[1]).services, DEFAULT_SERVICE_PRICES);
+// (migration 165 adds a boost's: boosts.test.mjs)
+same('prices: the launch ones, as the settings have them', JSON.parse(/'(\{"services": \{[^']+\})'::jsonb/.exec(sql)[1]).services, { check: DEFAULT_SERVICE_PRICES.check, report: DEFAULT_SERVICE_PRICES.report });
 same('prices: from the settings, or the launch price', [servicePrice('check', { services: { check: 7.7 } }), servicePrice('check', {}), servicePrice('report', null), servicePrice('report', { services: { report: 0 } })], [7.7, 6.6, 24.95, 24.95]);
 same('refusals: read as they are', ['service:that isn\'t for sale right now. Try again later', 'service_gone', 'service_twice', "price_cost:the checks it pays for cost us $5.50 with GST, so it can't be less than that", 'vehicle_costs:give each cost in dollars and cents, before GST'].map((m) => errorWords(m).text), [
   "That isn't for sale right now. Try again later.", SERVICE_SAID.gone, SERVICE_SAID.twice, "The checks it pays for cost us $5.50 with GST, so it can't be less than that.", 'Give each cost in dollars and cents, before GST.']);

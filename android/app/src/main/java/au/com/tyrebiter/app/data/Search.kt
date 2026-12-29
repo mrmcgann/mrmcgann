@@ -176,6 +176,12 @@ data class SearchWords(
     fun saveLabel(f: Map<String, String>): String =
         if (!f["cat"].isNullOrEmpty() && f.keys.all { it in listOf("cat", "sort", "view") }) save["category"] ?: "" else save["save"] ?: ""
 
+    /** Whether results are in the default order, the only one sellers can pay to be higher in, so they say so (paidOrder()). */
+    fun paidOrder(f: Map<String, String>): Boolean {
+        val sort = f["sort"].orEmpty()
+        return (sort.isEmpty() || sort == "featured" || (sort == near.sort && f["near"].isNullOrEmpty())) && f["view"] != "closed"
+    }
+
     /** The kilometres to pick from: trucks and buses run to millions. */
     fun kms(cat: String?): List<FilterOption> = if ((cat ?: "") in bigKmCategories) bigKms else kms
 

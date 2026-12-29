@@ -266,6 +266,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // vehicle checks that are paid for (migrations 159 and 160): what they cost us and the prices that have to cover it, one
     // bought on its own, and a history report
     "price_cost", "vehicle_costs", "service", "report", "courier",
+    // a dealer's boost (migration 165; boosts.ts)
+    "boost",
     // Value my car (migration 161): a number plate that can't be valued, and why
     "car_value"]) {
     if (m.includes(`${code}:`)) { const t = m.split(`${code}:`)[1]?.split("\n")[0].trim(); return say(t ? t[0].toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? "" : ".") : "That can't be done right now."); }

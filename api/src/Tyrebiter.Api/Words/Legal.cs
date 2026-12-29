@@ -256,6 +256,7 @@ public static partial class Legal
             ["OWING_PRICE"] = MoneyAuto(ExtraPrice(sel, "owing")),
             ["CHECK_PRICE"] = MoneyAuto(ServiceWords.Price("check", selNode)),
             ["REPORT_PRICE"] = MoneyAuto(ServiceWords.Price("report", selNode)),
+            ["BOOST_PRICE"] = MoneyAuto(ServiceWords.Price("boost", selNode)),
             ["FREE_RELIST_DAYS"] = Js.NumberToString(relist > 0 ? relist : 90),
             ["STORE_PRICE"] = MoneyAuto(Stores.StorePrice(selNode)),
             ["STORE_SETUP"] = MoneyAuto(Stores.StoreSetup(selNode)),
@@ -274,6 +275,6 @@ public static partial class Legal
     [GeneratedRegex(@"^(?:\[\[[a-z|]+\]\])+")] private static partial Regex Tags();
     [GeneratedRegex(@"\[\[([a-z|]+)\]\]")] private static partial Regex Tag();
     [GeneratedRegex(@"\{\{([A-Za-z0-9_]+)\}\}")] private static partial Regex Token();
-    [GeneratedRegex(@"\{\{(LISTING_FEE|PRIVATE_LIMIT|LISTING_FROM|LISTING_PRICES|ASKING_PRICES|CLASSIFIED_DAYS|RENEW_WINDOW|RENEW_DAYS|LISTING_EXTRAS|OWING_PRICE|CHECK_PRICE|REPORT_PRICE|FREE_RELIST_DAYS|STORE_PRICE|STORE_SETUP|DEALER_PRICES|DEALER_MIN|DEALER_MAX|MIN_TOPUP|TOPUP_FEE|CASHOUT_FEE|SUCCESS_RATE|SUCCESS_CAP)\}\}")]
+    [GeneratedRegex(@"\{\{(LISTING_FEE|PRIVATE_LIMIT|LISTING_FROM|LISTING_PRICES|ASKING_PRICES|CLASSIFIED_DAYS|RENEW_WINDOW|RENEW_DAYS|LISTING_EXTRAS|OWING_PRICE|CHECK_PRICE|REPORT_PRICE|BOOST_PRICE|FREE_RELIST_DAYS|STORE_PRICE|STORE_SETUP|DEALER_PRICES|DEALER_MIN|DEALER_MAX|MIN_TOPUP|TOPUP_FEE|CASHOUT_FEE|SUCCESS_RATE|SUCCESS_CAP)\}\}")]
     private static partial Regex MarketToken();
 }

@@ -90,6 +90,12 @@ class SearchTest {
             val f = (c["f"] as? kotlinx.serialization.json.JsonObject).orEmpty().mapValues { (it.value as kotlinx.serialization.json.JsonPrimitive).content }
             assertEquals("save ${c["f"]}", c.str("out"), search.saveLabel(f))
         }
+        // the one order sellers can pay to be higher in (migration 165), and its line over the results
+        for (c in list("paidOrder")) {
+            val f = (c["f"] as? kotlinx.serialization.json.JsonObject).orEmpty().mapValues { (it.value as kotlinx.serialization.json.JsonPrimitive).content }
+            assertEquals("paid ${c["f"]}", (c["out"] as kotlinx.serialization.json.JsonPrimitive).content.toBoolean(), search.paidOrder(f))
+        }
+        assertTrue(search["paid"].isNotEmpty() && search["paidHow"].isNotEmpty())
         assertEquals("Under 1,000,000 km", search.kms("trucks").first { it.value == "1000000" }.label)
         assertEquals(search.kms, search.kms("cars"))
     }
@@ -146,6 +152,10 @@ class SearchTest {
 
     @Test fun readsTheApisSearchAnswer() {
         val page = TyrebiterApi.json.decodeFromString(SearchPage.serializer(), File("../../tests/fixtures/api/search.json").readText())
+        // "Featured" is what a seller paid for, Premium or a dealer's boost (migration 165), never the old hand-picked column
+        assertTrue(page.lots.first { it.id == 10599L }.featured && !page.lots.first { it.id == 10432L }.featured)
+        val boosted = TyrebiterApi.json.decodeFromString(CardLot.serializer(), """{"id": 1, "title": "Tipper", "status": "live", "package": "basic", "boosted": true, "featured": false}""")
+        assertTrue(boosted.featured && boosted.plan == "basic")
         assertTrue(page.lots.isNotEmpty())
         assertEquals("cars", page.filters["cat"])
         assertEquals("40000", page.filters["max"])

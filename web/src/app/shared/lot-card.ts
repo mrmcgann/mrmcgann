@@ -5,7 +5,7 @@ import type { Lot } from '@/lib/types';
 import { money } from '@/lib/format';
 import { cardFacts, specLine, kindLabel, type CardFactIcon } from '@/lib/vehicles';
 import { SELLER_TYPE } from '@/lib/listing';
-import { cardLook, FEATURED_LABEL, isParts } from '@/lib/listingPlans';
+import { cardLook, FEATURED_LABEL, FEATURED_WHY, isParts } from '@/lib/listingPlans';
 import { SPIN_TAG } from '@/lib/spins';
 import { distanceLine } from '@/lib/places';
 import { SHIP_WORDS, cardShipping } from '@/lib/shipping';
@@ -78,7 +78,7 @@ export class FactIcon {
         </div>
         <div class="rc-body">
           <a [routerLink]="['/lot', l.id]" class="meta">
-            <span class="loc" data-testid="card-seller">{{ seller() }}@if (look().featured) {<span class="feat-tag" title="The seller paid for Premium, so it comes first in the default order">{{ featured }}</span>}@if (mark(); as m) {<b class="new-tag" data-testid="card-mark">{{ m }}</b>}</span>
+            <span class="loc" data-testid="card-seller">{{ seller() }}@if (look().featured) {<span class="feat-tag" [title]="featuredWhy">{{ featured }}</span>}@if (mark(); as m) {<b class="new-tag" data-testid="card-mark">{{ m }}</b>}</span>
             <span class="ttl">{{ l.title }}</span>
             @if (look().subtitle && l.subtitle) { <span class="cardsub">{{ l.subtitle }}</span> }
             @if (facts().length) {
@@ -94,7 +94,7 @@ export class FactIcon {
     <article class="card mcard" [class.hl]="look().highlighted" [attr.data-testid]="look().featured ? 'card-featured' : look().highlighted ? 'card-highlighted' : 'card-market'">
       <a [routerLink]="['/lot', l.id]" [class]="'stage bg-' + l.backdrop" [attr.aria-label]="l.title" style="display:block"><ng-container *ngTemplateOutlet="photo" /></a>
       <a [routerLink]="['/lot', l.id]" class="meta">
-        <span class="loc">{{ l.suburb }} {{ l.state }}@if (away(); as a) {<span data-testid="card-away"> · {{ a }}</span>}@if (look().featured) {<span class="feat-tag" title="The seller paid for Premium, so it comes first in the default order">{{ featured }}</span>}</span>
+        <span class="loc">{{ l.suburb }} {{ l.state }}@if (away(); as a) {<span data-testid="card-away"> · {{ a }}</span>}@if (look().featured) {<span class="feat-tag" [title]="featuredWhy">{{ featured }}</span>}</span>
         <span class="ttl">{{ l.title }}</span>
         @if (look().subtitle && l.subtitle) { <span class="cardsub">{{ l.subtitle }}</span> }
         @if (spec()) { <span class="muted">{{ spec() }}</span> }
@@ -154,6 +154,7 @@ export class LotCard {
   readonly mark = input<string | null>(null);
   private readonly site = inject(Site);
   readonly featured = FEATURED_LABEL;
+  readonly featuredWhy = FEATURED_WHY;
   /** the 360° tag on a listing with a spin (migration 88: the reference site's "360° tag on your listings") */
   readonly spinTag = SPIN_TAG;
   readonly freeShip = SHIP_WORDS.freeTag;

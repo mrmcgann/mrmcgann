@@ -36,7 +36,7 @@ export const extrasFor = (category: string | null | undefined, checks: boolean):
 export const PACKAGES: Record<PackageKey, { name: string; does: string[] }> = {
   basic: { name: "Basic", does: ["In search results and on your seller page", "Up to 10 photos and videos"] },
   standard: { name: "Standard", does: ["Shown above Basic listings in the default search order", "Up to 20 photos and videos", "A subtitle on the search card"] },
-  premium: { name: "Premium", does: ["Shown first in the default search order", "Up to 20 photos and videos", "A subtitle, a highlighted card and a spot on the home page"] },
+  premium: { name: "Premium", does: ["Shown above Standard and Basic listings in the default search order, marked Featured", "Up to 20 photos and videos", "A subtitle, a highlighted card and a spot on the home page"] },
 };
 
 /** The extras, one by one. */
@@ -188,16 +188,19 @@ export function mergePlan(current: { package?: unknown; extras?: unknown }, next
 /** Photos and videos a listing can have (lot_media_max()). */
 export const mediaMax = (pkg: unknown) => (pkg === "standard" || pkg === "premium" ? 20 : 10);
 
-/** On a search card: the paid look. */
-export const cardLook = (lot: { package?: unknown; extras?: unknown } | null | undefined) => ({
-  featured: lot?.package === "premium",
+/** On a search card: the paid look. Featured: its seller paid for it to come before other listings in the default order, with
+ *  Premium or a dealer's boost (migration 165, lots.boosted). */
+export const cardLook = (lot: { package?: unknown; extras?: unknown; boosted?: unknown } | null | undefined) => ({
+  featured: lot?.package === "premium" || lot?.boosted === true,
   highlighted: planHas(lot || {}, "highlight"),
   subtitle: planHas(lot || {}, "subtitle"),
 });
 
 /** Paid placement is always labelled (register section 26). */
 export const FEATURED_LABEL = "Featured";
-export const FEATURED_NOTE = "Featured listings are ones whose sellers paid for Premium, so they come first in the default order.";
+/** The label's tooltip. (Results in the default order say it in words too, FILTER_WORDS.paid: nobody can hover on a phone.) */
+export const FEATURED_WHY = "The seller paid for this listing to come before others in the default order";
+export const FEATURED_NOTE = "Featured listings are ones whose sellers paid for Premium, so they come before others in the default order.";
 
 /** "7pm", "12am", "12pm". */
 export function hourLabel(h: number): string {

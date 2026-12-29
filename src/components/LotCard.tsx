@@ -11,7 +11,7 @@ import { specLine } from "@/lib/vehicles";
 import { allInMoney, estimateAllInText, estimateText, hasEstimate } from "@/lib/estimate";
 import { premiumLabel } from "@/lib/transport";
 import { coolingOffAd } from "@/lib/afterAuction";
-import { cardLook, FEATURED_LABEL } from "@/lib/listingPlans";
+import { cardLook, FEATURED_LABEL, FEATURED_WHY } from "@/lib/listingPlans";
 import { isMarketLot } from "@/lib/marketplace";
 import { isPartsCategory } from "@/lib/listItem";
 import { kindLabel } from "@/lib/vehicles";
@@ -63,7 +63,7 @@ export function LotCard({ lot, watched, cover, fees }: { lot: Lot; watched?: boo
           {sale && <span className="status-tag" style={{ background: "var(--sun)", color: "var(--ink)" }} suppressHydrationWarning data-testid="card-sale">{sale.off || ON_SALE}</span>}
         </Link>
         <Link href={`/lot/${lot.id}`} className="meta">
-          <span className="loc">{lot.suburb} {lot.state}{look.featured && <span className="feat-tag" title="The seller paid for Premium, so it comes first in the default order">{FEATURED_LABEL}</span>}</span>
+          <span className="loc">{lot.suburb} {lot.state}{look.featured && <span className="feat-tag" title={FEATURED_WHY}>{FEATURED_LABEL}</span>}</span>
           <span className="ttl">{lot.title}</span>
           {look.subtitle && lot.subtitle && <span className="cardsub">{lot.subtitle}</span>}
           {spec && <span className="muted">{spec}</span>}
@@ -94,7 +94,7 @@ export function LotCard({ lot, watched, cover, fees }: { lot: Lot; watched?: boo
         {lot.status === "live" && !tender && lot.has_reserve && !lot.reserve_met && lot.bid_count > 0 && <span className="status-tag" style={{ background: "var(--sun)", color: "var(--ink)" }}>Reserve not met</span>}
       </Link>
       <Link href={`/lot/${lot.id}`} className="meta">
-        <span className="loc">{lot.suburb} {lot.state}{look.featured && <span className="feat-tag" title="The seller paid for Premium, so it comes first in the default order">{FEATURED_LABEL}</span>}</span>
+        <span className="loc">{lot.suburb} {lot.state}{look.featured && <span className="feat-tag" title={FEATURED_WHY}>{FEATURED_LABEL}</span>}</span>
         <span className="ttl">{lot.title}</span>
         {look.subtitle && lot.subtitle && <span className="cardsub">{lot.subtitle}</span>}
         <span className="muted">{[specLine(lot) || [lot.year, lot.make].filter(Boolean).join(" "), lot.registration === "unregistered" ? "Unregistered" : null].filter(Boolean).join(" · ")}</span>

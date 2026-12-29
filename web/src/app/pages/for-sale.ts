@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
 import { CAT, GOES_WITH, GOES_WITH_LEAD, STATE_NAMES, type CategoryKey } from '@/lib/vehicles';
 import { MARKET_FOR_SALE, MARKET_FOR_SALE_NOTE, MARKET_SOLD_NOTE, forSaleTitle, marketForSaleDescription, marketForSaleLede } from '@/lib/marketplace';
-import { searchHref } from '@/lib/search';
+import { FILTER_WORDS, searchHref } from '@/lib/search';
 import { breadcrumbJsonLd, itemListJsonLd } from '@/lib/seo';
 import { money } from '@/lib/format';
 import { Api, type SearchResult } from '../core/api';
@@ -48,6 +48,8 @@ interface Page { cat: CategoryKey; state: string | null; live: SearchResult | nu
             }
           </div>
           @if (live().length) {
+            <!-- in the default order, which sellers can pay to be higher in (register section 119) -->
+            <p class="muted" style="margin:0;font-size:14px" data-testid="paid-order">{{ filterWords.paid }} <a class="blue" style="font-weight:700" routerLink="/help" fragment="h-buying">{{ filterWords.paidHow }} ›</a></p>
             <div class="grid" data-testid="forsale-lots">@for (l of live(); track l.id) { <tb-lot-card [lot]="l" /><tb-feed-ad [i]="$index" [count]="$count" [ctx]="adCtx()" /> }</div>
           }
           <a class="btn btn-dark" style="align-self:center" [routerLink]="search().path" [queryParams]="search().query">{{ live().length ? words.searchAll(c.label.toLowerCase()) : words.searchSave }}</a>
@@ -91,6 +93,7 @@ export class ForSalePage {
   private readonly response = inject(RESPONSE_INIT, { optional: true });
   private readonly setMeta = pageMeta();
   readonly words = MARKET_FOR_SALE;
+  readonly filterWords = FILTER_WORDS;
   readonly note = MARKET_FOR_SALE_NOTE;
   readonly soldNote = MARKET_SOLD_NOTE;
   readonly money = money;

@@ -4011,7 +4011,7 @@
           "key": "premium",
           "name": "Premium",
           "does": [
-            "Shown first in the default search order",
+            "Shown above Standard and Basic listings in the default search order, marked Featured",
             "Up to 20 photos and videos",
             "A subtitle, a highlighted card and a spot on the home page"
           ],
@@ -7449,6 +7449,8 @@
         "remove": "Remove",
         "all": "All",
         "searchAll": "Search expired listings",
+        "paid": "Sellers can pay to be higher in this order. Featured ones come first.",
+        "paidHow": "How results are ordered",
         "searching": "Searching…",
         "none": "Nothing matches that yet.",
         "noneLine": "Remove a filter, or try different words.",
@@ -9642,7 +9644,8 @@
         "check": "Background check",
         "report": "Vehicle history report",
         "courier": "Courier booking",
-        "courier_extra": "Extra courier charge"
+        "courier_extra": "Extra courier charge",
+        "boost": "7-day boost"
       },
       "how": "How to pay",
       "fromBalance": "From my balance ({balance})",

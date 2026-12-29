@@ -211,10 +211,12 @@ public static partial class EngineQuery
             "year_asc" => [Asc("year")],
             "bids" => [Desc("bid_count")],
             "ending" => closed ? [Desc("ends_at")] : [Asc("ends_at")],
-            // nearest first (migration 123): only with a place to be near, then featured first for the same distance
+            // nearest first (migration 123): only with a place to be near, then the soonest to close for the same distance
             "near" when Origin(g) is { } o => [new JsonObject { ["_geo_distance"] = new JsonObject {
-                ["location"] = Point(o), ["order"] = "asc", ["unit"] = "km", ["distance_type"] = "arc", ["mode"] = "min" } }, Desc("promo_rank"), Asc("ends_at")],
-            _ => closed ? [Desc("ends_at")] : [Desc("promo_rank"), Asc("ends_at")],
+                ["location"] = Point(o), ["order"] = "asc", ["unit"] = "km", ["distance_type"] = "arc", ["mode"] = "min" } }, Asc("ends_at")],
+            // featured first (migration 165): boosted, then by level, the last put at the top of it first; Basic by which closes soonest
+            // (a listing sent before the engine kept those two is never first for want of them)
+            _ => closed ? [Desc("ends_at")] : [Desc("boosted", nullsLast: true), Desc("promo_rank"), Desc("top_at", nullsLast: true), Asc("ends_at")],
         };
         return new JsonArray([.. order, Asc("id")]);
     }
@@ -334,9 +336,10 @@ public static partial class EngineQuery
     /// but not searched.
     /// </summary>
     /// <summary>The index's fields' version, kept in its mapping's _meta: raised when a field is added (2: ship_free, migration
-    /// 93; 3: location, migration 123; 4: pickup_ok, migration 125; 5: district, migration 127; 6: safety, migration 158), so an index made before is given the new fields and every
+    /// 93; 3: location, migration 123; 4: pickup_ok, migration 125; 5: district, migration 127; 6: safety, migration 158; 7: boosted and top_at,
+    /// migration 165), so an index made before is given the new fields and every
     /// listing sent again (SearchEngine.EnsureIndexAsync).</summary>
-    public const int IndexVersion = 6;
+    public const int IndexVersion = 7;
 
     public static JsonObject IndexDefinition(int replicas)
     {
@@ -351,9 +354,9 @@ public static partial class EngineQuery
             ["promo_rank"] = T("integer"), ["bid_count"] = T("integer"), ["safety"] = T("integer"),
             ["odometer"] = T("long"), ["hours"] = T("long"), ["usage"] = T("long"), ["sale_id"] = T("long"),
             ["lams"] = T("boolean"), ["has_reserve"] = T("boolean"), ["reserve_met"] = T("boolean"), ["buy_now_open"] = T("boolean"), ["inspected"] = T("boolean"), ["ship_free"] = T("boolean"),
-            ["pickup_ok"] = T("boolean"),
+            ["pickup_ok"] = T("boolean"), ["boosted"] = T("boolean"),
             // to the microsecond, as Postgres keeps them: two closes a fraction of a millisecond apart still sort apart
-            ["ends_at"] = T("date_nanos"), ["published_at"] = T("date_nanos"),
+            ["ends_at"] = T("date_nanos"), ["published_at"] = T("date_nanos"), ["top_at"] = T("date_nanos"),
             // each listing's point (migration 123): its suburb's, else its postcode's middle
             ["location"] = T("geo_point"),
         };

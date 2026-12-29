@@ -8,6 +8,7 @@ import { STORES_ADMIN } from '@/lib/staffWords';
 import { dealerName, isDealerTier } from '@/lib/dealers';
 import { OFFER_LEVELS } from '@/lib/dealerWords';
 import { MAKE_KINDS, type MakeCategory } from '@/lib/dealerMakes';
+import type { AdminBoosts } from '@/lib/boosts';
 import { LISTING_OFFERS_STAFF } from '@/lib/listingOffers';
 import type { PartnerScope } from '@/lib/partnerApi';
 import { Api } from '../../core/api';
@@ -16,6 +17,7 @@ import { Staff, saidNote, staffData } from '../../core/staff';
 import { OnlyOne, onlyOneId } from '../../shared/only-one';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
+import { StoreBoosts } from './store-boosts';
 import { StoreOffers, lenderDue, type StaffStoreOffers } from './store-offers';
 
 export interface StaffStore {
@@ -57,11 +59,11 @@ export interface StaffConnection {
  * other locations, saying why (migration 109); and the makes businesses ask us to show (migration 111), checked on the
  * maker's own dealer list: approved saying how, declined saying why, checked again a year on, or taken off saying why; and
  * the lenders their finance offers come from, checked the same way on ASIC's register, with their special and finance offers
- * (migration 163: StoreOffers).
+ * (migration 163: StoreOffers). And boosts for dealers (migration 165: StoreBoosts): for sale or not, for cars or not, and who's boosted.
  */
 @Component({
   selector: 'tb-admin-stores',
-  imports: [NgTemplateOutlet, RouterLink, OnlyOne, StaffAction, StaffState, StoreOffers],
+  imports: [NgTemplateOutlet, RouterLink, OnlyOne, StaffAction, StaffState, StoreBoosts, StoreOffers],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
@@ -97,6 +99,7 @@ export interface StaffConnection {
         @for (s of lendersToCheck(); track s.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: s }" /> }
         @if (!lendersToCheck().length) { <span class="muted">{{ offersWords.lendersNone }}</span> }
       </div>
+      @if (boosts(); as b) { <tb-store-boosts [boosts]="b" (done)="after($event)" /> }
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="stores-every">
         <h2 style="font-size:22px;font-weight:800">{{ w.every(rows.length) }}</h2>
         <p class="muted" style="margin:0" data-testid="stores-offers-lede">{{ w.offersLede }}</p>
@@ -180,7 +183,13 @@ export class AdminStoresPage {
   /** what their roles include (migration 128): authorised makes are sales' */
   readonly staff = inject(Staff);
   readonly w = STORES_ADMIN;
-  readonly page = staffData(async () => (await firstValueFrom(this.api.get<{ rows: StaffStore[] }>('/api/admin/stores'))).rows ?? []);
+  readonly page = staffData(async () => {
+    const d = await firstValueFrom(this.api.get<{ rows: StaffStore[]; boosts?: AdminBoosts | null }>('/api/admin/stores'));
+    this.boosts.set(d.boosts ?? null);
+    return d.rows ?? [];
+  });
+  /** boosts for dealers (migration 165) */
+  readonly boosts = signal<AdminBoosts | null>(null);
   readonly toApprove = computed(() => (this.page.data() ?? []).filter((s) => s.approval === 'asked' && s.status !== 'suspended')
     .sort((a, b) => String(a.asked_at).localeCompare(String(b.asked_at))));
   readonly toCheck = computed(() => (this.page.data() ?? []).filter((s) => s.store_private?.dealer_licence && !s.store_private.licence_checked_at));

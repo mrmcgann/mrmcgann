@@ -10,8 +10,9 @@ namespace Tyrebiter.Api.Services;
 
 /// <summary>
 /// What a member buys on its own (migration 159; register section 113): another background check on their listing, a
-/// vehicle history report (migration 160), or a courier (migration 162). The database makes each one at today's price before
-/// anything's paid (background_buy(), report_start(), courier_start(), as the member) and does nothing with it until it's paid for (service_paid()): from the
+/// vehicle history report (migration 160), a courier (migration 162), or 7 days of their business's listings boosted
+/// (migration 165). The database makes each one at today's price before anything's paid (background_buy(), report_start(),
+/// courier_start(), boost_start(), as the member) and does nothing with it until it's paid for (service_paid()): from the
 /// member's balance, on a business's monthly account, or by card, a new one on Stripe's page (in the apps, Stripe's own card
 /// sheet) or a saved one. A card payment is recorded once, whoever hears of it first: the member coming back, Stripe's
 /// message, or matching with Stripe. A second payment for the same one goes straight back. Test mode without Stripe pretends.
@@ -23,12 +24,13 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
     /// <summary>Whether one can be paid for by card.</summary>
     public bool CardsReady => payments.Ready || site.Value.TestMode;
 
-    /// <summary>One about to be bought, as the member: service_doc(), with a report's own id, or a courier's booking and the sale it's for.
-    /// Throws the database's words when it can't be.</summary>
-    public async Task<JsonObject> AskAsync(Caller who, string kind, long? lot, string? plate, string? state, string? vin, JsonObject? booking = null)
+    /// <summary>One about to be bought, as the member: service_doc(), with a report's own id, a courier's booking and the sale it's for,
+    /// or a boost's, at the price for as many <paramref name="listings"/> as the page said it lifts. Throws the database's words when it can't be.</summary>
+    public async Task<JsonObject> AskAsync(Caller who, string kind, long? lot, string? plate, string? state, string? vin, JsonObject? booking = null, int? listings = null)
     {
         var json = kind == "check" ? await db.ScalarAsync(who, "select background_buy($1)::text", [lot])
             : kind == "courier" ? await db.ScalarAsync(who, "select courier_start($1::jsonb)::text", [Db.Json((booking ?? []).ToJsonString())])
+            : kind == "boost" ? await db.ScalarAsync(who, "select boost_start($1)::text", [listings])
             : await db.ScalarAsync(who, "select report_start($1::jsonb)::text",
                 [Db.Json((lot is { } l ? new JsonObject { ["lot"] = l } : new JsonObject { ["plate"] = plate, ["state"] = state, ["vin"] = vin }).ToJsonString())]);
         return JsonNode.Parse(json ?? "null") as JsonObject ?? throw new InvalidOperationException("Nothing was made to buy");
@@ -79,14 +81,15 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
 
     private static Dictionary<string, string> Meta(string id, Guid user) => new() { ["kind"] = Kind, ["service_id"] = id, ["user_id"] = user.ToString() };
 
-    /// <summary>Where the website carries on once it's paid: My listings for a check, their reports for a report, their couriers for a courier.</summary>
+    /// <summary>Where the website carries on once it's paid: My listings for a check, their reports for a report, their couriers for a courier, the dealer dashboard for a boost.</summary>
     private string BackTo(string kind, string id) =>
-        $"{site.Value.SiteUrl}{kind switch { "check" => "/sell/dashboard", "courier" => "/account/couriers", _ => "/account/reports" }}?service={id}";
+        $"{site.Value.SiteUrl}{kind switch { "check" => "/sell/dashboard", "courier" => "/account/couriers", "boost" => "/dealer/boosts", _ => "/account/reports" }}?service={id}";
 
     /// <summary>And where it goes back to when they change their mind on Stripe's page: where they were buying it.</summary>
     private string Back(string kind, JsonObject sale) => site.Value.SiteUrl + kind switch
     {
         "check" => "/sell/dashboard",
+        "boost" => "/dealer/boosts",
         "courier" => $"/account/couriers/new{((string?)sale["invoice"] is { } invoice ? $"?sale={invoice}" : "")}",
         _ => $"/history-report{(sale["lot"] is { } lot ? $"?lot={Js.String(lot)}" : "")}",
     };
@@ -192,7 +195,8 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
 
     /// <summary>
     /// What the page or app shows once it's paid for: it, and what it bought. A check's listing as its seller sees it (the check
-    /// on its way); a report while its buyer waits for it, and where it got to (ready, still coming, or given back); a courier the same.
+    /// on its way); a report while its buyer waits for it, and where it got to (ready, still coming, or given back); a courier the same;
+    /// a boost's page, with it running or lined up.
     /// </summary>
     public async Task<JsonObject> AnswerAsync(Caller who, long id, CancellationToken cancel = default)
     {
@@ -218,6 +222,7 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
             answer["courier"] = JsonNode.Parse(await db.ScalarAsync(who, "select my_courier($1)::text", [one], cancel) ?? "null");
             sale = JsonNode.Parse(await db.ScalarAsync(who, "select my_service($1)::text", [id], cancel) ?? "null") as JsonObject ?? sale;
         }
+        else if ((string?)sale["kind"] == "boost") answer["boosts"] = JsonNode.Parse(await db.ScalarAsync(who, "select dealer_boosts()::text", [], cancel) ?? "null");
         answer["sale"] = sale;
         return answer;
     }

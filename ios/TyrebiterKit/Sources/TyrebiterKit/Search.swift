@@ -231,6 +231,13 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         return near ? list : list.filter { $0.value != (self.near?.sort ?? "near") }
     }
 
+    /// Whether results are in the default order, the only one sellers can pay to be higher in, so they say so (paidOrder()).
+    public func paidOrder(_ f: [String: String]) -> Bool {
+        let sort = f["sort"] ?? ""
+        let normal = sort.isEmpty || sort == "featured" || (sort == (near?.sort ?? "near") && (f["near"] ?? "").isEmpty)
+        return normal && f["view"] != "closed"
+    }
+
     /// The kilometres to pick from: trucks and buses run to millions.
     public func kms(_ cat: String?) -> [FilterOption] { bigKmCategories.contains(cat ?? "") ? bigKms : kms }
 

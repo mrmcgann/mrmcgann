@@ -932,6 +932,7 @@ const serviceDocs = [
     who: { first_name: 'Billie', last_name: 'Bizz', email: 'billie@example.com', company_name: 'Billie Bizz Wreckers Pty Ltd', abn: '51824753556' } },
   { ref: 'VS-00014', name: 'Background check', what: '#9', lot: '9', amount: 6.6, gst: 0.6, status: 'paid', paid_at: null, who: null },
   { kind: 'courier', ref: 'VS-00015', name: 'Courier booking', what: 'Eagle Farm QLD to Paddington QLD, with Swift Couriers (CB-00007)', lot: 10842, amount: 13.5, gst: 1.23, status: 'paid', paid_at: '2027-01-12T02:30:00Z', who: gstWho },
+  { kind: 'boost', ref: 'VS-00017', name: '7-day boost', what: '12 listings', lot: null, amount: 198, gst: 18, status: 'paid', paid_at: '2027-01-14T02:30:00Z', who: gstWho },
   { kind: 'courier_extra', ref: 'VS-00016', name: 'Extra courier charge', what: 'Eagle Farm QLD to Paddington QLD, with Swift Couriers (CB-00007)', lot: 10842, amount: 3.4, gst: 0.31, status: 'paid', paid_at: '2027-01-14T02:30:00Z', who: gstWho },
 ];
 // couriers (src/lib/courier.ts; Words/CourierWords.cs, migration 162): the ways an estimate can go on a listing, and a courier's price in words

@@ -56,8 +56,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -466,6 +469,19 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
                             // the results of a photo search say so, with another try
                             note?.let { PhotoNoteBox(it, shared.words.photo, act.photo ?: {}) }
                             view.seen?.let { SavedNoteBox(it, shared.words.saved, nav) }
+                            // the default order is the only one sellers can pay to be higher in, so its results say so, with how
+                            // they're ordered in Help (register section 119)
+                            if (words.paidOrder(f) && view.lots.isNotEmpty()) {
+                                val link = SpanStyle(color = C.blue)
+                                Text(
+                                    buildAnnotatedString {
+                                        append(words["paid"] + " ")
+                                        withStyle(link) { append(words["paidHow"] + " ›") }
+                                    },
+                                    style = T.small.copy(color = C.muted),
+                                    modifier = Modifier.clickable(role = Role.Button) { nav.go(Route.Help("h-buying")) },
+                                )
+                            }
                         }
                     }
                     when (view.state) {

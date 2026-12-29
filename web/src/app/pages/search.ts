@@ -3,7 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import { CAT, GOES_WITH_LEAD, type CategoryKey } from '@/lib/vehicles';
-import { CATEGORY_CLEARS, FILTER_KEYS, FILTER_WORDS, GROUP_KEYS, SAVE_SEARCH, alsoSee, countedSearch, groupTitle, groupValue, quickGroups, quickKinds, saveLabel, searchHeading, sortsFor, type FilterGroup, type SearchFilters } from '@/lib/search';
+import { CATEGORY_CLEARS, FILTER_KEYS, FILTER_WORDS, GROUP_KEYS, SAVE_SEARCH, alsoSee, countedSearch, groupTitle, groupValue, paidOrder, quickGroups, quickKinds, saveLabel, searchHeading, sortsFor, type FilterGroup, type SearchFilters } from '@/lib/search';
 import { MARKET_PAGE_META } from '@/lib/seo';
 import { Api, type SearchResult } from '../core/api';
 import { pageMeta } from '../core/meta';
@@ -110,6 +110,10 @@ import { SAVED_PARAM, SAVED_SEARCHES, isNew, newLine, savedId } from '@/lib/save
               </select>
             </div>
           </div>
+          @if (paid() && result()?.lots?.length) {
+            <!-- the default order is the only one sellers can pay to be higher in, so it says so (register section 119) -->
+            <p class="srch-paid" data-testid="paid-order">{{ w.paid }} <a routerLink="/help" fragment="h-buying">{{ w.paidHow }} ›</a></p>
+          }
           @if (failed()) { <div class="notice bad">We couldn't load listings just now. Refresh to try again.</div> }
           @if (saveError()) { <div class="notice bad" role="alert">{{ saveError() }}</div> }
           <div class="grid list" [attr.aria-busy]="!result()">
@@ -141,6 +145,8 @@ import { SAVED_PARAM, SAVED_SEARCHES, isNew, newLine, savedId } from '@/lib/save
     .pn-thumb{width:56px;height:56px;object-fit:cover;border-radius:14px;flex-shrink:0}
     .pn-words{display:flex;flex-direction:column;gap:4px;flex:1;min-width:220px;font-size:15px;line-height:1.45}
     .pn .btn{background:#FFFFFF}
+    .srch-paid{margin:-6px 0 18px;font-size:14px;line-height:1.5;color:var(--muted)}
+    .srch-paid a{color:var(--blue);font-weight:700}
     .srch-also{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 20px;font-size:15px;font-weight:700}
     .srch-also span{color:var(--muted)}
     .srch-also a{color:var(--blue)}
@@ -179,6 +185,8 @@ export class SearchPage {
   /** the rail beside the results on wide screens: the page makes room only while the spot has something to show */
   private readonly ads = inject(Ads);
   readonly rail = computed(() => this.ads.shows('rail', this.adCtx()));
+  /** whether these results are in the order sellers can pay to be higher in */
+  readonly paid = computed(() => paidOrder(this.filters()));
   /** what this search is about, as a campaign can be aimed at it: its category, state and price range */
   readonly adCtx = computed(() => searchContext(this.filters()));
 

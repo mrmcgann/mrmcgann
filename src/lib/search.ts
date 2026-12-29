@@ -11,8 +11,9 @@ export const FILTER_KEYS = ["q", "cat", "type", "make", "model", "ymin", "ymax",
 export type FilterKey = (typeof FILTER_KEYS)[number];
 export type SearchFilters = Partial<Record<FilterKey, string>>;
 
-// "featured" is the default order: in the marketplace, Premium then Standard then the rest, each closing soonest first
-// (migration 47); everywhere else every listing is Basic, so it's simply closing soonest.
+// "featured" is the default order: in the marketplace, a dealer's boosted listings (migration 165), then by what was paid (Premium,
+// Standard…), the ones put at the top of their level last first, then Basic ones closing soonest first; everywhere else every
+// listing is Basic, so it's simply closing soonest.
 export const SORTS: [string, string][] = [["featured", "Featured first"], ["price", "Lowest price"], ["price_desc", "Highest price"],
   ["buynow", "Lowest Buy Now"], ["buynow_desc", "Highest Buy Now"], ["year_asc", "Oldest vehicles"], ["year", "Newest vehicles"],
   ["km", "Lowest kms"], ["km_desc", "Highest kms"], ["newest", "Latest listings"], ["ending", "Closing soon"], NEAR_SORT];
@@ -25,6 +26,8 @@ export function sortsFor(cat?: string | null, near = false): [string, string][] 
   const list = c && c.usage === "none" ? SORTS.filter((x) => !VEHICLE_SORTS.includes(x[0])) : SORTS;
   return near ? list : list.filter((x) => x[0] !== NEAR_SORT[0]);
 }
+/** Whether results are in the default order, the only one sellers can pay to be higher in: they say so (FILTER_WORDS.paid). */
+export const paidOrder = (f: SearchFilters): boolean => (!f.sort || f.sort === SORTS[0][0] || (f.sort === NEAR_SORT[0] && !f.near)) && f.view !== "closed";
 /** Write-off history: never written off, or repairable / statutory write-offs and salvage. */
 export const WRITE_OFFS: [string, string][] = [["clear", "Never written off"], ["writeoff", "Write-offs and salvage"]];
 /** The fewest safety stars to show (migration 158): only cars in the Used Car Safety Ratings, by the lower when one could be either of two. */
@@ -561,6 +564,8 @@ export const FILTER_WORDS = {
   sort: "Sort", clear: "Clear all refinements", remove: "Remove", all: "All", searchAll: "Search expired listings",
   show: (n: number | null) => (n == null ? "View results" : `View ${en(n)} ${n === 1 ? "result" : "results"}`),
   count: (n: number) => `Showing ${en(n)} ${n === 1 ? "result" : "results"}`,
+  /** over results in the default order, which sellers can pay to be higher in (paidOrder(); register section 119) */
+  paid: "Sellers can pay to be higher in this order. Featured ones come first.", paidHow: "How results are ordered",
   /** the search box on a category's results, as the reference site words it */
   searchWithin: (label: string) => `Search within ${label}`,
   searching: "Searching…",

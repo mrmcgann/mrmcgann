@@ -38,12 +38,12 @@ describe('DealerPackage', () => {
     expect(el.textContent).toContain('Lite');
     expect(q('dealer-premium')!.closest('label')!.textContent).toContain('$148 + GST each listing a month');
     // what each includes beyond placement: branded listing pages from Enhanced (migration 85) with their dealer services
-    // (migration 107), offers from Premium (migrations 84 and 163)
+    // (migration 107), offers from Premium (migrations 84 and 163), and boosts to buy (migration 165)
     expect(q('dealer-extras-lite')).toBeNull();
     expect(q('dealer-extras-standard')).toBeNull();
     expect(q('dealer-extras-enhanced')!.textContent).toMatch(/^Branded listing pages: your store's banner, logo and words on each listing/);
     expect(q('dealer-extras-enhanced')!.textContent).toContain('your dealer services');
-    expect(q('dealer-extras-premium')!.textContent).toBe('Branded listing pages with your dealer services, special offers and your own finance offers on your listings, offers to the members watching them, your listings first in our weekly email of listings members might like, and emails about your business to members who watch or keep looking at your listings');
+    expect(q('dealer-extras-premium')!.textContent).toBe('Branded listing pages with your dealer services, special offers and your own finance offers on your listings, offers to the members watching them, your listings first in our weekly email of listings members might like, emails about your business to members who watch or keep looking at your listings, and 7-day boosts you can buy for everything but cars, parts and gear');
     expect(q('dealer-month')!.textContent).toBe('$65 + GST a month ($71.50)');
     expect((q('dealer-save') as HTMLButtonElement).disabled).toBe(true);
     await click('dealer-premium');

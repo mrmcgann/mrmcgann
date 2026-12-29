@@ -1581,5 +1581,33 @@ stamp duty and the transfer fee in it, state by state.
 
 Not yet: drive-away prices, and choosing how a price shows on the first website or in the Expo app (both show it).
 
-Next: the comparison's fifteenth build, the boosts a dealer can buy, waits on Rory's advertising prices (Decision 6). The sixteenth, a map
-on a dealer's page, waits on nothing.
+Next: the comparison's fifteenth build, the boosts a dealer can buy (part 41, below).
+
+## Stage 6, part 41: boosts for dealers (built)
+
+Rory (29 December 2026 in Auckland): "Build 15 see how Trademe does it", the comparison's fifteenth build. Trade Me Motors' dearest two
+packages put a dealer's listings back at the top as they get older, and a dealer could buy 7 days above everybody; the one that was always
+on became its dearest package. Migration 165, register section 119.
+
+- **With the package**: Premium and Ultimate put each listing they cover back at the top of its level every two weeks, by itself, at no
+  extra cost. The Boosts page shows the next to go.
+- **A 7-day boost**, bought by a business with either package while its store's on show: everything it has up but cars, parts and gear
+  comes before every listing that isn't boosted, and so does anything like that it puts up in those 7 days. One runs at a time, with one
+  more lined up. Paid from the balance, on the business's account or by card; a tax invoice; never renewed by itself.
+- **Afterwards** its page shows the views and leads its listings had, beside the same number of days before.
+- **A$15 plus GST (A$16.50) a listing.** Trade Me doesn't publish its boost prices, so it's a week of the gap between its two dearest
+  packages, which it does publish. It's a product in the catalogue, so Rory changes it on Admin, then Prices, with 14 days' notice.
+- **Cars are left out**, because Trade Me stopped selling a car's place above the packages in July 2024 after dealers objected. One switch on
+  Admin, then Stores, adds them, and another stops selling boosts.
+- **Search says so.** Our default order's results say sellers can pay to be higher in it, on the website and in both apps, with a link to
+  Help's full order. Every other order treats every listing alike.
+
+It costs us nothing to run. Two things put right on the way: in both apps "Featured" went by an old setting and not by what a seller had
+paid for, so some Premium listings weren't marked; and the pages and terms said Premium listings are shown first, which a dealer can now
+pay to get past.
+
+For the lawyer's final read, section 119 has one question: whether the terms are fair to a small business that ends its own boost early.
+
+Not yet: a boost for one listing alone, and buying one in the apps (the dealer dashboard is on the website).
+
+Next: the comparison's sixteenth build, a map on a dealer's page, waits on nothing.

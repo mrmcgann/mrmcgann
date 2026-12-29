@@ -175,7 +175,7 @@ export default async function Home() {
         <section className="wrap" id="featured" data-testid="home-featured">
           <div className="center" style={{ gap: 10, marginBottom: 32 }}>
             <h2 className="d2">Featured.</h2>
-            <p className="muted" style={{ fontSize: 15 }}>{FEATURED_NOTE.replace("so they come first in the default order", "or for a spot here")}</p>
+            <p className="muted" style={{ fontSize: 15 }}>{FEATURED_NOTE.replace("so they come before others in the default order", "or for a spot here")}</p>
           </div>
           <div className="grid">{home.promoted.map((l) => <LotCard key={l.id} lot={l} cover={l.cover_path || undefined} fees={fees} />)}</div>
         </section>

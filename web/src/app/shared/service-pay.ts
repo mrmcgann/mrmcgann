@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { SellerBackground } from '@/lib/background';
 import { ACCOUNT_PAY } from '@/lib/billing';
+import type { DealerBoosts } from '@/lib/boosts';
 import type { CourierBooking } from '@/lib/courier';
 import { moneyAuto } from '@/lib/format';
 import { PAY_CARD, cardLine, payableCards, type SavedCard } from '@/lib/savedCards';
@@ -11,10 +12,10 @@ import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 
 /** What's bought, as the API reads it: another background check for a listing of theirs; a vehicle history report on a listing,
- *  or by number plate and state, or by VIN; or a courier (migration 162). */
-export type ServiceWhat = { kind: 'check'; lotId: number } | { kind: 'report'; lotId: number } | { kind: 'report'; plate: string; state: string } | { kind: 'report'; vin: string } | { kind: 'courier'; booking: CourierWanted };
+ *  or by number plate and state, or by VIN; a courier (migration 162); or a dealer's 7-day boost, for as many listings as the page said it lifts (migration 165). */
+export type ServiceWhat = { kind: 'check'; lotId: number } | { kind: 'report'; lotId: number } | { kind: 'report'; plate: string; state: string } | { kind: 'report'; vin: string } | { kind: 'courier'; booking: CourierWanted } | { kind: 'boost'; listings: number };
 /** What the API answers once it's paid for (POST /api/services and /api/services/confirm). */
-export interface ServiceBought { ok: boolean; paid: boolean; sale: ServiceSale; background?: SellerBackground | null; report?: { id: string; status: string } | null; courier?: CourierBooking | null }
+export interface ServiceBought { ok: boolean; paid: boolean; sale: ServiceSale; background?: SellerBackground | null; report?: { id: string; status: string } | null; courier?: CourierBooking | null; boosts?: DealerBoosts | null }
 
 const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}/g, (all, k: string) => blanks[k] ?? all);
 

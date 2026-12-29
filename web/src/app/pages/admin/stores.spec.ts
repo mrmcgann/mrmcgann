@@ -7,6 +7,7 @@ import { STAFF_ACTION, STORES_ADMIN } from '@/lib/staffWords';
 import { Api } from '../../core/api';
 import { AdminStoresPage, type StaffStore } from './stores';
 import { Staff } from '../../core/staff';
+import { BOOSTS_STAFF as BOOSTS, type AdminBoosts } from '@/lib/boosts';
 import { LISTING_OFFERS_STAFF as OFFERS } from '@/lib/listingOffers';
 import type { StaffLender, StaffOffer } from './store-offers';
 
@@ -65,13 +66,14 @@ const rows: StaffStore[] = [
   },
 ];
 
-async function open() {
+/** boosts for dealers (migration 165): what GET /api/admin/stores says about them; null from an API that doesn't */
+async function open(boosts: AdminBoosts | null = null, roles = staffRoles) {
   const sent: [string, Record<string, unknown>][] = [];
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), { provide: Api, useValue: { get: () => of({ rows }), post: (url: string, body: Record<string, unknown>) => { sent.push([url, body]); return of({ ok: true }); } } }],
+    providers: [provideRouter([]), { provide: Api, useValue: { get: () => of({ rows, boosts }), post: (url: string, body: Record<string, unknown>) => { sent.push([url, body]); return of({ ok: true }); } } }],
   });
   // what their roles include (migration 128): an owner's, unless the test says otherwise
-  TestBed.inject(Staff).roles.set(staffRoles);
+  TestBed.inject(Staff).roles.set(roles);
   const f = TestBed.createComponent(AdminStoresPage);
   const settle = async () => { for (let i = 0; i < 3; i++) { await wait(); f.detectChanges(); } };
   f.detectChanges();
@@ -259,5 +261,41 @@ describe('stores: booking Dealer Ads (migration 149)', () => {
     } finally {
       staffRoles.splice(0, staffRoles.length, 'owner');
     }
+  });
+});
+
+describe('stores: boosts for dealers (migration 165)', () => {
+  const on: AdminBoosts = { on: true, cars: false, each: 16.5, waiting: 1, sold: { n: 3, amount: 135 },
+    running: [{ store: 1, name: 'Store 1', listings: 12, cars: false, ends: 'Tuesday 5 January, 4:00 pm (Queensland time)', sale: 17, owner: 'owner-1' }] };
+
+  it("whether they're for sale and for cars, who's boosted, and turning each on or off once it's confirmed", async () => {
+    const { q, sent, settle } = await open(on);
+    expect(q('boosts-state')!.textContent).toBe(`${BOOSTS.state(true, 16.5)} ${BOOSTS.cars(false)}`);
+    expect(q('boosted-1')!.textContent).toBe('Store 1 · 12 listings, until Tuesday 5 January, 4:00 pm (Queensland time)');
+    expect(q('boosts-sold')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('1 more is lined up. 3 sold in the last 30 days: $135 before GST.');
+    const go = async (id: string, note: string) => {
+      q(id)!.click();
+      await settle();
+      expect(q(`${id}-open`)!.textContent).toContain(note);
+      [...q(`${id}-open`)!.querySelectorAll('button')].find((b) => b.textContent?.trim() === STAFF_ACTION.confirm)!.click();
+      await settle();
+    };
+    await go('boosts-off', BOOSTS.offNote);
+    await go('boosts-cars', BOOSTS.carsNote);
+    expect(sent).toEqual([['/api/admin/boost-settings', { on: false }], ['/api/admin/boost-settings', { cars: true }]]);
+  });
+
+  it('off, only turned back on; nobody boosted; and for sales alone', async () => {
+    const { q, sent, settle } = await open({ ...on, on: false, cars: true, running: [], waiting: 0, sold: { n: 0, amount: 0 } }, ['sales']);
+    expect(q('boosts-state')!.textContent).toBe(`${BOOSTS.state(false, 16.5)} ${BOOSTS.cars(true)}`);
+    expect(q('stores-boosts')!.textContent).toContain(BOOSTS.none);
+    expect([q('boosts-off'), q('boosts-cars')]).toEqual([null, null]);
+    q('boosts-on-open')!.querySelector('button')!.click();
+    await settle();
+    expect(sent).toEqual([['/api/admin/boost-settings', { on: true }]]);
+    TestBed.resetTestingModule();
+    const safety = await open(on, ['safety']);
+    expect(safety.q('boosts-state')).not.toBeNull();
+    expect([safety.q('boosts-off'), safety.q('boosts-cars')]).toEqual([null, null]);
   });
 });

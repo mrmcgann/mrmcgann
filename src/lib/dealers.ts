@@ -68,17 +68,18 @@ const DEALER_LEVEL_NAMES: Record<DealerTier, string> = { lite: "Lite", standard:
  *  branded listing page's branding and ad-free spots from Enhanced (migration 85), with its Dealer Services (migration
  *  107), the watchlist offers from Premium (migration 84), and its special and finance offers (migration 163,
  *  LISTING_OFFER_LEVELS in src/lib/listingOffers.ts), and from Premium its promotions: paid first place
- *  and emails about a dealer (migration 148, PROMOTION_LEVELS in src/lib/promotions.ts)). */
+ *  and emails about a dealer (migration 148, PROMOTION_LEVELS in src/lib/promotions.ts), and its boosts (migration 165, BOOST_LEVELS in
+ *  src/lib/boosts.ts)). */
 const BRANDED = "Branded listing pages: your store's banner, logo and words on each listing, your dealer services, and your own banners in place of ads";
-const BRANDED_OFFERS = "Branded listing pages with your dealer services, special offers and your own finance offers on your listings, offers to the members watching them, your listings first in our weekly email of listings members might like, and emails about your business to members who watch or keep looking at your listings";
+const BRANDED_OFFERS = "Branded listing pages with your dealer services, special offers and your own finance offers on your listings, offers to the members watching them, your listings first in our weekly email of listings members might like, emails about your business to members who watch or keep looking at your listings, and 7-day boosts you can buy for everything but cars, parts and gear";
 /** Ultimate's: the reference site's Ultimate dealers have market insights too (migration 141, INSIGHT_LEVELS in src/lib/marketInsights.ts). */
-const BRANDED_OFFERS_INSIGHTS = "Branded listing pages with your dealer services, special offers and your own finance offers on your listings, offers to the members watching them, your listings first in our weekly email of listings members might like, emails about your business to members who watch or keep looking at your listings, and market insights: what's selling, what's sitting and where the gaps are";
+const BRANDED_OFFERS_INSIGHTS = "Branded listing pages with your dealer services, special offers and your own finance offers on your listings, offers to the members watching them, your listings first in our weekly email of listings members might like, emails about your business to members who watch or keep looking at your listings, 7-day boosts you can buy for everything but cars, parts and gear, and market insights: what's selling, what's sitting and where the gaps are";
 export const DEALER_LEVELS: Record<DealerTier, { name: string; place: string; shown: string; extras: string }> = {
   lite: { name: DEALER_LEVEL_NAMES.lite, place: "Placed above private sellers' Basic listings in the default search order", shown: "Each listing on Basic", extras: "" },
   standard: { name: DEALER_LEVEL_NAMES.standard, place: "Placed above Lite, with Standard listings", shown: "Each listing on Standard: up to 20 photos and videos, and a subtitle on the search card", extras: "" },
   enhanced: { name: DEALER_LEVEL_NAMES.enhanced, place: "Placed above Standard", shown: "Each listing on Standard with Highlight: a coloured card with a bold title", extras: BRANDED },
-  premium: { name: DEALER_LEVEL_NAMES.premium, place: "Placed above Enhanced, with Premium listings", shown: "Each listing on Premium: a larger card with three photos in search, highlighted, a subtitle and a spot on the home page", extras: BRANDED_OFFERS },
-  ultimate: { name: DEALER_LEVEL_NAMES.ultimate, place: "Shown first in the default search order, above every other listing", shown: "Each listing on Premium", extras: BRANDED_OFFERS_INSIGHTS },
+  premium: { name: DEALER_LEVEL_NAMES.premium, place: "Placed above Enhanced, with Premium listings, and back at the top of them every two weeks", shown: "Each listing on Premium: a larger card with three photos in search, highlighted, a subtitle and a spot on the home page", extras: BRANDED_OFFERS },
+  ultimate: { name: DEALER_LEVEL_NAMES.ultimate, place: "Placed above every other package, and back at the top of the Ultimate listings every two weeks", shown: "Each listing on Premium", extras: BRANDED_OFFERS_INSIGHTS },
 };
 /** The levels whose listings carry the business's branding (branded_levels(), migration 85). */
 export const BRANDED_LEVELS: DealerTier[] = ["enhanced", "premium", "ultimate"];

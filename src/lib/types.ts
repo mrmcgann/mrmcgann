@@ -30,6 +30,8 @@ export interface Lot {
   package?: "basic" | "standard" | "premium";
   extras?: ("subtitle" | "highlight" | "feature")[];
   promo_rank?: number;
+  /** a dealer's 7-day boost lifts it (migration 165) */
+  boosted?: boolean;
   highlighted?: boolean;
   home_feature?: boolean;
   card_subtitle?: boolean;

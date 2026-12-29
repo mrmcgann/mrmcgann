@@ -122,7 +122,8 @@ ok('seller terms: dealer packages as the reference site runs them, the levels in
   && /Lite on Basic, Standard on Standard, Enhanced on Standard with Highlight, Premium and Ultimate on Premium/.test(SL) && /a listing over the number pays its own fee/.test(SL)
   && /we don’t promise any number of views, enquiries or a sale/.test(SL) && /A dearer one starts straight away/.test(SL) && /if your card doesn’t pay it, nothing changes/.test(SL)
   && /A cheaper one starts with your next month/.test(SL) && /its auctions run on until they close/.test(SL), SL.match(/Dealer packages.{0,300}/)?.[0]);
-ok('terms: a dealer package places listings by what the business pays, never our recommendation', /placed higher in our default search order the way a Premium or Standard listing is, by what the business pays: it isn’t our recommendation/.test(T0)
+ok('terms: a dealer package places listings by what the business pays, never our recommendation', /placed higher in our default search order the way a Premium or Standard listing is, by what the business pays, and with some packages they also go back to the top of their level every two weeks/.test(T0)
+  && /None of it is our recommendation of the business or its listings/.test(T0)
   && /or for a dealer package \(each listing a month: Lite \$47\.30/.test(filled));
 ok('help: what a dealer package is', MARKET_HELP.find(([k]) => k === 'h-stores')?.[2].some(([q]) => q === "What's a dealer package?"));
 ok('help: the feedback and stores sections the site links to', MARKET_HELP.some(([k]) => k === 'h-feedback') && MARKET_HELP.some(([k]) => k === 'h-stores'));
