@@ -413,8 +413,9 @@ do $$
 declare d text; was text; w text[]; n int;
 begin
   foreach w slice 1 in array array[
-    -- the search engine's copy of a listing has where it's placed
-    ['public.search_doc(public.lots)', '''promo_rank'', l.promo_rank,', '''promo_rank'', l.promo_rank, ''boosted'', l.boosted, ''top_at'', case when l.promo_rank > 0 then l.top_at end,', '1'],
+    -- the search engine's copy of a listing has where it's placed: when it was last put at the top, in microseconds (an engine
+    -- can't always sort dates that some listings haven't got)
+    ['public.search_doc(public.lots)', '''promo_rank'', l.promo_rank,', '''promo_rank'', l.promo_rank, ''boosted'', l.boosted, ''top_at'', case when l.promo_rank > 0 then (extract(epoch from l.top_at) * 1000000)::bigint end,', '1'],
     -- a boost on a monthly invoice, in the books and given back
     ['public.fee_refund_of(text, bigint)', 'case c.fee_account when ''4180'' then ''Courier'' else', 'case c.fee_account when ''4180'' then ''Courier'' when ''4190'' then ''Boost'' else', '1'],
     ['public.ledger_billing_charge(public.billing_charges)', 'case c.fee_account when ''4180'' then ''courier'' else', 'case c.fee_account when ''4180'' then ''courier'' when ''4190'' then ''boost'' else', '1'],

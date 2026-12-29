@@ -18131,7 +18131,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query('rollback');
   ok('boosts: and an index has that order', q.includes('lots_live_place') && !q.includes('"Sort"'), q.slice(0, 300));
   q = (await c.query(`select search_doc(l) x from lots l where id = ${T1}`)).rows[0].x, v = (await c.query(`select search_doc(l) x from lots l where id = ${Z1}`)).rows[0].x;
-  ok("boosts: the search engine's copy has where a listing's placed", q.boosted === false && q.promo_rank === 4 && !!q.top_at && v.promo_rank === 0 && !('top_at' in v), JSON.stringify([q.boosted, q.top_at, v.top_at]));
+  ok("boosts: the search engine's copy has where a listing's placed", q.boosted === false && q.promo_rank === 4 && Number.isInteger(q.top_at) && Math.abs(q.top_at / 1000 - Date.now()) < 60 * 864e5 && v.promo_rank === 0 && !('top_at' in v), JSON.stringify([q.boosted, q.top_at, v.top_at]));
 
   // ---- moving up to a higher level is a new place at the top of it; moving down isn't
   await c.query(`update lots set package = 'premium' where id = ${S1}`); r = [await at(S1)]; await ago(S1, 2); await c.query(`update lots set package = 'standard' where id = ${S1}`); r.push(await at(S1));

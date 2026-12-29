@@ -356,7 +356,10 @@ public static partial class EngineQuery
             ["lams"] = T("boolean"), ["has_reserve"] = T("boolean"), ["reserve_met"] = T("boolean"), ["buy_now_open"] = T("boolean"), ["inspected"] = T("boolean"), ["ship_free"] = T("boolean"),
             ["pickup_ok"] = T("boolean"), ["boosted"] = T("boolean"),
             // to the microsecond, as Postgres keeps them: two closes a fraction of a millisecond apart still sort apart
-            ["ends_at"] = T("date_nanos"), ["published_at"] = T("date_nanos"), ["top_at"] = T("date_nanos"),
+            ["ends_at"] = T("date_nanos"), ["published_at"] = T("date_nanos"),
+            // microseconds, as search_doc() sends it (migration 165): Basic listings have none, and OpenSearch refuses to sort a date_nanos with some
+            // missing, last
+            ["top_at"] = T("long"),
             // each listing's point (migration 123): its suburb's, else its postcode's middle
             ["location"] = T("geo_point"),
         };

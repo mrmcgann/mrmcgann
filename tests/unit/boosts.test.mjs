@@ -108,7 +108,7 @@ const sorts = said('search_lots').slice(0, said('search_lots').indexOf('ord := c
 ok('order: and no other has anything anybody pays for in it', !/promo_rank|boosted|top_at/.test(sorts));
 const engine = read('api/src/Tyrebiter.Api/Search/EngineQuery.cs');
 ok('order: the search engine has it too', engine.includes('[Desc("boosted", nullsLast: true), Desc("promo_rank"), Desc("top_at", nullsLast: true), Asc("ends_at")]') && (engine.match(/Desc\("(promo_rank|boosted|top_at)"/g) || []).length === 3
-  && engine.includes('["boosted"] = T("boolean")') && engine.includes('["top_at"] = T("date_nanos")'));
+  && engine.includes('["boosted"] = T("boolean")') && engine.includes('["top_at"] = T("long")') && sql.includes("case when l.promo_rank > 0 then (extract(epoch from l.top_at) * 1000000)::bigint end"));
 same('order: which results are in it', [{}, { sort: 'featured' }, { sort: 'near' }, { sort: 'near', near: '4350' }, { view: 'closed' }, ...SORTS.slice(1).filter(([k]) => k !== 'near').map(([k]) => ({ sort: k }))].map(paidOrder),
   [true, true, true, false, false, ...SORTS.slice(1).filter(([k]) => k !== 'near').map(() => false)]);
 
@@ -136,7 +136,7 @@ same('staff: sales turn them on and off', STAFF_ACTIONS['boost-settings'], ['sal
 ok('staff: with a note, and what it changes', /bought from now on/.test(ACTION_WORDS.boostSettings) && S.state(true, 16.5) === 'For sale at $15 + GST a listing.' && S.state(false, 16.5) === 'Not for sale.');
 
 // ---------- the legal copy ----------
-const plain = (x) => JSON.stringify(x).replace(/<[^>]+>/g, '');
+const plain = (x) => JSON.stringify(x).split(/<[^>]+>/).join('');
 const site = { domain: 'tyrebiter.com.au', legalName: 'Tyrebiter Pty Ltd', abn: '51 824 753 556', address: '1 Sample Street, Brisbane QLD 4000', phone: '1300 000 000', email: 'support@tyrebiter.com.au' };
 const doc = (n) => plain(legalDoc(n, { selling: { services: { boost: 19.8 } } }, site));
 const T = doc('terms'), M = doc('seller-terms'), H = doc('help');

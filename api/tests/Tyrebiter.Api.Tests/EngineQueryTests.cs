@@ -211,7 +211,7 @@ public sealed class EngineQueryTests
         Assert.Equal("keyword", (string?)props["district"]!["type"]);
         Assert.Equal("integer", (string?)props["safety"]!["type"]);
         Assert.Equal("boolean", (string?)props["boosted"]!["type"]);
-        Assert.Equal("date_nanos", (string?)props["top_at"]!["type"]);
+        Assert.Equal("long", (string?)props["top_at"]!["type"]);
         Assert.Equal(7, EngineQuery.IndexVersion);
         Assert.Equal(0, (int)EngineQuery.IndexDefinition(0)["settings"]!["number_of_replicas"]!);
         Assert.Equal(1, (int)EngineQuery.IndexDefinition(1)["settings"]!["number_of_replicas"]!);
