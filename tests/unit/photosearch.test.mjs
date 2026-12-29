@@ -79,9 +79,9 @@ ok('website: the photo redrawn before it goes', read('web/src/app/shared/photo-s
 
 // the apps: redrawn on the phone, the camera's copy deleted, the camera asked for in words
 ok('iPhone: redrawn to the limit', read('ios/Tyrebiter/Sources/PhotoSearchViews.swift').includes('PhotoPrep.jpeg(image, side: w?.limits.side ?? 1568)'));
-ok("iPhone: the camera's purpose says so", /search with a photo/.test(read('ios/project.yml')));
+ok("iPhone: the camera's purpose says so", /NSCameraUsageDescription: .*a photo of what you're after to search with it/.test(read('ios/project.yml')));
 const droid = read('android/app/src/main/java/au/com/tyrebiter/app/ui/PhotoSearch.kt');
-ok("Android: redrawn to the limit, the camera's copy deleted once it's read", droid.includes('redrawn(app, uri, w.limits.side)') && droid.includes('.also { shotFile.delete() }'));
+ok("Android: redrawn to the limit, the camera's copy deleted once it's read", droid.includes('redrawn(app, uri, w.limits.side)') && droid.includes('.also { file.delete() }'));
 
 // the legal copy: Help says how, Privacy says where it goes and that it isn't kept
 const { MARKET_HELP, MARKET_PRIVACY } = await import('../../src/content/marketplace.ts');
