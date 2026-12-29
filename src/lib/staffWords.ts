@@ -10,12 +10,12 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export const STAFF_NAV: [href: string, label: string][] = [
   ["/admin", "Dashboard"], ["/admin/queue", "Queue"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/prices", "Prices"], ["/admin/invoicing", "Invoicing"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/disputes", "Dispute reports"], ["/admin/reports", "Reports"],
   ["/admin/questions", "Questions"], ["/admin/feedback", "Feedback"], ["/admin/users", "Members"], ["/admin/stores", "Stores"], ["/admin/messages", "Contact messages"], ["/admin/leads", "Leads"],
-  ["/admin/partners", "Partners"], ["/admin/car-ratings", "Car ratings"], ["/admin/vehicle-checks", "Vehicle checks"], ["/admin/couriers", "Couriers"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"],
+  ["/admin/partners", "Partners"], ["/admin/car-ratings", "Car ratings"], ["/admin/vehicle-checks", "Vehicle checks"], ["/admin/couriers", "Couriers"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/articles", "Reviews & advice"], ["/admin/new-cars", "New Car Showroom"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/seo", "SEO"],
   ["/admin/health", "Site health"], ["/admin/on-call", "On call"], ["/admin/site-status", "Site status"], ["/admin/api-apps", "API applications"], ["/admin/settings", "Fees & settings"], ["/admin/staff", "Staff"], ["/admin/security", "Security"],
 ];
 
 /** The staff pages built since the move to the new website, which only it has: the first website's menu leaves them out. */
-export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes", "/admin/on-call", "/admin/site-status", "/admin/api-apps", "/admin/staff", "/admin/car-ratings", "/admin/vehicle-checks", "/admin/couriers"];
+export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes", "/admin/on-call", "/admin/site-status", "/admin/api-apps", "/admin/staff", "/admin/car-ratings", "/admin/vehicle-checks", "/admin/couriers", "/admin/articles", "/admin/new-cars"];
 
 /** Around every staff page. */
 export const STAFF_SHELL = {
@@ -59,6 +59,61 @@ export const TWO_STEP_PAGE = {
   code: "6-digit code",
   go: "Continue",
   checkingCode: "Checking…",
+};
+
+// ---- Reviews & advice, and the New Car Showroom (migration 168) ----
+
+/** Admin → Reviews & advice: writing one and putting it up, and the publishers whose pieces we have permission to show. */
+export const ARTICLES_ADMIN = {
+  title: "Reviews & advice",
+  heading: "Reviews & advice.",
+  lede: "What people read on the website and in both apps: our own reviews, news and guides, and what publishers have given us their written permission to show. The menus leave it out until something's up.",
+  write: "Write something new", starters: "Add our starter guides ({n})", startersNote: "Guides on buying and selling, written from Australian government pages. They come in as drafts: read each one before you put it up.",
+  tabs: [["", "Everything"], ["draft", "Drafts"], ["live", "Up"], ["down", "Taken down"], ["due", "Due a check"]] as [string, string][],
+  allSections: "Every section", find: "Find by its title or words", none: "Nothing here.",
+  status: { draft: "Draft", live: "Up", down: "Taken down" } as Record<string, string>,
+  due: "Due a check", dueNote: "Advice is checked again a year after its facts were last looked over. Read it through, fix what's changed, then say it's been checked.",
+  from: "From {publisher}", edited: "{who} changed it, {when}", made: "Added {when}", up: "Up since {when}",
+  open: "Open it on the site", back: "Everything in Reviews & advice",
+
+  /** one of them */
+  newTitle: "Something new", section: "Section", choose: "Choose", topic: "Gathered under", titleField: "Title", standfirst: "What it's about, in a line", standfirstHint: "Shown under its title, and to search engines. 20 to 300 characters.",
+  author: "Who wrote it", authorHint: "A person's name, or The Tyrebiter team.", role: "What they do", roleHint: "“Road tester”, say. You can leave it out.",
+  source: "The piece itself", picture: "Its picture", pictureNone: "Without one it gets one of our own drawings.", pictureAdd: "Add a picture", pictureChange: "Use another", pictureOff: "Take it off", pictureAlt: "What the picture shows, for people who can't see it",
+  pictureCredit: "Whose picture it is", uploading: "Uploading…", insert: "Put a picture in the piece", insertNote: "It goes in where the cursor is. Say what it shows between the square brackets.",
+  car: "The car it's about", carHint: "So it shows on that make's and model's pages. Leave these empty for a piece that isn't about one.", make: "Make", model: "Model", year: "Year",
+  money: "Did anyone pay for it, or lend us anything for it?", moneyWhy: "It has to be said on the piece: leaving it out can mislead people (Australian Consumer Law, section 18).", moneyBy: { lent: "Who lent it", paid: "Who paid for it" } as Record<string, string>,
+  driven: "Whoever wrote this review has driven the car", checkedOn: "Its facts were last checked", checkedHint: "Shown on the guide. It's due again a year after.",
+  preview: "How it will look", previewNone: "Start typing and it shows here.", words: "{n} words, {m} min read", fixFirst: "Fix this first:",
+  save: "Save", saving: "Saving…", publish: "Put it up", publishAsk: "Put it up for everyone to read?", down: "Take it down", downWhy: "Why it's coming down", checked: "I've checked its facts", checkedAsk: "Have you read it through, and are its facts right today?",
+  remove: "Delete this draft", removeAsk: "Delete it for good?", unsaved: "You have changes that aren't saved.",
+  theirs: "{publisher} wrote this. What it says is theirs, so only where it goes, what it's about and whether anyone paid for it can be changed here.", original: "Read it on their website", flagged: "It says someone paid for it. Say who before it goes up.",
+  downBecause: "Taken down: {why}",
+  /** what our team types: each line and what it makes */
+  how: "How to write it",
+  howRows: [["## A heading", "A heading. ### makes a smaller one."], ["- First thing", "A list. 1. makes a numbered one."], ["**bold** and *italic*", "Bold and italic."], ["[our fees](/sell#fees)", "A link to one of our own pages, or to a full https:// address."],
+    ["Good to know: …", "A paragraph in a box, for something worth stopping at."], ["> Their words", "A quote."], ["| Thing | Cost |", "A table: a line for its headings, a line of dashes (| --- | --- |), then a line for each row."],
+    ["https://youtu.be/…", "A YouTube video, on a line of its own."]] as [string, string][],
+
+  /** publishers */
+  feeds: "Publishers", feedsLede: "Another publisher's reviews and news, read from their feed every hour. Only with their written permission, and each piece says whose it is and links to theirs. One that says somebody paid for it always waits for you.",
+  feedsNone: "No publishers yet.", feedAdd: "Add a publisher", feedChange: "Change it", feedCancel: "Never mind", feedSave: "Save", feedRead: "Read it now", feedEnd: "Their permission has ended", feedEndWhy: "Why, and since when", feedEndAsk: "Everything of theirs is deleted from here, pictures and all.",
+  feedOn: "On", feedOff: "Off", feedCounts: "{live} up, {waiting} waiting for you", feedReadAt: "Last read {when}", feedNever: "Not read yet", feedAuto: "New ones go up by themselves", feedWaits: "New ones wait for you",
+  feedEnded: "Ended {when}: {why}", feedFields: { name: "Publisher's name", site: "Their website", address: "Their feed's address", section: "Where their pieces go", agreement: "Their permission: who gave it in writing, when, and what for" },
+  feedSections: [["auto", "Reviews to Car reviews, the rest to Car news"], ["reviews", "Car reviews"], ["news", "Car news"], ["features", "Feature articles"]] as [string, string][],
+  feedRunning: "Read it every hour", feedAutoTick: "Put new ones up without waiting for us",
+};
+
+/** Admin → New Car Showroom: what the menus open, and what's in it. */
+export const NEW_CARS_ADMIN = {
+  title: "New Car Showroom",
+  heading: "New Car Showroom.",
+  lede: "Every new car and demonstrator businesses list here, by make and model. A data company's versions and drive-away prices sit beside them once there's one.",
+  show: "What the menus open", name: "The partner's name", url: "Their showroom's https:// address", save: "Save",
+  now: { ours: "Ours is in the menus.", partner: "The menus open {name}'s website.", off: "It isn't in the menus." },
+  here: "{new} new and {demo} demonstrators, from {businesses} businesses", hereNone: "Nobody has listed a new car or a demonstrator yet.",
+  data: "New-car data", dataNone: "There's no data company yet: the showroom has what businesses list, without versions or prices for the rest.", dataOn: "{models} models from {source}, last loaded {when}.", dataOld: "It hasn't loaded for a week, so its models and prices have come off the showroom.",
+  open: "Open the showroom",
 };
 
 // ---- The dashboard ----
@@ -293,7 +348,7 @@ export const CORRECT_WORDS = {
     berths: "Berths", length_m: "Length (m)", lams: "Learner approved (LAMS)", registration: "Registration", rego_plate: "Number plate", rego_state: "Registered in (state)", rego_expiry: "Registration expires", vin: "VIN or chassis number", suburb: "Suburb", postcode: "Postcode",
   } as Record<string, string>,
   choices: {
-    condition: [["", "Not stated"], ["new", "New"], ["used", "Used"]], lams: [["", "Not stated"], ["yes", "Yes"], ["no", "No"]],
+    condition: [["", "Not stated"], ["new", "New"], ["demo", "Demonstrator"], ["used", "Used"]], lams: [["", "Not stated"], ["yes", "Yes"], ["no", "No"]],
     registration: [["", "Not stated"], ["registered", "Registered"], ["unregistered", "Unregistered"]],
     rego_state: [["", "Not stated"], ...["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"].map((x): [string, string] => [x, x])],
   } as Record<string, [string, string][]>,

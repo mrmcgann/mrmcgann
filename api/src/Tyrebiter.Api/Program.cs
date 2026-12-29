@@ -328,6 +328,16 @@ builder.Services.AddSingleton<IFuelGuide>((sp) =>
     string.Equals(config["Fuel:Guide"], "test", StringComparison.OrdinalIgnoreCase) && sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.TestMode
         ? new TestFuelGuide() : new NoFuelGuide());
 builder.Services.AddSingleton<FuelFigures>();
+// Reviews & advice and the New Car Showroom (migration 168; register section 122): publishers' feeds we have permission to
+// read, an article's pictures, and whoever gives us every new car's versions and prices, once there's someone (INewCarData);
+// NewCars__Supplier "test" (never on the live site) gives made-up ones for development.
+builder.Services.AddSingleton<ReadingState>();
+builder.Services.AddSingleton<ArticlePictures>();
+builder.Services.AddSingleton<ArticleFeeds>();
+builder.Services.AddSingleton<INewCarData>((sp) =>
+    string.Equals(config["NewCars:Supplier"], "test", StringComparison.OrdinalIgnoreCase) && sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.TestMode
+        ? new TestNewCarData() : new NoNewCarData());
+builder.Services.AddSingleton<NewCars>();
 builder.Services.AddSingleton<Clock>();
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
     ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)
@@ -553,6 +563,7 @@ app.MapWatchEndpoints();
 app.MapRecentEndpoints();
 app.MapSavedSearchEndpoints();
 app.MapSuggestEndpoints();
+app.MapReadingEndpoints();
 app.MapPlacesEndpoints();
 app.MapValueEndpoints();
 app.MapServiceEndpoints();

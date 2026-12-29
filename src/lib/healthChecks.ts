@@ -857,6 +857,39 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
       : { key: "jobs.maps", area: AREA_JOBS, status: "ok", title: "Businesses' maps are being drawn", detail: `From OpenStreetMap's data${from}.` });
   }
 
+  // ---- Publishers' articles (migration 168): shown while we read any of their feeds, each once an hour. One that hasn't come
+  // through for six hours says whose it is and why.
+  const feeds = s.marks?.article_feeds;
+  if (feeds?.at && Number(feeds.value?.running) > 0) {
+    const v = feeds.value || {};
+    const age = now - new Date(feeds.at).getTime();
+    const waiting = Math.max(0, Math.round(Number(v.waiting) || 0));
+    const failing = (Array.isArray(v.failing) ? v.failing : []).flatMap((f: { name?: unknown; problem?: unknown } | null) =>
+      typeof f?.name === "string" && f.name ? [{ name: scrub(f.name, 60), problem: typeof f.problem === "string" ? scrub(f.problem, 160) : "" }] : []);
+    add(!(age <= 180 * MIN)
+      ? { key: "jobs.feeds", area: AREA_JOBS, status: "warn", title: `Publishers' articles haven't been read for ${ago(age)}`,
+          detail: "Each feed is read every hour.", fix: "If the clock is running, look for its errors below." }
+      : failing.length
+      ? { key: "jobs.feeds", area: AREA_JOBS, status: "warn",
+          title: failing.length === 1 ? `Articles from ${failing[0].name} aren't coming through` : `Articles from ${failing.length} publishers aren't coming through`,
+          detail: failing.slice(0, 3).map((f) => (f.problem ? `${f.name}: ${f.problem}` : `${f.name}.`)).join(" "), fix: "Ring them, or turn theirs off on Admin → Articles." }
+      : { key: "jobs.feeds", area: AREA_JOBS, status: "ok", title: "Publishers' articles are coming through",
+          detail: waiting ? `${plural(waiting, "article")} waiting for one of you to read and put up.` : "None are waiting for one of you." });
+  }
+
+  // ---- New cars' versions and prices (migration 168), from whoever gives them to us: read each day, and gone from the showroom
+  // once they're a week old. Shown until a month after the last time they came.
+  const newCars = s.marks?.new_cars;
+  if (newCars?.at) {
+    const v = newCars.value || {};
+    const age = now - new Date(newCars.at).getTime();
+    const source = typeof v.source === "string" && v.source ? scrub(v.source, 60) : "whoever sends them";
+    if (age <= 30 * 24 * 60 * MIN) add(age > 48 * 60 * MIN
+      ? { key: "jobs.new_cars", area: AREA_JOBS, status: "warn", title: `New cars' prices haven't been updated for ${ago(age)}`,
+          detail: "A price a week old comes off the New Car Showroom by itself. What businesses list here still shows.", fix: `Check with ${source}, and our key with them.` }
+      : { key: "jobs.new_cars", area: AREA_JOBS, status: "ok", title: "New cars' prices are up to date", detail: `${plural(Math.max(0, Math.round(Number(v.models) || 0)), "model")} from ${source}.` });
+  }
+
   // ---- On call (migration 101): each Site health run says who's on call (oncall_tick()); nothing shows until the rota
   // has been used. Nobody on call means everyone on the team is texted, and someone without a checked mobile only emailed.
   const rota = s.marks?.oncall;

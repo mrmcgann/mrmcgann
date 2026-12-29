@@ -18,7 +18,10 @@ public static partial class ListItem
 
     private sealed record Lists(Dictionary<string, Category> Categories, JsonObject Blank, string[] Steps, string[] States, string[] PayMethods, string[] Pickups,
         string[] SellerAcks, string TermsVersion, int SubtitleMax, int WordMax, Dictionary<string, string> ListingWords, ListingPatterns ListingRx,
-        Dictionary<string, string> StoreWhere);
+        Dictionary<string, string> StoreWhere, ConditionRules Condition);
+
+    /// <summary>New, a demonstrator or used (src/lib/newOrUsed.ts): what never says, the most a new one has on it, and what's wrong.</summary>
+    private sealed record ConditionRules(string[] All, string[] Never, int KmMax, Dictionary<string, string> Errors);
 
     /// <summary>The listing word rules' patterns (src/lib/listingWords.ts), run with JavaScript's meaning.</summary>
     private sealed record ListingPatterns(string LongWord, string Marks, string Split, string[] Lawful, string Excluded);
@@ -136,6 +139,27 @@ public static partial class ListItem
     /// <summary>ownBrand(): whether its make is its own brand (a Yamaha outboard), not what it suits (a bull bar for a HiLux).</summary>
     public static bool OwnBrand(string c) => Shared.Categories.TryGetValue(c, out var cat) && cat.OwnBrand;
 
+    /// <summary>saysCondition() in src/lib/newOrUsed.ts (migration 168): whether a listing in this category says if it's new.</summary>
+    public static bool SaysCondition(string category) => category.Length > 0 && !Shared.Condition.Never.Contains(category);
+
+    /// <summary>
+    /// conditionProblem(): what's wrong with new, a demonstrator or used, or null. Parts and gear always say new or used; a
+    /// demonstrator is a business's own; and what's been registered, or has more than 5,000 km on it, isn't new.
+    /// </summary>
+    public static string? ConditionProblem(Form f, bool business)
+    {
+        var category = f.S("category");
+        var errors = Shared.Condition.Errors;
+        if (!SaysCondition(category)) return null;
+        var c = f.S("condition");
+        if (IsParts(category)) return c is "new" or "used" ? null : errors["none"];
+        if (c.Length > 0 && !Shared.Condition.All.Contains(c)) return errors["none"];
+        if (c == "demo" && !business) return errors["demo"];
+        if (c != "new") return null;
+        if (f.S("registration") == "registered") return errors["registered"];
+        return Whole(f.S("odometer")) > Shared.Condition.KmMax ? errors["far"] : null;
+    }
+
     private static bool IsRoad(string c) => Shared.Categories.TryGetValue(c, out var cat) && cat.Road;
 
     /// <summary>detailFields(): what the details step asks for, by category.</summary>
@@ -143,7 +167,7 @@ public static partial class ListItem
     {
         if (!Shared.Categories.TryGetValue(category, out var c)) return [];
         if (c.Parts is { } asks) return ["condition", .. asks];
-        var f = new List<string> { "make", "model", "variant", "year" };
+        List<string> f = SaysCondition(category) ? ["condition", "make", "model", "variant", "year"] : ["make", "model", "variant", "year"];
         if (c.Usage == "km") f.Add("odometer");
         if (c.Usage == "hours" || c.Extras.Contains("hours")) f.Add("hours");
         if (VehicleDetail.Contains(category)) f.AddRange(["transmission", "fuel"]);
@@ -227,7 +251,9 @@ public static partial class ListItem
                 // a business's buyers have the consumer guarantees whatever its listing says (a private seller may sell as is)
                 if (business && RightsProblem(title, f.S("subtitle"), description) is { } rights) return rights;
                 var fields = DetailFields(category);
-                if (fields.Contains("condition") && f.S("condition").Length == 0) return "Say whether it's new or used.";
+                // new, a demonstrator or used: a part or gear always says; anything else is checked with its registration
+                var condition = ConditionProblem(f, business);
+                if (condition is not null && IsParts(category)) return condition;
                 if (!IsParts(category))
                 {
                     if (fields.Contains("make") && Js.Trim(f.S("make")).Length < 2) return "Add the make.";
@@ -239,6 +265,7 @@ public static partial class ListItem
                     if (Js.Trim(f.S("hours")).Length > 0 && (hrs is null || hrs < 0 || hrs > 200_000)) return "Check the hours.";
                     if (fields.Contains("registration") && f.S("registration").Length == 0) return "Say whether it's registered.";
                     if (f.S("registration") == "registered" && f.S("rego_expiry").Length > 0 && !IsoDate().IsMatch(f.S("rego_expiry"))) return "Check the registration expiry date.";
+                    if (condition is not null) return condition;
                     if (Background.IdentityProblem(category, f.S("registration"), f.S("rego_plate"), f.S("rego_state"), f.S("vin"), identity) is { } wrong) return wrong;
                 }
                 if (Js.Trim(f.S("suburb")).Length < 2 || !Shared.States.Contains(f.S("state")) || !Postcode().IsMatch(f.S("postcode"))) return "Add the suburb, state and postcode where it is.";
@@ -351,7 +378,7 @@ public static partial class ListItem
             ["category"] = f["category"]?.DeepClone(), ["kind"] = Js.Truthy(f["kind"]) ? f["kind"]!.DeepClone() : null,
             ["vehicle_type"] = c?.Silhouette ?? "car", ["backdrop"] = c?.Backdrop ?? "sun",
             ["title"] = Js.Trim(f.S("title")), ["subtitle"] = OrNull(Js.Trim(f.S("subtitle"))), ["take"] = Js.Trim(f.S("description")),
-            ["condition"] = parts && Js.Truthy(f["condition"]) ? f["condition"]!.DeepClone() : poa && f.S("condition") == "new" ? "new" : null,
+            ["condition"] = SaysCondition(category) && Js.Truthy(f["condition"]) ? f["condition"]!.DeepClone() : null,
             ["make"] = OrNull(Js.Trim(f.S("make"))), ["model"] = OrNull(Js.Trim(f.S("model"))), ["variant"] = DetailFields(category).Contains("variant") ? OrNull(Js.Trim(f.S("variant"))) : null,
             ["year"] = parts ? null : Number(Whole(f.S("year"))), ["odometer"] = parts ? null : Number(Whole(f.S("odometer"))), ["hours"] = parts ? null : Number(Whole(f.S("hours"))),
             ["transmission"] = Js.Truthy(f["transmission"]) ? f["transmission"]!.DeepClone() : null, ["fuel"] = Js.Truthy(f["fuel"]) ? f["fuel"]!.DeepClone() : null,

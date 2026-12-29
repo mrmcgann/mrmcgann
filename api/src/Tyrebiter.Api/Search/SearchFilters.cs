@@ -86,6 +86,8 @@ public static partial class SearchFilters
         "wo" => v is "clear" or "writeoff" ? v : null,
         // SAFETY_RATINGS in src/lib/search.ts (migration 158): the fewest safety stars to show
         "safety" => v is "3" or "4" or "5" ? v : null,
+        // CONDITION_FILTERS (migration 168): new, a demonstrator or used
+        "cond" => v is "new" or "demo" or "used" ? v : null,
         "how" => Lists.HowSold.Contains(v) ? v : null,
         "ending" => v is "1h" or "today" or "3d" ? v : null,
         "grade" => Grade().IsMatch(v) ? v.ToUpperInvariant() : null,

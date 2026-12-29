@@ -35,6 +35,10 @@ export interface AppEnv {
   /** couriers (migration 162): what one costs can be shown, and one booked (a courier company's connected, and it's not
    *  switched off) */
   couriers?: boolean;
+  /** there's something to read in Reviews & advice (migration 168) */
+  reading?: boolean;
+  /** the New Car Showroom (migration 168): ours, a partner's own at their address, or null while it isn't shown */
+  showroom?: { show: "ours" } | { show: "partner"; name: string; url: string } | null;
 }
 
 type Settings = Record<string, Record<string, unknown> | undefined>;
@@ -87,6 +91,8 @@ export function appConfig(raw: Settings, env: AppEnv) {
     value: { on: env.value?.on === true, shown: env.value?.on === true && env.value?.shown === true, plates: env.value?.on === true && env.value?.plates === true },
     // couriers (migration 162): estimates in Start a listing and on shipping templates, and booking one
     couriers: env.couriers === true,
+    // Reviews & advice, once there's something in it, and the New Car Showroom: ours, or a partner's own (migration 168)
+    reading: env.reading === true, showroom: env.showroom ?? null,
     // every vehicle is sold only under the hammer (no Buy Now, tenders or offers)
     liveOnly: (settings.auction as { live_only?: boolean } | undefined)?.live_only === true,
     // how the auctions run: "own" (the marketplace: each listing closes when its seller chose), "weekly" or "live"

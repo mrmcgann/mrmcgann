@@ -23,7 +23,7 @@ export interface Lot {
   ship_times?: string[] | null;
   pay_methods?: string[];
   pay_note?: string | null;
-  condition?: "new" | "used" | null;
+  condition?: "new" | "demo" | "used" | null;
   // the marketplace's listing plan (migration 47): how long it runs, when it closes, what the seller paid for
   run_days?: number | null;
   end_hour?: number | null;

@@ -95,7 +95,6 @@ export const LIST_WORDS = {
   categoryStays: "The category can't change once it's live.",
   details: "Tell buyers about it.",
   condition: "Condition",
-  conditions: [["new", "New"], ["used", "Used"]] as [string, string][],
   year: "Year",
   make: "Make",
   model: "Model",

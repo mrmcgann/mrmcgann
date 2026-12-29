@@ -640,6 +640,15 @@ public static partial class AdminActions
         return n == 1 ? Word("bidsRemovedOne") : Fill("bidsRemoved", ("n", n.ToString(System.Globalization.CultureInfo.InvariantCulture)));
     }
 
+    /// <summary>What staff are told once something's been done to a number of articles (migration 168): none, one or more, each in its own words.</summary>
+    private static string Counted(string words, int n) => n switch { 0 => Word(words + "None"), 1 => Word(words + "One"), _ => Fill(words + "Many", ("n", n.ToString(System.Globalization.CultureInfo.InvariantCulture))) };
+
+    public static string StartersNote(int added) => Counted("starters", added);
+
+    public static string FeedEndedNote(int down) => Counted("feedEnded", down);
+
+    public static string FeedReadNote(int read) => Counted("feedRead", read);
+
     /// <summary>extendedNote(): what staff are told once auctions' closes are moved later (admin_extend_closing()).</summary>
     public static string ExtendedNote(JsonNode? r)
     {
@@ -655,7 +664,7 @@ public static partial class AdminActions
     private static readonly JsonObject Correctable = (JsonObject)Actions["correctable"]!;
     private static readonly Dictionary<string, string[]> Choices = new(StringComparer.Ordinal)
     {
-        ["condition"] = ["", "new", "used"], ["lams"] = ["", "yes", "no"], ["registration"] = ["", "registered", "unregistered"],
+        ["condition"] = ["", "new", "demo", "used"], ["lams"] = ["", "yes", "no"], ["registration"] = ["", "registered", "unregistered"],
     };
 
     /// <summary>

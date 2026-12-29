@@ -200,6 +200,8 @@ export function clockCases() {
   const cvr = rng(161);
   const cbr = rng(162);
   const mpr = rng(166);
+  const afr = rng(168);
+  const ncr = rng(1681);
   const replyMarks = [{ last: iso(5 * 60_000) }, { last: pgIso(40 * 3600_000) }, { last: iso(10 * 60_000), refused: iso(2 * 3600_000) },
     { last: iso(3 * 3600_000), refused: iso(60_000) }, { refused: pgIso(2 * 3600_000) }, { refused: iso(24 * 3600_000) }, { refused: iso(24 * 3600_000 + 1) },
     { last: iso(60_000), refused: iso(60_000) }, { refused: iso(-5 * 60_000) }, { last: 'x', refused: 7 }, { last: '', refused: '' }, {}, 'x', [], null];
@@ -380,6 +382,20 @@ export function clockCases() {
     if (mpr() < 0.4) {
       const mpick = (a) => a[Math.floor(mpr() * a.length)];
       s.marks = { ...(s.marks || {}), maps: { at: mpick([iso(mpick(ages)), pgIso(mpick(ages)), iso(120 * 60_000), iso(120 * 60_000 + 1), '', null]), value: mpick(mapMarks) } };
+    }
+    // publishers' articles and new cars' prices (migration 168), from their own generators too
+    if (afr() < 0.4) {
+      const apick = (a) => a[Math.floor(afr() * a.length)];
+      s.marks = { ...(s.marks || {}), article_feeds: { at: apick([iso(apick(ages)), pgIso(apick(ages)), iso(180 * 60_000), iso(180 * 60_000 + 1), '', null]), value: apick([
+        { running: 2, waiting: 0, failing: [] }, { running: 1, waiting: 1, failing: [] }, { running: 3, waiting: 1200, failing: null }, { running: 0, waiting: 4, failing: [{ name: 'Off' }] },
+        { running: 1, waiting: 0, failing: [{ name: 'Sample Motoring', since: iso(9 * 3600_000), problem: "Their website didn't give us the feed. Check its address with them." }] },
+        { running: 5, waiting: 2.6, failing: [{ name: 'One' }, { name: 'Two', problem: 'x@example.com said 0412 345 678' }, null, { name: '' }, { name: 'Three', problem: '' }, { name: 'Four', problem: 'y' }, 7] },
+        { running: '2', waiting: 'x' }, { running: null }, {}, null]) } };
+    }
+    if (ncr() < 0.4) {
+      const npick = (a) => a[Math.floor(ncr() * a.length)];
+      s.marks = { ...(s.marks || {}), new_cars: { at: npick([iso(npick(ages)), pgIso(npick(ages)), iso(48 * 3600_000), iso(48 * 3600_000 + 1), iso(30 * 86400_000), iso(30 * 86400_000 + 1), '', null]), value: npick([
+        { models: 412, gone: 0, source: 'Sample Car Data' }, { models: 1, source: '' }, { models: 'x', source: 7 }, { models: 1234.5, source: 'Sample Car Data' }, {}, null]) } };
     }
     // staff roles (migration 128), from its own generator too
     if (tr() < 0.6) {

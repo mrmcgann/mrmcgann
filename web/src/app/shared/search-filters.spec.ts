@@ -40,6 +40,19 @@ describe('SearchFilterPanel', () => {
     expect(changed.at(-1)).toEqual({ state: '', district: '' });
   });
 
+  it('new, demonstrators or used, for every kind that says (migration 168)', async () => {
+    const { el, groups, changed } = await panel({ cat: 'cars', cond: 'demo' });
+    expect(groups).toContain('New or used');
+    const row = Array.from(el.querySelectorAll('details.rf')).find((d) => d.querySelector('.rf-name')?.textContent?.trim() === 'New or used')!;
+    expect(row.querySelector('.rf-val')!.textContent!.trim()).toBe('Demonstrators');
+    const chips = Array.from(row.querySelectorAll('.chipset button')) as HTMLButtonElement[];
+    expect(chips.map((b) => [b.textContent!.trim(), b.getAttribute('aria-pressed')])).toEqual([['All', null], ['New', 'false'], ['Demonstrators', 'true'], ['Used', 'false']]);
+    chips[1].click();
+    expect(changed.at(-1)).toEqual({ cond: 'new' });
+    TestBed.resetTestingModule();
+    expect((await panel({ cat: 'wrecked-cars' })).groups).not.toContain('New or used');
+  });
+
   it("Cars have a safety rating to choose, for the ones in the ratings (migration 158)", async () => {
     expect((await panel({ cat: 'boats' })).groups).not.toContain('Safety rating');
     expect((await panel({})).groups).not.toContain('Safety rating');
@@ -84,9 +97,9 @@ describe('SearchFilterPanel', () => {
 
   it("shows a part's filters in the reference site's order: what it suits, but no year or kilometres", async () => {
     const { el, groups } = await panel({ cat: 'car-parts' });
-    expect(groups).toEqual(['Category', 'Location', 'Type', 'Suits make', 'Price', 'Seller type', 'Listing type']);
+    expect(groups).toEqual(['Category', 'Location', 'Type', 'Suits make', 'Price', 'New or used', 'Seller type', 'Listing type']);
     // each folded group says what's chosen there, the reference site's "All" or "Any" when nothing is
-    expect(Array.from(el.querySelectorAll('details.rf .rf-val')).map((v) => v.textContent?.trim())).toEqual(['Car parts & accessories', 'All locations', 'All', 'All', 'Any', 'All', 'All']);
+    expect(Array.from(el.querySelectorAll('details.rf .rf-val')).map((v) => v.textContent?.trim())).toEqual(['Car parts & accessories', 'All locations', 'All', 'All', 'Any', 'All', 'All', 'All']);
     expect(Array.from(el.querySelectorAll('.rf-switches .rf-switch span')).map((v) => v.textContent?.trim())).toEqual(['Buy Now', 'No reserve, or reserve met', 'Free shipping']);
   });
 
@@ -170,7 +183,7 @@ describe('SearchFilterPanel', () => {
     const select = el.querySelector('[aria-label="Category"]') as HTMLSelectElement;
     select.value = 'boats';
     select.dispatchEvent(new Event('change'));
-    expect(changed.at(-1)).toEqual({ cat: 'boats', type: '', safety: '', lams: '', lic: '', berths: '', ccmin: '', ccmax: '', lenmin: '', lenmax: '', hrs: '', km: '' });
+    expect(changed.at(-1)).toEqual({ cat: 'boats', type: '', cond: '', safety: '', lams: '', lic: '', berths: '', ccmin: '', ccmax: '', lenmin: '', lenmax: '', hrs: '', km: '' });
   });
 
   it('lists the makes with listings first, with their counts', async () => {

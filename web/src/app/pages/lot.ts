@@ -23,6 +23,7 @@ import { FINANCE_BOX } from '@/lib/finance';
 import { listingContext } from '@/lib/ads';
 import { DEALER_SERVICES, SERVICE_WORDS, type DealerServiceKey } from '@/lib/dealerServices';
 import { money } from '@/lib/format';
+import { CONDITION_WORDS, conditionWord } from '@/lib/newOrUsed';
 import { Api, type LotBundle } from '../core/api';
 import { Site } from '../core/site';
 import { pageMeta } from '../core/meta';
@@ -59,6 +60,7 @@ function details(lot: Lot, checked: boolean): [string, string][] {
     : [
       ['Year', lot.year], ['Make', lot.make], ['Model', [lot.model, lot.variant].filter(Boolean).join(' ') || null],
       [lot.category === 'cars' ? 'Body style' : 'Type', kindLabel(lot.category, lot.kind) || CAT[lot.category as CategoryKey]?.label],
+      [CONDITION_WORDS.label, conditionWord(lot.condition)],
       ['Kilometres', lot.odometer != null ? km(lot.odometer) : null],
       [lot.category === 'aircraft' ? 'Airframe hours' : 'Hours', lot.hours != null ? `${lot.hours.toLocaleString('en-AU')} hours` : null],
       ['Transmission', lot.transmission], ['Fuel', lot.fuel],

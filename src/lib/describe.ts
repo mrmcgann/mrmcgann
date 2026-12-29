@@ -12,6 +12,7 @@ import { MARKET_CATEGORIES } from "./marketplace.ts";
 import { TRANSMISSIONS } from "./sellForm.ts";
 import { detailFields, hasContact, isPartsCategory, ownBrand, type ListingForm } from "./listItem.ts";
 import { excludesRights } from "./listingWords.ts";
+import { conditionWord } from "./newOrUsed.ts";
 
 /**
  * How much and how often: the things picked about it (8 at most), the seller's notes and what they've written so far
@@ -123,7 +124,7 @@ export function describeFacts(f: ListingForm): [string, string][] {
   add(F.category, c.label);
   add(F.kind, c.kinds.find(([k]) => k === f.kind)?.[1]);
   for (const k of detailFields(f.category)) {
-    if (k === "condition") add(F.condition, f.condition === "new" ? "New" : f.condition === "used" ? "Used" : "");
+    if (k === "condition") add(F.condition, conditionWord(f.condition) || "");
     else if (k === "make") add(own ? F.brand : parts ? F.suitsMake : F.make, f.make);
     else if (k === "model") add(parts && !own ? F.suitsModel : F.model, f.model);
     else if (k === "variant") add(parts ? F.size : F.variant, f.variant);

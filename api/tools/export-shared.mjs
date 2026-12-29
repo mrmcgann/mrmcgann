@@ -3,7 +3,7 @@
 // the API's filter checks (api/src/Tyrebiter.Api/Search/shared.json) and the apps' categories, in the reference site's order
 // (android/app/src/main/assets/shared.json, ios/Tyrebiter/Resources/shared.json). CI fails if any is out of date.
 import fs from 'node:fs';
-import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, SAFETY_RATINGS, ENDINGS, LISTING_TYPES, VEHICLE_SORTS, NO_TRANS_CATEGORIES, NO_WRITE_OFF_CATEGORIES, SHIP_FILTER_CATEGORIES, sortsFor, saveLabel } from '../../src/lib/search.ts';
+import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, SAFETY_RATINGS, CONDITION_FILTERS, ENDINGS, LISTING_TYPES, VEHICLE_SORTS, NO_TRANS_CATEGORIES, NO_WRITE_OFF_CATEGORIES, SHIP_FILTER_CATEGORIES, sortsFor, saveLabel } from '../../src/lib/search.ts';
 import {
   BIG_KM_CATEGORIES, CATEGORY_CLEARS, CHIP_TAKES, FILTER_BERTHS, FILTER_BIG_KMS, FILTER_CCS, FILTER_HOURS, FILTER_KMS, FILTER_LENGTHS, FILTER_PRICES,
   FILTER_REGOS, FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, FILTER_YEAR_SPAN, NO_FUEL_CATEGORIES, SAVE_SEARCH, filterCount, paidOrder, filterGroups, filterMakes,
@@ -26,6 +26,7 @@ import { formatAbn } from '../../src/lib/abn.ts';
 import { COMPARE_MAX, COMPARE_WORDS, cleanPicks, compareIds } from '../../src/lib/compare.ts';
 import { marketCompareRows } from '../../src/lib/compareRows.ts';
 import { CAR_RATINGS, RATING_GROUPS, ratingsView, safetyCell } from '../../src/lib/carRatings.ts';
+import { CONDITIONS, CONDITION_ERRORS, CONDITION_WORDS, NEW_KM_MAX, NO_CONDITION, conditionFrom, conditionProblem, conditionTag, conditionsFor } from '../../src/lib/newOrUsed.ts';
 import { SELLER_TYPE } from '../../src/lib/listing.ts';
 import { DRIVES } from '../../src/lib/vehicles.ts';
 import { NEAR_DEFAULT, NEAR_ME, NEAR_SORT, NEAR_WITHIN, NEAR_WORDS, distanceLine, nearLine, nearMeRound, placeLine } from '../../src/lib/places.ts';
@@ -220,12 +221,17 @@ function appFields(category) {
   const W = LIST_WORDS;
   if (isPartsCategory(category)) {
     return [
-      { key: 'condition', label: W.condition, input: 'choice', choices: W.conditions.map(([value, label]) => ({ value, label })) },
+      { key: 'condition', label: W.condition, input: 'choice', choices: conditionsFor(category, false).map(([value, label]) => ({ value, label })) },
       ...partAsks(category).map(([key, label, placeholder]) => ({ key, label, input: 'text', placeholder })),
     ];
   }
   const choices = (list) => list.map(([value, label]) => ({ value, label }));
   const field = {
+    // new, a demonstrator (only a business is offered it) or used, which is what it starts as (migration 168)
+    condition: {
+      label: CONDITION_WORDS.label, input: 'choice', start: conditionFrom(category), hints: CONDITION_WORDS.hints,
+      choices: conditionsFor(category, true).map(([value, label]) => ({ value, label, ...(value === 'demo' ? { business: true } : {}) })),
+    },
     make: { label: W.make, input: 'text', placeholder: W.makeExample(category) }, model: { label: W.model, input: 'text' },
     variant: { label: W.variant, input: 'text' }, year: { label: W.year, input: 'number', placeholder: '2018', max: 4 },
     odometer: { label: W.odometer, input: 'number', placeholder: '84000' }, hours: { label: W.hours(category, CAT[category]?.usage), input: 'number' },
@@ -457,7 +463,7 @@ const apps = {
       keys: FILTER_KEYS, sorts: SORTS.map(([key, label]) => ({ key, label })),
       prices: FILTER_PRICES, kms: FILTER_KMS, bigKms: FILTER_BIG_KMS, bigKmCategories: BIG_KM_CATEGORIES, hours: FILTER_HOURS, ccs: FILTER_CCS,
       lengths: FILTER_LENGTHS, berths: FILTER_BERTHS, states: FILTER_STATES, stateNames: STATE_NAMES, sellers: FILTER_SELLERS, regos: FILTER_REGOS,
-      trans: TRANS, fuels: FUELS, drives: DRIVES, licences: LICENCES, writeOffs: WRITE_OFFS, safetyRatings: SAFETY_RATINGS, endings: ENDINGS, yearSpan: FILTER_YEAR_SPAN,
+      trans: TRANS, fuels: FUELS, drives: DRIVES, licences: LICENCES, writeOffs: WRITE_OFFS, safetyRatings: SAFETY_RATINGS, conditions: CONDITION_FILTERS, endings: ENDINGS, yearSpan: FILTER_YEAR_SPAN,
       noFuel: NO_FUEL_CATEGORIES, noTrans: NO_TRANS_CATEGORIES, noWriteOff: NO_WRITE_OFF_CATEGORIES, shipFilter: SHIP_FILTER_CATEGORIES, categoryClears: CATEGORY_CLEARS, chipTakes: CHIP_TAKES,
       // Refine's Listing type (auctions or classifieds) and the orders only a vehicle has (sortsFor())
       listingTypes: LISTING_TYPES, vehicleSorts: VEHICLE_SORTS,
@@ -1974,6 +1980,8 @@ const out = {
       kinds: c.kinds.map(([kind]) => kind), road: isRoadVehicle(k),
       // parts and gear: the details asked besides new or used, and whether its make is its own brand
       parts: isPartsCategory(k) ? partRows(k).flatMap((r) => r.of) : null, ownBrand: isPartsCategory(k) && ownBrand(k) }])),
+    // new, a demonstrator or used (src/lib/newOrUsed.ts; migration 168): what never says, the most a new one has on it, and what's wrong
+    condition: { all: CONDITIONS.map(([k]) => k), never: NO_CONDITION, kmMax: NEW_KM_MAX, errors: CONDITION_ERRORS },
     blank: BLANK_LISTING, steps: LIST_STEPS.map(([k]) => k), states: LIST_STATES, payMethods: PAY_METHODS.map(([k]) => k), pickups: PICKUP.map(([k]) => k),
     sellerAcks: MARKET_SELLER_ACKS.map(([k]) => k), termsVersion: MARKET_TERMS_VERSION,
     // what a seller writes, checked the way the reference site checks it (src/lib/listingWords.ts; migration 112): the subtitle's
@@ -2214,7 +2222,7 @@ const out = {
   labels: {
     categories: Object.fromEntries(CATEGORIES.map((c) => [c.key, c.label])),
     kinds: CATEGORIES.map((c) => ({ cat: c.key, kinds: Object.fromEntries(c.kinds) })),
-    fuels: Object.fromEntries(FUELS), trans: Object.fromEntries(TRANS), writeOffs: Object.fromEntries(WRITE_OFFS), safetyRatings: Object.fromEntries(SAFETY_RATINGS),
+    fuels: Object.fromEntries(FUELS), trans: Object.fromEntries(TRANS), writeOffs: Object.fromEntries(WRITE_OFFS), safetyRatings: Object.fromEntries(SAFETY_RATINGS), conditions: Object.fromEntries(CONDITION_FILTERS), conditionWords: Object.fromEntries(CONDITIONS),
     howSold: Object.fromEntries(HOW_SOLD), endings: Object.fromEntries(ENDINGS),
   },
 };

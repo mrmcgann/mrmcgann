@@ -7,6 +7,7 @@ import { RUN_DAYS_MIN, RUN_DAYS_MAX, DEFAULT_RUN_DAYS, DEFAULT_END_HOUR } from "
 import { LISTING_WORDS, excludesRights, listingWordsProblem, rightsProblem } from "./listingWords.ts";
 import { moneyAuto } from "./format.ts";
 import { cleanPlate, cleanVin, identityProblem } from "./background.ts";
+import { conditionProblem, conditionWord, saysCondition, type Condition } from "./newOrUsed.ts";
 import { beforeGst, fullPrice, priceTypeOf, priceWayProblem, type PriceType } from "./priceWays.ts";
 import { SHIP_DESTS, SHIP_MAX, SHIP_WORDS, combineLine, destOnly, dispatchLine, pickupFrom, shipTimeLabel, type ShipPer } from "./shipping.ts";
 
@@ -26,7 +27,8 @@ export interface ListingForm {
   title: string;
   subtitle: string;
   description: string;
-  condition: "" | "new" | "used";
+  /** new, a demonstrator or used (newOrUsed.ts): parts and gear always say, and everything else since migration 168 */
+  condition: "" | Condition;
   make: string; model: string; variant: string; year: string;
   odometer: string; hours: string; transmission: string; fuel: string; colour: string;
   engine_cc: string; gvm_kg: string; berths: string; length_m: string; lams: "" | "yes" | "no";
@@ -104,18 +106,23 @@ export const partRows = (category: string): { label: string; of: ("make" | "mode
 export const ownBrand = (category: string) => (OWN_BRAND as string[]).includes(category);
 /** The details table of a part or gear: new or used, its type, then what it suits or its own brand, model and size. */
 export const partFacts = (lot: { category: string; kind?: string | null; condition?: string | null; make?: string | null; model?: string | null; variant?: string | null }): [string, string | null][] => [
-  ["Condition", lot.condition === "new" ? "New" : lot.condition === "used" ? "Used" : null], ["Type", kindLabel(lot.category, lot.kind) || null],
+  ["Condition", conditionWord(lot.condition)], ["Type", kindLabel(lot.category, lot.kind) || null],
   ...partRows(lot.category).map((r): [string, string | null] => [r.label, r.of.map((k) => lot[k]).filter(Boolean).join(" ") || null]),
 ];
 /** A road vehicle someone registers (so the listing says whether it is). */
 export const isRoadVehicle = (c: string) => (ROAD_VEHICLES as string[]).includes(c);
+
+/** Choosing new, a demonstrator or used (newOrUsed.ts): something new has never been registered, so that's answered with it
+ *  while it hasn't been. */
+export const pickCondition = (f: Pick<ListingForm, "category" | "registration">, c: Condition): Partial<ListingForm> =>
+  c === "new" && isRoadVehicle(f.category) && !f.registration ? { condition: c, registration: "unregistered" } : { condition: c };
 
 /** The fields the details step asks for, by category (from its meter and extras in vehicles.ts). */
 export function detailFields(category: string): (keyof ListingForm)[] {
   if (isPartsCategory(category)) return ["condition", ...partRows(category).flatMap((r) => r.of)];
   const c = CAT[category];
   if (!c) return [];
-  const f: (keyof ListingForm)[] = ["make", "model", "variant", "year"];
+  const f: (keyof ListingForm)[] = saysCondition(category) ? ["condition", "make", "model", "variant", "year"] : ["make", "model", "variant", "year"];
   if (c.usage === "km") f.push("odometer");
   if (c.usage === "hours" || c.extras.includes("hours")) f.push("hours");
   if (["cars", "specialist-cars", "wrecked-cars", "trucks", "buses"].includes(category)) f.push("transmission", "fuel");
@@ -226,7 +233,9 @@ export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm
     const rights = seller?.business ? rightsProblem(title, f.subtitle, f.description) : null;
     if (rights) return rights;
     const fields = detailFields(f.category);
-    if (fields.includes("condition") && !f.condition) return "Say whether it's new or used.";
+    // new, a demonstrator or used (newOrUsed.ts): a part or gear always says; anything else is checked with its registration
+    const condition = conditionProblem(f, !!seller?.business);
+    if (condition && isPartsCategory(f.category)) return condition;
     if (!isPartsCategory(f.category)) {
       if (fields.includes("make") && f.make.trim().length < 2) return "Add the make.";
       const y = whole(f.year);
@@ -237,6 +246,7 @@ export function stepProblem(step: (typeof LIST_STEPS)[number][0], f: ListingForm
       if (f.hours.trim() && (hrs == null || hrs < 0 || hrs > 200_000)) return "Check the hours.";
       if (fields.includes("registration") && !f.registration) return "Say whether it's registered.";
       if (f.registration === "registered" && f.rego_expiry && !/^\d{4}-\d{2}-\d{2}$/.test(f.rego_expiry)) return "Check the registration expiry date.";
+      if (condition) return condition;
       const identity = identityProblem(f, !!seller?.identity);
       if (identity) return identity;
     }
@@ -323,7 +333,7 @@ export function listingRow(f: ListingForm) {
     takes_offers: !!f.takes_offers,
     category: f.category, kind: f.kind || null, vehicle_type: c?.silhouette || "car", backdrop: c?.backdrop || "sun",
     title: f.title.trim(), subtitle: f.subtitle.trim() || null, take: f.description.trim(),
-    condition: parts ? f.condition || null : poa && f.condition === "new" ? "new" : null,
+    condition: saysCondition(f.category) ? f.condition || null : null,
     make: f.make.trim() || null, model: f.model.trim() || null, variant: detailFields(f.category).includes("variant") ? f.variant.trim() || null : null,
     year: parts ? null : whole(f.year), odometer: parts ? null : whole(f.odometer), hours: parts ? null : whole(f.hours),
     transmission: f.transmission || null, fuel: f.fuel || null, colour: f.colour.trim() || null,

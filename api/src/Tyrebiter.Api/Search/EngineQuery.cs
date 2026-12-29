@@ -152,6 +152,8 @@ public static partial class EngineQuery
         if (Str(g, "wo") == "writeoff") w.Add(Terms("write_off_status", "repairable", "inspected", "statutory"));
         // a car with a safety rating of this many stars or more (migration 158)
         if (Str(g, "safety") is "3" or "4" or "5") w.Add(Range("safety", "gte", Number(Num(g, "safety")!.Value)));
+        // new, a demonstrator or used (migration 168): one that doesn't say counts as used, as search_doc() sends it
+        if (Str(g, "cond") is "new" or "demo" or "used") w.Add(Term("cond", Str(g, "cond")));
         switch (Str(g, "how"))
         {
             case "timed": w.Add(Term("method", "auction")); w.Add(Not(Exists("live_state"))); break;
@@ -337,15 +339,15 @@ public static partial class EngineQuery
     /// </summary>
     /// <summary>The index's fields' version, kept in its mapping's _meta: raised when a field is added (2: ship_free, migration
     /// 93; 3: location, migration 123; 4: pickup_ok, migration 125; 5: district, migration 127; 6: safety, migration 158; 7: boosted and top_at,
-    /// migration 165), so an index made before is given the new fields and every
+    /// migration 165; 8: cond, migration 168), so an index made before is given the new fields and every
     /// listing sent again (SearchEngine.EnsureIndexAsync).</summary>
-    public const int IndexVersion = 7;
+    public const int IndexVersion = 8;
 
     public static JsonObject IndexDefinition(int replicas)
     {
         static JsonObject T(string type) => new() { ["type"] = type };
         var keyword = new[] { "status", "category", "kind", "make", "make_lc", "model_lc", "make_model", "state", "district", "fuel_group", "trans_group", "drive",
-            "registration", "runs", "write_off_status", "method", "live_state", "seller_type", "visual_grade" };
+            "registration", "runs", "write_off_status", "method", "live_state", "seller_type", "visual_grade", "cond" };
         var props = new JsonObject
         {
             ["id"] = T("long"), ["search"] = T("wildcard"),

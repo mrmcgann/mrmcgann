@@ -7,6 +7,7 @@ import { SELLER_TYPE, type SellerType } from "./listing.ts";
 import { deliveryLines, paymentLines } from "./listItem.ts";
 import { CAR_RATINGS, safetyCell } from "./carRatings.ts";
 import { askingText, askingView } from "./priceWays.ts";
+import { CONDITION_WORDS, conditionWord } from "./newOrUsed.ts";
 
 export interface CompareLot {
   id: number; status: string; current_bid?: number | null; start_price?: number | null; buy_now_price?: number | null; sold_price?: number | null;
@@ -14,7 +15,7 @@ export interface CompareLot {
   bid_count?: number | null; has_reserve?: boolean | null; reserve_met?: boolean | null; ends_at?: string | null;
   year?: number | null; category: string; kind?: string | null; odometer?: number | null; hours?: number | null;
   transmission?: string | null; fuel?: string | null; drive?: string | null; engine?: string | null; engine_cc?: number | null;
-  safety?: number | null; safety_top?: number | null;
+  safety?: number | null; safety_top?: number | null; condition?: string | null;
   seller_type?: string | null; suburb?: string | null; state?: string | null;
   pickup?: string | null; shipping?: unknown; ship_arrange?: boolean | null; pay_methods?: string[] | null; pay_note?: string | null;
 }
@@ -47,6 +48,8 @@ export function marketCompareRows(lots: CompareLot[], when: (iso: string) => str
     { label: "Status", cells: lots.map((l) => compareStatus(l, when)) },
     { label: "Reserve", cells: lots.map((l) => (l.method === "classified" ? "None (asking price)" : !l.has_reserve ? "No reserve" : l.reserve_met ? "Reserve met" : "Reserve not met")) },
     { label: "Bids", cells: lots.map((l) => (l.method === "classified" ? "No bidding" : String(n(l.bid_count)))) },
+    // new, a demonstrator or used (migration 168), once one of them isn't used
+    ...(lots.some((l) => l.condition === "new" || l.condition === "demo") ? [{ label: CONDITION_WORDS.label, cells: lots.map((l) => conditionWord(l.condition || "used")) }] : []),
     { label: "Year", cells: lots.map((l) => (l.year ? String(l.year) : null)) },
     { label: "Type", cells: lots.map((l) => kindLabel(l.category, l.kind) || CAT[l.category]?.label || null) },
     { label: "Odometer", cells: lots.map((l) => (l.odometer != null ? km(l.odometer) : l.hours != null ? `${n(l.hours).toLocaleString("en-AU")} hrs` : null)) },

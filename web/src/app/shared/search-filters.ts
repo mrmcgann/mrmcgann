@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { CAT, DRIVES, FUELS, LICENCES, STATE_NAMES, TRANS, type CategoryKey } from '@/lib/vehicles';
 import {
   BIG_KM_CATEGORIES, CATEGORY_CLEARS, ENDINGS, FILTER_BERTHS, FILTER_BIG_KMS, FILTER_CCS, FILTER_HOURS, FILTER_KMS, FILTER_LENGTHS, FILTER_PRICES, FILTER_REGOS,
-  FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, GROUP_KEYS, LISTING_TYPES, SAFETY_RATINGS, WRITE_OFFS, filterAnyMake, filterCount, filterDistricts, filterGroups, filterMakeTitle,
+  CONDITION_FILTERS, FILTER_SELLERS, FILTER_STATES, FILTER_WORDS, GROUP_KEYS, LISTING_TYPES, SAFETY_RATINGS, WRITE_OFFS, filterAnyMake, filterCount, filterDistricts, filterGroups, filterMakeTitle,
   filterMakes, filterModels, filterYears, groupTitle, groupValue, type Facets, type FilterGroup, type SearchFilters,
 } from '@/lib/search';
 import { DISCOVER_ORDER } from '@/lib/marketplace';
@@ -125,6 +125,8 @@ import { NearPlace } from './near-place';
           <ng-container *ngTemplateOutlet="chipset; context: { key: 'safety', opts: safetyRatings, any: w.any }" />
           <small class="hint" style="margin:0;font-weight:500" data-testid="filter-safety-hint">{{ w.safetyHint }}</small>
         }
+        <!-- new, a demonstrator or used (migration 168) -->
+        @case ('cond') { <ng-container *ngTemplateOutlet="chipset; context: { key: 'cond', opts: conditions }" /> }
         @case ('seller') { <ng-container *ngTemplateOutlet="chipset; context: { key: 'seller', opts: sellers }" /> }
         @case ('how') { <ng-container *ngTemplateOutlet="chipset; context: { key: 'how', opts: listingTypes }" /> }
         @case ('rego') { <ng-container *ngTemplateOutlet="chipset; context: { key: 'rego', opts: regos }" /> }
@@ -167,6 +169,7 @@ export class SearchFilterPanel {
   readonly cats = (DISCOVER_ORDER as readonly string[]).map((k) => CAT[k as CategoryKey]).filter(Boolean);
   readonly years = filterYears(); readonly prices = FILTER_PRICES; readonly hours = FILTER_HOURS; readonly ccs = FILTER_CCS; readonly lengths = FILTER_LENGTHS;
   readonly berths = FILTER_BERTHS; readonly licences = LICENCES; readonly trans = TRANS; readonly fuels = FUELS; readonly drives = DRIVES;
+  readonly conditions = CONDITION_FILTERS;
   readonly writeOffs = WRITE_OFFS; readonly safetyRatings = SAFETY_RATINGS; readonly endings = ENDINGS; readonly states = FILTER_STATES;
   readonly sellers = FILTER_SELLERS; readonly regos = FILTER_REGOS; readonly listingTypes = LISTING_TYPES;
 

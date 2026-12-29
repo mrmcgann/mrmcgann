@@ -386,7 +386,7 @@ public sealed class StockUploadApiTests(ApiFactory api)
         Assert.Null(Stock.Shipping("15=20"));
         Assert.Null(Stock.Shipping(string.Join(";", Enumerable.Range(1, 11).Select((n) => $"{n}=Zone {n}"))));
         // condition, pick-up and how many, as dealer software writes them
-        Assert.Equal(("new", "new", "used", null), (Stock.Condition("Brand new"), Stock.Condition("Yes"), Stock.Condition("Second hand"), Stock.Condition("mint")));
+        Assert.Equal(("new", "new", "used", null), (Stock.Condition("Brand new", true), Stock.Condition("Yes", true), Stock.Condition("Second hand", true), Stock.Condition("mint", true)));
         Assert.Equal(("allowed", "none", "must", "must", null), (Stock.Pickup("Yes"), Stock.Pickup("No"), Stock.Pickup("Pick up only"), Stock.Pickup("Only"), Stock.Pickup("maybe")));
         Assert.Equal((12d, 0d, null), (Stock.Quantity("12 units"), Stock.Quantity("0"), Stock.Quantity("-2")));
 

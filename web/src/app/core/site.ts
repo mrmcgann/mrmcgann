@@ -24,7 +24,13 @@ export interface SiteConfig {
   value?: boolean;
   /** couriers can be booked (migration 162) */
   couriers?: boolean;
+  /** there's something to read in Reviews & advice (migration 168) */
+  reading?: boolean;
+  /** the New Car Showroom (migration 168): ours, a partner's own website, or null while it's off or empty */
+  showroom?: ShowroomState | null;
 }
+
+export type ShowroomState = { show: 'ours' } | { show: 'partner'; name: string; url: string };
 
 export const SERVER_SITE_CONFIG = new InjectionToken<SiteConfig>('Tyrebiter site config, on the server');
 const KEY = makeStateKey<SiteConfig>('tb-site');

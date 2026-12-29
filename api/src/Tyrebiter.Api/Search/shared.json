@@ -27,6 +27,7 @@
     "within",
     "pickup",
     "seller",
+    "cond",
     "rego",
     "runs",
     "inspected",
@@ -590,6 +591,24 @@
         "road": false,
         "parts": null,
         "ownBrand": false
+      }
+    },
+    "condition": {
+      "all": [
+        "new",
+        "demo",
+        "used"
+      ],
+      "never": [
+        "wrecked-cars",
+        "specialist-cars"
+      ],
+      "kmMax": 5000,
+      "errors": {
+        "none": "Say whether it's new or used.",
+        "demo": "A demonstrator is a business's own, used for test drives. Say it's new or used.",
+        "registered": "Something that's been registered isn't new. Say it's used, or a demonstrator if it's your business's own.",
+        "far": "With more than 5,000 km on it, it isn't new. Say it's used, or a demonstrator if it's your business's own."
       }
     },
     "blank": {
@@ -1467,7 +1486,7 @@
       1280,
       1920
     ],
-    "resizable": "^(?:https?:\\/\\/[^/?#\\s]+)?\\/media\\/(?:lot-photos|store-images)\\/(?!(?:spins|insides)\\/)[^?#\\s]+\\.(?:jpe?g|png|webp)$"
+    "resizable": "^(?:https?:\\/\\/[^/?#\\s]+)?\\/media\\/(?:lot-photos|store-images|articles)\\/(?!(?:spins|insides)\\/)[^?#\\s]+\\.(?:jpe?g|png|webp)$"
   },
   "video": {
     "rx": {
@@ -3750,8 +3769,11 @@
         "head": "Condition",
         "names": [
           "item condition",
+          "stock condition",
           "new or used",
           "new used",
+          "new used demo",
+          "new demo used",
           "is new"
         ]
       },
@@ -4670,6 +4692,15 @@
           "unused",
           "sealed"
         ],
+        "demo": [
+          "demo",
+          "demonstrator",
+          "ex demo",
+          "ex demonstrator",
+          "dealer demo",
+          "dealer demonstrator",
+          "demo vehicle"
+        ],
         "used": [
           "used",
           "second hand",
@@ -4679,8 +4710,6 @@
           "refurbished",
           "reconditioned",
           "recon",
-          "ex demo",
-          "demo",
           "good used"
         ]
       },
@@ -5728,8 +5757,8 @@
         {
           "key": "condition",
           "head": "Condition",
-          "what": "For parts and gear: New or Used. And New for anything whose price is on application.",
-          "example": "",
+          "what": "New, Demo or Used: New has never been registered or used, and Demo is your own demonstrator. Parts and gear are New or Used. One that doesn't say is listed without it, and a search for new or demonstrators won't find it.",
+          "example": "Used",
           "need": false
         },
         {
@@ -6938,6 +6967,7 @@
             "classified"
           ],
           "details": [
+            "condition",
             "make",
             "model",
             "variant",
@@ -6991,6 +7021,7 @@
             "classified"
           ],
           "details": [
+            "condition",
             "make",
             "model",
             "variant",
@@ -7040,6 +7071,7 @@
             "classified"
           ],
           "details": [
+            "condition",
             "make",
             "model",
             "variant",
@@ -7391,6 +7423,7 @@
             "classified"
           ],
           "details": [
+            "condition",
             "make",
             "model",
             "variant",
@@ -7420,6 +7453,7 @@
             "classified"
           ],
           "details": [
+            "condition",
             "make",
             "model",
             "variant",
@@ -7504,6 +7538,7 @@
             "classified"
           ],
           "details": [
+            "condition",
             "make",
             "model",
             "variant",
@@ -7544,6 +7579,7 @@
             "classified"
           ],
           "details": [
+            "condition",
             "make",
             "model",
             "variant",
@@ -7640,6 +7676,7 @@
             "classified"
           ],
           "details": [
+            "condition",
             "make",
             "model",
             "variant",
@@ -7740,6 +7777,7 @@
             "classified"
           ],
           "details": [
+            "condition",
             "make",
             "model",
             "variant",
@@ -7944,7 +7982,7 @@
         {
           "key": "condition",
           "type": "text",
-          "what": "new or used, for parts and gear. For anything else, new with a price on application."
+          "what": "new or used for parts and gear, and new, demo or used for anything else: new has never been registered or used, and demo is your business's own demonstrator."
         },
         {
           "key": "make",
@@ -10673,6 +10711,96 @@
         }
       ],
       [
+        "new",
+        {
+          "cond": "new"
+        }
+      ],
+      [
+        "brand new",
+        {
+          "cond": "new"
+        }
+      ],
+      [
+        "near new",
+        {}
+      ],
+      [
+        "as new",
+        {}
+      ],
+      [
+        "like new",
+        {}
+      ],
+      [
+        "demo",
+        {
+          "cond": "demo"
+        }
+      ],
+      [
+        "demos",
+        {
+          "cond": "demo"
+        }
+      ],
+      [
+        "ex demo",
+        {
+          "cond": "demo"
+        }
+      ],
+      [
+        "demonstrator",
+        {
+          "cond": "demo"
+        }
+      ],
+      [
+        "demonstrators",
+        {
+          "cond": "demo"
+        }
+      ],
+      [
+        "used",
+        {
+          "cond": "used"
+        }
+      ],
+      [
+        "second hand",
+        {
+          "cond": "used"
+        }
+      ],
+      [
+        "secondhand",
+        {
+          "cond": "used"
+        }
+      ],
+      [
+        "pre owned",
+        {
+          "cond": "used"
+        }
+      ],
+      [
+        "preowned",
+        {
+          "cond": "used"
+        }
+      ],
+      [
+        "pre loved",
+        {
+          "cond": "used"
+        }
+      ],
+      [
         "wovr",
         {
           "wo": "writeoff"
@@ -11070,11 +11198,7 @@
       "sale",
       "auction",
       "auctions",
-      "condition",
-      "used",
-      "second",
-      "hand",
-      "secondhand"
+      "condition"
     ],
     "genericModels": [
       "ute",
@@ -21310,6 +21434,13 @@
         "newsletter": [
           "marketing"
         ],
+        "articles": [
+          "marketing"
+        ],
+        "new-cars": [
+          "marketing",
+          "sales"
+        ],
         "health": [
           "tech"
         ],
@@ -21343,6 +21474,34 @@
         ],
         "newsletter-send": [
           "marketing"
+        ],
+        "article-preview": [
+          "marketing"
+        ],
+        "article-save": [
+          "marketing"
+        ],
+        "article-do": [
+          "marketing"
+        ],
+        "article-picture": [
+          "marketing"
+        ],
+        "article-starters": [
+          "marketing"
+        ],
+        "article-feed-save": [
+          "marketing"
+        ],
+        "article-feed-end": [
+          "marketing"
+        ],
+        "article-feed-read": [
+          "marketing"
+        ],
+        "new-cars-set": [
+          "marketing",
+          "sales"
         ],
         "contact-done": [
           "support"
@@ -21808,6 +21967,29 @@
         "ratingsOff": "The ratings are off the listing. The seller's been told why.",
         "ratingsOn": "The ratings are back on the listing.",
         "ratingsSaved": "Saved.",
+        "articleId": "Choose an article.",
+        "articleSaved": "Saved.",
+        "articlePublished": "It's up.",
+        "articleDown": "It's down. Nobody can read it now.",
+        "articleChecked": "Noted. It's due again in a year.",
+        "articleDeleted": "Deleted.",
+        "articlePictureChoose": "Choose a picture.",
+        "articlePictureBig": "A picture is up to 12 MB.",
+        "articlePictureNot": "We couldn't use that picture. Choose a JPEG, PNG or WebP at least 300 pixels wide.",
+        "articlePictureUnsaved": "That picture didn't save. Try again in a moment.",
+        "startersNone": "The guides are all here already.",
+        "startersOne": "1 guide added as a draft. Read it, then put it up.",
+        "startersMany": "{n} guides added as drafts. Read each one, then put it up.",
+        "articleFeed": "Choose a publisher.",
+        "feedSaved": "Saved.",
+        "feedNotRunning": "Turn it on first.",
+        "feedReadNone": "Read. There's nothing new.",
+        "feedReadOne": "Read. 1 article is new or changed.",
+        "feedReadMany": "Read. {n} articles are new or changed.",
+        "feedEndedNone": "It's off, and none of their articles were up.",
+        "feedEndedOne": "It's off, and their 1 article is gone.",
+        "feedEndedMany": "It's off, and their {n} articles are gone.",
+        "newCarsSaved": "Saved.",
         "vehicleCosts": "Saved.",
         "vehicleOn": "Turned on.",
         "vehicleOff": "Turned off.",
@@ -23735,6 +23917,16 @@
       "3": "3 stars or more",
       "4": "4 stars or more",
       "5": "5 stars"
+    },
+    "conditions": {
+      "new": "New",
+      "demo": "Demonstrators",
+      "used": "Used"
+    },
+    "conditionWords": {
+      "new": "New",
+      "demo": "Demonstrator",
+      "used": "Used"
     },
     "howSold": {
       "auction": "Auctions",

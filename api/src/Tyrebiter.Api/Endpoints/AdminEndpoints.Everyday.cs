@@ -51,6 +51,7 @@ public static partial class AdminEndpoints
         MapMoney(app);
         MapPrices(app);
         MapCarRatings(app);
+        MapArticles(app);
         MapVehicleChecks(app);
         MapCouriers(app);
         MapInvoicing(app);
@@ -358,6 +359,10 @@ public static partial class AdminEndpoints
                 // ---- A car's safety and fuel ratings: one listing's taken off or put back, and what they're worked out on (migration 158; AdminEndpoints.CarRatings.cs) ----
                 case "listing-ratings" or "car-ratings":
                     return await CarRatingsActionAsync(ctx, db, who, action, b);
+
+                // ---- Reviews & advice, publishers' feeds and the New Car Showroom (migration 168; AdminEndpoints.Articles.cs) ----
+                case "article-preview" or "article-save" or "article-do" or "article-starters" or "article-feed-save" or "article-feed-end" or "article-feed-read" or "new-cars-set":
+                    return await ArticleActionAsync(ctx, db, who, action, b);
 
                 // ---- Vehicle checks: what they cost us, and turning them on and off (migrations 159 and 160; AdminEndpoints.VehicleChecks.cs) ----
                 case "vehicle-costs" or "vehicle-switch":

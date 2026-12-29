@@ -812,6 +812,38 @@ public static partial class HealthChecks
                             ? new("jobs.maps", AreaJobs, "warn", "The map's over a year old", $"It's from OpenStreetMap's data{from}, so new streets are missing.", Again)
                             : new("jobs.maps", AreaJobs, "ok", "Businesses' maps are being drawn", $"From OpenStreetMap's data{from}."));
         }
+        // ---- Publishers' articles (migration 168): shown while we read any of their feeds, each once an hour. One that hasn't
+        // come through for six hours says whose it is and why.
+        if (s["marks"]?["article_feeds"] is JsonObject af && Js.Truthy(af["at"]) && Js.Number((af["value"] as JsonObject)?["running"]) > 0)
+        {
+            const string AreaJobs = "Background jobs";
+            var v = af["value"] as JsonObject;
+            var age = now - Js.DateMs(Js.String(af["at"]));
+            var waiting = WholeOf(v?["waiting"]);
+            var failing = (v?["failing"] as JsonArray ?? []).OfType<JsonObject>().Where((f) => TextOf(f["name"]) is { Length: > 0 })
+                .Select((f) => (Name: ErrorTrack.Scrub(TextOf(f["name"])!, 60), Problem: TextOf(f["problem"]) is { } why ? ErrorTrack.Scrub(why, 160) : "")).ToList();
+            Add(!(age <= 180 * Min)
+                ? new("jobs.feeds", AreaJobs, "warn", $"Publishers' articles haven't been read for {Ago(age)}", "Each feed is read every hour.", "If the clock is running, look for its errors below.")
+                : failing.Count > 0
+                    ? new("jobs.feeds", AreaJobs, "warn", failing.Count == 1 ? $"Articles from {failing[0].Name} aren't coming through" : $"Articles from {failing.Count} publishers aren't coming through",
+                        string.Join(" ", failing.Take(3).Select((f) => f.Problem.Length > 0 ? $"{f.Name}: {f.Problem}" : $"{f.Name}.")), "Ring them, or turn theirs off on Admin → Articles.")
+                    : new("jobs.feeds", AreaJobs, "ok", "Publishers' articles are coming through",
+                        waiting > 0 ? $"{Plural(waiting, "article")} waiting for one of you to read and put up." : "None are waiting for one of you."));
+        }
+        // ---- New cars' versions and prices (migration 168), from whoever gives them to us: read each day, and gone from the
+        // showroom once they're a week old. Shown until a month after the last time they came.
+        if (s["marks"]?["new_cars"] is JsonObject nc && Js.Truthy(nc["at"]))
+        {
+            const string AreaJobs = "Background jobs";
+            var v = nc["value"] as JsonObject;
+            var age = now - Js.DateMs(Js.String(nc["at"]));
+            var source = TextOf(v?["source"]) is { Length: > 0 } by ? ErrorTrack.Scrub(by, 60) : "whoever sends them";
+            if (age <= 30.0 * 24 * 60 * Min)
+                Add(age > 48 * 60 * Min
+                    ? new("jobs.new_cars", AreaJobs, "warn", $"New cars' prices haven't been updated for {Ago(age)}",
+                        "A price a week old comes off the New Car Showroom by itself. What businesses list here still shows.", $"Check with {source}, and our key with them.")
+                    : new("jobs.new_cars", AreaJobs, "ok", "New cars' prices are up to date", $"{Plural(WholeOf(v?["models"]), "model")} from {source}."));
+        }
         // ---- On call (migration 101): each Site health run says who's on call (oncall_tick()); nothing shows until the
         // rota has been used
         if ((s["marks"] as JsonObject)?["oncall"] is JsonObject oc && Js.Truthy(oc["at"]) && IsTrue((oc["value"] as JsonObject)?["used"]))
@@ -927,6 +959,9 @@ public static partial class HealthChecks
     }
 
     // a JSON string as it is (typeof v === "string"), else null
+    /// <summary>A count as the marks keep it: whole, and never under nothing (anything else is none).</summary>
+    private static double WholeOf(JsonNode? v) => Js.Number(v) is var n && !double.IsNaN(n) ? Math.Max(0, Js.Round(n)) : 0;
+
     private static string? TextOf(JsonNode? v) => v is JsonValue j && j.GetValueKind() == System.Text.Json.JsonValueKind.String ? (string?)j : null;
 
     /// <summary>statusHost() in src/lib/statusWords.ts: an address without its "https://" or the slashes after it.</summary>

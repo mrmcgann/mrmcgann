@@ -3277,6 +3277,174 @@
  },
  {
   "fn": "friendly",
+  "input": "article",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "article",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "article",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "article",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "article:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "article:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "article:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "article:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "article:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "article:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "article:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "article:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "article:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "article:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "article:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "article:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "article_feed",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "article_feed",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "article_feed",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "article_feed",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "article_feed:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "article_feed:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "article_feed:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "article_feed:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "article_feed:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "article_feed:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "article_feed:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "article_feed:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "article_feed:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "article_feed:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "article_feed:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "article_feed:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "at_depot",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
@@ -10117,6 +10285,90 @@
  {
   "fn": "balance",
   "input": "collect_locked:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "condition",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "condition",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "condition",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "condition",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "condition:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "condition:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "condition:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "condition:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "condition:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "condition:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "condition:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "condition:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "condition:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "condition:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "condition:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "condition:the seller has until Friday 5pm",
   "expect": null
  },
  {
@@ -21209,6 +21461,90 @@
  },
  {
   "fn": "friendly",
+  "input": "lot_corrections_log",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "lot_corrections_log",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "lot_corrections_log",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "lot_corrections_log",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "lot_corrections_log:123",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "lot_corrections_log:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "lot_corrections_log:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "lot_corrections_log:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "lot_corrections_log:4500:1200",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "lot_corrections_log:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "lot_corrections_log:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "lot_corrections_log:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "lot_corrections_log:the seller has until Friday 5pm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "lot_corrections_log:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "lot_corrections_log:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "lot_corrections_log:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "lot_not_found",
   "expect": "We couldn't find that listing.",
   "unexpected": false
@@ -22297,6 +22633,174 @@
  {
   "fn": "balance",
   "input": "name_taken:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "new_cars",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "new_cars",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "new_cars",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "new_cars",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "new_cars:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "new_cars:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "new_cars:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "new_cars:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "new_cars:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "new_cars:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "new_cars:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "new_cars:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "new_cars:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "new_cars:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "new_cars:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "new_cars:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "new_cars_short",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "new_cars_short",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "new_cars_short",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "new_cars_short",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "new_cars_short:123",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "new_cars_short:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "new_cars_short:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "new_cars_short:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "new_cars_short:4500:1200",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "new_cars_short:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "new_cars_short:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "new_cars_short:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "new_cars_short:the seller has until Friday 5pm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "new_cars_short:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "new_cars_short:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "new_cars_short:the seller has until Friday 5pm",
   "expect": null
  },
  {

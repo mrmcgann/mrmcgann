@@ -3229,7 +3229,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
   await c.query(`update settings set value = value || '{"model": "platform", "require_checks": false, "unregistered_only": true}' where key = 'selling'`);
   await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
-  ok('marketplace: new terms (30 December 2026: 360° spins taken in our apps), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-30' && TERMS_REAL.seller_version === '2026-12-30', JSON.stringify(TERMS_REAL));
+  ok('marketplace: new terms (31 December 2026: what new and a demonstrator are), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-31' && TERMS_REAL.seller_version === '2026-12-31', JSON.stringify(TERMS_REAL));
   { const t0 = await as('A', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_A')`);
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
@@ -18379,6 +18379,196 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   r = await as('PN1', `update stores set lat = -27.7, lng = 153.2 where id = ${S}`);
   ok('pins: nor straight into the table', (!!r.error || r.count === 0) && (await pin()) === null, r.error);
   await c.query(`delete from lots where id = ${LOT}`);
+}
+
+// ---------- new, a demonstrator or used, Reviews & advice and the New Car Showroom (migration 168) ----------
+{
+  let r, q;
+  Object.assign(U, { NC1: '1680aaaa-0000-4000-8000-000000000168', NC2: '1680bbbb-0000-4000-8000-000000000168' });
+  await c.query(`insert into auth.users (id, email) values ($1, 'nc1@x.example'), ($2, 'nc2@x.example')`, [U.NC1, U.NC2]);
+  await c.query(`update profiles set details_done = true, first_name = 'Nina', last_name = 'New', mobile = '0480168001', mobile_verified = true, id_status = 'verified', authenticated_at = now(), company_name = 'Lyrebird Motors Pty Ltd', abn = '51824753556' where id = $1`, [U.NC1]);
+  await c.query(`update profiles set details_done = true, first_name = 'Pat', last_name = 'Private', mobile = '0480168002', mobile_verified = true, id_status = 'verified', authenticated_at = now() where id = $1`, [U.NC2]);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const run = (sql, args = []) => c.query(sql, args).then((x) => ({ rows: x.rows, count: x.rowCount }), (e) => ({ error: e.message }));
+  // a car, live the way a paid one is: every check but the packages' runs
+  const live = async (who, over = {}) => {
+    const v = { category: 'cars', kind: 'suv', make: 'Lyrebird', model: 'Alto', condition: null, odometer: 12, registration: 'unregistered', price: 42990, ...over };
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint x`)).rows[0].x);
+    await c.query(`insert into lots (id, status, title, category, kind, make, model, year, odometer, state, suburb, postcode, method, asking_price, start_price, seller_id, condition, registration, pickup, shipping, pay_methods, take)
+      values ($1, 'draft', $2, $3, $4, $5, $6, 2026, $7, 'QLD', 'Yatala', '4207', 'classified', $8, $8, $9, $10, $11, 'allowed', '[]', '{bank}', 'On the floor in Yatala with both keys.')`,
+      [id, `2026 ${v.make} ${v.model}`, v.category, v.kind, v.make, v.model, v.odometer, v.price, U[who], v.condition, v.registration]);
+    for (const t of (await c.query(`select tgname from pg_trigger where tgrelid = 'public.lots'::regclass and not tgisinternal and tgname <> all (array['lot_c_condition', 'lot_a_seller_type', 'lot_corrections_log'])`)).rows) await c.query(`alter table lots disable trigger "${t.tgname}"`);
+    r = await run(`update lots set status = 'live', published_at = now(), starts_at = now(), ends_at = now() + interval '60 days', fees = '{"pay_mode": "direct"}'::jsonb where id = ${id}`);
+    await c.query(`alter table lots enable trigger user`);
+    return { id, error: r.error };
+  };
+
+  // ---- what it says, checked as it goes up
+  const lots = [];
+  for (const [who, over, words] of [
+    ['NC1', { condition: 'new' }, null], ['NC1', { condition: 'demo', odometer: 8200, registration: 'registered' }, null], ['NC2', { condition: 'used', odometer: 90000 }, null], ['NC2', {}, null],
+    ['NC2', { condition: 'demo' }, "condition:a demonstrator is a business's own"], ['NC1', { condition: 'new', registration: 'registered' }, "condition:something that's been registered isn't new"],
+    ['NC1', { condition: 'new', odometer: 5001 }, "condition:with more than 5,000 km on it, it isn't new"], ['NC1', { condition: 'new', odometer: 5000 }, null],
+    ['NC1', { category: 'trucks', kind: 'tipper', condition: 'new', model: 'Haul' }, null], ['NC1', { category: 'car-parts', kind: 'exterior', condition: 'demo', model: 'Bar' }, "condition:say whether it's new or used"],
+  ]) {
+    const x = await live(who, over);
+    ok(`condition: ${JSON.stringify(over)} ${words ? 'refused' : 'goes up'}`, words ? !!x.error && x.error.includes(words) : !x.error, x.error);
+    if (x.error) await c.query(`delete from lots where id = ${x.id}`); else lots.push(x.id);
+  }
+  const [NEW, DEMO, USED, UNSAID] = lots;
+  r = await run(`update lots set condition = 'mint' where id = ${NEW}`);
+  ok('condition: only new, a demonstrator or used', !!r.error && r.error.includes('lots_condition_check'), r.error);
+  r = await run(`update lots set registration = 'registered' where id = ${NEW}`);
+  ok("condition: one that's up is held to it when it's registered", !!r.error && r.error.includes("isn't new"), r.error);
+  r = await run(`update lots set title = title || ' SUV' where id = ${NEW}`);
+  ok('condition: and nothing else about it is stopped', !r.error, r.error);
+  // a change to it is a key fact: on the listing's record of changes, in words
+  await c.query(`update lots set condition = 'used' where id = ${DEMO}`);
+  q = (await c.query(`select label, before, after from lot_corrections where lot_id = ${DEMO} order by id desc limit 1`)).rows[0];
+  ok('condition: a change to it is kept and told, in words', same([q?.label, q?.before, q?.after], ['New or used', 'Demonstrator', 'Used']), JSON.stringify(q));
+  await c.query(`update lots set condition = 'demo' where id = ${DEMO}`);
+
+  // ---- searching by it
+  const found = async (f) => (await as('anon', `select id from search_lots($1::jsonb, 50, 0)`, [JSON.stringify({ make: 'Lyrebird', cat: 'cars', ...f })])).rows.map((x) => Number(x.id)).sort((a, b) => a - b);
+  ok('search: new, and demonstrators', (await found({ cond: 'new' })).includes(NEW) && !(await found({ cond: 'new' })).includes(DEMO) && same(await found({ cond: 'demo' }), [DEMO]), JSON.stringify([await found({ cond: 'new' }), await found({ cond: 'demo' })]));
+  ok("search: one that doesn't say counts as used", same(await found({ cond: 'used' }), [USED, UNSAID].sort((a, b) => a - b)), JSON.stringify(await found({ cond: 'used' })));
+  ok("search: a word it doesn't know changes nothing", (await found({ cond: 'mint' })).length === (await found({})).length);
+  q = (await c.query(`select search_doc(l) d from lots l where id = any ($1) order by id`, [[NEW, DEMO, UNSAID]])).rows.map((x) => x.d.cond);
+  ok('search: the engine is told the same', same([...q].sort(), ['demo', 'new', 'used']), JSON.stringify(q));
+
+  // ---- the showroom: cars a business lists as new or a demonstrator
+  const srv = async (sql, args) => (await c.query(sql, args)).rows[0].x;
+  q = await srv(`select new_cars_state() x`);
+  ok("showroom: shows itself once there's one in it", q?.show === 'ours', JSON.stringify(q));
+  q = (await srv(`select new_cars_home() x`)).makes.find((m) => m.slug === 'lyrebird');
+  ok('showroom: its make, with what is here of it (never a truck, or a used one)', q?.make === 'Lyrebird' && q.models === 1 && q.new === 2 && q.demo === 1, JSON.stringify(q));
+  q = await srv(`select new_cars_make('lyrebird') x`);
+  ok('showroom: its models, from the least one asks', q.models.length === 1 && q.models[0].slug === 'alto' && q.models[0].here_from === 42990 && q.models[0].from === undefined && q.used === 2, JSON.stringify(q));
+  q = await srv(`select new_cars_model('lyrebird', 'alto') x`);
+  ok('showroom: the ones for sale', q.ids.length === 3 && q.ids.includes(NEW) && q.ids.includes(DEMO) && q.used === 2 && q.versions === undefined, JSON.stringify(q));
+  ok("showroom: nothing for a make or model that isn't here", (await srv(`select new_cars_make('nobody') x`)) === null && (await srv(`select new_cars_model('lyrebird', 'haul') x`)) === null);
+  const load = (rows, n, done) => run(`select new_car_load($1::jsonb, $2, 'Sample Car Data', $3) x`, [JSON.stringify(rows), n, done]);
+  const model = (id, m, price) => ({ id, make: 'Lyrebird', model: m, year: 2027, kind: 'suv', price_state: 'QLD', variants: [{ name: 'GX', price }, { name: 'GXL' }] });
+  r = await load([model('a', 'Alto', 41990), model('b', 'Basso', 30990)], 100, true);
+  ok("showroom: a data company's models come in", !r.error && r.rows[0].x.models === 2, r.error);
+  q = await srv(`select new_cars_make('lyrebird') x`);
+  ok("showroom: beside what's here, with where their price is for", same(q.models.map((m) => [m.slug, m.here_from ?? null, m.from ?? null, m.state ?? null, m.new]), [['alto', 42990, 41990, 'QLD', 2], ['basso', null, 30990, 'QLD', 0]]), JSON.stringify(q.models));
+  r = await load([model('c', 'Coda', 1)], 101, true);
+  ok('showroom: nothing changes when more is missing than came', !!r.error && r.error.includes('new_cars_short'), r.error);
+  await c.query(`delete from new_car_models`);
+  await load([model('a', 'Alto', 41990), model('b', 'Basso', 30990), model('c', 'Coda', 50000)], 200, true);
+  r = await load([model('a', 'Alto', 39990)], 201, true);
+  ok('showroom: a part of an answer is never taken for all of it', !!r.error && r.error.includes('new_cars_short'), r.error);
+  ok('showroom: and the prices stay as they were', (await srv(`select new_cars_make('lyrebird') x`)).models.find((m) => m.slug === 'alto').from === 41990);
+  await c.query(`update new_car_models set loaded_at = now() - interval '7 days 1 minute'`);
+  ok("showroom: a week without them, their prices are gone and what's here still shows", (await srv(`select new_cars_make('lyrebird') x`)).models.length === 1 && !(await srv(`select new_cars_sitemap() x`)).includes('lyrebird/basso'));
+  await c.query(`delete from new_car_models`);
+  r = await as('NC1', `select admin_new_cars_set('{"show": "off"}'::jsonb)`);
+  ok("showroom: what the menus open is our team's to say", !!r.error && r.error.includes('not_admin'), r.error);
+  r = await as('ADM', `select admin_new_cars_set('{"show": "off"}'::jsonb) x`);
+  ok('showroom: switched off', !r.error && r.rows[0].x.state === null && (await srv(`select new_cars_sitemap() x`)) === null, r.error);
+  for (const [p, words] of [[{ show: 'maybe' }, 'new_cars:choose what the menu opens'], [{ show: 'partner', name: 'S', url: 'https://cars.example.com' }, "new_cars:give the partner's name"], [{ show: 'partner', name: 'Sample', url: 'https://x.example.com/"onload=' }, 'full https:// address']]) {
+    r = await as('ADM', `select admin_new_cars_set($1::jsonb)`, [JSON.stringify(p)]);
+    ok(`showroom: refused (${JSON.stringify(p).slice(0, 40)})`, !!r.error && r.error.includes(words), r.error);
+  }
+  r = await as('ADM', `select admin_new_cars_set($1::jsonb) x`, [JSON.stringify({ show: 'partner', name: ' Sample Motoring ', url: 'https://cars.example.com/new' })]);
+  ok("showroom: or a partner's own", !r.error && same(Object.entries(r.rows[0].x.state).sort(), [['name', 'Sample Motoring'], ['show', 'partner'], ['url', 'https://cars.example.com/new']]), r.error || JSON.stringify(r.rows[0].x.state));
+  await as('ADM', `select admin_new_cars_set('{"show": "auto"}'::jsonb)`);
+
+  // ---- articles: written by our team, checked before anyone reads one
+  const BODY = [{ t: 'p', runs: [{ text: 'It is good.' }] }, { t: 'img', path: '0f0e0d0c-0b0a-4908-8706-050403020100.jpg', alt: 'The front' }];
+  const art = (over = {}) => ({ section: 'reviews', title: 'Lyrebird Alto review', standfirst: 'A week with it, on dirt and on tar.', author: 'Jo Marsh', body: BODY, words: 3, money: 'none', driven: true, make: 'Lyrebird', model: 'Alto', ...over });
+  const save = (over) => as('ADM', `select admin_article_save($1::jsonb) x`, [JSON.stringify(art(over))]);
+  r = await as('NC1', `select admin_article_save('{}'::jsonb)`);
+  ok('articles: written by our team only', !!r.error && r.error.includes('not_admin'), r.error);
+  for (const [over, words] of [[{ section: 'gossip' }, 'choose the section'], [{ section: 'buying', topic: 'price' }, "choose what it's gathered under"], [{ title: 'Ab' }, 'its title is 5 to 140'], [{ standfirst: 'x'.repeat(301) }, 'up to 300 characters'],
+    [{ source: 'x'.repeat(60001) }, "it's too long"], [{ author: 'x'.repeat(81) }, 'up to 80 characters each'], [{ make: '', model: 'Alto' }, 'say the make too'], [{ year: 1850 }, 'check the year'], [{ money: 'free' }, 'say whether anyone paid'],
+    [{ money: 'paid' }, 'say who paid for it'], [{ id: 999999 }, "we couldn't find that article"]]) {
+    r = await save(over);
+    ok(`articles: refused (${JSON.stringify(over).slice(0, 40)})`, !!r.error && r.error.includes(`article:${words.startsWith('up to') ? '' : words}`) && r.error.includes(words), r.error);
+  }
+  const A1 = (await save()).rows[0].x, A2 = (await save()).rows[0].x;
+  ok('articles: each has an address of its own', A1.slug === 'lyrebird-alto-review' && A2.slug === 'lyrebird-alto-review-2' && A1.status === 'draft', JSON.stringify([A1.slug, A2.slug]));
+  ok('articles: a draft is nobody else\'s to read', (await srv(`select article_get('lyrebird-alto-review') x`)) === null);
+  const act = (id, what, why) => as('ADM', `select admin_article_do($1, $2, $3) x`, [id, what, why ?? null]);
+  for (const [over, words] of [[{ body: [] }, "there's nothing in it yet"], [{ standfirst: 'Short.' }, "say what it's about"], [{ author: '' }, 'say who wrote it'], [{ money: null }, 'say whether anyone paid'], [{ driven: false }, "a review is by someone who's driven it"], [{ section: 'buying', topic: null }, "choose what it's gathered under"]]) {
+    await save({ id: A2.id, ...over });
+    r = await act(A2.id, 'publish');
+    ok(`articles: not put up without it (${words})`, !!r.error && r.error.includes(words), r.error);
+  }
+  r = await act(A1.id, 'publish');
+  ok('articles: put up', !r.error && r.rows[0].x.status === 'live' && r.rows[0].x.published_at, r.error);
+  q = await srv(`select article_get('Lyrebird-Alto-Review') x`);
+  ok('articles: read by anyone, with only what they should see', q?.title === 'Lyrebird Alto review' && q.body.length === 2 && !('source' in q) && !('money' in q) && !('driven' in q) && !('changed_at' in q), JSON.stringify(Object.keys(q || {})));
+  await save({ id: A1.id, title: 'Lyrebird Alto review, updated' });
+  q = await srv(`select article_get('lyrebird-alto-review') x`);
+  ok('articles: changed once it is up, it keeps its address and says when', q?.title.endsWith('updated') && !!q.changed_at, JSON.stringify(q));
+  await save({ id: A1.id, title: 'Lyrebird Alto review, updated', author_role: 'Road tester' });
+  ok('articles: what readers would not notice is not a change', (await srv(`select article_get('lyrebird-alto-review') x`)).changed_at === q.changed_at);
+  r = await save({ id: A1.id, driven: false });
+  ok('articles: and it is never left without what it needed', !!r.error && r.error.includes("who's driven it"), r.error);
+  ok('articles: about a make, and a model of it', (await srv(`select articles_about('lyrebird') x`)).length === 1 && (await srv(`select articles_about('lyrebird', 'basso') x`)).length === 0);
+  q = await srv(`select articles_list($1::jsonb) x`, [JSON.stringify({ section: 'reviews', make: 'lyrebird', q: 'ALTO updated' })]);
+  ok('articles: found by what it is about and the words in it', q.total === 1 && q.makes.some((m) => m.slug === 'lyrebird' && m.models[0].slug === 'alto') && (await srv(`select articles_list('{"section": "nope"}'::jsonb) x`)) === null, JSON.stringify(q));
+  r = await act(A1.id, 'delete');
+  ok('articles: one people have read is taken down, not deleted', !!r.error && r.error.includes('only a draft nobody has read'), r.error);
+  r = await act(A1.id, 'down', 'no');
+  ok('articles: and we say why', !!r.error && r.error.includes('reason_needed'), r.error);
+  r = await act(A1.id, 'down', 'The price in it changed');
+  ok('articles: taken down', !r.error && (await srv(`select article_get('lyrebird-alto-review') x`)) === null, r.error);
+  r = await act(A2.id, 'delete');
+  ok('articles: a draft can go, and says whose pictures went with it', !r.error && r.rows[0].x.body.some((b) => b.t === 'img') && same(await srv(`select article_pictures_gone(array['0f0e0d0c-0b0a-4908-8706-050403020100.jpg', 'gone.jpg']) x`), ['gone.jpg']), r.error);
+
+  // ---- a publisher's, only with their permission written down
+  const feed = (over = {}) => as('ADM', `select admin_article_feed_save($1::jsonb) x`, [JSON.stringify({ name: 'Sample Motoring', site: 'https://www.sample-motoring.example.com', address: 'https://www.sample-motoring.example.com/feed', auto: true, running: true, agreement: 'Kim Lee, by email, 12 December 2026.', ...over })]);
+  for (const [over, words] of [[{ name: 'S' }, "the publisher's name is 2 to 60"], [{ site: 'http://x.example.com' }, 'address of their website'], [{ address: 'ftp://x.example.com' }, 'address of their feed'], [{ section: 'buying' }, 'choose where their pieces go'], [{ agreement: 'Yes' }, 'who gave us their permission in writing']]) {
+    r = await feed(over);
+    ok(`publishers: refused (${words})`, !!r.error && r.error.includes(`article_feed:`) && r.error.includes(words), r.error);
+  }
+  const F = (await feed()).rows[0].x;
+  const put = async (over) => (await c.query(`select article_feed_put($1, $2::jsonb) x`, [F.id, JSON.stringify({ guid: 'g1', section: 'news', title: 'Lyrebird Alto priced', standfirst: 'From $42,990.', body: BODY, words: 200, author: 'Al Reeve', published_at: '2026-12-01T00:00:00Z', original: 'https://www.sample-motoring.example.com/1', ...over })])).rows[0].x;
+  q = await put({});
+  ok('publishers: one goes up as it comes, on the day they published it', q.live === true && (await srv(`select article_get((select slug from articles where id = ${q.id})) x`)).publisher === 'Sample Motoring'
+    && (await srv(`select (published_at, changed_at is null)::text x from articles where id = ${q.id}`)).includes('2026-12-01'), JSON.stringify(q));
+  const P1 = q.id;
+  q = await put({ guid: 'g2', hold: true, title: 'Sponsored: tyres' });
+  ok('publishers: one somebody paid for waits', q.live === false, JSON.stringify(q));
+  r = await act(q.id, 'publish');
+  ok('publishers: until one of us has said who by', !!r.error && r.error.includes('say whether anyone paid'), r.error);
+  r = await save({ id: P1, title: 'Our words', section: 'features', make: 'Lyrebird', model: 'Alto', money: null });
+  ok('publishers: their words stay theirs', !r.error && r.rows[0].x.title === 'Lyrebird Alto priced' && r.rows[0].x.section === 'features', r.error);
+  q = await put({ title: 'Lyrebird Alto priced again', changed_at: '2026-12-02T00:00:00Z', body: [BODY[0]] });
+  ok('publishers: changed by them, it is changed here, where our team put it', q.new === false && q.had.body.length === 2 && (await srv(`select section || ' ' || title x from articles where id = ${P1}`)) === 'features Lyrebird Alto priced again', JSON.stringify(q));
+  q = await srv(`select article_feed_known(${F.id}, array['g1', 'nope']) x`);
+  ok('publishers: the API asks which it has', same(Object.keys(q), ['g1']) && q.g1.at.startsWith('2026-12-02'), JSON.stringify(q));
+  ok("publishers: theirs aren't in our sitemap", !(await srv(`select articles_sitemap() x`)).articles.some((a) => a.slug.includes('alto-priced')));
+  await c.query(`select article_feed_read(${F.id}, 'Their website didn''t give us the feed.')`);
+  await c.query(`update article_feeds set made_at = now() - interval '7 hours', ok_at = null where id = ${F.id}`);
+  await c.query(`select article_feed_read(${F.id}, 'Their website didn''t give us the feed.')`);
+  q = await srv(`select value x from health_marks where key = 'article_feeds'`);
+  ok('publishers: Site health hears of one that has not come through for six hours', q.running === 1 && q.waiting === 1 && q.failing[0]?.name === 'Sample Motoring', JSON.stringify(q));
+  q = (await c.query(`select id from article_feeds_due(now())`)).rows.map((x) => Number(x.id));
+  ok('publishers: each is read once an hour', q.includes(Number(F.id)) && (await c.query(`select id from article_feeds_due(now())`)).rows.length === 0, JSON.stringify(q));
+  r = await as('ADM', `select admin_article_feed_end(${F.id}, 'The agreement ran out') x`);
+  ok('publishers: when it ends everything of theirs goes, and we hear which pictures', !r.error && r.rows[0].x.down === 1 && same(r.rows[0].x.pictures, [BODY[1].path]) && Number((await c.query(`select count(*) from articles where feed_id = ${F.id}`)).rows[0].count) === 0, r.error || JSON.stringify(r.rows[0].x));
+  ok('publishers: and nothing more is read or put in', (await put({ guid: 'g3' })) === null && (await c.query(`select id from article_feeds_due(now() + interval '2 hours')`)).rows.length === 0
+    && (await srv(`select value x from health_marks where key = 'article_feeds'`)).running === 0);
+
+  // ---- only the server and our team
+  for (const who of ['NC1', 'anon']) {
+    for (const f of [`article_get('x')`, `articles_home()`, `articles_list('{}'::jsonb)`, `new_cars_state()`, `new_cars_home()`, `new_car_load('[]'::jsonb, 1, 'x', false)`, `article_feed_put(1, '{}'::jsonb)`, `article_feeds_due(now())`, `article_pictures_gone('{}')`]) {
+      r = await as(who, `select ${f}`);
+      ok(`only the server's (${who}, ${f.slice(0, 22)})`, !!r.error && /permission denied/.test(r.error), r.error);
+    }
+    for (const t of ['articles', 'article_feeds', 'new_car_models']) {
+      r = await as(who, `select * from ${t}`);
+      ok(`only the server's (${who}, ${t})`, !!r.error && /permission denied/.test(r.error), r.error);
+    }
+  }
+  await c.query(`delete from articles`);
+  await c.query(`delete from article_feeds`);
+  await c.query(`delete from lot_corrections where lot_id = any ($1)`, [lots]);
+  await c.query(`delete from lots where id = any ($1)`, [lots]);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

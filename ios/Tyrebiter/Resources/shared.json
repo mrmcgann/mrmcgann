@@ -422,7 +422,7 @@
       1280,
       1920
     ],
-    "resizable": "^(?:https?:\\/\\/[^/?#\\s]+)?\\/media\\/(?:lot-photos|store-images)\\/(?!(?:spins|insides)\\/)[^?#\\s]+\\.(?:jpe?g|png|webp)$"
+    "resizable": "^(?:https?:\\/\\/[^/?#\\s]+)?\\/media\\/(?:lot-photos|store-images|articles)\\/(?!(?:spins|insides)\\/)[^?#\\s]+\\.(?:jpe?g|png|webp)$"
   },
   "words": {
     "pickup": {
@@ -2158,16 +2158,6 @@
         "categoryStays": "The category can't change once it's live.",
         "details": "Tell buyers about it.",
         "condition": "Condition",
-        "conditions": [
-          [
-            "new",
-            "New"
-          ],
-          [
-            "used",
-            "Used"
-          ]
-        ],
         "year": "Year",
         "make": "Make",
         "model": "Model",
@@ -3211,6 +3201,32 @@
       "fields": {
         "cars": [
           {
+            "key": "condition",
+            "label": "New or used",
+            "input": "choice",
+            "start": "used",
+            "hints": {
+              "new": "New means it's never been registered and never used.",
+              "demo": "A demonstrator is your business's own: driven by your staff and by people trying it out, and never sold to anyone.",
+              "used": ""
+            },
+            "choices": [
+              {
+                "value": "new",
+                "label": "New"
+              },
+              {
+                "value": "demo",
+                "label": "Demonstrator",
+                "business": true
+              },
+              {
+                "value": "used",
+                "label": "Used"
+              }
+            ]
+          },
+          {
             "key": "make",
             "label": "Make",
             "input": "text",
@@ -3316,6 +3332,32 @@
         ],
         "motorbikes": [
           {
+            "key": "condition",
+            "label": "New or used",
+            "input": "choice",
+            "start": "used",
+            "hints": {
+              "new": "New means it's never been registered and never used.",
+              "demo": "A demonstrator is your business's own: driven by your staff and by people trying it out, and never sold to anyone.",
+              "used": ""
+            },
+            "choices": [
+              {
+                "value": "new",
+                "label": "New"
+              },
+              {
+                "value": "demo",
+                "label": "Demonstrator",
+                "business": true
+              },
+              {
+                "value": "used",
+                "label": "Used"
+              }
+            ]
+          },
+          {
             "key": "make",
             "label": "Make",
             "input": "text",
@@ -3386,6 +3428,32 @@
           }
         ],
         "boats": [
+          {
+            "key": "condition",
+            "label": "New or used",
+            "input": "choice",
+            "start": "used",
+            "hints": {
+              "new": "New means it's never been registered and never used.",
+              "demo": "A demonstrator is your business's own: driven by your staff and by people trying it out, and never sold to anyone.",
+              "used": ""
+            },
+            "choices": [
+              {
+                "value": "new",
+                "label": "New"
+              },
+              {
+                "value": "demo",
+                "label": "Demonstrator",
+                "business": true
+              },
+              {
+                "value": "used",
+                "label": "Used"
+              }
+            ]
+          },
           {
             "key": "make",
             "label": "Make",
@@ -3543,6 +3611,32 @@
         ],
         "aircraft": [
           {
+            "key": "condition",
+            "label": "New or used",
+            "input": "choice",
+            "start": "used",
+            "hints": {
+              "new": "New means it's never been registered and never used.",
+              "demo": "A demonstrator is your business's own: driven by your staff and by people trying it out, and never sold to anyone.",
+              "used": ""
+            },
+            "choices": [
+              {
+                "value": "new",
+                "label": "New"
+              },
+              {
+                "value": "demo",
+                "label": "Demonstrator",
+                "business": true
+              },
+              {
+                "value": "used",
+                "label": "Used"
+              }
+            ]
+          },
+          {
             "key": "make",
             "label": "Make",
             "input": "text",
@@ -3572,6 +3666,32 @@
           }
         ],
         "buses": [
+          {
+            "key": "condition",
+            "label": "New or used",
+            "input": "choice",
+            "start": "used",
+            "hints": {
+              "new": "New means it's never been registered and never used.",
+              "demo": "A demonstrator is your business's own: driven by your staff and by people trying it out, and never sold to anyone.",
+              "used": ""
+            },
+            "choices": [
+              {
+                "value": "new",
+                "label": "New"
+              },
+              {
+                "value": "demo",
+                "label": "Demonstrator",
+                "business": true
+              },
+              {
+                "value": "used",
+                "label": "Used"
+              }
+            ]
+          },
           {
             "key": "make",
             "label": "Make",
@@ -3707,6 +3827,32 @@
         ],
         "caravans": [
           {
+            "key": "condition",
+            "label": "New or used",
+            "input": "choice",
+            "start": "used",
+            "hints": {
+              "new": "New means it's never been registered and never used.",
+              "demo": "A demonstrator is your business's own: driven by your staff and by people trying it out, and never sold to anyone.",
+              "used": ""
+            },
+            "choices": [
+              {
+                "value": "new",
+                "label": "New"
+              },
+              {
+                "value": "demo",
+                "label": "Demonstrator",
+                "business": true
+              },
+              {
+                "value": "used",
+                "label": "Used"
+              }
+            ]
+          },
+          {
             "key": "make",
             "label": "Make",
             "input": "text",
@@ -3761,6 +3907,32 @@
           }
         ],
         "horse-floats": [
+          {
+            "key": "condition",
+            "label": "New or used",
+            "input": "choice",
+            "start": "used",
+            "hints": {
+              "new": "New means it's never been registered and never used.",
+              "demo": "A demonstrator is your business's own: driven by your staff and by people trying it out, and never sold to anyone.",
+              "used": ""
+            },
+            "choices": [
+              {
+                "value": "new",
+                "label": "New"
+              },
+              {
+                "value": "demo",
+                "label": "Demonstrator",
+                "business": true
+              },
+              {
+                "value": "used",
+                "label": "Used"
+              }
+            ]
+          },
           {
             "key": "make",
             "label": "Make",
@@ -3918,6 +4090,32 @@
         ],
         "trailers": [
           {
+            "key": "condition",
+            "label": "New or used",
+            "input": "choice",
+            "start": "used",
+            "hints": {
+              "new": "New means it's never been registered and never used.",
+              "demo": "A demonstrator is your business's own: driven by your staff and by people trying it out, and never sold to anyone.",
+              "used": ""
+            },
+            "choices": [
+              {
+                "value": "new",
+                "label": "New"
+              },
+              {
+                "value": "demo",
+                "label": "Demonstrator",
+                "business": true
+              },
+              {
+                "value": "used",
+                "label": "Used"
+              }
+            ]
+          },
+          {
             "key": "make",
             "label": "Make",
             "input": "text",
@@ -3973,6 +4171,32 @@
           }
         ],
         "trucks": [
+          {
+            "key": "condition",
+            "label": "New or used",
+            "input": "choice",
+            "start": "used",
+            "hints": {
+              "new": "New means it's never been registered and never used.",
+              "demo": "A demonstrator is your business's own: driven by your staff and by people trying it out, and never sold to anyone.",
+              "used": ""
+            },
+            "choices": [
+              {
+                "value": "new",
+                "label": "New"
+              },
+              {
+                "value": "demo",
+                "label": "Demonstrator",
+                "business": true
+              },
+              {
+                "value": "used",
+                "label": "Used"
+              }
+            ]
+          },
           {
             "key": "make",
             "label": "Make",
@@ -4823,6 +5047,7 @@
         "within",
         "pickup",
         "seller",
+        "cond",
         "rego",
         "runs",
         "inspected",
@@ -5310,6 +5535,20 @@
           "5 stars"
         ]
       ],
+      "conditions": [
+        [
+          "new",
+          "New"
+        ],
+        [
+          "demo",
+          "Demonstrators"
+        ],
+        [
+          "used",
+          "Used"
+        ]
+      ],
       "endings": [
         [
           "1h",
@@ -5350,6 +5589,7 @@
       ],
       "categoryClears": [
         "type",
+        "cond",
         "safety",
         "lams",
         "lic",
@@ -7714,6 +7954,7 @@
         "writeOff": "Write-off history",
         "safety": "Safety rating",
         "safetyHint": "Shows only cars in the Used Car Safety Ratings.",
+        "condition": "New or used",
         "auction": "Buy Now and reserve",
         "nores": "No reserve, or reserve met",
         "buynow": "Buy Now",

@@ -67,7 +67,7 @@ const comments = [...commentEdges, '', 'ok', 'Great', 'Great buyer, paid fast', 
 const notes = ['', '   ', '  Ask about the tow bar  ', ch(0xfeff) + 'note' + ch(0x3000), 'a'.repeat(WATCH_NOTE_MAX), 'a'.repeat(WATCH_NOTE_MAX + 1),
   'a'.repeat(WATCH_NOTE_MAX - 1) + ch(0xd83d, 0xde97), 'a'.repeat(WATCH_NOTE_MAX - 2) + ch(0xd83d, 0xde97) + 'b', 'lone ' + ch(0xd83d) + ' half', ch(0xde97) + 'low first',
   'a'.repeat(WATCH_NOTE_MAX - 1) + ' ' + 'b', ' '.repeat(WATCH_NOTE_MAX) + 'x', 'line\nbreak\tand tab'];
-const filters = [{}, { cat: 'cars' }, { cat: 'cars', make: 'Toyota' }, { make: 'Toyota', model: 'HiLux' }, { cat: 'cars', make: 'Toyota', model: 'HiLux' },
+const filters = [{ cond: 'new' }, { cat: 'cars', cond: 'demo' }, { cat: 'car-parts', cond: 'used', make: 'Toyota' }, { cond: 'mint' }, { cat: 'cars', cond: 'NEW' }, {}, { cat: 'cars' }, { cat: 'cars', make: 'Toyota' }, { make: 'Toyota', model: 'HiLux' }, { cat: 'cars', make: 'Toyota', model: 'HiLux' },
   { cat: 'cheap' }, { cat: 'cars', type: 'ute' }, { cat: 'cars', type: 'mystery' }, { cat: 'boats', q: 'tinny' }, { ymin: '2015', ymax: '2015' },
   { ymin: '2010', ymax: '2018' }, { ymin: '2010' }, { ymax: '2005' }, { min: '5000', max: '30000' }, { max: '30000' }, { min: '1000' },
   { km: '150000' }, { hrs: '2500' }, { ccmin: '250', ccmax: '660' }, { ccmax: '660' }, { ccmin: '1000' }, { lams: '1' }, { lic: 'C' }, { lic: 'LR' },
@@ -135,6 +135,7 @@ const configs = [[settingsNow, envLive], [settingsAgent, envDev], [{}, envDev], 
   [settingsNow, { ...envLive, background: { on: true, owing: false } }], [settingsNow, { ...envLive, background: { on: true, owing: true } }], [settingsNow, { ...envLive, background: { on: false, owing: true } }],
   [settingsNow, { ...envLive, vehicle: { check: 6.6, report: 24.95, inspections: true, mechanics: true } }], [settingsNow, { ...envLive, vehicle: { check: null, report: null, inspections: false, mechanics: true } }],
   // Value my car (migration 161)
+  [settingsNow, { ...envLive, reading: true, showroom: { show: 'ours' } }], [settingsNow, { ...envLive, showroom: { show: 'partner', name: 'Sample Motoring', url: 'https://cars.example.com/new' } }],
   [settingsNow, { ...envLive, value: { on: true, shown: false, plates: false } }], [settingsNow, { ...envLive, value: { on: true, shown: true, plates: true } }], [settingsNow, { ...envLive, value: { on: false, shown: true, plates: true } }], [settingsNow, { ...envLive, couriers: true }]];
 
 // listing packages and extras: what a plan is (cleanPlan), its name, the seller's own choices, and the price bands
@@ -167,7 +168,12 @@ const forms = [car, part, boat, bike, registered, helmet, outboard, exhaust, { .
   { ...part, kind: 'bull-bar' }, { ...car, category: '' }, { ...car, category: 'spaceships' }, { ...car, category: 'utes', kind: 'dual-cab' }, { ...car, kind: '' }, { ...car, kind: 'tinny' },
   { ...car, title: 'Ute' }, { ...car, title: 'Call 0412345678 now please' }, { ...car, subtitle: 'email me@example.com' }, { ...car, subtitle: 'a'.repeat(71) },
   { ...car, description: 'Too short.' }, { ...car, description: 'x'.repeat(6001) }, { ...car, description: 'Great car, see www.example.com for more photos.' },
-  { ...part, condition: '' }, { ...car, make: 'T' }, { ...car, year: '1899' }, { ...car, year: 'abc' }, { ...car, year: '' }, { ...car, odometer: '-5' },
+  { ...part, condition: '' },
+  // new, a demonstrator or used (migration 168): a vehicle's too, checked with its registration, its kilometres and who's selling
+  { ...car, condition: 'new', odometer: '12' }, { ...car, condition: 'new' }, { ...car, condition: 'new', odometer: '5,000 km' }, { ...car, condition: 'new', odometer: '5001' }, { ...car, condition: 'demo', odometer: '9000' },
+  { ...registered, condition: 'new', odometer: '12' }, { ...registered, condition: 'demo', odometer: '3000' }, { ...car, condition: 'used' }, { ...car, condition: 'mint' }, { ...boat, condition: 'new', hours: '2' },
+  { ...part, condition: 'demo' }, { ...car, category: 'wrecked-cars', condition: 'new' }, { ...car, category: 'specialist-cars', condition: 'demo' },
+  { ...car, make: 'T' }, { ...car, year: '1899' }, { ...car, year: 'abc' }, { ...car, year: '' }, { ...car, odometer: '-5' },
   { ...car, odometer: '3000001' }, { ...car, odometer: 'lots' }, { ...boat, hours: '250000' }, { ...car, registration: '' }, { ...registered, rego_expiry: '05/2027' },
   { ...car, suburb: '' }, { ...car, state: 'XX' }, { ...car, postcode: '275' },
   { ...car, start_price: '' }, { ...car, start_price: '0' }, { ...car, start_price: '6000000' }, { ...car, reserve: '5000' }, { ...car, reserve: '9000', buy_now: '8000' },
@@ -775,6 +781,8 @@ const reads = ['', '   ', 'hilux', 'Toyota HiLux', 'hilux under 30k in qld diese
   'ute', 'dual cab ute', 'single cab', 'van', 'panel van', 'people mover', '7 seater', 'tipper', 'tip truck', 'prime mover', 'curtainsider', 'tilt tray',
   'car carrier', 'car trailer', 'box trailer', 'horse float', 'float', 'bus', 'coach', 'motorbike', 'dirt bike', 'quad', 'side by side', 'caravan',
   'camper trailer', 'motorhome', '5th wheeler', 'boat', 'tinnie', 'jet ski', 'yacht', 'pontoon', 'excavator', 'digger', 'skid steer', 'forklift',
+  'brand new hilux', 'new hilux', 'demo ranger', 'ex demo suv', 'ex-demo mazda', 'demonstrator', 'used corolla', 'second hand tinny', 'second-hand ute', 'pre-loved vw golf', 'near new ute', 'as new caravan', 'like new', 'new listings', 'new holland',
+  'used car parts', 'new tyres', 'new car', 'used cars brisbane', 'new south wales demo',
   'toyota forklift', 'plane', 'helicopter', 'car parts', 'bull bar', 'mags', 'car stereo', 'head unit', 'carplay', 'subwoofer', 'wrecked', 'for parts',
   'muscle car', 'hot rod', 'classic car', 'vintage',
   '#123456', 'lot 1234567', 'lot #12345', '12345', '1234', '123456 hilux', '12345678',
@@ -1083,6 +1091,8 @@ const describeForms = [
   { category: 'cars', kind: 'ute', title: '2018 Toyota HiLux SR5', subtitle: 'One owner,   towbar', make: 'Toyota', model: 'HiLux', variant: 'SR5', year: '2018',
     odometer: '84000', transmission: 'Auto', fuel: 'Diesel', colour: 'White', registration: 'registered', rego_plate: 'ABC123', suburb: 'Rocklea', state: 'QLD',
     postcode: '4106', asking_price: '42000', description: 'Selling my ute.\r\n\r\n\r\nIt <b>runs</b> well.' },
+  { category: 'cars', kind: 'suv', title: '2026 Mazda CX-5', condition: 'demo', make: 'Mazda', model: 'CX-5', year: '2026', odometer: '3200' },
+  { category: 'boats', kind: 'tinny', title: 'New Quintrex 420', condition: 'new', make: 'Quintrex', model: '420', year: '2026' },
   { category: 'car-parts', kind: 'engine', title: 'Bosch alternator', condition: 'used', make: 'Toyota', model: 'HiLux' },
   { category: 'car-stereos', kind: 'nope', title: 'Pioneer head unit', condition: 'new' },
   { category: 'car-stereos', kind: 'head-unit', title: 'Pioneer DMH head unit', condition: 'used', make: 'Pioneer', model: 'DMH-Z5350BT' },
@@ -1125,7 +1135,8 @@ const cases = [
   ...Object.keys(FEEDBACK_ASK).map((input) => ({ fn: 'feedbackAsk', input, expect: FEEDBACK_ASK[input] })),
   ...notes.map((input) => ({ fn: 'watchNote', input, expect: watchNote(input) })),
   ...filters.map((input) => ({ fn: 'describe', input, expect: describe(input) })),
-  ...[...filters, { sort: 'ending' }, { sort: 'newest' }, { sort: 'price_asc' }, { cat: 'nope' }, { cat: 'trucks', sort: 'ending' }, { model: 'Ranger', q: 'canopy' }]
+  ...[...filters, { sort: 'ending' }, { sort: 'newest' }, { sort: 'price_asc' }, { cat: 'nope' }, { cat: 'trucks', sort: 'ending' }, { model: 'Ranger', q: 'canopy' },
+    { cat: 'cars', cond: 'new' }, { cat: 'caravans', cond: 'used' }, { cat: 'cars', make: 'Toyota', model: 'HiLux', cond: 'demo' }, { cond: 'new' }, { cat: 'cars', cond: 'nope' }, { cat: 'car-parts', cond: 'new', q: 'bull bar' }]
     .map((input) => ({ fn: 'searchHeading', input, expect: searchHeading(input) })),
   ...[...filters, { type: 'ute' }, { wo: 'unknown' }, { store: 'kiwi-motors' }, { cat: 'trucks', sort: 'ending', view: 'closed', q: 'kenworth', state: 'WA' }]
     .map((input) => ({ fn: 'searchChips', input, expect: searchChips(input) })),

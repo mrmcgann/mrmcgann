@@ -209,6 +209,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     "listing_offer", "store_lender",
     // how an asking price shows (migration 164): plus GST or on application, who can and what for
     "price_way",
+    // new, a demonstrator or used (migration 168), our articles, a publisher's feed and the New Car Showroom
+    "condition", "article", "article_feed", "new_cars",
     // personal and business memberships (migration 87): a business's details, switching, and our team's changes
     "membership",
     // 360° spins (migration 88): who can make one, of which listing, and its pictures

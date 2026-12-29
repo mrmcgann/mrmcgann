@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { COURIER_PLACES, estimateChoices } from '@/lib/courier';
 import { BLANK_LISTING, type ListingForm } from '@/lib/listItem';
+import { CONDITION_ERRORS } from '@/lib/newOrUsed';
 import type { ShippingTemplate } from '@/lib/shipTemplates';
 import { VIDEO_WORDS, youtubeWatch } from '@/lib/listingVideo';
 import { PRICE_STEP, PRICE_WAY_ERRORS } from '@/lib/priceWays';
@@ -628,5 +629,61 @@ describe('List an item: its number plate or VIN, while background checks are on 
     x = await open(null, { step: 'details', form: { ...CAR, category: 'boats', kind: 'tinnies' }, config: ON });
     expect(x.q('li-rego-registered')).toBeNull();
     expect(x.q('li-vin')).toBeNull();
+  });
+});
+
+describe('Start a listing: new, a demonstrator or used (migration 168)', () => {
+  const CAR: ListingForm = { ...BLANK_LISTING, category: 'cars', kind: 'ute', title: '2026 Toyota HiLux SR5', description: 'Never registered, straight off the truck.', make: 'Toyota', model: 'HiLux', year: '2026', odometer: '40', suburb: 'Yatala', state: 'QLD', postcode: '4207', sale: 'classified', asking_price: '61990' };
+  const DEALER = { ...ME, profile: { ...ME.profile, membership: 'business', company_name: 'Sample Motors' } } as unknown as Me;
+  const choices = (q: (id: string) => HTMLElement | null) => ['li-cond-new', 'li-cond-demo', 'li-cond-used'].map((id) => q(id) && [q(id)!.textContent, q(id)!.getAttribute('aria-pressed')]);
+
+  it("a business says which, and what each means; something new was never registered, so that's answered with it", async () => {
+    const { q, settle, sent } = await open(null, { step: 'details', form: CAR, me: DEALER });
+    // used, until they say otherwise
+    expect(choices(q)).toEqual([['New', 'false'], ['Demonstrator', 'false'], ['Used', 'true']]);
+    expect(q('li-cond-hint')).toBeNull();
+    q('li-cond-demo')!.click();
+    await settle();
+    expect(q('li-cond-hint')!.textContent).toContain('your business');
+    q('li-cond-new')!.click();
+    await settle();
+    expect(q('li-cond-hint')!.textContent).toBe("New means it's never been registered and never used.");
+    expect(q('li-rego-unregistered')!.getAttribute('aria-pressed')).toBe('true');
+    // and it can't be both
+    q('li-rego-registered')!.click();
+    await settle();
+    q('li-next')!.click();
+    await settle();
+    expect(sent).toEqual([]);
+    expect(q('li-error')!.textContent).toBe(CONDITION_ERRORS.registered);
+    q('li-rego-unregistered')!.click();
+    q('li-next')!.click();
+    await settle();
+    expect(sent[0]['form']).toMatchObject({ condition: 'new', registration: 'unregistered' });
+  });
+
+  it("a private seller has no demonstrator, a part is new or used, and a wreck isn't asked", async () => {
+    let x = await open(null, { step: 'details', form: CAR });
+    expect(choices(x.q)).toEqual([['New', 'false'], null, ['Used', 'true']]);
+    TestBed.resetTestingModule();
+    x = await open(null, { step: 'details', form: { ...FORM, condition: '' } });
+    expect(choices(x.q)).toEqual([['New', 'false'], null, ['Used', 'false']]);
+    TestBed.resetTestingModule();
+    x = await open(null, { step: 'details', form: { ...CAR, category: 'wrecked-cars', kind: 'repairable' } });
+    expect(choices(x.q)).toEqual([null, null, null]);
+  });
+
+  it('another category starts it again: used, or nothing chosen for a part', async () => {
+    for (const [cat, kind, condition] of [['trucks', 'tipper', 'used'], ['car-parts', 'engine', ''], ['cars', 'ute', 'new']]) {
+      TestBed.resetTestingModule();
+      const { q, settle, sent } = await open(null, { step: 'category', form: { ...CAR, condition: 'new' }, me: DEALER });
+      q(`li-cat-${cat}`)!.click();
+      await settle();
+      q(`li-kind-${kind}`)!.click();
+      await settle();
+      q('li-next')!.click();
+      await settle();
+      expect((sent.find((x) => x['op'] === 'save')!['form'] as ListingForm).condition).toBe(condition);
+    }
   });
 });

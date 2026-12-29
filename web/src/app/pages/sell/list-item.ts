@@ -9,9 +9,10 @@ import { DISCOVER_ORDER, MARKET_SELLER_ACKS } from '@/lib/marketplace';
 import {
   BLANK_LISTING, EDIT_NOTE, EDIT_NOTE_ASKING, EDIT_NOTE_BUY, EDIT_WORDS, LIST_STEPS, PAY_METHODS, PICKUP, SALE_KINDS, STATES, detailFields, editLockHint, editProblem,
   fillFromTitle, filledIn, saleKindsFor,
-  isPartsCategory, listingProblem, offerTitle, stepProblem, suggestTitle, type ListingForm, type PayMethod, type SaleKind, type ShipOption, type TitleFill,
+  isPartsCategory, listingProblem, offerTitle, pickCondition, stepProblem, suggestTitle, type ListingForm, type PayMethod, type SaleKind, type ShipOption, type TitleFill,
 } from '@/lib/listItem';
 import { moneyAuto } from '@/lib/format';
+import { CONDITION_WORDS, conditionFrom, conditionsFor, type Condition } from '@/lib/newOrUsed';
 import { SHIP_MAX, destOnly } from '@/lib/shipping';
 import { BLANK_PARCEL, parcelDraft, parcelFrom, parcelProblem, withEstimate, type EstimateOption, type Parcel, type ParcelDraft } from '@/lib/courier';
 import { DEFAULT_RUN_DAYS, RUN_DAYS_MAX, RUN_DAYS_MIN, classifiedDays, closeAt, closeLabel, hourLabel } from '@/lib/listingPlans';
@@ -200,17 +201,15 @@ const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(m
               </div>
             }
             @if (parts()) {
-              <div class="field"><span>{{ w.condition }}</span>
-                <div class="chips" role="group" aria-label="Condition">
-                  @for (k of w.conditions; track k[0]) { <button type="button" [attr.aria-pressed]="f().condition === k[0]" (click)="set('condition', $any(k[0]))" [attr.data-testid]="'li-cond-' + k[0]">{{ k[1] }}</button> }
-                </div>
-              </div>
+              <ng-container *ngTemplateOutlet="newOrUsed; context: { label: w.condition }" />
               <div class="li-grid">
                 @for (a of partAsks(); track a[0]) {
                   <ng-container *ngTemplateOutlet="text; context: { k: a[0], label: a[1], list: a[0] === 'make' ? 'li-makes' : a[0] === 'model' ? 'li-models' : null, ph: a[2] }" />
                 }
               </div>
             } @else {
+              <!-- new, a demonstrator or used (migration 168): asked first, since it says what the rest should -->
+              @if (conditions().length) { <ng-container *ngTemplateOutlet="newOrUsed; context: { label: cw.label }" /> }
               <div class="li-grid">
                 @if (has('year')) { <ng-container *ngTemplateOutlet="text; context: { k: 'year', label: w.year, mode: 'numeric', max: 4, ph: '2018' }" /> }
                 <ng-container *ngTemplateOutlet="text; context: { k: 'make', label: w.make, list: 'li-makes', ph: w.makeExample(f().category) }" />
@@ -339,7 +338,7 @@ const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(m
               }
               @if (way() === 'poa') {
                 <label style="display:flex;gap:10px;align-items:flex-start">
-                  <input type="checkbox" [checked]="f().condition === 'new'" (change)="set('condition', $any($event.target).checked ? 'new' : '')" style="width:20px;height:20px;flex-shrink:0" data-testid="li-is-new" />
+                  <input type="checkbox" [checked]="f().condition === 'new'" (change)="condition($any($event.target).checked ? 'new' : 'used')" style="width:20px;height:20px;flex-shrink:0" data-testid="li-is-new" />
                   <span style="display:flex;flex-direction:column;gap:2px"><span>{{ ps.isNew }}</span><span class="hint" style="margin:0">{{ ps.isNewHint }}</span></span>
                 </label>
               } @else if (way() === 'plus_gst') {
@@ -528,6 +527,15 @@ const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(m
       }
     </ng-template>
 
+    <!-- new, a demonstrator or used (newOrUsed.ts): what this category and seller can say, and what the one chosen means -->
+    <ng-template #newOrUsed let-label="label">
+      <div class="field"><span id="li-cond">{{ label }}</span>
+        <div class="chips" role="group" aria-labelledby="li-cond">
+          @for (k of conditions(); track k[0]) { <button type="button" [attr.aria-pressed]="cond() === k[0]" (click)="condition(k[0])" [attr.data-testid]="'li-cond-' + k[0]">{{ k[1] }}</button> }
+        </div>
+        @if (condHint(); as h) { <span class="hint" data-testid="li-cond-hint">{{ h }}</span> }
+      </div>
+    </ng-template>
     <ng-template #text let-k="k" let-label="label" let-mode="mode" let-max="max" let-ph="ph" let-list="list" let-hint="hint" let-auto="auto">
       <label class="field"><span>{{ label }}</span>
         <input class="input" [value]="val(k)" (input)="set(k, $any($event.target).value)" [attr.inputmode]="mode || null" [attr.maxlength]="max || null"
@@ -651,6 +659,11 @@ export class ListItemPage {
   readonly planStep = computed(() => !!this.id() && this.confirmed() && this.step() === 'confirm' && !this.editing());
   readonly cat = computed(() => CAT[this.f().category as keyof typeof CAT] || null);
   readonly parts = computed(() => isPartsCategory(this.f().category));
+  /** new, a demonstrator or used (migration 168): what this one can be, what it is (used, until they say), and what that means */
+  readonly cw = CONDITION_WORDS;
+  readonly conditions = computed(() => conditionsFor(this.f().category, this.seller().business));
+  readonly cond = computed(() => this.f().condition || conditionFrom(this.f().category));
+  readonly condHint = computed(() => { const c = this.cond(); return c && !this.parts() ? CONDITION_WORDS.hints[c] : ''; });
   /** what a part or gear is asked besides new or used: what it suits, or its own brand, model or size */
   readonly partAsks = computed(() => partAsks(this.f().category));
   readonly fields = computed(() => detailFields(this.f().category));
@@ -815,8 +828,10 @@ export class ListItemPage {
     // a way of selling the new category doesn't have (Buy Now only is parts': migration 89) goes back to an auction
     // and a price it can't show that way (migration 164) goes back to the full one, with what they typed
     if (priceTypeOf({ category: key, price_type: this.f().price_type }) !== this.way()) this.pickWay('asking');
-    this.f.update((x) => ({ ...x, category: key as ListingForm['category'], kind: x.category === key ? x.kind : '', sale: saleKindsFor(key).includes(x.sale) ? x.sale : 'auction' }));
+    this.f.update((x) => ({ ...x, category: key as ListingForm['category'], kind: x.category === key ? x.kind : '', condition: x.category === key ? x.condition : conditionFrom(key), sale: saleKindsFor(key).includes(x.sale) ? x.sale : 'auction' }));
   }
+  /** new, a demonstrator or used: something new was never registered either */
+  condition(c: Condition) { this.f.update((x) => ({ ...x, ...pickCondition(x, c) })); }
   readonly only = destOnly;
   setShip(i: number, o: Partial<ShipOption>) { this.set('shipping', this.f().shipping.map((x, j) => (j === i ? { ...x, ...o } : x))); }
   addShip() { this.set('shipping', [...this.f().shipping, { label: '', cost: 0 }]); }

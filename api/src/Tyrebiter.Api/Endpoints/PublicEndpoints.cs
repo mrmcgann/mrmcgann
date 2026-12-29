@@ -82,12 +82,20 @@ public static class PublicEndpoints
 
     /// <summary>
     /// GET /api/sitemap: what the sitemap lists (sitemap_rows(), migration 58): every listing that's open or sold in the
-    /// last SOLD_WINDOW_DAYS, and every live store. The new website's server turns it into /sitemap.xml with the website's
+    /// last SOLD_WINDOW_DAYS, and every live store; and since migration 168 our own articles and the showroom's models
+    /// (articles_sitemap(), new_cars_sitemap()). The new website's server turns it into /sitemap.xml with the website's
     /// own rules (src/lib/sitemap.ts). Read as the public, kept here and at the edge for 10 minutes.
     /// </summary>
     internal static async Task<IResult> Sitemap(HttpContext ctx, Db db, PublicCache cache)
     {
-        var json = await cache.GetAsync("sitemap", TimeSpan.FromMinutes(10), () => db.ScalarAsync(Caller.Anon, "select sitemap_rows($1::int)::text", [SitemapSoldDays]));
+        var json = await cache.GetAsync("sitemap", TimeSpan.FromMinutes(10), async () =>
+        {
+            var rows = await db.ScalarAsync(Caller.Anon, "select sitemap_rows($1::int)::text", [SitemapSoldDays]);
+            var read = await db.ScalarAsync(Caller.Service, "select jsonb_build_object('reading', articles_sitemap(), 'showroom', new_cars_sitemap())::text");
+            if (JsonNode.Parse(rows ?? "null") is not JsonObject all || JsonNode.Parse(read ?? "null") is not JsonObject more) return rows;
+            foreach (var (k, v) in more) all[k] = v?.DeepClone();
+            return all.ToJsonString();
+        });
         Edge.Public(ctx, 600, 3600);
         return Edge.Json(json ?? """{"listings":[],"stores":[]}""");
     }
@@ -413,10 +421,11 @@ public static class PublicEndpoints
     /// for a minute, the edge for five.
     /// </summary>
     internal static async Task<IResult> AppSettings(HttpContext ctx, Settings settings, IOptions<SiteOptions> site, IPayments payments, IConfiguration config,
-        StatusSite statusSite, IClaudeChat chat, VehicleState vehicle)
+        StatusSite statusSite, IClaudeChat chat, VehicleState vehicle, ReadingState reading)
     {
         var s = site.Value;
         var on = await vehicle.NowAsync();
+        var read = await reading.NowAsync();
         var env = new AppEnv(s.SiteUrl, s.Phone, s.SupportEmail, s.LegalName, s.Abn, s.TestMode,
             Stripe: payments.Ready && !string.IsNullOrEmpty(config["Stripe:PublishableKey"]),
             Sms: TwilioVerify.All((k) => !string.IsNullOrEmpty(config[k])),
@@ -425,7 +434,8 @@ public static class PublicEndpoints
             Photo: await PhotoSearchEndpoints.ReadyAsync(chat, settings),
             Describe: await ListingHelpEndpoints.ReadyAsync(chat, settings),
             Background: on.Checks, Owing: on.Owing, Check: on.CheckPrice, Report: on.ReportPrice, Inspections: on.Inspections, Mechanics: on.Mechanics,
-            Value: on.Value, ValueShown: on.ValueShown, ValuePlates: on.ValuePlates, Couriers: on.Couriers);
+            Value: on.Value, ValueShown: on.ValueShown, ValuePlates: on.ValuePlates, Couriers: on.Couriers,
+            Reading: read.Reading, Showroom: read.Showroom);
         ctx.Response.Headers.CacheControl = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
         ctx.Response.Headers["Surrogate-Control"] = "max-age=300, stale-while-revalidate=600, stale-if-error=86400";
         return Edge.Json(AppConfig.Build(await settings.AllAsync(), env).ToJsonString());

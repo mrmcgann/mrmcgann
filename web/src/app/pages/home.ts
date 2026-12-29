@@ -17,6 +17,7 @@ import { count } from '../shared/links';
 import { AdSlot } from '../shared/ad-slot';
 import { HomeFinder } from '../shared/home-finder';
 import { LookAgain } from '../shared/look-again';
+import { LatestReading } from '../shared/latest-reading';
 import { SavedSearchesRow } from '../shared/saved-searches';
 import { YouMightLike } from '../shared/you-might-like';
 
@@ -25,11 +26,11 @@ import { YouMightLike } from '../shared/you-might-like';
  * home page's ad spot, a member's own saved searches with what's new on each (migration 153) and Look again (the latest
  * they've looked at, still for sale), the featured listings
  * sellers paid for, a member's Listings you might like (migration 134: after what sellers paid for, never above it),
- * what's closing soon and what's just listed, and selling.
+ * what's closing soon and what's just listed, the newest from Reviews & advice (migration 168), and selling.
  */
 @Component({
   selector: 'tb-home',
-  imports: [RouterLink, LotCard, CarArt, SearchBox, AdSlot, HomeFinder, SavedSearchesRow, LookAgain, YouMightLike],
+  imports: [RouterLink, LotCard, CarArt, SearchBox, AdSlot, HomeFinder, SavedSearchesRow, LookAgain, YouMightLike, LatestReading],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap">
@@ -92,6 +93,7 @@ import { YouMightLike } from '../shared/you-might-like';
     } @else if (failed()) {
       <div class="wrap"><div class="notice bad">We couldn't load the listings just now. Refresh to try again.</div></div>
     }
+    @if (reading) { <tb-latest-reading /> }
 
     <section class="wrap">
       <div class="mh-sell bg-sun" data-testid="home-sell">
@@ -121,6 +123,8 @@ export class HomePage {
   readonly startListing = HEADER_WORDS.list;
   /** Value my car, once it can price enough (migration 161) */
   readonly value = inject(Site).config.value;
+  /** Reviews & advice, once there's something in it (migration 168) */
+  readonly reading = inject(Site).config.reading;
   readonly failed = signal(false);
   readonly home = toSignal<HomeData | null>(inject(Api).home().pipe(catchError(() => { this.failed.set(true); return of(null); })), { initialValue: null });
 

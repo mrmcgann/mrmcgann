@@ -10,6 +10,7 @@ import {
   BLANK_LISTING, EDIT_NOTE, EDIT_NOTE_ASKING, LIST_STEPS, PAY_METHODS, PICKUP, SALE_KINDS, STATES, detailFields, editLockHint, editProblem, isPartsCategory,
   listingProblem, stepProblem, suggestTitle, type ListingForm, type PayMethod, type ShipOption,
 } from "@/lib/listItem";
+import { conditionsFor } from "@/lib/newOrUsed";
 import { moneyAuto } from "@/lib/format";
 import { SHIP_MAX } from "@/lib/shipping";
 import { LIST_WORDS as W, partAsks } from "@/lib/sellWords";
@@ -220,7 +221,7 @@ function Details({ f, set, locks = [], editing = false }: { f: ListingForm; set:
       {parts && (
         <div className="field"><span>{W.condition}</span>
           <div className="chips" role="group" aria-label="Condition">
-            {W.conditions.map(([k, label]) => <button key={k} type="button" aria-pressed={f.condition === k} onClick={() => set("condition", k as ListingForm["condition"])} data-testid={`li-cond-${k}`}>{label}</button>)}
+            {conditionsFor(f.category, false).map(([k, label]) => <button key={k} type="button" aria-pressed={f.condition === k} onClick={() => set("condition", k as ListingForm["condition"])} data-testid={`li-cond-${k}`}>{label}</button>)}
           </div>
         </div>
       )}

@@ -6,6 +6,8 @@ import { MARKET_CATEGORIES } from "./marketplace.ts";
 import { STATE_NAMES } from "./vehicles.ts";
 import { makeSitemapPaths } from "./makes.ts";
 import { directoryPaths, type DirectoryIndex } from "./dealerDirectory.ts";
+import { articleHref, READING, sectionHref } from "./articles.ts";
+import { SHOWROOM } from "./newCars.ts";
 
 /** Where crawlers aren't sent: members' own pages, staff pages, the API, links that only redirect. A business's dealer
  *  dashboard is /dealer and below, written so the dealer directory (/dealers) stays open to them. */
@@ -28,6 +30,11 @@ export interface SitemapRows {
   stores: { slug: string; updated_at: string }[];
   /** the dealer directory's places and kinds (migration 110: dealer_directory_index()) */
   directory?: DirectoryIndex;
+  /** Reviews & advice (migration 168: articles_sitemap()): its sections with something in them, and our own pieces (a
+   *  publisher's page is the one search engines should find, so theirs aren't listed) */
+  reading?: { sections?: string[]; articles?: { section: string; slug: string; at: string }[] };
+  /** the New Car Showroom's models as "make/model" (new_cars_sitemap()), or null while it isn't ours to show */
+  showroom?: string[] | null;
 }
 
 /**
@@ -72,6 +79,18 @@ export function directorySitemap(rows: SitemapRows, siteUrl: string): SitemapEnt
 export function vehicleSitemap(v: { report?: number | null; inspections?: boolean; mechanics?: boolean; value?: boolean } | null | undefined, siteUrl: string): SitemapEntry[] {
   return [...(v?.report != null ? ["/history-report"] : []), ...(v?.inspections ? ["/inspections"] : []), ...(v?.mechanics ? ["/mechanics"] : []), ...(v?.value ? ["/value-my-car"] : [])]
     .map((p): SitemapEntry => ({ url: `${siteUrl}${p}`, changeFrequency: "daily", priority: 0.5 }));
+}
+
+/** Reviews & advice and the New Car Showroom (migration 168), the new website's: each only while there's something in it. */
+export function readingSitemap(rows: SitemapRows, siteUrl: string): SitemapEntry[] {
+  const sections = Array.isArray(rows?.reading?.sections) ? rows.reading.sections : [];
+  const models = Array.isArray(rows?.showroom) ? rows.showroom : null;
+  const makes = [...new Set((models ?? []).map((m) => m.split("/")[0]))];
+  return [
+    ...(sections.length ? [READING, ...sections.map(sectionHref)] : []).map((p): SitemapEntry => ({ url: `${siteUrl}${p}`, changeFrequency: "weekly", priority: 0.6 })),
+    ...(rows?.reading?.articles ?? []).map((a): SitemapEntry => ({ url: `${siteUrl}${articleHref(a)}`, lastModified: a.at, changeFrequency: "monthly", priority: 0.6 })),
+    ...(models ? [SHOWROOM, ...makes.map((m) => `${SHOWROOM}/${m}`), ...models.map((m) => `${SHOWROOM}/${m}`)] : []).map((p): SitemapEntry => ({ url: `${siteUrl}${p}`, changeFrequency: "daily", priority: 0.6 })),
+  ];
 }
 
 const xml = (s: string) => s.replace(/[&<>'"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&apos;", '"': "&quot;" })[c] as string);

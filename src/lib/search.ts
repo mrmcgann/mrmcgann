@@ -5,9 +5,10 @@
 import { CATEGORIES, CAT, GOES_WITH, MAKES, MAKE_ALIASES, OWN_BRAND, PARTS_CATEGORIES, STATE_WORDS, STATE_NAMES, FUELS, TRANS, LICENCES, kindLabel, categoryOf, makesFor, modelsFor, type CategoryKey } from "./vehicles.ts";
 import { MARKET_CATEGORIES } from "./marketplace.ts";
 import { NEAR_SORT, NEAR_WITHIN, cleanDistrict, cleanNear, nearLine } from "./places.ts";
+import { CONDITIONS, conditionWord, saysCondition } from "./newOrUsed.ts";
 
 export const FILTER_KEYS = ["q", "cat", "type", "make", "model", "ymin", "ymax", "min", "max", "km", "hrs", "ccmin", "ccmax", "lams", "lic", "berths", "lenmin", "lenmax",
-  "fuel", "trans", "drive", "state", "district", "near", "within", "pickup", "seller", "rego", "runs", "inspected", "wo", "safety", "how", "nores", "buynow", "free", "ending", "grade", "sale", "sort", "view"] as const;
+  "fuel", "trans", "drive", "state", "district", "near", "within", "pickup", "seller", "cond", "rego", "runs", "inspected", "wo", "safety", "how", "nores", "buynow", "free", "ending", "grade", "sale", "sort", "view"] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
 export type SearchFilters = Partial<Record<FilterKey, string>>;
 
@@ -32,6 +33,8 @@ export const paidOrder = (f: SearchFilters): boolean => (!f.sort || f.sort === S
 export const WRITE_OFFS: [string, string][] = [["clear", "Never written off"], ["writeoff", "Write-offs and salvage"]];
 /** The fewest safety stars to show (migration 158): only cars in the Used Car Safety Ratings, by the lower when one could be either of two. */
 export const SAFETY_RATINGS: [string, string][] = [["3", "3 stars or more"], ["4", "4 stars or more"], ["5", "5 stars"]];
+/** New, a demonstrator or used (migration 168; newOrUsed.ts), as a search says it: one that doesn't say counts as used. */
+export const CONDITION_FILTERS: [string, string][] = [["new", "New"], ["demo", "Demonstrators"], ["used", "Used"]];
 /** How it's sold: a timed online auction, a live auction event (one vehicle at a time with an auctioneer), or a tender. */
 export const HOW_SOLD: [string, string][] = [["auction", "Auctions"], ["classified", "Classifieds"], ["timed", "Timed online auction"], ["live", "Live auction"], ["tender", "Tender"]];
 /** Listing type, as the reference site's Refine has it: an auction, or a classified with an asking price (the marketplace's two). */
@@ -55,6 +58,7 @@ const VALID: Partial<Record<FilterKey, (v: string) => string | null>> = {
   runs: (v) => (v === "drives" ? v : null),
   wo: (v) => (v === "clear" || v === "writeoff" ? v : null),
   safety: (v) => (SAFETY_RATINGS.some((s) => s[0] === v) ? v : null),
+  cond: (v) => (CONDITIONS.some((c) => c[0] === v) ? v : null),
   how: (v) => (HOW_SOLD.some((h) => h[0] === v) ? v : null),
   ending: (v) => (["1h", "today", "3d"].includes(v) ? v : null),
   grade: (v) => (/^[A-E]$/i.test(v) ? v.toUpperCase() : null),
@@ -247,6 +251,10 @@ export const FLAG_WORDS: [string, Action][] = [
   // the safety filter: only when safety's said ("5 star mags" are wheels)
   ...[["5", "five"], ["4", "four"], ["3", "three"]].flatMap(([n, word]) => [n, word].flatMap((x): [string, Action][] =>
     ["", " rating", " rated"].map((end) => [`${x} star safety${end}`, { cat: "cars", safety: n }]))),
+  // new or used (migration 168): "near new" and its kind say nothing either way, and "new listings" is the order (above)
+  ["new", { cond: "new" }], ["brand new", { cond: "new" }], ["near new", {}], ["as new", {}], ["like new", {}], ["demo", { cond: "demo" }], ["demos", { cond: "demo" }], ["ex demo", { cond: "demo" }],
+  ["demonstrator", { cond: "demo" }], ["demonstrators", { cond: "demo" }], ["used", { cond: "used" }], ["second hand", { cond: "used" }], ["secondhand", { cond: "used" }], ["pre owned", { cond: "used" }],
+  ["preowned", { cond: "used" }], ["pre loved", { cond: "used" }],
   ["wovr", { wo: "writeoff" }], ["repairable", { wo: "writeoff" }], ["never written off", { wo: "clear" }], ["not written off", { wo: "clear" }], ["no write off", { wo: "clear" }],
   ["tender", { how: "tender" }], ["tenders", { how: "tender" }], ["by tender", { how: "tender" }], ["live auction", { how: "live" }], ["live auctions", { how: "live" }], ["live sale", { how: "live" }],
   ["simulcast", { how: "live" }], ["timed auction", { how: "timed" }], ["online auction", { how: "timed" }],
@@ -261,7 +269,7 @@ export const FLAG_WORDS: [string, Action][] = [
   ["private", { seller: "private" }], ["private seller", { seller: "private" }], ["private sale", { seller: "private" }], ["business", { seller: "business" }], ["dealer", { seller: "business" }],
   ["ex fleet", { seller: "business" }], ["fleet", { seller: "business" }], ["gst", { seller: "business" }],
 ];
-export const STOP = new Set(["a", "an", "the", "in", "at", "on", "near", "around", "with", "for", "and", "or", "of", "to", "from", "any", "my", "me", "i", "want", "looking", "buy", "find", "show", "please", "some", "is", "under", "over", "below", "above", "less", "than", "more", "up", "km", "kms", "k", "$", "-", "+", "#", "lot", "listing", "listings", "sale", "auction", "auctions", "condition", "used", "second", "hand", "secondhand"]);
+export const STOP = new Set(["a", "an", "the", "in", "at", "on", "near", "around", "with", "for", "and", "or", "of", "to", "from", "any", "my", "me", "i", "want", "looking", "buy", "find", "show", "please", "some", "is", "under", "over", "below", "above", "less", "than", "more", "up", "km", "kms", "k", "$", "-", "+", "#", "lot", "listing", "listings", "sale", "auction", "auctions", "condition"]);
 // Model names that are everyday words: only matched when the make is in the query too.
 export const GENERIC_MODELS = new Set(["ute", "box", "plant", "flat top", "drop deck", "forklift", "car carrier", "switch", "getaway", "sprint", "daily", "rapid", "journey", "conquest", "element", "excel", "explorer", "pinnacle", "outsider", "city", "master", "partner", "expert", "express", "spirit", "freighter", "seal", "liberty", "defender", "ranger", "chief", "scout", "monster", "bonneville"]);
 // Makes that are everyday words: ignored when the query also names a category ("mini excavator", "case loader").
@@ -467,6 +475,7 @@ export function describeParts(f: SearchFilters): string[] {
   if (f.near) p.push(nearLine(f.near, f.within));
   if (f.pickup) p.push(FILTER_WORDS.pickup);
   if (f.seller) p.push(f.seller === "private" ? "Private sellers" : "Business sellers");
+  if (f.cond) p.push(CONDITION_FILTERS.find((x) => x[0] === f.cond)?.[1] || f.cond);
   if (f.rego) p.push(f.rego === "registered" ? "Registered" : "Unregistered");
   if (f.runs) p.push("Starts and drives");
   if (f.inspected) p.push("Inspected by a mechanic");
@@ -496,13 +505,15 @@ export const describe = (f: SearchFilters) => describeParts(f).join(" · ");
 // page of results carries its `heading` and `chips`)
 // ---------------------------------------------------------------------------
 /** The heading, the way the reference site words it ("Toyota Hilux for sale", "Trucks for sale"): the make and model, else the
- *  words searched for, else the category, else what the order shows. */
+ *  words searched for, else the category, else what the order shows. Only new, demonstrators or used says so first: "New cars
+ *  for sale", "Used Toyota HiLux for sale" (migration 168). */
 export function searchHeading(f: SearchFilters): string {
   const c = f.cat ? CAT[f.cat as CategoryKey] : null;
   const mm = [f.make, f.model].filter(Boolean).join(" ");
-  if (mm) return `${mm} for sale`;
+  const cond = conditionWord(f.cond);
+  if (mm) return `${cond ? `${cond} ` : ""}${mm} for sale`;
   if (f.q) return `Results for “${f.q}”`;
-  if (c) return `${c.label} for sale`;
+  if (c) return `${cond ? `${cond} ${c.label[0].toLowerCase()}${c.label.slice(1)}` : c.label} for sale`;
   return f.sort === "ending" ? "Closing soon" : f.sort === "newest" ? "Just listed" : "Everything for sale";
 }
 /** The filters someone chose, as chips to take off one at a time: never the category (it has its own row), the order,
@@ -559,6 +570,7 @@ export const FILTER_WORDS = {
   pickup: "Pick-up available",
   seller: "Seller type", listingType: "Listing type", rego: "Registration", writeOff: "Write-off history",
   safety: "Safety rating", safetyHint: "Shows only cars in the Used Car Safety Ratings.",
+  condition: "New or used",
   auction: "Buy Now and reserve", nores: "No reserve, or reserve met", buynow: "Buy Now", anyClose: "Closing any time", closing: "Closing",
   shipping: "Shipping", free: "Free shipping",
   sort: "Sort", clear: "Clear all refinements", remove: "Remove", all: "All", searchAll: "Search expired listings",
@@ -573,7 +585,7 @@ export const FILTER_WORDS = {
   placeholder: "Search cars, boats, bikes, parts…",
 };
 /** What changing the category clears: its own kinds and the filters only some categories have. */
-export const CATEGORY_CLEARS: FilterKey[] = ["type", "safety", "lams", "lic", "berths", "ccmin", "ccmax", "lenmin", "lenmax", "hrs", "km"];
+export const CATEGORY_CLEARS: FilterKey[] = ["type", "cond", "safety", "lams", "lic", "berths", "ccmin", "ccmax", "lenmin", "lenmax", "hrs", "km"];
 /** What taking a chip off takes with it (a make takes its model, a state its district); any other chip is just itself. */
 export const CHIP_TAKES: Partial<Record<FilterKey, FilterKey[]>> = { make: ["make", "model"], state: ["state", "district"], near: ["near", "within"] };
 export const chipTakes = (k: string): string[] => CHIP_TAKES[k as FilterKey] || [k];
@@ -582,7 +594,7 @@ export const chipTakes = (k: string): string[] => CHIP_TAKES[k as FilterKey] || 
  *  year, price and body style, or another category's type first; the rest, then who sells it and how; then ours that
  *  the reference site hasn't (registration, write-off history) and the Buy Now and reserve switches. */
 export type FilterGroup = "category" | "state" | "type" | "make" | "cc" | "year" | "length" | "berths" | "price" | "kms" | "hours" | "fuel" | "trans"
-  | "lic" | "drive" | "safety" | "seller" | "how" | "rego" | "wo" | "shipping" | "auction";
+  | "lic" | "drive" | "safety" | "cond" | "seller" | "how" | "rego" | "wo" | "shipping" | "auction";
 /** Categories without a gearbox to choose (boats, aircraft and what's towed). */
 export const NO_TRANS_CATEGORIES = ["boats", "aircraft", "caravans", "trailers", "horse-floats"];
 /** Categories whose listings are sent more than picked up: Refine has their Shipping (the reference site's Free shipping filter), and so
@@ -600,6 +612,7 @@ export function filterGroups(cat?: string | null): FilterGroup[] {
   const g: (FilterGroup | false)[] = [
     "category", "state", !car && "type", (vehicle || parts) && "make", extras.includes("cc") && "cc", vehicle && "year",
     !car && extras.includes("length") && "length", !car && extras.includes("berths") && "berths", "price", car && !!c && "type",
+    (!c || saysCondition(cat || "")) && "cond",
     vehicle && !NO_FUEL_CATEGORIES.includes(cat || "") && "fuel", usage === "km" && "kms", (usage === "hours" || extras.includes("hours")) && "hours",
     vehicle && !NO_TRANS_CATEGORIES.includes(cat || "") && "trans", extras.includes("lic") && "lic", vehicle && (!c || extras.includes("drive")) && "drive",
     cat === "cars" && "safety", "seller", "how", vehicle && "rego", vehicle && !NO_WRITE_OFF_CATEGORIES.includes(cat || "") && "wo",
@@ -611,7 +624,7 @@ export function filterGroups(cat?: string | null): FilterGroup[] {
 export const GROUP_KEYS: Record<FilterGroup, FilterKey[]> = {
   category: ["cat"], state: ["state", "district", "near", "within", "pickup"], type: ["type"], make: ["make", "model"], cc: ["ccmin", "ccmax", "lams"], year: ["ymin", "ymax"],
   length: ["lenmin", "lenmax"], berths: ["berths"], price: ["min", "max"], kms: ["km"], hours: ["hrs"], fuel: ["fuel"], trans: ["trans"],
-  lic: ["lic"], drive: ["drive"], safety: ["safety"], seller: ["seller"], how: ["how"], rego: ["rego"], wo: ["wo"], shipping: ["free"], auction: ["nores", "buynow", "ending"],
+  lic: ["lic"], drive: ["drive"], safety: ["safety"], cond: ["cond"], seller: ["seller"], how: ["how"], rego: ["rego"], wo: ["wo"], shipping: ["free"], auction: ["nores", "buynow", "ending"],
 };
 const RANGES: FilterGroup[] = ["year", "price", "kms", "hours", "length", "cc", "berths"];
 /** What a group's line says: what's chosen there, else the reference site's "All" (or "Any" for a range, "All locations"). */
@@ -629,7 +642,7 @@ export function groupValue(g: FilterGroup, f: SearchFilters): string {
 }
 const GROUP_TITLES: Record<Exclude<FilterGroup, "type" | "make">, keyof typeof FILTER_WORDS> = {
   category: "category", state: "location", cc: "engineSize", year: "year", length: "length", berths: "sleeps", price: "price",
-  kms: "kms", hours: "hours", fuel: "fuel", trans: "trans", lic: "licence", drive: "drive", safety: "safety", seller: "seller", how: "listingType", rego: "rego",
+  kms: "kms", hours: "hours", fuel: "fuel", trans: "trans", lic: "licence", drive: "drive", safety: "safety", cond: "condition", seller: "seller", how: "listingType", rego: "rego",
   wo: "writeOff", shipping: "shipping", auction: "auction",
 };
 /** A group's name in Refine and on its chip. */

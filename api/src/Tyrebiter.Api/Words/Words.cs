@@ -40,7 +40,7 @@ public static partial class Words
     private static readonly Labels Named = Labels.Load();
 
     private sealed record Labels(Dictionary<string, string> Categories, Dictionary<string, Dictionary<string, string>> Kinds,
-        Dictionary<string, string> Fuels, Dictionary<string, string> Trans, Dictionary<string, string> WriteOffs,
+        Dictionary<string, string> Fuels, Dictionary<string, string> Trans, Dictionary<string, string> WriteOffs, Dictionary<string, string> Conditions, Dictionary<string, string> ConditionWords,
         Dictionary<string, string> SafetyRatings, Dictionary<string, string> HowSold, Dictionary<string, string> Endings)
     {
         public static Labels Load()
@@ -50,7 +50,7 @@ public static partial class Words
             static Dictionary<string, string> Map(JsonNode? n) => n!.AsObject().ToDictionary((kv) => kv.Key, (kv) => (string)kv.Value!);
             // kinds keep the categories' order: an unknown category's kind is looked for in each in turn (kindLabel())
             var kinds = l["kinds"]!.AsArray().ToDictionary((k) => (string)k!["cat"]!, (k) => Map(k!["kinds"]));
-            return new(Map(l["categories"]), kinds, Map(l["fuels"]), Map(l["trans"]), Map(l["writeOffs"]), Map(l["safetyRatings"]), Map(l["howSold"]), Map(l["endings"]));
+            return new(Map(l["categories"]), kinds, Map(l["fuels"]), Map(l["trans"]), Map(l["writeOffs"]), Map(l["conditions"]), Map(l["conditionWords"]), Map(l["safetyRatings"]), Map(l["howSold"]), Map(l["endings"]));
         }
     }
 
@@ -137,6 +137,7 @@ public static partial class Words
         if (G("near") is { } near) p.Add(NearLine(near, G("within")));
         if (G("pickup") is not null) p.Add("Pick-up available");
         if (G("seller") is { } seller) p.Add(seller == "private" ? "Private sellers" : "Business sellers");
+        if (G("cond") is { } cond) p.Add(Named.Conditions.GetValueOrDefault(cond) ?? cond);
         if (G("rego") is { } rego) p.Add(rego == "registered" ? "Registered" : "Unregistered");
         if (G("runs") is not null) p.Add("Starts and drives");
         if (G("inspected") is not null) p.Add("Inspected by a mechanic");
@@ -161,9 +162,11 @@ public static partial class Words
     {
         string? G(string k) => f.TryGetValue(k, out var v) && v.Length > 0 ? v : null;
         var mm = string.Join(' ', new[] { G("make"), G("model") }.Where((x) => x is not null));
-        if (mm.Length > 0) return $"{mm} for sale";
+        // only new, demonstrators or used says so first (migration 168)
+        var cond = G("cond") is { } c && Named.ConditionWords.TryGetValue(c, out var named) ? named : null;
+        if (mm.Length > 0) return $"{(cond is null ? "" : cond + " ")}{mm} for sale";
         if (G("q") is { } q) return $"Results for “{q}”";
-        if (G("cat") is { } cat && Named.Categories.TryGetValue(cat, out var label)) return $"{label} for sale";
+        if (G("cat") is { } cat && Named.Categories.TryGetValue(cat, out var label)) return $"{(cond is null ? label : $"{cond} {char.ToLowerInvariant(label[0])}{label[1..]}")} for sale";
         return G("sort") switch { "ending" => "Closing soon", "newest" => "Just listed", _ => "Everything for sale" };
     }
 

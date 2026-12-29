@@ -153,8 +153,8 @@ same('form: plus GST keeps the full price', [price({ price_type: 'plus_gst', pri
 same('form: who and what', [price({ price_type: 'poa', condition: 'new' }, null), price({ price_type: 'poa', condition: 'new' }, ['asking']), price({ price_type: 'plus_gst', price_before_gst: '45000' }, ['asking', 'poa']), price({ price_type: 'poa' }),
   price({ price_type: 'poa', condition: 'new', registration: 'registered' }), price({ price_type: 'poa', condition: 'new', category: 'cars' }), price({ price_type: 'plus_gst', price_before_gst: '45000', category: 'boats' }), price({ price_type: 'plus_gst' })],
 [theirs.package, theirs.package, theirs.gst, theirs.isNew, theirs.registered, theirs.poaFor, theirs.plusFor, missing]);
-ok('form: a used vehicle is never marked new by any other way of selling', listingRow({ ...form, asking_price: '49500', condition: 'new' }).condition === null
-  && listingRow({ ...form, price_type: 'plus_gst', price_before_gst: '45000', condition: 'new' }).condition === null);
+ok('form: what it says it is stays, whichever way its price shows (migration 168)', ['new', 'demo', 'used'].every((c) => listingRow({ ...form, asking_price: '49500', condition: c }).condition === c
+  && listingRow({ ...form, price_type: 'plus_gst', price_before_gst: '45000', condition: c }).condition === c) && listingRow({ ...form, asking_price: '49500' }).condition === null);
 ok('form: a category that can\'t show it another way shows the full price', listingRow({ ...form, category: 'cars', price_type: 'plus_gst', price_before_gst: '45000', asking_price: '49500' }).price_type === 'asking');
 
 // ---------- on every screen ----------

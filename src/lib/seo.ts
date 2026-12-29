@@ -143,6 +143,18 @@ export function businessListJsonLd(list: BusinessForSeo[], siteUrl: string) {
   return { "@context": "https://schema.org", "@type": "ItemList", itemListElement: list.map((b, i) => ({ "@type": "ListItem", position: i + 1, item: businessItem(b, siteUrl) })) };
 }
 
+/** A piece in Reviews & advice, for search engines (schema.org Article): what it is, who wrote it, when it went up and changed. */
+export interface ArticleForSeo { title: string; standfirst?: string | null; author?: string | null; publisher?: string | null; section: string; published_at: string; changed_at?: string | null; picture?: { url: string } | null }
+export function articleJsonLd(a: ArticleForSeo, url: string, siteUrl: string) {
+  const picture = a.picture?.url ? (a.picture.url.startsWith("/") ? `${siteUrl}${a.picture.url}` : a.picture.url) : null;
+  return {
+    "@context": "https://schema.org", "@type": a.section === "news" ? "NewsArticle" : "Article", headline: a.title.slice(0, 110), ...(a.standfirst ? { description: a.standfirst } : {}), url, mainEntityOfPage: url,
+    datePublished: a.published_at, dateModified: a.changed_at || a.published_at, ...(picture ? { image: [picture] } : {}),
+    ...(a.author ? { author: { "@type": /^the .* team$/i.test(a.author) ? "Organization" : "Person", name: a.author } } : {}),
+    publisher: { "@type": "Organization", name: a.publisher || SITE_NAME, ...(a.publisher ? {} : { url: siteUrl }) },
+  };
+}
+
 export function itemListJsonLd(lots: Pick<Lot, "id" | "title">[], siteUrl: string) {
   return {
     "@context": "https://schema.org", "@type": "ItemList",

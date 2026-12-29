@@ -29,7 +29,7 @@ public sealed class DatabaseErrorException : Exception
 /// </summary>
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
     StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, AutoPay autopay, SuggestEmails suggestEmails,
-    ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails, BackgroundChecks background, FuelFigures fuel,
+    ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails, BackgroundChecks background, FuelFigures fuel, ArticleFeeds articles, NewCars newCars,
     VehicleReports vehicleReports, ServiceSales services, PlateValues plateValues, CourierDesk couriers, ListingOfferDesk listingOffers, StoreMaps maps)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
@@ -54,6 +54,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["carValue"] = "what years and kilometres are worth", ["plateValuesPrune"] = "number plate values tidy-up",
         ["courierPrune"] = "couriers tidy-up",
         ["fuelGuide"] = "fuel figures",
+        ["newCars"] = "new cars",
     };
 
     /// <summary>
@@ -250,6 +251,12 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             var r = await shops.RunAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 40_000)));
             if (Js.Number(r["links"]) > 0) s["shops"] = r;
+        });
+        // publishers' feeds (migration 168), each read once an hour: what's new in them, and what they've changed
+        await Guard("publishers' feeds", async () =>
+        {
+            var n = await articles.RunAsync(now, TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 30_000)));
+            if (n > 0) s["articles"] = n;
         });
         await Guard("stock photos", async () =>
         {
@@ -605,6 +612,12 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             await Step("fuelGuide", async () => JsonValue.Create(await fuel.RunAsync(now)));
             await Done("fuel_guide");
+        }
+        // every new car's versions and prices (migration 168), once someone gives them to us: read again each day
+        if (newCars.Ready && Due("new_cars", 4, 8) && Left() > 120_000)
+        {
+            await Step("newCars", async () => JsonValue.Create(await newCars.RunAsync(now)));
+            await Done("new_cars");
         }
         // patterns (migration 99): what our team dealt with, 2 years after (and the details of a deleted account we didn't close)
         if (Due("patterns_prune", 4, 45) && Left() > 60_000)

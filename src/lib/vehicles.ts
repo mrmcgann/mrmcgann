@@ -6,6 +6,7 @@
 // Shared by the browser (search bar, filters) and the server (search API).
 // Plain TypeScript with relative imports only, so tests can run it directly.
 import { distanceLine } from "./places.ts";
+import { conditionTag } from "./newOrUsed.ts";
 import { CAT, CATEGORIES, PARTS_CATEGORIES } from "./categories.ts";
 import type { CategoryKey, VehicleType } from "./categories.ts";
 
@@ -348,7 +349,8 @@ export function cardFacts(l: {
     // and how far it is from the place searched near (migration 123: a search's card only)
     ["place", [[l.suburb, l.state].filter(Boolean).join(" "), distanceLine(l.distance)].filter(Boolean).join(" · ")],
     ["kind", (page || l.category !== "cars") && kindLabel(l.category, l.kind)],
-    ["condition", l.condition === "new" ? "New" : l.condition === "used" ? "Used" : null],
+    // a part's either way; a vehicle's only when it's new or a demonstrator (migration 168)
+    ["condition", conditionTag(l.category, l.condition)],
     ["odometer", usage === "km" && l.odometer != null && `${n(l.odometer)} km`],
     ["hours", (usage === "hours" || extras.includes("hours")) && l.hours != null && `${n(l.hours)} hrs`],
     ["fuel", l.fuel],
@@ -364,9 +366,10 @@ export function cardFacts(l: {
 }
 
 /** One-line summary under a listing's title, suited to the kind of vehicle. */
-export function specLine(l: { category?: string | null; odometer?: number | null; hours?: number | null; transmission?: string | null; fuel?: string | null; engine_cc?: number | null; lams?: boolean | null; berths?: number | null; length_m?: number | null; kind?: string | null; gvm_kg?: number | null; year?: number | null }) {
+export function specLine(l: { category?: string | null; condition?: string | null; odometer?: number | null; hours?: number | null; transmission?: string | null; fuel?: string | null; engine_cc?: number | null; lams?: boolean | null; berths?: number | null; length_m?: number | null; kind?: string | null; gvm_kg?: number | null; year?: number | null }) {
   const n = (v: number) => v.toLocaleString("en-AU");
-  const parts: (string | number | null | false | undefined)[] = [];
+  // new or a demonstrator, said first (migration 168; a part's card says its own condition)
+  const parts: (string | number | null | false | undefined)[] = [!PARTS_CATEGORIES.includes(l.category as CategoryKey) && conditionTag(l.category, l.condition)];
   switch (l.category) {
     case "motorbikes": parts.push(l.odometer != null && `${n(l.odometer)} km`, l.engine_cc && `${n(l.engine_cc)} cc`, l.lams && "LAMS"); break;
     case "caravans": parts.push(kindLabel(l.category, l.kind), l.berths && `Sleeps ${l.berths}`, l.length_m && `${l.length_m} m`); break;

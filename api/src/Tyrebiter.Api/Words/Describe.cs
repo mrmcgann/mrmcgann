@@ -102,7 +102,7 @@ public static partial class Describe
         {
             switch (k)
             {
-                case "condition": Add(F["condition"], f.S("condition") switch { "new" => "New", "used" => "Used", _ => "" }); break;
+                case "condition": Add(F["condition"], f.S("condition") switch { "new" => "New", "demo" => "Demonstrator", "used" => "Used", _ => "" }); break;
                 case "make": Add(own ? F["brand"] : parts ? F["suitsMake"] : F["make"], f.S("make")); break;
                 case "model": Add(parts && !own ? F["suitsModel"] : F["model"], f.S("model")); break;
                 case "variant": Add(parts ? F["size"] : F["variant"], f.S("variant")); break;

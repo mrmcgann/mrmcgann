@@ -10,9 +10,13 @@ import { searchHref, type Facets } from '@/lib/search';
 import { breadcrumbJsonLd, itemListJsonLd } from '@/lib/seo';
 import { money } from '@/lib/format';
 import { valueParamsFor } from '@/lib/carValue';
+import { ARTICLES_ABOUT, sectionHref, type ArticleCard as Card } from '@/lib/articles';
+import { makeSlug } from '@/lib/dealerMakes';
+import { SHOWROOM_PAGE, fillShowroom, showroomHref } from '@/lib/newCars';
 import { Api, type SearchResult } from '../core/api';
 import { pageMeta } from '../core/meta';
 import { Site } from '../core/site';
+import { ArticleCard } from '../shared/article-card';
 import { LotCard } from '../shared/lot-card';
 import { FeedAd } from '../shared/feed-ad';
 import { routeOf } from '../shared/links';
@@ -55,7 +59,7 @@ export class MakesPage {
 }
 
 interface Estimate { count: number; low?: number; mid?: number; high?: number }
-interface Page { make: string | null; model: string | null; live: SearchResult | null; sold: SearchResult | null; est: Estimate | null }
+interface Page { make: string | null; model: string | null; live: SearchResult | null; sold: SearchResult | null; est: Estimate | null; read: Card[] }
 
 /**
  * A make's page, or a make and model's (the first website's /makes/[make] and /makes/[make]/[model], in the
@@ -65,7 +69,7 @@ interface Page { make: string | null; model: string | null; live: SearchResult |
  */
 @Component({
   selector: 'tb-make-page',
-  imports: [RouterLink, LotCard, FeedAd, NotFoundBody],
+  imports: [RouterLink, LotCard, FeedAd, ArticleCard, NotFoundBody],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (page(); as p) {
@@ -91,6 +95,13 @@ interface Page { make: string | null; model: string | null; live: SearchResult |
             <div class="grid" data-testid="make-lots">@for (l of live(); track l.id) { <tb-lot-card [lot]="l" /><tb-feed-ad [i]="$index" [count]="$count" /> }</div>
           }
           <a class="btn btn-dark" style="align-self:center" [routerLink]="search().path" [queryParams]="search().query">{{ live().length ? w.searchAll(name) : w.searchSave(name) }}</a>
+          @if (showroom(); as s) { <a class="blue" [routerLink]="s" style="font-weight:700;align-self:center" data-testid="make-showroom">{{ fill(showroomWords.fromMakes, { name }) }} ›</a> }
+          @if (read().length) {
+            <section style="display:flex;flex-direction:column;gap:18px" data-testid="make-read">
+              <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 20px"><h2 class="d3" style="font-size:36px">{{ about.title }}</h2><a class="more" [routerLink]="reviews" [queryParams]="readQuery()">{{ about.all }} ›</a></div>
+              <div class="grid" style="gap:34px 24px">@for (a of read(); track a.id) { <tb-article-card [card]="a" /> }</div>
+            </section>
+          }
           @if (sold().length) {
             <section style="display:flex;flex-direction:column;gap:14px" data-testid="make-sold">
               <h2 class="d3" style="font-size:36px">{{ w.sold(name) }}</h2>
@@ -145,21 +156,33 @@ export class MakePage {
       if (!make || (asked && !model)) {
         if (this.response) this.response.status = 404;
         this.setMeta({ title: 'Page not found', noindex: true });
-        return of<Page>({ make: null, model: null, live: null, sold: null, est: null });
+        return of<Page>({ make: null, model: null, live: null, sold: null, est: null, read: [] });
       }
       const f: Record<string, string> = { make, ...(model ? { model } : {}) };
       return combineLatest([
         this.api.search(f).pipe(catchError(() => of(null))),
         this.api.search({ ...f, view: 'closed', facets: '0' }).pipe(catchError(() => of(null))),
         model ? this.api.get<Estimate>('/api/estimate', { make, model }).pipe(catchError(() => of({ count: 0 }))) : of(null),
-      ]).pipe(map(([live, sold, est]) => {
-        const page: Page = { make, model, live, sold, est };
+        this.site.config.reading ? this.api.get<{ items: Card[] }>('/api/articles/list', { make: makeSlug(make), ...(model ? { model: makeSlug(model) } : {}) }).pipe(map((r) => r.items.slice(0, 4)), catchError(() => of([]))) : of([]),
+      ]).pipe(map(([live, sold, est, read]) => {
+        const page: Page = { make, model, live, sold, est, read };
         this.describe(page);
         return page;
       }));
     }),
   ), { initialValue: null });
 
+  /** what there is to read about it, and its page in the showroom while there's a new one or a demonstrator here (migration 168) */
+  readonly about = ARTICLES_ABOUT;
+  readonly reviews = sectionHref('reviews');
+  readonly fill = fillShowroom;
+  readonly showroomWords = SHOWROOM_PAGE;
+  readonly read = computed(() => this.page()?.read ?? []);
+  readonly readQuery = computed(() => { const p = this.page()!; return { make: makeSlug(p.make!), ...(p.model ? { model: makeSlug(p.model) } : {}) }; });
+  readonly showroom = computed(() => {
+    const p = this.page();
+    return this.site.config.showroom?.show === 'ours' && p?.make && (p.live?.lots ?? []).some((l) => l.category === 'cars' && (l.condition === 'new' || l.condition === 'demo')) ? showroomHref(makeSlug(p.make), p.model ? makeSlug(p.model) : null) : null;
+  });
   readonly title = computed(() => { const p = this.page(); return p?.make ? makeName(p.make, p.model) : ''; });
   readonly live = computed(() => (this.page()?.live?.lots || []).slice(0, 24));
   /** how many are for sale: the search's first page, and "48+" past it */

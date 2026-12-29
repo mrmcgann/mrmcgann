@@ -16,7 +16,7 @@ locals {
   # it does the same both times; and nobody can switch the optimizer on for anything else by sending its header.
   media_recv   = var.fastly_image_optimizer ? local.media_resize : local.media_plain
   media_resize = <<-VCL
-    if (req.url.path ~ "^/media/(?:lot-photos|store-images)/(?!(?:spins|insides)/)[^?#]+\.(?i:jpe?g|png|webp)\z"
+    if (req.url.path ~ "^/media/(?:lot-photos|store-images|articles)/(?!(?:spins|insides)/)[^?#]+\.(?i:jpe?g|png|webp)\z"
         && req.url.qs ~ "(?:^|&)width=(${join("|", local.photo_widths)})(?:&|\z)") {
       set req.url = req.url.path + "?width=" + re.group.1;
       set req.http.X-Fastly-Imageopto-Api = "fastly";

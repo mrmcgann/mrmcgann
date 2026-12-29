@@ -134,8 +134,10 @@ const hl = suggest('hilux under 30k qu').find((x) => x.label === 'Queensland');
 if (hl && hl.f.make === 'Toyota' && hl.f.max === '30000' && hl.f.state === 'QLD') pass++; else { fail++; console.log('FAIL suggestion keeps earlier words', JSON.stringify(hl)); }
 
 // spec lines
-const sl = [specLine({ category: 'motorbikes', odometer: 12000, engine_cc: 689, lams: true }), specLine({ category: 'boats', kind: 'tinny', length_m: 4.2, hours: 140 }), specLine({ category: 'cars', odometer: 1000, transmission: 'Auto', fuel: 'Petrol' })];
-if (eq(sl, ['12,000 km · 689 cc · LAMS', 'Tinny · 4.2 m · 140 hrs', '1,000 km · Auto · Petrol'])) pass++; else { fail++; console.log('FAIL specLine', sl); }
+const sl = [specLine({ category: 'motorbikes', odometer: 12000, engine_cc: 689, lams: true }), specLine({ category: 'boats', kind: 'tinny', length_m: 4.2, hours: 140 }), specLine({ category: 'cars', odometer: 1000, transmission: 'Auto', fuel: 'Petrol' }),
+  // new or a demonstrator, said first (migration 168); used is never said, and a part's card says its own
+  specLine({ category: 'cars', condition: 'new', odometer: 38, transmission: 'Automatic' }), specLine({ category: 'trucks', condition: 'demo', odometer: 2900 }), specLine({ category: 'cars', condition: 'used', odometer: 5 }), specLine({ category: 'car-parts', condition: 'new' })];
+if (eq(sl, ['12,000 km · 689 cc · LAMS', 'Tinny · 4.2 m · 140 hrs', '1,000 km · Auto · Petrol', 'New · 38 km · Automatic', 'Demonstrator · 2,900 km', '5 km', ''])) pass++; else { fail++; console.log('FAIL specLine', sl); }
 
 // speed: the parser runs on every keystroke
 const t0 = performance.now(); for (let i = 0; i < 2000; i++) { parseQuery('toyota hilux sr5 dual cab 4x4 under 30k in qld diesel auto 2015-2020'); suggest('toyota hil'); }
@@ -164,6 +166,7 @@ if (ms < 2) pass++; else { fail++; console.log('FAIL too slow per keystroke', ms
   ok(searchHeading({ make: 'Toyota', model: 'HiLux', q: 'sr5', cat: 'cars' }) === 'Toyota HiLux for sale', 'the heading is the make and model first, "for sale" as the reference site words it');
   ok(searchHeading({ q: 'bull bar', cat: 'car-parts' }) === 'Results for “bull bar”', 'then the words searched for');
   ok(searchHeading({ cat: 'boats' }) === 'Boats & marine for sale', 'then the category');
+  ok(searchHeading({ cat: 'cars', cond: 'new' }) === 'New cars for sale' && searchHeading({ make: 'Toyota', model: 'HiLux', cond: 'demo', cat: 'cars' }) === 'Demonstrator Toyota HiLux for sale' && searchHeading({ cat: 'caravans', cond: 'used' }) === 'Used caravans & motorhomes for sale' && searchHeading({ cond: 'new' }) === 'Everything for sale', 'only new, demonstrators or used says so first (migration 168)');
   ok(searchHeading({ cat: 'cheap' }) === 'Everything for sale' && searchHeading({ sort: 'ending' }) === 'Closing soon' && searchHeading({ sort: 'newest' }) === 'Just listed', 'then what the order shows');
   ok(JSON.stringify(searchChips({ cat: 'cars', q: 'x', sort: 'ending', make: 'Toyota', max: '30000', nores: '1' })) === JSON.stringify([['make', 'Toyota'], ['max', 'Under $30,000'], ['nores', 'No reserve']]),
     'chips are the filters in order, never the category, the order or the words typed');

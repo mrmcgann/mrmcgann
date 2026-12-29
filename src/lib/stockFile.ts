@@ -40,8 +40,8 @@ export const STOCK_COLUMNS: StockColumn[] = [
   { key: "model", head: "Model", example: "HiLux", names: ["model name"], what: "HiLux, MT-07, Journey and so on. For a car or motorbike part, the model it fits, if it's for one." },
   { key: "variant", head: "Variant", example: "SR5", names: ["badge", "trim", "grade", "model variant", "series", "size", "clothing size", "helmet size"], what: "The badge or trim. For motorbike gear, its size." },
   { key: "year", head: "Year", need: true, example: "2019", names: ["build year", "year built", "year of manufacture", "model year", "build date"], what: "The year it was built (not for parts and gear)." },
-  { key: "condition", head: "Condition", example: "", names: ["item condition", "new or used", "new used", "is new"],
-    what: "For parts and gear: New or Used. And New for anything whose price is on application." },
+  { key: "condition", head: "Condition", example: "Used", names: ["item condition", "stock condition", "new or used", "new used", "new used demo", "new demo used", "is new"],
+    what: "New, Demo or Used: New has never been registered or used, and Demo is your own demonstrator. Parts and gear are New or Used. One that doesn't say is listed without it, and a search for new or demonstrators won't find it." },
   { key: "odometer", head: "Kilometres", example: "84500", names: ["odometer", "kms", "km", "kilometers", "odometer km", "mileage", "odo"], what: "Its odometer reading, in kilometres." },
   { key: "hours", head: "Hours", example: "", names: ["engine hours", "hours used", "hour meter"], what: "For a boat, aircraft or machine: its hours." },
   { key: "transmission", head: "Transmission", example: "Automatic", names: ["gearbox", "trans", "transmission type"], what: "Automatic or Manual." },
@@ -190,10 +190,11 @@ export const STOCK_VALUES = {
   /** charges named without saying they're in it ("$45,000 ORC"), and the words that say they are ("inc. on road costs", "drive away") */
   priceCharges: ["orc", "orcs", "on road", "on roads", "onroad", "onroads", "govt charges", "government charges"],
   priceIncluded: ["inc", "incl", "including", "includes", "included", "inclusive", "with", "no", "nil", "drive away", "driveaway"],
-  /** parts' and gear's condition: new or used (the reference site's is_new: Yes or No) */
+  /** new, a demonstrator or used (the reference site's is_new: Yes or No); a part or gear someone tried out is used */
   conditions: {
     new: ["new", "brand new", "new in box", "new old stock", "nos", "unused", "sealed"],
-    used: ["used", "second hand", "secondhand", "pre owned", "preowned", "refurbished", "reconditioned", "recon", "ex demo", "demo", "good used"],
+    demo: ["demo", "demonstrator", "ex demo", "ex demonstrator", "dealer demo", "dealer demonstrator", "demo vehicle"],
+    used: ["used", "second hand", "secondhand", "pre owned", "preowned", "refurbished", "reconditioned", "recon", "good used"],
   } as Record<string, string[]>,
   /** pick-up only (and its other names): a buyer must pick it up */
   pickupOnly: ["only", "must", "pick up only", "pickup only", "collect only", "collection only", "must pick up", "must collect", "local pickup only"],

@@ -11,7 +11,8 @@ namespace Tyrebiter.Api.Services;
 /// site, once it's set up (docs/legal-basis.md sections 56 and 59: the apps keep it, for when they can't reach us).</summary>
 public sealed record AppEnv(string SiteUrl, string Phone, string SupportEmail, string LegalName, string Abn, bool TestMode, bool Stripe, bool Sms,
     string? IosStore, string? AndroidStore, string? Status = null, bool Photo = false, bool Describe = false, bool Background = false, bool Owing = false,
-    double? Check = null, double? Report = null, bool Inspections = false, bool Mechanics = false, bool Value = false, bool ValueShown = false, bool ValuePlates = false, bool Couriers = false);
+    double? Check = null, double? Report = null, bool Inspections = false, bool Mechanics = false, bool Value = false, bool ValueShown = false, bool ValuePlates = false, bool Couriers = false,
+    bool Reading = false, JsonObject? Showroom = null);
 
 /// <summary>
 /// What the apps read at start-up (/api/app/config): appConfig() in src/lib/appConfig.ts, worked out the same way from the
@@ -136,6 +137,8 @@ public static partial class AppConfig
             ["value"] = new JsonObject { ["on"] = env.Value, ["shown"] = env.Value && env.ValueShown, ["plates"] = env.Value && env.ValuePlates },
             // couriers (migration 162): estimates in Start a listing and on shipping templates, and booking one
             ["couriers"] = env.Couriers,
+            // Reviews & advice, once there's something in it, and the New Car Showroom: ours, or a partner's own (migration 168)
+            ["reading"] = env.Reading, ["showroom"] = env.Showroom?.DeepClone(),
             ["liveOnly"] = IsTrue(auction["live_only"]),
             ["auctionFormat"] = IsString(auction["format"], "live") ? "live" : IsString(auction["format"], "own") ? "own" : "weekly",
             ["weeklyLine"] = WeeklyLine(auction),

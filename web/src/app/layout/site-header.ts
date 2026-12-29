@@ -120,6 +120,8 @@ import { Site } from '../core/site';
           @if (beside?.inspections) { <a routerLink="/inspections">Pre-purchase inspection</a> }
           @if (beside?.mechanics) { <a routerLink="/mechanics">Find a mechanic</a> }
           @if (value) { <a routerLink="/value-my-car">Value my car</a> }
+          @if (showroom?.show === 'ours') { <a routerLink="/new-cars">New Car Showroom</a> } @else if (partner; as p) { <a [href]="p.url" target="_blank" rel="noopener noreferrer" [attr.title]="p.opens">New Car Showroom</a> }
+          @if (reading) { <a routerLink="/reviews-advice">Reviews &amp; advice</a> }
           <a routerLink="/help">Help</a>
           <span class="when-out"><a routerLink="/signin">{{ words.logIn }}</a><a routerLink="/join">{{ words.signUp }}</a></span>
           <span class="when-in"><a href="/" (click)="$event.preventDefault(); signOut()">{{ words.logOut }}</a></span>
@@ -138,13 +140,22 @@ import { Site } from '../core/site';
             </div>
           }
           <a routerLink="/stores">Stores</a>
-          <a routerLink="/auctions" [queryParams]="{ sort: 'ending' }">Closing soon</a>
+          <a class="nav-wide" routerLink="/auctions" [queryParams]="{ sort: 'ending' }">Closing soon</a>
         </div>
         <div class="nav-links nav-row2-end">
-          <a routerLink="/finance">Finance</a>
-          <a routerLink="/insurance">Insurance</a>
-          @if (beside?.mechanics) { <a routerLink="/mechanics">Find a mechanic</a> }
-          @if (value) { <a routerLink="/value-my-car">Value my car</a> }
+          @if (showroom?.show === 'ours') { <a routerLink="/new-cars" data-testid="nav-showroom">New Car Showroom</a> } @else if (partner; as p) { <a [href]="p.url" target="_blank" rel="noopener noreferrer" [attr.title]="p.opens" data-testid="nav-showroom">New Car Showroom</a> }
+          @if (reading) { <a routerLink="/reviews-advice" data-testid="nav-reading">Reviews &amp; advice</a> }
+          <div class="nav-group">
+            <a routerLink="/finance" class="nav-group-top" data-testid="nav-services">Finance &amp; services<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></a>
+            <div class="nav-menu">
+              <a routerLink="/finance">Finance</a>
+              <a routerLink="/insurance">Insurance</a>
+              @if (beside?.report) { <a routerLink="/history-report">Vehicle history report</a> }
+              @if (beside?.inspections) { <a routerLink="/inspections">Pre-purchase inspection</a> }
+              @if (beside?.mechanics) { <a routerLink="/mechanics">Find a mechanic</a> }
+              @if (value) { <a routerLink="/value-my-car">Value my car</a> }
+            </div>
+          </div>
         </div>
       </div>
     </nav>
@@ -162,6 +173,10 @@ export class SiteHeader {
   readonly beside = inject(Site).config.vehicle;
   /** and Value my car, once it can price enough (migration 161) */
   readonly value = inject(Site).config.value;
+  /** Reviews & advice once there's something to read, and the New Car Showroom, ours or a partner's (migration 168) */
+  readonly reading = inject(Site).config.reading;
+  readonly showroom = inject(Site).config.showroom;
+  readonly partner = this.showroom?.show === 'partner' ? { url: this.showroom.url, opens: `Opens ${this.showroom.name}'s website` } : null;
   readonly searchOpen = signal(false);
   readonly menuOpen = signal(false);
   readonly acctOpen = signal(false);

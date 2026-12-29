@@ -62,7 +62,8 @@ public sealed class WordsTests
                     (bool?)input["env"]!["describe"] ?? false, (bool?)input["env"]!["background"]?["on"] ?? false, (bool?)input["env"]!["background"]?["owing"] ?? false,
                     (double?)input["env"]!["vehicle"]?["check"], (double?)input["env"]!["vehicle"]?["report"], (bool?)input["env"]!["vehicle"]?["inspections"] ?? false, (bool?)input["env"]!["vehicle"]?["mechanics"] ?? false,
                     (bool?)input["env"]!["value"]?["on"] ?? false, (bool?)input["env"]!["value"]?["shown"] ?? false, (bool?)input["env"]!["value"]?["plates"] ?? false,
-                    (bool?)input["env"]!["couriers"] ?? false))),
+                    (bool?)input["env"]!["couriers"] ?? false,
+                    (bool?)input["env"]!["reading"] ?? false, input["env"]!["showroom"]?.DeepClone() as JsonObject))),
                 "legal" => Canon(Legal.Doc((string)input!["doc"]!, Services.AppConfig.Overlay(input["settings"]!.AsObject()), new Legal.Site(
                     (string?)input["site"]!["legalName"], (string?)input["site"]!["abn"], (string?)input["site"]!["phone"], (string?)input["site"]!["email"],
                     (string?)input["site"]!["siteUrl"], (string?)input["site"]!["signin"], (bool?)input["site"]!["whatsApp"] ?? false, (bool?)input["site"]!["background"] ?? false,

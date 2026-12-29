@@ -78,17 +78,17 @@ ok('template: a BOM, the heads and one example row, CRLF', t.startsWith('\uFEFF'
 
 // parts and gear (migrations 91 and 155): Buy Now only from a file, the way the reference site's bulk listing tool takes them
 const col = (k) => S.STOCK_COLUMNS.find((c) => c.key === k);
-ok('parts: a quantity, condition, pick-up, shipping and shipping per item, each said to be for parts and gear',
-  ['quantity', 'condition', 'pickup', 'shipping', 'ship_per'].every((k) => col(k)?.what.startsWith('For parts and gear')));
+ok('parts: a quantity, pick-up, shipping and shipping per item, each said to be for parts and gear',
+  ['quantity', 'pickup', 'shipping', 'ship_per'].every((k) => col(k)?.what.startsWith('For parts and gear')));
 ok('parts: a Buy Now price is read as the price, a drive-away price still first', price.indexOf('buy now price') > price.indexOf('drive away price') && price.indexOf('buy now price') < price.indexOf('price'));
 ok('parts: shipping as the reference site writes it (cost=label; up to 10), with 0 taking a listing down',
   col('shipping').what.includes('15=Courier Australia-wide; 8=Brisbane metro') && col('shipping').what.includes('up to 10') && col('quantity').what.includes('0 takes the listing down'));
 const disjoint = (...lists) => lists.every((a, i) => lists.every((b, j) => i === j || !a.some((w) => b.includes(w))));
 ok('parts: a shipping word is free, none or later, never two of them', disjoint(S.STOCK_VALUES.shipFree, S.STOCK_VALUES.shipNone, S.STOCK_VALUES.shipLater));
-ok('parts: a condition is new or used, never both', disjoint(S.STOCK_VALUES.conditions.new, S.STOCK_VALUES.conditions.used)
-  && Object.keys(S.STOCK_VALUES.conditions).join() === 'new,used');
+ok('a condition is new, a demonstrator or used, never two of them, and its column says what each is (migration 168)', disjoint(...Object.values(S.STOCK_VALUES.conditions))
+  && Object.keys(S.STOCK_VALUES.conditions).join() === 'new,demo,used' && /^New, Demo or Used/.test(col('condition').what) && col('condition').what.includes('Parts and gear are New or Used'));
 ok('parts: every word as the reader reads it (lower case, no marks)', [...S.STOCK_VALUES.pickupOnly, ...S.STOCK_VALUES.shipFree, ...S.STOCK_VALUES.shipNone, ...S.STOCK_VALUES.shipLater,
-  ...S.STOCK_VALUES.conditions.new, ...S.STOCK_VALUES.conditions.used].every((w) => w === norm(w)));
+  ...Object.values(S.STOCK_VALUES.conditions).flat()].every((w) => w === norm(w)));
 ok('parts: parts and stereos by their other names', S.STOCK_VALUES.categories['auto parts'] === 'car-parts' && S.STOCK_VALUES.categories['car audio'] === 'car-stereos'
   && S.STOCK_VALUES.categories['wheels and tyres'] === 'car-parts:wheels-tyres');
 ok('parts: free without a package, said on the page and when a file\'s row needs one', /free/.test(S.STOCK_UPLOAD_PAGE.noPackage) && /dealer package/.test(S.STOCK_WORDS.needPackage)

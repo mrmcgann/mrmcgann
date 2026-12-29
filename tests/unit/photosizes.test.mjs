@@ -22,7 +22,7 @@ ok('a space taller than a 4:3 photo needs a wider one', P.photoPixels(300, 300) 
   && P.photoPixels(-5, -5) === 0 && P.photoPixels(NaN, 30) === 40);
 
 // what's resized: a listing photo or a store's picture on our media route, a JPEG, PNG or WebP, by its own address
-for (const url of [photo, '/media/lot-photos/1/a.jpeg', 'https://tyrebiter.com.au/media/store-images/3/logo.PNG', 'http://localhost:4000/media/lot-photos/1/a.webp'])
+for (const url of [photo, '/media/lot-photos/1/a.jpeg', 'https://tyrebiter.com.au/media/store-images/3/logo.PNG', 'http://localhost:4000/media/lot-photos/1/a.webp', '/media/articles/1f0c.jpg'])
   ok(`resized: ${url}`, P.resizablePhoto(url) && P.sizedPhoto(url, 300) === `${url}?width=320`);
 // never a spin's pictures or the inside (drawn at their own size), an advert, a GIF, an address with a query, another
 // site, development's storage, or a space of nothing
@@ -39,8 +39,8 @@ ok('srcset: every width', P.photoSrcset(photo) === P.PHOTO_WIDTHS.map((w) => `${
 const tf = read('infra/fastly.tf');
 const widths = tf.match(/photo_widths = \[([^\]]+)\]/);
 ok('the edge resizes at the same widths', widths && eq(widths[1].split(',').map((x) => Number(x.trim())), [...P.PHOTO_WIDTHS]), widths?.[1]);
-ok('the edge resizes the same photos', tf.includes('"^/media/(?:lot-photos|store-images)/(?!(?:spins|insides)/)[^?#]+\\.(?i:jpe?g|png|webp)\\z"')
-  && P.PHOTO_RESIZABLE.source.includes('(?:lot-photos|store-images)\\/(?!(?:spins|insides)\\/)') && P.PHOTO_RESIZABLE.source.endsWith('\\.(?:jpe?g|png|webp)$')
+ok('the edge resizes the same photos', tf.includes('"^/media/(?:lot-photos|store-images|articles)/(?!(?:spins|insides)/)[^?#]+\\.(?i:jpe?g|png|webp)\\z"')
+  && P.PHOTO_RESIZABLE.source.includes('(?:lot-photos|store-images|articles)\\/(?!(?:spins|insides)\\/)') && P.PHOTO_RESIZABLE.source.endsWith('\\.(?:jpe?g|png|webp)$')
   && P.PHOTO_RESIZABLE.flags === 'i');
 ok('the edge asks only for a width it keeps', tf.includes('req.url.qs ~ "(?:^|&)width=(${join("|", local.photo_widths)})(?:&|\\z)"')
   && tf.includes('set req.url = req.url.path + "?width=" + re.group.1;') && tf.includes('set req.http.X-Fastly-Imageopto-Api = "fastly";'));

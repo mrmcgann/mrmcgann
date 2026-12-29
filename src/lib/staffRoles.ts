@@ -21,7 +21,7 @@ export const STAFF_ROLES: Record<StaffRole, { name: string; does: string }> = {
   safety: { name: "Trust & safety", does: "Listing reports, questions, feedback reports, chats someone reported, the automatic checks, patterns and risk scores. Takes listings down, removes bidders, ends chats, and bans or suspends members or changes their membership." },
   finance: { name: "Finance", does: "Balances, top-ups and cash-outs, refunds and adjustments, the money pages (the ledger, Stripe and the bank statement), monthly invoicing, prices, what vehicle checks cost us and paying creators." },
   sales: { name: "Sales", does: "Stores and dealers, ads and campaigns, partners and leads, creators and free promotions." },
-  marketing: { name: "Marketing", does: "Insights, SEO and the newsletter." },
+  marketing: { name: "Marketing", does: "Insights, SEO, the newsletter, Reviews & advice and the New Car Showroom." },
   tech: { name: "Tech", does: "Site health and Claude Code's fixes (an owner puts a fix live), the on-call rota, the status page and more time to bid." },
 };
 
@@ -49,6 +49,8 @@ export const STAFF_PAGES: Record<string, readonly StaffRole[]> = {
   // couriers members have booked (migration 162): the ones that need a hand, and what goes on top of the courier's price
   couriers: ["support", "finance"],
   insights: ["marketing"], seo: ["marketing"], newsletter: ["marketing"],
+  // Reviews & advice, and what the New Car Showroom's menu opens (migration 168)
+  articles: ["marketing"], "new-cars": ["marketing", "sales"],
   health: ["tech"], "site-status": ["tech"], "api-apps": ["tech"],
   security: [], staff: [],
 };
@@ -63,6 +65,9 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   // insights, SEO and the newsletter
   insight: ["marketing"], "insights-refresh": ["marketing"], "briefing-send": ["marketing"], "seo-audit": ["marketing"], indexnow: ["marketing"],
   "gsc-sync": ["marketing"], "newsletter-send": ["marketing"],
+  // Reviews & advice (migration 168): writing one, its pictures, putting it up or taking it down, and publishers' feeds; the New Car Showroom
+  "article-preview": ["marketing"], "article-save": ["marketing"], "article-do": ["marketing"], "article-picture": ["marketing"], "article-starters": ["marketing"],
+  "article-feed-save": ["marketing"], "article-feed-end": ["marketing"], "article-feed-read": ["marketing"], "new-cars-set": ["marketing", "sales"],
   // members' messages, sales that fell through and dispute reports
   "contact-done": ["support"], "failed-sale": ["support"], dispute: ["support"],
   // notes on a member (migration 129): whoever opens a member's page writes them

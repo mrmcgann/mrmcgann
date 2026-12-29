@@ -283,6 +283,18 @@
     "punct": true,
     "trim": true
    },
+   "article": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "article_feed": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "auctioneer_needed": {
     "bare": "Something went wrong. Please try again.",
     "empty": "Something went wrong. Please try again.",
@@ -398,6 +410,12 @@
     "trim": true
    },
    "classified_listing": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "condition": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
     "punct": true,
@@ -638,6 +656,12 @@
     "trim": true
    },
    "method_locked": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "new_cars": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
     "punct": true,

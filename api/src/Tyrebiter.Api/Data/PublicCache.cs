@@ -15,6 +15,14 @@ public sealed class PublicCache(IMemoryCache cache)
     /// <summary>The loads under way, one a key: whoever asks while one is running waits for its answer.</summary>
     private readonly ConcurrentDictionary<string, Lazy<Task<string?>>> loading = new(StringComparer.Ordinal);
 
+    /// <summary>How many times each family of keys has been forgotten.</summary>
+    private readonly ConcurrentDictionary<string, int> families = new(StringComparer.Ordinal);
+
+    /// <summary>A key in a family (every page of the articles, say), all of them forgotten together by <see cref="ForgetAll"/>.</summary>
+    public string In(string family, string key) => $"{family}:{families.GetValueOrDefault(family)}:{key}";
+
+    public void ForgetAll(string family) => families.AddOrUpdate(family, 1, (_, n) => n + 1);
+
     /// <summary>Drops what's kept under a key, so the next read loads it again (after a change staff make, or a test's).</summary>
     public void Forget(string key) => cache.Remove(key);
 

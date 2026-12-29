@@ -119,8 +119,8 @@ public sealed class PriceWaysApiTests(ApiFactory api)
             Assert.Equal(Stock.Words("poaNew"), One(no, Three).Problem);
         Assert.Equal("Set the asking price.", One(Row("T1", ""), Three).Problem);
         Assert.Equal("Set the asking price.", One(Row("T1", "TBA"), Three).Problem);
-        // new is only said of one with no price: a used truck's row never marks it new
-        Assert.Null((string?)ListItem.ListingRow(One(Row("T1", "49500", condition: "New"), Three).Form)["condition"]);
+        // new is said of one with a price too (migration 168)
+        Assert.Equal("new", (string?)ListItem.ListingRow(One(Row("T1", "49500", condition: "New"), Three).Form)["condition"]);
 
         // a listing that's up: a number is the full price of one shown plus GST, and gives one on application its price
         var plus = ListItem.FormFromRow(ListItem.ListingRow(One(Row("T1", "$45,000 + GST"), Three).Form));
@@ -236,7 +236,7 @@ public sealed class PriceWaysApiTests(ApiFactory api)
         form["price_type"] = "asking";
         form["asking_price"] = "61500";
         Assert.True((bool)(await Json(await Save(client, form, w3, op: "edit")))["ok"]!);
-        Assert.Equal("asking|61500", (string?)await api.Database.RunAsync("select concat_ws('|', price_type, trim_scale(asking_price), condition) from lots where id = $1", w3));
+        Assert.Equal("asking|61500|new", (string?)await api.Database.RunAsync("select concat_ws('|', price_type, trim_scale(asking_price), condition) from lots where id = $1", w3));
         // and it takes something new to go back
         form["price_type"] = "poa";
         form["condition"] = "";

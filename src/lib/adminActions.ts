@@ -205,6 +205,30 @@ export const ACTION_WORDS = {
   ratingsOff: "The ratings are off the listing. The seller's been told why.",
   ratingsOn: "The ratings are back on the listing.",
   ratingsSaved: "Saved.",
+  // Reviews & advice, publishers' feeds and the New Car Showroom (migration 168)
+  articleId: "Choose an article.",
+  articleSaved: "Saved.",
+  articlePublished: "It's up.",
+  articleDown: "It's down. Nobody can read it now.",
+  articleChecked: "Noted. It's due again in a year.",
+  articleDeleted: "Deleted.",
+  articlePictureChoose: "Choose a picture.",
+  articlePictureBig: "A picture is up to 12 MB.",
+  articlePictureNot: "We couldn't use that picture. Choose a JPEG, PNG or WebP at least 300 pixels wide.",
+  articlePictureUnsaved: "That picture didn't save. Try again in a moment.",
+  startersNone: "The guides are all here already.",
+  startersOne: "1 guide added as a draft. Read it, then put it up.",
+  startersMany: "{n} guides added as drafts. Read each one, then put it up.",
+  articleFeed: "Choose a publisher.",
+  feedSaved: "Saved.",
+  feedNotRunning: "Turn it on first.",
+  feedReadNone: "Read. There's nothing new.",
+  feedReadOne: "Read. 1 article is new or changed.",
+  feedReadMany: "Read. {n} articles are new or changed.",
+  feedEndedNone: "It's off, and none of their articles were up.",
+  feedEndedOne: "It's off, and their 1 article is gone.",
+  feedEndedMany: "It's off, and their {n} articles are gone.",
+  newCarsSaved: "Saved.",
   // What vehicle checks cost us, and turning them on and off (migrations 159 and 160); Value my car in the menus (161)
   vehicleCosts: "Saved.",
   vehicleOn: "Turned on.",
@@ -603,7 +627,7 @@ export const CORRECTABLE: Record<string, string[]> = {
   suburb: ["suburb"], postcode: ["postcode"],
 };
 /** The details with fixed choices, and what each can be ("" is not stated). */
-const CHOICES: Record<string, string[]> = { condition: ["", "new", "used"], lams: ["", "yes", "no"], registration: ["", "registered", "unregistered"] };
+const CHOICES: Record<string, string[]> = { condition: ["", "new", "demo", "used"], lams: ["", "yes", "no"], registration: ["", "registered", "unregistered"] };
 
 /**
  * A correction to an open listing on the seller's word (the seller terms: "tell us straight away and we correct the

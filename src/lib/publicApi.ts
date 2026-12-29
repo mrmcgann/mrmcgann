@@ -294,7 +294,7 @@ export const API_FIELDS: [key: string, type: string, what: string][] = [
   ["title", "text", "5 to 80 characters, no contact details."],
   ["subtitle", "text", "Up to 50 characters, shown with a subtitle extra."],
   ["description", "text", "What it is, its condition and its faults, 20 to 6,000 characters."],
-  ["condition", "text", "new or used, for parts and gear. For anything else, new with a price on application."],
+  ["condition", "text", "new or used for parts and gear, and new, demo or used for anything else: new has never been registered or used, and demo is your business's own demonstrator."],
   ["make", "text", "Its make, as the catalogue names it. A car or motorbike part's is the make it suits; other parts' and gear's is their brand."],
   ["model", "text", "Its model, or the model a car or motorbike part suits."],
   ["variant", "text", "Its variant or badge, or motorbike gear's size."],

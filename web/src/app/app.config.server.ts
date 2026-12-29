@@ -8,23 +8,28 @@ import { EDGE_SECRET } from './core/api';
 
 const env = (k: string, d = '') => process.env[k] || d;
 
-// What the menus show beside a vehicle (history reports, inspections, mechanics), Value my car and couriers: the API's word on what's
-// on, asked for once a minute whoever's being served, and never waited for (until it has answered, the menus leave them out).
+// What the menus show beside a vehicle (history reports, inspections, mechanics), Value my car, couriers, Reviews & advice and the
+// New Car Showroom: the API's word on what's on, asked for once a minute whoever's being served, and never waited for (until it has answered, the menus leave them out).
 let vehicle: SiteConfig['vehicle'];
 let value: SiteConfig['value'];
 let couriers: SiteConfig['couriers'];
+let reading: SiteConfig['reading'];
+let showroom: SiteConfig['showroom'];
 let vehicleAt = 0;
 function askVehicle(api: string): void {
   if (Date.now() - vehicleAt < 60_000) return;
   vehicleAt = Date.now();
   const secret = env('EDGE_SECRET');
   void fetch(`${api}/api/app/config`, { headers: secret ? { 'X-Edge-Secret': secret } : {}, signal: AbortSignal.timeout(10_000) })
-    .then((r) => (r.ok ? (r.json() as Promise<{ vehicle?: { report?: number | null; inspections?: boolean; mechanics?: boolean }; value?: { shown?: boolean }; couriers?: boolean }>) : null))
+    .then((r) => (r.ok ? (r.json() as Promise<{ vehicle?: { report?: number | null; inspections?: boolean; mechanics?: boolean }; value?: { shown?: boolean }; couriers?: boolean; reading?: boolean; showroom?: SiteConfig['showroom'] }>) : null))
     .then((c) => {
       if (!c) return;
       vehicle = { report: c.vehicle?.report != null, inspections: c.vehicle?.inspections === true, mechanics: c.vehicle?.mechanics === true };
       value = c.value?.shown === true;
       couriers = c.couriers === true;
+      reading = c.reading === true;
+      // only a partner's https address is ever put in a menu
+      showroom = c.showroom?.show === 'ours' || (c.showroom?.show === 'partner' && /^https:\/\//.test(c.showroom.url)) ? c.showroom : null;
     })
     .catch(() => undefined);
 }
@@ -48,6 +53,8 @@ function siteConfig(): SiteConfig {
     vehicle,
     value,
     couriers,
+    reading,
+    showroom,
   };
 }
 

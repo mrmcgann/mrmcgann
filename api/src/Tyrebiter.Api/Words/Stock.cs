@@ -235,10 +235,11 @@ public static partial class Stock
     public static double? Quantity(string cell) =>
         cell.Contains('-') || cell.Contains('\u2212') ? null : ListItem.Num(cell);
 
-    /// <summary>A part's condition: "new" or "used" (the reference site's is_new: Yes is new, No is used), or null.</summary>
-    public static string? Condition(string cell)
+    /// <summary>What a row says its condition is: "new", "demo" or "used" (the reference site's is_new: Yes is new, No is
+    /// used; a part someone tried out is used), or null when it doesn't say one of them.</summary>
+    public static string? Condition(string cell, bool parts)
     {
-        if (OneOf(Shared.Values.Conditions, cell) is { } c) return c;
+        if (OneOf(Shared.Values.Conditions, cell) is { } c) return parts && c == "demo" ? "used" : c;
         return YesNo(cell) switch { true => "new", false => "used", _ => null };
     }
 
@@ -446,8 +447,8 @@ public static partial class Stock
                 f["price_before_gst"] = way == PriceWays.PlusGst && price.Full is { } whole ? Js.NumberToString(PriceWays.BeforeGst((double)whole)) : "";
             }
         }
-        // new or used: a part's, and for anything else what a price on application needs (it's kept for nothing else)
-        if (C("condition") is { } cond) f["condition"] = Condition(cond) ?? "";
+        // new, a demonstrator or used (migration 168; one that doesn't say is listed without it)
+        if (C("condition") is { } cond) f["condition"] = Condition(cond, parts) ?? "";
         if (C("near_offer") is { } ono && YesNo(ono) is { } near) f["near_offer"] = near;
         if (parts)
         {
