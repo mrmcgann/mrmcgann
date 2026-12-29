@@ -18204,7 +18204,9 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
 
   // ---- it ends: the next starts, and what it did
   const RUN = v.running.id, NEXT = v.waiting.id;
-  await c.query(`update boosts set starts_at = date_trunc('day', now()) - interval '7 days' + interval '9 hours', ends_at = date_trunc('day', now()) + interval '9 hours' - interval '1 day' where id = ${RUN}`);
+  // from 9 am a week ago to 9 am yesterday, by Brisbane's days: what it did counts those, whatever the hour is where this runs
+  const today = `(date_trunc('day', now() at time zone 'Australia/Brisbane') at time zone 'Australia/Brisbane')`;
+  await c.query(`update boosts set starts_at = ${today} - interval '7 days' + interval '9 hours', ends_at = ${today} - interval '1 day' + interval '9 hours' where id = ${RUN}`);
   await c.query(`update boosts set starts_at = now() - interval '1 minute' where id = ${NEXT}`);
   await c.query(`update lots set published_at = now() - interval '40 days' where seller_id = '${U.BOD}'`);
   await c.query(`insert into lot_daily (lot_id, day, views) select l, (now() at time zone 'Australia/Brisbane')::date - g, case when g <= 6 then 20 else 5 end from unnest(array[${T1}, ${T2}]::bigint[]) l cross join generate_series(1, 13) g on conflict (lot_id, day) do update set views = excluded.views`);
