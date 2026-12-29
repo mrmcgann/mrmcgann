@@ -214,8 +214,9 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
     The API asks Cloud Vision's object localization where what's listed is in small copies of a spin's pictures, signed
     in as its own service account: that needs no role, as Cloud Vision bills the project the account belongs to. Set
     `spin_blur = false` and apply to stop offering it (the settings row `spin_blur` `{ "on": false }` stops it too,
-    without a deploy). Try it once: on the dealer dashboard's 360° spins page, press Blur the
-    background beside a spin, check the preview, and save it.
+    without a deploy). The API draws the blur itself, in about ten seconds a spin, and keeps the blurred pictures beside
+    the spin's own. Try it once: on the dealer dashboard's 360° spins page (or in either app, under 360° spins), press Blur
+    the background beside a spin and look at it once it's done; Take the blur off puts it back.
 21. **Background checks on vehicle listings** (docs/legal-basis.md section 111; the reference site checks every car listed on
     it): off until a company that may read NEVDIS (stolen, written off, registered) and the PPSR (money owing) for us is
     chosen. The website, both apps, the clock and the database are ready for it. Once one is:

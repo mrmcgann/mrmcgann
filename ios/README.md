@@ -347,6 +347,43 @@ In App Store Connect's App Privacy, the names, addresses and phone numbers a mem
 (Name, Physical Address, Phone Number), and the booking is Purchases, Purchase History: linked to them, for app functionality, not
 used for tracking. A courier is a service for something real, so it's paid for by card, never through Apple's own system.
 
+## Taking 360° spins
+
+For a business's team, whose role includes 360° spins (migration 167; `docs/legal-basis.md` section 121; the rules
+`src/lib/spinCapture.ts`): My Tyrebiter's "360° spins", with how many are waiting to go, only for someone with a place in a
+business (`Profile.dealer`). `/dealer/spins` opens it (`Route.dealerSpins`; the rest of the dealer dashboard is the website's).
+
+- `DealerSpinsView.swift`: the business's listings, found by title or stock number, each with its spin and its inside; one of
+  them (`Route.dealerSpin(id:)`: look at it, take it, choose its photos, turn it the other way, blur or not, take it off, the
+  inside and its front, hotspots); and spins waiting to be sent. A spin can be taken before the listing's there (stock on its
+  way) and finds it by its stock number.
+- `SpinCameraView.swift`: the camera. How it works first (walking round it, or a turntable), then the screen turned on its side
+  and kept there (`OnItsSide`, asked for while the camera's open and nowhere else), a 3-second countdown, and one lap.
+  `SpinCamera` knows how far round they are from Core Motion's rotation rate and gravity, 50 times a second (the kit's
+  `Lap`), so it takes 36 pictures evenly round it by itself, says when it's not level, too fast or going back the other way,
+  and finishes when they're back where they began. With a turntable, or no gyroscope, it goes by the clock (`Timed`) and they
+  say when they're back. Then `SpinLook`: drag it round, open it on the view in front of you, blur the background, use it or
+  take it again.
+- `SpinFeed` is AVFoundation on a queue of its own (1920 by 1080; only the pictures that are kept are written, 1,280 across, as
+  JPEGs with nothing about where they were taken; the wide lens where there is one). There's no microphone and no video.
+- `SpinWork.swift` on the kit's `SpinQueue`: what's waiting to go, kept in the app's own files (never backed up) until it's
+  sent, one at a time, oldest first, waiting for a connection (or for Wi-Fi, their choice). It sends while the app's open, with
+  the little longer iOS gives it as it's left (`beginBackgroundTask`), and carries on when it's opened again: the page says so.
+  One the API refuses stops and says why. The blur is drawn by our server after the spin's there.
+- `InsideMakerView.swift` (a 360° camera's own photo, chosen from the photo library, turned to face the front) and
+  `SpotsEditorView.swift` (hotspots: tap where it is, what it shows, its photo or video, follow it round).
+
+The camera's asked for as someone presses Open the camera (`NSCameraUsageDescription` says a spin's pictures too), with no
+screen of ours in front of Apple's question; if they've said no, the screen says how to turn it on. Core Motion's rotation and
+gravity need no permission.
+
+Rules are held by `tests/fixtures/words/app.json` (`SpinCaptureTests`, `DealerSpinsTests`) and the queue by `SpinQueueTests`.
+Pictures "Spins", "Spins, one listing", "Take a spin, …", "Hotspots, …" and "The inside, how to take it" (`ios/Pictures`), on the
+same fixtures as Android's. Draw the camera's with `TURNED=1` too: it's used on its side.
+
+In App Store Connect's App Privacy, a spin's pictures are User Content, Photos or Videos: linked to them, for app functionality,
+as a listing's photos are. Motion isn't collected: it never leaves the device. App Review needs a log-in with a business on it.
+
 ## Ads
 
 `AdViews.swift`: the website's ad spots where they fit on a phone (migration 121; `docs/legal-basis.md` section 69), as

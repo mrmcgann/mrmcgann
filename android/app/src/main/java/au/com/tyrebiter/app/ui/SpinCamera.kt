@@ -272,6 +272,10 @@ private class Feed(private val context: Context, private val limits: CaptureLimi
         private set
     var failed by mutableStateOf(false)
         private set
+    /** Whether its pictures come out wider than they're tall as the screen's turned now, whatever shape the app's window is;
+     *  null until it's seen one. */
+    var across by mutableStateOf<Boolean?>(null)
+        private set
 
     suspend fun open(view: PreviewView, owner: LifecycleOwner, rotation: Int, taker: SpinTaker) {
         try {
@@ -281,8 +285,14 @@ private class Feed(private val context: Context, private val limits: CaptureLimi
                 .setResolutionStrategy(ResolutionStrategy(Size(1920, 1080), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build()
             val seen = Preview.Builder().setResolutionSelector(shape).setTargetRotation(rotation).build().also { it.surfaceProvider = view.surfaceProvider }
             val taken = ImageAnalysis.Builder().setResolutionSelector(shape).setTargetRotation(rotation).setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+            var last: Boolean? = null
             taken.setAnalyzer(writer) { image ->
                 image.use {
+                    val wider = (it.width > it.height) == (it.imageInfo.rotationDegrees % 180 == 0)
+                    if (wider != last) {
+                        last = wider
+                        view.post { across = wider }
+                    }
                     val n = taker.next() ?: return@use
                     val kept = runCatching { write(it, taker.file(n)) }.isSuccess
                     view.post { taker.got(n, kept) }
@@ -362,7 +372,7 @@ private fun SpinCamera(taker: SpinTaker, sensors: Boolean, shared: Shared, close
     val leave by rememberUpdatedState(close)
     KeptOnItsSide()
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
-        val wide by rememberUpdatedState(maxWidth > maxHeight)
+        val wide by rememberUpdatedState(feed.across ?: (maxWidth > maxHeight))
         // how the screen's turned to stay upright: asked again as it moves, since turned right over it's the same size
         var rotation by remember(maxWidth, maxHeight) { mutableIntStateOf(view.display?.rotation ?: Surface.ROTATION_0) }
         val screen by rememberUpdatedState { to: Int -> rotation = to }

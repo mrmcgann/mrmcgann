@@ -160,7 +160,7 @@ fun InsideMaker(l: SpinListing, model: SpinsModel, shared: Shared, close: () -> 
                     try {
                         model.api.sendInside(l.id, heading, p.large, p.small) { gone -> sent = gone }
                         model.load()
-                        model.said = l.id to Say(true, i[if (l.spin != null) "saved" else "savedNoSpin"])
+                        model.said = SpinsModel.Said(l.id, SpinsModel.Part.Inside, Say(true, i[if (l.spin != null) "saved" else "savedNoSpin"]))
                         close()
                     } catch (e: CancellationException) {
                         throw e

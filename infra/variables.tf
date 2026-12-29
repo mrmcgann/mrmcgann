@@ -155,7 +155,7 @@ variable "twilio_whatsapp" {
 }
 
 variable "spin_blur" {
-  description = "Businesses can blur the background of their 360° spins: the API asks Google Cloud Vision (vision.googleapis.com, enabled in apis.tf) where what's listed is in a spin's pictures (infra/README.md, step 20). False: the blur isn't offered."
+  description = "Businesses can blur the background of their 360° spins: the API asks Google Cloud Vision (vision.googleapis.com, enabled in apis.tf) where what's listed is in a spin's pictures, and blurs the rest of each (infra/README.md, step 20). False: the blur isn't offered."
   type        = bool
   default     = true
 }

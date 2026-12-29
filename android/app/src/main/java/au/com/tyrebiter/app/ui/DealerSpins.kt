@@ -88,11 +88,18 @@ class SpinsModel(private val member: MemberSession, val work: SpinWork?) : ViewM
     /** The button that's working, and the one asked about ("remove:123"). */
     var busy by mutableStateOf<String?>(null)
     var asking by mutableStateOf<String?>(null)
-    /** What was done, or went wrong: on a listing's own page, or (null) the business's. */
-    var said by mutableStateOf<Pair<Long?, Say>?>(null)
+    /** What was done, or went wrong. */
+    var said by mutableStateOf<Said?>(null)
+    /** The last spin that was sent and said so. */
+    private var told = 0L
+
+    /** [say], beside what was pressed: a [part] of a listing's page, or the business's page (no [lot]). One that's just been
+     *  [sent] is said on both. */
+    data class Said(val lot: Long?, val part: Part?, val say: Say, val sent: Boolean = false)
+    enum class Part { Outside, Inside }
 
     fun listing(id: Long): SpinListing? = page?.listings?.firstOrNull { it.id == id }
-    fun said(on: Long?): Say? = said?.takeIf { it.first == on }?.second
+    fun said(lot: Long? = null, part: Part? = null): Say? = said?.takeIf { it.lot == lot && it.part == part || lot == null && it.sent }?.say
 
     suspend fun load() {
         try {
@@ -112,21 +119,30 @@ class SpinsModel(private val member: MemberSession, val work: SpinWork?) : ViewM
 
     fun reload() { viewModelScope.launch { load() } }
 
+    /** One's just gone on its listing: the listings as they are now, and said once. */
+    suspend fun sent(s: SpinSender.Sent, words: SpinMakeWords) {
+        if (s.at <= told) return
+        told = s.at
+        load()
+        said = Said(s.lot, Part.Outside, Say(true, MemberWords.fill(words.app["sent"], mapOf("title" to s.title))), sent = true)
+    }
+
     /** One of a listing's buttons (or, with no listing, the business's own): done, then the page as it is now. */
     fun act(name: String, on: Long?, done: String, work: suspend () -> Unit) {
         if (busy != null) return
         busy = name
         said = null
+        val part = if (on == null) null else if (name.startsWith("inside")) Part.Inside else Part.Outside
         viewModelScope.launch {
             try {
                 work()
                 asking = null
                 load()
-                said = on to Say(true, done)
+                said = Said(on, part, Say(true, done))
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
-                said = on to Say(false, member.words(e))
+                said = Said(on, part, Say(false, member.words(e)))
             } finally {
                 busy = null
             }
@@ -158,22 +174,14 @@ private fun rememberSpins(): SpinsModel {
 
 /** What's waiting on this device, and how the connection is, kept up to date while a page shows them. */
 @Composable
-private fun rememberWaiting(model: SpinsModel): WaitingView {
+private fun rememberWaiting(model: SpinsModel, w: SpinMakeWords): WaitingView {
     val work = model.work ?: return WaitingView()
     val waiting by work.sender.waiting.collectAsState()
     val now by work.sender.now.collectAsState()
     val sent by work.sender.sent.collectAsState()
     val connection by remember(work) { work.connections() }.collectAsState(work.connection())
     LaunchedEffect(work) { work.wake() }
-    // one's just gone on its listing: the listings as they are now
-    var seen by rememberSaveable { mutableStateOf(0L) }
-    LaunchedEffect(sent) {
-        val s = sent ?: return@LaunchedEffect
-        if (s.at > seen) {
-            seen = s.at
-            model.load()
-        }
-    }
+    LaunchedEffect(sent) { sent?.let { model.sent(it, w) } }
     return remember(waiting, now, connection, work.wifiOnly, model.page) { WaitingView(waiting, now, waiting.associate { it.id to work.sender.state(it).first }) }
 }
 
@@ -189,7 +197,7 @@ data class WaitingView(val spins: List<WaitingSpin> = emptyList(), val now: Spin
 @Composable
 fun DealerSpinsScreen(shared: Shared, nav: Nav) {
     val model = rememberSpins()
-    val waiting = rememberWaiting(model)
+    val waiting = rememberWaiting(model, shared.words.spinMake)
     var taking by remember { mutableStateOf<SpinOf?>(null) }
     var wifiOnly by remember { mutableStateOf(model.work?.wifiOnly == true) }
     LaunchedEffect(model) { model.load() }
@@ -228,7 +236,7 @@ fun DealerSpinsContent(model: SpinsModel, waiting: WaitingView, wifiOnly: Boolea
                 page == null -> item("loading") { Loading() }
                 else -> {
                     if (waiting.spins.isNotEmpty()) item("waiting") { WaitingBox(model, waiting, w) }
-                    model.said(null)?.let { item("said") { Notice(it.text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, ok = it.ok) } }
+                    model.said()?.let { item("said") { Said(it) } }
                     if (!page.live) item("not-live") { Empty(p["notLive"], "") }
                     else if (!page.can) item("no-package") {
                         Empty(p["noPackage"], if (page.owner) "" else p["noPackageTeam"]) {
@@ -366,7 +374,7 @@ private fun Waiting(model: SpinsModel, spin: WaitingSpin, waiting: WaitingView, 
 @Composable
 fun DealerSpinScreen(id: Long, shared: Shared, nav: Nav) {
     val model = rememberSpins()
-    val waiting = rememberWaiting(model)
+    val waiting = rememberWaiting(model, shared.words.spinMake)
     var taking by remember { mutableStateOf<SpinOf?>(null) }
     var looking by remember { mutableStateOf(false) }
     var facing by remember { mutableStateOf(false) }
@@ -395,6 +403,10 @@ fun DealerSpinScreen(id: Long, shared: Shared, nav: Nav) {
     if (inside && l != null) InsideMaker(l, model, shared) { inside = false }
 }
 
+/** What was done, or went wrong. */
+@Composable
+private fun Said(say: Say) = Notice(say.text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, ok = say.ok)
+
 /** What a listing's buttons open. */
 class SpinDoing(val take: (SpinOf) -> Unit, val look: () -> Unit, val inside: () -> Unit, val chooseInside: () -> Unit, val spots: () -> Unit)
 
@@ -417,7 +429,6 @@ fun DealerSpinContent(model: SpinsModel, id: Long, waiting: WaitingView, shared:
                 l == null -> Empty(w.page["none"], "")
                 else -> {
                     ScreenHead(l.title, facts(l, w))
-                    model.said(id)?.let { Notice(it.text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, ok = it.ok) }
                     Outside(model, l, waiting, w, doing)
                     InsideBox(model, l, w, doing)
                     if (l.spin != null || l.inside != null) SpotsBox(l, shared.words.spots.word("title"), w, doing)
@@ -438,6 +449,7 @@ private fun Outside(model: SpinsModel, l: SpinListing, waiting: WaitingView, w: 
     Filled(C.panel, Modifier.fillMaxWidth().testTag("spin-outside"), gap = 12.dp) {
         Text(w.app["outside"], style = T.h, modifier = Modifier.semantics { heading() })
         waiting.spins.filter { it.lot == l.id }.forEach { Waiting(model, it, waiting, w, named = false) }
+        model.said(l.id, SpinsModel.Part.Outside)?.let { Said(it) }
         if (spin == null) Text(p["noSpin"], style = T.muted)
         else {
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9).clip(RoundedCornerShape(Shape.field)).background(C.panel2).clickable(role = Role.Button, onClickLabel = p["look"], onClick = doing.look)) {
@@ -477,6 +489,7 @@ private fun InsideBox(model: SpinsModel, l: SpinListing, w: SpinMakeWords, doing
     val can = model.page?.can == true
     Filled(C.panel, Modifier.fillMaxWidth().testTag("spin-inside"), gap = 12.dp) {
         Text(i["part"], style = T.h, modifier = Modifier.semantics { heading() })
+        model.said(l.id, SpinsModel.Part.Inside)?.let { Said(it) }
         Text(if (inside == null) i["none"] else w.line(inside), style = T.muted)
         if (inside == null) Text(i["lede"], style = T.small)
         if (l.spin == null) Text(i["needsSpin"], style = T.small)

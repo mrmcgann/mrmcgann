@@ -1064,7 +1064,7 @@ words follow the listing's rules (no contact details, and never that buyers have
 them, and our team can take one down, saying why. The background blur, as Trade Me's optional add-on: a business blurs
 a spin of the outside as it saves it (or its owner or a manager makes that the choice for every new spin), or later;
 small copies of the spin's pictures go to Google Cloud Vision, which finds what's listed in each, the blur is drawn on
-the dealer's device, checked in a preview, and kept beside the plain pictures, so it comes off at any time. The seller
+the dealer's device (by our server since part 43), checked in a preview, and kept beside the plain pictures, so it comes off at any time. The seller
 terms, Help and Privacy say so (the terms keep their version). Not yet: hotspots through stock files and dealer
 software, and the first website's and the Expo app's.
 
@@ -1633,4 +1633,25 @@ Until that first map is made, or if it can't be read, the address and "Get direc
 Not yet: a map in the dealer directory, Australia's national address file (more pins starting on their exact number), and the first website
 and the Expo app.
 
-Next: the comparison's seventeenth build, taking a 360° spin in the apps, waits on nothing.
+Next: the comparison's seventeenth build, taking a 360° spin in the apps (part 43, below).
+
+## Stage 6, part 43: taking 360° spins in the apps (built)
+
+Rory (29 December 2026 in Auckland): "Okay build 17 please", the comparison's seventeenth build. Trade Me's dealers take their spins in an
+app of its own, Dealer 360°. Ours is in the Tyrebiter app itself, on iPhone and Android. Migration 167, register section 121.
+
+- **Walk round it once.** A business's team opens 360° spins in My Tyrebiter, picks a listing (or types the stock number of something not
+  listed yet) and presses Take a spin. The app knows how far round they've walked from the device's own motion sensors, takes 36 pictures by
+  itself, says to slow down, hold it level or go back for a gap, and finishes when they're back where they started, in about a minute. A
+  turntable, or a device without those sensors, goes by the clock.
+- **Look at it, then use it.** It's turned by dragging, opened on the view they want first, and taken again as often as they like.
+- **It sends itself**, or waits for a connection, for Wi-Fi if that's ticked, or for its stock number to be listed. Until then it's only on the
+  device. Android sends with the app closed; an iPhone sends while it's open.
+- **The inside, the hotspots and the blur** are all there too, as on the website.
+- **The blur is our server's job now.** It was drawn in the dealer's browser, which a phone can't do well. The server already has the
+  pictures, so nothing is sent twice, and the website and both apps ask for it the same way. Its price and its limits are what they were.
+
+Not yet: tried on a real phone (with the testing before launch), a Ricoh camera joined straight to the app, an iPhone sending a spin with the
+app closed, and the first website and the Expo app.
+
+Next: the comparison's eighteenth build, reviews and advice with a new car showroom, waits on Rory's decision 4 there.
