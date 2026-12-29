@@ -107,6 +107,10 @@
                 <data android:path="/inspections" />
                 <data android:path="/mechanics" />
                 <data android:path="/value-my-car" />
+                <data android:path="/reviews-advice" />
+                <data android:pathPrefix="/reviews-advice/" />
+                <data android:path="/new-cars" />
+                <data android:pathPrefix="/new-cars/" />
                 <data android:path="/signin" />
                 <data android:path="/join" />
             </intent-filter>

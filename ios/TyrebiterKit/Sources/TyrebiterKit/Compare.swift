@@ -184,6 +184,12 @@ public enum Compare {
                 l["method"]?.string == "classified" ? "None (asking price)" : !truthy(l["has_reserve"]) ? "No reserve" : truthy(l["reserve_met"]) ? "Reserve met" : "Reserve not met"
             }),
             Row(label: "Bids", cells: lots.map { l in l["method"]?.string == "classified" ? "No bidding" : Words.plain(n(l["bid_count"])) }),
+        ]
+        // new, a demonstrator or used (migration 168), once one of them isn't used
+        if let said = shared.words.condition, lots.contains(where: { ["new", "demo"].contains($0["condition"]?.string) }) {
+            rows.append(Row(label: said.label, cells: lots.map { l in said.word(l["condition"]?.string ?? "used") }))
+        }
+        rows += [
             Row(label: "Year", cells: lots.map { truthy($0["year"]) ? $0["year"]!.jsString : nil }),
             Row(label: "Type", cells: lots.map(type)),
             Row(label: "Odometer", cells: lots.map(odometer)),

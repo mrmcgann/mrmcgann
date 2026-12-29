@@ -105,7 +105,9 @@ object Words {
             "trailers" -> listOf(kind, lot.gvmKg?.takeIf { it > 0 }?.let { "ATM ${n(it.toLong())} kg" }, lot.lengthM?.takeIf { it > 0 }?.let { "${plain(it)} m" })
             else -> listOf(lot.odometer?.let { "${n(it)} km" }, lot.transmission, lot.fuel)
         }
-        return parts.filterNot { it.isNullOrBlank() }.joinToString(" · ")
+        // new or a demonstrator, said first (migration 168; a part's card says its own condition)
+        val tag = if (shared.category(lot.category)?.parts == true) null else shared.words.condition.tag(lot.condition, part = false)
+        return (listOf(tag) + parts).filterNot { it.isNullOrBlank() }.joinToString(" · ")
     }
 
     /** The details of a part or gear (partFacts()): new or used, its type, then what it suits or its own brand, model and size. */

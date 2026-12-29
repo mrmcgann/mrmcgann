@@ -132,6 +132,9 @@ export function articleDates(a: Pick<Article, "section" | "published_at" | "chan
   if (isAdvice(a.section) && a.checked_on) out.push(fillArticle(ARTICLE_PAGE.checked, { day: articleDay(a.checked_on) }));
   return out.filter(Boolean);
 }
+/** The newest few of every section's newest: the home page's row, and both apps' Discover. */
+export const latestArticles = <T extends Pick<ArticleCard, "id" | "published_at">>(sections: { items: T[] }[], n: number = ARTICLE_LIMITS.home): T[] =>
+  sections.flatMap((s) => s.items).sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at) || b.id - a.id).slice(0, n);
 export const articleCount = (n: number): string => (n === 1 ? READING_PAGE.one : fillArticle(READING_PAGE.many, { n: n.toLocaleString("en-AU") }));
 
 /** Our team's: what's wrong with one, as the database says it (article:<words>), a sentence each. */

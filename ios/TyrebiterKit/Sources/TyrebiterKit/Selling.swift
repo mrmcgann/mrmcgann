@@ -17,9 +17,15 @@ public struct ListField: Decodable, Sendable, Hashable, Identifiable {
     public var placeholder: String
     public var hint: String
     public var max: Int?
+    /// What it starts as, and what each choice means, said under them ("New or used": migration 168).
+    public var start: String
+    public var hints: [String: String]
+    /// The choices only a business has (a demonstrator).
+    var businessOnly: Set<String>
     public var id: String { key }
 
-    enum CodingKeys: String, CodingKey { case key, label, input, choices, placeholder, hint, max }
+    enum CodingKeys: String, CodingKey { case key, label, input, choices, placeholder, hint, max, start, hints }
+    private struct Only: Decodable { var value: String?; var business: Bool? }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -30,7 +36,13 @@ public struct ListField: Decodable, Sendable, Hashable, Identifiable {
         placeholder = c.or(.placeholder, "")
         hint = c.or(.hint, "")
         max = c.maybe(.max)
+        start = c.or(.start, "")
+        hints = c.or(.hints, [:])
+        businessOnly = Set((c.or(.choices, []) as [Only]).filter { $0.business == true }.compactMap(\.value))
     }
+
+    /// The choices this member has.
+    public func choices(business: Bool) -> [Choice<String>] { business ? choices : choices.filter { !businessOnly.contains($0.value) } }
 }
 
 /// How it's sold: an auction, or an asking price, with what each means.
@@ -281,6 +293,13 @@ public struct ListingForm: Sendable, Equatable {
         set("ship_arrange", flag: t.shipArrange)
         set("ship_per", t.shipPer)
         shipping = t.shipping.map { ShipRow(label: $0.label, cost: Self.plain($0.raw), to: $0.to) }
+    }
+
+    /// Choosing new, a demonstrator or used (pickCondition(); `asks`: the details its category asks for): something new has
+    /// never been registered, so that's answered with it while it hasn't been.
+    public mutating func pick(condition: String, asks fields: [ListField]) {
+        set("condition", condition)
+        if condition == "new", text("registration").isEmpty, fields.contains(where: { $0.key == "registration" }) { set("registration", "unregistered") }
     }
 
     /// How it's shipped, as the website's form shows it (migration 90): free, the seller's costs, arranged after the sale,

@@ -34,10 +34,10 @@ extension Route {
     var spread: Spread {
         switch self {
         case .discover, .categories, .results, .listing, .watchlists, .recentlyViewed, .stores, .store, .compare,
-             .member, .myListings, .chats, .value: .full
+             .member, .myListings, .chats, .value, .reading, .readingList, .showroom, .showroomMake, .showroomModel: .full
         case .search, .notifications, .savedSearches, .purchases, .purchase, .chat, .lotChat, .listItem, .myListing,
-             .shippingTemplates, .dispute, .legal, .help, .finance, .insurance, .inspections, .mechanics, .reports,
-             .report, .couriers, .courier, .dealerSpins, .dealerSpin: .page
+             .shippingTemplates, .dispute, .legal, .help, .finance, .insurance, .inspections, .mechanics, .article,
+             .reports, .report, .couriers, .courier, .dealerSpins, .dealerSpin: .page
         case .account, .details, .alerts, .balance, .deleteAccount, .security, .savedCards, .fileDispute, .newCourier: .form
         case .signIn, .join, .forgot: .narrow
         }

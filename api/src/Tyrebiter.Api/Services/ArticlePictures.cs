@@ -24,7 +24,7 @@ public sealed class ArticlePictures(IMediaStore media, ILogger<ArticlePictures> 
     public async Task<JsonObject?> KeepAsync(byte[] raw)
     {
         if (raw.Length > BytesMax || Draw(raw) is not { } drawn) return null;
-        var path = $"{Guid.NewGuid():D}.jpg";
+        var path = $"{Guid.NewGuid():D}-{drawn.Width}x{drawn.Height}.jpg";
         return await media.PutAsync(Folder, path, drawn.Bytes, "image/jpeg", 31_536_000) ? new JsonObject { ["path"] = path, ["w"] = drawn.Width, ["h"] = drawn.Height } : null;
     }
 

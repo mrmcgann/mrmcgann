@@ -110,6 +110,19 @@ sealed interface Route {
     /** Value my car (migration 161), asked for what a link says ("make=Toyota&model=HiLux&year=2018"), or nothing yet. */
     data class Value(val query: String = "") : Route { override val key = "value:$query" }
 
+    /** Reviews & advice (migration 168): its front page, a section of it (or, without one, a search of all of it) narrowed by
+     *  the make and model it's about, and one piece. */
+    data object Reading : Route { override val key = "reading" }
+    data class ReadingList(val section: String?, val q: String? = null, val make: String? = null, val model: String? = null) : Route {
+        override val key = "reading-list:" + listOf(section, make, model, q).joinToString("\u0000") { it.orEmpty() }
+    }
+    data class Article(val section: String, val slug: String) : Route { override val key = "article:$section\u0000$slug" }
+
+    /** The New Car Showroom (migration 168): its makes, one make's models, and one model. */
+    data object Showroom : Route { override val key = "showroom" }
+    data class ShowroomMake(val slug: String) : Route { override val key = "showroom-make:$slug" }
+    data class ShowroomModel(val make: String, val slug: String) : Route { override val key = "showroom-model:$make\u0000$slug" }
+
     // signing in, joining and a forgotten password open over the top (never on a tab's stack)
     data object SignIn : Route { override val key = "signin" }
     /** Joining at a step: 1 the account, 2 details, 3 the mobile, 4 the top-up. */
@@ -129,9 +142,9 @@ sealed interface Route {
     /** Opens over the top rather than on a tab. */
     val overlay: Boolean get() = this == SignIn || this == Forgot || this is Join
 
-    /** Shown beside My Tyrebiter's menu in a wide window: its own pages, and Help, the legal documents, Find a mechanic and
-     *  Value my car opened from it. */
-    val beside: Boolean get() = home == Tab.Account || reading || this is Mechanics || this is Value
+    /** Shown beside My Tyrebiter's menu in a wide window: its own pages, and Help, the legal documents, Find a mechanic,
+     *  Value my car, the New Car Showroom and Reviews & advice opened from it. */
+    val beside: Boolean get() = home == Tab.Account || reading || this is Mechanics || this is Value || this == Showroom || this == Reading
 
     /** Help or a legal document: read in the app, whatever's on screen (the links in their copy, and to them). */
     val reading: Boolean get() = this is Legal || this is Help
@@ -174,6 +187,12 @@ sealed interface Route {
             key.startsWith("inspections:") -> Inspections(key.removePrefix("inspections:").toLongOrNull()?.takeIf { it > 0 })
             key.startsWith("mechanics:") -> key.removePrefix("mechanics:").split('\u0000').takeIf { it.size == 2 }?.let { Mechanics(it[0].ifEmpty { null }, it[1].ifEmpty { null }) }
             key.startsWith("value:") -> Value(key.removePrefix("value:"))
+            key == "reading" -> Reading
+            key.startsWith("reading-list:") -> key.removePrefix("reading-list:").split('\u0000').takeIf { it.size == 4 }?.map { it.ifEmpty { null } }?.let { ReadingList(it[0], it[3], it[1], it[2]) }
+            key.startsWith("article:") -> key.removePrefix("article:").split('\u0000').takeIf { it.size == 2 && it[1].isNotEmpty() }?.let { Article(it[0], it[1]) }
+            key == "showroom" -> Showroom
+            key.startsWith("showroom-make:") -> key.removePrefix("showroom-make:").takeIf { it.isNotEmpty() }?.let(::ShowroomMake)
+            key.startsWith("showroom-model:") -> key.removePrefix("showroom-model:").split('\u0000').takeIf { it.size == 2 && it[1].isNotEmpty() }?.let { ShowroomModel(it[0], it[1]) }
             key == "purchases" -> Purchases
             key == "chats" -> Chats
             key.startsWith("chat:") -> key.removePrefix("chat:").toIntOrNull()?.takeIf { it > 0 }?.let(::Chat)
@@ -262,6 +281,13 @@ sealed interface Route {
                 parts == listOf("inspections") -> Inspections(lotParam(uri))
                 parts == listOf("mechanics") -> Mechanics(query(uri, "near"), query(uri, "within"))
                 parts == listOf("value-my-car") -> Value(uri.rawQuery ?: "")
+                parts == listOf("reviews-advice") -> Reading
+                parts == listOf("reviews-advice", "search") -> ReadingList(null, q = query(uri, "q"))
+                parts.size == 2 && parts[0] == "reviews-advice" -> query(uri, "make").let { make -> ReadingList(parts[1], make = make, model = make?.let { query(uri, "model") }) }
+                parts.size == 3 && parts[0] == "reviews-advice" -> Article(parts[1], parts[2])
+                parts == listOf("new-cars") -> Showroom
+                parts.size == 2 && parts[0] == "new-cars" -> ShowroomMake(parts[1].lowercase())
+                parts.size == 3 && parts[0] == "new-cars" -> ShowroomModel(parts[1].lowercase(), parts[2].lowercase())
                 parts == listOf("insurance") -> Insurance(lotParam(uri), query(uri, "make"), query(uri, "model"), query(uri, "year"))
                 else -> null
             }

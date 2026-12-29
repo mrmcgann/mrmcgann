@@ -169,6 +169,10 @@ object Compare {
                 if (str(l, "method") == "classified") "None (asking price)" else if (!truthy(l["has_reserve"])) "No reserve" else if (truthy(l["reserve_met"])) "Reserve met" else "Reserve not met"
             }),
             Row("Bids", lots.map { l -> if (str(l, "method") == "classified") "No bidding" else MemberWords.plain(n(l["bid_count"])) }),
+        )
+        // new, a demonstrator or used (migration 168), once one of them isn't used
+        if (lots.any { str(it, "condition") in listOf("new", "demo") }) rows += Row(shared.words.condition.label, lots.map { shared.words.condition.word(str(it, "condition") ?: "used") })
+        rows += listOf(
             Row("Year", lots.map { if (truthy(it["year"])) text(it["year"]) else null }),
             Row("Type", lots.map(::type)),
             Row("Odometer", lots.map(::odometer)),

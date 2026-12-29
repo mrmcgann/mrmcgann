@@ -10,6 +10,8 @@ private struct MenuPage: Identifiable {
     var sub: String?
     var badge = 0
     var web: String?
+    /// another company's website: the showroom's, while our team sends people to a partner's
+    var elsewhere: URL?
     var id: String { title }
 
     /// Every page My Tyrebiter's menu leads to, in order.
@@ -44,6 +46,15 @@ private struct MenuPage: Identifiable {
         }
         // Value my car (migration 161), once it can price enough to be any use
         if app.config?.value?.shown == true, let w = app.words.value { out.append(MenuPage(title: w.page["name"], route: .value(), icon: .truck)) }
+        // the New Car Showroom, ours or a partner's own website, and Reviews & advice (migration 168): each once there's anything in it
+        if let w = app.words.showroom {
+            switch app.config?.showroom {
+            case .ours?: out.append(MenuPage(title: w["title"], route: .showroom, icon: .truck))
+            case let .partner(name, url)?: out.append(MenuPage(title: w["title"], icon: .truck, sub: w.fill("partner", ["name": name]), elsewhere: url))
+            case nil: break
+            }
+        }
+        if app.config?.reading == true, let w = app.words.reading { out.append(MenuPage(title: w.page["title"], route: .reading, icon: .doc)) }
         out.append(MenuPage(title: "Alerts", route: .alerts, icon: .chat, sub: "Choose what we send, and how"))
         out.append(MenuPage(title: "Your details", route: .details, icon: .user, sub: "Name, address, member name, password"))
         if me.config?.ownSignIn == true {
@@ -75,8 +86,8 @@ struct AccountMenu: View {
                     ForEach(MenuPage.all(me, p, app, unread: member.unread, spins: work.sender.waiting.count).filter { $0.route?.beside != false }) { m in
                         if let route = m.route {
                             item(m.title, m.icon, route, value: route == .balance ? m.sub : nil)
-                        } else if let web = m.web {
-                            row(m.title, m.icon, on: false) { openURL(app.web(web)) }
+                        } else if let page = m.elsewhere ?? m.web.map({ app.web($0) }) {
+                            row(m.title, m.icon, on: false) { openURL(page) }
                         }
                     }
                     Divider().padding(.horizontal, 12).padding(.vertical, 8)
@@ -194,7 +205,7 @@ struct MyTyrebiterView: View {
                         VStack(spacing: 0) {
                             ForEach(MenuPage.all(me, p, app, unread: member.unread, spins: work.sender.waiting.count)) { m in
                                 menu(m.title, sub: m.sub, icon: m.icon, badge: m.badge) {
-                                    if let route = m.route { nav.go(route) } else if let web = m.web { openURL(app.web(web)) }
+                                    if let route = m.route { nav.go(route) } else if let page = m.elsewhere ?? m.web.map({ app.web($0) }) { openURL(page) }
                                 }
                             }
                         }

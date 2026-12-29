@@ -5564,6 +5564,10 @@
         ]
       ],
       "yearSpan": 45,
+      "noCondition": [
+        "wrecked-cars",
+        "specialist-cars"
+      ],
       "noFuel": [
         "trailers",
         "caravans",
@@ -10788,6 +10792,288 @@
         "Commercial - Ute": "utes",
         "Commercial - Van": "vans"
       }
+    },
+    "condition": {
+      "label": "New or used",
+      "words": {
+        "new": "New",
+        "demo": "Demonstrator",
+        "used": "Used"
+      }
+    },
+    "reading": {
+      "sections": [
+        {
+          "key": "reviews",
+          "title": "Car reviews",
+          "one": "Review",
+          "lede": "What new cars, utes and vans are like to drive and to live with.",
+          "topics": []
+        },
+        {
+          "key": "news",
+          "title": "Car news",
+          "one": "News",
+          "lede": "New models, prices, and what's changing for drivers in Australia.",
+          "topics": []
+        },
+        {
+          "key": "features",
+          "title": "Feature articles",
+          "one": "Feature",
+          "lede": "Comparisons, road trips and longer reads.",
+          "topics": []
+        },
+        {
+          "key": "buying",
+          "title": "Buying advice",
+          "one": "Buying guide",
+          "lede": "What to check, what to ask and what your rights are, from the first look to driving it home.",
+          "topics": [
+            {
+              "key": "ready",
+              "name": "Getting ready to buy"
+            },
+            {
+              "key": "deal",
+              "name": "Closing the deal"
+            },
+            {
+              "key": "after",
+              "name": "After you've bought"
+            },
+            {
+              "key": "dealer",
+              "name": "Buying from a business"
+            }
+          ]
+        },
+        {
+          "key": "selling",
+          "title": "Selling advice",
+          "one": "Selling guide",
+          "lede": "Getting it ready, setting a price, the paperwork, and handing it over safely.",
+          "topics": [
+            {
+              "key": "ready",
+              "name": "Getting ready to sell"
+            },
+            {
+              "key": "price",
+              "name": "Price and payment"
+            },
+            {
+              "key": "deal",
+              "name": "Making the deal"
+            },
+            {
+              "key": "after",
+              "name": "After the sale"
+            },
+            {
+              "key": "business",
+              "name": "Selling as a business"
+            }
+          ]
+        }
+      ],
+      "page": {
+        "title": "Reviews & advice",
+        "lede": "Car reviews and news, and straight answers on buying and selling.",
+        "description": "Car reviews, news and features, and straight answers on buying and selling cars, utes, motorbikes, boats and trucks in Australia.",
+        "sectionDescription": "{title} on Tyrebiter. {lede}",
+        "search": "Search articles",
+        "searchFor": "Results for “{q}”",
+        "searchGo": "Search",
+        "make": "Make",
+        "model": "Model",
+        "allMakes": "All makes",
+        "allModels": "All models",
+        "apply": "Apply",
+        "clear": "Clear",
+        "all": "See all {n}",
+        "everything": "Everything to read",
+        "one": "1 article",
+        "many": "{n} articles",
+        "none": "Nothing matches that yet.",
+        "noneLine": "Try fewer words, or another make.",
+        "empty": "There's nothing to read here yet.",
+        "minutes": "{n} min read",
+        "previous": "Previous",
+        "next": "Next",
+        "pageOf": "Page {page} of {pages}"
+      },
+      "article": {
+        "by": "By {author}",
+        "updated": "Updated {day}",
+        "checked": "Facts checked {day}",
+        "published": "First published by {publisher}.",
+        "readThere": "Read it on their website",
+        "paidTag": "Paid for by {by}",
+        "paid": "This is an ad. {by} paid us to publish it.",
+        "lent": "{by} lent us what this is about. They had no say in what we wrote.",
+        "general": "This is general information, not legal or financial advice. Rules change and every sale is different, so check with the office or person we point to before you rely on it.",
+        "picture": "Picture: {credit}",
+        "video": "Play video",
+        "more": "Read next",
+        "about": "About {name}",
+        "forSale": "{name} for sale",
+        "showroom": "{name} in the showroom",
+        "gone": "We couldn't find that article. It may have been taken down."
+      },
+      "about": {
+        "title": "Reviews and news",
+        "all": "All reviews"
+      },
+      "art": [
+        {
+          "drawing": "car",
+          "colour": "tangerine"
+        },
+        {
+          "drawing": "ute",
+          "colour": "sky"
+        },
+        {
+          "drawing": "van",
+          "colour": "lime"
+        },
+        {
+          "drawing": "classic",
+          "colour": "sun"
+        },
+        {
+          "drawing": "car",
+          "colour": "mint"
+        },
+        {
+          "drawing": "ute",
+          "colour": "coral"
+        },
+        {
+          "drawing": "van",
+          "colour": "lilac"
+        },
+        {
+          "drawing": "classic",
+          "colour": "berry"
+        }
+      ],
+      "pace": 220
+    },
+    "showroom": {
+      "page": {
+        "title": "New Car Showroom",
+        "lede": "New cars, utes and vans for sale from businesses around Australia, and the demonstrators they've been lending out for test drives.",
+        "description": "New cars, utes and vans for sale in Australia, and dealers' demonstrators, by make and model.",
+        "makes": "Choose a make",
+        "latest": "Just listed",
+        "kinds": "New cars by type",
+        "allNew": "See every new car",
+        "allDemo": "See every demonstrator",
+        "makeTitle": "New {make}",
+        "makeLede": "Every new {make} and demonstrator for sale here, from businesses around Australia.",
+        "modelTitle": "New {name}",
+        "modelLede": "Every new {name} and demonstrator for sale here, from businesses around Australia.",
+        "models": "Models",
+        "forSale": "For sale now",
+        "none": "None for sale here right now.",
+        "noneLine": "Save the search and we'll tell you when one's listed.",
+        "save": "Tell me when one's listed",
+        "used": "Used {name} for sale",
+        "dealers": "Who's authorised to sell {make}",
+        "dealersNote": "Our team has checked each one with {make}.",
+        "dealersAll": "See every {make} dealer",
+        "isNew": "{n} new",
+        "isDemo": "{n} demonstrators",
+        "isDemoOne": "1 demonstrator",
+        "nothing": "None here right now",
+        "hereFrom": "From {price} here",
+        "from": "From {price} drive-away in {state}",
+        "oneModel": "1 model",
+        "manyModels": "{n} models",
+        "versions": "Versions and prices",
+        "version": "Version",
+        "price": "Drive-away price",
+        "noPrice": "Ask the dealer",
+        "priceNote": "Drive-away prices are for a private buyer in {place}, from {source} on {day}. They're the whole price there, on-road costs included. Yours depends on where you live and what you choose, and the dealer's price is the one you pay.",
+        "factsNote": "From {source}, {day}. The version for sale may differ, so check with the dealer.",
+        "fromMakes": "New {name} and demonstrators",
+        "about": "What's a demonstrator?",
+        "aboutHref": "/help#h-new-cars",
+        "partnerLede": "Our New Car Showroom is {name}'s, on their own website: every make and model on sale new, with their reviews.",
+        "partnerGo": "Open {name}'s showroom",
+        "partner": "Opens {name}'s website",
+        "missing": "There's nothing new of that make or model here right now.",
+        "missingBack": "See what's in the showroom"
+      },
+      "facts": [
+        {
+          "key": "engine",
+          "label": "Engine",
+          "say": "{v}"
+        },
+        {
+          "key": "fuel",
+          "label": "Fuel",
+          "say": "{v}"
+        },
+        {
+          "key": "trans",
+          "label": "Transmission",
+          "say": "{v}"
+        },
+        {
+          "key": "drive",
+          "label": "Drive",
+          "say": "{v}"
+        },
+        {
+          "key": "power_kw",
+          "label": "Power",
+          "say": "{v} kW"
+        },
+        {
+          "key": "torque_nm",
+          "label": "Torque",
+          "say": "{v} Nm"
+        },
+        {
+          "key": "litres",
+          "label": "Fuel use",
+          "say": "{v} L/100 km"
+        },
+        {
+          "key": "kwh",
+          "label": "Energy use",
+          "say": "{v} kWh/100 km"
+        },
+        {
+          "key": "co2",
+          "label": "CO₂",
+          "say": "{v} g/km"
+        },
+        {
+          "key": "range_km",
+          "label": "Range",
+          "say": "{v} km"
+        },
+        {
+          "key": "seats",
+          "label": "Seats",
+          "say": "{v}"
+        },
+        {
+          "key": "tow_kg",
+          "label": "Towing, braked",
+          "say": "{v} kg"
+        },
+        {
+          "key": "warranty",
+          "label": "Warranty",
+          "say": "{v}"
+        }
+      ]
     },
     "listHelp": {
       "describe": {

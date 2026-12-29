@@ -71,6 +71,9 @@ data class SearchWords(
     val writeOffs: List<FilterOption> = emptyList(),
     /** The fewest safety stars to show (migration 158), on cars. */
     val safetyRatings: List<FilterOption> = emptyList(),
+    /** New, demonstrators or used (migration 168), and the categories that never say. */
+    val conditions: List<FilterOption> = emptyList(),
+    val noCondition: List<String> = emptyList(),
     val endings: List<FilterOption> = emptyList(),
     val yearSpan: Int = 45,
     val noFuel: List<String> = emptyList(),
@@ -125,6 +128,7 @@ data class SearchWords(
             if (!car && "berths" in extras) add("berths")
             add("price")
             if (car && c != null) add("type")
+            if (c == null || key !in noCondition) add("cond")
             if (vehicle && key !in noFuel) add("fuel")
             if (usage == "km") add("kms")
             if (usage == "hours" || "hours" in extras) add("hours")
@@ -331,6 +335,10 @@ data class AppConfig(
     val value: Value? = null,
     /** Couriers can be priced and booked (migration 162). */
     val couriers: Boolean = false,
+    /** There's something to read in Reviews & advice (migration 168): the menus have it only then. */
+    val reading: Boolean = false,
+    /** The New Car Showroom (migration 168): ours, or a partner's own website; null while the menus leave it out. */
+    @Serializable(with = ShowroomReader::class) val showroom: Showroom? = null,
 ) {
     @Serializable
     data class Checks(val on: Boolean = false)

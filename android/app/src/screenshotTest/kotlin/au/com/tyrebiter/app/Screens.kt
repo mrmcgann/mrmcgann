@@ -36,6 +36,9 @@ import androidx.compose.ui.unit.dp
 import au.com.tyrebiter.app.data.AdLines
 import au.com.tyrebiter.app.data.AdsData
 import au.com.tyrebiter.app.data.AppConfig
+import au.com.tyrebiter.app.data.Article
+import au.com.tyrebiter.app.data.ArticleListing
+import au.com.tyrebiter.app.data.ArticlesHome
 import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.BidSide
 import au.com.tyrebiter.app.data.Capture
@@ -99,6 +102,10 @@ import au.com.tyrebiter.app.data.ServiceWays
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.ShipRow
 import au.com.tyrebiter.app.data.ShippingTemplates
+import au.com.tyrebiter.app.data.Showroom
+import au.com.tyrebiter.app.data.ShowroomHome
+import au.com.tyrebiter.app.data.ShowroomMakePage
+import au.com.tyrebiter.app.data.ShowroomModelPage
 import au.com.tyrebiter.app.data.Sides
 import au.com.tyrebiter.app.data.SpinJob
 import au.com.tyrebiter.app.data.SpinSender
@@ -119,6 +126,7 @@ import au.com.tyrebiter.app.data.planViewOf
 import au.com.tyrebiter.app.ui.AdOptions
 import au.com.tyrebiter.app.ui.AdSpots
 import au.com.tyrebiter.app.ui.AppFrame
+import au.com.tyrebiter.app.ui.ArticleContent
 import au.com.tyrebiter.app.ui.AuthFlow
 import au.com.tyrebiter.app.ui.BalanceContent
 import au.com.tyrebiter.app.ui.BidModel
@@ -187,6 +195,8 @@ import au.com.tyrebiter.app.ui.PriceGuidePanel
 import au.com.tyrebiter.app.ui.PurchaseContent
 import au.com.tyrebiter.app.ui.PurchasesContent
 import au.com.tyrebiter.app.ui.Raised
+import au.com.tyrebiter.app.ui.ReadingContent
+import au.com.tyrebiter.app.ui.ReadingListContent
 import au.com.tyrebiter.app.ui.RecentAsk
 import au.com.tyrebiter.app.ui.RecentlyViewedContent
 import au.com.tyrebiter.app.ui.ReportContent
@@ -204,6 +214,9 @@ import au.com.tyrebiter.app.ui.SellerBackgroundBox
 import au.com.tyrebiter.app.ui.ServicePayState
 import au.com.tyrebiter.app.ui.SheetPage
 import au.com.tyrebiter.app.ui.ShippingTemplatesContent
+import au.com.tyrebiter.app.ui.ShowroomContent
+import au.com.tyrebiter.app.ui.ShowroomMakeContent
+import au.com.tyrebiter.app.ui.ShowroomModelContent
 import au.com.tyrebiter.app.ui.SignInForm
 import au.com.tyrebiter.app.ui.SignedOut
 import au.com.tyrebiter.app.ui.SignedOutKind
@@ -272,6 +285,8 @@ private val shopping = Instant.parse("2026-12-19T06:00:00Z")
 private val checking = Instant.parse("2026-12-28T02:00:00Z")
 // and the Tuesday lunchtime the couriers were
 private val sending = Instant.parse("2026-12-29T02:00:00Z")
+// and the Wednesday lunchtime the reviews and the new cars were
+private val reading = Instant.parse("2026-12-30T02:00:00Z")
 
 /** The member the answers were saved for (Tia, authenticated, with $20 on her balance), or nobody. */
 private fun me(): Me = TyrebiterApi.json.decodeFromString(Me.serializer(), fixture("me.json"))
@@ -313,13 +328,17 @@ fun DiscoverPreview() = Frame(Tab.Discover) {
  */
 @PreviewTest
 @Preview(name = "Discover, for a member", widthDp = 412, heightDp = 3200, showBackground = true)
-@Preview(name = "Discover, on a tablet", widthDp = 1280, heightDp = 2300, device = BIG, showBackground = true)
+@Preview(name = "Discover, on a tablet", widthDp = 1280, heightDp = 3000, device = BIG, showBackground = true)
 @Composable
 fun DiscoverMemberPreview() = Frame(Tab.Discover) {
     val saved = parseSavedSearches(fixture("saved-searches.json"))
     val kept = TyrebiterApi.json.decodeFromString(RecentlyViewed.serializer(), fixture("recently-viewed.json"))
     val found = TyrebiterApi.json.decodeFromString(Suggestions.serializer(), fixture("suggestions.json"))
-    DiscoverContent(Load.Ready(TyrebiterApi.parseHome(fixture("home.json"))), false, shared, nav, lookAgain = kept.items, suggested = found.items, saved = saved) {}
+    // and what there is to read, with the New Car Showroom's way in (migration 168)
+    val latest = articlesHome().latest()
+    CompositionLocalProvider(LocalAppConfig provides showing) {
+        WithReading { DiscoverContent(Load.Ready(TyrebiterApi.parseHome(fixture("home.json"))), false, shared, nav, lookAgain = kept.items, suggested = found.items, saved = saved, reading = latest) {} }
+    }
 }
 
 /** Every saved search on its own screen (migration 153), as an alert about new matches opens it. */
@@ -1967,3 +1986,113 @@ fun SpotsEditorPreview() = Frame(Tab.Account, spinning, dealer(), on = listOf(Ro
 @Preview(name = "The inside, how to take it", widthDp = 412, heightDp = 900, showBackground = true)
 @Composable
 fun InsideHowPreview() = TyrebiterTheme { InsideHow("2019 Toyota HiLux SR5", false, null, shared, {}, {}) }
+
+/** Reviews & advice has something to read, and the New Car Showroom is ours (migration 168): both are in the menus. */
+private val showing = AppConfig(reading = true, showroom = Showroom.Ours, vehicle = AppConfig.Vehicle(report = 24.95, inspections = true, mechanics = true))
+private fun articlesHome(): ArticlesHome = TyrebiterApi.json.decodeFromString(ArticlesHome.serializer(), fixture("articles.json"))
+private fun articleList(name: String): ArticleListing = TyrebiterApi.json.decodeFromString(ArticleListing.serializer(), fixture("$name.json"))
+
+/** The invented pieces' own pictures (tests/fixtures/api/article-1.jpg and article-2.jpg); any other shows as it does without one. */
+@Composable
+private fun WithReading(content: @Composable () -> Unit) {
+    val drawn = remember { (1..2).associateWith { picture("../../tests/fixtures/api/article-$it.jpg").asImage() } }
+    val handler = AsyncImagePreviewHandler { loader, asked ->
+        val mine = drawn.entries.firstOrNull { "/media/articles/ute-${it.key}-" in asked.data.toString() }?.value
+        (if (mine != null) AsyncImagePreviewHandler { mine } else AsyncImagePreviewHandler.Default).handle(loader, asked)
+    }
+    CompositionLocalProvider(LocalAsyncImagePreviewHandler provides handler, LocalAppConfig provides showing, content = content)
+}
+
+/** Reviews & advice's front page: each section's newest, a piece somebody paid for saying so. */
+@PreviewTest
+@Preview(name = "Reviews and advice", widthDp = 412, heightDp = 2900, showBackground = true)
+@Preview(name = "Reviews and advice, at night", widthDp = 412, heightDp = 1500, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Reviews and advice, on a tablet", widthDp = 1280, heightDp = 1900, device = BIG, showBackground = true)
+@Composable
+fun ReadingPreview() = Frame(Tab.Discover, reading) { WithReading { ReadingContent(Load.Ready(articlesHome()), false, shared, nav) {} } }
+
+/** The reviews, with the makes they're about to choose from. */
+@PreviewTest
+@Preview(name = "Car reviews", widthDp = 412, heightDp = 1900, showBackground = true)
+@Preview(name = "Car reviews, on a tablet", widthDp = 1280, heightDp = 1000, device = BIG, showBackground = true)
+@Composable
+fun ReviewsPreview() = Frame(Tab.Discover, reading) {
+    val list = articleList("articles-reviews")
+    WithReading { ReadingListContent(Route.ReadingList("reviews"), Load.Ready(list), list.makes, "", "", shared, nav) }
+}
+
+/** Advice on buying, under what people are up to. */
+@PreviewTest
+@Preview(name = "Buying advice", widthDp = 412, heightDp = 2100, showBackground = true)
+@Composable
+fun BuyingAdvicePreview() = Frame(Tab.Discover, reading) {
+    WithReading { ReadingListContent(Route.ReadingList("buying"), Load.Ready(articleList("articles-buying")), emptyList(), "", "", shared, nav) }
+}
+
+/** A review of a car a business lent, which says so first: its picture, every kind of block, and where to go next. */
+@PreviewTest
+@Preview(name = "An article", widthDp = 412, heightDp = 3700, showBackground = true)
+@Preview(name = "An article, at night", widthDp = 412, heightDp = 3700, showBackground = true, uiMode = NIGHT)
+@Preview(name = "An article, on a tablet", widthDp = 1280, heightDp = 1600, device = BIG, showBackground = true)
+@Composable
+fun ArticlePreview() = Frame(Tab.Discover, reading) { WithReading { ArticleContent(Article.parse(fixture("article.json")), shared, nav) } }
+
+/** A buying guide, with links to each state's own page and the day its facts were checked. */
+@PreviewTest
+@Preview(name = "A buying guide", widthDp = 412, heightDp = 2900, showBackground = true)
+@Composable
+fun GuidePreview() = Frame(Tab.Discover, reading) { WithReading { ArticleContent(Article.parse(fixture("article-guide.json")), shared, nav) } }
+
+private fun showroomHome(): ShowroomHome = TyrebiterApi.json.decodeFromString(ShowroomHome.serializer(), fixture("new-cars.json"))
+
+/** The New Car Showroom: the makes with something new, by type, and the latest. */
+@PreviewTest
+@Preview(name = "New Car Showroom", widthDp = 412, heightDp = 3000, showBackground = true)
+@Preview(name = "New Car Showroom, at night", widthDp = 412, heightDp = 1500, showBackground = true, uiMode = NIGHT)
+@Preview(name = "New Car Showroom, on a tablet", widthDp = 1280, heightDp = 1600, device = BIG, showBackground = true)
+@Composable
+fun ShowroomPreview() = Frame(Tab.Discover, reading) { WithReading { ShowroomContent(Load.Ready(showroomHome()), null, shared, nav) } }
+
+/** The showroom while our team sends people to a partner's own. */
+@PreviewTest
+@Preview(name = "New Car Showroom, a partner's", widthDp = 412, heightDp = 1100, showBackground = true)
+@Composable
+fun PartnerShowroomPreview() = Frame(Tab.Discover, reading) {
+    ShowroomContent(Load.Ready(showroomHome()), Showroom.Partner("Sample Motoring", "https://motoring.example/new"), shared, nav)
+}
+
+/** A make: its models with what's here and what each starts from, who's authorised to sell it, and what there is to read. */
+@PreviewTest
+@Preview(name = "A make in the showroom", widthDp = 412, heightDp = 3700, showBackground = true)
+@Composable
+fun ShowroomMakePreview() = Frame(Tab.Discover, reading) {
+    WithReading { ShowroomMakeContent(TyrebiterApi.json.decodeFromString(ShowroomMakePage.serializer(), fixture("new-cars-make.json")), shared, nav) }
+}
+
+/** A model: the ones for sale, cheapest first, then a made-up data company's versions with their drive-away prices. */
+@PreviewTest
+@Preview(name = "A model in the showroom", widthDp = 412, heightDp = 3500, showBackground = true)
+@Preview(name = "A model in the showroom, at night", widthDp = 412, heightDp = 3500, showBackground = true, uiMode = NIGHT)
+@Preview(name = "A model in the showroom, on a tablet", widthDp = 1280, heightDp = 1800, device = BIG, showBackground = true)
+@Composable
+fun ShowroomModelPreview() = Frame(Tab.Discover, reading) {
+    WithReading { ShowroomModelContent(TyrebiterApi.json.decodeFromString(ShowroomModelPage.serializer(), fixture("new-cars-model.json")), shared, nav) }
+}
+
+/** A business listing a demonstrator (migration 168): asked first, with what it means. */
+@PreviewTest
+@Preview(name = "List an item, new or used", widthDp = 412, heightDp = 1000, showBackground = true)
+@Composable
+fun NewOrUsedPreview() = Frame(Tab.Account, reading, me().let { m -> m.copy(profile = m.profile?.copy(membership = "business")) }) {
+    val session = LocalMember.current
+    val words = shared.words.sell
+    val model = remember {
+        ListItemModel(session, words).apply {
+            loaded = true
+            pickCategory("cars", parts = false)
+            step = "details"
+            form = form.with("kind", "ute").with("make", "Toyota").with("model", "HiLux").with("year", "2026").picked("demo", words.fields["cars"].orEmpty())
+        }
+    }
+    ListItemContent(model, shared, nav, PhotoActions({}, null))
+}

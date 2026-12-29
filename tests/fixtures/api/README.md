@@ -232,3 +232,18 @@ Taking 360° spins in the apps (build 17; register section 121), for a business 
   spin, its inside and its photos to choose from
 - `spin-00.jpg`, `spin-09.jpg`, `spin-18.jpg`: three pictures of a spin, for the apps' own pictures of taking one and looking at
   it: a ute that doesn't exist, drawn for this
+
+Reviews & advice and the New Car Showroom (migration 168; register section 122), from the API running on made-up businesses,
+cars, writers and prices, with the site's own address in place of the pictures' (`article-1.jpg` and `article-2.jpg` are two of
+them, drawn for this):
+
+- `articles.json`: `GET /api/articles`: each section with its newest four (three reviews, one of them without a picture; a piece of
+  news; a feature somebody paid for; and our own starter guides on buying and selling)
+- `articles-reviews.json`, `articles-buying.json`: `GET /api/articles/list?section=reviews` (with the makes and models they're about)
+  and `?section=buying` (with what they're gathered under)
+- `article.json`: `GET /api/articles/2026-ford-ranger-wildtrak-the-one-to-beat`: a review of a car a business lent us, with one of every
+  kind of block, its page in the showroom and what to read next
+- `article-guide.json`: a buying guide, with links to each state's own page and the day its facts were checked
+- `new-cars.json`, `new-cars-make.json`, `new-cars-model.json`: `GET /api/new-cars` (its latest trimmed to four), `/toyota` and
+  `/toyota/hilux`: what two businesses list as new or a demonstrator, a make's authorised dealer, what there is to read, used ones,
+  and a made-up data company's versions with drive-away prices in Queensland

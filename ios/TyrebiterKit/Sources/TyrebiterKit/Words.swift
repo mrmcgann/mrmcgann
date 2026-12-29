@@ -140,6 +140,8 @@ public enum Words {
         let km = lot.odometer.map { "\(grouped($0)) km" }
         let metres = lot.lengthM.flatMap { $0 > 0 ? "\(plain($0)) m" : nil }
         let hrs = lot.hours.map { "\(grouped($0)) hrs" }
+        // new or a demonstrator, said first (migration 168; a part's card says its own condition)
+        let tag = shared.category(lot.category)?.parts == true ? nil : shared.words.condition?.tag(lot.condition, part: false)
         let parts: [String?]
         switch lot.category {
         case "motorbikes": parts = [km, lot.engineCc.flatMap { $0 > 0 ? "\(grouped(Int64($0))) cc" : nil }, lot.lams == true ? "LAMS" : nil]
@@ -149,7 +151,7 @@ public enum Words {
         case "trailers": parts = [kind, lot.gvmKg.flatMap { $0 > 0 ? "ATM \(grouped(Int64($0))) kg" : nil }, metres]
         default: parts = [km, lot.transmission, lot.fuel]
         }
-        return parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        return ([tag] + parts).compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     /// The details of a part or gear (partFacts()): new or used, its type, then what it suits or its own brand, model and size.

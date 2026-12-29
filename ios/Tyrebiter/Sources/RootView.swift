@@ -228,6 +228,19 @@ struct Screen: View {
             MechanicsView(near: near, within: within)
         case let .value(query):
             ValueMyCarView(query: query)
+        case .reading:
+            ReadingView()
+        case let .readingList(section, q, make, model):
+            // each search and section its own page, never another's narrowed one
+            ReadingListView(section: section, q: q, make: make, model: model).id("\(section ?? "")|\(q ?? "")|\(make ?? "")|\(model ?? "")")
+        case let .article(section, slug):
+            ArticleView(section: section, slug: slug).id(slug)
+        case .showroom:
+            ShowroomView()
+        case let .showroomMake(slug):
+            ShowroomMakeView(slug: slug).id(slug)
+        case let .showroomModel(make, slug):
+            ShowroomModelView(make: make, slug: slug).id("\(make)/\(slug)")
         }
     }
 

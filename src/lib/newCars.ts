@@ -5,7 +5,7 @@
 // team can point the menu at a partner's own showroom, as the reference site does.
 // Pure: the pages' words and sums, the website's, the API's and both apps' (shared.json); tests/unit/newcars.test.mjs.
 
-import { money } from "./format.ts";
+import { moneyAuto } from "./format.ts";
 
 export const SHOWROOM = "/new-cars";
 export const showroomHref = (make?: string | null, model?: string | null): string => [SHOWROOM, make, make && model].filter(Boolean).join("/");
@@ -57,8 +57,8 @@ export function hereLine(x: { new: number; demo: number }): string {
 /** The price on a model's card: what one here asks first, else a data company's cheapest, with where it's for. Never one
  *  without the other thing it needs said. */
 export function fromLine(x: { here_from?: number | null; from?: number | null; state?: string | null }): string | null {
-  if (Number(x.here_from) > 0) return fill(SHOWROOM_PAGE.hereFrom, { price: money(Number(x.here_from)) });
-  return Number(x.from) > 0 && x.state ? fill(SHOWROOM_PAGE.from, { price: money(Number(x.from)), state: x.state }) : null;
+  if (Number(x.here_from) > 0) return fill(SHOWROOM_PAGE.hereFrom, { price: moneyAuto(Number(x.here_from)) });
+  return Number(x.from) > 0 && x.state ? fill(SHOWROOM_PAGE.from, { price: moneyAuto(Number(x.from)), state: x.state }) : null;
 }
 export const modelCount = (n: number): string => (n === 1 ? SHOWROOM_PAGE.oneModel : fill(SHOWROOM_PAGE.manyModels, { n: n.toLocaleString("en-AU") }));
 
@@ -75,7 +75,7 @@ export function versionRows(v: Pick<NewCarVersions, "rows">): { label: string; k
   const rows = v.rows.map((x) => x);
   const priced = rows.some((x) => Number(x.price) > 0);
   return [
-    ...(priced ? [{ label: SHOWROOM_PAGE.price, key: "price", cells: rows.map((x) => (Number(x.price) > 0 ? money(Number(x.price)) : SHOWROOM_PAGE.noPrice)) }] : []),
+    ...(priced ? [{ label: SHOWROOM_PAGE.price, key: "price", cells: rows.map((x) => (Number(x.price) > 0 ? moneyAuto(Number(x.price)) : SHOWROOM_PAGE.noPrice)) }] : []),
     ...VERSION_FACTS.filter(([k]) => rows.some((x) => x[k] != null && x[k] !== "")).map(([k, label, say]) => ({
       label, key: String(k), cells: rows.map((x) => (x[k] == null || x[k] === "" ? null : fill(say, { v: typeof x[k] === "number" ? n(x[k] as number) : String(x[k]) }))) })),
   ];

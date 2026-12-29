@@ -1801,6 +1801,1065 @@
       "out": []
     }
   ],
+  "conditionTag": [
+    {
+      "category": "cars",
+      "condition": "new",
+      "out": "New"
+    },
+    {
+      "category": "cars",
+      "condition": "demo",
+      "out": "Demonstrator"
+    },
+    {
+      "category": "cars",
+      "condition": "used",
+      "out": null
+    },
+    {
+      "category": "cars",
+      "condition": null,
+      "out": null
+    },
+    {
+      "category": "cars",
+      "condition": "refurbished",
+      "out": null
+    },
+    {
+      "category": "boats",
+      "condition": "new",
+      "out": "New"
+    },
+    {
+      "category": "boats",
+      "condition": "demo",
+      "out": "Demonstrator"
+    },
+    {
+      "category": "boats",
+      "condition": "used",
+      "out": null
+    },
+    {
+      "category": "boats",
+      "condition": null,
+      "out": null
+    },
+    {
+      "category": "boats",
+      "condition": "refurbished",
+      "out": null
+    },
+    {
+      "category": "wrecked-cars",
+      "condition": "new",
+      "out": "New"
+    },
+    {
+      "category": "wrecked-cars",
+      "condition": "demo",
+      "out": "Demonstrator"
+    },
+    {
+      "category": "wrecked-cars",
+      "condition": "used",
+      "out": null
+    },
+    {
+      "category": "wrecked-cars",
+      "condition": null,
+      "out": null
+    },
+    {
+      "category": "wrecked-cars",
+      "condition": "refurbished",
+      "out": null
+    },
+    {
+      "category": "car-parts",
+      "condition": "new",
+      "out": "New"
+    },
+    {
+      "category": "car-parts",
+      "condition": "demo",
+      "out": "Demonstrator"
+    },
+    {
+      "category": "car-parts",
+      "condition": "used",
+      "out": "Used"
+    },
+    {
+      "category": "car-parts",
+      "condition": null,
+      "out": null
+    },
+    {
+      "category": "car-parts",
+      "condition": "refurbished",
+      "out": null
+    },
+    {
+      "category": null,
+      "condition": "new",
+      "out": "New"
+    },
+    {
+      "category": null,
+      "condition": "demo",
+      "out": "Demonstrator"
+    },
+    {
+      "category": null,
+      "condition": "used",
+      "out": null
+    },
+    {
+      "category": null,
+      "condition": null,
+      "out": null
+    },
+    {
+      "category": null,
+      "condition": "refurbished",
+      "out": null
+    }
+  ],
+  "pickCondition": [
+    {
+      "category": "cars",
+      "registration": "",
+      "c": "new",
+      "out": {
+        "condition": "new",
+        "registration": "unregistered"
+      }
+    },
+    {
+      "category": "cars",
+      "registration": "",
+      "c": "demo",
+      "out": {
+        "condition": "demo"
+      }
+    },
+    {
+      "category": "cars",
+      "registration": "",
+      "c": "used",
+      "out": {
+        "condition": "used"
+      }
+    },
+    {
+      "category": "cars",
+      "registration": "registered",
+      "c": "new",
+      "out": {
+        "condition": "new"
+      }
+    },
+    {
+      "category": "cars",
+      "registration": "registered",
+      "c": "demo",
+      "out": {
+        "condition": "demo"
+      }
+    },
+    {
+      "category": "cars",
+      "registration": "registered",
+      "c": "used",
+      "out": {
+        "condition": "used"
+      }
+    },
+    {
+      "category": "cars",
+      "registration": "unregistered",
+      "c": "new",
+      "out": {
+        "condition": "new"
+      }
+    },
+    {
+      "category": "cars",
+      "registration": "unregistered",
+      "c": "demo",
+      "out": {
+        "condition": "demo"
+      }
+    },
+    {
+      "category": "cars",
+      "registration": "unregistered",
+      "c": "used",
+      "out": {
+        "condition": "used"
+      }
+    },
+    {
+      "category": "boats",
+      "registration": "",
+      "c": "new",
+      "out": {
+        "condition": "new"
+      }
+    },
+    {
+      "category": "boats",
+      "registration": "",
+      "c": "demo",
+      "out": {
+        "condition": "demo"
+      }
+    },
+    {
+      "category": "boats",
+      "registration": "",
+      "c": "used",
+      "out": {
+        "condition": "used"
+      }
+    },
+    {
+      "category": "car-parts",
+      "registration": "",
+      "c": "new",
+      "out": {
+        "condition": "new"
+      }
+    },
+    {
+      "category": "car-parts",
+      "registration": "",
+      "c": "demo",
+      "out": {
+        "condition": "demo"
+      }
+    },
+    {
+      "category": "car-parts",
+      "registration": "",
+      "c": "used",
+      "out": {
+        "condition": "used"
+      }
+    },
+    {
+      "category": "caravans",
+      "registration": "",
+      "c": "new",
+      "out": {
+        "condition": "new",
+        "registration": "unregistered"
+      }
+    },
+    {
+      "category": "caravans",
+      "registration": "",
+      "c": "demo",
+      "out": {
+        "condition": "demo"
+      }
+    },
+    {
+      "category": "caravans",
+      "registration": "",
+      "c": "used",
+      "out": {
+        "condition": "used"
+      }
+    }
+  ],
+  "specLine": [
+    {
+      "lot": {
+        "category": "cars",
+        "condition": "new",
+        "odometer": 38,
+        "transmission": "Automatic",
+        "fuel": "Diesel"
+      },
+      "out": "New · 38 km · Automatic · Diesel"
+    },
+    {
+      "lot": {
+        "category": "cars",
+        "condition": "demo",
+        "odometer": 2900
+      },
+      "out": "Demonstrator · 2,900 km"
+    },
+    {
+      "lot": {
+        "category": "cars",
+        "condition": "used",
+        "odometer": 142000,
+        "transmission": "Automatic",
+        "fuel": "Diesel"
+      },
+      "out": "142,000 km · Automatic · Diesel"
+    },
+    {
+      "lot": {
+        "category": "cars",
+        "condition": null,
+        "fuel": "Petrol"
+      },
+      "out": "Petrol"
+    },
+    {
+      "lot": {
+        "category": "motorbikes",
+        "condition": "new",
+        "odometer": 4,
+        "engine_cc": 689,
+        "lams": true
+      },
+      "out": "New · 4 km · 689 cc · LAMS"
+    },
+    {
+      "lot": {
+        "category": "caravans",
+        "condition": "new",
+        "kind": "caravan",
+        "berths": 4,
+        "length_m": 6
+      },
+      "out": "New · Caravan · Sleeps 4 · 6 m"
+    },
+    {
+      "lot": {
+        "category": "boats",
+        "condition": "demo",
+        "kind": "tinny",
+        "length_m": 4.2,
+        "hours": 12
+      },
+      "out": "Demonstrator · Tinny · 4.2 m · 12 hrs"
+    },
+    {
+      "lot": {
+        "category": "trucks",
+        "condition": "new",
+        "odometer": 120
+      },
+      "out": "New · 120 km"
+    },
+    {
+      "lot": {
+        "category": "trailers",
+        "condition": "new",
+        "kind": "box",
+        "gvm_kg": 2000
+      },
+      "out": "New · Box trailer · ATM 2,000 kg"
+    }
+  ],
+  "articles": [
+    {
+      "a": {
+        "id": 1,
+        "section": "reviews",
+        "words": 900,
+        "author": "Jo Marsh",
+        "published_at": "2026-12-02T03:00:00Z"
+      },
+      "line": "Jo Marsh",
+      "by": "By Jo Marsh",
+      "dates": [
+        "2 December 2026"
+      ],
+      "minutes": 4,
+      "art": [
+        "ute",
+        "sky"
+      ]
+    },
+    {
+      "a": {
+        "id": 2,
+        "section": "reviews",
+        "words": 219,
+        "author": "Kai Reid",
+        "publisher": "Sample Motoring",
+        "author_role": "road tester",
+        "published_at": "2026-12-02T14:30:00Z",
+        "changed_at": "2026-12-04T03:00:00Z"
+      },
+      "line": "Kai Reid, Sample Motoring",
+      "by": "By Kai Reid, road tester, Sample Motoring",
+      "dates": [
+        "3 December 2026",
+        "Updated 4 December 2026"
+      ],
+      "minutes": 1,
+      "art": [
+        "van",
+        "lime"
+      ]
+    },
+    {
+      "a": {
+        "id": 3,
+        "section": "news",
+        "words": 0,
+        "published_at": "2026-01-31T15:00:00Z",
+        "changed_at": "2026-01-31T16:00:00Z"
+      },
+      "line": "News",
+      "by": "",
+      "dates": [
+        "1 February 2026"
+      ],
+      "minutes": 1,
+      "art": [
+        "classic",
+        "sun"
+      ]
+    },
+    {
+      "a": {
+        "id": 4,
+        "section": "features",
+        "words": 1200,
+        "author": "Jo Marsh",
+        "paid_by": "Sample Tyres",
+        "published_at": "2026-07-01T00:00:00Z"
+      },
+      "line": "Paid for by Sample Tyres",
+      "by": "By Jo Marsh",
+      "dates": [
+        "1 July 2026"
+      ],
+      "minutes": 5,
+      "art": [
+        "car",
+        "mint"
+      ]
+    },
+    {
+      "a": {
+        "id": 5,
+        "section": "buying",
+        "topic": "deal",
+        "words": 331,
+        "author": "The Tyrebiter team",
+        "published_at": "2026-12-19T03:00:00Z",
+        "changed_at": "2026-12-20T03:00:00Z",
+        "checked_on": "2026-12-30"
+      },
+      "line": "Buying guide, 2 min read",
+      "by": "By The Tyrebiter team",
+      "dates": [
+        "19 December 2026",
+        "Updated 20 December 2026",
+        "Facts checked 30 December 2026"
+      ],
+      "minutes": 2,
+      "art": [
+        "ute",
+        "coral"
+      ]
+    },
+    {
+      "a": {
+        "id": 6,
+        "section": "selling",
+        "words": 440,
+        "author": "The Tyrebiter team",
+        "author_role": "editors",
+        "published_at": "2026-12-19T03:00:00Z"
+      },
+      "line": "Selling guide, 2 min read",
+      "by": "By The Tyrebiter team, editors",
+      "dates": [
+        "19 December 2026"
+      ],
+      "minutes": 2,
+      "art": [
+        "van",
+        "lilac"
+      ]
+    },
+    {
+      "a": {
+        "id": 15,
+        "section": "buying",
+        "words": 5,
+        "published_at": "soon"
+      },
+      "line": "Buying guide, 1 min read",
+      "by": "",
+      "dates": [],
+      "minutes": 1,
+      "art": [
+        "classic",
+        "berry"
+      ]
+    }
+  ],
+  "articleDay": [
+    {
+      "at": "2026-12-30",
+      "out": "30 December 2026"
+    },
+    {
+      "at": "2026-12-29T13:59:59Z",
+      "out": "29 December 2026"
+    },
+    {
+      "at": "2026-12-29T14:00:00.123456+00:00",
+      "out": "30 December 2026"
+    },
+    {
+      "at": "",
+      "out": ""
+    },
+    {
+      "at": null,
+      "out": ""
+    },
+    {
+      "at": "soon",
+      "out": ""
+    }
+  ],
+  "latestArticles": [
+    {
+      "sections": [],
+      "out": []
+    },
+    {
+      "sections": [
+        {
+          "items": []
+        }
+      ],
+      "out": []
+    },
+    {
+      "sections": [
+        {
+          "items": [
+            {
+              "id": 1,
+              "published_at": "2026-12-02T03:00:00Z"
+            },
+            {
+              "id": 2,
+              "published_at": "2026-12-01T03:00:00Z"
+            }
+          ]
+        },
+        {
+          "items": [
+            {
+              "id": 3,
+              "published_at": "2026-12-02T03:00:00+00:00"
+            },
+            {
+              "id": 9,
+              "published_at": "2026-12-02T13:30:00.5+10:00"
+            }
+          ]
+        },
+        {
+          "items": [
+            {
+              "id": 5,
+              "published_at": "2026-11-02T03:00:00Z"
+            }
+          ]
+        }
+      ],
+      "out": [
+        9,
+        3,
+        1,
+        2
+      ]
+    }
+  ],
+  "articleCount": [
+    {
+      "n": 0,
+      "out": "0 articles"
+    },
+    {
+      "n": 1,
+      "out": "1 article"
+    },
+    {
+      "n": 2,
+      "out": "2 articles"
+    },
+    {
+      "n": 1234,
+      "out": "1,234 articles"
+    }
+  ],
+  "hereLine": [
+    {
+      "new": 0,
+      "demo": 0,
+      "out": "None here right now"
+    },
+    {
+      "new": 1,
+      "demo": 0,
+      "out": "1 new"
+    },
+    {
+      "new": 3,
+      "demo": 1,
+      "out": "3 new, 1 demonstrator"
+    },
+    {
+      "new": 0,
+      "demo": 1,
+      "out": "1 demonstrator"
+    },
+    {
+      "new": 0,
+      "demo": 2,
+      "out": "2 demonstrators"
+    },
+    {
+      "new": 1200,
+      "demo": 0,
+      "out": "1,200 new"
+    }
+  ],
+  "fromLine": [
+    {
+      "x": {
+        "here_from": 47990,
+        "from": 45000,
+        "state": "QLD"
+      },
+      "out": "From $47,990 here"
+    },
+    {
+      "x": {
+        "from": 45000,
+        "state": "QLD"
+      },
+      "out": "From $45,000 drive-away in QLD"
+    },
+    {
+      "x": {
+        "from": 45000
+      },
+      "out": null
+    },
+    {
+      "x": {
+        "here_from": 0,
+        "from": 0
+      },
+      "out": null
+    },
+    {
+      "x": {},
+      "out": null
+    }
+  ],
+  "modelCount": [
+    {
+      "n": 0,
+      "out": "0 models"
+    },
+    {
+      "n": 1,
+      "out": "1 model"
+    },
+    {
+      "n": 14,
+      "out": "14 models"
+    }
+  ],
+  "versions": [
+    {
+      "versions": {
+        "year": 2026,
+        "state": "QLD",
+        "source": "Sample Data",
+        "at": "2026-12-28T20:00:00Z",
+        "rows": [
+          {
+            "name": "Workmate",
+            "price": 47990,
+            "engine": "2.4 litre turbo",
+            "fuel": "Diesel",
+            "trans": "Manual",
+            "drive": "Rear-wheel drive",
+            "power_kw": 110,
+            "torque_nm": 400,
+            "litres": 7.1,
+            "co2": 186,
+            "seats": 5,
+            "tow_kg": 2500,
+            "warranty": "5 years, unlimited km"
+          },
+          {
+            "name": "SR5",
+            "price": 64990.5,
+            "engine": "2.8 litre turbo",
+            "fuel": "Diesel",
+            "trans": "Automatic",
+            "power_kw": 150,
+            "torque_nm": 500,
+            "litres": 8,
+            "tow_kg": 3500
+          },
+          {
+            "name": "BEV",
+            "kwh": 23.5,
+            "range_km": 315,
+            "seats": 5
+          }
+        ]
+      },
+      "place": "Queensland",
+      "rows": [
+        {
+          "label": "Drive-away price",
+          "key": "price",
+          "cells": [
+            "$47,990",
+            "$64,990.50",
+            "Ask the dealer"
+          ]
+        },
+        {
+          "label": "Engine",
+          "key": "engine",
+          "cells": [
+            "2.4 litre turbo",
+            "2.8 litre turbo",
+            null
+          ]
+        },
+        {
+          "label": "Fuel",
+          "key": "fuel",
+          "cells": [
+            "Diesel",
+            "Diesel",
+            null
+          ]
+        },
+        {
+          "label": "Transmission",
+          "key": "trans",
+          "cells": [
+            "Manual",
+            "Automatic",
+            null
+          ]
+        },
+        {
+          "label": "Drive",
+          "key": "drive",
+          "cells": [
+            "Rear-wheel drive",
+            null,
+            null
+          ]
+        },
+        {
+          "label": "Power",
+          "key": "power_kw",
+          "cells": [
+            "110 kW",
+            "150 kW",
+            null
+          ]
+        },
+        {
+          "label": "Torque",
+          "key": "torque_nm",
+          "cells": [
+            "400 Nm",
+            "500 Nm",
+            null
+          ]
+        },
+        {
+          "label": "Fuel use",
+          "key": "litres",
+          "cells": [
+            "7.1 L/100 km",
+            "8 L/100 km",
+            null
+          ]
+        },
+        {
+          "label": "Energy use",
+          "key": "kwh",
+          "cells": [
+            null,
+            null,
+            "23.5 kWh/100 km"
+          ]
+        },
+        {
+          "label": "CO₂",
+          "key": "co2",
+          "cells": [
+            "186 g/km",
+            null,
+            null
+          ]
+        },
+        {
+          "label": "Range",
+          "key": "range_km",
+          "cells": [
+            null,
+            null,
+            "315 km"
+          ]
+        },
+        {
+          "label": "Seats",
+          "key": "seats",
+          "cells": [
+            "5",
+            null,
+            "5"
+          ]
+        },
+        {
+          "label": "Towing, braked",
+          "key": "tow_kg",
+          "cells": [
+            "2,500 kg",
+            "3,500 kg",
+            null
+          ]
+        },
+        {
+          "label": "Warranty",
+          "key": "warranty",
+          "cells": [
+            "5 years, unlimited km",
+            null,
+            null
+          ]
+        }
+      ],
+      "note": "Drive-away prices are for a private buyer in Queensland, from Sample Data on 29 December 2026. They're the whole price there, on-road costs included. Yours depends on where you live and what you choose, and the dealer's price is the one you pay."
+    },
+    {
+      "versions": {
+        "year": 2026,
+        "state": "QLD",
+        "source": "Sample Data",
+        "at": "2026-12-28T20:00:00Z",
+        "rows": [
+          {
+            "name": "Workmate",
+            "price": 47990,
+            "engine": "2.4 litre turbo",
+            "fuel": "Diesel",
+            "trans": "Manual",
+            "drive": "Rear-wheel drive",
+            "power_kw": 110,
+            "torque_nm": 400,
+            "litres": 7.1,
+            "co2": 186,
+            "seats": 5,
+            "tow_kg": 2500,
+            "warranty": "5 years, unlimited km"
+          },
+          {
+            "name": "SR5",
+            "price": 64990.5,
+            "engine": "2.8 litre turbo",
+            "fuel": "Diesel",
+            "trans": "Automatic",
+            "power_kw": 150,
+            "torque_nm": 500,
+            "litres": 8,
+            "tow_kg": 3500
+          },
+          {
+            "name": "BEV",
+            "kwh": 23.5,
+            "range_km": 315,
+            "seats": 5
+          }
+        ]
+      },
+      "place": null,
+      "rows": [
+        {
+          "label": "Drive-away price",
+          "key": "price",
+          "cells": [
+            "$47,990",
+            "$64,990.50",
+            "Ask the dealer"
+          ]
+        },
+        {
+          "label": "Engine",
+          "key": "engine",
+          "cells": [
+            "2.4 litre turbo",
+            "2.8 litre turbo",
+            null
+          ]
+        },
+        {
+          "label": "Fuel",
+          "key": "fuel",
+          "cells": [
+            "Diesel",
+            "Diesel",
+            null
+          ]
+        },
+        {
+          "label": "Transmission",
+          "key": "trans",
+          "cells": [
+            "Manual",
+            "Automatic",
+            null
+          ]
+        },
+        {
+          "label": "Drive",
+          "key": "drive",
+          "cells": [
+            "Rear-wheel drive",
+            null,
+            null
+          ]
+        },
+        {
+          "label": "Power",
+          "key": "power_kw",
+          "cells": [
+            "110 kW",
+            "150 kW",
+            null
+          ]
+        },
+        {
+          "label": "Torque",
+          "key": "torque_nm",
+          "cells": [
+            "400 Nm",
+            "500 Nm",
+            null
+          ]
+        },
+        {
+          "label": "Fuel use",
+          "key": "litres",
+          "cells": [
+            "7.1 L/100 km",
+            "8 L/100 km",
+            null
+          ]
+        },
+        {
+          "label": "Energy use",
+          "key": "kwh",
+          "cells": [
+            null,
+            null,
+            "23.5 kWh/100 km"
+          ]
+        },
+        {
+          "label": "CO₂",
+          "key": "co2",
+          "cells": [
+            "186 g/km",
+            null,
+            null
+          ]
+        },
+        {
+          "label": "Range",
+          "key": "range_km",
+          "cells": [
+            null,
+            null,
+            "315 km"
+          ]
+        },
+        {
+          "label": "Seats",
+          "key": "seats",
+          "cells": [
+            "5",
+            null,
+            "5"
+          ]
+        },
+        {
+          "label": "Towing, braked",
+          "key": "tow_kg",
+          "cells": [
+            "2,500 kg",
+            "3,500 kg",
+            null
+          ]
+        },
+        {
+          "label": "Warranty",
+          "key": "warranty",
+          "cells": [
+            "5 years, unlimited km",
+            null,
+            null
+          ]
+        }
+      ],
+      "note": "From Sample Data, 29 December 2026. The version for sale may differ, so check with the dealer."
+    },
+    {
+      "versions": {
+        "year": 2026,
+        "state": "QLD",
+        "source": "Sample Data",
+        "at": "2026-12-28T20:00:00Z",
+        "rows": [
+          {
+            "name": "Workmate",
+            "fuel": "Diesel"
+          },
+          {
+            "name": "SR5",
+            "fuel": ""
+          }
+        ]
+      },
+      "place": "Queensland",
+      "rows": [
+        {
+          "label": "Fuel",
+          "key": "fuel",
+          "cells": [
+            "Diesel",
+            null
+          ]
+        }
+      ],
+      "note": "From Sample Data, 29 December 2026. The version for sale may differ, so check with the dealer."
+    }
+  ],
   "nearLine": [
     {
       "near": "Toowoomba, QLD 4350",

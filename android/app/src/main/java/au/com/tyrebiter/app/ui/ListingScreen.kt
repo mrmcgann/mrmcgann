@@ -279,6 +279,8 @@ fun ListingBody(
             lot.year?.let { "Year" to it.toString() },
             lot.make?.let { "Make" to it },
             lot.model?.let { "Model" to it },
+            // new, a demonstrator or used (migration 168), once its seller has said
+            shared.words.condition.word(lot.condition)?.let { shared.words.condition.label to it },
             Words.km(lot.odometer)?.let { "Kilometres" to it },
             facts.body?.let { "Body" to it },
             facts.engine?.let { "Engine" to it },

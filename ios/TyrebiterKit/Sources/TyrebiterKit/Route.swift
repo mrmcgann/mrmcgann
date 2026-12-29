@@ -49,6 +49,11 @@ public enum Route: Hashable, Codable, Sendable {
     /// Before you buy (migration 160): the companies that do inspections (for a listing: `?lot=`), and Find a mechanic near
     /// a place (`?near=`, `?within=`).
     case inspections(lot: Int64? = nil), mechanics(near: String? = nil, within: String? = nil)
+    /// Reviews & advice (migration 168): its front page, a section of it (or, without one, a search of all of it) narrowed by
+    /// the make and model it's about, and one piece.
+    case reading, readingList(section: String?, q: String? = nil, make: String? = nil, model: String? = nil), article(section: String, slug: String)
+    /// The New Car Showroom (migration 168): its makes, one make's models, and one model.
+    case showroom, showroomMake(slug: String), showroomModel(make: String, slug: String)
     /// Value my car (migration 161), asked for what a link says ("make=Toyota&model=HiLux&year=2018"), or nothing yet.
     case value(query: String = "")
 
@@ -88,11 +93,11 @@ public enum Route: Hashable, Codable, Sendable {
         }
     }
 
-    /// Shown beside My Tyrebiter's menu in a wide window: its own pages, and Help, the legal documents, Find a mechanic and
-    /// Value my car opened from it.
+    /// Shown beside My Tyrebiter's menu in a wide window: its own pages, and Help, the legal documents, Find a mechanic,
+    /// Value my car, the New Car Showroom and Reviews & advice opened from it.
     public var beside: Bool {
         switch self {
-        case .mechanics, .value: true
+        case .mechanics, .value, .showroom, .reading: true
         default: home == .account || isReading
         }
     }
@@ -181,6 +186,15 @@ public enum Route: Hashable, Codable, Sendable {
         case ["help"]: return .help(anchor: url?.fragment.flatMap { $0.isEmpty ? nil : $0 })
         case ["mechanics"]: return .mechanics(near: formValue(url, "near"), within: formValue(url, "within"))
         case ["value-my-car"]: return .value(query: url?.query ?? "")
+        case ["reviews-advice"]: return .reading
+        case ["reviews-advice", "search"]: return .readingList(section: nil, q: formValue(url, "q"))
+        case let p where p.count == 2 && p[0] == "reviews-advice":
+            let make = formValue(url, "make")
+            return .readingList(section: p[1], q: nil, make: make, model: make == nil ? nil : formValue(url, "model"))
+        case let p where p.count == 3 && p[0] == "reviews-advice": return .article(section: p[1], slug: p[2])
+        case ["new-cars"]: return .showroom
+        case let p where p.count == 2 && p[0] == "new-cars": return .showroomMake(slug: p[1].lowercased())
+        case let p where p.count == 3 && p[0] == "new-cars": return .showroomModel(make: p[1].lowercased(), slug: p[2].lowercased())
         case ["finance"], ["insurance"], ["inspections"]:
             func item(_ name: String) -> String? { formValue(url, name) }
             // the listing's number as the website reads it (Number(), a whole number above nought), else none

@@ -50,6 +50,7 @@ struct DiscoverView: View {
     @State private var saved = SavedSearchesModel()
     @State private var again = LookAgainModel()
     @State private var suggested = SuggestModel()
+    @State private var reading = LatestReading()
     @State private var photo = false
 
     var body: some View {
@@ -82,7 +83,10 @@ struct DiscoverView: View {
                 case let .ready(home):
                     listings(home)
                 }
-                CardGrid(min: 400, gap: 20, rows: 26, even: true) {
+                // three of them: each under the shortest column where they're side by side, so none leaves a gap beside it
+                CardGrid(min: app.config?.showroom == nil ? 400 : 300, gap: 20, rows: 26, even: app.config?.showroom == nil, packed: app.config?.showroom != nil) {
+                    // the New Car Showroom (migration 168), once there's a new car in it or a partner's to send people to
+                    if let showroom = app.config?.showroom { ShowroomBand(showroom: showroom) }
                     storesBand
                     sellBand
                 }
@@ -92,10 +96,12 @@ struct DiscoverView: View {
             .padding(.bottom, 32)
         }
         .background(Palette.bg)
-        .refreshing { await model.load(app.api); await saved.load(app.api, signedIn: member.signedIn) }
+        .refreshing { await model.load(app.api); await saved.load(app.api, signedIn: member.signedIn); await reading.load(app.api, on: app.config?.reading == true) }
         // back in the app: what's for sale, and what's new on their saved searches, have moved on
         .onReturn { await model.load(app.api); await saved.load(app.api, signedIn: member.signedIn) }
         .task { if model.home == nil { await model.load(app.api) } }
+        // Reviews & advice's newest (migration 168), once there's something to read
+        .task(id: app.config?.reading) { await reading.load(app.api, on: app.config?.reading == true) }
         .task(id: member.signedIn) { await app.loadAds(); await app.loadAdsMine(signedIn: member.signedIn) }
         .task(id: member.state) {
             await saved.load(app.api, signedIn: member.signedIn)
@@ -205,6 +211,15 @@ struct DiscoverView: View {
         }
         if !home.fresh.isEmpty {
             row("Just listed.", more: .results(query: "sort=newest", title: "Just listed"), lots: home.fresh, featured: false)
+        }
+        // Reviews & advice (migration 168): the newest from each kind
+        if !reading.items.isEmpty, let w = app.words.reading {
+            VStack(alignment: .leading, spacing: 14) {
+                SectionHead(title: "\(w.page["title"]).", more: "\(w.page["homeAll"]) ›", to: .reading).padding(.horizontal, Metrics.gutter)
+                ReadingShelf(cards: reading.items)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("discover-reading")
         }
     }
 

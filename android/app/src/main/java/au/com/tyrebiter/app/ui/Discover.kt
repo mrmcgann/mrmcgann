@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import au.com.tyrebiter.app.data.AdContext
+import au.com.tyrebiter.app.data.ArticleCard
 import au.com.tyrebiter.app.data.CardLot
 import au.com.tyrebiter.app.data.Category
 import au.com.tyrebiter.app.data.Home
@@ -86,7 +88,9 @@ fun DiscoverScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
     // the camera beside the search bar, as the reference site's app has it (search by photo, register section 82)
     var photo by rememberSaveable { mutableStateOf(false) }
     val photoOn = LocalAppConfig.current?.photoSearch == true
-    DiscoverContent(state, refreshing, shared, nav, LocalAppConfig.current?.notice, again, suggested = suggested, saved = saved,
+    // the newest from Reviews & advice (migration 168), while there's something to read
+    val reading = rememberLatestReading(api, LocalAppConfig.current?.reading == true)
+    DiscoverContent(state, refreshing, shared, nav, LocalAppConfig.current?.notice, again, suggested = suggested, saved = saved, reading = reading,
         photo = if (photoOn) ({ photo = true }) else null) {
         model.reload()
         pulls += 1
@@ -99,7 +103,8 @@ fun DiscoverScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
 @Composable
 fun DiscoverContent(
     state: Load<Home>, refreshing: Boolean, shared: Shared, nav: Nav, notice: String? = null, lookAgain: List<CardLot> = emptyList(),
-    suggested: List<CardLot> = emptyList(), saved: List<SavedSearch> = emptyList(), photo: (() -> Unit)? = null, onRefresh: () -> Unit,
+    suggested: List<CardLot> = emptyList(), saved: List<SavedSearch> = emptyList(), reading: List<ArticleCard> = emptyList(), photo: (() -> Unit)? = null,
+    onRefresh: () -> Unit,
 ) {
     val home = (state as? Load.Ready<Home>)?.value
     val open = { id: Long -> nav.go(Route.Listing(id)) }
@@ -211,8 +216,19 @@ fun DiscoverContent(
                         }
                     }
                 }
+                // Reviews & advice (migration 168): the newest of what there is to read
+                if (reading.isNotEmpty()) item(key = "reading") {
+                    val w = shared.words.reading.page
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(pad) { SectionHead("${w["title"]}.", "${w["everything"]} ›") { nav.go(Route.Reading) } }
+                        Shelf(reading, { it.id }, gap = 16.dp) { ReadingCard(it, shared, nav, Modifier.width(280.dp)) }
+                    }
+                }
                 item {
-                    CardGrid(pad, min = 400.dp, gap = 20.dp, rows = 26.dp) {
+                    val showroom = LocalAppConfig.current?.showroom
+                    CardGrid(pad, min = if (showroom != null) 300.dp else 400.dp, gap = 20.dp, rows = 26.dp, packed = true) {
+                        // the New Car Showroom (migration 168): ours, or a partner's own website
+                        showroom?.let { ShowroomBand(it, shared, nav) }
                         StoresBand(shared, Modifier) { nav.go(Route.Stores) }
                         SellBand(shared, Modifier, worth = { nav.go(Route.Value()) }.takeIf { LocalAppConfig.current?.value?.shown == true }) { nav.go(Route.ListItem()) }
                     }

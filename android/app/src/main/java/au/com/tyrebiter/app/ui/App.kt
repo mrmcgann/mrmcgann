@@ -405,6 +405,12 @@ private fun Screen(route: Route, api: TyrebiterApi, shared: Shared, nav: Nav) {
         is Route.Inspections -> InspectionsScreen(route, api, shared, nav)
         is Route.Mechanics -> MechanicsScreen(route, api, shared, nav)
         is Route.Value -> ValueScreen(route, shared, nav)
+        Route.Reading -> ReadingScreen(api, shared, nav)
+        is Route.ReadingList -> ReadingListScreen(route, api, shared, nav)
+        is Route.Article -> ArticleScreen(route, api, shared, nav)
+        Route.Showroom -> ShowroomScreen(api, shared, nav)
+        is Route.ShowroomMake -> ShowroomMakeScreen(route, api, shared, nav)
+        is Route.ShowroomModel -> ShowroomModelScreen(route, api, shared, nav)
         // these open over the top; a restored stack lands here
         Route.SignIn, Route.Forgot, is Route.Join -> SignedOut(SignedOutKind.Account, shared, nav)
     }

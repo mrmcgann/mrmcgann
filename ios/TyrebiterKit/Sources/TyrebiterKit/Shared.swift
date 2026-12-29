@@ -507,6 +507,12 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var background: BackgroundWords?
     /// A car's safety and fuel ratings on its listing (migration 158).
     public var carRatings: CarRatingsWords?
+    /// New, a demonstrator or used (migration 168): the row's name on a listing, and each in a word.
+    public var condition: ConditionWords?
+    /// Reviews & advice (migration 168): its sections, the pages' words, and what a piece without a picture shows.
+    public var reading: ReadingWords?
+    /// The New Car Showroom (migration 168): its pages' words, and what a version of a model can say.
+    public var showroom: ShowroomWords?
     /// What's bought on its own (migration 159): how it's paid for.
     public var services: ServicePayWords?
     /// Before you buy (migration 160): the rows under a listing's check, the inspections and mechanics screens, and the
@@ -523,7 +529,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background, carRatings, services, beforeYouBuy, value, courier, map, spinMake
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background, carRatings, condition, reading, showroom, services, beforeYouBuy, value, courier, map, spinMake
     }
 
     public init(from decoder: Decoder) throws {
@@ -576,6 +582,9 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         spots = c.maybe(.spots)
         background = c.maybe(.background)
         carRatings = c.maybe(.carRatings)
+        condition = c.maybe(.condition)
+        reading = c.maybe(.reading)
+        showroom = c.maybe(.showroom)
         services = c.maybe(.services)
         beforeYouBuy = c.maybe(.beforeYouBuy)
         value = c.maybe(.value)
@@ -599,6 +608,27 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public func security(_ key: String, _ blanks: [String: String] = [:]) -> String {
         Words.fill(loginSecurity[key] ?? "", blanks)
     }
+}
+
+/// New, a demonstrator or used (migration 168; src/lib/newOrUsed.ts): the row's name on a listing, and each in a word.
+public struct ConditionWords: Decodable, Sendable, Hashable {
+    public var label: String
+    var words: [String: String]
+
+    enum CodingKeys: String, CodingKey { case label, words }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        label = c.or(.label, "")
+        words = c.or(.words, [:])
+    }
+
+    /// "New", "Demonstrator", "Used", or nil for one that doesn't say (conditionWord()).
+    public func word(_ condition: String?) -> String? { condition.flatMap { words[$0] } }
+
+    /// What a card says (conditionTag()): a part's either way, a vehicle's only when it's new or a demonstrator, since most
+    /// are used.
+    public func tag(_ condition: String?, part: Bool) -> String? { condition == "used" && !part ? nil : word(condition) }
 }
 
 /// What the app shares with the website (exported from src/lib by api/tools/export-shared.mjs): categories, clocks, words.

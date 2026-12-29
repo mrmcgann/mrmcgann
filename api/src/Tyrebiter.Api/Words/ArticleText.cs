@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -20,8 +21,8 @@ public static partial class ArticleText
     /// <summary>The most a piece holds, and a table in it.</summary>
     public const int BlocksMax = 400, ColumnsMax = 8, RowsMax = 60;
 
-    /// <summary>A picture of ours: the folder's own name for it.</summary>
-    [GeneratedRegex(@"\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg\z")]
+    /// <summary>A picture of ours: the folder's own name for it, which says how big it is, so its place is kept while it loads.</summary>
+    [GeneratedRegex(@"\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:-([1-9]\d{1,3})x([1-9]\d{1,3}))?\.jpg\z")]
     public static partial Regex PicturePath();
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -74,9 +75,10 @@ public static partial class ArticleText
             {
                 Paragraph();
                 var path = picture.Groups[2].Value;
-                if (!PicturePath().IsMatch(path)) problems.Add($"Add this picture with the button, so it's kept here: {Short(path)}");
+                var ours = PicturePath().Match(path);
+                if (!ours.Success) problems.Add($"Add this picture with the button, so it's kept here: {Short(path)}");
                 else if (picture.Groups[1].Value.Trim().Length == 0) problems.Add("Say what each picture shows, in the square brackets: it's read out to people who can't see it.");
-                else b.Picture(new JsonObject { ["path"] = path }, picture.Groups[1].Value, null, picture.Groups[3].Value);
+                else b.Picture(Named(path, ours), picture.Groups[1].Value, null, picture.Groups[3].Value);
                 continue;
             }
             if (LinkLine().Match(line) is { Success: true } link && ListingVideo.YouTubeId(link.Groups[1].Value) is { } video)
@@ -307,6 +309,17 @@ public static partial class ArticleText
         if (italic) run["italic"] = true;
         if (href is not null) run["href"] = href;
         runs.Add((JsonNode)run);
+    }
+
+    private static JsonObject Named(string path, Match ours)
+    {
+        var p = new JsonObject { ["path"] = path };
+        if (ours.Groups[1].Success)
+        {
+            p["w"] = int.Parse(ours.Groups[1].Value, CultureInfo.InvariantCulture);
+            p["h"] = int.Parse(ours.Groups[2].Value, CultureInfo.InvariantCulture);
+        }
+        return p;
     }
 
     /// <summary>A note reads as a sentence of its own once its label's gone.</summary>

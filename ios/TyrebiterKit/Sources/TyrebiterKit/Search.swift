@@ -64,6 +64,9 @@ public struct SearchWords: Decodable, Sendable, Hashable {
     public var writeOffs: [FilterOption]
     /// The fewest safety stars to show (migration 158), on cars.
     public var safetyRatings: [FilterOption]
+    /// New, demonstrators or used (migration 168), and the categories that never say.
+    public var conditions: [FilterOption]
+    var noCondition: [String]
     public var endings: [FilterOption]
     public var yearSpan: Int
     public var noFuel: [String]
@@ -95,7 +98,7 @@ public struct SearchWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case keys, sorts, prices, kms, bigKms, bigKmCategories, hours, ccs, lengths, berths, states, stateNames, sellers, regos, trans, fuels, drives
-        case licences, writeOffs, safetyRatings, endings, yearSpan, noFuel, noTrans, noWriteOff, shipFilter, listingTypes, vehicleSorts, categoryClears, chipTakes, categories, makes
+        case licences, writeOffs, safetyRatings, conditions, noCondition, endings, yearSpan, noFuel, noTrans, noWriteOff, shipFilter, listingTypes, vehicleSorts, categoryClears, chipTakes, categories, makes
         case parts, also, goesWith, words, save, near, districts
     }
 
@@ -126,6 +129,8 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         licences = pairs(.licences)
         writeOffs = pairs(.writeOffs)
         safetyRatings = pairs(.safetyRatings)
+        conditions = pairs(.conditions)
+        noCondition = c.or(.noCondition, [])
         endings = pairs(.endings)
         yearSpan = c.or(.yearSpan, 45)
         noFuel = c.or(.noFuel, [])
@@ -174,6 +179,7 @@ public struct SearchWords: Decodable, Sendable, Hashable {
         if !car && extras.contains("berths") { g.append("berths") }
         g.append("price")
         if car && c != nil { g.append("type") }
+        if c == nil || !noCondition.contains(key) { g.append("cond") }
         if vehicle && !noFuel.contains(key) { g.append("fuel") }
         if usage == "km" { g.append("kms") }
         if usage == "hours" || extras.contains("hours") { g.append("hours") }
@@ -446,6 +452,29 @@ public struct AppConfig: Decodable, Sendable, Hashable {
     public var value: Value?
     /// Couriers can be priced and booked (migration 162).
     public var couriers: Bool
+    /// There's something to read in Reviews & advice (migration 168): the menus have it only then.
+    public var reading: Bool
+    /// The New Car Showroom (migration 168): ours, or a partner's own website; nil while the menus leave it out.
+    public var showroom: Showroom?
+
+    /// What the menus open.
+    public enum Showroom: Decodable, Sendable, Hashable {
+        case ours
+        case partner(name: String, url: URL)
+
+        enum CodingKeys: String, CodingKey { case show, name, url }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            let show: String = c.or(.show, "")
+            if show == "ours" { self = .ours; return }
+            // only ever a secure page
+            guard show == "partner", let raw: String = c.maybe(.url), raw.hasPrefix("https://"), let url = URL(string: raw) else {
+                throw DecodingError.dataCorruptedError(forKey: .show, in: c, debugDescription: "Neither ours nor a partner's")
+            }
+            self = .partner(name: c.or(.name, ""), url: url)
+        }
+    }
 
     /// Whether it can be used at all, whether it's in the menus (it can price enough to be any use), and whether a number plate
     /// can be typed.
@@ -489,15 +518,15 @@ public struct AppConfig: Decodable, Sendable, Hashable {
         }
     }
 
-    enum CodingKeys: String, CodingKey { case minVersion, stores, notice, phone, supportEmail, status, photoSearch, describe, background, vehicle, value, couriers }
+    enum CodingKeys: String, CodingKey { case minVersion, stores, notice, phone, supportEmail, status, photoSearch, describe, background, vehicle, value, couriers, reading, showroom }
     private struct On: Decodable { var on: Bool? }
 
     public init(minIOS: String = "1.0.0", minAndroid: String = "1.0.0", iosStore: String? = nil, androidStore: String? = nil, notice: String? = nil,
                 phone: String? = nil, supportEmail: String? = nil, status: URL? = nil, photoSearch: Bool = false, describe: Bool = false,
-                background: Bool = false, vehicle: Vehicle? = nil, value: Value? = nil, couriers: Bool = false) {
+                background: Bool = false, vehicle: Vehicle? = nil, value: Value? = nil, couriers: Bool = false, reading: Bool = false, showroom: Showroom? = nil) {
         self.minIOS = minIOS; self.minAndroid = minAndroid; self.iosStore = iosStore; self.androidStore = androidStore; self.notice = notice
         self.phone = phone; self.supportEmail = supportEmail; self.status = status; self.photoSearch = photoSearch; self.describe = describe
-        self.background = background; self.vehicle = vehicle; self.value = value; self.couriers = couriers
+        self.background = background; self.vehicle = vehicle; self.value = value; self.couriers = couriers; self.reading = reading; self.showroom = showroom
     }
 
     public init(from decoder: Decoder) throws {
@@ -519,6 +548,8 @@ public struct AppConfig: Decodable, Sendable, Hashable {
         vehicle = c.maybe(.vehicle)
         value = c.maybe(.value)
         couriers = c.or(.couriers, false)
+        reading = c.or(.reading, false)
+        showroom = c.maybe(.showroom)
     }
 
     /// Whether version `a` is older than `b` (versionOlder() in src/lib/appConfig.ts: the first three numbers, a missing

@@ -54,7 +54,7 @@ public sealed class ArticleTextTests
         Assert.Equal(("before-you-go", "before-you-go-2"), ((string?)Block(r, 1)["id"], (string?)Block(r, 2)["id"]));
         Assert.Equal(2, Block(r, 3)["items"]!.AsArray().Count);
         Assert.Equal("""[{"text":"It was never the car."}]""", Block(r, 5)["runs"]!.ToJsonString());
-        Assert.Equal("""[{"text":"take a friend."}]""", Block(r, 6)["runs"]!.ToJsonString());
+        Assert.Equal("""[{"text":"Take a friend."}]""", Block(r, 6)["runs"]!.ToJsonString());
         Assert.Equal("""{"t":"table","head":["Version","Price"],"rows":[["GX","$42,990"],["GXL",""]]}""", Block(r, 7).ToJsonString());
         Assert.Equal(("0f0e0d0c-0b0a-4908-8706-050403020100.jpg", "The front corner of a red ute", "Jo Marsh"), ((string?)Block(r, 8)["path"], (string?)Block(r, 8)["alt"], (string?)Block(r, 8)["credit"]));
         Assert.Equal(("dQw4w9WgXcQ", "A walk round it"), ((string?)Block(r, 9)["id"], (string?)Block(r, 9)["title"]));
@@ -73,6 +73,9 @@ public sealed class ArticleTextTests
             Assert.DoesNotContain("href", r.Blocks.ToJsonString(), StringComparison.Ordinal);
         }
         Assert.Contains("Add this picture with the button", Assert.Single(ArticleText.Typed("![A car](https://example.com/car.jpg)").Problems), StringComparison.Ordinal);
+        // a picture's name says how big it is, so its place is kept while it loads
+        var sized = ArticleText.Typed("![A car](articles/0f0e0d0c-0b0a-4908-8706-050403020100-1600x1000.jpg)").Blocks[0]!;
+        Assert.Equal((1600, 1000), ((int)sized["w"]!, (int)sized["h"]!));
         Assert.Contains("Say what each picture shows", Assert.Single(ArticleText.Typed("![](0f0e0d0c-0b0a-4908-8706-050403020100.jpg)").Problems), StringComparison.Ordinal);
         Assert.Contains("too long", Assert.Single(ArticleText.Typed(string.Join("\n\n", Enumerable.Repeat("Words.", ArticleText.BlocksMax + 1))).Problems), StringComparison.Ordinal);
         Assert.Empty(ArticleText.Typed(null).Blocks);

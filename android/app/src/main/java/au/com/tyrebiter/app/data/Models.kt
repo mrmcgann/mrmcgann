@@ -181,7 +181,7 @@ data class Zone(val tz: String, val name: String)
 
 /** A value and its words ("buy", "Buy"; "all", "All"), as the shared lists write them. */
 @Serializable
-data class Choice(val value: String? = null, val key: String? = null, val kind: String? = null, val label: String = "") {
+data class Choice(val value: String? = null, val key: String? = null, val kind: String? = null, val label: String = "", /** Only a business has it (a demonstrator). */ val business: Boolean = false) {
     val id: String get() = value ?: key ?: kind ?: ""
 }
 
@@ -493,6 +493,12 @@ data class SharedWords(
     val value: ValueWords = ValueWords(),
     /** A car's safety and fuel ratings on its listing (migration 158). */
     val carRatings: CarRatingsWords = CarRatingsWords(),
+    /** New, a demonstrator or used (migration 168): the row's name on a listing, and each in a word. */
+    val condition: ConditionWords = ConditionWords(),
+    /** Reviews & advice (migration 168): its sections, the pages' words, and what a piece without a picture shows. */
+    val reading: ReadingWords = ReadingWords(),
+    /** The New Car Showroom (migration 168): its pages' words, and what a version of a model can say. */
+    val showroom: ShowroomWords = ShowroomWords(),
 ) {
     /** One of the 360° spin's words ("hint"), with its blanks filled ("{title}"). */
     fun spin(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(spins[key] ?: "", blanks)
@@ -505,6 +511,17 @@ data class SharedWords(
 
     /** One of Log-in and security's words ("gateButton"), with its blanks filled ("{n}"). */
     fun security(key: String, blanks: Map<String, String> = emptyMap()): String = MemberWords.fill(loginSecurity[key] ?: "", blanks)
+}
+
+/** New, a demonstrator or used (migration 168; src/lib/newOrUsed.ts): the row's name on a listing, and each in a word. */
+@Serializable
+data class ConditionWords(val label: String = "", private val words: Map<String, String> = emptyMap()) {
+    /** "New", "Demonstrator", "Used", or null for one that doesn't say (conditionWord()). */
+    fun word(condition: String?): String? = condition?.let { words[it] }
+
+    /** What a card says (conditionTag()): a part's either way, a vehicle's only when it's new or a demonstrator, since most
+     *  are used. */
+    fun tag(condition: String?, part: Boolean): String? = if (condition == "used" && !part) null else word(condition)
 }
 
 /** What the app shares with the website (assets/shared.json, exported from src/lib): categories, clocks and words. */

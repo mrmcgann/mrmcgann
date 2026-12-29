@@ -220,6 +220,7 @@ struct SavedAnswers: Transport {
         "/api/seller/questions": "seller-questions.json", "/api/stores": "stores.json", "/api/stores/westside-trucks": "store.json",
         "/api/members/wanda_wings": "member.json", "/api/chats": "chats.json", "/api/chats/9": "chat.json", "/api/partners": "partners.json",
         "/api/legal/terms": "legal-terms.json", "/api/legal/help": "help.json",
+        "/api/articles": "articles.json", "/api/new-cars": "new-cars.json",
     ]
 
     func send(_ request: APIRequest) async throws -> (Data, Int) {
@@ -260,8 +261,12 @@ final class SavedPhotos: URLProtocol, @unchecked Sendable {
         (try? Data(contentsOf: Room.project.appendingPathComponent("tests/fixtures/api/map-\(dark ? "dark" : "light").webp"))) ?? road
     }
 
+    /// An article's pictures: of a ute that doesn't exist.
+    private static func article(_ n: Int) -> Data { (try? Data(contentsOf: Room.project.appendingPathComponent("tests/fixtures/api/article-\(n).jpg"))) ?? road }
+
     private static func photo(_ url: URL) -> Data {
         if url.path.contains("/map/") { return map(url.path.hasSuffix("dark.webp")) }
+        if url.path.contains("/articles/") { return article(url.path.contains("/ute-2") ? 2 : 1) }
         if url.path.contains("/spins/"), let n = Int(url.deletingPathExtension().lastPathComponent) { return (try? Data(contentsOf: Room.spin(n))) ?? road }
         return road
     }

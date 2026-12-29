@@ -26,9 +26,11 @@ import { formatAbn } from '../../src/lib/abn.ts';
 import { COMPARE_MAX, COMPARE_WORDS, cleanPicks, compareIds } from '../../src/lib/compare.ts';
 import { marketCompareRows } from '../../src/lib/compareRows.ts';
 import { CAR_RATINGS, RATING_GROUPS, ratingsView, safetyCell } from '../../src/lib/carRatings.ts';
+import { ARTICLES_ABOUT, ARTICLE_ART, ARTICLE_PAGE, ARTICLE_SECTIONS, ARTICLE_TOPICS, READING_PAGE, READ_PACE, articleArt, articleByline, articleCount, articleDates, articleDay, articleLine, latestArticles, readMinutes } from '../../src/lib/articles.ts';
+import { SHOWROOM_PAGE, VERSION_FACTS, fromLine, hereLine, modelCount, versionNote, versionRows } from '../../src/lib/newCars.ts';
 import { CONDITIONS, CONDITION_ERRORS, CONDITION_WORDS, NEW_KM_MAX, NO_CONDITION, conditionFrom, conditionProblem, conditionTag, conditionsFor } from '../../src/lib/newOrUsed.ts';
 import { SELLER_TYPE } from '../../src/lib/listing.ts';
-import { DRIVES } from '../../src/lib/vehicles.ts';
+import { DRIVES, specLine } from '../../src/lib/vehicles.ts';
 import { NEAR_DEFAULT, NEAR_ME, NEAR_SORT, NEAR_WITHIN, NEAR_WORDS, distanceLine, nearLine, nearMeRound, placeLine } from '../../src/lib/places.ts';
 import { VIDEO_HOSTS, VIDEO_RX, VIDEO_SHORT_HOSTS, VIDEO_WORDS, youtubeId, youtubeWatch } from '../../src/lib/listingVideo.ts';
 import { READER_RX, KIND_WORDS, FLAG_WORDS, STOP, GENERIC_MODELS, GENERIC_MAKES, MODEL_NICKNAMES, PARTS_FOR } from '../../src/lib/search.ts';
@@ -134,7 +136,7 @@ import { CHANGE_DAYS, COMMENT_MAX, FEEDBACK_ASK, FEEDBACK_DAYS, FEEDBACK_NOT_REM
 import { deliveryLines, paymentLines } from '../../src/lib/listItem.ts';
 import { ARRANGE_WORDS, CANCEL_WORDS, CARD_SHIP, CUTOFFS, DELIVERY_WORDS, DELIVER_TO, HANDLING_DAYS, SHIP_DESTS, SHIP_MAX, SHIP_STATES, SHIP_TIMES, SHIP_WORDS, arriveLine, cancelLine, cancelledLine, cardShipping, cleanShipTo, costText, destOnly, dispatchLine, reachProblem, refundLine, saleArranged, sendByLine, shipDestName, shipPlace, shipToLine, shipToProblem, shipTotal, shippingCell, toSendList, trackingLine } from '../../src/lib/shipping.ts';
 import { nextBid } from '../../src/lib/live.ts';
-import { KIND_ART, QUANTITY_MAX, SALE_KINDS, detailFields, fillFromTitle, filledIn, offerTitle, saleKindsFor, suggestTitle } from '../../src/lib/listItem.ts';
+import { KIND_ART, QUANTITY_MAX, SALE_KINDS, detailFields, fillFromTitle, filledIn, offerTitle, pickCondition, saleKindsFor, suggestTitle } from '../../src/lib/listItem.ts';
 import { TRANSMISSIONS as SELL_TRANSMISSIONS, FUELS as SELL_FUELS } from '../../src/lib/sellForm.ts';
 import { SELL_PAGE, LIST_DONE, LIST_GATE, LIST_PAGE, LIST_PHOTOS, LIST_WORDS, PLAN_WORDS, TITLE_EXAMPLES, partAsks, planUnder } from '../../src/lib/sellWords.ts';
 import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, RESERVE_WORDS, SALE_WORDS, SELLER_Q, askedDay, myListingsTab } from '../../src/lib/sellWords.ts';
@@ -464,7 +466,7 @@ const apps = {
       prices: FILTER_PRICES, kms: FILTER_KMS, bigKms: FILTER_BIG_KMS, bigKmCategories: BIG_KM_CATEGORIES, hours: FILTER_HOURS, ccs: FILTER_CCS,
       lengths: FILTER_LENGTHS, berths: FILTER_BERTHS, states: FILTER_STATES, stateNames: STATE_NAMES, sellers: FILTER_SELLERS, regos: FILTER_REGOS,
       trans: TRANS, fuels: FUELS, drives: DRIVES, licences: LICENCES, writeOffs: WRITE_OFFS, safetyRatings: SAFETY_RATINGS, conditions: CONDITION_FILTERS, endings: ENDINGS, yearSpan: FILTER_YEAR_SPAN,
-      noFuel: NO_FUEL_CATEGORIES, noTrans: NO_TRANS_CATEGORIES, noWriteOff: NO_WRITE_OFF_CATEGORIES, shipFilter: SHIP_FILTER_CATEGORIES, categoryClears: CATEGORY_CLEARS, chipTakes: CHIP_TAKES,
+      noCondition: NO_CONDITION, noFuel: NO_FUEL_CATEGORIES, noTrans: NO_TRANS_CATEGORIES, noWriteOff: NO_WRITE_OFF_CATEGORIES, shipFilter: SHIP_FILTER_CATEGORIES, categoryClears: CATEGORY_CLEARS, chipTakes: CHIP_TAKES,
       // Refine's Listing type (auctions or classifieds) and the orders only a vehicle has (sortsFor())
       listingTypes: LISTING_TYPES, vehicleSorts: VEHICLE_SORTS,
       categories: Object.fromEntries(CATEGORIES.map((c) => [c.key, { usage: c.usage, extras: c.extras, one: c.one }])),
@@ -645,6 +647,14 @@ const apps = {
     // a car's safety and fuel ratings (src/lib/carRatings.ts, migration 158): sentences with their blanks in braces, put together
     // as ratingsView() does it (held by app.json), and what each size of car is called
     carRatings: { ...CAR_RATINGS, groups: RATING_GROUPS },
+    // new, a demonstrator or used (src/lib/newOrUsed.ts, migration 168): the row's name on a listing, and each in a word
+    condition: { label: CONDITION_WORDS.label, words: Object.fromEntries(CONDITIONS) },
+    // Reviews & advice (src/lib/articles.ts, migration 168): its sections in order, what advice is gathered under, the pages'
+    // sentences with their blanks in braces, what a piece without a picture shows, and how many words a minute people read
+    reading: { sections: ARTICLE_SECTIONS.map((s) => ({ ...s, topics: (ARTICLE_TOPICS[s.key] ?? []).map(([key, name]) => ({ key, name })) })), page: READING_PAGE, article: ARTICLE_PAGE, about: ARTICLES_ABOUT,
+      art: ARTICLE_ART.map(([drawing, colour]) => ({ drawing, colour })), pace: READ_PACE },
+    // the New Car Showroom (src/lib/newCars.ts, migration 168): its sentences, and each thing a version of a model can say
+    showroom: { page: SHOWROOM_PAGE, facts: VERSION_FACTS.map(([key, label, say]) => ({ key, label, say })) },
     // help writing a listing (src/lib/describe.ts and priceGuide.ts, register section 92): the description panel's words,
     // what the API says, its limits and what can be picked, by group, with the categories each is for (describeTagsFor(),
     // held by app.json's describeTags); the price guide's sentences with their blanks ({n}, {low}, {mid}, {high}, {sold},
@@ -839,6 +849,34 @@ const appCases = {
     { category: 'boat-parts', kind: 'outboards', condition: 'used', make: 'Yamaha', model: 'F90', variant: 'long shaft' }, { category: 'car-parts', kind: 'exterior', condition: 'used', make: 'Toyota', model: 'HiLux' },
     { category: 'motorbike-parts', kind: 'exhausts', condition: 'new', make: 'Yamaha', model: null }, { category: 'motorbike-parts', kind: 'other', condition: null, model: 'MT-07' }, { category: 'car-stereos', kind: null, condition: 'refurbished' }]
     .map((lot) => ({ lot, out: partFacts(lot).filter(([, v]) => v) })),
+  // new, a demonstrator or used (migration 168): what a card says, what choosing one answers with it, and a card's line
+  conditionTag: ['cars', 'boats', 'wrecked-cars', 'car-parts', null].flatMap((category) => ['new', 'demo', 'used', null, 'refurbished'].map((condition) => ({ category, condition, out: conditionTag(category, condition) }))),
+  pickCondition: [['cars', ''], ['cars', 'registered'], ['cars', 'unregistered'], ['boats', ''], ['car-parts', ''], ['caravans', '']].flatMap(([category, registration]) => ['new', 'demo', 'used'].map((c) => ({ category, registration, c, out: pickCondition({ category, registration }, c) }))),
+  specLine: [{ category: 'cars', condition: 'new', odometer: 38, transmission: 'Automatic', fuel: 'Diesel' }, { category: 'cars', condition: 'demo', odometer: 2900 }, { category: 'cars', condition: 'used', odometer: 142000, transmission: 'Automatic', fuel: 'Diesel' },
+    { category: 'cars', condition: null, fuel: 'Petrol' }, { category: 'motorbikes', condition: 'new', odometer: 4, engine_cc: 689, lams: true }, { category: 'caravans', condition: 'new', kind: 'caravan', berths: 4, length_m: 6 }, { category: 'boats', condition: 'demo', kind: 'tinny', length_m: 4.2, hours: 12 },
+    { category: 'trucks', condition: 'new', odometer: 120 }, { category: 'trailers', condition: 'new', kind: 'box', gvm_kg: 2000 }]
+    .map((lot) => ({ lot, out: specLine(lot) })),
+  // Reviews & advice: a card's line, who wrote it, when, how long it takes, and its drawing
+  articles: [{ id: 1, section: 'reviews', words: 900, author: 'Jo Marsh', published_at: '2026-12-02T03:00:00Z' }, { id: 2, section: 'reviews', words: 219, author: 'Kai Reid', publisher: 'Sample Motoring', author_role: 'road tester', published_at: '2026-12-02T14:30:00Z', changed_at: '2026-12-04T03:00:00Z' },
+    { id: 3, section: 'news', words: 0, published_at: '2026-01-31T15:00:00Z', changed_at: '2026-01-31T16:00:00Z' }, { id: 4, section: 'features', words: 1200, author: 'Jo Marsh', paid_by: 'Sample Tyres', published_at: '2026-07-01T00:00:00Z' },
+    { id: 5, section: 'buying', topic: 'deal', words: 331, author: 'The Tyrebiter team', published_at: '2026-12-19T03:00:00Z', changed_at: '2026-12-20T03:00:00Z', checked_on: '2026-12-30' }, { id: 6, section: 'selling', words: 440, author: 'The Tyrebiter team', author_role: 'editors', published_at: '2026-12-19T03:00:00Z' },
+    { id: 15, section: 'buying', words: 5, published_at: 'soon' }]
+    .map((a) => ({ a, line: articleLine(a), by: articleByline(a), dates: articleDates(a), minutes: readMinutes(a.words), art: articleArt(a.id) })),
+  articleDay: ['2026-12-30', '2026-12-29T13:59:59Z', '2026-12-29T14:00:00.123456+00:00', '', null, 'soon'].map((at) => ({ at, out: articleDay(at) })),
+  latestArticles: [[], [{ items: [] }], [{ items: [{ id: 1, published_at: '2026-12-02T03:00:00Z' }, { id: 2, published_at: '2026-12-01T03:00:00Z' }] }, { items: [{ id: 3, published_at: '2026-12-02T03:00:00+00:00' }, { id: 9, published_at: '2026-12-02T13:30:00.5+10:00' }] },
+    { items: [{ id: 5, published_at: '2026-11-02T03:00:00Z' }] }]].map((sections) => ({ sections, out: latestArticles(sections).map((a) => a.id) })),
+  articleCount: [0, 1, 2, 1234].map((n) => ({ n, out: articleCount(n) })),
+  // the New Car Showroom: what's here of a make or model, its price, and a data company's versions as a table
+  hereLine: [[0, 0], [1, 0], [3, 1], [0, 1], [0, 2], [1200, 0]].map(([n, demo]) => ({ new: n, demo, out: hereLine({ new: n, demo }) })),
+  fromLine: [{ here_from: 47990, from: 45000, state: 'QLD' }, { from: 45000, state: 'QLD' }, { from: 45000 }, { here_from: 0, from: 0 }, {}].map((x) => ({ x, out: fromLine(x) })),
+  modelCount: [0, 1, 14].map((n) => ({ n, out: modelCount(n) })),
+  versions: (() => {
+    const v = { year: 2026, state: 'QLD', source: 'Sample Data', at: '2026-12-28T20:00:00Z', rows: [
+      { name: 'Workmate', price: 47990, engine: '2.4 litre turbo', fuel: 'Diesel', trans: 'Manual', drive: 'Rear-wheel drive', power_kw: 110, torque_nm: 400, litres: 7.1, co2: 186, seats: 5, tow_kg: 2500, warranty: '5 years, unlimited km' },
+      { name: 'SR5', price: 64990.5, engine: '2.8 litre turbo', fuel: 'Diesel', trans: 'Automatic', power_kw: 150, torque_nm: 500, litres: 8, tow_kg: 3500 }, { name: 'BEV', kwh: 23.5, range_km: 315, seats: 5 }] };
+    const bare = { ...v, rows: [{ name: 'Workmate', fuel: 'Diesel' }, { name: 'SR5', fuel: '' }] };
+    return [[v, 'Queensland'], [v, null], [bare, 'Queensland']].map(([versions, place]) => ({ versions, place, rows: versionRows(versions), note: versionNote(versions, articleDay(versions.at), place) }));
+  })(),
   // near a place (migration 123): the search's place in words, a suggestion's line, and how far each card is
   nearLine: [['Toowoomba, QLD 4350', null], ['4350', '100'], ['Fortitude Valley, QLD 4006', '10'], ['2620', '75']].map(([near, within]) => ({ near, within, out: nearLine(near, within) })),
   placeLine: [{ name: 'Toowoomba', state: 'QLD', postcode: '4350', label: 'Toowoomba, QLD 4350' }, { name: null, state: 'QLD', postcode: '4350', label: '4350' }]

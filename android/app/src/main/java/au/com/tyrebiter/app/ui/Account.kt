@@ -1,5 +1,6 @@
 package au.com.tyrebiter.app.ui
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -44,6 +46,7 @@ import au.com.tyrebiter.app.data.Me
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.Profile
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.Showroom
 import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.data.confirmEmail
 import kotlinx.coroutines.CancellationException
@@ -110,7 +113,10 @@ private fun rememberSignOut(member: MemberSession, nav: Nav): Pair<Boolean, () -
 /** One of My Tyrebiter's pages in its menu: its name, what's in it (or a count of what's waiting), and where it goes: a
  *  screen here, or a page on the website ([web]). */
 private class MenuItem(val title: String, val route: Route?, val icon: Ico, val sub: String? = null, val badge: Int = 0, val web: String? = null) {
-    fun open(nav: Nav, here: (Route) -> Unit) { route?.let(here) ?: web?.let(nav.web) }
+    /** [web]: a page of ours by its path, or a partner's whole address. */
+    fun open(nav: Nav, context: Context, here: (Route) -> Unit) {
+        route?.let(here) ?: web?.let { if (it.startsWith("/")) nav.web(it) else Browser.open(context, it) }
+    }
 }
 
 /** Every page My Tyrebiter's menu leads to, in order. */
@@ -141,6 +147,16 @@ private fun menuItems(me: Me, p: Profile, shared: Shared, unread: Int, config: A
         MenuItem(courier["menu"], Route.Couriers(), Ico.Box, courier["lede"]).takeIf { p.couriers || config?.couriers == true },
         // Value my car (migration 161), once it can price enough to be any use
         MenuItem(shared.words.value.page["name"], Route.Value(), Ico.Truck).takeIf { config?.value?.shown == true },
+        // the New Car Showroom (migration 168): ours, or a partner's own website
+        config?.showroom?.let { s ->
+            val name = shared.words.showroom["title"]
+            when (s) {
+                Showroom.Ours -> MenuItem(name, Route.Showroom, Ico.Truck)
+                is Showroom.Partner -> MenuItem(name, null, Ico.Truck, shared.words.showroom.fill("partner", "name" to s.name), web = s.url)
+            }
+        },
+        // and Reviews & advice, while there's something to read
+        MenuItem(shared.words.reading.page["title"], Route.Reading, Ico.Doc, shared.words.reading.page["lede"]).takeIf { config?.reading == true },
         MenuItem("Alerts", Route.Alerts, Ico.Chat, "Choose what we send, and how"),
         MenuItem("Your details", Route.Details, Ico.User, "Name, address, member name, password"),
         MenuItem(shared.words.security("title"), Route.Security, Ico.Check, shared.words.security("stepsHeading")).takeIf { me.config?.ownSignIn == true },
@@ -153,6 +169,7 @@ private fun menuItems(me: Me, p: Profile, shared: Shared, unread: Int, config: A
  */
 @Composable
 fun AccountMenu(at: Route, shared: Shared, nav: Nav) {
+    val context = LocalContext.current
     val member = LocalMember.current
     val me = member.me ?: return
     val p = me.profile ?: return
@@ -171,7 +188,7 @@ fun AccountMenu(at: Route, shared: Shared, nav: Nav) {
             SideItem("Overview", Ico.Home, at == Route.Account) { open(Route.Account) }
             SideItem("My listings", Ico.Truck, at.menu == Route.MyListings()) { open(Route.MyListings()) }
             menuItems(me, p, shared, member.unread, LocalAppConfig.current, spinsWaiting()).filter { it.route == null || it.route.beside }.forEach { m ->
-                SideItem(m.title, m.icon, m.route != null && at.menu == m.route, value = m.sub.takeIf { m.route == Route.Balance }) { m.open(nav, open) }
+                SideItem(m.title, m.icon, m.route != null && at.menu == m.route, value = m.sub.takeIf { m.route == Route.Balance }) { m.open(nav, context, open) }
             }
             HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = C.line)
             SideItem("Help", Ico.Doc, at.menu == Route.Help()) { open(Route.Help()) }
@@ -197,6 +214,7 @@ private fun SideItem(title: String, icon: Ico, on: Boolean, value: String? = nul
 
 @Composable
 fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int, min: Double, signingOut: Boolean, signOut: () -> Unit) {
+    val context = LocalContext.current
     Column(
         Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(28.dp),
@@ -229,7 +247,7 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
         // the menu, unless it's beside the page already (a wide window)
         val beside = LocalMenuBeside.current
         if (!beside) Column {
-            menuItems(me, p, shared, unread, LocalAppConfig.current, spinsWaiting()).forEach { m -> MenuRow(m.title, { m.open(nav, nav.go) }, sub = m.sub, icon = m.icon, badge = m.badge) }
+            menuItems(me, p, shared, unread, LocalAppConfig.current, spinsWaiting()).forEach { m -> MenuRow(m.title, { m.open(nav, context, nav.go) }, sub = m.sub, icon = m.icon, badge = m.badge) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Selling.", style = T.d3, modifier = Modifier.semantics { heading() })

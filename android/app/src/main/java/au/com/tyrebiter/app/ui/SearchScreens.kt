@@ -670,6 +670,8 @@ private fun FilterGroup(
             FilterChips(f, change, words["any"], words.safetyRatings, "safety", null)
             Text(words["safetyHint"], style = T.small)
         }
+        // new, demonstrators or used (migration 168)
+        "cond" -> FilterSection(words["condition"]) { FilterChips(f, change, words["any"], words.conditions, "cond", null) }
         "seller" -> FilterSection(words["seller"]) { FilterChips(f, change, words["any"], words.sellers, "seller", null) }
         "rego" -> FilterSection(words["rego"]) { FilterChips(f, change, words["any"], words.regos, "rego", null) }
         "wo" -> FilterSection(words["writeOff"]) { FilterChips(f, change, words["any"], words.writeOffs, "wo", null) }

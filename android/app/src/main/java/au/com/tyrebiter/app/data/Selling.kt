@@ -36,7 +36,12 @@ import java.time.ZonedDateTime
 data class ListField(
     val key: String = "", val label: String = "", val input: String = "text", val choices: List<Choice> = emptyList(),
     val placeholder: String = "", val hint: String = "", val max: Int? = null,
-)
+    /** What it starts as, and what each choice means, said under them ("New or used": migration 168). */
+    val start: String = "", val hints: Map<String, String> = emptyMap(),
+) {
+    /** The choices this member has: only a business has a demonstrator. */
+    fun choices(business: Boolean): List<Choice> = if (business) choices else choices.filter { !it.business }
+}
 
 /** How it's sold: an auction, or an asking price, with what each means. */
 @Serializable
@@ -170,6 +175,13 @@ data class ListingForm(val values: Map<String, JsonElement> = emptyMap()) {
     fun with(key: String, flag: Boolean) = copy(values = values + (key to JsonPrimitive(flag)))
     fun list(key: String): List<String> = (values[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
     fun with(key: String, list: List<String>) = copy(values = values + (key to JsonArray(list.map { JsonPrimitive(it) })))
+
+    /** Choosing new, a demonstrator or used (pickCondition(); [asks]: the details its category asks for): something new has
+     *  never been registered, so that's answered with it while it hasn't been. */
+    fun picked(condition: String, asks: List<ListField>): ListingForm {
+        val f = with("condition", condition)
+        return if (condition == "new" && f.text("registration").isEmpty() && asks.any { it.key == "registration" }) f.with("registration", "unregistered") else f
+    }
 
     /** The shipping costs, as they're typed (one without a name or a price is refused by the API, in the website's words). */
     val shipping: List<ShipRow>

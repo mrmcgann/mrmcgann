@@ -711,6 +711,9 @@ struct FilterGroups: View {
                 chips(words.safetyRatings, "safety", f, counts: nil)
                 Text(words["safetyHint"]).font(Txt.small).foregroundStyle(Palette.muted)
             }
+        case "cond":
+            // new, demonstrators or used (migration 168)
+            section(words["condition"]) { chips(words.conditions, "cond", f, counts: nil) }
         case "seller":
             section(words["seller"]) { chips(words.sellers, "seller", f, counts: nil) }
         case "rego":

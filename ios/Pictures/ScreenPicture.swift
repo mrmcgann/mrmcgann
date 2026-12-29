@@ -21,6 +21,7 @@ struct ScreenPicture {
     static let checking = "2026-12-28T02:00:00Z"
     static let sending = "2026-12-29T02:00:00Z"
     static let spinning = "2026-12-30T00:00:00Z"
+    static let reading = "2026-12-31T00:00:00Z"
 
     /// The app as it opens from a link to the website ("/lot/10599"); with none, on Discover.
     static func link(_ name: String, _ link: String? = nil, at: String = browsing, member: Bool = false, answers: [String: String] = [:],
@@ -65,6 +66,29 @@ struct ScreenPicture {
     /// What can be done before buying, all of it on (migrations 159 and 160).
     static let beforeYouBuy = AppConfig(background: true, vehicle: AppConfig.Vehicle(check: 6.6, report: 24.95, inspections: true, mechanics: true),
                                         value: AppConfig.Value(on: true, shown: true, plates: true))
+
+    /// There's something to read, and new cars to look at (migration 168).
+    static let reads = AppConfig(reading: true, showroom: .ours)
+    static let review = "2026-ford-ranger-wildtrak-the-one-to-beat"
+    static let guide = "putting-it-in-your-name"
+
+    /// A dealer's draft of a car, before it says whether it's new.
+    static let newDraft = """
+    {"id":10743,"status":"draft","form":{"category":"cars","kind":"ute","condition":"demo","title":"2026 Ford Ranger Wildtrak","description":"Our own demonstrator, with every service done here.","make":"Ford",
+    "model":"Ranger","variant":"Wildtrak","year":"2026","odometer":"4200","registration":"registered","suburb":"Yatala","state":"QLD","postcode":"4207","sale":"classified","pickup":"allowed","shipping":[],
+    "pay_methods":["bank"]},"photos":[],"confirmed":false,"address":"","addressNotes":"","bank":null,"mediaMax":20,"video":null,"videoStore":true,"shipTemplate":null,"edit":null}
+    """
+
+    /// The member as a business (migration 87): only one has a demonstrator.
+    static let businessMe: String = {
+        let file = Room.project.appendingPathComponent("tests/fixtures/api/me.json")
+        guard let data = try? Data(contentsOf: file), var me = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], var profile = me["profile"] as? [String: Any]
+        else { return "me.json" }
+        profile["membership"] = "business"
+        profile["company_name"] = "Westside Trucks Pty Ltd"
+        me["profile"] = profile
+        return (try? JSONSerialization.data(withJSONObject: me)).map { String(decoding: $0, as: UTF8.self) } ?? "me.json"
+    }()
 
     /// The member with a business of her own: its owner, so her menu has its 360° spins.
     static let dealerMe: String = {
@@ -114,7 +138,7 @@ struct ScreenPicture {
 
     static let all: [ScreenPicture] = [
         .link("Discover"),
-        .link("Discover, for a member", member: true),
+        .link("Discover, for a member", member: true) { $0.app.config = reads },
         .link("Discover, can't reach Tyrebiter") { $0.app.outage = ReachBanner(title: "We're looking into a problem with logging in.", line: "Investigating.") },
         .link("Categories") { $0.nav.go(.categories) },
         .link("Search") { $0.nav.go(.search) },
@@ -255,6 +279,31 @@ struct ScreenPicture {
         .link("Stores", "/stores", at: shopping),
         .link("A store", "/stores/westside-trucks", at: shopping),
         .link("Compare", "/compare?ids=10599,10432,10633", at: shopping),
+        // Reviews & advice and the New Car Showroom (migration 168): the front page, a list, a review, a guide, then the
+        // showroom's front page, a make and a model, and a partner's in its place
+        .link("Reviews and advice", "/reviews-advice", at: reading) { $0.app.config = reads },
+        .link("Car reviews", "/reviews-advice/reviews", at: reading, answers: ["/api/articles/list": "articles-reviews.json"]) { $0.app.config = reads },
+        .link("Buying advice", "/reviews-advice/buying", at: reading, answers: ["/api/articles/list": "articles-buying.json"]) { $0.app.config = reads },
+        ScreenPicture(name: "An article", at: reading, answers: ["/api/articles/\(review)": "article.json"]) { room in
+            room.app.config = reads
+            room.nav.go(.article(section: "reviews", slug: review))
+            return AnyView(RootView())
+        },
+        ScreenPicture(name: "A buying guide", at: reading, answers: ["/api/articles/\(guide)": "article-guide.json"]) { room in
+            room.app.config = reads
+            room.nav.go(.article(section: "buying", slug: guide))
+            return AnyView(RootView())
+        },
+        .link("New Car Showroom", "/new-cars", at: reading) { $0.app.config = reads },
+        .link("New Car Showroom, a partner's", "/new-cars", at: reading, answers: ["/api/new-cars": "{\"makes\":[],\"new\":0,\"demo\":0,\"kinds\":[],\"latest\":[]}"]) {
+            $0.app.config = AppConfig(reading: true, showroom: .partner(name: "Sample Reviews", url: URL(string: "https://reviews.example.com/new-cars")!))
+        },
+        .link("A make in the showroom", "/new-cars/ford", at: reading, answers: ["/api/new-cars/ford": "new-cars-make.json"]) { $0.app.config = reads },
+        .link("A model in the showroom", "/new-cars/ford/ranger", at: reading, answers: ["/api/new-cars/ford/ranger": "new-cars-model.json"]) { $0.app.config = reads },
+        // new, a demonstrator or used, asked first of a business
+        ScreenPicture(name: "List an item, new or used", at: reading, member: true, answers: ["/api/me": businessMe, "/api/listings": newDraft]) { _ in
+            AnyView(NavigationStack { ListItemView(draftId: 10743, opens: "details") })
+        },
         .link("Finance", "/finance?lot=10599", at: shopping, answers: ["/api/lots/10599": "lot-finance.json"]),
         .link("Insurance", "/insurance?lot=10599", at: shopping, answers: ["/api/lots/10599": "lot-finance.json"]),
         .link("Marketplace terms", "/terms", at: shopping),

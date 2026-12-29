@@ -338,7 +338,9 @@ struct ListingBody: View {
             return Words.partFacts(lot, variant: listing.facts.variant, c).map { Fact(label: $0.0, value: $0.1) }
         }
         let candidates: [(String, String?)] = [
-            ("Year", lot.year.map(String.init)), ("Make", lot.make), ("Model", lot.model), ("Kilometres", Words.km(lot.odometer)),
+            ("Year", lot.year.map(String.init)), ("Make", lot.make), ("Model", lot.model),
+            // new, a demonstrator or used (migration 168), once its seller has said
+            (app.words.condition?.label ?? "", app.words.condition?.word(lot.condition)), ("Kilometres", Words.km(lot.odometer)),
             ("Body", listing.facts.body), ("Engine", listing.facts.engine), ("Transmission", lot.transmission), ("Fuel", lot.fuel),
             ("Kind", app.shared.kindLabel(lot.category, lot.kind)), ("Colour", listing.facts.colour),
             ("Registration", Words.registrationLine(lot.registration, state: listing.facts.regoState, until: listing.facts.regoExpiry)),

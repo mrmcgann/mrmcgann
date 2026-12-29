@@ -336,7 +336,8 @@ class ListItemModel(private val member: MemberSession, val w: SellWords) : ViewM
     }
 
     fun pickCategory(key: String, parts: Boolean) {
-        if (form.category != key) form = form.with("kind", "")
+        // its kind, and whether it's new, a demonstrator or used (migration 168), are asked afresh: a vehicle starts as used
+        if (form.category != key) form = form.with("kind", "").with("condition", w.fields[key]?.firstOrNull { it.key == "condition" }?.start.orEmpty())
         // a price it can't show the way it does (migration 164) goes back to the full one
         form = w.priceStep.keep(form, key).with("category", key)
         // a way of selling it doesn't have (Buy Now only is parts': migration 89) goes back to an auction
@@ -935,17 +936,19 @@ private fun lockHint(shared: Shared, key: String) = shared.words.mine.editLocks[
  */
 @Composable
 private fun DetailField(model: ListItemModel, f: ListField, shared: Shared) {
-    val value = model.form.text(f.key)
+    val value = model.form.text(f.key).ifEmpty { f.start }
     val locked = model.isLocked(f.key)
     if (f.input == "choice") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(f.label, style = T.label)
-            ChipRow(f.choices.map { it.id to it.label }, value, enabled = !locked, edges = true) {
-                model.form = model.form.with(f.key, it)
+            // only a business has a demonstrator (migration 168)
+            ChipRow(f.choices(LocalMember.current.profile?.isBusiness == true).map { it.id to it.label }, value, enabled = !locked, edges = true) {
+                model.form = if (f.key == "condition") model.form.picked(it, model.w.fields[model.form.category].orEmpty()) else model.form.with(f.key, it)
                 // registered after all: the VIN they'd typed is out of sight now, so it isn't kept
                 if (f.key == "registration" && it == "registered" && !model.cameWithVin) model.form = model.form.with("vin", "")
             }
             if (locked) Text(lockHint(shared, f.key), style = T.small)
+            else f.hints[value]?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small, modifier = Modifier.testTag("list-${f.key}-hint")) }
         }
     } else {
         Field(
@@ -1072,7 +1075,7 @@ private fun AskingPrice(model: ListItemModel, way: String, shared: Shared, nav: 
     }
     when (way) {
         "poa" -> {
-            SwitchRow(step.words["isNew"], form.text("condition") == "new") { model.form = model.form.with("condition", if (it) "new" else "") }
+            SwitchRow(step.words["isNew"], form.text("condition") == "new") { model.form = model.form.picked(if (it) "new" else "used", model.w.fields[form.category].orEmpty()) }
             Text(step.words["isNewHint"], style = T.small)
         }
         "plus_gst" -> {

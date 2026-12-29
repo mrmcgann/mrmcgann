@@ -269,7 +269,11 @@ struct ListItemView: View {
     private var typedTitle: String { form.text("title").trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private func choose(_ c: TyrebiterKit.Category) {
-        if form.category != c.key { form.set("kind", "") }
+        if form.category != c.key {
+            // its kind, and whether it's new, a demonstrator or used (migration 168), are asked afresh: a vehicle starts as used
+            form.set("kind", "")
+            form.set("condition", w?.fields[c.key]?.first { $0.key == "condition" }?.start ?? "")
+        }
         // a price it can't show the way it does (migration 164) goes back to the full one
         if let step = w?.priceStep { form.keepWay(in: c.key, step: step) }
         form.set("category", c.key)
@@ -317,7 +321,7 @@ struct ListItemView: View {
             }
         }
         if way == "poa" {
-            Toggle(step.words["isNew"], isOn: Binding(get: { form.text("condition") == "new" }, set: { form.set("condition", $0 ? "new" : "") }))
+            Toggle(step.words["isNew"], isOn: Binding(get: { form.text("condition") == "new" }, set: { form.pick(condition: $0 ? "new" : "used", asks: w?.fields[form.category] ?? []) }))
                 .font(Txt.body).tint(Palette.blueFill)
             Text(step.words["isNewHint"]).font(Txt.small).foregroundStyle(Palette.muted)
         } else if way == "plus_gst" {
@@ -398,16 +402,23 @@ struct ListItemView: View {
     private func field(_ f: ListField) -> some View {
         let locked = isLocked(f.key)
         if f.input == "choice" {
+            let typed = form.text(f.key), value = typed.isEmpty ? f.start : typed
+            // only a business has a demonstrator (migration 168)
+            let choices = f.choices(business: member.profile?.isBusiness == true).map { (value: $0.value, label: $0.label) }
             VStack(alignment: .leading, spacing: 8) {
                 Text(f.label).font(Txt.label).foregroundStyle(Palette.ink)
-                ChipRow(choices: f.choices.map { (value: $0.value, label: $0.label) }, selected: form.text(f.key), edges: true) {
-                    form.set(f.key, $0)
+                ChipRow(choices: choices, selected: value, edges: true) {
+                    if f.key == "condition" { form.pick(condition: $0, asks: w?.fields[form.category] ?? []) } else { form.set(f.key, $0) }
                     // registered after all: the VIN they'd typed is out of sight now, so it isn't kept
                     if f.key == "registration" && $0 == "registered" && !cameWithVin { form.set("vin", "") }
                 }
                     .disabled(locked)
                     .opacity(locked ? 0.6 : 1)
-                if locked { Text(lockHint(f.key)).font(Txt.small).foregroundStyle(Palette.muted) }
+                if locked {
+                    Text(lockHint(f.key)).font(Txt.small).foregroundStyle(Palette.muted)
+                } else if let hint = f.hints[value], !hint.isEmpty {
+                    Text(hint).font(Txt.small).foregroundStyle(Palette.muted).accessibilityIdentifier("list-\(f.key)-hint")
+                }
             }
         } else {
             FieldBox(label: f.label, text: text(f.key), hint: locked ? lockHint(f.key) : (f.hint.isEmpty ? nil : f.hint),

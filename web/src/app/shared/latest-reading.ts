@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of } from 'rxjs';
-import { READING, READING_PAGE, type ArticleCard as Card } from '@/lib/articles';
+import { READING, READING_PAGE, latestArticles, type ArticleCard as Card } from '@/lib/articles';
 import { Api } from '../core/api';
 import { ArticleCard } from './article-card';
 
@@ -25,9 +25,5 @@ export class LatestReading {
   readonly w = READING_PAGE;
   readonly root = READING;
   private readonly front = toSignal(inject(Api).get<{ sections: { items: Card[] }[] }>('/api/articles').pipe(catchError(() => of({ sections: [] }))), { initialValue: { sections: [] } });
-  readonly items = computed(() => latest(this.front().sections));
+  readonly items = computed(() => latestArticles(this.front().sections));
 }
-
-/** The newest four of every section's newest. */
-export const latest = (sections: { items: Card[] }[], n = 4): Card[] =>
-  sections.flatMap((s) => s.items).sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at) || b.id - a.id).slice(0, n);
