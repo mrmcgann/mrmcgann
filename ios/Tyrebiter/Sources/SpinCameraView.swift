@@ -265,6 +265,8 @@ final class SpinCamera {
     /// How far out a wider lens goes (0.5, say), or nil when there isn't one, and whether that's the one in use.
     private(set) var widest: Double?
     private(set) var wide = false
+    /// Whether the right-hand end of the screen is clear: the front camera's at the other one, as most people hold it.
+    private(set) var clear = true
     var failed = false
     let sensors: Bool
     @ObservationIgnored let seen = SpinSeen()
@@ -385,6 +387,7 @@ final class SpinCamera {
         }
         guard again || now != angle else { return }
         angle = now
+        clear = seen.screen != .landscapeLeft
         seen.turn(now)
         feed.turn(now)
     }
@@ -553,8 +556,8 @@ private struct SpinCameraScreen: View {
         ZStack {
             Color.black.ignoresSafeArea()
             Seen(view: camera.seen).ignoresSafeArea()
-            SpinOverlay(taker: camera.taker, sensors: camera.sensors, widest: camera.widest, wide: camera.wide, failed: camera.failed, w: w, lens: camera.lens, go: camera.go,
-                        back: camera.stop, close: close)
+            SpinOverlay(taker: camera.taker, sensors: camera.sensors, widest: camera.widest, wide: camera.wide, failed: camera.failed, clear: camera.clear, w: w,
+                        lens: camera.lens, go: camera.go, back: camera.stop, close: close)
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
@@ -608,6 +611,8 @@ struct SpinOverlay: View {
     let widest: Double?
     let wide: Bool
     let failed: Bool
+    /// Whether the screen's right-hand end is clear, so what's pressed there can go right out to it.
+    var clear = true
     let w: SpinMakeWords
     let lens: (Bool) -> Void
     let go: () -> Void
@@ -638,6 +643,8 @@ struct SpinOverlay: View {
     var body: some View {
         GeometryReader { geo in
             let across = geo.size.width > geo.size.height
+            // beside the camera's picture rather than over it, as far as a screen on its side goes
+            let out = across && clear ? geo.safeAreaInsets.trailing : 0
             ZStack {
                 if sensors && !failed { LevelLine(tilt: taker.tilt, level: taker.side && abs(taker.tilt) <= taker.rules.limits.level) }
                 if taker.stage == .counting {
@@ -657,12 +664,12 @@ struct SpinOverlay: View {
                     ZStack(alignment: .topTrailing) {
                         // as wide as Cancel where there's room, so what it says is over the middle of the picture
                         if across { PillButton(title: a["cancel"], kind: .white, height: 44) {}.hidden().accessibilityHidden(true) }
-                        if let widest, !going { lensButton(widest) }
+                        if let widest, !going { lensButton(widest).offset(x: out) }
                     }
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
                 // Start and Stop stay where they are, under a thumb, whatever else there is to say
-                if across { ring.frame(maxWidth: .infinity, alignment: .trailing) }
+                if across { ring.frame(maxWidth: .infinity, alignment: .trailing).offset(x: out) }
                 VStack(spacing: 12) {
                     if taker.enough { PillButton(title: a["back"], kind: .white, height: 48, action: back) }
                     if going {
@@ -674,8 +681,8 @@ struct SpinOverlay: View {
                 }
                 .frame(maxHeight: .infinity, alignment: .bottom)
             }
+            .padding(16)
         }
-        .padding(16)
         // over the camera's picture it's the same day and night
         .onBright()
         .onChange(of: says, initial: true) { _, now in say(now?.text) }
