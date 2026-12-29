@@ -8271,6 +8271,27 @@
         "trucks": "trucks"
       }
     },
+    "map": {
+      "words": {
+        "title": "Where to find us.",
+        "directions": "Get directions",
+        "closer": "Closer",
+        "further": "Further out",
+        "credit": "© OpenStreetMap",
+        "creditHref": "https://www.openstreetmap.org/copyright",
+        "alt": "Map with a pin on {name}",
+        "elsewhere": "This listing is in {where}, not at this address. Ask them where you can see it."
+      },
+      "steps": [
+        "Showing the business and the numbers around it",
+        "Showing the streets around it",
+        "Showing the suburbs around it",
+        "Showing the whole city or region"
+      ],
+      "start": 1,
+      "width": 720,
+      "height": 400
+    },
     "compare": {
       "tick": "Compare",
       "full": "Compare up to 4. Remove one first.",

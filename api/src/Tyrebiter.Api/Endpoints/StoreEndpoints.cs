@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Maps;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
 
@@ -60,10 +61,11 @@ public static partial class StoreEndpoints
     /// <summary>
     /// GET /api/stores/{slug}: a store's page (store_page(): its branding and words, its record) and what it has live as
     /// cards, best placed first, with the fees for their prices, its top picks (migration 108) as cards in its own order,
-    /// and its other locations (migration 109: the stores on show it's linked with, by name, each with its logo's address).
+    /// and its other locations (migration 109: the stores on show it's linked with, by name, each with its logo's address),
+    /// and its pin on the map with the pictures' addresses (migration 166: store.map, null without a pin).
     /// Not found unless it's on show. A minute here and at the edge.
     /// </summary>
-    internal static async Task<IResult> Page(string slug, HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site)
+    internal static async Task<IResult> Page(string slug, HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site, StoreMaps maps)
     {
         var key = Stores.Lower(Js.Trim(slug));
         var json = key.Length is < 3 or > 40 ? null : await cache.GetAsync($"store:{key}", TimeSpan.FromSeconds(60), () => db.ScalarAsync(Caller.Anon, $"""
@@ -87,6 +89,7 @@ public static partial class StoreEndpoints
         }
         var body = JsonNode.Parse(json)!.AsObject();
         body["fees"] = JsonNode.Parse(await PublicEndpoints.FeesAsync(db, cache));
+        if (body["store"] is JsonObject s) s["map"] = await maps.ShownAsync(key, s["lat"], s["lng"]);
         Edge.Public(ctx, 60, 300);
         return Edge.Json(body.ToJsonString());
     }
@@ -94,10 +97,10 @@ public static partial class StoreEndpoints
     /// <summary>
     /// GET /api/account/store: the member's own store to set up (the first website's /account/store): the store (draft or
     /// not), what only they see of it (the licence they gave, when it was checked, a cancellation, our note), the last 24
-    /// payments, what a store costs and whether the setup is still due, and what a store needs of them (a business's name
-    /// and ABN, their ID checked).
+    /// payments, what a store costs and whether the setup is still due, what a store needs of them (a business's name
+    /// and ABN, their ID checked), and whether there's a map to put its pin on (maps).
     /// </summary>
-    internal static async Task<IResult> Mine(HttpContext ctx, Db db, IOptions<SiteOptions> site)
+    internal static async Task<IResult> Mine(HttpContext ctx, Db db, IOptions<SiteOptions> site, StoreMaps maps)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
@@ -136,6 +139,7 @@ public static partial class StoreEndpoints
             ["used"] = int.TryParse(used, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : 0,
         };
         body.Remove("prices");
+        body["maps"] = await maps.ReadyAsync();
         return Edge.Json(body.ToJsonString());
     }
 
@@ -201,6 +205,8 @@ public static partial class StoreEndpoints
         };
         // its street address and postcode (migration 110), when they're sent: a form that doesn't send them keeps them
         foreach (var k in AddressFields) if (b.Has(k)) clean[k] = b[k]?.DeepClone();
+        // its pin on the map (migration 166), when it's sent: null takes it off, and left out it stays with the same address
+        if (b.Has("pin")) clean["pin"] = b["pin"]?.DeepClone();
         // the store's own pages and banners, when they come as lists (store_save() keeps them as they are otherwise, and
         // takes only banners from the owner's own uploads)
         if (b["pages"] is JsonArray pages) clean["pages"] = pages.DeepClone();

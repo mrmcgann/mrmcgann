@@ -1,0 +1,76 @@
+# Makes our own map of Australia and puts it where the API draws businesses' maps from (infra/maps.tf, infra/README.md,
+# step 27): cut out of Protomaps' map of the world, which is made from OpenStreetMap's data every day. By itself each
+# quarter, so new streets turn up, or from GitHub (the website or the app): Actions → "Map data" → Run workflow. It does
+# nothing until the repository's Actions variables are set (`terraform output map_data`). It signs in to Google Cloud as a
+# service account of its own (Workload Identity Federation: no key is kept anywhere), which can use the map's bucket and
+# nothing else, and only from main.
+name: Map data
+
+on:
+  workflow_dispatch:
+  schedule:
+    # the 3rd of January, April, July and October, at 2:17 am in Brisbane
+    - cron: "17 16 2 1,4,7,10 *"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: map-data
+  cancel-in-progress: false
+
+jobs:
+  map:
+    name: Map data
+    if: vars.MAPS_BUCKET != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      BUCKET: ${{ vars.MAPS_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.STATUS_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.MAPS_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Which map is the newest, and whether we have it
+        id: plan
+        run: |
+          gcloud storage ls "gs://$BUCKET/" > "$RUNNER_TEMP/names.txt"
+          node scripts/map-data.mjs plan "$RUNNER_TEMP/names.txt"
+      - uses: actions/setup-go@v5
+        if: steps.plan.outputs.make == 'true'
+        with:
+          go-version: stable
+          cache: false
+      # Protomaps' own tool, at a version we've tried (Go checks what it downloads against its public record)
+      - name: Cut Australia out of the map of the world
+        if: steps.plan.outputs.make == 'true'
+        env:
+          BUILD: ${{ steps.plan.outputs.build }}
+          NAME: ${{ steps.plan.outputs.name }}
+          LEAST: ${{ steps.plan.outputs.least }}
+          MOST: ${{ steps.plan.outputs.most }}
+        run: |
+          go install github.com/protomaps/go-pmtiles@v1.31.2
+          tool="$(go env GOPATH)/bin/go-pmtiles"
+          "$tool" extract "https://build.protomaps.com/$BUILD.pmtiles" "$RUNNER_TEMP/$NAME" --region=infra/map-region.geojson --maxzoom=15
+          "$tool" verify "$RUNNER_TEMP/$NAME"
+          size=$(stat -c %s "$RUNNER_TEMP/$NAME")
+          echo "$NAME is $size bytes"
+          test "$size" -ge "$LEAST" && test "$size" -le "$MOST"
+      # the map first, then the note that says it's the newest, so nothing's ever pointed at a map that isn't all there
+      - name: Put it in place, and take away the ones before the last
+        if: steps.plan.outputs.make == 'true'
+        env:
+          NAME: ${{ steps.plan.outputs.name }}
+        run: |
+          gcloud storage cp --no-clobber "$RUNNER_TEMP/$NAME" "gs://$BUCKET/$NAME"
+          printf '{"file":"%s"}' "$NAME" > "$RUNNER_TEMP/australia.json"
+          gcloud storage cp "$RUNNER_TEMP/australia.json" "gs://$BUCKET/australia.json"
+          node scripts/map-data.mjs old "$RUNNER_TEMP/names.txt" "$NAME" | while read -r old; do gcloud storage rm "gs://$BUCKET/$old"; done

@@ -89,6 +89,8 @@ jobs:
           ! grep -q "has the following vulnerable packages" vulnerable.txt
       - name: The image Cloud Run runs (built from the root, as it carries the database's migrations)
         run: docker build -f api/Dockerfile --build-arg RELEASE=${{ github.sha }} -t tyrebiter-api .
+      - name: The image can draw our map pictures (Skia's own library and the lettering are in it)
+        run: docker run --rm tyrebiter-api draw-check
       # the database job as Cloud Run runs it, from that image: a database made and brought up to date, then again
       # with nothing to do (infra/database.tf)
       - name: The image's database job

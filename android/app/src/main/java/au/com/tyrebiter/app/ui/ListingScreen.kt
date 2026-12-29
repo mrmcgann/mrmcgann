@@ -64,6 +64,7 @@ import au.com.tyrebiter.app.BuildConfig
 import au.com.tyrebiter.app.data.AdLines
 import au.com.tyrebiter.app.data.BackgroundWords
 import au.com.tyrebiter.app.data.BuyLines
+import au.com.tyrebiter.app.data.CardLot
 import au.com.tyrebiter.app.data.FavouriteState
 import au.com.tyrebiter.app.data.Listing
 import au.com.tyrebiter.app.data.LotMe
@@ -324,7 +325,7 @@ fun ListingBody(
             Text(linked(listOf(buy.rightsFor(listing.trade.sellerType) + " ", "Your rights ›")) { nav.open("/terms#m-rights") }, style = T.small)
         }
 
-        listing.bundle.seller?.let { seller -> SellerBox(seller, bid.me, shared, nav, pad, askService) }
+        listing.bundle.seller?.let { seller -> SellerBox(seller, lot, bid.me, shared, nav, pad, askService) }
 
         Section(buy.lot["questions"], pad) {
             if (listing.bundle.questions.isEmpty()) Text(buy.question[if (lot.isAsking) "noneAsking" else "none"], style = T.muted)
@@ -378,9 +379,10 @@ fun ListingBody(
 }
 
 /** About the seller: their store (its page), or their member name (their page), feedback and favourite; a dealer's
- *  branded listing (migration 85) has the reference site's "about the dealer" section instead of the store's band. */
+ *  branded listing (migration 85) has the reference site's "about the dealer" section instead of the store's band; and where
+ *  the business is on our own map (migration 166), once it's put its pin there. */
 @Composable
-private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, modifier: Modifier, onAsk: ((ServiceTile) -> Unit)?) {
+private fun SellerBox(seller: SellerCard, lot: CardLot, me: LotMe?, shared: Shared, nav: Nav, modifier: Modifier, onAsk: ((ServiceTile) -> Unit)?) {
     val buy = shared.words.buy
     Section(buy.lot[if (seller.store?.branded == true) "dealer" else "seller"], modifier) {
         val store = seller.store
@@ -417,6 +419,10 @@ private fun SellerBox(seller: SellerCard, me: LotMe?, shared: Shared, nav: Nav, 
             if (seller.idVerified) Text("ID verified", style = T.small)
             Words.sinceLine(seller.since).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small) }
             name?.let { TextLink(buy.lot["sellerOther"], { nav.go(Route.Member(it)) }) }
+        }
+        // where the business is on our own map (migration 166), with directions; and that this one's kept somewhere else, when it is
+        if (store != null) store.map?.let { map ->
+            StoreMapBox(map, store.name, store.pin?.address.orEmpty(), shared.words.map, elsewhere = shared.words.map.elsewhere(lot.suburb, lot.state, store.pin))
         }
         seller.name?.let { name ->
             // the member's own side of the listing says whether they've saved this seller, and whether it's them

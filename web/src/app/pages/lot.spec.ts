@@ -81,6 +81,30 @@ const offers = {
 };
 const ours = { weekly: 155, amount: 40716, months: 60, rate: 7.5, comparison_rate: 8.1, basis: '$30,000 over 5 years', buyNow: false };
 
+/** Where its business is on our own map (migration 166): its pin with the address it's for, and the pictures. */
+const placed = (bundle: LotBundle, lot: Record<string, unknown> = {}) => ({
+  ...bundle, lot: { ...bundle.lot, ...lot },
+  seller: { ...bundle.seller!, store: { ...bundle.seller!.store!, pin: { lat: -27.5943, lng: 152.9282, street: '12 Example Street', suburb: 'Wacol', state: 'QLD', postcode: '4076' },
+    map: { lat: -27.5943, lng: 152.9282, steps: [0, 1, 2, 3].map((n) => ({ light: `/api/stores/westside-trucks/map/0123456789ab-${n}-light.webp`, dark: '' })) } } },
+}) as unknown as LotBundle;
+
+describe("A business's listing: where it is on the map (migration 166)", () => {
+  it('shows its map and address with any store, and says so when this listing is kept somewhere else', async () => {
+    const { q } = await page(placed(unbranded, { suburb: 'Wacol' }));
+    expect(q('lot-seller')!.contains(q('lot-map'))).toBe(true);
+    expect(q('store-map-picture')!.getAttribute('src')).toBe('/api/stores/westside-trucks/map/0123456789ab-1-light.webp');
+    expect(q('store-map-address')!.textContent).toBe('12 Example Street, Wacol QLD 4076');
+    expect(q('store-map-elsewhere')).toBeNull();
+    TestBed.resetTestingModule();
+    const other = await page(placed(branded));
+    expect(other.q('store-map-elsewhere')!.textContent).toBe('This listing is in Fortitude Valley, QLD, not at this address. Ask them where you can see it.');
+    TestBed.resetTestingModule();
+    expect((await page(branded)).q('lot-map')).toBeNull();
+    TestBed.resetTestingModule();
+    expect((await page(privately)).q('lot-map')).toBeNull();
+  });
+});
+
 describe("LotPage: a business's special and finance offers (migration 163)", () => {
   it('shows them with its price, in place of our lenders\' estimate, and asks about each from there', async () => {
     const { el, f, q } = await page({ ...branded, offers, finance: ours } as unknown as LotBundle);

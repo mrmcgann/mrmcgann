@@ -6,6 +6,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- built for the machine it's built on (Linux in CI and the image): only that system's copy of Skia comes with it, not
+         every system's, which would make the image three times the size -->
+    <UseCurrentRuntimeIdentifier>true</UseCurrentRuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <NoWarn>$(NoWarn);CA1515;CA1848;CA1873;CA2007;CA1062;CA1031;CA1303;CA1305;CA1307;CA1309;CA1310;CA1716;CA1720;CA1812;CA1852;CA2234;CA1054;CA1056;CA1002;CA1819;CA1308;CA1508</NoWarn>
   </PropertyGroup>

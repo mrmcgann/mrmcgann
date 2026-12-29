@@ -54,7 +54,26 @@ const promoted = {
   },
 };
 
+/** Its map as the API gives it (migration 166): its pin, and a picture for each step. */
+const mapped = { lat: -27.5552, lng: 153.0041, steps: [0, 1, 2, 3].map((i) => ({ light: `/api/stores/bea-trucks/map/0123456789ab-${i}-light.webp`, dark: `/api/stores/bea-trucks/map/0123456789ab-${i}-dark.webp` })) };
+
 describe('StorePage', () => {
+  it("shows its pin on our own map with directions (migration 166), and search engines where it is; without a pin, neither", async () => {
+    const f = await page({}, { ...served, store: { ...served.store, street: '12 Example Street', postcode: '4106', lat: mapped.lat, lng: mapped.lng, map: mapped } });
+    const el = f.nativeElement as HTMLElement;
+    const box = el.querySelector('[data-testid="store-map"]')!;
+    expect(box.querySelector('h2')!.textContent).toBe('Where to find us.');
+    expect(box.querySelector('[data-testid="store-map-picture"]')!.getAttribute('src')).toBe(mapped.steps[1].light);
+    expect(box.querySelector('[data-testid="store-map-address"]')!.textContent).toBe('12 Example Street, Rocklea QLD 4106');
+    expect(box.querySelector('[data-testid="store-map-elsewhere"]')).toBeNull();
+    const said = [...document.head.querySelectorAll('script[type="application/ld+json"]')].map((x) => x.textContent).join('');
+    expect(said).toContain('"geo":{"@type":"GeoCoordinates","latitude":-27.5552,"longitude":153.0041}');
+    TestBed.resetTestingModule();
+    const g = await page();
+    expect((g.nativeElement as HTMLElement).querySelector('[data-testid="store-map"]')).toBeNull();
+    expect([...document.head.querySelectorAll('script[type="application/ld+json"]')].map((x) => x.textContent).join('')).not.toContain('GeoCoordinates');
+  });
+
   it("shows its address and the dealer directory's page for its suburb (migration 110); without a place, neither", async () => {
     const f = await page({}, { ...served, store: { ...served.store, street: '12 Example Street', postcode: '4106', suburb: 'Mount Gravatt East' } });
     const el = f.nativeElement as HTMLElement;

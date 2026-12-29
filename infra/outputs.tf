@@ -47,6 +47,14 @@ output "status_notice" {
   })
 }
 
+output "map_data" {
+  description = "Set these as the repository's Actions variables too, for the workflow that makes our own map of Australia (README.md, step 27; empty until github_repo is set). It signs in with STATUS_IDENTITY_PROVIDER above."
+  value = var.github_repo == "" ? tomap({}) : tomap({
+    MAPS_SERVICE_ACCOUNT = google_service_account.map_data[0].email
+    MAPS_BUCKET          = google_storage_bucket.maps.name
+  })
+}
+
 output "watch" {
   description = "The outside watcher (README.md, step 14): set WATCH_SITE as the repository's Actions variable, and copy watch-secret from Secret Manager into its Actions secret WATCH_SECRET."
   value = {

@@ -124,15 +124,17 @@ export function breadcrumbJsonLd(items: [string, string][], siteUrl: string) {
   };
 }
 
-/** A business with a store, as search engines read it (migration 110): its name, page, logo, phone and address. */
+/** A business with a store, as search engines read it (migration 110): its name, page, logo, phone and address, and where
+ *  its pin is on the map (migration 166). */
 export interface BusinessForSeo { slug: string; name: string; phone?: string | null; logo_url?: string | null; street?: string | null; suburb?: string | null;
-  state?: string | null; postcode?: string | null }
+  state?: string | null; postcode?: string | null; lat?: number | null; lng?: number | null }
 function businessItem(b: BusinessForSeo, siteUrl: string) {
   const address = b.suburb || b.state ? { "@type": "PostalAddress", ...(b.street ? { streetAddress: b.street } : {}), ...(b.suburb ? { addressLocality: b.suburb } : {}),
     ...(b.state ? { addressRegion: b.state } : {}), ...(b.postcode ? { postalCode: b.postcode } : {}), addressCountry: "AU" } : null;
   return {
     "@type": "LocalBusiness", name: b.name, url: `${siteUrl}/stores/${b.slug}`,
     ...(b.logo_url ? { image: b.logo_url } : {}), ...(b.phone ? { telephone: b.phone } : {}), ...(address ? { address } : {}),
+    ...(typeof b.lat === "number" && typeof b.lng === "number" ? { geo: { "@type": "GeoCoordinates", latitude: b.lat, longitude: b.lng } } : {}),
   };
 }
 export const businessJsonLd = (b: BusinessForSeo, siteUrl: string) => ({ "@context": "https://schema.org", ...businessItem(b, siteUrl) });

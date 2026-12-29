@@ -516,10 +516,12 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var value: ValueWords?
     /// Shipping estimates and Book a courier (migration 162).
     public var courier: CourierWords?
+    /// A business's pin on the map (migration 166): its page's and its listings'.
+    public var map: MapWords?
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background, carRatings, services, beforeYouBuy, value, courier
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background, carRatings, services, beforeYouBuy, value, courier, map
     }
 
     public init(from decoder: Decoder) throws {
@@ -576,6 +578,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         beforeYouBuy = c.maybe(.beforeYouBuy)
         value = c.maybe(.value)
         courier = c.maybe(.courier)
+        map = c.maybe(.map)
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").

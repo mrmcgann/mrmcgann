@@ -96,6 +96,11 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "Status__Url"
         value = "https://${local.status_host}"
       }
+      # our own map of Australia, drawn on businesses' pages and listings (maps.tf): nothing's offered until there's one in it
+      env {
+        name  = "Maps__Bucket"
+        value = google_storage_bucket.maps.name
+      }
       env {
         name = "ConnectionStrings__Database"
         value_source {

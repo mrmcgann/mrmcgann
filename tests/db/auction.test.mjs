@@ -18277,6 +18277,106 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   r = (await c.query('select ledger_check() x')).rows[0].x; ok('boosts: the books still add up', Number(r.total ?? r.off ?? 0) === 0 && !(r.unbalanced?.length || r.members?.length), JSON.stringify(r).slice(0, 400));
 }
 
+// ---------- a business's pin on the map (migration 166): where its owner puts it, with its address, on its page and its listings ----------
+{
+  let r, q;
+  Object.assign(U, { PN1: '1660aaaa-0000-4000-8000-000000000166', PN2: '1660bbbb-0000-4000-8000-000000000166' });
+  for (const [k, email, company] of [['PN1', 'pn1@x.example', 'Paperbark Trucks Pty Ltd'], ['PN2', 'pn2@x.example', 'Quandong Motors Pty Ltd']]) {
+    await c.query(`insert into auth.users (id, email) values ($1, $2)`, [U[k], email]);
+    await c.query(`update profiles set details_done = true, first_name = 'Pip', last_name = 'Pin', id_status = 'verified', company_name = $2, abn = '51824753556', authenticated_at = now() where id = $1`, [U[k], company]);
+  }
+  const WHERE = { suburb: 'Yatala', state: 'QLD', street: '12 Example Road', postcode: '4207' };
+  const save = (who, f) => as(who, `select store_save($1::jsonb) id`, [JSON.stringify({ slug: who === 'PN1' ? 'paperbark-trucks' : 'quandong-motors', name: who === 'PN1' ? 'Paperbark Trucks' : 'Quandong Motors', ...f })]);
+  const pin = async (who = 'PN1') => { const x = (await c.query(`select lat, lng from stores where owner_id = $1`, [U[who]])).rows[0]; return x ? (x.lat === null && x.lng === null ? null : [Number(x.lat), Number(x.lng)]) : undefined; };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  // ---- where it can go, and what it needs
+  r = await save('PN1', { ...WHERE });
+  const S = Number(r.rows?.[0]?.id);
+  ok('pins: a store has none until its owner puts one on the map', S > 0 && (await pin()) === null, r.error);
+  for (const [f, words] of [
+    [{ ...WHERE, pin: 'here' }, "bad_pin:your pin didn't come through, so put it on the map again"], [{ ...WHERE, pin: { lat: '-27.75', lng: 153.22 } }, "didn't come through"],
+    [{ ...WHERE, pin: { lat: -27.75 } }, "didn't come through"], [{ ...WHERE, pin: [-27.75, 153.22] }, "didn't come through"],
+    [{ suburb: 'Yatala', state: 'QLD', postcode: '4207', street: '', pin: { lat: -27.75, lng: 153.22 } }, 'bad_pin:add your street address, suburb, state and postcode, then put your pin on the map'],
+    [{ ...WHERE, postcode: '', pin: { lat: -27.75, lng: 153.22 } }, 'then put your pin on the map'],
+    [{ ...WHERE, pin: { lat: -33.87, lng: 151.21 } }, 'bad_pin:your pin is a long way from Yatala, so move it to where your business is'],
+    [{ ...WHERE, pin: { lat: 27.75, lng: 153.22 } }, 'a long way from Yatala'], [{ ...WHERE, pin: { lat: -27.75, lng: 1e300 } }, 'a long way from Yatala'],
+  ]) {
+    r = await save('PN1', f);
+    ok(`pins: refused (${JSON.stringify(f.pin).slice(0, 30)})`, !!r.error && r.error.includes(words) && (await pin()) === null, r.error);
+  }
+  r = await save('PN1', { ...WHERE, pin: { lat: -27.7421234567, lng: 153.2287654321 } });
+  ok('pins: put where the owner says, to about a metre', !r.error && same(await pin(), [-27.74212, 153.22877]), JSON.stringify(r.error || await pin()));
+  r = await c.query(`update stores set street = null where id = ${S}`).then(() => ({}), (e) => ({ error: e.message }));
+  ok('pins: gone with its street address', !r.error && (await pin()) === null, r.error);
+  r = await c.query(`update stores set lat = -27.7, lng = 153.2 where id = ${S}`).then(() => ({}), (e) => ({ error: e.message }));
+  ok('pins: the table never keeps one without an address', !!r.error && r.error.includes('stores_pin'), r.error);
+
+  // ---- it goes with the address
+  const PUT = { lat: -27.74212, lng: 153.22877 };
+  await save('PN1', { ...WHERE, pin: PUT });
+  r = await save('PN1', { ...WHERE, tagline: 'Tippers and tilt trays' });
+  ok("pins: kept by a form that doesn't send it", !r.error && same(await pin(), [PUT.lat, PUT.lng]), JSON.stringify(r.error || await pin()));
+  r = await save('PN1', { suburb: 'yatala', state: 'qld', tagline: 'Tippers' });
+  ok("pins: and by one that doesn't send the street either", !r.error && same(await pin(), [PUT.lat, PUT.lng]), JSON.stringify(r.error || await pin()));
+  r = await save('PN1', { ...WHERE, street: '12  example rd' });
+  ok('pins: and when the same address is typed another way', !r.error && same(await pin(), [PUT.lat, PUT.lng]), JSON.stringify(r.error || await pin()));
+  for (const [f, what] of [[{ ...WHERE, street: '14 Example Road' }, 'another number'], [{ ...WHERE, street: '12 Sample Street' }, 'another street'], [{ ...WHERE, suburb: 'Stapylton' }, 'another suburb']]) {
+    await save('PN1', { ...WHERE, pin: PUT });
+    r = await save('PN1', f);
+    ok(`pins: off the map for ${what}, until it's put on the new place`, !r.error && (await pin()) === null, JSON.stringify(r.error || await pin()));
+  }
+  r = await save('PN1', { ...WHERE, street: '14 Example Road', pin: { lat: -27.7435, lng: 153.2301 } });
+  ok('pins: put on a new address as it is saved', !r.error && same(await pin(), [-27.7435, 153.2301]), JSON.stringify(r.error || await pin()));
+  r = await save('PN1', { ...WHERE, street: '14 Example Road', pin: null });
+  ok('pins: taken off by its owner', !r.error && (await pin()) === null, r.error);
+  r = await save('PN2', { ...WHERE, street: '3 Example Road', pin: { lat: -27.75, lng: 153.22 } });
+  ok("pins: put on as a store's first saved", !r.error && same(await pin('PN2'), [-27.75, 153.22]), JSON.stringify(r.error || await pin('PN2')));
+
+  // ---- buyers see it on the store's page and on its listings, only while the store's on show
+  await save('PN1', { ...WHERE, pin: PUT });
+  const LOT = Number((await c.query(`select nextval('lot_number_seq')::bigint x`)).rows[0].x);
+  await c.query(`insert into lots (id, status, title, category, vehicle_type, kind, make, model, year, odometer, state, suburb, postcode, method, asking_price, start_price, seller_id, condition, registration, pickup, shipping, pay_methods, take)
+    values ($1, 'draft', '2019 Paperbark tipper', 'trucks', 'truck', 'tipper', 'Paperbark', 'PT', 2019, 1200, 'QLD', 'Yatala', '4207', 'classified', 49500, 49500, $2, 'used', 'unregistered', 'allowed', '[]', '{bank}', 'Factory body with a towbar.')`, [LOT, U.PN1]);
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`update lots set status = 'live', starts_at = now(), ends_at = now() + interval '60 days', fees = '{"pay_mode": "direct"}'::jsonb where id = ${LOT}`);
+  await c.query(`alter table lots enable trigger user`);
+  const card = async () => (await as('anon', `select lot_seller_card(${LOT}) x`)).rows?.[0]?.x;
+  ok("pins: nobody's shown one before the store's on show", (await card())?.store === null && (await as('anon', `select store_page('paperbark-trucks') x`)).rows[0].x === null
+    && (await as('anon', `select lat from stores where id = ${S}`)).rows.length === 0, JSON.stringify((await card())?.store));
+  await c.query(`update stores set status = 'active', approval = 'approved', decided_at = now(), paid_until = now() + interval '20 days' where id = ${S}`);
+  q = await card();
+  ok('pins: a listing carries it with the address', same(q?.store?.pin, { lat: PUT.lat, lng: PUT.lng, state: 'QLD', street: '12 Example Road', suburb: 'Yatala', postcode: '4207' }), JSON.stringify(q?.store));
+  q = (await as('anon', `select store_page('paperbark-trucks') x`)).rows[0].x;
+  ok("pins: and the store's page", q?.store?.lat === PUT.lat && q.store.lng === PUT.lng && q.store.street === '12 Example Road', JSON.stringify(q?.store));
+
+  // ---- our team takes one off that isn't where the business is
+  for (const [who, id, why, words] of [['PN1', S, 'Not where it is', 'forbidden'], ['ADM', S, ' no ', 'reason_needed'], ['ADM', 999999999, 'Not where it is', 'not_found']]) {
+    r = await as(who, `select admin_store_pin_off(${id}, $1) x`, [why]);
+    ok(`pins: our team's switch refused (${words})`, !!r.error && r.error.includes(words), r.error);
+  }
+  r = await as('ADM', `select admin_store_pin_off(${S}, '  It is on somebody''s house. ') x`);
+  ok('pins: taken off by our team', !r.error && r.rows[0].x.ok === true && r.rows[0].x.slug === 'paperbark-trucks' && (await pin()) === null, r.error);
+  q = (await c.query(`select title, body, link from notifications where user_id = $1 and title like '%pin%' order by id desc limit 1`, [U.PN1])).rows[0];
+  ok('pins: its owner told why, and how to put it back', q?.title === "We've taken your pin off the map" && q.link === '/account/store'
+    && q.body === "Buyers don't see a map with Paperbark Trucks on it any more: It is on somebody's house. Your address still shows. You can put the pin where your business is on Your store.", JSON.stringify(q));
+  q = (await c.query(`select actor, detail from store_activity where store_id = ${S} and action = 'pin_off'`)).rows;
+  ok("pins: and in its team's activity as ours, never who", q.length === 1 && q[0].actor === null && q[0].detail.tyrebiter === true, JSON.stringify(q));
+  r = await as('ADM', `select admin_store_pin_off(${S}, 'Not where it is') x`);
+  ok("pins: a business without one can't have it taken off", !!r.error && r.error.includes('store_pin:that business has no pin on the map'), r.error);
+  q = (await card())?.store;
+  ok('pins: its listings show no map then', !!q && q.pin === null, JSON.stringify(q));
+
+  // ---- only the server puts one in
+  for (const f of [`store_pin_put(${S}, '{"lat": -27.7, "lng": 153.2}')`, `store_pin_limits()`]) for (const who of ['PN1', 'anon']) {
+    r = await as(who, `select ${f}`);
+    ok(`pins: never by a member or a visitor (${who}, ${f.slice(0, 14)})`, !!r.error && /permission denied/.test(r.error), r.error);
+  }
+  r = await as('PN1', `update stores set lat = -27.7, lng = 153.2 where id = ${S}`);
+  ok('pins: nor straight into the table', (!!r.error || r.count === 0) && (await pin()) === null, r.error);
+  await c.query(`delete from lots where id = ${LOT}`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

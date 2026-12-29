@@ -440,6 +440,11 @@ struct ListingBody: View {
                     .buttonStyle(PressStyle())
                 }
             }
+            // where the business is on our own map (migration 166), with directions; and that this one's kept somewhere else, when it is
+            if let store = seller.store, let map = store.map {
+                StoreMapView(map: map, name: store.name, address: store.pin?.address ?? "",
+                             elsewhere: app.words.map?.elsewhere(suburb: listing.lot.suburb, state: listing.lot.state, pin: store.pin) ?? "")
+            }
             if let name = seller.name { FavouriteSellerButton(name: name, hint: true) }
         }
     }

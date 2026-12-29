@@ -16,11 +16,15 @@ import { privatePage } from '../../core/page';
 import { errorText } from '../../core/errors';
 import { AccountNav } from '../../shared/account-nav';
 import { DealerPackage, type DealerFacts } from '../../shared/dealer-package';
+import { PinEditor } from '../../shared/pin-editor';
+import { pinAddress, type StorePin } from '@/lib/storeMap';
 import { Photo } from '../../shared/photo';
 
 /** The member's own store (GET /api/account/store). */
 interface Mine {
-  store: (StoreForm & { id: number; slug: string; colour: string; status: 'draft' | 'active' | 'suspended'; approval: 'asked' | 'approved' | 'declined'; paid_until: string | null; live: boolean }) | null;
+  store: (StoreForm & { id: number; slug: string; colour: string; status: 'draft' | 'active' | 'suspended'; approval: 'asked' | 'approved' | 'declined'; paid_until: string | null; live: boolean;
+    /** its pin on the map (migration 166), or null */
+    lat?: number | null; lng?: number | null }) | null;
   private: { dealer_licence: string | null; dealer_licence_state: string | null; licence_checked_at: string | null; cancel_at: string | null; note: string | null; declined_why: string | null;
     // its plan (migration 75): the store on its own or a dealer package, a cheaper one waiting, and whether our team has cleared it for one
     plan: string | null; listing_limit: number | null; next_plan: string | null; next_limit: number | null; next_from: string | null; cleared: boolean } | null;
@@ -33,6 +37,8 @@ interface Mine {
   setup: number;
   /** dealer packages: each level's price a listing, the fewest and most listings, and how many the package covers now */
   dealer?: { packages: Record<string, number> | null; limits: { min?: number; max?: number } | null; used: number };
+  /** whether there's a map to put its pin on (migration 166) */
+  maps?: boolean;
 }
 
 const BLANK: StoreForm = { slug: '', name: '', colour: STORE_COLOURS[0][0], pages: [] };
@@ -46,7 +52,7 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
  */
 @Component({
   selector: 'tb-your-store',
-  imports: [RouterLink, AccountNav, DealerPackage, Photo],
+  imports: [RouterLink, AccountNav, DealerPackage, PinEditor, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap">
@@ -185,6 +191,7 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                   <label class="field"><span>{{ w.postcode }}</span><input class="input" inputmode="numeric" autocomplete="postal-code" [value]="f.postcode || ''" maxlength="4" (input)="set('postcode', $event)" data-testid="store-postcode" /></label>
                 </div>
                 <span class="hint" style="margin-top:-8px">{{ w.addressHint }}</span>
+                @if (m.maps) { <tb-pin-editor [address]="f" [pin]="pin()" [moved]="pinLeft()" [removed]="f.pin === null" (changed)="setPin($event)" /> }
                 <div class="grid2">
                   <label class="field"><span>{{ w.licence }}</span><input class="input" [value]="f.dealer_licence || ''" maxlength="40" (input)="set('dealer_licence', $event)" /></label>
                   <label class="field"><span>{{ w.licenceState }}</span>
@@ -346,6 +353,21 @@ export class YourStorePage {
     this.form.update((f) => ({ ...f, ...p }));
   }
 
+  /** its pin on the map (migration 166), and the address it was put on for: a different address leaves it behind */
+  private readonly pinFor = signal('');
+  private readonly savedPin = computed<StorePin | null>(() => { const s = this.m()?.store; return typeof s?.lat === 'number' && typeof s.lng === 'number' ? { lat: s.lat, lng: s.lng } : null; });
+  readonly pin = computed<StorePin | null>(() => {
+    const f = this.form(), here = pinAddress(f);
+    if (f.pin === null) return null;
+    if (f.pin) return this.pinFor() === here ? f.pin : null;
+    return this.savedPin() && here && here === pinAddress(this.m()?.store ?? {}) ? this.savedPin() : null;
+  });
+  readonly pinLeft = computed(() => this.form().pin !== null && !this.pin() && (!!this.form().pin || !!this.savedPin()));
+  setPin(pin: StorePin | null) {
+    this.pinFor.set(pinAddress(this.form()));
+    this.patch({ pin });
+  }
+
   /** the store's own pages (migration 65): up to 5, the usual ones offered by name */
   readonly pagesMax = STORE_PAGES_MAX;
   readonly titleMax = STORE_PAGE_TITLE_MAX;
@@ -432,7 +454,10 @@ export class YourStorePage {
     this.busy.set(true);
     this.msg.set(null);
     try {
-      await firstValueFrom(this.api.post('/api/stores', Object.fromEntries(FIELDS.map((k) => [k, f[k] ?? '']))));
+      // the pin goes only when it's been touched here, for the address it was put on (else the database keeps it, or lets it go with the address)
+      const pin = f.pin === null || (f.pin && this.pin()) ? { pin: f.pin } : {};
+      await firstValueFrom(this.api.post('/api/stores', { ...Object.fromEntries(FIELDS.map((k) => [k, f[k] ?? ''])), ...pin }));
+      this.patch({ pin: undefined });
       const st = this.m()?.store;
       const state = st?.paid_until ? 'live' : st?.approval === 'approved' ? 'approved' : 'asked';
       await this.reload();

@@ -5365,6 +5365,90 @@
  },
  {
   "fn": "friendly",
+  "input": "bad_pin",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bad_pin",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bad_pin",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "bad_pin",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bad_pin:123",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bad_pin:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bad_pin:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "bad_pin:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bad_pin:4500:1200",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bad_pin:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bad_pin:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "bad_pin:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "bad_pin:the seller has until Friday 5pm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "bad_pin:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "bad_pin:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "bad_pin:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "bad_postcode",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
@@ -36125,6 +36209,90 @@
  {
   "fn": "balance",
   "input": "store_not_approved:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_pin",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_pin",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_pin",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "store_pin",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_pin:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_pin:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_pin:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "store_pin:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_pin:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_pin:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_pin:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "store_pin:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_pin:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_pin:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_pin:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "store_pin:the seller has until Friday 5pm",
   "expect": null
  },
  {

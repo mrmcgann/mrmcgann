@@ -199,6 +199,7 @@ export function clockCases() {
   const vrr = rng(160);
   const cvr = rng(161);
   const cbr = rng(162);
+  const mpr = rng(166);
   const replyMarks = [{ last: iso(5 * 60_000) }, { last: pgIso(40 * 3600_000) }, { last: iso(10 * 60_000), refused: iso(2 * 3600_000) },
     { last: iso(3 * 3600_000), refused: iso(60_000) }, { refused: pgIso(2 * 3600_000) }, { refused: iso(24 * 3600_000) }, { refused: iso(24 * 3600_000 + 1) },
     { last: iso(60_000), refused: iso(60_000) }, { refused: iso(-5 * 60_000) }, { last: 'x', refused: 7 }, { last: '', refused: '' }, {}, 'x', [], null];
@@ -236,6 +237,10 @@ export function clockCases() {
     { ready: false, supplier: 'Transdirect (practice)', waiting: 0, why_off: { why: 'practice' } }, { ready: false, waiting: 2, oldest: 4000, why_off: { why: 'practice' } }, { ready: true, why_off: { why: 'practice' }, done: 2 }, { ready: false, waiting: 0, why_off: 'practice' },
     { ready: true, why_off: { why: 'price' } }, { ready: true, why_off: 'team', done: 1 }, { ready: true, done: 1, failed: 1, problem: 'x'.repeat(300) }, { ready: true, done: 0, failed: 1400 }, { ready: true, done: 9, failed: 2, late: 3 }, { ready: true, done: 1200, late: 1 },
     { ready: 'true', waiting: '3', oldest: '1200' }, { ready: true, waiting: null, oldest: 'x', late: 0.4, done: '7' }, {}, null, 'x', { ready: true }];
+  // our own map (migration 166)
+  const mapMarks = [{ ready: true, day: '2026-12-01', problem: null }, { ready: true, day: '2026-12-01' }, { ready: false, day: null, problem: "There's no map in its bucket yet" }, { ready: false },
+    { ready: true, day: '2025-01-04', problem: null }, { ready: true, day: '2025-01-04', problem: 'Refused: call 0412 345 678' }, { ready: true, day: '2026-06-30', problem: 'x'.repeat(300) },
+    { ready: true, day: null }, { ready: true, day: '2026-13-01' }, { ready: true, day: 'today' }, { ready: 'true', day: '2026-12-01' }, { ready: true, day: '1999-12-31' }, { ready: true, day: '2026-02-09', problem: 7 }, {}, null, 'x'];
   const entitlementMarks = [{ listings: 0, stores: 0, live: 120, examples: [] }, { listings: 1, stores: 0, live: 40, examples: [{ kind: 'listing', id: 10842, title: '2019 Toyota Corolla', shows: 'Premium', has: 'Standard' }] },
     { listings: 2, stores: 1, examples: [{ kind: 'listing', id: 12, title: null, shows: 'Basic + Highlight', has: null }, { kind: 'listing', id: 9, title: 'Café racer', shows: 'Standard', has: 'Basic' },
       { kind: 'store', id: 3, name: "Enid's Cars", paid_until: '2027-02-12T00:00:00+10:00', covered: null }] },
@@ -370,6 +375,11 @@ export function clockCases() {
     if (cbr() < 0.4) {
       const cbpick = (a) => a[Math.floor(cbr() * a.length)];
       s.marks = { ...(s.marks || {}), courier: { at: cbpick([iso(cbpick(ages)), pgIso(cbpick(ages)), iso(15 * 60_000), iso(15 * 60_000 + 1), '', null]), value: cbpick(courierMarks) } };
+    }
+    // our own map (migration 166), from its own generator too
+    if (mpr() < 0.4) {
+      const mpick = (a) => a[Math.floor(mpr() * a.length)];
+      s.marks = { ...(s.marks || {}), maps: { at: mpick([iso(mpick(ages)), pgIso(mpick(ages)), iso(120 * 60_000), iso(120 * 60_000 + 1), '', null]), value: mpick(mapMarks) } };
     }
     // staff roles (migration 128), from its own generator too
     if (tr() < 0.6) {

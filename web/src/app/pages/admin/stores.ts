@@ -18,11 +18,15 @@ import { OnlyOne, onlyOneId } from '../../shared/only-one';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 import { StoreBoosts } from './store-boosts';
+import { storeAddress } from '@/lib/pageWords';
+import { placeHref, type StorePin } from '@/lib/storeMap';
 import { StoreOffers, lenderDue, type StaffStoreOffers } from './store-offers';
 
 export interface StaffStore {
   id: number; slug: string; name: string; status: string; approval: string; asked_at: string | null; paid_until: string | null; abn: string | null; licence: string | null;
   owner_id: string; created_at: string;
+  /** its address, and its pin on the map (migration 166) */
+  street?: string | null; suburb?: string | null; state?: string | null; postcode?: string | null; lat?: number | null; lng?: number | null;
   store_private: { dealer_licence: string | null; dealer_licence_state: string | null; licence_checked_at: string | null; cancel_at: string | null; note: string | null;
     declined_why: string | null; plan?: string | null; listing_limit?: number | null; next_plan?: string | null; next_limit?: number | null; next_from?: string | null;
     dealer_ok_at?: string | null; dealer_ok_why?: string | null;
@@ -56,7 +60,8 @@ export interface StaffConnection {
  * first), the dealer licences waiting to be checked on the state's public register, then shown; suspending and
  * reinstating a store; stopping a business's watchlist offers without suspending it, saying why (migration 105);
  * switching off one connection of its dealer software, saying why (migration 106); taking a store out of its group of
- * other locations, saying why (migration 109); and the makes businesses ask us to show (migration 111), checked on the
+ * other locations, saying why (migration 109); taking its pin off the map when it isn't where the business is, saying why
+ * (migration 166); and the makes businesses ask us to show (migration 111), checked on the
  * maker's own dealer list: approved saying how, declined saying why, checked again a year on, or taken off saying why; and
  * the lenders their finance offers come from, checked the same way on ASIC's register, with their special and finance offers
  * (migration 163: StoreOffers). And boosts for dealers (migration 165: StoreBoosts): for sale or not, for cars or not, and who's boosted.
@@ -105,6 +110,7 @@ export interface StaffConnection {
         <p class="muted" style="margin:0" data-testid="stores-offers-lede">{{ w.offersLede }}</p>
         <p class="muted" style="margin:0" data-testid="stores-software-lede">{{ w.softwareLede }}</p>
         <p class="muted" style="margin:0" data-testid="stores-locations-lede">{{ w.locationsLede }}</p>
+        <p class="muted" style="margin:0" data-testid="stores-pin-lede">{{ w.pinLede }}</p>
         @for (s of rows; track s.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: s }" /> }
       </div>
       }
@@ -124,6 +130,7 @@ export interface StaffConnection {
             <br /><span [class.muted]="!!c.revoked_at" [attr.data-testid]="'store-software-' + c.id">{{ softwareLine(c) }}</span>
           }
           @if (s.locations?.length) { <br /><span data-testid="store-locations">{{ w.locations(names(s.locations)) }}</span> }
+          @if (pinOf(s); as pin) { <br /><span data-testid="store-pin">{{ w.pin(storeAddress(s)) }} · <a class="blue" [href]="placeHref(pin)" target="_blank" rel="noopener noreferrer">{{ w.pinSee }}</a></span> }
           @for (m of s.makes ?? []; track m.id) {
             <span style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:8px" [attr.data-testid]="'store-make-' + m.id">
               <span [class.muted]="m.status === 'declined' || m.status === 'removed'">
@@ -164,6 +171,9 @@ export interface StaffConnection {
           }
           @if (s.locations?.length) {
             <tb-staff-action action="location-out" [payload]="{ id: s.id }" [label]="w.locationOut" tone="bad" [field]="{ name: 'note', placeholder: w.locationOutWhy }" testid="store-location-out" (done)="after($event)" />
+          }
+          @if (pinOf(s)) {
+            <tb-staff-action action="store-pin-off" [payload]="{ id: s.id }" [label]="w.pinOff" tone="bad" [field]="{ name: 'note', placeholder: w.pinOffWhy }" testid="store-pin-off" (done)="after($event)" />
           }
           @if (onShow(s) && staff.canOpen('/admin/ads')) {
             <a class="btn btn-soft" style="height:38px;font-size:13px;padding:0 14px" routerLink="/admin/ads" [queryParams]="{ c: 'new', store: s.id }" fragment="campaign" data-testid="store-dealer-ads">{{ w.dealerAds }}</a>
@@ -225,6 +235,13 @@ export class AdminStoresPage {
   }
 
   /** on show (store_live(): approved, active and paid for), so Dealer Ads can be booked for it (migration 149) */
+  readonly storeAddress = storeAddress;
+  readonly placeHref = placeHref;
+  /** its pin on the map (migration 166), or null */
+  pinOf(s: StaffStore): StorePin | null {
+    return typeof s.lat === 'number' && typeof s.lng === 'number' ? { lat: s.lat, lng: s.lng } : null;
+  }
+
   onShow(s: StaffStore): boolean {
     return s.approval === 'approved' && s.status === 'active' && !!s.paid_until && new Date(s.paid_until).getTime() > Date.now();
   }

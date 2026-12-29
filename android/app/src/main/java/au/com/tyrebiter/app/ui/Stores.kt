@@ -271,9 +271,16 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                 }
             }
             across {
-                // its banners taking turns, then its top picks (migration 108: the listings it chose to show first, in its
-                // own order, side by side) and its other locations (migration 109), one item so the listings' place stays the same
+                // where it is on our own map (migration 166, its pin put there by its owner), its banners taking turns, then its
+                // top picks (migration 108: the listings it chose to show first, in its own order, side by side) and its other
+                // locations (migration 109), one item so the listings' place stays the same
                 Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                    s.map?.let { map ->
+                        Column(Modifier.widthIn(max = 960.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(shared.words.map["title"], style = T.d3, modifier = Modifier.semantics { heading() })
+                            StoreMapBox(map, s.name, StoreLines.address(s.street, s.suburb, s.state, s.postcode), shared.words.map)
+                        }
+                    }
                     if (s.promos.isNotEmpty()) Box(Modifier.widthIn(max = 960.dp)) {
                         StorePromos(s.promos, w, still) { p ->
                             cat = p.cat?.takeIf { it in shared.categories.map { c -> c.key } }

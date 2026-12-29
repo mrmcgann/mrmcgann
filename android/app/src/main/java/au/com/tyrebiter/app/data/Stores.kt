@@ -92,6 +92,8 @@ data class StorePage(
         @SerialName("trade_ins") val tradeIns: Boolean = false,
         /** What else it offers (migration 107; the reference site's Dealer Services), while its package includes them: none otherwise. */
         val services: List<DealerService> = emptyList(),
+        /** Where it is on the map (migration 166), once the business has put its pin there. */
+        val map: StoreMap? = null,
     )
 }
 

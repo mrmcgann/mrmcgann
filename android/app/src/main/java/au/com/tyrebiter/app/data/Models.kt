@@ -485,6 +485,8 @@ data class SharedWords(
     val beforeYouBuy: BeforeYouBuyWords = BeforeYouBuyWords(),
     /** Shipping estimates and Book a courier (migration 162). */
     val courier: CourierWords = CourierWords(),
+    /** A business's pin on the map (migration 166): its page's and its listings'. */
+    val map: MapWords = MapWords(),
     /** Value my car (migration 161): the page, the kinds it prices, and valuing by number plate. */
     val value: ValueWords = ValueWords(),
     /** A car's safety and fuel ratings on its listing (migration 158). */
@@ -595,6 +597,10 @@ data class SellerStore(
     val services: List<DealerService> = emptyList(),
     /** Live chat on a live listing while it's on (migration 137): its greeting, and whether anyone on its team is answering now. */
     val chat: StoreChat? = null,
+    /** Where it is on the map (migration 166), once the business has put its pin there: the pin with the address it's for, and
+     *  the pictures. Any store on show, whatever its package. */
+    val pin: StorePin? = null,
+    val map: StoreMap? = null,
 ) {
     /** Where it is: "Wacol, QLD". */
     val place: String get() = listOfNotNull(suburb, state).filter { it.isNotEmpty() }.joinToString(", ")

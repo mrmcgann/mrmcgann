@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Maps;
 using Tyrebiter.Api.Search;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
@@ -181,7 +182,7 @@ public static class PublicEndpoints
     }
 
     /// <summary>Everything public about one listing, for its page (the same bundle the apps read).</summary>
-    internal static async Task<IResult> Lot(long id, HttpContext ctx, Db db, PublicCache cache, Partners partners, Settings settings, IOptions<SiteOptions> site)
+    internal static async Task<IResult> Lot(long id, HttpContext ctx, Db db, PublicCache cache, Partners partners, Settings settings, IOptions<SiteOptions> site, StoreMaps maps)
     {
         if (id <= 0) return NotFound(ctx);
         var json = await cache.GetAsync($"lot:{id}", TimeSpan.FromSeconds(15), async () => await WithPartnersAsync(await db.ScalarAsync(Caller.Anon, $"""
@@ -238,6 +239,9 @@ public static class PublicEndpoints
         if (json is null) return NotFound(ctx);
         var body = JsonNode.Parse(json)!.AsObject();
         body["fees"] = JsonNode.Parse(await FeesAsync(db, cache));
+        // where its business is on the map (migration 166), with the pictures' addresses: null without a pin
+        if (body["seller"] is JsonObject seller && seller["store"] is JsonObject store)
+            store["map"] = await maps.ShownAsync((store["slug"] as JsonValue)?.GetValue<string>(), store["pin"]?["lat"], store["pin"]?["lng"]);
         Edge.Public(ctx, 15, 60);
         return Edge.Json(body.ToJsonString());
     }

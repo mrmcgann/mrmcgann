@@ -732,6 +732,12 @@ export const STORES_ADMIN = {
   locations: (names: readonly string[]) => `Other locations: ${names.join(", ")}`,
   locationOut: "Take it out of its group",
   locationOutWhy: "Why (its owner sees this)",
+  // a business's pin on the map (migration 166): one that isn't where the business is, say
+  pinLede: "If a business's pin isn't where the business is, take it off the map, saying why: its owner is told, and can put it back in the right place.",
+  pin: (address: string) => `Its pin on the map: ${address}`,
+  pinSee: "See where it points",
+  pinOff: "Take its pin off the map",
+  pinOffWhy: "Why (its owner sees this)",
   // the makes a business asks us to show (migration 111): checked on the maker's own dealer list before they show, and
   // again a year on
   makesToCheck: (n: number) => `Makes to check (${n})`,

@@ -203,6 +203,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // a business's dealer services (migration 107), its top picks (migration 108), its other locations (migration 109) and
     // the makes it's an authorised dealer for (migration 111)
     "dealer_services", "top_picks", "store_locations", "store_makes",
+    // a business's pin on the map (migration 166), for our team: its owner hears from storeError()
+    "store_pin",
     // its special and finance offers, and its lenders (migration 163)
     "listing_offer", "store_lender",
     // how an asking price shows (migration 164): plus GST or on application, who can and what for

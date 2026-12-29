@@ -44,6 +44,9 @@ import { Session } from '../core/session';
 import { AdSlot } from '../shared/ad-slot';
 import { CompareTick } from '../shared/compare';
 import { DealerBox } from '../shared/dealer-box';
+import { StoreMap } from '../shared/store-map';
+import { elsewhereLine } from '@/lib/storeMap';
+import { storeAddress } from '@/lib/pageWords';
 import { StorePromos } from '../shared/store-promos';
 import { ChatCard } from '../shared/chat-card';
 import { Photo } from '../shared/photo';
@@ -80,7 +83,7 @@ function details(lot: Lot, checked: boolean): [string, string][] {
  */
 @Component({
   selector: 'tb-lot',
-  imports: [NgTemplateOutlet, RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, OfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StorePromos, ChatCard, Photo, BackgroundCheck, FinanceOffer, SpecialOffer, BeforeYouBuy, RecordMark, CarRatingsBox],
+  imports: [NgTemplateOutlet, RouterLink, LotCard, FactIcon, Gallery, BidPanel, AskingBox, BuyBox, FixedOfferBox, OfferBox, QuestionBox, FavouriteSeller, ReportButton, AdSlot, CompareTick, DealerBox, StoreMap, StorePromos, ChatCard, Photo, BackgroundCheck, FinanceOffer, SpecialOffer, BeforeYouBuy, RecordMark, CarRatingsBox],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bundle(); as b) {
@@ -207,6 +210,10 @@ function details(lot: Lot, checked: boolean): [string, string][] {
                     <span class="muted">{{ since(s) }}</span>
                   </div>
                   @if (s.name) { <a class="blue" [routerLink]="['/members', s.name]" style="font-weight:700;align-self:center" data-testid="seller-other">{{ lotWords.sellerOther }}</a> }
+                }
+                @if (s.store?.map; as where) {
+                  <!-- where the business is on our own map (migration 166), with directions; and that this listing's somewhere else, when it is -->
+                  <tb-store-map [map]="where" [name]="s.store!.name" [address]="storeAddress(s.store!.pin ?? {})" [elsewhere]="elsewhere(b.lot, s.store!.pin ?? {})" data-testid="lot-map" />
                 }
                 @if (s.name) { <tb-favourite-seller [name]="s.name" [hint]="true" /> }
               </div>
@@ -337,6 +344,8 @@ export class LotPage {
   readonly noQuestions = QUESTION.none;
   readonly noQuestionsAsking = QUESTION.noneAsking;
   readonly lotWords = LOT_WORDS;
+  readonly storeAddress = storeAddress;
+  readonly elsewhere = elsewhereLine;
   readonly askingWords = ASKING_WORDS;
   readonly bidWords = BID_WORDS;
   /** No buyer fees, and the GST line for a GST-registered seller. */

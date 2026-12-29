@@ -363,9 +363,13 @@ public struct SellerStore: Decodable, Sendable, Hashable {
     public var services: [DealerService]
     /// Live chat on a live listing while it's on (migration 137): its greeting, and whether anyone on its team is answering now.
     public var chat: StoreChat?
+    /// Where it is on the map (migration 166), once the business has put its pin there: the pin with the address it's for,
+    /// and the pictures. Any store on show, whatever its package.
+    public var pin: StorePin?
+    public var map: StoreMap?
 
     enum CodingKeys: String, CodingKey {
-        case slug, name, colour, licence, forms, branded, tagline, about, website, suburb, state, hours, promos, listings, services, chat
+        case slug, name, colour, licence, forms, branded, tagline, about, website, suburb, state, hours, promos, listings, services, chat, pin, map
         case logoURL = "logo_url", bannerURL = "banner_url", standardText = "standard_text"
     }
 
@@ -390,6 +394,8 @@ public struct SellerStore: Decodable, Sendable, Hashable {
         standardText = c.maybe(.standardText)
         services = c.or(.services, [])
         chat = c.maybe(.chat)
+        pin = c.maybe(.pin)
+        map = c.maybe(.map)
     }
 
     /// Where it is: "Wacol, QLD".

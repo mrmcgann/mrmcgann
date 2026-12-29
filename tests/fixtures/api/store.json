@@ -1923,7 +1923,31 @@
     "kind": "finance",
     "link": null
    }
-  ]
+  ],
+  "lat": -27.59432,
+  "lng": 152.92817,
+  "map": {
+   "lat": -27.59432,
+   "lng": 152.92817,
+   "steps": [
+    {
+     "light": "/api/stores/westside-trucks/map/4b1f0c7de29a-0-light.webp",
+     "dark": "/api/stores/westside-trucks/map/4b1f0c7de29a-0-dark.webp"
+    },
+    {
+     "light": "/api/stores/westside-trucks/map/4b1f0c7de29a-1-light.webp",
+     "dark": "/api/stores/westside-trucks/map/4b1f0c7de29a-1-dark.webp"
+    },
+    {
+     "light": "/api/stores/westside-trucks/map/4b1f0c7de29a-2-light.webp",
+     "dark": "/api/stores/westside-trucks/map/4b1f0c7de29a-2-dark.webp"
+    },
+    {
+     "light": "/api/stores/westside-trucks/map/4b1f0c7de29a-3-light.webp",
+     "dark": "/api/stores/westside-trucks/map/4b1f0c7de29a-3-dark.webp"
+    }
+   ]
+  }
  },
  "member": "westsidetrucks",
  "summary": {

@@ -21,6 +21,7 @@ import { LEAD_WORDS, REFERRER_NOTE, consentText, isPostcode } from '../../src/li
 import { STORE_PROMO_SECONDS, STORE_SEARCH_FROM, storeCategories, storeSearch, storeStart } from '../../src/lib/stores.ts';
 import { DEALER_SERVICES, REPAIR_LICENCE, REPAIR_LICENCE_MAX, SERVICE_LINK, SERVICE_LINK_MAX, SERVICE_WORDS, serviceTiles } from '../../src/lib/dealerServices.ts';
 import { MAKE_CATEGORIES, MAKE_ERRORS, MAKE_KINDS, STORE_MAKES_MAX, authorisedSentence, makeChoices } from '../../src/lib/dealerMakes.ts';
+import { MAP_PICTURE, MAP_START, MAP_STEPS, MAP_WORDS, PIN_PICTURE, PIN_SAID, PIN_ZOOM, directionsHref, elsewhereLine, pinText } from '../../src/lib/storeMap.ts';
 import { formatAbn } from '../../src/lib/abn.ts';
 import { COMPARE_MAX, COMPARE_WORDS, cleanPicks, compareIds } from '../../src/lib/compare.ts';
 import { marketCompareRows } from '../../src/lib/compareRows.ts';
@@ -473,6 +474,10 @@ const apps = {
       // the makes it's an authorised dealer for (migration 111; dealerMakes.ts): what each can be for, in the marketplace's
       // order and as a sentence says it; the line itself is held by app.json's storeAuthorised
       makeCategories: [...MAKE_CATEGORIES], makeKinds: MAKE_KINDS },
+    // a business's pin on the map (migration 166; storeMap.ts), on its page and its listings: the words (each with its
+    // blank), which step it opens on, and a picture's size in points
+    map: { words: { ...Object.fromEntries(Object.entries(MAP_WORDS).filter(([, v]) => typeof v === 'string')), alt: MAP_WORDS.alt('{name}'), elsewhere: MAP_WORDS.elsewhere('{where}') },
+      steps: MAP_WORDS.steps, start: MAP_START, width: MAP_PICTURE.width, height: MAP_PICTURE.height },
     // compare (compare.ts, compareRows.ts, pageWords.ts): up to four listings side by side, the rows the apps write
     // their own way (marketCompareRows(), held by app.json), every category's name and each kind of seller
     compare: {
@@ -870,6 +875,10 @@ const appCases = {
     { suburb: '', state: '', listings: 3 }, { suburb: null, state: null, listings: 0 },
   ].map((o) => ({ ...o, out: storeLocationLine(o) })),
   // a store's address on its page (migration 110): its street, suburb, state and postcode
+  // a business's pin (storeMap.ts, migration 166): as every maps app reads it, directions to it, and a listing kept elsewhere
+  pinText: [[-27.74212, 153.22877], [-12.4, 130.9], [-42.8452, 147], [-9.00004, 142.123456]].map(([lat, lng]) => ({ lat, lng, out: pinText({ lat, lng }), directions: directionsHref({ lat, lng }) })),
+  elsewhereLine: [['Yatala', 'QLD'], [' yatala ', 'qld'], ['Yatala', 'NSW'], ['Dandenong', 'VIC'], ['', 'QLD'], [null, null], ['Yatala', null]].flatMap(([suburb, state]) =>
+    [{ suburb: 'Yatala', state: 'QLD' }, { suburb: null, state: null }].map((pin) => ({ listing: { suburb, state }, pin, out: elsewhereLine({ suburb, state }, pin) }))),
   storeAddress: [
     { street: '12 Example Street', suburb: 'Launceston', state: 'TAS', postcode: '7250' }, { street: null, suburb: 'Launceston', state: 'TAS', postcode: null },
     { street: null, suburb: 'Launceston', state: 'TAS', postcode: '7250' }, { street: null, suburb: null, state: 'TAS', postcode: null },
@@ -1971,6 +1980,9 @@ const out = {
   services: { names: SERVICE_NAMES, said: SERVICE_SAID, prices: DEFAULT_SERVICE_PRICES },
   // how an asking price shows (src/lib/priceWays.ts; Words/PriceWays.cs, migration 164): what each way's for, and what's wrong
   priceWays: { categories: PRICE_WAY_CATEGORIES, max: ASKING_MAX, errors: PRICE_WAY_ERRORS, words: { ...PRICE_WAYS } },
+  // a business's pin on the map (src/lib/storeMap.ts; Words/StoreMapWords.cs, migration 166): how close each picture is and
+  // its size, the picture a pin's put on over and how close that opens, and what the API says
+  storeMap: { steps: MAP_STEPS, picture: { ...MAP_PICTURE }, pinPicture: { ...PIN_PICTURE }, pinZoom: { ...PIN_ZOOM }, said: { ...PIN_SAID } },
   // special and finance offers on a business's listings (src/lib/listingOffers.ts; Words/ListingOffers.cs, migration 163): the
   // buyer's sentences with their blanks, the loans a comparison rate's worked out on, its warning, and a picture's size
   listingOffers: { view: { ...OFFER_VIEW }, bases: COMPARISON_BASES, warning: COMPARISON_WARNING, picture: { ...OFFER_PICTURE_SIZE, said: OFFER_PICTURE } },

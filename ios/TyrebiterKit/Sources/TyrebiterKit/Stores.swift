@@ -73,9 +73,11 @@ public struct StorePage: Decodable, Sendable {
         public var tradeIns: Bool
         /// What else it offers (migration 107; the reference site's Dealer Services), while its package includes them: none otherwise.
         public var services: [DealerService]
+        /// Where it is on the map (migration 166), once the business has put its pin there.
+        public var map: StoreMap?
 
         enum CodingKeys: String, CodingKey {
-            case slug, name, tagline, colour, abn, licence, phone, website, suburb, state, street, postcode, about, pages, promos, hours, services
+            case slug, name, tagline, colour, abn, licence, phone, website, suburb, state, street, postcode, about, pages, promos, hours, services, map
             case logoURL = "logo_url", bannerURL = "banner_url", tradeIns = "trade_ins"
         }
 
@@ -101,6 +103,7 @@ public struct StorePage: Decodable, Sendable {
             hours = ((try? c.decodeIfPresent([String: [String]?].self, forKey: .hours)) ?? nil)?.compactMapValues { $0 }.filter { $0.value.count == 2 } ?? [:]
             tradeIns = c.or(.tradeIns, false)
             services = c.or(.services, [])
+            map = c.maybe(.map)
         }
     }
 

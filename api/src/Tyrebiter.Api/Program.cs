@@ -11,6 +11,7 @@ using Npgsql;
 using Tyrebiter.Api;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Endpoints;
+using Tyrebiter.Api.Maps;
 using Tyrebiter.Api.Search;
 using Tyrebiter.Api.Services;
 
@@ -24,6 +25,13 @@ if (args.Length > 0 && DatabaseJobs.Names.Contains(args[0]))
 {
     var jobs = new ConfigurationBuilder().AddEnvironmentVariables().AddCommandLine(args[1..]).Build();
     Environment.ExitCode = await DatabaseJobs.RunAsync(args[0], jobs, Console.WriteLine);
+    return;
+}
+
+// CI's question to the image before it's used: can it draw our map pictures (Skia's library and the lettering are in it)?
+if (args is ["draw-check"])
+{
+    Console.WriteLine($"It can draw: {Tyrebiter.Api.Maps.MapPainter.Check()} bytes");
     return;
 }
 
@@ -96,6 +104,14 @@ var statusBucket = config["Status:Bucket"];
 if (!string.IsNullOrEmpty(statusBucket)) builder.Services.AddSingleton<IStatusStore>((_) => new CloudStatusStore(StorageClient.Create(), statusBucket));
 else builder.Services.AddSingleton<IStatusStore, NoStatusStore>();
 builder.Services.AddSingleton<StatusSite>();
+// our own map of Australia (Maps/), drawn for a business's page and its listings: kept in a private bucket the API reads a
+// piece at a time, or a small file on this machine in development; without either nobody's offered one
+var maps = config.GetSection("Maps").Get<MapOptions>() ?? new MapOptions();
+if (!string.IsNullOrEmpty(maps.Bucket)) builder.Services.AddSingleton<IMapShelf>((_) => new CloudMapShelf(StorageClient.Create(), maps.Bucket));
+else if (!string.IsNullOrEmpty(maps.File)) builder.Services.AddSingleton<IMapShelf>((_) => new LocalMapShelf(maps.File));
+else builder.Services.AddSingleton<IMapShelf, NoMapShelf>();
+builder.Services.AddSingleton<Atlas>();
+builder.Services.AddSingleton<StoreMaps>();
 // email (Resend) and the mobile check (Twilio Verify); without them, email goes to the log and test mode takes 123456
 var messages = new MessageOptions
 {
@@ -505,6 +521,7 @@ app.MapSellingEndpoints();
 app.MapListingsEndpoints();
 app.MapShipTemplateEndpoints();
 app.MapStoreEndpoints();
+app.MapStoreMapEndpoints();
 app.MapDealerEndpoints();
 app.MapStockEndpoints();
 app.MapShopEndpoints();

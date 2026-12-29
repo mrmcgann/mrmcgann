@@ -325,7 +325,37 @@
     }
    ],
    "logo_url": "https://photos.example/storage/store-images/00000000-0000-4000-8000-000000000501/logo-5d1c2f0e-7a4b-4c1e-9f3a-2b6c8d0e1f2a.png",
-   "banner_url": "https://photos.example/storage/store-images/00000000-0000-4000-8000-000000000501/banner-6e2d3f1a-8b5c-4d2f-a04b-3c7d9e1f2a3b.png"
+   "banner_url": "https://photos.example/storage/store-images/00000000-0000-4000-8000-000000000501/banner-6e2d3f1a-8b5c-4d2f-a04b-3c7d9e1f2a3b.png",
+   "pin": {
+    "lat": -27.59432,
+    "lng": 152.92817,
+    "state": "QLD",
+    "street": "28 Example Road",
+    "suburb": "Wacol",
+    "postcode": "4076"
+   },
+   "map": {
+    "lat": -27.59432,
+    "lng": 152.92817,
+    "steps": [
+     {
+      "light": "/api/stores/westside-trucks/map/4b1f0c7de29a-0-light.webp",
+      "dark": "/api/stores/westside-trucks/map/4b1f0c7de29a-0-dark.webp"
+     },
+     {
+      "light": "/api/stores/westside-trucks/map/4b1f0c7de29a-1-light.webp",
+      "dark": "/api/stores/westside-trucks/map/4b1f0c7de29a-1-dark.webp"
+     },
+     {
+      "light": "/api/stores/westside-trucks/map/4b1f0c7de29a-2-light.webp",
+      "dark": "/api/stores/westside-trucks/map/4b1f0c7de29a-2-dark.webp"
+     },
+     {
+      "light": "/api/stores/westside-trucks/map/4b1f0c7de29a-3-light.webp",
+      "dark": "/api/stores/westside-trucks/map/4b1f0c7de29a-3-dark.webp"
+     }
+    ]
+   }
   },
   "summary": {
    "total": 0,

@@ -289,6 +289,10 @@ store's page (About the seller on a listing opens it): its banner, logo and colo
 its feedback and record, its own pages opened in place, its banners taking turns (`StorePromos`: held while dragged,
 a pause button, still when the phone's animations are off; one with a category or a search narrows the listings), and
 every listing it has live, with the search box and categories from 7 live (`StoreLines.search()` = `storeSearch()`).
+Where it is on the map (migration 166; `docs/legal-basis.md` section 120) shows there and on each of its listings
+(`ui/StoreMap.kt`; `data/StoreMap.kt`): our own API's picture with the pin in its middle, dark when the phone is, closer
+or further out, its address, and "Get directions" (Google Maps' app, or the browser); a listing kept in another suburb
+says so. The screenshots show `map-light.webp` and `map-dark.webp`, a town that doesn't exist (`WithMap`).
 Compare is the website's too (`ui/CompareScreens.kt`; `data/Compare.kt`): "Compare" on a listing (not parts), four at
 most, kept in the app's own `SharedPreferences` only (`Comparing`, `LocalComparing`); the bar above the tabs
 (`CompareTray`); and the compare screen, the website's rows (`Compare.rows()` = `marketCompareRows()`). The screens

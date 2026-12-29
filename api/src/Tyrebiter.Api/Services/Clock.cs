@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Maps;
 using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Services;
@@ -29,7 +30,7 @@ public sealed class DatabaseErrorException : Exception
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
     StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, AutoPay autopay, SuggestEmails suggestEmails,
     ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails, BackgroundChecks background, FuelFigures fuel,
-    VehicleReports vehicleReports, ServiceSales services, PlateValues plateValues, CourierDesk couriers, ListingOfferDesk listingOffers)
+    VehicleReports vehicleReports, ServiceSales services, PlateValues plateValues, CourierDesk couriers, ListingOfferDesk listingOffers, StoreMaps maps)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -288,6 +289,8 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         });
         // Value my car by number plate (migration 161): the database told every minute whether a valuer's connected
         await Guard("number plate values", () => plateValues.MarkAsync());
+        // our own map (migration 166): whether it can be drawn and how old it is, for Site health
+        if (minute % 15 == 8) await Guard("maps", maps.MarkAsync);
         // the status page kept apart from the site (status.<domain>): what's posted, written there when it changes and every
         // few minutes besides (so the page can tell if this stops), and the page's own files once each time the API starts
         await Guard("status page", async () =>

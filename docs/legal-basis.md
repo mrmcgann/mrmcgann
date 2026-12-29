@@ -3345,3 +3345,40 @@ Sources:
 - ACCC, Trivago misled consumers: https://www.accc.gov.au/media-release/trivago-misled-consumers-about-hotel-room-rates; its penalties: https://www.accc.gov.au/media-release/trivago-to-pay-447-million-in-penalties-for-misleading-consumers-over-hotel-room-rates
 - Competition and Consumer Act 2010 (Cth), Schedule 2 (Australian Consumer Law), compilation of 1 July 2025: https://www.legislation.gov.au/C2004A00109/2025-07-01/2025-07-01/text/original/pdf/4
 - Unfair trading practices, in force 1 July 2027: https://ministers.treasury.gov.au/ministers/andrew-leigh-2025/media-releases/unfair-trading-tricks-and-traps-be-banned
+
+## 120. A map on each business's page and its listings (29 December 2026)
+
+Rory (29 December 2026 in Auckland): "Okay next please", the comparison's sixteenth. Trade Me tells its dealers they can put Google Maps in
+their listings and drop a pin where the dealership is. It doesn't say which packages have it. A dealer's page and one of its listings, read
+without running their scripts, gave the address as words only, and its dealer directory has no map, so exactly where its map sits, and how
+big, couldn't be seen from here. Ours is on the store's page and on each of its listings, with every store.
+
+The map is our own. Putting Google's or Apple's in a page would tell them who's looking at which dealer, and our pages load nothing from
+anyone else (section 27). So our API draws it from OpenStreetMap's data, in our colours, light and dark, the business's pin in the middle.
+Nothing's paid for each look: keeping the map of Australia is about 5 US cents a month.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Where a business is, is what the business says. It puts its own pin on, starting from its street, and the terms tell buyers so. Nothing we've worked out ourselves is ever shown to a buyer as where a business is. | `store_pin_put()`, `PinEditor`; `POST /api/account/store/find` (only its owner sees the start); terms s 14 | Australian Consumer Law (ACL) s 18 |
+| A pin is for one address. A new street, suburb, state or postcode takes it off until it's put on again, and it can't be more than 100 km from the middle of its suburb. | `stores_pin_follows()`, `store_pin_limits()`; seller terms s 11 | ACL s 18 |
+| A listing that's kept in another suburb says so, beside the map: "This listing is in Wacol, QLD, not at this address. Ask them where you can see it." | `elsewhereLine()` on the website and in both apps | ACL ss 18, 29(1) |
+| Somebody who works from home needn't show where. The street address and the pin are both the business's to leave out or take off at any time, and the terms and Help say to leave them off. | `store_save()`; seller terms s 11; Help "How do I put my business on the map?" | Privacy Act 1988 (Cth), Australian Privacy Principles (APPs) 1, 5 and 6 |
+| Our team takes off a pin that isn't where the business is, tells the business why, and leaves its address up. | `admin_store_pin_off()` (sales and safety; in the admin log) | seller terms s 11 |
+| Looking at a map tells nobody else anything. Its pictures come from our own servers, and their addresses say which business and which map, never who's looking. | `Maps/StoreMaps.cs`, `Maps/MapPainter.cs`; `tests/unit/storemap.test.mjs` fails if any page or app loads a map from a map company | APPs 1, 5 and 6; Privacy "Maps" |
+| "Get directions" is pressed or it isn't. It opens Google Maps, or Apple Maps from the iPhone app, at the business: we give it the business's place and nothing about the person. | `directionsHref()`; `StoreMapView.directions()`; Privacy "Maps" | APPs 5 and 6 |
+| OpenStreetMap is credited in the corner of every map, linked to its copyright page, which says its data is under the Open Database Licence. Our pictures are works made from it, so they stay ours and the data stays theirs. | `MAP_WORDS.credit`, `creditHref`; the unit test checks the website's two maps and both apps' | Open Database Licence 1.0, s 4.3; OpenStreetMap Foundation, attribution guideline (25 June 2021) |
+| The map can be wrong, and the terms say so: a street or a number can be missing or out of date, so check with the business before you set off. It's made again each quarter. | terms s 14; `.github/workflows/map-data.yml` | ACL s 18 |
+| The lettering is Plus Jakarta Sans, as on the rest of the site, and its licence goes wherever the fonts do. | `Maps/PlusJakartaSans-OFL.txt`, beside the fonts and in the API's own program | SIL Open Font License 1.1 |
+
+Found on the way: a web link that gives Apple Maps a pin has been reported to end up at the nearest place Apple knows, not at the pin. So
+the iPhone app hands Apple Maps the place itself, with the business's name.
+
+Not yet: a map in the dealer directory (Trade Me's has none), Australia's national address file (which would start more pins on their
+exact number), and the first website and the Expo app.
+
+Sources:
+- Trade Me Motors, for dealers: https://secure.trademe.co.nz/c/dealership/product/products; a dealer's page: https://www.trademe.co.nz/a/motors/dealer/turners-hamilton
+- OpenStreetMap, copyright and licence: https://www.openstreetmap.org/copyright; its Foundation's attribution guideline: https://osmfoundation.org/wiki/Attribution
+- Protomaps, its daily map of the world and what it asks for: https://docs.protomaps.com/basemaps/downloads
+- Apple's developer forum, on links with a pin: https://developer.apple.com/forums/thread/784030 and https://developer.apple.com/forums/thread/751832
+- Competition and Consumer Act 2010 (Cth), Schedule 2 (Australian Consumer Law), compilation of 1 July 2025: https://www.legislation.gov.au/C2004A00109/2025-07-01/2025-07-01/text/original/pdf/4

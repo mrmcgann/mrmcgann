@@ -271,6 +271,7 @@ struct StoreView: View {
                                 }
                             }
                         }
+                        if let map = page.store.map { place(page.store, map) }
                         if !page.store.promos.isEmpty, let w {
                             StorePromosView(promos: page.store.promos, words: w) { p in
                                 narrow(p)
@@ -391,6 +392,16 @@ struct StoreView: View {
             ForEach(s.pages) { p in InfoPageRow(page: p) }
             Text(w?["own"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
         }
+    }
+
+    /// Its pin on our own map (migration 166), put there by its owner, with its address and directions.
+    private func place(_ s: StorePage.Store, _ map: StoreMap) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(app.words.map?["title"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink)
+                .accessibilityAddTraits(.isHeader)
+            StoreMapView(map: map, name: s.name, address: StoreLines.address(street: s.street, suburb: s.suburb, state: s.state, postcode: s.postcode))
+        }
+        .frame(maxWidth: 960, alignment: .leading)
     }
 
     /// Its top picks (migration 108; the "Top picks" on a reference-site dealer's store page), side by side in its own

@@ -21,12 +21,16 @@ const mine = {
   price: 71.5, setup: 359.7, dealer: { packages: null, limits: null, used: 0 },
 };
 
-async function open() {
+async function open(over: Record<string, unknown> = {}) {
   const sent: [string, Record<string, unknown>][] = [];
   TestBed.configureTestingModule({
     providers: [provideRouter([]),
       { provide: Session, useValue: { me: signal(null), member: async () => ({ profile: {} }), load: async () => null } },
-      { provide: Api, useValue: { get: () => of(mine), post: (path: string, body: Record<string, unknown>) => { sent.push([path, body]); return of({ ok: true, id: 1 }); } } }],
+      { provide: Api, useValue: { get: () => of({ ...mine, ...over }), picture: () => of(new Blob(['webp'])),
+        post: (path: string, body: Record<string, unknown>) => {
+          sent.push([path, body]);
+          return of(path === '/api/account/store/find' ? { lat: -41.4391, lng: 147.1358, how: 'street', zoom: 17 } : { ok: true, id: 1 });
+        } } }],
   });
   const fixture = TestBed.createComponent(YourStorePage);
   fixture.detectChanges();
@@ -36,7 +40,7 @@ async function open() {
   const type = (id: string, value: string) => { const i = q(id)!; i.value = value; i.dispatchEvent(new Event('input')); fixture.detectChanges(); };
   const save = async () => { q('store-editor')!.dispatchEvent(new Event('submit', { cancelable: true })); await settle(); };
   await settle();
-  return { q, sent, type, save, el };
+  return { q, sent, type, save, settle, el };
 }
 
 describe('Your store: where it is (migration 110)', () => {
@@ -75,5 +79,48 @@ describe('Your store: what it says (migration 114)', () => {
     await save();
     expect(sent.length).toBe(1);
     expect(sent[0][1]).toMatchObject({ tagline: 'Utes and vans. No refunds for change of mind' });
+  });
+});
+
+describe('Your store: its pin on the map (migration 166)', () => {
+  const pinned = { maps: true, store: { ...mine.store, lat: -41.44, lng: 147.13 } };
+  const forms = (sent: [string, Record<string, unknown>][]) => sent.filter(([path]) => path === '/api/stores').map(([, body]) => body);
+
+  it("puts one on from its street, and sends it with the store; there's nothing to put it on without a map", async () => {
+    const { q, sent, save, settle } = await open({ maps: true });
+    expect(q('store-pin-map')).toBeNull();
+    q('store-pin-put')!.click();
+    await settle();
+    await save();
+    expect(sent[0]).toEqual(['/api/account/store/find', { street: '12 Example Street', suburb: 'Launceston', state: 'TAS', postcode: '7250' }]);
+    expect(forms(sent)[0]['pin']).toEqual({ lat: -41.4391, lng: 147.1358 });
+    TestBed.resetTestingModule();
+    const none = await open();
+    expect(none.q('store-pin')).toBeNull();
+    await none.save();
+    expect('pin' in forms(none.sent)[0]).toBe(false);
+  });
+
+  it("leaves a saved pin alone until it's touched, leaves it behind when the address changes, and takes it off", async () => {
+    const { q, sent, type, save, settle } = await open(pinned);
+    expect(q('store-pin-map')).not.toBeNull();
+    await save();
+    expect('pin' in forms(sent)[0]).toBe(false);
+    type('store-street', '99 Other Street');
+    expect(q('store-pin-map')).toBeNull();
+    expect(q('store-pin-moved')).not.toBeNull();
+    // saved without a new one: the database lets the old one go with its address
+    await save();
+    expect('pin' in forms(sent)[1]).toBe(false);
+    // put on for that address, then the address changed again: that one's left behind too
+    q('store-pin-put')!.click();
+    await settle();
+    await save();
+    expect(forms(sent)[2]['pin']).toEqual({ lat: -41.4391, lng: 147.1358 });
+    type('store-street', '12  EXAMPLE street');
+    expect(q('store-pin-map')).not.toBeNull();
+    q('store-pin-remove')!.click();
+    await save();
+    expect(forms(sent)[3]['pin']).toBeNull();
   });
 });

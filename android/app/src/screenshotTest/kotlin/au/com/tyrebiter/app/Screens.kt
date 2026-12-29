@@ -1,6 +1,7 @@
 package au.com.tyrebiter.app
 
 import android.content.res.Configuration
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -222,8 +223,10 @@ import kotlinx.serialization.json.jsonObject
 // The screens drawn from the API's own answers (saved in tests/fixtures/api), so a change to how they look shows up
 // in review: ./gradlew :app:updateDebugScreenshotTest to accept, :app:validateDebugScreenshotTest to check.
 
-private fun file(path: String) = listOf(File(path), File("app/$path")).first { it.exists() }.readText()
+private fun where(path: String) = listOf(File(path), File("app/$path")).first { it.exists() }
+private fun file(path: String) = where(path).readText()
 private fun fixture(name: String) = file("../../tests/fixtures/api/$name")
+private fun picture(path: String) = where(path).readBytes().let { BitmapFactory.decodeByteArray(it, 0, it.size) }
 private val shared get() = TyrebiterApi.json.decodeFromString(Shared.serializer(), file("src/main/assets/shared.json"))
 private val nav = Nav(go = {}, back = {}, web = {})
 /** Never asked for anything while the screens are drawn (it only would be if a button were pressed). */
@@ -472,6 +475,19 @@ fun ListingPreview() = Frame(Tab.Discover) {
     ListingBody(listing, remember { BidModel(api, listing) { browsing } }, shared, nav)
 }
 
+/** A business's map (migration 166), one of our own of a town that doesn't exist, in the look it's asked for
+ *  (tests/fixtures/api/map-light.webp and map-dark.webp); any other picture shows as it does without one. */
+@Composable
+private fun WithMap(content: @Composable () -> Unit) {
+    val maps = remember { listOf("light", "dark").associateWith { look -> picture("../../tests/fixtures/api/map-$look.webp").asImage() } }
+    val handler = AsyncImagePreviewHandler { loader, asked ->
+        val from = asked.data.toString()
+        val map = maps.getValue(if (from.endsWith("dark.webp")) "dark" else "light")
+        (if ("/map/" in from) AsyncImagePreviewHandler { map } else AsyncImagePreviewHandler.Default).handle(loader, asked)
+    }
+    CompositionLocalProvider(LocalAsyncImagePreviewHandler provides handler, content = content)
+}
+
 /** Every photo the screens ask for, drawn here: the build machine has none (a stand-in, sky over a road). */
 @Composable
 private fun WithPhotos(content: @Composable () -> Unit) {
@@ -524,9 +540,9 @@ fun ViewingPreview() = Frame(Tab.Discover, members, me()) {
 @Composable
 fun DealerPreview() = Frame(Tab.Discover, members, me()) {
     // the same business with a Premium dealer package (migration 85): the reference site's "about the dealer", and more of its listings;
-    // its standard listing text under the description (migration 86)
+    // its standard listing text under the description (migration 86), and its pin on the map (migration 166)
     val listing = TyrebiterApi.parseListing(fixture("lot-branded.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
-    ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav, rememberScrollState(Int.MAX_VALUE))
+    WithMap { ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav, rememberScrollState(Int.MAX_VALUE)) }
 }
 
 /**
@@ -1580,11 +1596,11 @@ fun StoresPreview() = Frame(Tab.Discover, shopping) {
 
 @PreviewTest
 @Preview(name = "A store", widthDp = 412, heightDp = 3400, showBackground = true)
-@Preview(name = "A store, at night", widthDp = 412, heightDp = 1800, showBackground = true, uiMode = NIGHT)
+@Preview(name = "A store, at night", widthDp = 412, heightDp = 2150, showBackground = true, uiMode = NIGHT)
 @Preview(name = "A store, on a tablet", widthDp = 1280, heightDp = 1700, device = BIG, showBackground = true)
 @Composable
 fun StorePreview() = Frame(Tab.Discover, shopping) {
-    StoreContent(TyrebiterApi.json.decodeFromString(StorePage.serializer(), fixture("store.json")), Route.Store("westside-trucks"), shared, nav, still = true)
+    WithMap { StoreContent(TyrebiterApi.json.decodeFromString(StorePage.serializer(), fixture("store.json")), Route.Store("westside-trucks"), shared, nav, still = true) }
 }
 
 @PreviewTest

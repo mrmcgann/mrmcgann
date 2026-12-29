@@ -177,6 +177,15 @@ public static partial class AdminEndpoints
                     return Done(new JsonObject { ["note"] = AdminActions.Word("locationOut") });
                 }
 
+                // ---- A business's pin taken off the map by our team, saying why (migration 166) ----
+                case "store-pin-off":
+                {
+                    var off = JsonNode.Parse(await db.ScalarAsync(who, "select admin_store_pin_off($1::bigint, $2::text)::text",
+                        [Js.Id(b.Number("id")), b.Truthy("note") ? Js.String(b["note"]) : null], cancel) ?? "{}");
+                    if (off?["slug"] is JsonValue pinSlug && pinSlug.GetValueKind() == JsonValueKind.String) Cache(ctx).Forget($"store:{pinSlug.GetValue<string>()}");
+                    return Done(new JsonObject { ["note"] = AdminActions.Word("pinOff") });
+                }
+
                 // ---- A make a business asked us to show, checked on the maker's own dealer list (migration 111) ----
                 case "store-make":
                 {
@@ -621,11 +630,12 @@ public static partial class AdminEndpoints
     /// other locations it's linked with (migration 109), by name; and the makes it asked us to show (migration 111): each
     /// waiting or shown, with when it was last checked and how, and those that ended in the last 90 days, with why; and its
     /// lenders and its special and finance offers (migration 163), the same way. And dealers' boosts (migration 165): whether
-    /// they're for sale, for cars too or not, and who's boosted.
+    /// they're for sale, for cars too or not, and who's boosted; and its pin on the map with the address it's for (migration 166).
     /// </summary>
     internal static Task<IResult> StoresPage(HttpContext ctx, Db db, IOptions<SiteOptions> site) => PageAsync(ctx, db, "stores", $"""
         select jsonb_build_object('boosts', boosts_staff(), 'rows', coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc, x.id desc), '[]'))::text from (
           select s.id, s.slug, s.name, s.status, s.approval, s.asked_at, s.decided_at, s.paid_until, s.abn, s.licence, s.owner_id, s.created_at,
+                 s.street, s.suburb, s.state, s.postcode, s.lat, s.lng,
                  (select to_jsonb(v) from (select dealer_licence, dealer_licence_state, licence_checked_at, cancel_at, note, declined_why, plan, listing_limit,
                     next_plan, next_limit, next_from, dealer_ok_at, dealer_ok_why, offers_stopped_at, offers_stopped_why from store_private where store_id = s.id) v) store_private,
                  (select count(*) from lots l where l.seller_id = s.owner_id and l.dealer_tier is not null and l.status in ('draft', 'scheduled', 'live'))::int dealer_used,

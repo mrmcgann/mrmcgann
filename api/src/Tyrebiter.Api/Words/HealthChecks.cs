@@ -50,6 +50,8 @@ public static partial class HealthChecks
         return $"{Js.NumberToString(Js.Round(ms / (24 * 60 * Min)))} days";
     }
 
+    private static readonly string[] MapMonths = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
     private static string Plural(double n, string one, string? many = null) => $"{Js.Locale(n)} {(n == 1 ? one : many ?? one + "s")}";
 
     /// <summary>notCovered(): why vehicle checks or reports can't be on (background_why_off(), reports_why_off()): we haven't said what
@@ -786,6 +788,29 @@ public static partial class HealthChecks
                                     "Each is asked about every hour or two once it's due to be picked up, so its sender and its buyer can be told where it is.",
                                     "It catches up by itself once the courier company answers. If it goes on, look at its status page.")
                                 : new("jobs.courier", AreaJobs, "ok", "Couriers are being booked", $"{Plural(done, "booking")} in the last day."));
+        }
+        // ---- Our own map (build 16, migration 166), drawn on businesses' pages and listings: shown once there's somewhere to
+        // keep one. Without it their addresses and directions still show, so nobody's paged.
+        if (s["marks"]?["maps"] is JsonObject mp && Js.Truthy(mp["at"]))
+        {
+            const string AreaJobs = "Background jobs";
+            const string Again = "Run the workflow “Map data” on GitHub, which makes a new map and puts it in place (infra/README.md, step 27).";
+            var v = mp["value"] as JsonObject;
+            var age = now - Js.DateMs(Js.String(mp["at"]));
+            var day = TextOf(v?["day"]) is { } d && DayOnly().IsMatch(d) && d.StartsWith("20", StringComparison.Ordinal) ? d : null;
+            var old = day is not null && DateTimeOffset.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var made) ? now - made.ToUnixTimeMilliseconds() : double.NaN;
+            var from = day is null ? "" : $" of {int.Parse(day[8..], CultureInfo.InvariantCulture)} {MapMonths.ElementAtOrDefault(int.Parse(day[5..7], CultureInfo.InvariantCulture) - 1) ?? ""} {day[..4]}";
+            var said = TextOf(v?["problem"]) is { Length: > 0 } problem ? $" It said: “{ErrorTrack.Scrub(problem, 160)}”." : "";
+            Add(!(age <= 120 * Min)
+                ? new("jobs.maps", AreaJobs, "warn", $"The map hasn't been looked at for {Ago(age)}",
+                    "The clock looks every 15 minutes.", "If the clock is running, look for its errors below, and check the API still has the map's bucket (infra/README.md, step 27).")
+                : !IsTrue(v?["ready"])
+                    ? new("jobs.maps", AreaJobs, "warn", "Businesses' maps can't be drawn", $"Their addresses and directions still show.{said}", Again)
+                    : said.Length > 0
+                        ? new("jobs.maps", AreaJobs, "warn", "The newest map can't be opened", $"The one before it, from OpenStreetMap's data{from}, is still drawn.{said}", Again)
+                        : old > 400.0 * 24 * 60 * Min
+                            ? new("jobs.maps", AreaJobs, "warn", "The map's over a year old", $"It's from OpenStreetMap's data{from}, so new streets are missing.", Again)
+                            : new("jobs.maps", AreaJobs, "ok", "Businesses' maps are being drawn", $"From OpenStreetMap's data{from}."));
         }
         // ---- On call (migration 101): each Site health run says who's on call (oncall_tick()); nothing shows until the
         // rota has been used

@@ -19,6 +19,8 @@ import { LotCard } from '../shared/lot-card';
 import { StorePromos } from '../shared/store-promos';
 import { DealerServices } from '../shared/dealer-services';
 import { Photo } from '../shared/photo';
+import { StoreMap } from '../shared/store-map';
+import { MAP_WORDS } from '@/lib/storeMap';
 
 /** A store's page as the API serves it (GET /api/stores/{slug}): store_page(), its pictures' addresses, what it has live,
  *  its top picks (migration 108) as cards in its own order, and its other locations (migration 109). */
@@ -27,7 +29,8 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
 
 /**
  * A business's store (the first website's /stores/[slug]): its banner, logo and colours, what it says about itself, how
- * to reach it, its own pages (migration 65) and its record, its dealer services (migration 107, with an Enhanced, Premium
+ * to reach it, its own pages (migration 65) and its record, where it is on our own map (migration 166: its pin, put there by
+ * its owner, and directions), its dealer services (migration 107, with an Enhanced, Premium
  * or Ultimate dealer package), then its banners taking turns (migration 66), its top picks (migration 108: the listings
  * it chose to show first, in its order, side by side), its other locations (migration 109: the reference site's "Explore our
  * ranges at other locations", each a store of the business's own, in its colours) and every listing it has live, with a
@@ -36,7 +39,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
  */
 @Component({
   selector: 'tb-store-page',
-  imports: [RouterLink, LotCard, StorePromos, DealerServices, Photo],
+  imports: [RouterLink, LotCard, StorePromos, DealerServices, Photo, StoreMap],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (missing()) {
@@ -95,6 +98,13 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
               <span class="hint" style="margin:0">{{ w.own }}</span>
             </div>
           </div>
+          @if (s.map; as where) {
+            <!-- its pin on our own map (migration 166), put there by its owner -->
+            <div class="store-picks-wrap" role="region" aria-labelledby="store-map-h" data-testid="store-map">
+              <h2 class="d3" id="store-map-h">{{ mapWords.title }}</h2>
+              <tb-store-map [map]="where" [name]="s.name" [address]="address()" />
+            </div>
+          }
           @if (s.services?.length) {
             <!-- the reference site's Dealer Services (migration 107): what else the business offers, with its package -->
             <div class="soft" style="gap:14px" data-testid="store-services">
@@ -169,6 +179,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
 export class StorePage {
   readonly w = STORE_PAGE;
   readonly sw = SERVICE_WORDS;
+  readonly mapWords = MAP_WORDS;
   readonly week = HOURS_DAYS;
   readonly hasHours = hasHours;
   readonly hoursLine = hoursLine;

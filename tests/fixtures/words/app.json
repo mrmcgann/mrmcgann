@@ -8360,6 +8360,188 @@
       "out": "Nothing live right now"
     }
   ],
+  "pinText": [
+    {
+      "lat": -27.74212,
+      "lng": 153.22877,
+      "out": "-27.74212,153.22877",
+      "directions": "https://www.google.com/maps/dir/?api=1&destination=-27.74212%2C153.22877"
+    },
+    {
+      "lat": -12.4,
+      "lng": 130.9,
+      "out": "-12.40000,130.90000",
+      "directions": "https://www.google.com/maps/dir/?api=1&destination=-12.40000%2C130.90000"
+    },
+    {
+      "lat": -42.8452,
+      "lng": 147,
+      "out": "-42.84520,147.00000",
+      "directions": "https://www.google.com/maps/dir/?api=1&destination=-42.84520%2C147.00000"
+    },
+    {
+      "lat": -9.00004,
+      "lng": 142.123456,
+      "out": "-9.00004,142.12346",
+      "directions": "https://www.google.com/maps/dir/?api=1&destination=-9.00004%2C142.12346"
+    }
+  ],
+  "elsewhereLine": [
+    {
+      "listing": {
+        "suburb": "Yatala",
+        "state": "QLD"
+      },
+      "pin": {
+        "suburb": "Yatala",
+        "state": "QLD"
+      },
+      "out": ""
+    },
+    {
+      "listing": {
+        "suburb": "Yatala",
+        "state": "QLD"
+      },
+      "pin": {
+        "suburb": null,
+        "state": null
+      },
+      "out": "This listing is in Yatala, QLD, not at this address. Ask them where you can see it."
+    },
+    {
+      "listing": {
+        "suburb": " yatala ",
+        "state": "qld"
+      },
+      "pin": {
+        "suburb": "Yatala",
+        "state": "QLD"
+      },
+      "out": ""
+    },
+    {
+      "listing": {
+        "suburb": " yatala ",
+        "state": "qld"
+      },
+      "pin": {
+        "suburb": null,
+        "state": null
+      },
+      "out": "This listing is in yatala, qld, not at this address. Ask them where you can see it."
+    },
+    {
+      "listing": {
+        "suburb": "Yatala",
+        "state": "NSW"
+      },
+      "pin": {
+        "suburb": "Yatala",
+        "state": "QLD"
+      },
+      "out": "This listing is in Yatala, NSW, not at this address. Ask them where you can see it."
+    },
+    {
+      "listing": {
+        "suburb": "Yatala",
+        "state": "NSW"
+      },
+      "pin": {
+        "suburb": null,
+        "state": null
+      },
+      "out": "This listing is in Yatala, NSW, not at this address. Ask them where you can see it."
+    },
+    {
+      "listing": {
+        "suburb": "Dandenong",
+        "state": "VIC"
+      },
+      "pin": {
+        "suburb": "Yatala",
+        "state": "QLD"
+      },
+      "out": "This listing is in Dandenong, VIC, not at this address. Ask them where you can see it."
+    },
+    {
+      "listing": {
+        "suburb": "Dandenong",
+        "state": "VIC"
+      },
+      "pin": {
+        "suburb": null,
+        "state": null
+      },
+      "out": "This listing is in Dandenong, VIC, not at this address. Ask them where you can see it."
+    },
+    {
+      "listing": {
+        "suburb": "",
+        "state": "QLD"
+      },
+      "pin": {
+        "suburb": "Yatala",
+        "state": "QLD"
+      },
+      "out": ""
+    },
+    {
+      "listing": {
+        "suburb": "",
+        "state": "QLD"
+      },
+      "pin": {
+        "suburb": null,
+        "state": null
+      },
+      "out": ""
+    },
+    {
+      "listing": {
+        "suburb": null,
+        "state": null
+      },
+      "pin": {
+        "suburb": "Yatala",
+        "state": "QLD"
+      },
+      "out": ""
+    },
+    {
+      "listing": {
+        "suburb": null,
+        "state": null
+      },
+      "pin": {
+        "suburb": null,
+        "state": null
+      },
+      "out": ""
+    },
+    {
+      "listing": {
+        "suburb": "Yatala",
+        "state": null
+      },
+      "pin": {
+        "suburb": "Yatala",
+        "state": "QLD"
+      },
+      "out": ""
+    },
+    {
+      "listing": {
+        "suburb": "Yatala",
+        "state": null
+      },
+      "pin": {
+        "suburb": null,
+        "state": null
+      },
+      "out": ""
+    }
+  ],
   "storeAddress": [
     {
       "street": "12 Example Street",
@@ -11051,7 +11233,7 @@
       },
       {
         "q": "How do I find a dealer near me?",
-        "a": "Use our dealer directory (in the footer, and on the Stores page): every business with a store on Tyrebiter, by state and suburb, with its address, phone number and how many listings it has live. Search it by name, suburb or postcode, or look at a kind of dealer, such as boat or truck dealers (those with that kind for sale now), or a make's authorised dealers, such as Toyota's. They're listed by name, A to Z. Nobody pays to be higher, and being listed isn't our recommendation."
+        "a": "Use our dealer directory (in the footer, and on the Stores page): every business with a store on Tyrebiter, by state and suburb, with its address, phone number and how many listings it has live. Search it by name, suburb or postcode, or look at a kind of dealer, such as boat or truck dealers (those with that kind for sale now), or a make's authorised dealers, such as Toyota's. They're listed by name, A to Z. Nobody pays to be higher, and being listed isn't our recommendation. A business that's put its pin on the map shows where it is on its store's page and its listings, with a button for directions."
       },
       {
         "q": "What's an authorised dealer?",
@@ -11060,6 +11242,10 @@
       {
         "q": "How does my business get into the dealer directory?",
         "a": "It's in it while its store is on show, under the suburb and state on Your store, and among the kinds of dealer for what it has for sale. Add your street address and postcode there too if you'd like buyers to find you; leave the street address out if you work from home. It's listed by name, A to Z, whatever your package. It's among a make's dealers too, once we've checked it's an authorised dealer for that make."
+      },
+      {
+        "q": "How do I put my business on the map?",
+        "a": "On Your store, fill in your street address, suburb, state and postcode, then press Put my business on the map. We start it on your street: drag the map until the pin's on your gate or front door, then save your store. Buyers see the map on your store's page and on your listings, with a button for directions, and a listing you keep in another suburb says so beside it. It's included with every store. If your address changes, your pin comes off until you put it on again, and you can take it off any time. Leave it off if you work from home."
       },
       {
         "q": "How do I show the makes my business is an authorised dealer for?",
@@ -11236,8 +11422,8 @@
           40,
           41,
           66,
-          113,
-          124
+          114,
+          125
         ]
       },
       {
@@ -11254,8 +11440,8 @@
           40,
           41,
           66,
-          113,
-          124
+          114,
+          125
         ]
       },
       {
@@ -11307,7 +11493,7 @@
           48,
           71,
           87,
-          110
+          111
         ]
       },
       {
@@ -11342,8 +11528,8 @@
         ],
         "hits": [
           0,
-          113,
-          116
+          114,
+          117
         ]
       },
       {
@@ -12360,6 +12546,18 @@
         },
         {
           "text": " While your store is on show it’s listed in our dealer directory: by name, A to Z (nobody pays to be higher, whatever your package), under its state and suburb, with its logo, address, phone number and how many listings it has live, and among a kind of dealer while it has that kind for sale (a business with a boat live is among the boat dealers). Its address is the suburb and state on Your store, and the street address and postcode if you give them. Give the place where you do business and keep it up to date: a wrong address would mislead buyers. Leave the street address out if you work from home."
+        }
+      ]
+    },
+    {
+      "html": "<b>Your pin on the map.</b> Once Your store has your street address, suburb, state and postcode, you can put your business on the map there. The map, with your pin and a button for directions, shows on your store’s page and on your listings. Put the pin where buyers can really find you: a wrong one would mislead them, and we can take it off, telling you why. It comes off by itself when your address changes, until you put it on again, and you can take it off any time. Leave it off if you work from home.",
+      "runs": [
+        {
+          "text": "Your pin on the map.",
+          "bold": true
+        },
+        {
+          "text": " Once Your store has your street address, suburb, state and postcode, you can put your business on the map there. The map, with your pin and a button for directions, shows on your store’s page and on your listings. Put the pin where buyers can really find you: a wrong one would mislead them, and we can take it off, telling you why. It comes off by itself when your address changes, until you put it on again, and you can take it off any time. Leave it off if you work from home."
         }
       ]
     },

@@ -1610,4 +1610,27 @@ For the lawyer's final read, section 119 has one question: whether the terms are
 
 Not yet: a boost for one listing alone, and buying one in the apps (the dealer dashboard is on the website).
 
-Next: the comparison's sixteenth build, a map on a dealer's page, waits on nothing.
+Next: the comparison's sixteenth build, a map on a dealer's page (part 42, below).
+
+## Stage 6, part 42: a map on each business's page and its listings (built)
+
+Rory (29 December 2026 in Auckland): "Okay next please", the comparison's sixteenth build. Trade Me's dealers can drop a pin on a Google
+map in their listings. Migration 166, register section 120.
+
+- **The business puts its own pin on**, on Your store under its address: we start it at its number or its street, and it drags the map
+  until the pin's on its gate. A new address takes the pin off until it's put on again. Every store has it, whatever it pays.
+- **Buyers see the map** on the store's page ("Where to find us.") and on each of its listings, on the website and in both apps (dark when
+  the phone is), closer or further out in four steps, with the address and "Get directions". A listing kept in another suburb says so.
+- **Search engines are told where the business is** too, from its pin.
+- **Our team** can take a pin off that's in the wrong place, saying why (Admin, then Stores).
+- **The map is ours.** The API draws it from OpenStreetMap's data, kept as one 2.2 GB file of Australia in our own storage, so no page
+  loads anything from Google or Apple and nobody's told who's looking. There's no charge for each look: storage is about 5 US cents a month.
+  GitHub makes a new one each quarter once it's set up (infra/README.md, step 27), and Site health says when it can't be drawn or it's old
+  (`jobs.maps`).
+
+Until that first map is made, or if it can't be read, the address and "Get directions" show without a picture, and nothing breaks.
+
+Not yet: a map in the dealer directory, Australia's national address file (more pins starting on their exact number), and the first website
+and the Expo app.
+
+Next: the comparison's seventeenth build, taking a 360° spin in the apps, waits on nothing.

@@ -30,8 +30,8 @@ const rows: StaffStore[] = [
       { id: 8, name: 'Old DMS', client_id: 'tbc_eight', scopes: ['stock'], made_at: '2026-12-01T00:00:00Z', used_at: null, revoked_at: '2026-12-22T01:00:00Z', revoked_why: 'Its secret was posted in a forum' },
     ],
   },
-  // linked with two other locations (migration 109)
-  { ...store(2, { plan: 'store', listing_limit: null }), locations: [{ id: 4, name: 'Store 4', slug: 'store-4' }, { id: 5, name: 'Store 5 Yatala', slug: 'store-5' }] },
+  // linked with two other locations (migration 109), with its pin on the map (migration 166)
+  { ...store(2, { plan: 'store', listing_limit: null }), street: '12 Example Street', suburb: 'Yatala', state: 'QLD', postcode: '4207', lat: -27.7551, lng: 153.2198, locations: [{ id: 4, name: 'Store 4', slug: 'store-4' }, { id: 5, name: 'Store 5 Yatala', slug: 'store-5' }] },
   store(3, { offers_stopped_at: '2026-12-22T03:00:00Z', offers_stopped_why: 'Too many offers in a week' }),
   // makes it asked us to show (migration 111): one waiting, one shown a year since its last check, one shown, one declined
   {
@@ -165,6 +165,29 @@ describe('stores: taking a store out of its group of other locations (migration 
     [...ask.querySelectorAll('button')].find((b) => b.textContent?.trim() === STAFF_ACTION.confirm)!.click();
     await settle();
     expect(sent[0]).toEqual(['/api/admin/location-out', { id: 2, note: "It isn't one of their yards" }]);
+  });
+});
+
+describe("stores: a business's pin on the map (migration 166)", () => {
+  it("says where a store's pin is, and takes it off saying why", async () => {
+    const { q, sent, settle } = await open();
+    expect(q('stores-pin-lede')!.textContent).toBe(STORES_ADMIN.pinLede);
+    const two = q('store-2')!;
+    expect(q('store-pin', two)!.textContent).toBe('Its pin on the map: 12 Example Street, Yatala QLD 4207 · See where it points');
+    expect(q('store-pin', two)!.querySelector('a')!.getAttribute('href')).toBe('https://www.google.com/maps/search/?api=1&query=-27.75510%2C153.21980');
+    expect(q('store-pin', q('store-1')!)).toBeNull();
+    expect(q('store-pin-off', q('store-1')!)).toBeNull();
+    q('store-pin-off', two)!.click();
+    await settle();
+    const ask = q('store-pin-off-open', q('store-2')!)!;
+    const why = ask.querySelector('input') as HTMLInputElement;
+    expect(why.placeholder).toBe(STORES_ADMIN.pinOffWhy);
+    why.value = 'It points at the pub next door';
+    why.dispatchEvent(new Event('input'));
+    await settle();
+    [...ask.querySelectorAll('button')].find((b) => b.textContent?.trim() === STAFF_ACTION.confirm)!.click();
+    await settle();
+    expect(sent[0]).toEqual(['/api/admin/store-pin-off', { id: 2, note: 'It points at the pub next door' }]);
   });
 });
 

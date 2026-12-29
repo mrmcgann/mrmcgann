@@ -254,11 +254,15 @@ band), and a store's page (About the seller on a listing opens it): its banner, 
 tap rings it), its feedback and record, its own pages opened in place, its banners taking turns (`StorePromosView`:
 held while touched, a pause button, still for Reduce Motion; one with a category or a search narrows the listings),
 and every listing it has live, with the search box and categories from 7 live (`StoreLines.search()` =
-`storeSearch()`). Compare is the website's too (`CompareViews.swift`; the kit's `Compare.swift`): "Compare" on a
+`storeSearch()`). Where it is on the map (migration 166; `docs/legal-basis.md` section 120) shows there and on each of
+its listings (`StoreMapView.swift`; the kit's `StoreMap.swift`): our own API's picture with the pin in its middle, dark
+when the phone is, closer or further out, its address, and "Get directions", which hands Apple Maps the place
+(`MKMapItem`: no map of Apple's is ever shown); a listing kept in another suburb says so. Compare is the website's too (`CompareViews.swift`; the kit's `Compare.swift`): "Compare" on a
 listing (not parts), four at most, kept in `UserDefaults` only (`Comparing`); the bar above the tabs (`CompareTray`);
 and `CompareView`, the website's rows (`Compare.rows()` = `marketCompareRows()`). The words are shared.json's
 `words.stores` and `words.compare`, the rules held by `tests/fixtures/words/app.json`; the kit's tests read the API's
-own answers (`tests/fixtures/api/stores.json`, `store.json`, `compare.json`).
+own answers (`tests/fixtures/api/stores.json`, `store.json`, `compare.json`), and the pictures show `map-light.webp` and
+`map-dark.webp`, a town that doesn't exist.
 
 ## Help and the legal pages
 

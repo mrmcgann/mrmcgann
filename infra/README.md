@@ -301,6 +301,16 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
     - Another company: its own class beside that one (`ICourier` in `Services/Couriers.cs`: prices, booking in two steps so one
       that's asked twice is booked once, where it's got to, cancelling, and its label; `CourierApiTests` has what every answer
       does), and its name as `Couriers__Supplier`.
+27. **The map on businesses' pages** (docs/legal-basis.md section 120; the reference site's dealers put a pin on Google's). Ours is
+    drawn by the API from one file, a map of Australia made from OpenStreetMap's data (`maps.tf` makes its private bucket).
+    - **The first map**: with `github_repo` set, copy `terraform output map_data` into the repository's Actions variables
+      (Settings → Secrets and variables → Actions → Variables; `STATUS_IDENTITY_PROVIDER` is there already from step 13), then
+      Actions → "Map data" → Run workflow. It takes Australia out of Protomaps' map of the world (about 2.2 GB, under an hour),
+      checks it, puts it in the bucket and says it's the newest. The API finds it within ten minutes: nothing to deploy.
+    - **After that** it makes a new one by itself each quarter (the 3rd of January, April, July and October) and keeps the
+      one before it. Site health says when the API can't read it or can't draw, and when it's over a year old (`jobs.maps`).
+      GitHub stops a workflow's schedule in a public repository nothing's been pushed to for 60 days.
+    - Until there's one, businesses' addresses and "Get directions" show without a map, and Your store has no pin to put on.
 
 ## What it costs to run
 
@@ -321,7 +331,8 @@ supplier's price for each check (step 21), and none is made that hasn't been pai
 vehicle is listed and one as an offer on it is accepted, a dealer package for twice its number of listings in any 30 days, and
 any other is bought. A history report is the supplier's price for one, out of the $24.95 it sells for (step 24). Admin → Vehicle
 checks counts each month's and what they came to. A courier is the company's price for that parcel, and it's booked only once
-the member has paid that and what we put on top (step 26); an estimate books nothing.
+the member has paid that and what we put on top (step 26); an estimate books nothing. The map on businesses' pages is
+about 5 US cents a month to keep, plus drawing each picture once (kept at the edge for a week): nobody's paid for each look.
 
 ## Checks
 

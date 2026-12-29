@@ -8,6 +8,8 @@ export interface StoreForm {
   suburb?: string | null; state?: string | null; dealer_licence?: string | null; dealer_licence_state?: string | null; logo_path?: string | null; banner_path?: string | null;
   /** its street address and postcode (migration 110), both optional: on its page and in the dealer directory */
   street?: string | null; postcode?: string | null;
+  /** its pin on the map (migration 166): where its owner put it, null to take it off, left out to keep it as it is */
+  pin?: import("./storeMap").StorePin | null;
   pages?: StoreInfoPage[] | null; promos?: StorePromo[] | null;
   /** the monthly stats email (migration 67): on unless the store turns it off */
   stats_email?: boolean | null;
@@ -68,6 +70,8 @@ export interface StoreCard { slug: string; name: string; logo_path: string | nul
   standard_text?: string | null;
   /** the reference site's Dealer Services (migration 107): what else it offers, in About the dealer while it's branded */
   services?: import("./dealerServices").DealerService[];
+  /** its pin on the map with the address it's for (migration 166), and the map's pictures (the API adds them); null without one */
+  pin?: import("./storeMap").PinPlace | null; map?: import("./storeMap").StoreMap | null;
   /** live chat on a live listing while it's on (migration 137): its greeting, and whether anyone on its team is answering now */
   chat?: { greeting: string | null; online: boolean } | null }
 /** A store on show, by name, with how many listings it has live (store_names(), migration 66: the search bar's suggestions). */
@@ -77,7 +81,9 @@ export interface StorePage {
     /** its opening hours and whether it takes trade-ins (migration 79) */
     hours?: import("./enquiries").StoreHours; trade_ins?: boolean;
     /** what else it offers (migration 107; the reference site's Dealer Services), while its package includes them: none otherwise */
-    services?: import("./dealerServices").DealerService[] };
+    services?: import("./dealerServices").DealerService[];
+    /** where its pin is (migration 166; null without one), and its map's pictures (the API adds them) */
+    lat?: number | null; lng?: number | null; map?: import("./storeMap").StoreMap | null };
   member: string | null; id_verified: boolean; since: string; summary: import("./feedback").FeedbackSummary; listings: number[];
   /** its top picks (migration 108): the ones still live, in its own order (listings' numbers; the API adds them as cards) */
   top_picks?: number[];
@@ -136,6 +142,7 @@ export const STORE_PERKS: string[] = [
   "Your name and logo with each of your listings in search results, and wherever else they're listed",
   "Your phone number, website and where you are, for buyers who want to deal with a business",
   "Your business in our dealer directory, under your state and suburb, with your address and phone number",
+  "Your pin on a map, with a button for directions, on your store's page and every one of your listings",
   "Up to 5 pages of your own, such as your opening hours, payment and pick-up, delivery, and warranty and returns",
   "A search box on your store, so buyers find what they're after among your listings",
   "Up to 5 banners of your own above your listings, each taking buyers to a category or a search of what you sell",

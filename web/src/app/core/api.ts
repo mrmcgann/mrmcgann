@@ -108,6 +108,8 @@ export class Api {
   request<T>(method: 'DELETE' | 'PUT' | 'PATCH', path: string, body: unknown = {}) { return this.http.request<T>(method, this.url(path), { body, headers: this.headers }); }
   /** A form with files, from the browser, telling how much has been sent as it goes (a 360° spin's pictures). */
   upload<T>(path: string, body: FormData) { return this.http.post<T>(this.url(path), body, { headers: this.headers, reportProgress: true, observe: 'events' }); }
+  /** A picture only the member can see, from the browser (a pass that ran out is refreshed first, as an address in the page couldn't be). */
+  picture(path: string, params: Record<string, string>) { return this.http.get(this.url(path), { params, headers: this.headers, responseType: 'blob' }); }
   search(query: Record<string, string>) { return this.http.get<SearchResult>(this.url('/api/lots/search'), { params: query, headers: this.headers }); }
   lot(id: number) { return this.http.get<LotBundle>(this.url(`/api/lots/${id}`), { headers: this.headers }); }
 }

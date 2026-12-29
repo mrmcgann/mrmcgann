@@ -212,6 +212,7 @@ function notCovered(off: unknown): { detail: string; fix: string } | null {
   const names = Array.isArray(o.prices) ? o.prices.map((x) => scrub(String(x), 80)).join("; ") : "";
   return { detail: `What they cost us is more than these prices cover: ${names || "a listing's"}.`, fix: "Raise the prices on Admin → Prices, or correct what they cost us on Admin → Vehicle checks." };
 }
+const MAP_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const since = (iso: string | null | undefined, now: number) => (iso ? now - new Date(iso).getTime() : null);
 const gb = (bytes: number) => `${(bytes / 1024 ** 3).toFixed(bytes < 1024 ** 3 ? 2 : 1)} GB`;
 
@@ -828,6 +829,32 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
       ? { key: "jobs.courier", area: AREA_JOBS, status: "warn", title: `${plural(late, "courier booking")} not looked at for 3 hours`,
           detail: "Each is asked about every hour or two once it's due to be picked up, so its sender and its buyer can be told where it is.", fix: "It catches up by itself once the courier company answers. If it goes on, look at its status page." }
       : { key: "jobs.courier", area: AREA_JOBS, status: "ok", title: "Couriers are being booked", detail: `${plural(done, "booking")} in the last day.` });
+  }
+
+  // ---- Our own map (build 16, migration 166), drawn on businesses' pages and listings: shown once there's somewhere to keep
+  // one. Without it their addresses and directions still show, so nobody's paged.
+  const atlas = s.marks?.maps;
+  if (atlas?.at) {
+    const v = atlas.value || {};
+    const age = now - new Date(atlas.at).getTime();
+    const day = typeof v.day === "string" && /^20\d\d-\d\d-\d\d$/.test(v.day) ? v.day : null;
+    const old = day ? now - Date.parse(`${day}T00:00:00Z`) : NaN;
+    const from = day ? ` of ${Number(day.slice(8))} ${MAP_MONTHS[Number(day.slice(5, 7)) - 1] ?? ""} ${day.slice(0, 4)}` : "";
+    const said = typeof v.problem === "string" && v.problem ? ` It said: “${scrub(v.problem, 160)}”.` : "";
+    const again = "Run the workflow “Map data” on GitHub, which makes a new map and puts it in place (infra/README.md, step 27).";
+    add(!(age <= 120 * MIN)
+      ? { key: "jobs.maps", area: AREA_JOBS, status: "warn", title: `The map hasn't been looked at for ${ago(age)}`,
+          detail: "The clock looks every 15 minutes.", fix: "If the clock is running, look for its errors below, and check the API still has the map's bucket (infra/README.md, step 27)." }
+      : v.ready !== true
+      ? { key: "jobs.maps", area: AREA_JOBS, status: "warn", title: "Businesses' maps can't be drawn",
+          detail: `Their addresses and directions still show.${said}`, fix: again }
+      : said
+      ? { key: "jobs.maps", area: AREA_JOBS, status: "warn", title: "The newest map can't be opened",
+          detail: `The one before it, from OpenStreetMap's data${from}, is still drawn.${said}`, fix: again }
+      : old > 400 * 24 * 60 * MIN
+      ? { key: "jobs.maps", area: AREA_JOBS, status: "warn", title: "The map's over a year old",
+          detail: `It's from OpenStreetMap's data${from}, so new streets are missing.`, fix: again }
+      : { key: "jobs.maps", area: AREA_JOBS, status: "ok", title: "Businesses' maps are being drawn", detail: `From OpenStreetMap's data${from}.` });
   }
 
   // ---- On call (migration 101): each Site health run says who's on call (oncall_tick()); nothing shows until the rota

@@ -177,6 +177,8 @@ export function activityLine(a: Pick<TeamActivity, "who" | "action" | "detail">)
       case "lender_off": return `took the lender ${s("name")} off the list`;
       case "lender_decision": return s("decision") === "approve" ? `checked the lender ${s("name")}, so its offers can show`
         : s("decision") === "decline" ? `couldn't add the lender ${s("name")}` : `took the lender ${s("name")} off the list`;
+      // its pin on the map (migration 166), taken off by our team
+      case "pin_off": return "took your pin off the map";
       case "stock_file": return s("name") ? `brought in the stock file ${s("name")}` : "brought in a stock file";
       case "stock_settings": return "changed the stock settings";
       case "feed_key": return "made a new key for the dealer feed";

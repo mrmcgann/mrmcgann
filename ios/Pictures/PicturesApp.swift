@@ -160,7 +160,7 @@ enum Easel {
 @MainActor
 struct Room {
     /// The project's own folder on the Mac that built this (a simulator reads the Mac's files).
-    static let project = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    nonisolated static let project = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
     let app: AppModel
     let nav: Navigator
@@ -221,7 +221,8 @@ struct SavedAnswers: Transport {
     }
 }
 
-/// A photograph for every address a screen asks for one at: the same made-up road each time, so nothing's fetched.
+/// A photograph for every address a screen asks for one at: the same made-up road each time, so nothing's fetched. A
+/// business's map (migration 166) is one of our own of a town that doesn't exist, in the look it's asked for.
 final class SavedPhotos: URLProtocol, @unchecked Sendable {
     static let road: Data = {
         let size = CGSize(width: 1280, height: 960)
@@ -244,6 +245,10 @@ final class SavedPhotos: URLProtocol, @unchecked Sendable {
         return drawn.jpegData(compressionQuality: 0.8) ?? Data()
     }()
 
+    static func map(_ dark: Bool) -> Data {
+        (try? Data(contentsOf: Room.project.appendingPathComponent("tests/fixtures/api/map-\(dark ? "dark" : "light").webp"))) ?? road
+    }
+
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
@@ -253,7 +258,7 @@ final class SavedPhotos: URLProtocol, @unchecked Sendable {
             return
         }
         client?.urlProtocol(self, didReceive: answer, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: Self.road)
+        client?.urlProtocol(self, didLoad: url.path.contains("/map/") ? Self.map(url.path.hasSuffix("dark.webp")) : Self.road)
         client?.urlProtocolDidFinishLoading(self)
     }
 
