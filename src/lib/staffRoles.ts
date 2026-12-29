@@ -18,10 +18,10 @@ const ANYONE: readonly StaffRole[] = ["support", "safety", "finance", "sales", "
 export const STAFF_ROLES: Record<StaffRole, { name: string; does: string }> = {
   owner: { name: "Owner", does: "Everything, including who's on the team and what each can do, the site's settings and the admin log. An owner's access never pauses." },
   support: { name: "Customer support", does: "Contact messages, dispute reports and sales that fell through. Looks up members and listings, corrects a listing on its seller's word and gives free promotions." },
-  safety: { name: "Trust & safety", does: "Listing reports, questions, feedback reports, chats someone reported, the automatic checks, patterns and risk scores. Takes listings down, removes bidders, ends chats, and bans or suspends members or changes their membership." },
-  finance: { name: "Finance", does: "Balances, top-ups and cash-outs, refunds and adjustments, the money pages (the ledger, Stripe and the bank statement), monthly invoicing, prices, what vehicle checks cost us and paying creators." },
+  safety: { name: "Trust & safety", does: "Listing reports, questions, feedback reports, chats someone reported, the automatic checks and some of what they pass, patterns and risk scores. Takes listings down, removes bidders, ends chats, and bans or suspends members or changes their membership." },
+  finance: { name: "Finance", does: "Balances, top-ups and cash-outs, refunds and adjustments, the money pages (the ledger, Stripe, the bank statement and month-end), monthly invoicing, prices, what vehicle checks cost us and paying creators." },
   sales: { name: "Sales", does: "Stores and dealers, ads and campaigns, partners and leads, creators and free promotions." },
-  marketing: { name: "Marketing", does: "Insights, SEO, the newsletter, Reviews & advice and the New Car Showroom." },
+  marketing: { name: "Marketing", does: "Insights, who comes back, SEO, the newsletter, Reviews & advice and the New Car Showroom." },
   tech: { name: "Tech", does: "Site health and Claude Code's fixes (an owner puts a fix live), the on-call rota, the status page and more time to bid." },
 };
 
@@ -33,14 +33,15 @@ export const STAFF_ROLES: Record<StaffRole, { name: string; does: string }> = {
 export const STAFF_PAGES: Record<string, readonly StaffRole[]> = {
   "": ANYONE, // the dashboard: what's waiting on the team
   queue: ANYONE, // each sees their own roles' kinds
+  waits: ["support", "safety", "finance", "sales", "tech"], // how long those kinds waited: every role that has some
   "on-call": ANYONE, // anyone paged can see who's on and say they're on it
   settings: ANYONE, // every price and limit as members see them: nothing to change there
   listings: ["support", "safety", "finance", "sales"],
   users: ["support", "safety", "finance"],
   "sales-problems": ["support"], disputes: ["support"], messages: ["support"],
-  reports: ["safety"], questions: ["safety"], feedback: ["safety"], chats: ["safety"],
+  reports: ["safety"], checks: ["safety"], questions: ["safety"], feedback: ["safety"], chats: ["safety"],
   stores: ["sales", "safety"],
-  balances: ["finance"], money: ["finance"], prices: ["finance"], invoicing: ["finance"],
+  balances: ["finance"], money: ["finance"], "month-end": ["finance"], prices: ["finance"], invoicing: ["finance"],
   creators: ["sales", "finance"],
   ads: ["sales"], partners: ["sales"], leads: ["sales"],
   "car-ratings": ["support"],
@@ -48,7 +49,7 @@ export const STAFF_PAGES: Record<string, readonly StaffRole[]> = {
   "vehicle-checks": ["finance", "support"],
   // couriers members have booked (migration 162): the ones that need a hand, and what goes on top of the courier's price
   couriers: ["support", "finance"],
-  insights: ["marketing"], seo: ["marketing"], newsletter: ["marketing"],
+  insights: ["marketing"], customers: ["marketing"], seo: ["marketing"], newsletter: ["marketing"],
   // Reviews & advice, and what the New Car Showroom's menu opens (migration 168)
   articles: ["marketing"], "new-cars": ["marketing", "sales"],
   health: ["tech"], "site-status": ["tech"], "api-apps": ["tech"],
@@ -86,7 +87,7 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   // refunds of our fees (migration 142): any fee, in part or in full, back the way it was paid
   "fee-refund": ["finance"],
   // keeping the marketplace safe
-  report: ["safety"], "hide-question": ["safety"], feedback: ["safety"], screen: ["safety"], pattern: ["safety"], risk: ["safety"], chat: ["safety"],
+  report: ["safety"], "hide-question": ["safety"], feedback: ["safety"], screen: ["safety"], "screen-sample": ["safety"], "screen-settings": ["safety"], pattern: ["safety"], risk: ["safety"], chat: ["safety"],
   ban: ["safety"], member: ["safety"], membership: ["safety"],
   // money
   "topup-record": ["finance"], "balance-withdrawal": ["finance"], "balance-adjust": ["finance"],
@@ -122,7 +123,7 @@ export const SETTING_ROLES: Record<string, readonly StaffRole[]> = {
 
 /** Each kind in the queue (queue_days()) and the roles it's waiting on: staff_queue_roles() in the database, word for word. */
 export const QUEUE_ROLES: Record<string, readonly StaffRole[]> = {
-  report: ["safety"], check: ["safety"], background: ["safety"], pattern: ["safety"], risk: ["safety"], feedback: ["safety"], chat: ["safety"],
+  report: ["safety"], check: ["safety"], background: ["safety"], pattern: ["safety"], risk: ["safety"], feedback: ["safety"], chat: ["safety"], sample: ["safety"],
   dispute: ["support"], sale: ["support"], message: ["support"], courier: ["support"],
   store: ["sales", "safety"], licence: ["sales", "safety"], make: ["sales"], lender: ["sales", "safety"], campaign: ["sales"], adcomplaint: ["sales"],
   invoicing: ["finance"], cashout: ["finance"], apiapp: ["tech"],

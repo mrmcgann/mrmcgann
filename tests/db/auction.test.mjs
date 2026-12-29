@@ -18592,6 +18592,203 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`delete from lots where id = any ($1)`, [lots]);
 }
 
+// ---------- the last of the staff tools (migrations 169 to 171): typed words in quotes, a person checking what Claude passed, and how long members wait ----------
+{
+  let r, q;
+  const S = { OWN: '1700aaaa-0000-4000-8000-000000000170', SAF: '1700bbbb-0000-4000-8000-000000000170', SUP: '1700cccc-0000-4000-8000-000000000170', MEM: '1700dddd-0000-4000-8000-000000000170' };
+  Object.assign(U, { S170: S.MEM });
+  await c.query(`insert into auth.users (id, email) values ($1, 'own170@x.example'), ($2, 'saf170@x.example'), ($3, 'sup170@x.example'), ($4, 'mem170@x.example')`, [S.OWN, S.SAF, S.SUP, S.MEM]);
+  for (const [id, roles, name] of [[S.OWN, '{owner}', 'Olive'], [S.SAF, '{safety}', 'Sam'], [S.SUP, '{support}', 'Sue']]) {
+    await c.query(`update profiles set role = 'admin', first_name = $2, last_name = 'Staff' where id = $1`, [id, name]);
+    await c.query(`update staff_members set roles = $2::text[] where user_id = $1`, [id, roles]);
+  }
+  await c.query(`update profiles set details_done = true, first_name = 'Mel', last_name = 'Member', mobile = '0480170001', mobile_verified = true, id_status = 'verified', authenticated_at = now() where id = $1`, [S.MEM]);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // as someone on the team, inside a request the API has checked (their roles count)
+  const staff = async (id, sql, params = []) => {
+    await c.query('begin');
+    try {
+      await c.query('set local role authenticated');
+      await c.query(`select set_config('request.jwt.claims', $1, true), set_config('tyrebiter.staff', $2, true)`, [JSON.stringify({ sub: id, role: 'authenticated', aal: 'aal2' }), id]);
+      const res = await c.query(sql, params); await c.query('commit'); return { x: Object.values(res.rows[0] ?? {})[0] };
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+  const one = async (sql, params = []) => Object.values((await c.query(sql, params)).rows[0] ?? {})[0];
+
+  // ---- typed searches: words in quotes are searched for as they are
+  q = (await c.query(`select search_words('"tow bar" hilux') a, search_words('“tow bar”') b, search_words('tow bar') c, search_words('""') d`)).rows[0];
+  ok('typed: quotes around the words change nothing about which are looked for', same(q.a, ['tow', 'bar', 'hilux']) && same(q.b, q.c) && (q.d ?? []).length === 0, JSON.stringify(q));
+
+  // ---- one for a person to look at: what Claude passed, picked at random each working morning
+  const live = async (title, kind = 'suv') => {
+    const id = Number(await one(`select nextval('lot_number_seq')::bigint`));
+    await c.query(`insert into lots (id, status, title, category, kind, make, model, year, odometer, state, suburb, postcode, method, asking_price, start_price, seller_id, registration, pickup, shipping, pay_methods, take)
+      values ($1, 'draft', $2, 'cars', $3, 'Lyrebird', 'Alto', 2016, 90000, 'QLD', 'Yatala', '4207', 'classified', 15000, 15000, $4, 'unregistered', 'allowed', '[]', '{bank}', 'One owner, always kept in the shed.')`, [id, title, kind, S.MEM]);
+    const off = (await c.query(`select tgname from pg_trigger where tgrelid = 'public.lots'::regclass and not tgisinternal and tgname <> 'zz_lots_screen'`)).rows.map((t) => t.tgname);
+    for (const t of off) await c.query(`alter table lots disable trigger ${t}`);
+    await c.query(`update lots set status = 'live', published_at = now(), starts_at = now(), ends_at = now() + interval '60 days', fees = '{"pay_mode": "direct"}'::jsonb where id = $1`, [id]);
+    for (const t of off) await c.query(`alter table lots enable trigger ${t}`);
+    return id;
+  };
+  // what's waiting from the tests above is out of the way
+  await c.query(`delete from screen_checks`);
+  const passed = async (lot, at, verdict = 'ok', reasons = '{}') => one(`update screen_checks set status = 'done', verdict = $3, reasons = $4::text[], checked_at = $2, model = 'claude-check', note = case when $3 = 'flag' then 'A phone number in the words.' end,
+    photo_ids = coalesce((select array_agg(p.id order by p.sort) from lot_photos p where p.lot_id = $1::text::bigint), '{}') where kind = 'listing' and item = $1::text and current returning id`, [String(lot), at, verdict, reasons]);
+  // a week we can stand in: Monday 5 October 2026 is the King's Birthday in Queensland, so the week after it
+  const at = (d, h = 7) => new Date(Date.UTC(2026, 9, d, h - 10, 5)).toISOString();
+  const LOTS = [];
+  for (let i = 0; i < 14; i++) { const id = await live(`2016 Lyrebird Alto number ${i + 1}`); LOTS.push(id); await passed(id, at(11, 12)); }
+  await c.query(`insert into lot_photos (lot_id, path, sort) values ($1, 'test/s170-a.jpg', 0), ($1, 'test/s170-b.jpg', 1)`, [LOTS[0]]);
+  await passed(LOTS[0], at(11, 13));
+  const FLAG = await live('2016 Lyrebird Alto, call me'); await passed(FLAG, at(11, 12), 'flag', '{contact}');
+  const OLD = await live('2016 Lyrebird Alto from before'); await passed(OLD, at(3, 12));
+  ok('samples: ten a week unless our team says otherwise', (await one(`select value->>'sample' from settings where key = 'screening'`)) === '10');
+  const pick = (when) => one(`select screen_samples_pick($1::timestamptz)`, [when]);
+  const got = async () => (await c.query(`select s.id, s.lot_id::int lot, s.status, c.verdict, c.checked_at from screen_samples s left join screen_checks c on c.id = s.check_id order by s.id`)).rows;
+  ok('samples: two on the Monday morning', (await pick(at(12))) === 2);
+  ok('samples: and no more that day', (await pick(at(12, 9))) === 0);
+  ok('samples: two more on the Tuesday, and what was missed on Wednesday comes on Thursday', (await pick(at(13))) === 2 && (await pick(at(15))) === 4);
+  let rows = await got();
+  ok('samples: only what Claude passed, once each, none from over a week before', rows.length === 8 && new Set(rows.map((x) => x.lot)).size === 8 && rows.every((x) => x.verdict === 'ok' && LOTS.includes(x.lot)), JSON.stringify(rows));
+  ok('samples: nothing at the weekend', (await pick(at(17))) === 0);
+  // one changes and one comes down before anyone looks: they lapse, and others take their place
+  const [A, B, C, D, E, F] = rows;
+  await c.query(`alter table lots disable trigger user`); await c.query(`alter table lots enable trigger zz_lots_screen`);
+  await c.query(`update lots set take = 'One owner. Ring me on 0400 000 000.' where id = $1`, [A.lot]);
+  await c.query(`update lots set status = 'passed' where id = $1`, [B.lot]);
+  await c.query(`alter table lots enable trigger user`);
+  ok('samples: on Friday, the last two and two in place of the ones that had gone', (await pick(at(16))) === 4);
+  rows = await got();
+  ok('samples: those two lapse', same(rows.filter((x) => x.status === 'lapsed').map((x) => x.id), [A.id, B.id]) && rows.filter((x) => x.status === 'waiting').length === 10, JSON.stringify(rows));
+
+  // ---- in the queue, for trust and safety alone, within five working days
+  q = (await c.query(`select item, came, due, who, facts from queue_items() where kind = 'sample' order by item::bigint`)).rows;
+  ok('samples: each in the queue, by the working day five on', q.length === 10 && q[0].who === S.MEM && q[0].facts.what === 'listing' && q.every((x) => new Date(x.due) - new Date(x.came) >= 6 * 864e5), JSON.stringify(q[0]));
+  r = await staff(S.SAF, `select admin_queue('sample')`);
+  ok('samples: trust and safety see them', r.x?.counts?.sample?.open === 10 && r.x.items.every((x) => x.kind === 'sample'), JSON.stringify(r.error ?? r.x?.counts));
+  r = await staff(S.SUP, `select admin_queue('sample')`);
+  ok("samples: support don't", !!r.x && r.x.counts.sample === undefined && !r.x.items.some((x) => x.kind === 'sample'), JSON.stringify(r.error ?? r.x?.counts));
+  r = await staff(S.SAF, `select admin_queue_take('sample', $1, false)`, [String(C.id)]);
+  ok('samples: someone can say they\'re on one', !r.error, r.error);
+
+  // ---- saying whether it was right
+  r = await staff(S.SAF, `select admin_screen_sample($1, true, null, null)`, [C.id]);
+  ok('samples: right', r.x?.right === true && r.x.left === 9, JSON.stringify(r));
+  r = await staff(S.SAF, `select admin_screen_sample($1, true, null, null)`, [C.id]);
+  ok('samples: once each', /someone's looked at that one already/.test(r.error ?? ''), JSON.stringify(r));
+  r = await staff(S.SAF, `select admin_screen_sample($1, false, '{}', 'Something is off')`, [D.id]);
+  ok('samples: what it missed is a rule', /say which rule it broke/.test(r.error ?? ''), JSON.stringify(r));
+  r = await staff(S.SAF, `select admin_screen_sample($1, false, '{photos,nonsense}', 'no')`, [D.id]);
+  ok('samples: and in words', /reason_needed/.test(r.error ?? ''), JSON.stringify(r));
+  r = await staff(S.SAF, `select admin_screen_sample($1, false, '{photos,contact,nonsense}', '  There''s a phone number on the windscreen in photo 2.  ')`, [D.id]);
+  q = (await c.query(`select status, reasons, note, done_by from screen_samples where id = $1`, [D.id])).rows[0];
+  ok('samples: missed, by the rules it broke and what it was', r.x?.right === false && Number(r.x.lot) === D.lot && same(q, { status: 'missed', reasons: ['contact', 'photos'], note: "There's a phone number on the windscreen in photo 2.", done_by: S.SAF }), JSON.stringify([r, q]));
+  r = await staff(S.SAF, `select admin_screen_sample($1, true, null, null)`, [A.id]);
+  ok('samples: one that changed since has nothing left to check', /changed or come down since Claude saw it/.test(r.error ?? ''), JSON.stringify(r));
+
+  // ---- a flag that was right
+  const flagId = await one(`select id::int from screen_checks where item = $1::text and current`, [String(FLAG)]);
+  r = await staff(S.SAF, `select admin_screen_clear($1, 'ok', true)`, [flagId]);
+  ok('checks: a flag that was right says what was done', /reason_needed/.test(r.error ?? ''), JSON.stringify(r));
+  r = await staff(S.SAF, `select admin_screen_clear($1, 'Took the number out with the seller.', true)`, [flagId]);
+  ok('checks: a flag that was right', r.x?.cleared === true && (await one(`select cleared_right from screen_checks where id = $1`, [flagId])) === true, JSON.stringify(r));
+
+  // ---- how good they are
+  await c.query(`update screen_checks set checked_at = now() - interval '2 days' where item = any ($1::text[]) and current and status = 'done'`, [[...LOTS, FLAG].map(String)]);
+  r = await staff(S.SAF, `select admin_checks()`);
+  const page = r.x ?? {};
+  ok('checks page: what it checked and what came of its flags', page.checked?.listing === 17 && same(page.flags, { n: 1, fine: 0, gone: 0, right: 1, waiting: 0 }), JSON.stringify([r.error, page.checked, page.flags]));
+  ok('checks page: what a person found in what it passed', same(page.samples, [{ n: 2, kind: 'listing', missed: 1 }, { n: 0, kind: 'question', missed: 0 }]), JSON.stringify(page.samples));
+  ok('checks page: rule by rule', same(page.rules?.map((x) => [x.reason, x.flagged, x.right, x.fine, x.missed]), [['contact', 1, 1, 0, 1], ['photos', 0, 0, 0, 1]]), JSON.stringify(page.rules));
+  ok('checks page: the ones to look at, as Claude read them', page.waiting?.length === 8 && page.waiting.every((x) => x.text.includes('One owner, always kept in the shed.') && x.seller.id === S.MEM), JSON.stringify(page.waiting?.[0]));
+  ok('checks page: what it missed, who found it and whether it\'s still up', page.missed?.length === 1 && page.missed[0].by === 'Sam Staff' && page.missed[0].up === true && page.missed[0].lot === D.lot, JSON.stringify(page.missed));
+  // what it passed and we took down later
+  await c.query(`alter table lots disable trigger user`);
+  await c.query(`update lots set status = 'cancelled', withdrawn_at = now() where id = $1`, [E.lot]);
+  await c.query(`insert into lot_private (lot_id, withdrawn_reason) values ($1, 'Its seller says it was sold elsewhere.') on conflict (lot_id) do update set withdrawn_reason = excluded.withdrawn_reason`, [E.lot]);
+  await c.query(`alter table lots enable trigger user`);
+  r = await staff(S.SAF, `select admin_checks()`);
+  ok('checks page: what it passed that came down later', r.x?.down_n === 1 && r.x.down[0].lot === E.lot && r.x.down[0].why.includes('sold elsewhere') && r.x.waiting.length === 7 && !r.x.waiting.some((x) => x.lot === E.lot), JSON.stringify([r.x?.down, r.x?.waiting?.length]));
+
+  // ---- how many a week, and the checks themselves
+  r = await staff(S.SAF, `select admin_screen_settings('{"sample": 25}')`);
+  ok('checks page: trust and safety say how many', r.x?.sample === 25 && r.x.on === true && r.x.photos === 12, JSON.stringify(r));
+  for (const [who, p, words] of [['SAF', '{"sample": 51}', 'from 0 to 50'], ['SAF', '{"sample": 2.5}', 'from 0 to 50'], ['SAF', '{"on": false}', 'only an owner'], ['SAF', '{"photos": 5}', 'only an owner'], ['OWN', '{"photos": 17}', 'from 0 to 16'], ['OWN', '{"on": "no"}', 'on or off'], ['OWN', '{}', 'nothing to change']]) {
+    r = await staff(S[who], `select admin_screen_settings($1::jsonb)`, [p]);
+    ok(`checks page: ${who} ${p} is refused`, !!r.error && r.error.startsWith('screen:') && r.error.includes(words), JSON.stringify(r));
+  }
+  r = await staff(S.OWN, `select admin_screen_settings('{"on": false}')`);
+  ok('checks page: an owner turns them off, and nothing more is picked', r.x?.on === false && (await pick(at(19))) === 0, JSON.stringify(r));
+  await staff(S.OWN, `select admin_screen_settings('{"on": true, "photos": 12, "sample": 10}')`);
+  for (const [who, sql] of [['S170', 'select admin_checks()'], ['S170', 'select admin_waits(28)'], ['S170', 'select * from screen_samples'], ['S170', 'select * from queue_waits'], ['ADM', 'select queue_waits_sweep()'], ['ADM', 'select screen_samples_pick()'], ['ADM', 'select * from queue_items_core()']]) {
+    r = await as(who, sql);
+    ok(`staff tools: ${who} can't ${sql}`, !!r.error, JSON.stringify(r).slice(0, 200));
+  }
+
+  // ---- how long members wait: kept as each thing comes into the queue and leaves it
+  await c.query(`truncate queue_waits`); await c.query(`delete from health_marks where key = 'queue_waits'`);
+  const sweep = (when) => one(`select queue_waits_sweep($1::timestamptz)`, [when]);
+  const wait = async (kind, item) => (await c.query(`select came, ready, due, left_at, dealt from queue_waits where kind = $1 and item = $2 order by id desc limit 1`, [kind, String(item)])).rows[0];
+  const now = Date.now(), ago = (h) => new Date(now - h * 36e5).toISOString();
+  const MSG = await one(`insert into contact_messages (name, email, topic, message, created_at) values ('Lee', 'lee@x.example', 'Other', 'Hello there', $1) returning id`, [ago(30)]);
+  const MSG2 = await one(`insert into contact_messages (name, email, topic, message, created_at) values ('Kim', 'kim@x.example', 'Other', 'Hello again', $1) returning id`, [ago(400)]);
+  const REP = await one(`insert into reports (lot_id, user_id, type, details, created_at) values ($1, $2, 'Something else', 'Not right', $3) returning id`, [F.lot, S.MEM, ago(5)]);
+  ok('waits: everything in the queue is noted', (await sweep(ago(4))) > 0 && !!(await wait('message', MSG)) && !!(await wait('report', REP)));
+  ok('waits: once', (await sweep(ago(3.9))) === 0);
+  ok('waits: the day we began keeping them', /^\d{4}-\d\d-\d\d$/.test(await one(`select value->>'since' from health_marks where key = 'queue_waits'`)));
+  await c.query(`update contact_messages set status = 'done' where id = any ($1)`, [[MSG, MSG2]]);
+  await sweep(ago(3));
+  q = await wait('message', MSG);
+  ok('waits: dealt with, and when', q.dealt === true && Math.abs(new Date(q.left_at) - new Date(ago(3))) < 1000, JSON.stringify(q));
+  // one opened again carries on where it was; one that goes by itself wasn't dealt with
+  await c.query(`update contact_messages set status = 'new' where id = $1`, [MSG]); await sweep(ago(2.9));
+  ok('waits: opened again, it\'s still the same wait', (await wait('message', MSG)).left_at === null && Number(await one(`select count(*) from queue_waits where item = $1`, [String(MSG)])) === 1);
+  await c.query(`update contact_messages set status = 'done' where id = $1`, [MSG]); await sweep(ago(2.8));
+  await c.query(`update reports set status = 'reviewed' where id = $1`, [REP]); await sweep(ago(1));
+  await c.query(`update screen_samples set status = 'lapsed', done_at = now() where id = $1`, [F.id]); await sweep(ago(0.5));
+  q = await wait('sample', F.id);
+  ok('waits: one that goes by itself wasn\'t dealt with', q.left_at !== null && q.dealt === false, JSON.stringify(q));
+  // a cash-out paid is dealt with when it was paid, not when we looked
+  await c.query(`alter table balance_withdrawals disable trigger user`);
+  const CASH = await one(`insert into balance_withdrawals (user_id, amount, fee, payout, account_name, bsb, account_number, status, requested_at) values ($1, 50, 4.1, 45.9, 'Mel Member', '062000', '12345678', 'requested', $2) returning id`, [S.MEM, ago(10)]);
+  await sweep(ago(0.4));
+  await c.query(`update balance_withdrawals set status = 'paid', paid_at = $2 where id = $1`, [CASH, ago(6)]);
+  await c.query(`alter table balance_withdrawals enable trigger user`);
+  await sweep(ago(0.3));
+  q = await wait('cashout', CASH);
+  ok('waits: a cash-out, to when it was paid', q.dealt === true && Math.abs(new Date(q.left_at) - new Date(ago(6))) < 1000, JSON.stringify(q));
+
+  // ---- added up: what this person's role deals with, on time by when we'd told them
+  r = await staff(S.SUP, `select admin_waits(28)`);
+  const kinds = Object.fromEntries((r.x?.kinds ?? []).map((k) => [k.kind, k]));
+  ok('waits page: support\'s own kinds', same(Object.keys(kinds).sort(), ['courier', 'dispute', 'message', 'sale']) && kinds.message.asked === true, JSON.stringify([r.error, Object.keys(kinds)]));
+  ok('waits page: one message on time and one late, the middle and the longest', kinds.message?.done === 2 && kinds.message.late >= 1 && kinds.message.longest > 390 && kinds.message.middle > 27, JSON.stringify(kinds.message));
+  ok('waits page: every day of the four weeks, and what came in by the day of the week', r.x?.unit === 'day' && r.x.over.length === 28 && r.x.came.length === 7 && r.x.over.at(-1).done + r.x.over.at(-2).done >= 2, JSON.stringify([r.x?.unit, r.x?.over?.length, r.x?.came]));
+  r = await staff(S.OWN, `select admin_waits(91)`);
+  ok('waits page: an owner sees every kind, by the week from its Monday', r.x?.kinds?.length === 21 && r.x.unit === 'week' && r.x.over.length === 13 && new Date(r.x.from).getUTCDay() === 1, JSON.stringify([r.x?.kinds?.length, r.x?.unit, r.x?.over?.length, r.x?.from]));
+  r = await staff(S.OWN, `select admin_waits(364)`);
+  ok('waits page: by the month over the year', r.x?.unit === 'month' && r.x.over.length === 12 && r.x.from.endsWith('-01'), JSON.stringify([r.x?.unit, r.x?.over?.length, r.x?.from]));
+  ok('waits page: four weeks unless it\'s one of the three', (await staff(S.OWN, `select admin_waits(17)`)).x?.days === 28);
+  // how each went: late when it went by itself after it was due; what's overdue now counts as late
+  await c.query(`insert into queue_waits (kind, item, came, ready, due, left_at, dealt)
+    select 'apiapp', t.i, a.d, a.d + t.r, a.d + t.u, a.d + t.l, t.x from (select '2026-10-01 00:00+10'::timestamptz as d) a,
+      (values ('t1', null::interval, interval '2 days', interval '1 day', true), ('t2', null, '2 days', '3 days', true), ('t3', null, '2 days', '3 days', false), ('t4', null, '2 days', '1 day', false),
+              ('t5', '2 days', '4 days', '1 day', false), ('t6', '2 days', '4 days', '3 days', true)) t(i, r, u, l, x)`);
+  q = (await c.query(`select went, round(hours)::int h from wait_rows('2026-10-01 00:00+10', '2026-10-10 00:00+10', '2026-10-10 00:00+10') where kind = 'apiapp' order by went, h`)).rows;
+  ok('waits: on time, late, missed or gone by itself; from when it was ours to start; one that never came to us isn\'t counted', same(q, [{ went: 'gone', h: 24 }, { went: 'late', h: 72 }, { went: 'missed', h: 72 }, { went: 'on_time', h: 24 }, { went: 'on_time', h: 24 }]), JSON.stringify(q));
+  await c.query(`insert into queue_waits (kind, item, came, due) values ('apiapp', 't7', '2026-10-01 00:00+10', '2026-10-03 00:00+10'), ('apiapp', 't8', '2026-10-09 00:00+10', '2026-10-13 00:00+10')`);
+  q = await one(`select wait_sum(jsonb_agg(jsonb_build_object('hours', hours, 'went', went))) from wait_rows('2026-10-01 00:00+10', '2026-10-10 00:00+10', '2026-10-10 00:00+10') where kind = 'apiapp'`);
+  ok('waits: added up, the overdue one counted against us', same([q.done, q.on_time, q.late, q.missed, q.gone, q.waiting, q.overdue, q.middle, q.longest, q.oldest], [3, 2, 3, 1, 1, 2, 1, 24, 72, 216]), JSON.stringify(q));
+  // the spreadsheet, and the tidy-up
+  r = await staff(S.SUP, `select admin_waits_csv()`);
+  ok('waits: the spreadsheet, a row a month and kind, in the queue\'s words', r.x?.head?.length === 9 && r.x.rows.some((x) => x[1] === 'Message' && x[2] === 2) && !JSON.stringify(r.x).includes('Lee'), JSON.stringify(r.error ?? r.x));
+  await c.query(`update queue_waits set left_at = now() - interval '91 days', came = now() - interval '92 days' where item = 't1'`);
+  await c.query(`update queue_waits set left_at = now() - interval '26 months', came = now() - interval '27 months' where item = 't2'`);
+  r = await one(`select queue_waits_prune()`);
+  ok('waits: what it was goes after 90 days, and the time itself after 25 months', r === 1 && Number(await one(`select count(*) from queue_waits where item is null and kind = 'apiapp'`)) === 1 && Number(await one(`select count(*) from queue_waits where item = 't2'`)) === 0, JSON.stringify(r));
+  await c.query(`delete from queue_waits where kind = 'apiapp'`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

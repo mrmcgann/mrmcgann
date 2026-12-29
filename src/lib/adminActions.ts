@@ -39,7 +39,9 @@ export const ACTION_WORDS = {
   queueItem: "That isn't in the queue.",
   queueDo: "Say whether you're taking it or letting it go.",
   screenItem: "That check isn't there any more.",
-  screenDo: "Say whether it looks fine or should be checked again.",
+  screenDo: "Say whether it looks fine, was right, or should be checked again.",
+  sampleItem: "That one isn't there any more.",
+  sampleRight: "Say whether Claude was right.",
   // patterns (migration 99): "Looks fine", or taking a bidder's bids off the seller's live auctions
   patternItem: "That pattern isn't there any more.",
   patternDo: "Say whether it looks fine or their bids should come off.",

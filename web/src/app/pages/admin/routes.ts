@@ -4,6 +4,7 @@ import type { Routes } from '@angular/router';
 export const STAFF_ROUTES: Routes = [
   { path: '', loadComponent: () => import('./today').then((m) => m.AdminTodayPage) },
   { path: 'queue', loadComponent: () => import('./queue').then((m) => m.AdminQueuePage) },
+  { path: 'waits', loadComponent: () => import('./waits').then((m) => m.AdminWaitsPage) },
   { path: 'listings', loadComponent: () => import('./listings').then((m) => m.AdminListingsPage) },
   { path: 'listings/:id', loadComponent: () => import('./listing').then((m) => m.AdminListingPage) },
   { path: 'balances', loadComponent: () => import('./balances').then((m) => m.AdminBalancesPage) },
@@ -13,6 +14,7 @@ export const STAFF_ROUTES: Routes = [
   { path: 'sales-problems', loadComponent: () => import('./problems').then((m) => m.AdminProblemsPage) },
   { path: 'disputes', loadComponent: () => import('./disputes').then((m) => m.AdminDisputesPage) },
   { path: 'reports', loadComponent: () => import('./reports').then((m) => m.AdminReportsPage) },
+  { path: 'checks', loadComponent: () => import('./checks').then((m) => m.AdminChecksPage) },
   { path: 'questions', loadComponent: () => import('./questions').then((m) => m.AdminQuestionsPage) },
   { path: 'feedback', loadComponent: () => import('./feedback').then((m) => m.AdminFeedbackPage) },
   { path: 'chats/:id', loadComponent: () => import('./chat').then((m) => m.AdminChatPage) },

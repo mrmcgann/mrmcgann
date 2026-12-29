@@ -118,8 +118,10 @@ export const SCREEN_PAGE = {
   photosPointed: (n: number) => (n === 1 ? "1 photo" : `${n} photos`),
   fine: "Looks fine",
   fineWhy: "What you checked (optional)",
+  right: "It was right",
+  rightWhy: "What you did about it",
   again: "Check again",
-  cleared: (name: string, when: string, note: string | null) => `${name} said it looks fine ${when}${note ? `: ${note}` : "."}`,
+  cleared: (name: string, when: string, note: string | null, right?: boolean | null) => `${name} said ${right ? "it was right" : "it looks fine"} ${when}${note ? `: ${note}` : "."}`,
   someone: "Someone on the team",
   history: "Earlier checks",
   questions: "Questions on this listing",
@@ -147,6 +149,8 @@ export interface ScreenCheck {
   cleared_at: string | null;
   cleared_by: string | null;
   cleared_note: string | null;
+  /** a flag that was right (migration 170); false when it looked fine */
+  cleared_right?: boolean | null;
   question?: string | null;
   answer?: string | null;
 }

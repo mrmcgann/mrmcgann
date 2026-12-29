@@ -11,13 +11,14 @@ import { FAILED_SALE_REASONS } from "./marketplace.ts";
 import { CASHOUT_WORDS, PATTERN_KINDS, patternLabel, patternLine, riskSummary, type PatternKind } from "./patternWords.ts";
 import { RISK_PAGE, riskReasonsLine, type RiskBrief } from "./riskWords.ts";
 import type { PinnedNote } from "./noteWords.ts";
+import { sampleTitle } from "./checkWords.ts";
 import { SCREEN_PAGE, screenReasonsLine } from "./screenWords.ts";
 
-export type QueueKind = "report" | "check" | "background" | "pattern" | "risk" | "chat" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "lender" | "campaign" | "adcomplaint" | "invoicing" | "cashout" | "apiapp" | "courier";
+export type QueueKind = "report" | "check" | "background" | "pattern" | "risk" | "chat" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "lender" | "sample" | "campaign" | "adcomplaint" | "invoicing" | "cashout" | "apiapp" | "courier";
 
-/** How long each kind may wait (queue_days(), latest in migration 163, held by unit queue): business days, but a feedback
+/** How long each kind may wait (queue_days(), latest in migration 170, held by unit queue): business days, but a feedback
  *  report's are calendar days; a sale that fell through comes to us only once our team's needed (migration 142). */
-export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, background: 1, pattern: 1, risk: 1, chat: 1, dispute: 5, feedback: 7, sale: 1, message: 1, courier: 1, store: 2, licence: 2, make: 2, lender: 2, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1, apiapp: 2 };
+export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, background: 1, pattern: 1, risk: 1, chat: 1, dispute: 5, feedback: 7, sale: 1, message: 1, courier: 1, store: 2, licence: 2, make: 2, lender: 2, sample: 5, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1, apiapp: 2 };
 
 /** Each kind: its name on an item and its tab, its colour, and why it's due when it is (what we told members). */
 export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: string; basis: string }[] = [
@@ -36,6 +37,7 @@ export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: 
   { key: "licence", label: "Dealer licence to check", tab: "Dealer licences", colour: "sun", basis: "Checked on the state's register within two business days, as a new store's licence is." },
   { key: "make", label: "Make to check", tab: "Makes to check", colour: "sun", basis: "Checked on the maker's own dealer list within two business days, as a new store is, and each one shown again a year after its last check." },
   { key: "lender", label: "Lender to check", tab: "Lenders to check", colour: "sun", basis: "Checked on ASIC's register of credit licensees within two business days, before a business's finance offers with it show, and each one again a year after its last check." },
+  { key: "sample", label: "One Claude passed, to check", tab: "Checking Claude", colour: "tangerine", basis: "Picked at random from what the automatic checks let through, to see how good they are: within 5 business days, as nobody's waiting to hear." },
   { key: "campaign", label: "Ad campaign to look at", tab: "Ad campaigns", colour: "mint", basis: "One with no banner showing two days before it starts, by its start; one bought by the thousand views that's fallen behind, the next business day and before it ends; and one that finished short of its views, the next business day, as its report says we'll be in touch." },
   { key: "adcomplaint", label: "Ad reported", tab: "Ads reported", colour: "mint", basis: "Someone reported an ad in the apps or on the website (Apple asks that an app with ads lets people report one): we look the next business day, and every report about one ad is one item." },
   { key: "invoicing", label: "Monthly invoicing to decide", tab: "Monthly invoicing", colour: "lilac", basis: "We tell businesses we check it within a business day." },
@@ -58,6 +60,7 @@ export const QUEUE_PAGE = {
   none: "Nothing's waiting on the team.",
   noneHere: "Nothing here.",
   more: (shown: number, total: number) => `Showing the ${shown} most urgent of ${total}.`,
+  waits: "How long members wait ›",
   open: "Open",
   take: "I'm on it",
   release: "Let it go",
@@ -89,6 +92,8 @@ export const QUEUE_PAGE = {
   isPlate: (plate: string, is: string) => `Its number plate (${plate}) is for ${is}`,
   isVin: (vin: string, is: string) => `Its VIN (${vin}) is for ${is}`,
   isSold: "It's sold",
+  // one the automatic checks let through (migration 170), picked at random
+  sample: "Read what it read, look at the photos it saw, and say whether it was right",
   // an ad campaign (migration 119): why it's here
   campaignBanners: (starts: string, started: boolean) => (started ? `No banner showing since it started on ${starts}` : `No banner showing yet, and it starts on ${starts}`),
   campaignBehind: (shown: string, expected: string, ends: string) => `Behind: ${shown} of the ${expected} views it should have had by now. Talk to them before it ends on ${ends}`,
@@ -180,6 +185,7 @@ export function queueTitle(item: QueueItem): string {
     case "report": return text(f.title) ?? (f.lot != null ? `Listing #${f.lot}` : "A listing");
     case "check": return f.what === "question" ? SCREEN_PAGE.questionOn(text(f.title) ?? `listing #${f.lot}`) : text(f.title) ?? `Listing #${f.lot}`;
     case "background": return text(f.title) ?? `Listing #${f.lot}`;
+    case "sample": return sampleTitle(f.what === "question" ? "question" : "listing", text(f.title));
     case "pattern": return patternLabel(f.pattern);
     case "risk": return RISK_PAGE.queueTitle(Number(f.score ?? 0));
     case "chat": return `${text(f.store) ?? "A business"}: ${text(f.title) ?? "a listing"}`;
@@ -207,6 +213,7 @@ export function queueDetail(item: QueueItem): string | null {
   switch (item.kind) {
     case "report": return text(f.details) ? `${text(f.type) ?? "Report"}: ${cut(text(f.details)!)}` : text(f.type);
     case "check": return queueCheckLine(f);
+    case "sample": return [QUEUE_PAGE.sample, f.what === "question" && text(f.question) ? `"${cut(text(f.question)!, 120)}"` : null].filter(Boolean).join(" · ");
     case "background": {
       if (f.stolen === true) return f.sold === true ? QUEUE_PAGE.stolenSold : QUEUE_PAGE.stolen;
       const is = text(f.is) ?? "something else", plate = text(f.plate);
@@ -285,12 +292,12 @@ export function queueWho(item: QueueItem): string | null {
   return text(item.who?.name) ?? text(item.who?.member) ?? (item.kind === "message" ? text(item.facts.name) : null);
 }
 
-/** "From …"; for feedback, "Reported by …" (the member it's about); for an automatic or a background check, "Listed by …" (the seller); for
+/** "From …"; for feedback, "Reported by …" (the member it's about); for an automatic or a background check, or one Claude passed, "Listed by …" (the seller); for
  *  a pattern, a member at high risk or a chat reported, "About …" (whose it is; a chat's other side). */
 export function queueFromLine(item: QueueItem): string | null {
   const who = queueWho(item);
   return who
-    ? (item.kind === "feedback" ? QUEUE_PAGE.reportedBy(who) : item.kind === "check" || item.kind === "background" ? QUEUE_PAGE.listedBy(who)
+    ? (item.kind === "feedback" ? QUEUE_PAGE.reportedBy(who) : item.kind === "check" || item.kind === "background" || item.kind === "sample" ? QUEUE_PAGE.listedBy(who)
       : item.kind === "pattern" || item.kind === "risk" || item.kind === "chat" ? QUEUE_PAGE.about(who) : QUEUE_PAGE.from(who))
     : null;
 }
@@ -303,6 +310,7 @@ export function queueLink(item: QueueItem): { path: string; query: Record<string
       ? { path: "/admin/questions", query: { id: text(item.facts.qid)! } }
       : { path: `/admin/listings/${Number(item.facts.lot)}`, query: {} };
     case "background": return { path: `/admin/listings/${Number(item.facts.lot)}`, query: {} };
+    case "sample": return { path: "/admin/checks", query: { s: item.id } };
     case "pattern": return { path: `/admin/users/${text(item.facts.member) ?? ""}`, query: { pattern: item.id } };
     case "risk": return { path: `/admin/users/${item.id}`, query: {} };
     case "chat": return { path: `/admin/chats/${item.id}`, query: {} };

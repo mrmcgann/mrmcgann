@@ -23,7 +23,8 @@ const m142 = fs.readFileSync(new URL('../../supabase/migrations/20261231000142_r
 // the automatic checks (migration 98) added a kind, patterns (migration 99) another, risk scores (migration 100) a third,
 // dealers by make (migration 111) a fourth, advertisers' reports (migration 119) a fifth, ads in the apps (migration 121)
 // a sixth, live chat (migration 137) a seventh, API applications (migration 140) an eighth and background checks
-// (migration 157) a ninth: queue_days() and the claims' kinds are migration 157's now
+// (migration 157) a ninth, and so on to some of what Claude passed (migration 170): queue_days() and the claims' kinds are
+// migration 170's now
 const m98 = fs.readFileSync(new URL('../../supabase/migrations/20261231000098_automatic_checks.sql', import.meta.url), 'utf8');
 const m99 = fs.readFileSync(new URL('../../supabase/migrations/20261231000099_patterns.sql', import.meta.url), 'utf8');
 const m100 = fs.readFileSync(new URL('../../supabase/migrations/20261231000100_risk_scores.sql', import.meta.url), 'utf8');
@@ -35,10 +36,11 @@ const m163 = fs.readFileSync(new URL('../../supabase/migrations/20261231000163_l
 const terms = MARKET_TERMS.map(([, , ps]) => ps.join(' ')).join(' ');
 
 // ----- the times are the database's, and what members were told -----
-const days = JSON.parse(m163.match(/select '(\{"report[^']+\})'::jsonb/)[1]);
+const m170 = fs.readFileSync(new URL('../../supabase/migrations/20261231000170_sample_checks.sql', import.meta.url), 'utf8');
+const days = JSON.parse(m170.match(/select '(\{"report[^']+\})'::jsonb/)[1]);
 ok('days: as queue_days() has them', JSON.stringify(days) === JSON.stringify(QUEUE_DAYS), JSON.stringify(days));
-ok('kinds: the same twenty, in the database\'s claims too', QUEUE_KINDS.map((k) => k.key).join() === Object.keys(QUEUE_DAYS).join() && QUEUE_KINDS.length === 20
-  && m163.includes(`check (kind in (${Object.keys(QUEUE_DAYS).map((k) => `'${k}'`).join(', ')}))`), QUEUE_KINDS.map((k) => k.key).join());
+ok('kinds: the same twenty-one, in the database\'s claims too', QUEUE_KINDS.map((k) => k.key).join() === Object.keys(QUEUE_DAYS).join() && QUEUE_KINDS.length === 21
+  && m170.includes(`check (kind in (${Object.keys(QUEUE_DAYS).map((k) => `'${k}'`).join(', ')}))`), QUEUE_KINDS.map((k) => k.key).join());
 ok('days: an ad campaign behind or short the next business day, as the reference site talks to its advertisers before the end date', QUEUE_DAYS.campaign === 1
   && /before it ends/.test(QUEUE_KINDS.find((k) => k.key === 'campaign').basis));
 ok('days: a member at high risk, as a pattern: the next business day', QUEUE_DAYS.risk === QUEUE_DAYS.pattern

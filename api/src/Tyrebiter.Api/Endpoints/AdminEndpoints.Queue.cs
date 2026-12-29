@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Services;
@@ -12,11 +13,30 @@ namespace Tyrebiter.Api.Endpoints;
 /// "release", queueItem: "kind:id", force }: admin_queue_take(), admin_queue_release()). As the admin, so the database
 /// checks too; the item is the admin log's target. Each item about a member carries the notes pinned to the top of
 /// their page (migration 129: member_notes_pinned(), asked as the server once the caller's roles are checked), so
-/// whoever deals with it reads them first.
+/// whoever deals with it reads them first. How long members waited once things were dealt with is GET /api/admin/waits
+/// (migration 171: queue_waits, kept by the clock's sweep each minute, without whose they were).
 /// </summary>
 public static partial class AdminEndpoints
 {
-    private static void MapQueue(IEndpointRouteBuilder app) => app.MapGet("/api/admin/queue", QueuePage);
+    private static void MapQueue(IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/admin/queue", QueuePage);
+        app.MapGet("/api/admin/waits", WaitsPage);
+        app.MapGet("/api/admin-export/waits", WaitsExport);
+    }
+
+    /// <summary>GET /api/admin/waits?days=28|91|364: how long the kinds this person deals with have waited, and whether it was on time (admin_waits()).</summary>
+    internal static Task<IResult> WaitsPage(HttpContext ctx, Db db) =>
+        AsAdminAsync(ctx, db, "waits", "select admin_waits($1::int)::text", [int.TryParse(ctx.Request.Query["days"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var days) ? days : null]);
+
+    /// <summary>GET /api/admin-export/waits: every month we've kept, kind by kind, as a spreadsheet (admin_waits_csv()). Only times and how many: never who.</summary>
+    internal static async Task<IResult> WaitsExport(HttpContext ctx, Db db)
+    {
+        var (who, refused) = await GateAsync(ctx, db, "waits");
+        if (refused is not null) return refused;
+        await AuditAsync(ctx, db, who!.Value.UserId, "export waits", null, new JsonObject(), "ok");
+        return Sheets.File(ctx, JsonNode.Parse(await db.ScalarAsync(who.Value, "select admin_waits_csv()::text", ct: ctx.RequestAborted) ?? "null") as JsonObject);
+    }
 
     /// <summary>GET /api/admin/queue?kind=: every kind, or one, each item about a member with its pinned notes.</summary>
     internal static async Task<IResult> QueuePage(HttpContext ctx, Db db)

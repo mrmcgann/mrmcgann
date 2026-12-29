@@ -37,7 +37,7 @@ for (const [name, value] of Object.entries(STAFF)) {
 }
 
 // ----- the menu, on both websites -----
-ok('menu: the marketplace\'s thirty-four pages, each under /admin', STAFF_NAV.length === 34 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
+ok('menu: the marketplace\'s thirty-eight pages, each under /admin', STAFF_NAV.length === 38 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
 ok('menu: Reviews & advice and the New Car Showroom, before the newsletter, on the new website only (migration 168)',
   STAFF_NAV.slice(STAFF_NAV.findIndex(([h]) => h === '/admin/articles'), STAFF_NAV.findIndex(([h]) => h === '/admin/newsletter')).map(([h]) => h).join() === '/admin/articles,/admin/new-cars'
   && ['/admin/articles', '/admin/new-cars'].every((h) => STAFF.NEW_STAFF_PAGES.includes(h)) && !fs.existsSync(new URL('../../src/app/admin/articles', import.meta.url)));
@@ -51,7 +51,7 @@ ok('menu: the queue, straight after the dashboard, on the new website only (migr
   && STAFF.NEW_STAFF_PAGES.includes('/admin/queue') && !fs.existsSync(new URL('../../src/app/admin/queue', import.meta.url)));
 ok('menu: Members keeps the first website\'s address', STAFF_NAV.some(([h, l]) => h === '/admin/users' && l === 'Members'));
 ok('menu: Money, after Balances', STAFF_NAV.findIndex(([h]) => h === '/admin/money') === STAFF_NAV.findIndex(([h]) => h === '/admin/balances') + 1);
-ok('menu: Prices, after Money, on the new website only', STAFF_NAV.findIndex(([h]) => h === '/admin/prices') === STAFF_NAV.findIndex(([h]) => h === '/admin/money') + 1
+ok('menu: Month-end and Prices, after Money, on the new website only', STAFF_NAV.slice(STAFF_NAV.findIndex(([h]) => h === '/admin/money')).slice(1, 3).map(([h]) => h).join() === '/admin/month-end,/admin/prices'
   && STAFF.NEW_STAFF_PAGES.includes('/admin/prices') && !fs.existsSync(new URL('../../src/app/admin/prices', import.meta.url)));
 ok('menu: Dispute reports, after sales that fell through, on the new website only (migration 96)', STAFF_NAV.findIndex(([h]) => h === '/admin/disputes') === STAFF_NAV.findIndex(([h]) => h === '/admin/sales-problems') + 1
   && STAFF.NEW_STAFF_PAGES.includes('/admin/disputes') && !fs.existsSync(new URL('../../src/app/admin/disputes', import.meta.url)));

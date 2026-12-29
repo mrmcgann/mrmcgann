@@ -41,7 +41,8 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers", ["ledgerCheck"] = "money check", ["prices"] = "price changes",
         ["dealerNumbers"] = "dealer numbers", ["marketInsights"] = "market insights", ["stockPrune"] = "stock files tidy-up", ["leadsPrune"] = "leads inbox tidy-up",
         ["entitlements"] = "what's on show check", ["offersPrune"] = "watchlist offers tidy-up", ["spinsPrune"] = "360° spins tidy-up",
-        ["successDue"] = "success fees still to take", ["disputesPrune"] = "dispute reports tidy-up", ["queuePrune"] = "queue tidy-up",
+        ["successDue"] = "success fees still to take", ["disputesPrune"] = "dispute reports tidy-up", ["queuePrune"] = "queue tidy-up", ["waitsPrune"] = "waiting times tidy-up",
+        ["samplesPick"] = "picking what Claude passed for a person to check",
         ["screenPrune"] = "automatic checks tidy-up", ["patternsPrune"] = "patterns tidy-up", ["riskSweep"] = "risk scores", ["oncallPrune"] = "on call tidy-up",
         ["locationsPrune"] = "other locations tidy-up",
         ["makesPrune"] = "authorised makes tidy-up",
@@ -341,6 +342,8 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (minute % 5 == 3 && Left() > 120_000)
             await Guard("emails about a business", async () =>
                 s["discoverEmails"] = await discoverEmails.RunAsync(now, TimeSpan.FromMilliseconds(Math.Min(20_000, Left() - 100_000))));
+        // waiting times (migration 171), every minute: what's come into the staff queue since, and when what's left it did
+        await Guard("waiting times", async () => s["queueWaits"] = JsonNode.Parse(await CallAsync("queue_waits_sweep") ?? "null"));
         // matching with Stripe (migration 72): payments its webhook never told us about, and its fees and payouts, hourly
         if (minute == 17 && Left() > 120_000)
             await Guard("matching with Stripe", async () => s["stripeMatched"] = (await stripe.RunAsync(now))?["read"]?.DeepClone());
@@ -579,6 +582,16 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("queue_prune", 4, 35) && Left() > 60_000)
         {
             if (await Step("queuePrune", async () => JsonNode.Parse(await CallAsync("queue_claims_prune") ?? "null"))) await Done("queue_prune");
+        }
+        // waiting times (migration 171): what each was goes 90 days after it left the queue, and the time itself 25 months after
+        if (Due("waits_prune", 4, 37) && Left() > 60_000)
+        {
+            if (await Step("waitsPrune", async () => JsonNode.Parse(await CallAsync("queue_waits_prune") ?? "null"))) await Done("waits_prune");
+        }
+        // a few of the listings and questions Claude passed (migration 170), picked at random each working morning, for a person to look at
+        if (Due("samples_pick", 7, 5) && Left() > 60_000)
+        {
+            if (await Step("samplesPick", async () => JsonNode.Parse(await CallAsync("screen_samples_pick") ?? "null"))) await Done("samples_pick");
         }
         // the automatic checks (migration 98): earlier versions 90 days after they were checked, the rest 12 months after,
         // once the listing isn't open

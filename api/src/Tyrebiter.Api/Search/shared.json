@@ -21909,6 +21909,13 @@
           "marketing",
           "tech"
         ],
+        "waits": [
+          "support",
+          "safety",
+          "finance",
+          "sales",
+          "tech"
+        ],
         "on-call": [
           "support",
           "safety",
@@ -21948,6 +21955,9 @@
         "reports": [
           "safety"
         ],
+        "checks": [
+          "safety"
+        ],
         "questions": [
           "safety"
         ],
@@ -21965,6 +21975,9 @@
           "finance"
         ],
         "money": [
+          "finance"
+        ],
+        "month-end": [
           "finance"
         ],
         "prices": [
@@ -21998,6 +22011,9 @@
           "finance"
         ],
         "insights": [
+          "marketing"
+        ],
+        "customers": [
           "marketing"
         ],
         "seo": [
@@ -22150,6 +22166,12 @@
           "safety"
         ],
         "screen": [
+          "safety"
+        ],
+        "screen-sample": [
+          "safety"
+        ],
+        "screen-settings": [
           "safety"
         ],
         "pattern": [
@@ -22399,7 +22421,9 @@
         "queueItem": "That isn't in the queue.",
         "queueDo": "Say whether you're taking it or letting it go.",
         "screenItem": "That check isn't there any more.",
-        "screenDo": "Say whether it looks fine or should be checked again.",
+        "screenDo": "Say whether it looks fine, was right, or should be checked again.",
+        "sampleItem": "That one isn't there any more.",
+        "sampleRight": "Say whether Claude was right.",
         "patternItem": "That pattern isn't there any more.",
         "patternDo": "Say whether it looks fine or their bids should come off.",
         "patternCleared": "Done: it's left the queue. It comes back only if they do something new.",

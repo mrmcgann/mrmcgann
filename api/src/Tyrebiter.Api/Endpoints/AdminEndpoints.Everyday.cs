@@ -392,9 +392,12 @@ public static partial class AdminEndpoints
                 case "queue":
                     return await QueueActionAsync(ctx, db, who, b);
 
-                // ---- The automatic checks: "Looks fine" and "Check again" (migration 98; AdminEndpoints.Checks.cs) ----
+                // ---- The automatic checks: "Looks fine", "It was right" and "Check again" (migration 98), and what a person found in some of
+                // what they passed (migration 170; AdminEndpoints.Checks.cs) ----
                 case "screen":
                     return await ScreenActionAsync(ctx, db, who, b);
+                case "screen-sample" or "screen-settings":
+                    return await CheckingActionAsync(ctx, db, who, action, b);
 
                 // ---- Patterns: "Looks fine", and a bidder's bids taken off the seller's live auctions (migration 99; AdminEndpoints.Patterns.cs) ----
                 case "pattern":

@@ -47,7 +47,7 @@ import { StaffState } from '../../shared/staff-state';
   `],
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
-    <p class="muted">{{ w.lede }}</p>
+    <p class="muted">{{ w.lede }}@if (staff.canOpen('/admin/waits')) {&nbsp;<a class="blue" routerLink="/admin/waits" style="font-weight:700" data-testid="queue-waits">{{ w.waits }}</a>}</p>
     <tb-staff-state [loading]="!page.data()" [failed]="page.failed()" (again)="page.load()" />
     @if (page.data(); as d) {
       <div class="admin-card q-bar">
@@ -131,7 +131,7 @@ export class AdminQueuePage {
   private readonly route = inject(ActivatedRoute);
   readonly w = QUEUE_PAGE;
   readonly nw = NOTES_WORDS;
-  private readonly staff = inject(Staff);
+  readonly staff = inject(Staff);
   /** the kinds their roles deal with (staff roles, migration 128: the database sends only those) */
   readonly kinds = QUEUE_KINDS.filter((k) => staffHas(this.staff.roles(), QUEUE_ROLES[k.key]));
   private readonly query = toSignal(this.route.queryParamMap.pipe(map((q) => ({ kind: q.get('kind'), show: q.get('show') }))), { initialValue: { kind: null, show: null } });
