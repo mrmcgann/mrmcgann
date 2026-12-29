@@ -268,6 +268,7 @@ builder.Services.AddSingleton<ShopVault>();
 builder.Services.AddSingleton<IShopWeb>((_) => new GuardedShopWeb($"Tyrebiter/1.0 (+{builder.Configuration["Site:SiteUrl"] ?? ""}/help)"));
 builder.Services.AddSingleton<ShopSync>();
 builder.Services.AddSingleton<SpinStore>();
+builder.Services.AddSingleton<SpinBlurer>();
 builder.Services.AddSingleton<ListingOfferDesk>();
 // the background blur for 360° spins (migration 144; register section 93): Google Cloud Vision's object localization,
 // signed in as the API's own service account (Vision__On "true" from Terraform once vision.googleapis.com is enabled;

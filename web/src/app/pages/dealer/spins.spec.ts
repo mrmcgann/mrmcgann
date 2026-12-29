@@ -2,16 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { of, type Observable } from 'rxjs';
+import { Subject, of, throwError, type Observable } from 'rxjs';
 import { SPINS_PAGE, spinLine, type DealerSpins } from '@/lib/spins';
 import { INSIDES_PAGE, insideLine, type DealerInside } from '@/lib/insides';
-import { BLUR_PAGE, type Box } from '@/lib/spinBlur';
+import { BLUR_PAGE } from '@/lib/spinBlur';
 import { SPOTS_PAGE } from '@/lib/spinSpots';
-import { HttpEventType } from '@angular/common/http';
+import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { InsideView } from '../../shared/inside-view';
 import { Api } from '../../core/api';
 import { DealerData } from './data';
-import { SpinBlurError, SpinBlurer } from './spin-blur';
+import { SpinView } from '../../shared/spin-view';
 import { SpinMaker } from './spin-maker';
 import { DealerSpinsPage } from './spins';
 
@@ -193,14 +193,8 @@ describe("360° spins: a listing's inside (migration 136)", () => {
 
 describe('360° spins: hotspots and the background blur (migration 144)', () => {
   const blurred = urls.map((u) => u.replace('/k1/', '/b1/'));
-  const found: unknown[] = [];
-  const steps = {
-    files: async (sources: (Blob | string)[], progress: (n: number) => void) => { progress(sources.length); return sources.map(() => new Blob(['x'], { type: 'image/jpeg' })); },
-    copies: async (files: Blob[]) => ({ picks: [0, 18], copies: files.slice(0, 2) }),
-    boxes: (f: unknown[], picks: number[], frames: number): Box[] => { found.push({ f, picks, frames }); return Array.from({ length: frames }, () => ({ x: 0.2, y: 0.3, w: 0.6, h: 0.5 })); },
-    blur: async (files: Blob[], _b: Box[], _w: number, _h: number, progress: (n: number) => void) => { progress(files.length); return files.map(() => new Blob(['b'], { type: 'image/jpeg' })); },
-  };
-  const made: string[] = [];
+  /** what the API says to { op: "blur" } */
+  let blurs: () => Observable<unknown> = () => of({ ok: true, lot: 10835, blur_key: 'b1', urls: blurred, plain: urls });
 
   function page2(o: Partial<DealerSpins> = {}): DealerSpins {
     const p = page({ blur: { on: false, set: true, ready: true }, ...o });
@@ -210,17 +204,12 @@ describe('360° spins: hotspots and the background blur (migration 144)', () => 
   function openFull(get: () => Observable<unknown>, role = 'owner') {
     const sent: { path: string; body: unknown }[] = [];
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: DealerData, useValue: { days: () => 30, access: () => ({ role }) } }, { provide: SpinBlurer, useValue: steps },
+      providers: [provideRouter([]), { provide: DealerData, useValue: { days: () => 30, access: () => ({ role }) } }, 
         { provide: Api, useValue: { get,
           post: (path: string, body: Record<string, unknown>) => {
             sent.push({ path, body });
             if (path.endsWith('/settings')) return of({ ok: true, on: body['blur'] });
-            if (path.endsWith('/find')) return of({ found: [[{ name: 'Car', score: 0.9, box: [0.2, 0.3, 0.6, 0.5] }], []] });
-            return of({ ok: true });
-          },
-          upload: (path: string, body: FormData) => {
-            sent.push({ path, body: body.getAll('frame').length });
-            return of({ type: HttpEventType.Response, body: { ok: true, lot: 10835, blur_key: 'b1', urls: blurred } });
+            return body['op'] === 'blur' ? blurs() : of({ ok: true });
           } } }],
     });
     const fixture = TestBed.createComponent(DealerSpinsPage);
@@ -232,9 +221,8 @@ describe('360° spins: hotspots and the background blur (migration 144)', () => 
   }
 
   beforeEach(() => {
-    found.length = 0;
-    made.length = 0;
-    Object.assign(URL, { createObjectURL: () => { made.push('blob'); return `blob:${location.origin}/${made.length}`; }, revokeObjectURL: () => undefined });
+    blurs = () => of({ ok: true, lot: 10835, blur_key: 'b1', urls: blurred, plain: urls });
+    Object.assign(URL, { createObjectURL: () => `blob:${location.origin}/1`, revokeObjectURL: () => undefined });
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   });
   afterEach(() => {
@@ -286,41 +274,43 @@ describe('360° spins: hotspots and the background blur (migration 144)', () => 
     expect(s.q('sp-blur-10835')).toBeNull();
   });
 
-  it("blurs a spin's background from its own pictures, shown with them to compare, then takes the blur off", async () => {
-    let p = page2();
-    const { q, sent, settle, fixture } = openFull((() => of(p)) as () => Observable<unknown>);
+  const shown = (q: (id: string) => HTMLElement | null) => (q('sp-open-10835')!.querySelector('[data-testid="spin-frame"]') as HTMLImageElement).getAttribute('src');
+
+  it("blurs a spin's background, looked at with and without it, then takes the blur off", async () => {
+    const answer = new Subject<unknown>();
+    blurs = () => answer;
+    const { q, sent, settle, fixture } = openFull((() => of(page2())) as () => Observable<unknown>);
     await settle();
     q('sp-look-10835')!.click();
     fixture.detectChanges();
+    // where its pictures go is beside the button
+    expect(q('sp-open-10835')!.textContent).toContain(BLUR_PAGE.how);
+    expect(q('sp-plain-10835')).toBeNull();
     q('sp-blur-10835')!.click();
     await settle();
-    expect(q('spin-blur')!.textContent).toContain(BLUR_PAGE.title('2019 Toyota HiLux SR5'));
-    expect(q('spin-blur')!.textContent).toContain(BLUR_PAGE.how);
-    // what's found in the small copies, read round the spin
-    expect(sent[0].path).toBe('/api/dealer/spins/find');
-    expect((sent[0].body as FormData).get('lotId')).toBe('10835');
-    expect((sent[0].body as FormData).getAll('picture').length).toBe(2);
-    expect(found).toEqual([{ f: [[{ name: 'Car', score: 0.9, box: [0.2, 0.3, 0.6, 0.5] }], []], picks: [0, 18], frames: 36 }]);
-    const preview = () => (q('spin-blur')!.querySelector('[data-testid="spin-frame"]') as HTMLImageElement).getAttribute('src');
-    expect(preview()).toBe(`blob:${location.origin}/1`);
-    q('blur-plain')!.click();
-    fixture.detectChanges();
-    expect(preview()).toBe(`blob:${location.origin}/37`);
-    p = { ...p, listings: p.listings.map((l, n) => (n === 0 && l.spin ? { ...l, spin: { ...l.spin, blur_key: 'b1', urls: blurred, plain: urls } } : l)) };
-    q('blur-save')!.click();
+    expect(sent).toEqual([{ path: '/api/dealer/spins/10835', body: { op: 'blur' } }]);
+    expect(q('sp-blurring-10835')!.textContent).toBe(BLUR_PAGE.blurring);
+    expect((q('sp-blur-10835') as HTMLButtonElement).disabled).toBe(true);
+    answer.next({ ok: true, lot: 10835, blur_key: 'b1', urls: blurred, plain: urls });
+    answer.complete();
     await settle();
-    expect(sent[1]).toEqual({ path: '/api/dealer/spins/blur', body: 36 });
-    expect(q('spin-blur')).toBeNull();
+    expect(q('sp-blurring-10835')).toBeNull();
     expect(q('sp-said')!.textContent).toContain(BLUR_PAGE.saved);
     expect(q('sp-blurred-10835')!.textContent).toBe(BLUR_PAGE.blurred);
+    expect(shown(q)).toBe(blurred[0]);
+    q('sp-plain-10835')!.click();
+    fixture.detectChanges();
+    expect(shown(q)).toBe(urls[0]);
     q('sp-blur-off-10835')!.click();
     await settle();
-    expect(sent[2]).toEqual({ path: '/api/dealer/spins/10835', body: { op: 'blur-off' } });
+    expect(sent[1]).toEqual({ path: '/api/dealer/spins/10835', body: { op: 'blur-off' } });
     expect(q('sp-said')!.textContent).toContain(BLUR_PAGE.offDone);
     expect(q('sp-blurred-10835')).toBeNull();
+    expect(shown(q)).toBe(urls[0]);
   });
 
-  it('ticks "Blur the background" in the maker as the business chose, and sends its pictures on to be blurred', async () => {
+  /** The maker with a spin of 12 photos to look at. */
+  function maker(offer: boolean | null) {
     const uploads: FormData[] = [];
     TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: { upload: (_p: string, body: FormData) => {
       uploads.push(body);
@@ -328,44 +318,68 @@ describe('360° spins: hotspots and the background blur (migration 144)', () => 
     } } }] });
     const fixture = TestBed.createComponent(SpinMaker);
     fixture.componentRef.setInput('listing', page().listings[1]);
-    fixture.componentRef.setInput('blurOffer', true);
-    const saved: { blurFrom?: Blob[] }[] = [];
+    fixture.componentRef.setInput('blurOffer', offer);
+    const saved: { spin: { key: string }; blur: boolean }[] = [];
     fixture.componentInstance.saved.subscribe((x) => saved.push(x));
-    const blobs = Array.from({ length: 12 }, () => new Blob(['x'], { type: 'image/jpeg' }));
+    const blobs = Array.from({ length: 12 }, (_, i) => new Blob(['x'.repeat(i + 1)], { type: 'image/jpeg' }));
     fixture.componentInstance.frames.set({ blobs, width: 1280, height: 720, source: 'photos' });
     fixture.componentInstance.urls.set(urls.slice(0, 12));
     fixture.componentInstance.step.set('preview');
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const tick = el.querySelector('[data-testid="spin-blur-tick"]') as HTMLInputElement;
+    return { fixture, el, uploads, saved, q: (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null };
+  }
+
+  it('ticks "Blur the background" in the maker as the business chose', async () => {
+    const { fixture, el, q, uploads, saved } = maker(true);
+    const tick = q('spin-blur-tick') as HTMLInputElement;
     expect(tick.checked).toBe(true);
     expect(el.textContent).toContain(BLUR_PAGE.how);
-    (el.querySelector('[data-testid="spin-save"]') as HTMLButtonElement).click();
+    q('spin-save')!.click();
     await wait();
     expect(uploads[0].getAll('frame').length).toBe(12);
-    expect(saved[0].blurFrom).toBe(blobs);
+    expect(saved).toMatchObject([{ spin: { key: 'k9' }, blur: true }]);
     // not offered where it can't be made
     fixture.componentRef.setInput('blurOffer', null);
     fixture.componentInstance.step.set('preview');
     fixture.detectChanges();
-    expect(el.querySelector('[data-testid="spin-blur-tick"]')).toBeNull();
+    expect(q('spin-blur-tick')).toBeNull();
+    q('spin-save')!.click();
+    await wait();
+    expect(saved[1].blur).toBe(false);
   });
 
-  it("says when what's listed can't be found to blur round, and tries again", async () => {
+  it('opens on the view they choose: its pictures in the same order, from there', async () => {
+    const { fixture, q, uploads } = maker(null);
+    const view = fixture.debugElement.query(By.directive(SpinView)).componentInstance as SpinView;
+    view.turnTo(5);
+    fixture.detectChanges();
+    expect(q('spin-first-set')).toBeNull();
+    q('spin-first')!.click();
+    fixture.detectChanges();
+    expect(q('spin-first-set')!.textContent).toBe(SPINS_PAGE.firstSet);
+    expect(view.frame()).toBe(0);
+    expect(fixture.componentInstance.urls()[0]).toBe(urls[5]);
+    q('spin-save')!.click();
+    await wait();
+    expect((uploads[0].getAll('frame') as File[]).map((f) => f.size)).toEqual([6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5]);
+  });
+
+  it("says when what's listed can't be found to blur round; one just made is on its listing all the same", async () => {
+    const said = "We couldn't find what's listed in enough of the pictures to blur round it.";
+    blurs = () => throwError(() => new HttpErrorResponse({ status: 422, error: { error: said } }));
     const { q, settle, fixture } = openFull((() => of(page2())) as () => Observable<unknown>);
-    const boxes = steps.boxes;
-    steps.boxes = () => { throw new SpinBlurError('notFound'); };
-    try {
-      await settle();
-      q('sp-look-10835')!.click();
-      fixture.detectChanges();
-      q('sp-blur-10835')!.click();
-      await settle();
-      expect(q('blur-error')!.textContent).toBe(BLUR_PAGE.notFound);
-      expect(q('blur-again')!.textContent).toBe(BLUR_PAGE.again);
-      expect(q('blur-save')).toBeNull();
-    } finally {
-      steps.boxes = boxes;
-    }
+    await settle();
+    q('sp-look-10835')!.click();
+    fixture.detectChanges();
+    q('sp-blur-10835')!.click();
+    await settle();
+    expect(q('sp-open-10835')!.querySelector('[role="alert"]')!.textContent).toBe(said);
+    expect((q('sp-blur-10835') as HTMLButtonElement).disabled).toBe(false);
+    const p = page2();
+    await (fixture.componentInstance as DealerSpinsPage).saved(p.listings[0], { spin: p.listings[0].spin!, blur: true });
+    await settle();
+    expect(q('sp-open-10835')!.querySelector('[role="alert"]')!.textContent).toBe(BLUR_PAGE.notBlurred(said));
+    expect(q('sp-has-10835')).not.toBeNull();
   });
 });

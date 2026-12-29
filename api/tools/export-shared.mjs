@@ -90,12 +90,13 @@ import {
   membershipLine, sellingAsLine,
   SELLING_LINE, SETTINGS_WORDS, SIDE_HEADINGS, accountStatus, joinStepList, purchaseTag, suspendedLine,
 } from '../../src/lib/memberWords.ts';
-import { SPIN_LIMITS, SPIN_VIEW, SPIN_WORDS, spinAngle, spinFrame, spinStep } from '../../src/lib/spins.ts';
+import { SPINS_PAGE, SPIN_LIMITS, SPIN_VIEW, SPIN_WORDS, spinAngle, spinFrame, spinLine, spinStep, startingAt } from '../../src/lib/spins.ts';
+import { CAPTURE, LAP_SAYS, SPIN_APP, lapEnough, lapPart, lapPictures, lapStart, lapStep, spinJobState, spinMatches, stockProblem, timedPictures, timedStart, timedStep, tiltOf, tipOf, turnedBy } from '../../src/lib/spinCapture.ts';
 import { CHAT_LIMITS, CHAT_REPORT_REASONS, CHAT_SAID, CHAT_WHY, CHAT_WORDS, chatClean, chatEndedLine, chatFrom, chatLastLine, chatProblem, chatWhen } from '../../src/lib/chatWords.ts';
 import { SHOP_LIMITS, SHOP_SAID, SHOPIFY, WOOCOMMERCE } from '../../src/lib/shopWords.ts';
-import { INSIDE_LIMITS, INSIDE_VIEW, INSIDE_WORDS, insideAngle, insideDrag, insideFacing, insideFacingLine, insideFocal, insideProject, insideStart, insideTurn, insideZoom } from '../../src/lib/insides.ts';
-import { SPOT_KINDS, SPOT_KIND_KEYS, SPOT_LIMITS, SPOT_WORDS, spotAt, spotOffset } from '../../src/lib/spinSpots.ts';
-import { BLUR_LIMITS, BLUR_WORDS } from '../../src/lib/spinBlur.ts';
+import { INSIDES_PAGE, INSIDE_LIMITS, INSIDE_VIEW, INSIDE_WORDS, insideAim, insideAngle, insideDrag, insideFacing, insideFacingLine, insideFocal, insideProject, insideStart, insideTurn, insideZoom, insideLine, panoramaProblem } from '../../src/lib/insides.ts';
+import { SPOTS_PAGE, SPOT_ERRORS, SPOT_KINDS, SPOT_KIND_KEYS, SPOT_LIMITS, SPOT_WORDS, spotAt, spotOffset, spotPlace, spotProblem } from '../../src/lib/spinSpots.ts';
+import { BLUR_LIMITS, BLUR_PAGE, BLUR_WORDS } from '../../src/lib/spinBlur.ts';
 import {
   BACKGROUND, BACKGROUND_LIMITS, BACKGROUND_OFFER, BACKGROUND_PAYS, BACKGROUND_PLANS, BACKGROUND_SAID, BACKGROUND_SALE, BACKGROUND_SELLER, IDENTITY, SAME_MAKES, VIN_OPTIONAL,
   BACKGROUND_BRIEF, backgroundBrief, backgroundFoot, backgroundLook, backgroundRows, backgroundWhyNot, offerCheckLine, planCheckLine, recordDay, recordPlace, registrationLine, sellerCheck,
@@ -164,6 +165,13 @@ import {
 import { DELETE_PAGE } from '../../src/lib/pageWords.ts';
 import { PHOTO_RESIZABLE, PHOTO_WIDTHS, photoPixels, sizedPhoto } from '../../src/lib/photoSizes.ts';
 import { LATE_BID_MINUTES, ago, dateLong, dateTime, maskMobile, money, moneyAuto, timeLeft } from '../../src/lib/format.ts';
+
+/** A page's words for the apps: as they are, and a sentence made by a function with its blanks in braces (one that isn't
+ *  named is left out). */
+const inBraces = (words, blanks) => Object.fromEntries(Object.entries(words).filter(([k, v]) => typeof v !== 'function' || blanks[k])
+  .map(([k, v]) => [k, typeof v === 'function' ? v(...blanks[k]) : Array.isArray(v) ? [...v] : v]));
+/** A day to write into a sentence, and the words it comes out as, to put the blank in its place. */
+const MADE = '2026-12-20T23:10:00Z', MADE_DAY = '21 December 2026';
 
 // what a seller can pick about it, by group, with the categories each is for (null: every category), as the API and the
 // apps read them (src/lib/describe.ts)
@@ -275,6 +283,26 @@ const apps = {
       words: { ...Object.fromEntries(Object.entries(SPOT_WORDS).filter(([, v]) => typeof v === 'string')), dot: SPOT_WORDS.dot('{kind}', '{label}'),
         count: SPOT_WORDS.count(2).replace('2', '{n}'), one: SPOT_WORDS.count(1), photo: SPOT_WORDS.photo('{label}'), video: SPOT_WORDS.video('{label}'),
         turnTo: SPOT_WORDS.turnTo('{label}') } },
+    // making a listing's spin in the apps (src/lib/spinCapture.ts, build 17): the camera's numbers, the inside's and a hotspot's,
+    // what it says on the way round, and the words of the dealer dashboard's own page (a sentence's blanks in braces)
+    spinMake: {
+      limits: { ...CAPTURE, minFrames: SPIN_LIMITS.minFrames, longSide: SPIN_LIMITS.longSide, quality: SPIN_LIMITS.quality, frameBytes: SPIN_LIMITS.frameBytes },
+      inside: { width: INSIDE_LIMITS.width, height: INSIDE_LIMITS.height, smallWidth: INSIDE_LIMITS.smallWidth, smallHeight: INSIDE_LIMITS.smallHeight, minWidth: INSIDE_LIMITS.minWidth,
+        ratioSlack: INSIDE_LIMITS.ratioSlack, qualities: [...INSIDE_LIMITS.qualities], largeBytes: INSIDE_LIMITS.largeBytes, smallBytes: INSIDE_LIMITS.smallBytes },
+      spot: { ...SPOT_LIMITS },
+      says: LAP_SAYS,
+      app: { ...inBraces(SPIN_APP, { round: ['{pct}'], lens: ['{zoom}'], sending: ['{pct}'], waitsListing: ['{stock}'], sent: ['{title}'] }),
+        pictures: SPIN_APP.pictures(2).replace('2', '{n}'), picture: SPIN_APP.pictures(1) },
+      page: { ...inBraces(SPINS_PAGE, { stock: ['{stock}'], makerTitle: ['{title}'] }), rules: SPINS_PAGE.rules.filter((r) => !r.startsWith('Make it from a walk-around video')),
+        ...Object.fromEntries(['video', 'photos', 'app'].map((source) => [`from_${source}`, spinLine({ frames: '{n}', source, made_at: MADE, by: null }).replace(MADE_DAY, '{day}')])),
+        by: spinLine({ frames: 1, source: 'app', made_at: MADE, by: '{by}' }).split(MADE_DAY)[1] },
+      blur: inBraces(BLUR_PAGE, { notBlurred: ['{why}'] }),
+      spots: { ...inBraces(SPOTS_PAGE, { photoNumber: ['{n}'], title: ['{title}'], removeAsk: ['{label}'], most: ['{n}'] }), open: SPOTS_PAGE.open(0), openSome: SPOTS_PAGE.open(2).replace('2', '{n}'),
+        point: SPOTS_PAGE.points(1), points: SPOTS_PAGE.points(2).replace('2', '{n}'), line: SPOTS_PAGE.line(0, 0), lineOutside: SPOTS_PAGE.line(2, 0).replace('2', '{outside}'),
+        lineInside: SPOTS_PAGE.line(0, 3).replace('3', '{inside}'), lineBoth: SPOTS_PAGE.line(2, 3).replace('2', '{outside}').replace('3', '{inside}') },
+      spotErrors: SPOT_ERRORS,
+      insides: { ...inBraces(INSIDES_PAGE, { makerTitle: ['{title}'], saving: ['{pct}'] }), line: insideLine({ made_at: MADE, by: null }).replace(MADE_DAY, '{day}') },
+    },
     // a listing's video (src/lib/listingVideo.ts, migration 124): List an item's field, the page in the listing's photos,
     // and the links a seller pastes (the patterns, run with JavaScript's meaning: app.json's youtubeId cases)
     video: { words: { ...Object.fromEntries(Object.entries(VIDEO_WORDS).filter(([, v]) => typeof v === 'string')), noRoom: VIDEO_WORDS.noRoom('{max}'),
@@ -1395,6 +1423,77 @@ const appCases = {
     [180, 0, { yaw: 0, pitch: 0, fov: 75 }, 800, 600], [90, 0, { yaw: 0, pitch: 0, fov: 75 }, 800, 600], [10, 80, { yaw: 10, pitch: 60, fov: 90 }, 600, 600],
     [355.5, 4, { yaw: 2, pitch: 0, fov: 40 }, 1200, 800], [0, 0, { yaw: 0, pitch: 0, fov: 75 }, 0, 0]]
     .map(([yaw, pitch, look, width, height]) => ({ yaw, pitch, look, width, height, out: insideProject(yaw, pitch, look, width, height) })),
+  // taking a spin in the apps (spinCapture.ts, build 17): which way it's turned, how level it's held and how high it points
+  ...(() => {
+    const cos = Math.cos(0.2), sin = Math.sin(0.2), r6 = (n) => Math.round(n * 1e6) / 1e6 + 0;
+    const sides = (x, y, z) => ({ x: r6(x), y: r6(y), z: r6(z) });
+    const ups = [sides(1, 0, 0), sides(-1, 0, 0), sides(0, 1, 0), sides(0, 0, 1), sides(cos, sin, 0), sides(-9.81 * cos, 9.81 * sin, 0), sides(cos, 0, sin), sides(0.95, 0.05, -0.3), sides(0, 0, 0)];
+    // a lap each way someone might walk it: how far round they are and the seconds since the last look, with any tilt, height or turn upright on the way
+    const walk = (at, { n, seconds = 0.2, tilt = {}, tip = {}, upright = [] }) => {
+      let lap = lapStart();
+      const looks = [], takes = [], says = [];
+      let done = null;
+      for (let i = 0; i < n && done === null; i++) {
+        const look = { at: r6(Math.round(at(i * seconds) * 1000) / 1000), tilt: tilt[i] ?? 0, tip: tip[i] ?? -5, wide: !upright.includes(i), seconds: i ? seconds : 0 };
+        looks.push([look.at, look.tilt, look.tip, look.wide ? 1 : 0]);
+        const step = lapStep(lap, look);
+        lap = step.lap;
+        if (step.take !== null) takes.push([i, step.take]);
+        if (says.at(-1)?.[1] !== step.hint) says.push([i, step.hint]);
+        if (step.done) done = i;
+      }
+      return { seconds, looks, takes, says, done, enough: lapEnough(lap), part: r6(lapPart(lap)), pictures: lapPictures(lap) };
+    };
+    const over = (from, to, v) => Object.fromEntries(Array.from({ length: to - from }, (_, i) => [from + i, v]));
+    return {
+      spinTurned: ups.flatMap((up) => [sides(1.5, 0, 0), sides(0.2, -0.4, 0.9)].map((rate) => ({ rate, up, seconds: 0.5, out: turnedBy(rate, up, 0.5) }))),
+      spinTilt: ups.flatMap((up) => [0, 90, 180, 270].map((screen) => ({ up, screen, out: tiltOf(up, screen) }))),
+      spinTip: ups.map((up) => ({ up, out: tipOf(up) })),
+      lapWalks: [
+        walk((t) => 8 * t, { n: 260 }),
+        walk((t) => -8 * t, { n: 260 }),
+        walk((t) => 7 * t + 1.6 * Math.sin(t * 3), { n: 300, tilt: { ...over(50, 58, 14), ...over(150, 152, -30) }, tip: over(80, 90, 9) }),
+        walk((t) => 9 * t, { n: 330, tilt: over(40, 75, 25) }),
+        walk((t) => (t < 40 ? 9 * t : 360 - 9 * (t - 40)), { n: 420, tilt: over(40, 75, 25) }),
+        walk((t) => 45 * t, { n: 60 }),
+        walk((t) => Math.min(8 * t, 327), { n: 215 }),
+        walk((t) => Math.max(-8 * t, -327), { n: 215 }),
+        walk((t) => 8 * t, { n: 130, upright: Array.from({ length: 20 }, (_, i) => 30 + i) }),
+      ],
+      timedTurns: [[7.5, 30], [9, 30], [20, 24], [45, 30], [90, 15], [10, 4]].map(([turn, fps]) => {
+        let timed = timedStart();
+        const dropped = [];
+        for (let i = 0; i <= Math.round(turn * fps); i++) {
+          const step = timedStep(timed, i / fps);
+          dropped.push(...step.drop);
+          timed = step.timed;
+        }
+        return { turn, fps, taken: timed.count, kept: timed.kept.length, dropped: dropped.length, every: timed.every, pictures: timedPictures(timed, turn) };
+      }),
+      spinJobs: (() => {
+        const lots = [{ id: 7, stock_ref: 'AB-12' }, { id: 9, stock_ref: null }], wifi = { online: true, wifi: true, wifiOnly: false }, mobile = { online: true, wifi: false, wifiOnly: false };
+        return [[{ lot: 9 }, wifi], [{ lot: 9, sent: true }, mobile], [{ lot: 9 }, { ...mobile, wifiOnly: true }], [{ lot: 9 }, { online: false, wifi: false, wifiOnly: true }], [{ lot: 9, stopped: true }, wifi],
+          [{ stock: ' ab-12 ' }, mobile], [{ stock: 'ZZ-1' }, wifi], [{ stock: 'ZZ-1', stopped: true }, wifi], [{}, wifi]]
+          .map(([job, now]) => { const j = { lot: null, stock: null, sent: false, stopped: false, ...job }, around = { ...now, lots }; return { job: j, around, out: spinJobState(j, around) }; });
+      })(),
+      stockProblem: ['', '  ', 'AB-12', 'x'.repeat(40), 'x'.repeat(41), ` ${'é'.repeat(40)} `].map((typed) => ({ typed, out: stockProblem(typed) })),
+      spinMatches: ['', 'hilux', 'WU-10', '10720', '#10720', 'ranger', ' sr5 '].flatMap((text) => [{ id: 10720, title: '2019 Toyota HiLux SR5', stock_ref: 'wu-1041' }, { id: 8, title: 'Ranger XLT', stock_ref: null }]
+        .map((listing) => ({ listing, text, out: spinMatches(listing, text) }))),
+      spinLine: ['video', 'photos', 'app'].flatMap((source) => ['Sam Spinner', null].map((by) => ({ frames: 36, source, made_at: '2026-12-29T23:10:00Z', by }))).map((s) => ({ ...s, out: spinLine(s) })),
+      insideLine: [{ made_at: '2026-12-24T15:00:00Z', by: 'Sam Spinner' }, { made_at: '2026-01-31T10:00:00Z', by: null }].map((i) => ({ ...i, out: insideLine(i) })),
+      startingAt: [[5, 0], [5, 3], [1, 0]].map(([n, first]) => ({ n, first, out: startingAt(Array.from({ length: n }, (_, i) => i), first) })),
+      spotsLine: [[0, 0], [2, 0], [0, 1], [12, 3]].map(([outside, inside]) => ({ outside, inside, out: SPOTS_PAGE.line(outside, inside) })),
+      spotPlace: [[null, [], 40, 0.51234, 1.2, 36], [30, [{ d: 0, x: 0.5, y: 0.5 }], 32, 0.6, 0.5, 36], [30, [{ d: 0, x: 0.5, y: 0.5 }, { d: 2, x: 0.6, y: 0.5 }], 32, 0.7, 0.4, 36],
+        [30, [{ d: 0, x: 0.5, y: 0.5 }], 4, 0.5, 0.5, 36], [30, [{ d: 0, x: 0.5, y: 0.5 }], 3, -0.1, 0.5, 36], [10, [-4, -2, 0, 2, 4].map((d) => ({ d, x: 0.5, y: 0.5 })), 11, 0.5, 0.5, 36],
+        [10, [-4, -2, 0, 2, 4].map((d) => ({ d, x: 0.5, y: 0.5 })), 12, 0.25, 0.75, 36]]
+        .map(([frame, track, at, x, y, frames]) => ({ frame, track, at, x, y, frames, out: spotPlace({ frame, track }, at, x, y, frames) })),
+      insideAim: [[400, 300, { yaw: 0, pitch: 0, fov: 75 }, 800, 600], [0, 0, { yaw: 350, pitch: -10, fov: 60 }, 390, 700], [390, 700, { yaw: 120.5, pitch: 40, fov: 100 }, 390, 700], [10, 10, { yaw: 0, pitch: 80, fov: 90 }, 600, 600]]
+        .map(([x, y, look, width, height]) => ({ x, y, look, width, height, out: insideAim(x, y, look, width, height) })),
+      panoramaProblem: [[5376, 2688], [4096, 2048], [6720, 3360], [3840, 1920], [4000, 3000], [4000, 2030], [4040, 2000], [0, 0]].map(([width, height]) => ({ width, height, out: panoramaProblem(width, height) })),
+      spotProblem: [['feature', 'Tow bar', ''], ['wear', 'Tow bar', ''], ['damage', ' x ', ''], ['damage', 'x'.repeat(61), ''], ['damage', 'Dent', 'y'.repeat(301)], ['feature', '  Alloy   wheels ', 'New in May']]
+        .map(([kind, label, note]) => ({ kind, label, note, out: spotProblem({ kind, label, note }) })),
+    };
+  })(),
   // live chat (chatWords.ts, migration 137): a message as it's kept, what's wrong with one, when it was sent on the reader's
   // clock, who wrote it and how it ended as each side reads it, and a list's line
   chatClean: ['  Is it still\tavailable?  ', 'a\r\nb\rc', 'a\n\n\n\nb', '\n\n hi \n\n', 'a\u0007b\u0000c\u007fd', 'a\n\u0007\n\nb', '', '   ', '😀 ok']
@@ -1931,10 +2030,9 @@ const out = {
   spins: { limits: { ...SPIN_LIMITS }, words: SPIN_WORDS },
   // 360° spins of the inside (src/lib/insides.ts; Words/Insides.cs, migration 136): the two pictures' sizes and limits, and what the API says
   insides: { limits: { ...INSIDE_LIMITS, qualities: [...INSIDE_LIMITS.qualities] }, words: INSIDE_WORDS },
-  // the background blur (src/lib/spinBlur.ts; Words/SpinBlur.cs, migration 144): the pictures sent to find it, how many a
-  // member and the site can blur, and what the API says
-  spinBlur: { limits: { pictures: BLUR_LIMITS.pictures, side: BLUR_LIMITS.side, pictureBytes: BLUR_LIMITS.pictureBytes, totalBytes: BLUR_LIMITS.totalBytes,
-    score: BLUR_LIMITS.score, hour: BLUR_LIMITS.hour, day: BLUR_LIMITS.day, site: BLUR_LIMITS.site }, words: BLUR_WORDS },
+  // the background blur (src/lib/spinBlur.ts; Words/SpinBlur.cs, migration 144): the pictures sent to find what's listed, what's
+  // kept sharp and how it's blurred, how many a member and the site can, and what the API says
+  spinBlur: { limits: { ...BLUR_LIMITS, around: { ...BLUR_LIMITS.around } }, words: BLUR_WORDS },
   // photos at the size they're shown (src/lib/photoSizes.ts; Words/Photos.cs): the widths, and which addresses can be
   // asked for one (case-insensitive), for the email cards' photos
   photos: { widths: [...PHOTO_WIDTHS], resizable: PHOTO_RESIZABLE.source },

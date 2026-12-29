@@ -16,15 +16,15 @@ internal sealed class FakeVehicleFinder : IVehicleFinder
 {
     public bool Ready { get; set; } = true;
     public bool Down { get; set; }
-    public List<int> Asked { get; } = [];
+    /// <summary>What it says is in each picture: a car in the middle and its wheel, unless a test says otherwise.</summary>
+    public IReadOnlyList<FoundObject> Sees { get; set; } = [new FoundObject("Car", 0.91, 0.2, 0.3, 0.6, 0.5), new FoundObject("Wheel", 0.8, 0.25, 0.65, 0.1, 0.15)];
+    public List<IReadOnlyList<byte[]>> Asked { get; } = [];
 
     public Task<IReadOnlyList<IReadOnlyList<FoundObject>>> FindAsync(IReadOnlyList<byte[]> pictures, CancellationToken cancel = default)
     {
-        Asked.Add(pictures.Count);
+        Asked.Add(pictures);
         if (Down) throw new HttpRequestException("Cloud Vision answered 503");
-        IReadOnlyList<IReadOnlyList<FoundObject>> all = [.. pictures.Select((_) => (IReadOnlyList<FoundObject>)
-            [new FoundObject("Car", 0.91, 0.2, 0.3, 0.6, 0.5), new FoundObject("Wheel", 0.8, 0.25, 0.65, 0.1, 0.15)])];
-        return Task.FromResult(all);
+        return Task.FromResult<IReadOnlyList<IReadOnlyList<FoundObject>>>([.. pictures.Select((_) => Sees)]);
     }
 }
 
@@ -32,7 +32,7 @@ internal sealed class FakeVehicleFinder : IVehicleFinder
 /// Hotspots and the background blur (migration 144), the rest of the reference site's 360° spins: a business marks a
 /// listing's features and its wear or damage on its spin and its inside, each in its own words (checked as its listing's
 /// are), with one of the listing's photos if it likes, and buyers see them on the listing. The background of a spin is
-/// blurred on the dealer's device from where Google Cloud Vision finds things in a few small copies of its pictures; the
+/// blurred by our own servers from where Google Cloud Vision finds things in a few small copies of its pictures; the
 /// blurred pictures are kept beside the spin's own, shown in their place, and taken off again.
 /// </summary>
 [Collection("api")]
@@ -195,8 +195,6 @@ public sealed class SpinHotspotsApiTests(ApiFactory api)
         Assert.Empty(VisionVehicleFinder.Read(JsonNode.Parse("""{"error": {"code": 3, "message": "Bad image data."}}""")));
         Assert.Empty(VisionVehicleFinder.Read(null));
         Assert.Empty(VisionVehicleFinder.Read(new JsonObject()));
-        Assert.Equal("[[{\"name\":\"Car\",\"score\":0.9235,\"box\":[0.1,0.2,0.8,0.6]}]]",
-            VisionVehicleFinder.Answer([[new FoundObject("Car", 0.9235, 0.1, 0.2, 0.8, 0.6)]]).ToJsonString());
     }
 
     [Fact]
@@ -314,7 +312,7 @@ public sealed class SpinHotspotsApiTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task TheBackgroundIsBlurredOnTheDealersDeviceFromWhereGoogleFindsWhatsListed()
+    public async Task ASpinsBackgroundIsBlurredAndTakenOffAgain()
     {
         var media = new FakeMedia();
         var finder = new FakeVehicleFinder();
@@ -325,8 +323,7 @@ public sealed class SpinHotspotsApiTests(ApiFactory api)
         }));
         var anon = host.CreateClient();
         var (_, _, lot, owner, sales) = await BusinessAsync(host, "bree");
-        var made = await Json(await owner.PostAsync(At("/api/dealer/spins"), SpinForm(lot)));
-        var key = (string)made["spin"]!["key"]!;
+        Task<HttpResponseMessage> Blur(HttpClient c) => c.PostAsJsonAsync(At($"/api/dealer/spins/{lot}"), new { op = "blur" });
 
         // the page: whether it can be blurred here, and the business's setting (its owner or a manager sets it)
         var page = await Json(await owner.GetAsync(At("/api/dealer/spins")));
@@ -337,31 +334,67 @@ public sealed class SpinHotspotsApiTests(ApiFactory api)
         Assert.True((bool)(await Json(await owner.PostAsJsonAsync(At("/api/dealer/spins/settings"), new { blur = true })))["on"]!);
         Assert.True((bool)(await Json(await owner.GetAsync(At("/api/dealer/spins"))))["blur"]!["on"]!);
 
-        // finding what's listed: a few small copies of its pictures, checked before Google is asked
-        Assert.Equal(SpinBlur.Words("chooseListing"), await ErrorOf(await sales.PostAsJsonAsync(At("/api/dealer/spins/find"), new { lotId = lot })));
-        Assert.Equal(SpinBlur.Words("noPictures"), await ErrorOf(await sales.PostAsync(At("/api/dealer/spins/find"), Pictures(lot, "picture", 0, (_) => []))));
-        Assert.Equal(SpinBlur.Words("tooMany"), await ErrorOf(await sales.PostAsync(At("/api/dealer/spins/find"), Pictures(lot, "picture", 25, (_) => Jpeg(640, 360)))));
-        Assert.Equal(SpinBlur.Words("notJpeg"), await ErrorOf(await sales.PostAsync(At("/api/dealer/spins/find"), Pictures(lot, "picture", 2, (n) => n == 0 ? Jpeg(640, 360) : Png))));
-        Assert.Equal(SpinBlur.Words("tooBig"), await ErrorOf(await sales.PostAsync(At("/api/dealer/spins/find"), Pictures(lot, "picture", 2, (_) => Jpeg(1280, 720)))));
+        // nothing to blur yet, and nobody else's business: Google's never asked
+        Assert.Equal(SpinBlur.Words("noSpin"), await ErrorOf(await Blur(sales)));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Blur(anon)).StatusCode);
+        var (_, _, _, stranger, _) = await BusinessAsync(host, "stan");
+        Assert.NotEqual(HttpStatusCode.OK, (await Blur(stranger)).StatusCode);
         Assert.Empty(finder.Asked);
-        var res = await sales.PostAsync(At("/api/dealer/spins/find"), Pictures(lot, "picture", 3, (_) => Jpeg(640, 360)));
-        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
-        var found = (await Json(res))["found"]!.AsArray();
-        Assert.Equal(3, found.Count);
-        Assert.Equal("{\"name\":\"Car\",\"score\":0.91,\"box\":[0.2,0.3,0.6,0.5]}", found[0]!.AsArray()[0]!.ToJsonString());
-        Assert.Equal(3, Assert.Single(finder.Asked));
 
-        // Google down; the blur switched off for the site; not set up here
+        // a spin of 36 pictures taken in our app
+        MultipartFormDataContent Spin()
+        {
+            var form = Pictures(lot, "frame", 36, (n) => SpinBlurTests.Stripes(lean: n));
+            form.Add(new StringContent("app"), "source");
+            form.Add(new StringContent("false"), "reverse");
+            return form;
+        }
+        var made = await Json(await sales.PostAsync(At("/api/dealer/spins"), Spin()));
+        var key = (string)made["spin"]!["key"]!;
+        Assert.Equal("app", (string?)made["spin"]!["source"]);
+
+        // blurred: 24 small copies looked at, and every picture drawn again at its own size, sharp only where it is
+        var res = await Blur(sales);
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var blurred = await Json(res);
+        var blurKey = (string)blurred["blur_key"]!;
+        Assert.NotEqual(key, blurKey);
+        Assert.Null(blurred["gone"]);
+        Assert.Equal(24, Assert.Single(finder.Asked).Count);
+        Assert.All(finder.Asked[0], (p) => Assert.Equal((640L, 360L), Stores.ImageInfo(p) is { } i ? ((long)i.Width, (long)i.Height) : (0, 0)));
+        Assert.Equal((36, $"https://photos.example/storage/lot-photos/spins/{blurKey}/00.jpg", $"https://photos.example/storage/lot-photos/spins/{key}/35.jpg"),
+            (blurred["urls"]!.AsArray().Count, (string?)blurred["urls"]![0], (string?)blurred["plain"]![35]));
+        var drawn = media.Stored[$"lot-photos/spins/{blurKey}/35.jpg"].Bytes;
+        Assert.Equal((1280L, 720L), Stores.ImageInfo(drawn) is { } size ? ((long)size.Width, (long)size.Height) : (0, 0));
+        Assert.True(SpinBlurTests.Contrast(drawn, 0.5, 0.5) > 200);
+        Assert.InRange(SpinBlurTests.Contrast(drawn, 0.05, 0.1), 0, 24);
+
+        // buyers see them, and the dealer's page has both
+        Assert.Equal($"https://photos.example/storage/lot-photos/spins/{blurKey}/00.jpg", (string?)(await BundleAsync(anon, host.Services, lot))["spin"]!["urls"]![0]);
+        var row = (await Json(await owner.GetAsync(At("/api/dealer/spins"))))["listings"]!.AsArray().Single((l) => (long)l!["id"]! == lot)!["spin"]!;
+        Assert.Equal(("app", $"https://photos.example/storage/lot-photos/spins/{blurKey}/00.jpg", $"https://photos.example/storage/lot-photos/spins/{key}/00.jpg"),
+            ((string?)row["source"], (string?)row["urls"]![0], (string?)row["plain"]![0]));
+
+        // not found, Google down, a picture gone, switched off for the site, or not set up here: said, and the spin as it was
+        async Task Refused(HttpStatusCode status, string word)
+        {
+            var no = await Blur(sales);
+            Assert.Equal((status, SpinBlur.Words(word)), (no.StatusCode, await ErrorOf(no)));
+        }
+        var sees = finder.Sees;
+        finder.Sees = [new FoundObject("Person", 0.9, 0.4, 0.2, 0.2, 0.7)];
+        await Refused(HttpStatusCode.UnprocessableEntity, "notFound");
+        finder.Sees = sees;
         finder.Down = true;
-        Assert.Equal(SpinBlur.Words("failed"), await ErrorOf(await sales.PostAsync(At("/api/dealer/spins/find"), Pictures(lot, "picture", 1, (_) => Jpeg(640, 360)))));
+        await Refused(HttpStatusCode.ServiceUnavailable, "failed");
         finder.Down = false;
+        var asked = finder.Asked.Count;
         await api.Database.RunAsync("insert into settings (key, value) values ('spin_blur', '{\"on\": false}') on conflict (key) do update set value = excluded.value");
         try
         {
             host.Services.GetRequiredService<Settings>().Forget("spin_blur");
             Assert.False((bool)(await Json(await owner.GetAsync(At("/api/dealer/spins"))))["blur"]!["ready"]!);
-            var off = await sales.PostAsync(At("/api/dealer/spins/find"), Pictures(lot, "picture", 1, (_) => Jpeg(640, 360)));
-            Assert.Equal((HttpStatusCode.ServiceUnavailable, SpinBlur.Words("notReady")), (off.StatusCode, await ErrorOf(off)));
+            await Refused(HttpStatusCode.ServiceUnavailable, "notReady");
         }
         finally
         {
@@ -369,37 +402,28 @@ public sealed class SpinHotspotsApiTests(ApiFactory api)
             host.Services.GetRequiredService<Settings>().Forget("spin_blur");
         }
         finder.Ready = false;
-        Assert.Equal(SpinBlur.Words("notReady"), await ErrorOf(await sales.PostAsync(At("/api/dealer/spins/find"), Pictures(lot, "picture", 1, (_) => Jpeg(640, 360)))));
+        await Refused(HttpStatusCode.ServiceUnavailable, "notReady");
         finder.Ready = true;
-
-        // the blurred pictures, kept beside the spin's own and shown in their place
-        Assert.Equal("The blurred pictures aren't the spin's, so blur it again.",
-            await ErrorOf(await sales.PostAsync(At("/api/dealer/spins/blur"), Pictures(lot, "frame", 13, (_) => Jpeg(1280, 720)))));
-        Assert.Equal(Spins.Words("sameSize"),
-            await ErrorOf(await sales.PostAsync(At("/api/dealer/spins/blur"), Pictures(lot, "frame", 12, (n) => n == 4 ? Jpeg(1280, 721) : Jpeg(1280, 720)))));
-        var blurred = await Json(await sales.PostAsync(At("/api/dealer/spins/blur"), Pictures(lot, "frame", 12, (_) => Jpeg(1280, 720))));
-        var blurKey = (string)blurred["blur_key"]!;
-        Assert.NotEqual(key, blurKey);
-        Assert.Equal($"https://photos.example/storage/lot-photos/spins/{blurKey}/00.jpg", (string?)blurred["urls"]![0]);
-        Assert.True(media.Stored.ContainsKey($"lot-photos/spins/{blurKey}/11.jpg"));
+        Assert.Equal(asked, finder.Asked.Count);
         Assert.Equal($"https://photos.example/storage/lot-photos/spins/{blurKey}/00.jpg", (string?)(await BundleAsync(anon, host.Services, lot))["spin"]!["urls"]![0]);
-        var row = (await Json(await owner.GetAsync(At("/api/dealer/spins"))))["listings"]!.AsArray().Single((l) => (long)l!["id"]! == lot)!["spin"]!;
-        Assert.Equal(($"https://photos.example/storage/lot-photos/spins/{blurKey}/00.jpg", $"https://photos.example/storage/lot-photos/spins/{key}/00.jpg"),
-            ((string?)row["urls"]![0], (string?)row["plain"]![0]));
 
         // blurred again: the first blurred pictures go; taken off: the spin's own again
-        var blurKey2 = (string)(await Json(await owner.PostAsync(At("/api/dealer/spins/blur"), Pictures(lot, "frame", 12, (_) => Jpeg(1280, 720)))))["blur_key"]!;
+        var blurKey2 = (string)(await Json(await Blur(owner)))["blur_key"]!;
         Assert.Contains($"lot-photos/spins/{blurKey}/00.jpg", media.Removed);
         Assert.True((bool)(await Json(await owner.PostAsJsonAsync(At($"/api/dealer/spins/{lot}"), new { op = "blur-off" })))["ok"]!);
-        Assert.Contains($"lot-photos/spins/{blurKey2}/11.jpg", media.Removed);
+        Assert.Contains($"lot-photos/spins/{blurKey2}/35.jpg", media.Removed);
         Assert.Equal($"https://photos.example/storage/lot-photos/spins/{key}/00.jpg", (string?)(await BundleAsync(anon, host.Services, lot))["spin"]!["urls"]![0]);
         Assert.Equal("That spin's background isn't blurred.", await ErrorOf(await owner.PostAsJsonAsync(At($"/api/dealer/spins/{lot}"), new { op = "blur-off" })));
 
         // made again while blurred: its blurred pictures go with it
-        var blurKey3 = (string)(await Json(await owner.PostAsync(At("/api/dealer/spins/blur"), Pictures(lot, "frame", 12, (_) => Jpeg(1280, 720)))))["blur_key"]!;
-        var remade = await Json(await owner.PostAsync(At("/api/dealer/spins"), SpinForm(lot)));
+        var blurKey3 = (string)(await Json(await Blur(owner)))["blur_key"]!;
+        var remade = await Json(await owner.PostAsync(At("/api/dealer/spins"), Spin()));
         Assert.Null(remade["blur_gone"]);
         Assert.Contains($"lot-photos/spins/{blurKey3}/00.jpg", media.Removed);
         Assert.Contains($"lot-photos/spins/{key}/00.jpg", media.Removed);
+
+        // one whose pictures can't be read back isn't blurred, and says so
+        media.Stored.Remove($"lot-photos/spins/{(string)remade["spin"]!["key"]!}/07.jpg", out _);
+        await Refused(HttpStatusCode.ServiceUnavailable, "failed");
     }
 }

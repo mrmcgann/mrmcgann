@@ -41,6 +41,9 @@ export function spinFrame(start: number, dx: number, step: number, count: number
 /** How far round a picture is, in degrees (for anyone using the arrow keys or a screen reader). */
 export const spinAngle = (frame: number, count: number) => (count > 0 ? Math.round((((frame % count) + count) % count) * 360 / count) : 0);
 
+/** A spin's pictures turned so it opens on one of them (the view its listing shows until it's turned). */
+export const startingAt = <T>(pictures: readonly T[], first: number): T[] => [...pictures.slice(first), ...pictures.slice(0, first)];
+
 /** A picture's size once its longer side is at most `longSide`, never made bigger. */
 export function spinSize(width: number, height: number, longSide: number = SPIN_LIMITS.longSide): { width: number; height: number } {
   const scale = Math.min(1, longSide / Math.max(width, height, 1));
@@ -104,7 +107,7 @@ export interface ListingSpin { frames: number; width: number; height: number; re
 
 /** A spin as the dealer dashboard's page has it (dealer_spins(); the API adds the pictures' addresses). */
 export interface DealerSpin {
-  key: string; frames: number; width: number; height: number; reverse: boolean; source: "video" | "photos"; made_at: string; by: string | null;
+  key: string; frames: number; width: number; height: number; reverse: boolean; source: "video" | "photos" | "app"; made_at: string; by: string | null;
   /** the pictures buyers see: the blurred ones while its background is blurred (migration 144) */
   urls?: string[];
   /** its blurred pictures' key and when, while its background is blurred, and its own pictures then (the API's) */
@@ -129,10 +132,10 @@ export interface DealerSpins {
   listings: SpinListing[];
 }
 
-/** A spin's line on the page: "36 pictures, made from a video on 21 December 2026 by Sal Watcher". */
+/** A spin's line on the page: "36 pictures, made from a video on 21 December 2026 by Sal Watcher", or "taken in our app". */
 export function spinLine(s: Pick<DealerSpin, "frames" | "source" | "made_at" | "by">): string {
-  const from = s.source === "photos" ? "photos" : "a video";
-  return `${s.frames} pictures, made from ${from} on ${securityDate(s.made_at)}${s.by ? ` by ${s.by}` : ""}`;
+  const how = s.source === "app" ? "taken in our app" : s.source === "photos" ? "made from photos" : "made from a video";
+  return `${s.frames} pictures, ${how} on ${securityDate(s.made_at)}${s.by ? ` by ${s.by}` : ""}`;
 }
 
 /** The dealer dashboard's page (/dealer/spins) and its spin maker. */
@@ -170,6 +173,7 @@ export const SPINS_PAGE = {
   again: "Try again",
   // the spin maker
   makerTitle: (title: string) => `A 360° spin of the ${title}`,
+  app: "Easiest with our iPhone and Android apps: they take the pictures for you as you walk round it. In the app, open My Tyrebiter, then 360° spins.",
   fromVideo: "From a video",
   fromVideoLine: "Film one slow walk round it, or choose a video you've filmed.",
   fromPhotos: "From photos",
@@ -195,6 +199,8 @@ export const SPINS_PAGE = {
   photosCount: (n: number) => `${n} photo${n === 1 ? "" : "s"}, in the order they were taken`,
   preview: "Here's the spin. Drag it round: it should turn the way you drag it.",
   otherWay: "It turns the wrong way round",
+  first: "Open on this view",
+  firstSet: "Buyers see this view first.",
   save: "Save the spin",
   saving: (pct: number) => `Sending the spin… ${pct}%`,
   saved: "The spin's on the listing.",

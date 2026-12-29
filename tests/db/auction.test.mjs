@@ -3229,7 +3229,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update settings set value = value || $1::jsonb where key = 'auction'`, [JSON.stringify({ format: 'weekly', payment_days: 3, live_only: true })]);
   await c.query(`update settings set value = value || '{"model": "platform", "require_checks": false, "unregistered_only": true}' where key = 'selling'`);
   await c.query(`update settings set value = $1::jsonb where key = 'terms'`, [JSON.stringify(TERMS_REAL)]);
-  ok('marketplace: new terms (29 December 2026: couriers), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-29' && TERMS_REAL.seller_version === '2026-12-29', JSON.stringify(TERMS_REAL));
+  ok('marketplace: new terms (30 December 2026: 360° spins taken in our apps), which members accept again before they bid', TERMS_REAL.buyer_version === '2026-12-30' && TERMS_REAL.seller_version === '2026-12-30', JSON.stringify(TERMS_REAL));
   { const t0 = await as('A', `select topup_start(10, 'card') t`); await as('service', `select record_topup(${t0.rows?.[0]?.t?.id}, 'pi_auth_A')`);
     const r0 = await as('A', `select place_bid(10599, 900000)`); ok('marketplace: a member on the old terms is asked to accept the new ones first', r0.error?.includes('terms_outdated'), r0.error); }
   let r = await as('anon', `select platform_mode() p, live_only() lo, unregistered_only() u, selling_states() s, selling_categories() c, listing_fee_amount()::int f`);
@@ -7962,7 +7962,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
 
   // what can't be saved
   for (const [lot, frames, w, h, src, words, what] of [[LU1, 11, 1280, 720, 'video', '12 to 72', 'too few pictures'], [LU1, 73, 1280, 720, 'video', '12 to 72', 'too many'],
-    [LU1, 36, 100, 720, 'video', 'odd size', 'too narrow'], [LU1, 36, 1280, 3000, 'video', 'odd size', 'too tall'], [LU1, 36, 1280, 720, 'film', 'video or photos', 'made some other way'],
+    [LU1, 36, 100, 720, 'video', 'odd size', 'too narrow'], [LU1, 36, 1280, 3000, 'video', 'odd size', 'too tall'], [LU1, 36, 1280, 720, 'film', 'or in our app', 'made some other way'],
     [OTHER, 36, 1280, 720, 'video', "couldn't find", 'someone else\'s listing'], [PARTS, 36, 1280, 720, 'video', 'parts listings', 'parts'],
     [ENDED, 36, 1280, 720, 'video', 'has ended', 'an ended listing']]) {
     r = await save('DS', lot, key(), frames, w, h, false, src);
@@ -8012,7 +8012,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
 
   // a relist (an asking price's free renewal) keeps it; the pictures go 90 days after the last listing with them ends
   const K3 = key();
-  r = await save('WK', DRAFT, K3, 24); ok('spins: saved on a draft by stock', r.rows?.[0]?.x?.ok === true, r.error);
+  r = await save('WK', DRAFT, K3, 24, 1280, 720, false, 'app'); ok('spins: taken in our app, and saved on a draft by stock (migration 167)', r.rows?.[0]?.x?.ok === true, r.error);
+  r = await as('DS', `select dealer_spins() d`);
+  ok('spins: the page says it was taken in our app', r.rows?.[0]?.d?.listings?.find((l) => Number(l.id) === DRAFT)?.spin?.source === 'app', JSON.stringify(r.error || r.rows?.[0]?.d?.listings?.find((l) => Number(l.id) === DRAFT)));
   await c.query(`update lots set status = 'cancelled', ends_at = now() - interval '100 days' where id = ${DRAFT}`);
   r = await as('service', `select relist_core(${DRAFT}) n`); const RELIST = Number(r.rows?.[0]?.n || 0);
   q = await c.query(`select key, frames from lot_spins where lot_id = ${RELIST}`);

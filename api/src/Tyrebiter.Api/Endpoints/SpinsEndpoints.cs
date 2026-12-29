@@ -14,8 +14,8 @@ namespace Tyrebiter.Api.Endpoints;
 /// listings from a walk-around (the website turns a video into still pictures on the device, so the video is never
 /// sent). As the member asking (the owner, or anyone on its team: every role has the "spins" right):
 ///  - GET /api/dealer/spins: its open listings, each with its spin and the pictures' addresses (dealer_spins()).
-///  - POST /api/dealer/spins (form data: lotId, source "video" or "photos", reverse "true", and the pictures in order,
-///    each a "frame"): asked first whether it can (spin_ready()), then each picture checked (a JPEG, all the same size,
+///  - POST /api/dealer/spins (form data: lotId, source "video", "photos" or "app" (taken in our iPhone or Android app:
+///    migration 167), reverse "true", and the pictures in order, each a "frame"): asked first whether it can (spin_ready()), then each picture checked (a JPEG, all the same size,
 ///    1 MB at most and 25 MB in all), stripped of everything but the picture, kept under a new key, and saved
 ///    (spin_save()); the pictures of the spin it replaces are taken away.
 ///  - POST /api/dealer/spins/{lotId} { op: "turn", reverse } turns it the other way round (spin_turn()), { op: "remove" }
@@ -32,12 +32,11 @@ namespace Tyrebiter.Api.Endpoints;
 ///    pictures, its inside's and its photos' addresses; POST { op: "save", spot } saves one (spin_spot_save(); its video
 ///    the YouTube link pasted, read and checked as a listing's video is),
 ///    { op: "remove", id } takes one off (spin_spot_remove()).
-///  - POST /api/dealer/spins/find (form data: lotId and up to 24 small copies of the spin's pictures, each a "picture"):
-///    where things are in each, from Google Cloud Vision (IVehicleFinder), for the dealer's device to blur round what's
-///    listed; nothing kept. Only while it's set up and settings "spin_blur" isn't { on: false }; 20 an hour and 60 a day a
-///    member, 600 a day for the site.
-///  - POST /api/dealer/spins/blur (form data: lotId and the blurred pictures in order, each a "frame", the spin's own
-///    number and size): kept under a new key beside the spin's own (spin_blur_save()); the earlier blurred ones go.
+///  - POST /api/dealer/spins/{lotId} { op: "blur" } blurs its background here (SpinBlurer: Google Cloud Vision says where
+///    things are in small copies of a few of its pictures, nothing kept, and each is drawn again with everything but what's
+///    listed blurred), and keeps the blurred pictures under a new key beside the spin's own (spin_blur_save()); the earlier
+///    blurred ones go. Only while it's set up and settings "spin_blur" isn't { on: false }; 20 an hour and 60 a day a member,
+///    600 a day for the site.
 ///  - POST /api/dealer/spins/{lotId} { op: "blur-off" } shows the spin's own pictures again (spin_blur_off()), and POST
 ///    /api/dealer/spins/settings { blur } is whether the business's new spins are blurred (spin_blur_default()).
 /// No business is 404, a role without the right 403, any other refusal 400, in words.
@@ -49,8 +48,6 @@ public static class SpinsEndpoints
         app.MapGet("/api/dealer/spins", List).RequireRateLimiting("member");
         app.MapPost("/api/dealer/spins", Make).RequireRateLimiting("member");
         app.MapPost("/api/dealer/spins/inside", MakeInside).RequireRateLimiting("member");
-        app.MapPost("/api/dealer/spins/find", Find).RequireRateLimiting("member");
-        app.MapPost("/api/dealer/spins/blur", Blur).RequireRateLimiting("member");
         app.MapPost("/api/dealer/spins/settings", Setting).RequireRateLimiting("member");
         app.MapPost("/api/dealer/spins/{lotId:long}", Change).RequireRateLimiting("member");
         app.MapGet("/api/dealer/spins/{lotId:long}/spots", Spots).RequireRateLimiting("member");
@@ -63,19 +60,15 @@ public static class SpinsEndpoints
 
     private static IResult BlurFail(string key, int status = 400) => Members.Fail(SpinBlur.Words(key), status);
 
-    /// <summary>Whether the blur can be made here: Cloud Vision set up, and settings "spin_blur" not { on: false }.</summary>
-    internal static async Task<bool> BlurReadyAsync(IVehicleFinder finder, Settings settings) =>
-        finder.Ready && ((await settings.GetAsync("spin_blur"))?["on"] is not JsonValue on || on.GetValueKind() != JsonValueKind.False);
-
     /// <summary>A spin's pictures buyers see: its blurred ones while its background is blurred, else its own.</summary>
     internal static string ShownUrls(string spin) => PublicEndpoints.SpinUrls($"coalesce({spin}->>'blur_key', {spin}->>'key')", $"{spin}->>'frames'");
 
     /// <summary>GET: dealer_spins(), each listing with its cover photo's address, its spin's pictures' and its inside's.</summary>
-    internal static async Task<IResult> List(HttpContext ctx, Db db, IOptions<SiteOptions> site, IVehicleFinder finder, Settings settings)
+    internal static async Task<IResult> List(HttpContext ctx, Db db, IOptions<SiteOptions> site, SpinBlurer blurer)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst(Spins.Words("signIn"));
-        var ready = await BlurReadyAsync(finder, settings);
+        var ready = await blurer.ReadyAsync();
         try
         {
             return Edge.Json(await db.ScalarAsync(who, $"""
@@ -127,7 +120,7 @@ public static class SpinsEndpoints
         }
         var lotId = form is not null && form.TryGetValue("lotId", out var lotText) ? Js.Id(Js.StringToNumber(lotText.FirstOrDefault() ?? "")) : null;
         if (form is null || lotId is not > 0) return Fail("chooseListing");
-        var source = form["source"].ToString() is "video" or "photos" ? form["source"].ToString() : "";
+        var source = form["source"].ToString() is "video" or "photos" or "app" ? form["source"].ToString() : "";
         var reverse = form["reverse"].ToString() == "true";
 
         // whether they can, before a picture is kept
@@ -162,7 +155,7 @@ public static class SpinsEndpoints
         await spins.RemoveAsync(body["blur_gone"]);
         body.Remove("gone");
         body.Remove("blur_gone");
-        if (body["spin"] is JsonObject spin) spin["urls"] = new JsonArray([.. paths.Select((p) => (JsonNode?)$"{site.Value.PhotoBase}/{SpinStore.Folder}/{p}")]);
+        if (body["spin"] is JsonObject spin) spin["urls"] = Urls(site.Value, paths);
         cache.Forget($"lot:{lotId}");
         return Edge.Json(body.ToJsonString());
     }
@@ -220,122 +213,63 @@ public static class SpinsEndpoints
         return (key, paths);
     }
 
-    /// <summary>A form of pictures (the spin's, or a few of them for the blur), its size limited, or null when it isn't one.</summary>
-    private static async Task<(IFormCollection? Form, bool TooBig)> FormAsync(HttpContext ctx, long most)
+    /// <summary>{ op: "blur" }: the spin's background blurred, and its blurred pictures shown in place of its own.</summary>
+    private static async Task<IResult> BlurAsync(long lotId, HttpContext ctx, Caller who, Db db, Limits limits, SpinBlurer blurer, IMediaStore media, SpinStore spins,
+        PublicCache cache, SiteOptions site, ILoggerFactory logs)
     {
-        if (ctx.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size) size.MaxRequestBodySize = most + (1 << 20);
-        if (!ctx.Request.HasFormContentType) return (null, false);
-        try
-        {
-            return (await ctx.Request.ReadFormAsync(ctx.RequestAborted), false);
-        }
-        catch (BadHttpRequestException e) when (e.StatusCode == StatusCodes.Status413PayloadTooLarge)
-        {
-            return (null, true);
-        }
-        catch (Exception e) when (e is InvalidDataException or IOException or BadHttpRequestException)
-        {
-            return (null, false);
-        }
-    }
-
-    /// <summary>POST (form data): where things are in a few of a spin's pictures, for the dealer's device to blur round
-    /// what's listed (Google Cloud Vision; nothing kept).</summary>
-    internal static async Task<IResult> Find(HttpContext ctx, Db db, Limits limits, IVehicleFinder finder, Settings settings, ILoggerFactory logs)
-    {
-        Edge.Private(ctx);
-        if (ctx.Member() is not { } who) return Members.SignInFirst(SpinBlur.Words("signIn"));
-        if (!await BlurReadyAsync(finder, settings)) return BlurFail("notReady", 503);
+        if (!await blurer.ReadyAsync()) return BlurFail("notReady", 503);
+        await db.ScalarAsync(who, "select spin_ready($1)::text", [lotId], ctx.RequestAborted);
+        var spin = JsonNode.Parse(await db.ScalarAsync(who, "select jsonb_build_object('key', key, 'frames', frames, 'width', width, 'height', height)::text from lot_spins where lot_id = $1",
+            [lotId], ctx.RequestAborted) ?? "null");
+        if (spin is null || !Guid.TryParse((string?)spin["key"], out var own)) return BlurFail("noSpin");
+        // each costs us Google's price for the pictures looked at: a member's hour and day, and the site's day
         var max = SpinBlur.Limits;
-        var (form, tooBig) = await FormAsync(ctx, max.TotalBytes);
-        if (tooBig) return BlurFail("tooBig");
-        var lotId = form is not null && form.TryGetValue("lotId", out var lotText) ? Js.Id(Js.StringToNumber(lotText.FirstOrDefault() ?? "")) : null;
-        if (form is null || lotId is not > 0) return BlurFail("chooseListing");
-        var files = form.Files.GetFiles("picture");
-        if (files.Count == 0) return BlurFail("noPictures");
-        if (files.Count > max.Pictures) return BlurFail("tooMany");
-        try
-        {
-            await db.ScalarAsync(who, "select spin_ready($1)::text", [lotId], ctx.RequestAborted);
-        }
-        catch (PostgresException e)
-        {
-            return TeamEndpoints.Refused(ctx, e);
-        }
-        var pictures = new List<byte[]>(files.Count);
-        long total = 0;
-        foreach (var file in files)
-        {
-            total += file.Length;
-            if (file.Length > max.PictureBytes || total > max.TotalBytes) return BlurFail("tooBig");
-            byte[] raw;
-            using (var ms = new MemoryStream())
-            {
-                await file.CopyToAsync(ms, ctx.RequestAborted);
-                raw = ms.ToArray();
-            }
-            if (ImageMetadata.Strip(raw) is not { Kind: ImageKind.Jpeg } clean || Stores.ImageInfo(clean.Bytes) is not { Kind: "jpeg" } info) return BlurFail("notJpeg");
-            if (Math.Max(info.Width, info.Height) > max.Side) return BlurFail("tooBig");
-            pictures.Add(clean.Bytes);
-        }
-        // each costs us Google's price for the pictures sent: a member's hour and day, and the site's day
         if (!await limits.AllowAsync($"spin-blur:{who.UserId}", max.Hour, 3600)) return BlurFail("hour", 429);
         if (!await limits.AllowAsync($"spin-blur-day:{who.UserId}", max.Day, 86400)) return BlurFail("day", 429);
         if (!await limits.AllowAsync("spin-blur-site", max.Site, 86400)) return BlurFail("busy", 503);
+        var frames = (int)spin["frames"]!;
+        List<byte[]>? blurred;
         try
         {
+            // answered before the website's edge stops waiting (30 seconds), with time to keep the pictures
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted);
-            cts.CancelAfter(TimeSpan.FromSeconds(30));
-            var found = await finder.FindAsync(pictures, cts.Token);
-            return Edge.Json(new JsonObject { ["found"] = VisionVehicleFinder.Answer(found) }.ToJsonString());
+            cts.CancelAfter(TimeSpan.FromSeconds(24));
+            var pictures = new byte[frames][];
+            await Parallel.ForEachAsync(Enumerable.Range(0, frames), new ParallelOptions { MaxDegreeOfParallelism = 8, CancellationToken = cts.Token }, async (i, _) =>
+                pictures[i] = await media.GetAsync(SpinStore.Folder, SpinStore.FramePath(own, i), Spins.Limits.FrameBytes) ?? throw new InvalidOperationException($"Picture {i} of the spin couldn't be read back"));
+            blurred = await blurer.BlurAsync(pictures, cts.Token);
         }
         catch (Exception e) when (!ctx.RequestAborted.IsCancellationRequested)
         {
-            logs.CreateLogger("SpinBlur").LogWarning("Cloud Vision couldn't look at a spin's pictures: {Why}", e.Message);
-            ErrorReports.Later(new ErrorReport("server", "SpinBlur", $"Cloud Vision couldn't look at a spin's pictures: {e.Message}", null, "/api/dealer/spins/find"));
+            logs.CreateLogger("SpinBlur").LogWarning("A spin's background couldn't be blurred: {Why}", e.Message);
+            ErrorReports.Later(new ErrorReport("server", "SpinBlur", $"A spin's background couldn't be blurred: {e.Message}", null, "/api/dealer/spins"));
             return BlurFail("failed", 503);
         }
-    }
-
-    /// <summary>POST (form data): the spin's pictures with the background blurred, in order, the spin's own number and size.</summary>
-    internal static async Task<IResult> Blur(HttpContext ctx, Db db, Limits limits, IMediaStore media, SpinStore spins, PublicCache cache, IOptions<SiteOptions> site)
-    {
-        Edge.Private(ctx);
-        if (ctx.Member() is not { } who) return Members.SignInFirst(SpinBlur.Words("signIn"));
-        if (!await limits.AllowAsync($"spins:{who.UserId}", 30, 3600)) return Fail("tooMany", 429);
-        var (form, tooBig) = await FormAsync(ctx, Spins.Limits.TotalBytes);
-        if (tooBig) return Fail("tooBig");
-        var lotId = form is not null && form.TryGetValue("lotId", out var lotText) ? Js.Id(Js.StringToNumber(lotText.FirstOrDefault() ?? "")) : null;
-        if (form is null || lotId is not > 0) return Fail("chooseListing");
+        if (blurred is null) return BlurFail("notFound", 422);
+        var (key, paths) = await KeepAsync(media, blurred);
+        if (key is null) return BlurFail("failed", 503);
+        JsonObject body;
         try
         {
-            await db.ScalarAsync(who, "select spin_ready($1)::text", [lotId], ctx.RequestAborted);
+            body = JsonNode.Parse(await db.ScalarAsync(who, "select spin_blur_save($1, $2, $3, $4, $5)::text",
+                [lotId, key, frames, (int)spin["width"]!, (int)spin["height"]!], ctx.RequestAborted) ?? "{}")!.AsObject();
         }
-        catch (PostgresException e)
+        catch
         {
-            return TeamEndpoints.Refused(ctx, e);
-        }
-        var (pictures, width, height, problem) = await FramesAsync(form, ctx.RequestAborted);
-        if (problem is not null) return problem;
-        var (key, paths) = await KeepAsync(media, pictures!);
-        if (key is null) return Fail("notKept");
-        string? answer;
-        try
-        {
-            answer = await db.ScalarAsync(who, "select spin_blur_save($1, $2, $3, $4, $5)::text", [lotId, key, pictures!.Count, width, height], ctx.RequestAborted);
-        }
-        catch (PostgresException e)
-        {
+            // made again while it was being blurred, say
             await media.DeleteAsync(SpinStore.Folder, paths);
-            return TeamEndpoints.Refused(ctx, e);
+            throw;
         }
-        var body = JsonNode.Parse(answer ?? "{}")!.AsObject();
         await spins.RemoveAsync(body["gone"]);
         body.Remove("gone");
-        body["urls"] = new JsonArray([.. paths.Select((p) => (JsonNode?)$"{site.Value.PhotoBase}/{SpinStore.Folder}/{p}")]);
+        body["urls"] = Urls(site, paths);
+        body["plain"] = Urls(site, SpinStore.FramePaths(own, frames));
         cache.Forget($"lot:{lotId}");
         return Edge.Json(body.ToJsonString());
     }
+
+    /// <summary>Pictures' addresses on the site.</summary>
+    private static JsonArray Urls(SiteOptions site, IEnumerable<string> paths) => new([.. paths.Select((p) => (JsonNode?)$"{site.PhotoBase}/{SpinStore.Folder}/{p}")]);
 
     /// <summary>POST { blur }: whether the business's new spins are blurred (its owner or a manager).</summary>
     internal static async Task<IResult> Setting(HttpContext ctx, Db db)
@@ -520,8 +454,10 @@ public static class SpinsEndpoints
         return Edge.Json(body.ToJsonString());
     }
 
-    /// <summary>POST { op: "turn", reverse } or { op: "remove" }, and for the inside { op: "inside-turn", heading } or { op: "inside-remove" }.</summary>
-    internal static async Task<IResult> Change(long lotId, HttpContext ctx, Db db, SpinStore spins, PublicCache cache)
+    /// <summary>POST { op: "turn", reverse }, { op: "remove" }, { op: "blur" } or { op: "blur-off" }, and for the inside
+    /// { op: "inside-turn", heading } or { op: "inside-remove" }.</summary>
+    internal static async Task<IResult> Change(long lotId, HttpContext ctx, Db db, SpinStore spins, PublicCache cache, Limits limits, SpinBlurer blurer, IMediaStore media,
+        IOptions<SiteOptions> site, ILoggerFactory logs)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
@@ -548,6 +484,8 @@ public static class SpinsEndpoints
                     cache.Forget($"lot:{lotId}");
                     return Edge.Json(removed.ToJsonString());
                 }
+                case "blur":
+                    return await BlurAsync(lotId, ctx, who, db, limits, blurer, media, spins, cache, site.Value, logs);
                 case "blur-off":
                 {
                     var off = JsonNode.Parse(await db.ScalarAsync(who, "select spin_blur_off($1)::text", [lotId], ctx.RequestAborted) ?? "{}")!.AsObject();

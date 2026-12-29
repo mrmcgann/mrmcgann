@@ -111,28 +111,6 @@ const pr = I.insideProject(330, -20.5, lk, 390, 700);
 const [yy, pp] = uv(lk, (pr.x / 390) * 2 - 1, 1 - (pr.y / 700) * 2, 390, 700);
 ok('project: where the drawing program shows that place on the photo', near(((yy % 360) + 360) % 360, 330, 0.05) && near(pp, -20.5, 0.05), [yy, pp]);
 
-// the blur: what's listed in each picture, the pictures sent, every picture's box, and what stays sharp
-const f = (name, score, box) => ({ name, score, box });
-ok('blur: the vehicle over the middle, not a person or a part of it', JSON.stringify(B.vehicleBox([f('Person', 0.9, [0.4, 0.3, 0.2, 0.6]), f('Wheel', 0.9, [0.3, 0.6, 0.1, 0.2]),
-  f('Car', 0.8, [0.1, 0.25, 0.8, 0.55])])) === '{"x":0.1,"y":0.25,"w":0.8,"h":0.55}');
-ok('blur: the biggest over the middle, not one off to the side', JSON.stringify(B.vehicleBox([f('Car', 0.9, [0.0, 0.3, 0.2, 0.3]), f('Car', 0.8, [0.25, 0.3, 0.5, 0.4]),
-  f('Car', 0.7, [0.35, 0.4, 0.3, 0.2])])) === '{"x":0.25,"y":0.3,"w":0.5,"h":0.4}');
-ok('blur: a truck and its trailer found apart, together', JSON.stringify(B.vehicleBox([f('Truck', 0.9, [0.1, 0.2, 0.5, 0.6]), f('Land vehicle', 0.6, [0.4, 0.3, 0.55, 0.45])]))
-  === '{"x":0.1,"y":0.2,"w":0.85,"h":0.6}');
-ok('blur: something not called a vehicle over the middle when nothing is (a caravan, say)', JSON.stringify(B.vehicleBox([f('Tree', 0.9, [0, 0, 1, 0.5]), f('Box', 0.5, [0.2, 0.3, 0.6, 0.5])]))
-  === '{"x":0.2,"y":0.3,"w":0.6,"h":0.5}');
-ok('blur: nothing it\'s sure enough of, or over the middle', B.vehicleBox([f('Car', 0.3, [0.1, 0.1, 0.8, 0.8])]) === null && B.vehicleBox([f('Car', 0.9, [0.0, 0.0, 0.2, 0.2])]) === null
-  && B.vehicleBox([]) === null);
-ok('blur: the pictures sent, evenly round it', B.blurPicks(12).length === 12 && B.blurPicks(36).length === 24 && B.blurPicks(36).slice(0, 4).join() === '0,1,3,4'
-  && B.blurPicks(72).slice(0, 3).join() === '0,3,6' && B.blurPicks(0).length === 0 && B.blurPicks(24).length === 24);
-const box = (x) => ({ x, y: 0.2, w: 0.5, h: 0.5 });
-let boxes = B.spinBoxes([box(0.1), null, box(0.3), box(0.1)], [0, 3, 6, 9], 12);
-ok('blur: every picture\'s box, worked out between those found and evened out', boxes?.length === 12 && near(boxes[0].x, 0.1, 0.03) && boxes.every((b) => b.w === 0.5 && b.h === 0.5)
-  && boxes[3].x > boxes[0].x && boxes[3].x < boxes[6].x + 0.01, boxes);
-ok('blur: not when it was found in fewer than half the pictures sent', B.spinBoxes([box(0.1), null, null, null], [0, 3, 6, 9], 12) === null
-  && B.spinBoxes([box(0.1), null], [0, 6], 12)?.length === 12);
-ok('blur: what stays sharp: room round it and the ground under it, within the picture', JSON.stringify(B.sharpArea({ x: 0.1, y: 0.25, w: 0.8, h: 0.55 })) === '{"x":0.07,"y":0.21,"w":0.86,"h":0.67}'
-  && JSON.stringify(B.sharpArea({ x: 0, y: 0, w: 1, h: 0.95 })) === '{"x":0,"y":0,"w":1,"h":1}');
 
 // the team's activity: every action there was, and the five new ones, in words
 const actions = (sql) => /add constraint store_activity_action_check check \(action in \(([^)]*)\)\)/.exec(sql)?.[1].match(/'([a-z_]+)'/g).map((x) => x.slice(1, -1)) || [];
@@ -207,10 +185,10 @@ const privacy = Object.fromEntries(MARKET_PRIVACY);
 ok('seller terms: hotspots in their own words, never hiding a fault, and taken down when they break the rules',
   sellerTerms.includes(`up to ${L.max} hotspots on a spin and ${L.max} on its inside`) && sellerTerms.includes('never hides a fault you know of')
   && sellerTerms.includes('never says buyers have no refunds or that it’s sold as is') && sellerTerms.includes('We may take down a hotspot that breaks these rules, and tell you why'));
-ok('seller terms: the blur, Google named, drawn on the device, and the plain pictures kept', sellerTerms.includes('blur the background of a spin of the outside')
-  && sellerTerms.includes('Google Cloud Vision (see our Privacy Policy)') && sellerTerms.includes('the blur is drawn on your device')
+ok('seller terms: the blur, Google named, done by our servers, and the plain pictures kept', sellerTerms.includes('blur the background of a spin of the outside')
+  && sellerTerms.includes('our servers send small copies of some of the spin’s pictures to Google Cloud Vision (see our Privacy Policy), then blur the rest of each picture')
   && sellerTerms.includes('so you can take the blur off at any time') && sellerTerms.includes('we delete their pictures 90 days after the listing ends'));
-const spinHelp = help["What's a 360° spin?"] ?? '', addHelp = help['How do I add a 360° spin?'] ?? '';
+const spinHelp = help["What's a 360° spin?"] ?? '', addHelp = ["How do I add a 360° spin?", 'How do I add the inside, hotspots or a blurred background to a spin?'].map((q) => help[q] ?? '').join(' ');
 ok('Help: hotspots and the blur for buyers, and how a business adds them', spinHelp.includes('Some have hotspots: press a dot') && spinHelp.includes('Some have the background blurred')
   && addHelp.includes(`tick ${B.BLUR_PAGE.tick}`) && addHelp.includes(`press ${S.SPOTS_PAGE.open(0)}`) && addHelp.includes(B.BLUR_PAGE.setting)
   && addHelp.includes(B.BLUR_PAGE.off) && addHelp.includes(`up to ${L.max} on the spin and ${L.max} inside`) && addHelp.includes('Google Cloud Vision')
@@ -224,7 +202,7 @@ const blurPrivacy = privacy["Blurring a spin's background"] ?? '';
 ok("Privacy: what goes to Google, how much, where, and that nothing's kept", blurPrivacy.includes(`up to ${B.BLUR_LIMITS.pictures} of the spin's pictures (${B.BLUR_LIMITS.side} pixels across at most)`)
   && blurPrivacy.includes('Google Cloud Vision') && blurPrivacy.includes('may process them outside Australia')
   && blurPrivacy.includes("doesn't keep them or use them to train anything") && blurPrivacy.includes("we don't keep the small copies either")
-  && blurPrivacy.includes("The blur is drawn on the business's device"), blurPrivacy);
+  && blurPrivacy.includes('our servers make small copies') && blurPrivacy.includes('Our servers then blur the rest of each picture'), blurPrivacy);
 ok('Privacy: Google among the service providers, hotspots collected, and nothing kept', /and Google for blurring a 360° spin's background\) handle information for us/.test(privacy['Who sees what'] ?? '')
   && (privacy['What we collect'] ?? '').includes('their hotspots (what each says, where it is and the photo it shows)')
   && (privacy['How long we keep it'] ?? '').includes('with their hotspots and blurred pictures, are deleted 90 days after the listing ends')

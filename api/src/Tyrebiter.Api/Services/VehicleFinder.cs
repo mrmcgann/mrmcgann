@@ -13,8 +13,8 @@ public sealed record FoundObject(string Name, double Score, double X, double Y, 
 /// <summary>
 /// Where things are in a spin's pictures, for the background blur (migration 144; register section 93): Google Cloud
 /// Vision's object localization, its online annotate (16 pictures a request, each looked at in memory and not kept, nor
-/// used to train Google's models: its data usage FAQ). The dealer's device picks what's listed from what's found
-/// (src/lib/spinBlur.ts) and does the blurring itself.
+/// used to train Google's models: its data usage FAQ). What's listed is picked from what's found, and the blur drawn, by
+/// <see cref="SpinBlurer"/>.
 /// </summary>
 public interface IVehicleFinder
 {
@@ -123,16 +123,6 @@ public sealed class VisionVehicleFinder(HttpClient http, VisionOptions options, 
         }
         return list;
     }
-
-    /// <summary>The answer the website reads (Found in src/lib/spinBlur.ts): each picture's things, each with its name,
-    /// how sure and its box.</summary>
-    public static JsonArray Answer(IReadOnlyList<IReadOnlyList<FoundObject>> found) =>
-        new([.. found.Select((list) => (JsonNode)new JsonArray([.. list.Select((f) => (JsonNode)new JsonObject
-        {
-            ["name"] = f.Name,
-            ["score"] = f.Score,
-            ["box"] = new JsonArray(f.X, f.Y, f.W, f.H),
-        })]))]);
 
     public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"Cloud Vision at {options.Endpoint}");
 }
