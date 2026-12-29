@@ -39,10 +39,20 @@ const byDevice = {
   ".swift": /userInterfaceIdiom|(?:horizontal|vertical)SizeClass|UIScreen\.main|UIDevice\.current\.orientation|interfaceOrientation/,
   ".kt": /\bconfiguration\.orientation|ORIENTATION_(?:LANDSCAPE|PORTRAIT)|(?:screenWidth|screenHeight|smallestScreenWidth)Dp|requestedOrientation|\bisTablet\b/i,
 };
+// but for one screen in each: a 360° spin's pictures are wider than they're tall, so its camera's kept on its side while it's
+// open (build 17), and asks which way the screen's turned to know which way is up. What's over the camera is still laid out by
+// its window
+const SPIN_CAMERA = { "SpinCamera.kt": /requestedOrientation/g, "SpinCameraView.swift": /interfaceOrientation/g };
+const cameras = [];
 for (const f of [...files(IOS, ".swift"), ...files("android/app/src/main/java", ".kt")]) {
-  const said = code(read(f)).match(byDevice[path.extname(f)])?.[0];
-  if (said) ok(`${path.basename(f)}: laid out by its window`, false, said);
+  const name = path.basename(f), its = SPIN_CAMERA[name];
+  let text = code(read(f));
+  if (its && its.test(text)) cameras.push(name);
+  if (its) text = text.replace(its, "");
+  const said = text.match(byDevice[path.extname(f)])?.[0];
+  if (said) ok(`${name}: laid out by its window`, false, said);
 }
+ok("only a spin's camera asks to be turned", cameras.sort().join() === Object.keys(SPIN_CAMERA).sort().join(), cameras.join());
 ok("the check read both apps", files(IOS, ".swift").length > 40 && files("android/app/src/main/java", ".kt").length > 40);
 // a number of its own for how wide a window has to be would drift from the other app's
 for (const f of [`${ANDROID}/Window.kt`, `${IOS}/Window.swift`]) ok(`${path.basename(f)}: its widths are the list's`, !/[<>]=? ?(?:600|840|1440)\b/.test(code(read(f))));

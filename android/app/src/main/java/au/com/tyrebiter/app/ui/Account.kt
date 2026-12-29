@@ -114,7 +114,7 @@ private class MenuItem(val title: String, val route: Route?, val icon: Ico, val 
 }
 
 /** Every page My Tyrebiter's menu leads to, in order. */
-private fun menuItems(me: Me, p: Profile, shared: Shared, unread: Int, config: AppConfig?): List<MenuItem> {
+private fun menuItems(me: Me, p: Profile, shared: Shared, unread: Int, config: AppConfig?, spins: Int): List<MenuItem> {
     val vehicle = config?.vehicle
     val before = shared.words.beforeYouBuy
     val cards = shared.words.cards
@@ -130,6 +130,8 @@ private fun menuItems(me: Me, p: Profile, shared: Shared, unread: Int, config: A
         MenuItem("Notifications", Route.Notifications, Ico.Bell, badge = unread),
         MenuItem("Watchlists", Route.Watchlists, Ico.Heart, "${Words.count(p.watchCount)} watched"),
         MenuItem("Purchases", Route.Purchases, Ico.Tag, shared.words.account.purchasesTitle),
+        // a business's 360° spins (build 17), for its owner and whoever's on its team, with how many haven't been sent yet
+        MenuItem(shared.words.spinMake.page["title"], Route.DealerSpins, Ico.Camera, p.dealer?.store, badge = spins).takeIf { p.dealer != null },
         MenuItem(chat.word("chats"), Route.Chats, Ico.Chat, chat.word("menuSub")),
         MenuItem(recent.word("title"), Route.RecentlyViewed, Ico.Clock, recent.keepLine(recent.limits.max, recent.limits.days)),
         // the history reports they've bought (migration 160): while they're sold, and for anyone who has one
@@ -168,7 +170,7 @@ fun AccountMenu(at: Route, shared: Shared, nav: Nav) {
             Text(Tab.Account.title, style = T.h, modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 10.dp).semantics { heading() })
             SideItem("Overview", Ico.Home, at == Route.Account) { open(Route.Account) }
             SideItem("My listings", Ico.Truck, at.menu == Route.MyListings()) { open(Route.MyListings()) }
-            menuItems(me, p, shared, member.unread, LocalAppConfig.current).filter { it.route == null || it.route.beside }.forEach { m ->
+            menuItems(me, p, shared, member.unread, LocalAppConfig.current, spinsWaiting()).filter { it.route == null || it.route.beside }.forEach { m ->
                 SideItem(m.title, m.icon, m.route != null && at.menu == m.route, value = m.sub.takeIf { m.route == Route.Balance }) { m.open(nav, open) }
             }
             HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = C.line)
@@ -227,7 +229,7 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
         // the menu, unless it's beside the page already (a wide window)
         val beside = LocalMenuBeside.current
         if (!beside) Column {
-            menuItems(me, p, shared, unread, LocalAppConfig.current).forEach { m -> MenuRow(m.title, { m.open(nav, nav.go) }, sub = m.sub, icon = m.icon, badge = m.badge) }
+            menuItems(me, p, shared, unread, LocalAppConfig.current, spinsWaiting()).forEach { m -> MenuRow(m.title, { m.open(nav, nav.go) }, sub = m.sub, icon = m.icon, badge = m.badge) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Selling.", style = T.d3, modifier = Modifier.semantics { heading() })

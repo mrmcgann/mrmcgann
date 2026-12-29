@@ -55,15 +55,15 @@ data class SpotPlaced(val spot: ListingSpot, val number: Int, val x: Double, val
 
 /**
  * The dots on the spin or the inside, each at its place, numbered as the list is. TalkBack reaches hotspots through the
- * list (SpotBar), so the dots are for eyes and fingers alone.
+ * list (SpotBar), so the dots are for eyes and fingers alone. Without [onOpen] (one's being placed) a tap goes through them.
  */
 @Composable
-fun SpotDots(dots: List<SpotPlaced>, open: Int?, onOpen: (ListingSpot) -> Unit, modifier: Modifier = Modifier) {
+fun SpotDots(dots: List<SpotPlaced>, open: Int?, onOpen: ((ListingSpot) -> Unit)?, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxSize().clearAndSetSemantics {}) {
         dots.forEach { d ->
             Box(
                 Modifier.offset(x = maxWidth * d.x.toFloat() - 22.dp, y = maxHeight * d.y.toFloat() - 22.dp).size(44.dp)
-                    .clickable(onClick = { onOpen(d.spot) }),
+                    .then(if (onOpen != null) Modifier.clickable(onClick = { onOpen(d.spot) }) else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(

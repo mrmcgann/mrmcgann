@@ -2,6 +2,7 @@ package au.com.tyrebiter.app
 
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import au.com.tyrebiter.app.data.AdLines
@@ -35,6 +38,7 @@ import au.com.tyrebiter.app.data.AdsData
 import au.com.tyrebiter.app.data.AppConfig
 import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.BidSide
+import au.com.tyrebiter.app.data.Capture
 import au.com.tyrebiter.app.data.CarRatings
 import au.com.tyrebiter.app.data.CarSafety
 import au.com.tyrebiter.app.data.CarValue
@@ -44,6 +48,8 @@ import au.com.tyrebiter.app.data.CourierEstimate
 import au.com.tyrebiter.app.data.CourierForm
 import au.com.tyrebiter.app.data.CourierPrices
 import au.com.tyrebiter.app.data.Couriers
+import au.com.tyrebiter.app.data.DealerSeat
+import au.com.tyrebiter.app.data.DealerSpins
 import au.com.tyrebiter.app.data.DisputeForm
 import au.com.tyrebiter.app.data.DisputeView
 import au.com.tyrebiter.app.data.FavouriteState
@@ -93,7 +99,11 @@ import au.com.tyrebiter.app.data.ServiceWays
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.ShipRow
 import au.com.tyrebiter.app.data.ShippingTemplates
+import au.com.tyrebiter.app.data.Sides
+import au.com.tyrebiter.app.data.SpinJob
+import au.com.tyrebiter.app.data.SpinSender
 import au.com.tyrebiter.app.data.Spots
+import au.com.tyrebiter.app.data.SpotsPage
 import au.com.tyrebiter.app.data.StoreCard
 import au.com.tyrebiter.app.data.StorePage
 import au.com.tyrebiter.app.data.Suggestions
@@ -101,6 +111,7 @@ import au.com.tyrebiter.app.data.TemplateDraft
 import au.com.tyrebiter.app.data.TitleSays
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.ValueAsk
+import au.com.tyrebiter.app.data.WaitingSpin
 import au.com.tyrebiter.app.data.Workshops
 import au.com.tyrebiter.app.data.parsePartners
 import au.com.tyrebiter.app.data.parseSavedSearches
@@ -118,6 +129,8 @@ import au.com.tyrebiter.app.ui.CompareContent
 import au.com.tyrebiter.app.ui.ConfirmBidForm
 import au.com.tyrebiter.app.ui.CourierContent
 import au.com.tyrebiter.app.ui.CouriersContent
+import au.com.tyrebiter.app.ui.DealerSpinContent
+import au.com.tyrebiter.app.ui.DealerSpinsContent
 import au.com.tyrebiter.app.ui.DescribeActions
 import au.com.tyrebiter.app.ui.DescribePanel
 import au.com.tyrebiter.app.ui.DetailsScreen
@@ -132,6 +145,7 @@ import au.com.tyrebiter.app.ui.FinanceContent
 import au.com.tyrebiter.app.ui.FinanceOfferPanel
 import au.com.tyrebiter.app.ui.Front
 import au.com.tyrebiter.app.ui.HelpContent
+import au.com.tyrebiter.app.ui.InsideHow
 import au.com.tyrebiter.app.ui.InspectionsContent
 import au.com.tyrebiter.app.ui.InsuranceContent
 import au.com.tyrebiter.app.ui.JoinFlow
@@ -144,6 +158,7 @@ import au.com.tyrebiter.app.ui.Load
 import au.com.tyrebiter.app.ui.LocalAds
 import au.com.tyrebiter.app.ui.LocalAppConfig
 import au.com.tyrebiter.app.ui.LocalAppWindow
+import au.com.tyrebiter.app.ui.LocalDrawnSpin
 import au.com.tyrebiter.app.ui.LocalMember
 import au.com.tyrebiter.app.ui.LocalNow
 import au.com.tyrebiter.app.ui.LocalZone
@@ -188,15 +203,24 @@ import au.com.tyrebiter.app.ui.SecurityState
 import au.com.tyrebiter.app.ui.SellerBackgroundBox
 import au.com.tyrebiter.app.ui.ServicePayState
 import au.com.tyrebiter.app.ui.SheetPage
-import au.com.tyrebiter.app.ui.SpecialOfferPanel
 import au.com.tyrebiter.app.ui.ShippingTemplatesContent
 import au.com.tyrebiter.app.ui.SignInForm
 import au.com.tyrebiter.app.ui.SignedOut
 import au.com.tyrebiter.app.ui.SignedOutKind
+import au.com.tyrebiter.app.ui.SpecialOfferPanel
+import au.com.tyrebiter.app.ui.SpinDoing
+import au.com.tyrebiter.app.ui.SpinHow
+import au.com.tyrebiter.app.ui.SpinLook
+import au.com.tyrebiter.app.ui.SpinOf
+import au.com.tyrebiter.app.ui.SpinOverlay
+import au.com.tyrebiter.app.ui.SpinTaker
+import au.com.tyrebiter.app.ui.SpinsModel
 import au.com.tyrebiter.app.ui.SpotBar
 import au.com.tyrebiter.app.ui.SpotCard
 import au.com.tyrebiter.app.ui.SpotDots
 import au.com.tyrebiter.app.ui.SpotPlaced
+import au.com.tyrebiter.app.ui.SpotsContent
+import au.com.tyrebiter.app.ui.SpotsModel
 import au.com.tyrebiter.app.ui.StoreContent
 import au.com.tyrebiter.app.ui.StoresContent
 import au.com.tyrebiter.app.ui.T
@@ -205,6 +229,7 @@ import au.com.tyrebiter.app.ui.TemplatesModel
 import au.com.tyrebiter.app.ui.TyrebiterTheme
 import au.com.tyrebiter.app.ui.ValueContent
 import au.com.tyrebiter.app.ui.ValueModel
+import au.com.tyrebiter.app.ui.WaitingView
 import au.com.tyrebiter.app.ui.WatchActions
 import au.com.tyrebiter.app.ui.WatchlistsContent
 import coil3.asImage
@@ -1787,3 +1812,156 @@ fun PurchaseCourierPreview() = Couriering { PurchaseContent(saved(PurchaseDetail
 @Preview(name = "Purchase, sending a courier", widthDp = 412, heightDp = 1500, showBackground = true)
 @Composable
 fun PurchaseSendPreview() = Couriering { PurchaseContent(saved(PurchaseDetail.serializer(), "purchase-send.json"), shared, nav, saidPaid = {}) {} }
+
+// ---- a business's 360° spins (build 17), as the API answered for one (tests/fixtures/api/dealer-spins.json, dealer-spots.json)
+
+/** The Wednesday morning they were taken. */
+private val spinning = Instant.parse("2026-12-30T00:00:00Z")
+
+/** Its owner: her menu has them. */
+private fun dealer(): Me = me().let { m -> m.copy(profile = m.profile?.copy(dealer = DealerSeat("owner", "Westside Trucks", "westside-utes"))) }
+
+private fun spinPicture(n: Int) = picture("../../tests/fixtures/api/spin-%02d.jpg".format(listOf(0, 9, 18)[(n / 12).coerceIn(0, 2)])).asImageBitmap()
+
+/** Every picture a spin asks for, drawn here: a made-up ute, seen from three sides. */
+@Composable
+private fun WithSpin(content: @Composable () -> Unit) {
+    val drawn = remember { List(3) { spinPicture(it * 12) } }
+    val cover = remember { drawn[0].asAndroidBitmap().asImage() }
+    CompositionLocalProvider(
+        LocalDrawnSpin provides { n -> drawn[(n / 12).coerceIn(0, 2)] }, LocalAsyncImagePreviewHandler provides AsyncImagePreviewHandler { cover }, content = content,
+    )
+}
+
+@Composable
+private fun rememberSpinsModel(): SpinsModel {
+    val session = LocalMember.current
+    return remember { SpinsModel(session, null).apply { page = TyrebiterApi.json.decodeFromString(DealerSpins.serializer(), fixture("dealer-spins.json")) } }
+}
+
+/** Her listings, one spin on its way and one waiting for its listing. */
+@PreviewTest
+@Preview(name = "Spins", widthDp = 412, heightDp = 2300, showBackground = true)
+@Preview(name = "Spins, at night", widthDp = 412, heightDp = 2300, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Spins, on a tablet", widthDp = 1280, heightDp = 1500, device = BIG, showBackground = true)
+@Composable
+fun DealerSpinsPreview() = Frame(Tab.Account, spinning, dealer(), on = listOf(Route.Account, Route.DealerSpins)) {
+    WithSpin {
+        val going = WaitingSpin("a", "sally", 10720, "2019 Toyota HiLux SR5", pictures = 36)
+        val waits = WaitingSpin("b", "sally", stock = "WU-1077", pictures = 36)
+        val waiting = WaitingView(listOf(going, waits), SpinSender.Now("a", 0.42f), mapOf("a" to SpinJob.State.Send, "b" to SpinJob.State.Listing))
+        DealerSpinsContent(rememberSpinsModel(), waiting, true, {}, shared, nav) {}
+    }
+}
+
+/** One listing's: its spin with its background blurred, its inside and its hotspots. */
+@PreviewTest
+@Preview(name = "Spins, one listing", widthDp = 412, heightDp = 1650, showBackground = true)
+@Composable
+fun DealerSpinPreview() = Frame(Tab.Account, spinning, dealer(), on = listOf(Route.Account, Route.DealerSpins, Route.DealerSpin(10717))) {
+    WithSpin { DealerSpinContent(rememberSpinsModel(), 10717, WaitingView(), shared, nav, SpinDoing({}, {}, {}, {}, {})) }
+}
+
+/** Before the camera's opened: how it's done. */
+@PreviewTest
+@Preview(name = "Take a spin, how it works", widthDp = 412, heightDp = 860, showBackground = true)
+@Composable
+fun SpinHowPreview() = TyrebiterTheme {
+    SpinHow(SpinOf(10720, "2019 Toyota HiLux SR5", null), shared.words.spinMake, true, true, false, {}, allowed = false, refused = false, {}, {}, {})
+}
+
+/** A walk round it, as far as [round] degrees, held [tilt] degrees off level at the end. */
+private fun walked(round: Double, tilt: Double = 0.0, side: Boolean = true): SpinTaker {
+    val taker = SpinTaker(Capture(shared.words.spinMake.limits), timed = false, File("/tmp"))
+    val level = Sides(9.8, 0.0, 0.5)
+    taker.moved(0.0, level, 90, side, 0.02)
+    if (round <= 0) return taker.apply { moved(0.0, if (side) level else Sides(0.0, 9.8, 0.5), if (side) 90 else 0, side, 0.02) }
+    taker.start()
+    repeat(3) { taker.tick() }
+    var at = 0.0
+    while (at < round) {
+        taker.moved(at, level, 90, true, 0.05)
+        taker.next()?.let { taker.got(it, true) }
+        at += 0.4
+    }
+    val r = Math.toRadians(tilt)
+    repeat(20) { taker.moved(at, Sides(9.8 * kotlin.math.cos(r), -9.8 * kotlin.math.sin(r), 0.5), 90, true, 0.05) }
+    return taker
+}
+
+@Composable
+private fun OverTheCamera(taker: SpinTaker) = TyrebiterTheme {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Image(remember { spinPicture(12) }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        SpinOverlay(taker, true, 0.5f, false, {}, false, shared.words.spinMake) {}
+    }
+}
+
+/** The camera, open: ready to start, part way round, told to hold it level, and nearly there. */
+@PreviewTest
+@Preview(name = "Take a spin, ready", widthDp = 860, heightDp = 400, showBackground = true)
+@Composable
+fun SpinReadyPreview() = OverTheCamera(remember { walked(0.0) })
+
+@PreviewTest
+@Preview(name = "Take a spin, walking round", widthDp = 860, heightDp = 400, showBackground = true)
+@Composable
+fun SpinWalkingPreview() = OverTheCamera(remember { walked(128.0) })
+
+@PreviewTest
+@Preview(name = "Take a spin, not level", widthDp = 860, heightDp = 400, showBackground = true)
+@Composable
+fun SpinTiltedPreview() = OverTheCamera(remember { walked(205.0, tilt = 17.0) })
+
+@PreviewTest
+@Preview(name = "Take a spin, nearly there", widthDp = 860, heightDp = 400, showBackground = true)
+@Composable
+fun SpinNearlyPreview() = OverTheCamera(remember { walked(322.0) })
+
+@PreviewTest
+@Preview(name = "Take a spin, held upright", widthDp = 412, heightDp = 860, showBackground = true)
+@Composable
+fun SpinUprightPreview() = OverTheCamera(remember { walked(0.0, side = false) })
+
+/** Looking at the one that's been taken. */
+@PreviewTest
+@Preview(name = "Take a spin, look at it", widthDp = 412, heightDp = 860, showBackground = true)
+@Preview(name = "Take a spin, look at it, on a phone on its side", widthDp = 860, heightDp = 400, showBackground = true)
+@Composable
+fun SpinLookPreview() = TyrebiterTheme {
+    WithSpin {
+        SpinLook(List(36) { File("/tmp/$it.jpg") }, SpinOf(10720, "2019 Toyota HiLux SR5", null), false, true, shared, false, null, {}, {}, {})
+    }
+}
+
+/** Placing a hotspot on it: where it is, what it shows, and a photo of it. */
+@PreviewTest
+@Preview(name = "Hotspots, adding one", widthDp = 412, heightDp = 1900, showBackground = true)
+@Preview(name = "Hotspots, the list", widthDp = 412, heightDp = 1500, showBackground = true, uiMode = NIGHT)
+@Composable
+fun SpotsEditorPreview() = Frame(Tab.Account, spinning, dealer(), on = listOf(Route.Account, Route.DealerSpins, Route.DealerSpin(10717))) {
+    val session = LocalMember.current
+    val adding = !androidx.compose.foundation.isSystemInDarkTheme()
+    WithSpin {
+        val model = remember {
+            SpotsModel(session, 10717, shared.words.spinMake, shared.words.video).apply {
+                page = TyrebiterApi.json.decodeFromString(SpotsPage.serializer(), fixture("dealer-spots.json"))
+                frame = 18
+                if (adding) {
+                    add()
+                    tapped(0.47, 0.62)
+                    frame = 20
+                    tapped(0.55, 0.6)
+                    set { it.copy(label = "Scratch on the tailgate", kind = "damage", note = "About 10 cm long.") }
+                }
+            }
+        }
+        SpotsContent(model, shared) {}
+    }
+}
+
+/** Adding the inside: one photo from a 360° camera. */
+@PreviewTest
+@Preview(name = "The inside, how to take it", widthDp = 412, heightDp = 900, showBackground = true)
+@Composable
+fun InsideHowPreview() = TyrebiterTheme { InsideHow("2019 Toyota HiLux SR5", false, null, shared, {}, {}) }

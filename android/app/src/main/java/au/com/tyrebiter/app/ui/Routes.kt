@@ -75,6 +75,10 @@ sealed interface Route {
     data class MyListing(val id: Long) : Route { override val key = "my-listing:$id" }
     /** The seller's shipping templates (migrations 92 to 94): made here, put on as many listings as they like. */
     data object ShippingTemplates : Route { override val key = "shipping-templates" }
+    /** A business's 360° spins (build 17), for whoever makes them on its team: its listings, and one of them, taken with this
+     *  device's camera. */
+    data object DealerSpins : Route { override val key = "dealer-spins" }
+    data class DealerSpin(val id: Long) : Route { override val key = "dealer-spin:$id" }
 
     /** Every store, and a store's own page (from a banner's link: its listings in a category, or searched for words). */
     data object Stores : Route { override val key = "stores" }
@@ -118,7 +122,7 @@ sealed interface Route {
         Watchlists, SavedSearches -> Tab.Watchlists
         Account, Details, Alerts, Balance, DeleteAccount, Security, RecentlyViewed, SavedCards, is Reports, is Report, is Couriers, is Courier, is NewCourier, Purchases, is Purchase,
         is Dispute, is FileDispute,
-        is MyListings, is MyListing, ShippingTemplates, Chats, is Chat -> Tab.Account
+        is MyListings, is MyListing, ShippingTemplates, DealerSpins, is DealerSpin, Chats, is Chat -> Tab.Account
         else -> null
     }
 
@@ -141,6 +145,7 @@ sealed interface Route {
         is Mechanics -> Mechanics()
         is Value -> Value()
         is MyListings, is MyListing, ShippingTemplates -> MyListings()
+        is DealerSpin -> DealerSpins
         is Legal, is Help -> Help()
         else -> this
     }
@@ -177,6 +182,8 @@ sealed interface Route {
             key.startsWith("dispute:") -> key.removePrefix("dispute:").split(':').takeIf { it.size == 2 }?.let { (id, kept) -> id.toLongOrNull()?.takeIf { it > 0 }?.let { Dispute(it, kept != "no") } }
             key.startsWith("file-dispute:") -> key.removePrefix("file-dispute:").takeIf { it.isNotEmpty() }?.let(::FileDispute)
             key == "shipping-templates" -> ShippingTemplates
+            key == "dealer-spins" -> DealerSpins
+            key.startsWith("dealer-spin:") -> key.removePrefix("dealer-spin:").toLongOrNull()?.takeIf { it > 0 }?.let(::DealerSpin)
             key.startsWith("member:") -> key.removePrefix("member:").takeIf { it.isNotEmpty() }?.let(::Member)
             key.startsWith("list:") -> key.removePrefix("list:").split(':', limit = 3).takeIf { it.size == 3 }?.let { (id, nonce, start) ->
                 nonce.toLongOrNull()?.let { ListItem(id.toLongOrNull()?.takeIf { n -> n > 0 }, it, start) }
@@ -242,6 +249,7 @@ sealed interface Route {
                     (uri.rawQuery ?: "").split('&').firstNotNullOfOrNull { p -> p.split('=', limit = 2).takeIf { it.size == 2 && it[0] == "tab" }?.get(1) }?.ifEmpty { null },
                 )
                 parts == listOf("sell", "shipping-templates") -> ShippingTemplates
+                parts == listOf("dealer", "spins") -> DealerSpins
                 parts == listOf("signin") -> SignIn
                 parts == listOf("join") -> Join(1)
                 parts == listOf("forgot") -> Forgot

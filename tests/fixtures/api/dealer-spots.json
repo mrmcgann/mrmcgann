@@ -1,0 +1,163 @@
+{
+ "can": true,
+ "lot": 10717,
+ "spin": {
+  "key": "5a1e0000-0000-4000-8000-000000000001",
+  "urls": [
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/00.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/01.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/02.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/03.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/04.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/05.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/06.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/07.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/08.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/09.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/10.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/11.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/12.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/13.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/14.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/15.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/16.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/17.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/18.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/19.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/20.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/21.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/22.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/23.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/24.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/25.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/26.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/27.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/28.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/29.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/30.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/31.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/32.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/33.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/34.jpg",
+   "https://photos.example/lot-photos/spins/5a1e0000-0000-4000-8000-000000000004/35.jpg"
+  ],
+  "width": 1280,
+  "frames": 36,
+  "height": 720,
+  "reverse": false,
+  "blur_key": "5a1e0000-0000-4000-8000-000000000004"
+ },
+ "spots": [
+  {
+   "id": 1,
+   "yaw": null,
+   "kind": "feature",
+   "note": "Fitted new in March, with the wiring for a van.",
+   "frame": 18,
+   "label": "Tow bar, rated to 3,500 kg",
+   "pitch": null,
+   "place": "outside",
+   "track": [
+    {
+     "d": -2,
+     "x": 0.42,
+     "y": 0.7
+    },
+    {
+     "d": 0,
+     "x": 0.5,
+     "y": 0.71
+    },
+    {
+     "d": 2,
+     "x": 0.58,
+     "y": 0.7
+    }
+   ],
+   "video": null,
+   "made_at": "2026-12-30T09:30:01+10:00",
+   "photo_id": "e85ba6a9-b956-454b-a466-77579a3fe14c",
+   "photo_url": "https://photos.example/lot-photos/10717/2.jpg"
+  },
+  {
+   "id": 2,
+   "yaw": null,
+   "kind": "damage",
+   "note": null,
+   "frame": 9,
+   "label": "Scratch on the rear door",
+   "pitch": null,
+   "place": "outside",
+   "track": [
+    {
+     "d": 0,
+     "x": 0.61,
+     "y": 0.52
+    }
+   ],
+   "video": null,
+   "made_at": "2026-12-30T09:30:02+10:00",
+   "photo_id": null,
+   "photo_url": null
+  },
+  {
+   "id": 3,
+   "yaw": 120,
+   "kind": "feature",
+   "note": "No tears or marks.",
+   "frame": null,
+   "label": "Leather seats",
+   "pitch": -18,
+   "place": "inside",
+   "track": null,
+   "video": null,
+   "made_at": "2026-12-30T09:30:03+10:00",
+   "photo_id": null,
+   "photo_url": null
+  }
+ ],
+ "title": "2019 Toyota HiLux SR5 2.8 4x4",
+ "inside": {
+  "key": "5a1e0000-0000-4000-8000-000000000002",
+  "urls": {
+   "large": "https://photos.example/lot-photos/insides/5a1e0000-0000-4000-8000-000000000002/large.jpg",
+   "small": "https://photos.example/lot-photos/insides/5a1e0000-0000-4000-8000-000000000002/small.jpg"
+  },
+  "heading": 90
+ },
+ "limits": {
+  "max": 12,
+  "reach": 0.25,
+  "points": 5,
+  "note_max": 300,
+  "label_max": 60,
+  "label_min": 2,
+  "pitch_max": 85
+ },
+ "photos": [
+  {
+   "id": "05777bff-4740-4f35-a93c-1ea6c8c130e5",
+   "url": "https://photos.example/lot-photos/10717/1.jpg",
+   "path": "10717/1.jpg",
+   "angle": null
+  },
+  {
+   "id": "e85ba6a9-b956-454b-a466-77579a3fe14c",
+   "url": "https://photos.example/lot-photos/10717/2.jpg",
+   "path": "10717/2.jpg",
+   "angle": null
+  },
+  {
+   "id": "d3e8ee86-aebc-48ec-bbe2-e2cd04f19d40",
+   "url": "https://photos.example/lot-photos/10717/3.jpg",
+   "path": "10717/3.jpg",
+   "angle": null
+  },
+  {
+   "id": "86f083e3-182f-455d-a9d2-e93810e3e80d",
+   "url": "https://photos.example/lot-photos/10717/4.jpg",
+   "path": "10717/4.jpg",
+   "angle": null
+  }
+ ]
+}

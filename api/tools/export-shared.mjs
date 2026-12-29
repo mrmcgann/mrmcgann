@@ -91,7 +91,7 @@ import {
   SELLING_LINE, SETTINGS_WORDS, SIDE_HEADINGS, accountStatus, joinStepList, purchaseTag, suspendedLine,
 } from '../../src/lib/memberWords.ts';
 import { SPINS_PAGE, SPIN_LIMITS, SPIN_VIEW, SPIN_WORDS, spinAngle, spinFrame, spinLine, spinStep, startingAt } from '../../src/lib/spins.ts';
-import { CAPTURE, LAP_SAYS, SPIN_APP, lapEnough, lapPart, lapPictures, lapStart, lapStep, spinJobState, spinMatches, stockProblem, timedPictures, timedStart, timedStep, tiltOf, tipOf, turnedBy } from '../../src/lib/spinCapture.ts';
+import { CAPTURE, LAP_SAYS, SPIN_APP, onItsSide, lapEnough, lapPart, lapPictures, lapStart, lapStep, spinJobState, spinMatches, stockProblem, timedPictures, timedStart, timedStep, tiltOf, tipOf, turnedBy } from '../../src/lib/spinCapture.ts';
 import { CHAT_LIMITS, CHAT_REPORT_REASONS, CHAT_SAID, CHAT_WHY, CHAT_WORDS, chatClean, chatEndedLine, chatFrom, chatLastLine, chatProblem, chatWhen } from '../../src/lib/chatWords.ts';
 import { SHOP_LIMITS, SHOP_SAID, SHOPIFY, WOOCOMMERCE } from '../../src/lib/shopWords.ts';
 import { INSIDES_PAGE, INSIDE_LIMITS, INSIDE_VIEW, INSIDE_WORDS, insideAim, insideAngle, insideDrag, insideFacing, insideFacingLine, insideFocal, insideProject, insideStart, insideTurn, insideZoom, insideLine, panoramaProblem } from '../../src/lib/insides.ts';
@@ -293,7 +293,8 @@ const apps = {
       says: LAP_SAYS,
       app: { ...inBraces(SPIN_APP, { round: ['{pct}'], lens: ['{zoom}'], sending: ['{pct}'], waitsListing: ['{stock}'], sent: ['{title}'] }),
         pictures: SPIN_APP.pictures(2).replace('2', '{n}'), picture: SPIN_APP.pictures(1) },
-      page: { ...inBraces(SPINS_PAGE, { stock: ['{stock}'], makerTitle: ['{title}'] }), rules: SPINS_PAGE.rules.filter((r) => !r.startsWith('Make it from a walk-around video')),
+      page: { ...inBraces(Object.fromEntries(['title', 'noPackage', 'noPackageOwner', 'noPackageTeam', 'notLive', 'none', 'stock', 'draft', 'scheduled', 'noSpin', 'look', 'turn', 'turned', 'remove', 'removeAsk',
+        'removeYes', 'removeNo', 'removed', 'loading', 'failed', 'again', 'makerTitle', 'preview', 'otherWay', 'first', 'firstSet', 'cancel'].map((k) => [k, SPINS_PAGE[k]])), { stock: ['{stock}'], makerTitle: ['{title}'] }), rules: SPINS_PAGE.rules.filter((r) => !r.startsWith('Make it from a walk-around video')),
         ...Object.fromEntries(['video', 'photos', 'app'].map((source) => [`from_${source}`, spinLine({ frames: '{n}', source, made_at: MADE, by: null }).replace(MADE_DAY, '{day}')])),
         by: spinLine({ frames: 1, source: 'app', made_at: MADE, by: '{by}' }).split(MADE_DAY)[1] },
       blur: inBraces(BLUR_PAGE, { notBlurred: ['{why}'] }),
@@ -1449,6 +1450,7 @@ const appCases = {
       spinTurned: ups.flatMap((up) => [sides(1.5, 0, 0), sides(0.2, -0.4, 0.9)].map((rate) => ({ rate, up, seconds: 0.5, out: turnedBy(rate, up, 0.5) }))),
       spinTilt: ups.flatMap((up) => [0, 90, 180, 270].map((screen) => ({ up, screen, out: tiltOf(up, screen) }))),
       spinTip: ups.map((up) => ({ up, out: tipOf(up) })),
+      onItsSide: [[true, 0], [true, 45], [true, -45.1], [true, 90], [false, 0]].map(([wide, tilt]) => ({ wide, tilt, out: onItsSide(wide, tilt) })),
       lapWalks: [
         walk((t) => 8 * t, { n: 260 }),
         walk((t) => -8 * t, { n: 260 }),

@@ -4,6 +4,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.util.Base64
 
 /**
  * A member's session, as the API gives an app (the website's are cookies the page never sees): the short-lived access
@@ -14,7 +18,15 @@ data class Tokens(
     @SerialName("access_token") val access: String,
     @SerialName("refresh_token") val refresh: String,
     @SerialName("expires_at") val expiresAt: Long? = null,
-)
+) {
+    /** The member it's for (the token's own "sub"), only to keep what one member has on this device apart from another's: the
+     *  API checks the token, never the app. */
+    val member: String?
+        get() = runCatching {
+            val claims = String(Base64.getUrlDecoder().decode(access.split('.')[1]), Charsets.UTF_8)
+            TyrebiterApi.json.parseToJsonElement(claims).jsonObject["sub"]?.jsonPrimitive?.contentOrNull
+        }.getOrNull()
+}
 
 /** Where the session is kept between launches: the Android Keystore on a phone, memory in the tests. */
 interface TokenStore {

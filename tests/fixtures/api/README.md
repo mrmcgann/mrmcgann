@@ -221,3 +221,14 @@ Shipping estimates and Book a courier (migration 162; register section 116), sav
   whose shipping the seller's still to price ("price"), one its buyer has sent a courier for, and the seller's own two
 - `purchase-courier.json`: `GET /api/purchases/{id}` for the one that's on its way, as its buyer sees it
 - `purchase-send.json`: the same for one the buyer has to pick up, who can send a courier for it
+
+Taking 360° spins in the apps (build 17; register section 121), for a business with a Premium package:
+
+- `dealer-spins.json`: `GET /api/dealer/spins`: its open listings, one with a spin taken in our app with its background
+  blurred (`urls` the blurred pictures, `plain` its own), a photo of its inside and three hotspots, one with a spin made from
+  a video that turns the other way, the rest with none, and two drafts; `blur` says the blur can be made here (`ready`), isn't
+  on for new spins (`on`), and that this member can change that (`set`)
+- `dealer-spots.json`: `GET /api/dealer/spins/10717/spots`: that listing's hotspots (two on the spin, one inside), with its
+  spin, its inside and its photos to choose from
+- `spin-00.jpg`, `spin-09.jpg`, `spin-18.jpg`: three pictures of a spin, for the apps' own pictures of taking one and looking at
+  it: a ute that doesn't exist, drawn for this

@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +52,7 @@ import au.com.tyrebiter.app.data.InsideLook
 import au.com.tyrebiter.app.data.ListingSpot
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.SpinInside
+import au.com.tyrebiter.app.data.aim
 import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
@@ -63,6 +66,7 @@ import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
+import kotlin.math.roundToInt
 
 /** The program the graphics card runs: the website's (web/src/app/shared/inside-view.ts), word for word. One triangle over
  *  the whole view, and for each point on it the way it looks (up, then round), as a place on the 360° photo: its middle
@@ -181,28 +185,44 @@ class InsideRenderer(private val most: (Int) -> Unit) : GLSurfaceView.Renderer {
     }
 }
 
+/** Where the inside's being looked at: held by what shows it, when that needs to know (where it starts facing, a hotspot's place). */
+class InsideLooking(start: InsideLook) {
+    var look by mutableStateOf(start)
+    /** Which way that is, in whole degrees round from the photo's middle, as where it starts facing is kept. */
+    val heading: Int get() = (((look.yaw % 360.0) + 360.0) % 360.0).roundToInt() % 360
+}
+
+@Composable
+fun rememberLooking(inside: SpinInside, shared: Shared): InsideLooking =
+    remember(inside.url, inside.heading) { InsideLooking(Inside.start(inside.heading.toDouble(), shared.words.insides)) }
+
 /**
  * A listing's 360° photo of the inside (migration 136), the interior spin, in its spin's viewer: looked round by
  * dragging, pinched to zoom (or the zoom buttons), by TalkBack (a slider saying where it's facing), or "Look round"
  * (never on its own). It starts facing the business's front. The larger picture loads where the graphics card takes it,
  * else the smaller. The screenshots draw it without a graphics card (LocalInspectionMode), so none of it is called there.
+ * [bare]: only the photo and its dots (a business making it or its hotspots has the rest beside it), and [tapped] is where on
+ * the photo it's tapped.
  */
 @Composable
-fun InsidePane(inside: SpinInside, title: String, shared: Shared, modifier: Modifier = Modifier) {
+fun InsidePane(
+    inside: SpinInside, title: String, shared: Shared, modifier: Modifier = Modifier, looking: InsideLooking = rememberLooking(inside, shared),
+    spots: List<ListingSpot> = inside.spots, bare: Boolean = false, tapped: ((Double, Double) -> Unit)? = null,
+) {
     val context = LocalContext.current
     val still = LocalInspectionMode.current
     val words = shared.words
     val rules = words.insides
-    var look by remember(inside) { mutableStateOf(Inside.start(inside.heading.toDouble(), rules)) }
+    var look by looking::look
     var moved by remember { mutableStateOf(false) }
     var playing by remember { mutableStateOf(false) }
-    var ready by remember(inside) { mutableStateOf(false) }
-    var failed by remember(inside) { mutableStateOf(false) }
+    var ready by remember(inside.url) { mutableStateOf(false) }
+    var failed by remember(inside.url) { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     var most by remember { mutableIntStateOf(0) }
     val renderer = remember { InsideRenderer { most = it } }
     var surface by remember { mutableStateOf<GLSurfaceView?>(null) }
-    var openSpot by remember(inside) { mutableStateOf<Int?>(null) }
+    var openSpot by remember(inside.url) { mutableStateOf<Int?>(null) }
     var dotsShown by remember { mutableStateOf(true) }
     // a hotspot from the list: turned to face it, and its card opened (again, closed)
     val pick: (ListingSpot) -> Unit = { s ->
@@ -221,7 +241,9 @@ fun InsidePane(inside: SpinInside, title: String, shared: Shared, modifier: Modi
         }
     }
 
-    LaunchedEffect(inside, most, attempt) {
+    val tap by rememberUpdatedState(tapped)
+
+    LaunchedEffect(inside.url, most, attempt) {
         if (most == 0 || still) return@LaunchedEffect
         failed = false
         val url = if (most >= 4096 || inside.small.isBlank()) inside.url else inside.small
@@ -274,6 +296,13 @@ fun InsidePane(inside: SpinInside, title: String, shared: Shared, modifier: Modi
                         look = next
                     }
                 }
+                .pointerInput(ready, tapped != null) {
+                    if (!ready || tapped == null) return@pointerInput
+                    detectTapGestures { at ->
+                        val (yaw, pitch) = Inside.aim(at.x.toDouble(), at.y.toDouble(), look, size.width.toDouble(), size.height.toDouble(), rules)
+                        tap?.invoke(yaw, pitch)
+                    }
+                }
                 .semantics {
                     contentDescription = words.spin("insideLabel", mapOf("title" to title))
                     stateDescription = Inside.facingLine(facing.toDouble(), words)
@@ -285,26 +314,26 @@ fun InsidePane(inside: SpinInside, title: String, shared: Shared, modifier: Modi
                     }
                 },
         )
-        if (ready && dotsShown && !still && inside.spots.isNotEmpty()) {
+        if (ready && dotsShown && !still && spots.isNotEmpty()) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val w = maxWidth.value.toDouble()
                 val h = maxHeight.value.toDouble()
-                SpotDots(inside.spots.mapIndexedNotNull { n, s ->
+                SpotDots(spots.mapIndexedNotNull { n, s ->
                     if (s.yaw == null || s.pitch == null) null
                     else Inside.project(s.yaw, s.pitch, look, w, h)?.let { (x, y) -> SpotPlaced(s, n + 1, x / w, y / h) }
-                }, openSpot, { playing = false; openSpot = it.id })
+                }, openSpot, if (bare) null else ({ playing = false; openSpot = it.id }))
             }
         }
-        if (ready && inside.spots.isNotEmpty()) {
+        if (ready && !bare && spots.isNotEmpty()) {
             Column(Modifier.align(Alignment.TopCenter).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                SpotBar(inside.spots, words.spots, words.spots.word("inside"), openSpot, dotsShown, { dotsShown = it }, pick)
-                inside.spots.firstOrNull { it.id == openSpot }?.let { SpotCard(it, words.spots, { openSpot = null }, Modifier.padding(horizontal = 16.dp), words.video) }
+                SpotBar(spots, words.spots, words.spots.word("inside"), openSpot, dotsShown, { dotsShown = it }, pick)
+                spots.firstOrNull { it.id == openSpot }?.let { SpotCard(it, words.spots, { openSpot = null }, Modifier.padding(horizontal = 16.dp), words.video) }
             }
         }
         val note = when {
             failed -> null
             !ready -> words.spin("insideLoading")
-            !moved -> words.spin("insideHint")
+            !moved && !bare -> words.spin("insideHint")
             else -> null
         }
         if (failed) {
@@ -317,7 +346,7 @@ fun InsidePane(inside: SpinInside, title: String, shared: Shared, modifier: Modi
                 Text(note, style = T.strong)
             }
         }
-        if (ready) {
+        if (ready && !bare) {
             PillButton(if (playing) words.spin("stopLooking") else words.spin("lookRound"), { moved = true; playing = !playing }, Modifier.align(Alignment.BottomStart).padding(16.dp), kind = ButtonKind.White, height = 40.dp)
             Column(Modifier.align(Alignment.BottomEnd).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ZoomButton("+", words.spin("zoomIn")) { moved = true; look = Inside.zoom(look, 1.25, rules) }

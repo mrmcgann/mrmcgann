@@ -89,6 +89,12 @@ dependencies {
     implementation(libs.stripe.paymentsheet)
     // the phone's own check before a saved card pays
     implementation(libs.biometric)
+    // the camera, for taking a listing's 360° spin (build 17), and sending it once there's a connection
+    implementation(libs.camera.core)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
+    implementation(libs.work.runtime)
     // passkeys (our own sign-in): Credential Manager, and Google Play services' passkeys below Android 14
     implementation(libs.credentials)
     implementation(libs.credentials.play.services)

@@ -477,6 +477,8 @@ data class SharedWords(
     val listHelp: ListHelpWords = ListHelpWords(),
     /** Hotspots on 360° spins (migration 144): each kind's name and colour, and the viewer's words. */
     val spots: SpotWords = SpotWords(),
+    /** Taking a listing's spin in the app (build 17), for a business: the camera, the page and the hotspots' editor. */
+    val spinMake: SpinMakeWords = SpinMakeWords(),
     /** A vehicle's background check (migration 157): a listing's, its seller's, a purchase's, and what a listing asks for. */
     val background: BackgroundWords = BackgroundWords(),
     /** Paying for something bought on its own (migration 159): another background check, or a history report. */

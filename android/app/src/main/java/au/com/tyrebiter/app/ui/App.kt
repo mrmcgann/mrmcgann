@@ -169,6 +169,8 @@ fun TyrebiterApp(
         val job = scope.launch {
             if (member.state != MemberSession.State.Unknown) member.load()
             keep(loadConfig(api))
+            // a 360° spin taken on this device that hasn't been sent (build 17)
+            if (member.signedIn) (context.applicationContext as? au.com.tyrebiter.app.TyrebiterApplication)?.spins?.wake()
         }
         onPauseOrDispose { job.cancel() }
     }
@@ -391,6 +393,8 @@ private fun Screen(route: Route, api: TyrebiterApi, shared: Shared, nav: Nav) {
         is Route.MyListings -> Members(SignedOutKind.Selling, shared, nav) { MyListingsScreen(route.tab, shared, nav) }
         is Route.MyListing -> Members(SignedOutKind.Selling, shared, nav) { MyListingScreen(route.id, shared, nav) }
         Route.ShippingTemplates -> Members(SignedOutKind.Selling, shared, nav) { ShippingTemplatesScreen(shared, nav) }
+        Route.DealerSpins -> Members(SignedOutKind.Selling, shared, nav) { DealerSpinsScreen(shared, nav) }
+        is Route.DealerSpin -> Members(SignedOutKind.Selling, shared, nav) { DealerSpinScreen(route.id, shared, nav) }
         Route.Stores -> StoresScreen(api, shared, nav)
         is Route.Store -> StoreScreen(route, api, shared, nav)
         is Route.Compare -> CompareScreen(route, api, shared, nav)

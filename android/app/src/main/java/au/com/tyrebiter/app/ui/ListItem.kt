@@ -2,7 +2,6 @@ package au.com.tyrebiter.app.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
@@ -66,7 +65,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.core.graphics.scale
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -111,7 +109,6 @@ import au.com.tyrebiter.app.data.titleCategory
 import au.com.tyrebiter.app.data.withEstimate
 import coil3.compose.AsyncImage
 import java.io.ByteArrayOutputStream
-import java.io.File
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
@@ -687,16 +684,12 @@ fun ListItemScreen(route: Route.ListItem, shared: Shared, nav: Nav) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(20)) { uris ->
         model.addPhotos(uris) { redrawn(app, it) }
     }
-    val shot = remember { FileProvider.getUriForFile(context, "${context.packageName}.photos", File(context.cacheDir, "camera").apply { mkdirs() }.resolve("shot.jpg")) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        if (ok) model.addPhotos(listOf(shot)) { redrawn(app, it) }
-    }
-    val hasCamera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
+    val camera = rememberShot("shot.jpg", shared) { shot, _, ok -> if (ok) model.addPhotos(listOf(shot)) { redrawn(app, it) } }
     ListItemContent(
         model, shared, nav,
         PhotoActions(
             choose = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-            camera = if (hasCamera) ({ runCatching { camera.launch(shot) } }) else null,
+            camera = camera,
         ),
     )
 }
@@ -1377,11 +1370,11 @@ private fun DoneView(model: ListItemModel, done: ListDone, nav: Nav) {
 
 /** A box of longer text (a description), in the website's style. */
 @Composable
-fun LongField(label: String, value: String, onChange: (String) -> Unit, hint: String? = null) {
+fun LongField(label: String, value: String, onChange: (String) -> Unit, hint: String? = null, lines: Int = 6) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = T.label)
         TextField(
-            value = value, onValueChange = onChange, minLines = 6, textStyle = T.body,
+            value = value, onValueChange = onChange, minLines = lines, textStyle = T.body,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             shape = RoundedCornerShape(Shape.field),
             colors = TextFieldDefaults.colors(
@@ -1389,7 +1382,7 @@ fun LongField(label: String, value: String, onChange: (String) -> Unit, hint: St
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
                 cursorColor = C.blue, focusedTextColor = C.ink, unfocusedTextColor = C.ink,
             ),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 170.dp).semantics { contentDescription = label },
+            modifier = Modifier.fillMaxWidth().heightIn(min = if (lines < 6) 0.dp else 170.dp).semantics { contentDescription = label },
         )
         if (!hint.isNullOrEmpty()) Text(hint, style = T.small)
     }

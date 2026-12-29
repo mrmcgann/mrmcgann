@@ -1,6 +1,7 @@
 package au.com.tyrebiter.app.data
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
@@ -17,13 +18,17 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resumeWithException
 
 /**
  * The Tyrebiter API: one contract for the website, this app and the iPhone app. Public reads are cached at the edge
@@ -39,6 +44,8 @@ class TyrebiterApi(
     private val device: String? = null,
 ) {
     private val client: OkHttpClient by lazy { http ?: OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build() }
+    /** The same, for what takes longer than an answer does: a spin's pictures sent (several megabytes), its background blurred. */
+    private val patient: OkHttpClient by lazy { client.newBuilder().callTimeout(6, TimeUnit.MINUTES).writeTimeout(60, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build() }
 
     /** An address on the website for a path the API gave ("/lot-photos/…"), or the address as it is. */
     fun address(path: String): String = if (path.startsWith("/") && !path.startsWith("//")) siteUrl.trimEnd('/') + path else path
@@ -57,14 +64,15 @@ class TyrebiterApi(
     private suspend fun raw(method: String, path: String, body: JsonElement?, token: String?): Pair<String, Int> =
         rawBody(method, path, (body ?: if (method == "GET") null else JsonObject(emptyMap()))?.let { json.encodeToString(JsonElement.serializer(), it).toRequestBody(JSON_TYPE) }, token)
 
-    private suspend fun rawBody(method: String, path: String, body: RequestBody?, token: String?): Pair<String, Int> = withContext(Dispatchers.IO) {
+    private suspend fun rawBody(method: String, path: String, body: RequestBody?, token: String?, long: Boolean = false): Pair<String, Int> = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(siteUrl.trimEnd('/') + path).header("Accept", "application/json")
             .apply { if (token != null) header("Authorization", "Bearer $token") }
             .apply { if (device != null && path.startsWith("/api/auth/")) header("X-Device", device) }
             .method(method, body)
             .build()
         try {
-            client.newCall(request).execute().use { res -> res.body.string() to res.code }
+            if (long) patient.newCall(request).answer { it.body.string() to it.code }
+            else client.newCall(request).execute().use { res -> res.body.string() to res.code }
         } catch (_: IOException) {
             throw ApiFailure.offline()
         }
@@ -77,13 +85,14 @@ class TyrebiterApi(
     suspend fun call(method: String, path: String, body: JsonElement? = null): String =
         callBody(method, path, (body ?: if (method == "GET") null else JsonObject(emptyMap()))?.let { json.encodeToString(JsonElement.serializer(), it).toRequestBody(JSON_TYPE) })
 
-    /** A call with a body of its own kind (a photo, as multipart form data), refreshed the same way. */
-    suspend fun callBody(method: String, path: String, body: RequestBody?): String {
+    /** A call with a body of its own kind (a photo, as multipart form data), refreshed the same way. [long]: one that may take
+     *  minutes, not seconds. */
+    suspend fun callBody(method: String, path: String, body: RequestBody?, long: Boolean = false): String {
         val token = auth.tokens?.access
-        var (text, status) = rawBody(method, path, body, token)
+        var (text, status) = rawBody(method, path, body, token, long)
         if (status == 401 && token != null) {
             when (val answer = auth.refresh(token) { refreshed(it) }) {
-                is RefreshAnswer.Fresh -> rawBody(method, path, body, answer.tokens.access).let { text = it.first; status = it.second }
+                is RefreshAnswer.Fresh -> rawBody(method, path, body, answer.tokens.access, long).let { text = it.first; status = it.second }
                 RefreshAnswer.SignedOut -> throw ApiFailure.signedOut()
                 RefreshAnswer.Offline -> throw ApiFailure.offline()
             }
@@ -401,6 +410,9 @@ class TyrebiterApi(
         val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; explicitNulls = false }
         private val JSON_TYPE = "application/json".toMediaType()
 
+        /** A request's body, as JSON. */
+        internal fun body(o: JsonElement): RequestBody = json.encodeToString(JsonElement.serializer(), o).toRequestBody(JSON_TYPE)
+
         fun parseHome(text: String): Home = json.decodeFromString(Home.serializer(), text)
 
         /** A query parameter, encoded the way the website's links are ("hilux under 30k" -> "hilux+under+30k"). */
@@ -429,6 +441,18 @@ class TyrebiterApi(
             return Watchlist(items, searches, sellers)
         }
     }
+}
+
+/** A long call's answer, the call stopped when whoever wanted it stops waiting (the Wi-Fi went while a spin was being sent). */
+private suspend fun <V> Call.answer(read: (Response) -> V): V = suspendCancellableCoroutine { waiting ->
+    waiting.invokeOnCancellation { cancel() }
+    enqueue(object : Callback {
+        override fun onFailure(call: Call, e: IOException) { if (waiting.isActive) waiting.resumeWithException(e) }
+        override fun onResponse(call: Call, response: Response) {
+            val answer = runCatching { response.use(read) }
+            if (waiting.isActive) waiting.resumeWith(answer)
+        }
+    })
 }
 
 /** The listing (or page) isn't there: taken down, or never was. */

@@ -72,6 +72,8 @@ data class Profile(
     val reports: Boolean = false,
     /** They've booked a courier (migration 162): their bookings are kept in their menu, whether or not one can be booked now. */
     val couriers: Boolean = false,
+    /** The business whose dealer dashboard they have (its owner, or on its team: migration 80), and what they are there. */
+    val dealer: DealerSeat? = null,
 ) {
     val fullName: String get() = listOfNotNull(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
 
@@ -81,6 +83,10 @@ data class Profile(
     /** Monthly invoicing is theirs to ask for or has been asked for: a business that's given its name and ABN. */
     val canInvoice: Boolean get() = invoicing != null || (!companyName.isNullOrEmpty() && !abn.isNullOrEmpty())
 }
+
+/** Someone's place at a business: its owner's, or a manager's, sales person's or stock person's on its team. */
+@Serializable
+data class DealerSeat(val role: String = "", val store: String = "", val slug: String = "")
 
 /** Where a business's monthly invoicing is up to (new, asked, open, declined or closed), and its hold ("overdue", "staff"). */
 @Serializable

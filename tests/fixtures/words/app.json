@@ -75099,6 +75099,33 @@
       "out": 0
     }
   ],
+  "onItsSide": [
+    {
+      "wide": true,
+      "tilt": 0,
+      "out": true
+    },
+    {
+      "wide": true,
+      "tilt": 45,
+      "out": true
+    },
+    {
+      "wide": true,
+      "tilt": -45.1,
+      "out": false
+    },
+    {
+      "wide": true,
+      "tilt": 90,
+      "out": false
+    },
+    {
+      "wide": false,
+      "tilt": 0,
+      "out": false
+    }
+  ],
   "lapWalks": [
     {
       "seconds": 0.2,

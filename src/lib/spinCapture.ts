@@ -60,6 +60,10 @@ export function tiltOf(up: Sides, screen: number): number {
   return degrees(Math.atan2(up.x * y - up.y * x, up.x * x + up.y * y));
 }
 
+/** Whether it's held on its side, for a picture wider than it's tall: its screen is, and it isn't turned more than halfway
+ *  off that (a screen kept on its side while someone still holds it upright). */
+export const onItsSide = (wide: boolean, tilt: number) => wide && Math.abs(tilt) <= 45;
+
 /** How far above level the camera on its back points, in degrees (below 0: down). */
 export function tipOf(up: Sides): number {
   const size = Math.hypot(up.x, up.y, up.z);
@@ -258,7 +262,9 @@ export const LAP_SAYS: Record<LapHint, string> = {
 
 /** Both apps' words for taking a spin, looking at it, and sending it (the page's own are the website's: SPINS_PAGE). */
 export const SPIN_APP = {
-  // the page
+  // the page, and a listing's own
+  lede: "Walk once round what you're selling and the pictures are taken for you. Buyers turn it by dragging: it shows second in the listing's photos, with a 360° tag in search.",
+  outside: "The outside",
   find: "Find by title or stock number",
   noMatch: "None of your listings match that.",
   take: "Take a spin",
@@ -303,6 +309,8 @@ export const SPIN_APP = {
   // sending it
   waitingTitle: "Waiting to send",
   onlyHere: "These are only on this device until they've been sent.",
+  /** on an iPhone or iPad, which sends them only while it's open (Android sends them by itself) */
+  whileOpen: "They're sent while Tyrebiter is open.",
   sending: (pct: number) => `Sending… ${pct}%`,
   blurring: "Sent. Blurring its background…",
   next: "Sends next",

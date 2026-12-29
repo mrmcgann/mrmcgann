@@ -38,6 +38,8 @@ class TyrebiterApplication : Application(), SingletonImageLoader.Factory {
         TyrebiterApi(BuildConfig.SITE_URL, http, auth = Auth(store), device = store.deviceKey())
     }
     val alerts by lazy { AndroidAlerts(this) }
+    /** The 360° spins taken with this device that haven't been sent yet (build 17). */
+    val spins by lazy { SpinWork(this) }
     val member by lazy { MemberSession(api, alerts, BuildConfig.VERSION_NAME) }
 
     override fun onCreate() {

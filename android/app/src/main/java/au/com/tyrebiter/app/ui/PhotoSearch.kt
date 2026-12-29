@@ -1,6 +1,5 @@
 package au.com.tyrebiter.app.ui
 
-import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -47,7 +46,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.core.graphics.scale
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -58,7 +56,6 @@ import au.com.tyrebiter.app.data.PhotoWords
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.photoSearch
-import java.io.File
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
@@ -158,12 +155,9 @@ fun PhotoSearchDialog(api: TyrebiterApi, shared: Shared, nav: Nav, close: () -> 
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) model.search({ redrawn(app, uri, w.limits.side) }, w)
     }
-    val shotFile = remember { File(context.cacheDir, "camera").apply { mkdirs() }.resolve("search.jpg") }
-    val shot = remember { FileProvider.getUriForFile(context, "${context.packageName}.photos", shotFile) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        if (ok) model.search({ redrawn(app, shot, w.limits.side).also { shotFile.delete() } }, w) else shotFile.delete()
+    val camera = rememberShot("search.jpg", shared) { shot, file, ok ->
+        if (ok) model.search({ redrawn(app, shot, w.limits.side).also { file.delete() } }, w) else file.delete()
     }
-    val hasCamera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
     val found = model.found
     LaunchedEffect(found) {
         if (found != null) {
@@ -176,7 +170,7 @@ fun PhotoSearchDialog(api: TyrebiterApi, shared: Shared, nav: Nav, close: () -> 
     ScreenDialog({ model.clear(); close() }) {
         PhotoSearchPanel(
             w, model.busy, model.thumb, model.problem,
-            take = if (hasCamera) ({ runCatching { camera.launch(shot) } }) else null,
+            take = camera,
             choose = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             privacy = { model.clear(); close(); nav.go(Route.Legal("privacy")) },
             close = { model.clear(); close() },

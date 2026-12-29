@@ -170,9 +170,10 @@ kind, the details, photos, the price (an auction, or an asking price), pick-up a
 then how it's shown and paying for it (below); it goes live straight away. Each step is saved as a draft and checked by
 the API in the website's words, so a draft can be finished here or on the website. Its state is a ViewModel
 (`ListItemModel`), so turning the phone or topping up on the way keeps where they were, and photos keep going up.
-Photos come from Android's photo picker (no permission asked) or the camera app (`TakePicture`, writing to the app's
-own cache through `FileProvider`: `res/xml/photo_paths.xml`), and each is redrawn on the phone as a JPEG before it
-goes, so where and when it was taken stays behind. Every word is the website's (`assets/shared.json` `words.sell`,
+Photos come from Android's photo picker (no permission asked) or the camera app (`rememberShot()`, `ui/Camera.kt`:
+`TakePicture`, writing to the app's own cache through `FileProvider`: `res/xml/photo_paths.xml`; the camera's permission is
+asked for first: "Taking 360° spins", below), and each is redrawn on the phone as a JPEG before it goes, so where and when it
+was taken stays behind. Every word is the website's (`assets/shared.json` `words.sell`,
 `SellLines` held by `tests/fixtures/words/app.json`); each listing's prices come from the API. A live listing is
 changed here too until its first bid (`ListItemModel.editState`: each part a tab, what stays once it's live shown as
 it is, saved together, a higher price band paid once the seller agrees). Screenshots: "List an item, asking price",
@@ -244,8 +245,8 @@ Search by photo (register section 82: the reference site's search by photo, the 
 beside the search bar, on Discover and Search (`PhotoButton`, only while `/api/app/config`'s `photoSearch` says it's set
 up), opens `PhotoSearchDialog` (`ui/PhotoSearch.kt`): what it does and that the photo goes to Anthropic's Claude and isn't
 kept, then Take a photo (the camera app writes it into the app's own cache, `camera/search.jpg` through the
-`FileProvider`, where it's read once and deleted: the app asks for no camera permission) or Choose a photo (the system's
-photo picker, no permission). The photo is redrawn on the phone as a JPEG at most 1,568 pixels across (`redrawn()`), so
+`FileProvider`, where it's read once and deleted: `rememberShot()`) or Choose a photo (the system's photo picker, no
+permission). The photo is redrawn on the phone as a JPEG at most 1,568 pixels across (`redrawn()`), so
 where and when it was taken stays behind, and sent once with no sign-in needed (`photoSearch()`,
 `POST /api/lots/search/photo`, `data/PhotoSearch.kt`; `PhotoSearchModel` keeps it through turning the phone); the search
 it became opens as any search does, by its link, and its results say "From your photo:" while they're that search
@@ -390,6 +391,45 @@ courier" and those after it, "Courier bookings", "Courier, booked", "Courier, on
 In the Play Console's Data safety, the names, addresses and phone numbers a member gives to book a courier are Personal info
 (Name, Address, Phone number), and the booking is Financial info, Purchase history: collected, for app functionality. The
 courier company carries the parcel for us, so what it's sent isn't sharing.
+
+## Taking 360° spins
+
+For a business's team, whose role includes 360° spins (migration 167; `docs/legal-basis.md` section 121; the rules
+`src/lib/spinCapture.ts`): My Tyrebiter's "360° spins", with how many are waiting to go, only for someone with a place in a
+business (`Profile.dealer`). `/dealer/spins` opens it (`Route.DealerSpins`; the rest of the dealer dashboard is the website's).
+
+- `ui/DealerSpins.kt`: the business's listings, found by title or stock number, each with its spin and its inside; one of them
+  (`Route.DealerSpin(id)`: look at it, take it, choose its photos, turn it the other way, blur or not, take it off, the inside
+  and its front, hotspots); and spins waiting to be sent. A spin can be taken before the listing's there (stock on its way) and
+  finds it by its stock number.
+- `ui/SpinCamera.kt`: the camera. How it works first (walking round it, or a turntable), then the screen turned on its side and
+  kept there, a 3-second countdown, and one lap. The app knows how far round they are from this device's gyroscope and gravity
+  sensor (`Motion`, `data/SpinCapture.kt`'s `Lap`), so it takes 36 pictures evenly round it by itself, says when it's not
+  level, too fast or going back the other way, and finishes when they're back where they began. With a turntable, or no
+  gyroscope, it goes by the clock (`Timed`) and they say when they're back. Then a look: drag it round, open it on the view in
+  front of you, blur the background, use it or take it again.
+- The camera is CameraX (`Feed`: 1920 by 1080, only the pictures that are kept are written, 1,280 across, as JPEGs with nothing
+  about where they were taken; the wide lens where there is one). `requestedOrientation` is asked for while the camera's open
+  and nowhere else (`tests/unit/applayout.test.mjs`): a spin's pictures are wider than they're tall.
+- `data/SpinQueue.kt` and `SpinWork.kt`: what's waiting to go, kept in the app's own files (never backed up) until it's sent,
+  one at a time, oldest first, by WorkManager, so it carries on when the app's closed, waits for a network (or for Wi-Fi, their
+  choice, `spins` preferences), and tries again by itself. One the API refuses stops and says why. The blur is drawn by our
+  server after the spin's there.
+- `ui/InsideMaker.kt` (a 360° camera's own photo, chosen from this device, turned to face the front) and `ui/SpotsEditor.kt`
+  (hotspots: tap where it is, what it shows, its photo or video, follow it round).
+
+The app names Android's camera permission for it (`android.permission.CAMERA`), asked for as someone goes to use the camera
+(`CameraAccess`, `ui/Camera.kt`), and because it does, Android wants it before the camera app is opened for a photo too, so
+every photo goes through `rememberShot()`. No microphone: the manifest removes `RECORD_AUDIO`, and a spin has no sound. The
+sensors need no permission at the rate they're read. Neither a camera nor a gyroscope is required to install the app.
+
+Rules are held by `tests/fixtures/words/app.json` (`SpinCaptureTest`, `DealerSpinsTest`) and the queue by `SpinQueueTest`.
+Screenshots "Spins", "Spins, one listing", "Take a spin, …", "Hotspots, …" and "The inside, how to take it", on
+`tests/fixtures/api/dealer-spins.json`, `dealer-spots.json` and three pictures of a ute that doesn't exist (`spin-00.jpg`,
+`spin-09.jpg`, `spin-18.jpg`).
+
+In the Play Console's Data safety, a spin's pictures are Photos and videos, Photos: collected, for app functionality; they go on
+the business's listing for anyone to see. Its App access page needs a log-in with a business on it for Google's review.
 
 ## Ads
 

@@ -117,6 +117,7 @@ for (const [seconds, frames] of [[8, 36], [12, 36], [45, 36], [90, 36], [240, 36
 ok('clock: too quick to be a whole turn', turn(7.9).spin.length === 0 && C.timedPictures(C.timedStart(), 20).length === 0);
 ok('clock: a slow phone that manages 3 a second', turn(10, 3).spin.length >= S.SPIN_LIMITS.minFrames);
 
+ok('on its side: a wide screen, held no more than halfway off it', C.onItsSide(true, 0) && C.onItsSide(true, -45) && !C.onItsSide(true, 90) && !C.onItsSide(true, -50) && !C.onItsSide(false, 0));
 ok('opens on: turned so it starts there', same(S.startingAt(['a', 'b', 'c', 'd'], 2), ['c', 'd', 'a', 'b']) && same(S.startingAt(['a', 'b'], 0), ['a', 'b']));
 
 // ---- one that hasn't been sent

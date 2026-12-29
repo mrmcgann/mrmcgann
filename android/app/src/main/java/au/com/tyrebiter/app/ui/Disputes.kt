@@ -1,7 +1,6 @@
 package au.com.tyrebiter.app.ui
 
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -49,7 +48,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -71,7 +69,6 @@ import au.com.tyrebiter.app.data.disputeForm
 import au.com.tyrebiter.app.data.disputePicture
 import au.com.tyrebiter.app.data.fileDispute
 import coil3.compose.AsyncImage
-import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -178,7 +175,7 @@ fun FileDisputeScreen(invoice: String, shared: Shared, nav: Nav) {
     val member = LocalMember.current
     val model = viewModel(key = "file-dispute:$invoice") { FileDisputeModel(member, invoice, shared.words.buy.dispute, shared.words.sell.list["photoUnreadable"]) }
     LaunchedEffect(model) { model.load() }
-    FileDisputeContent(model, shared, nav, pictureActions(model.message)) { sent ->
+    FileDisputeContent(model, shared, nav, pictureActions(model.message, shared)) { sent ->
         // the report itself, in the form's place
         nav.back()
         nav.push(Route.Dispute(sent.id, picturesKept = sent.pictures == null))
@@ -337,7 +334,7 @@ fun DisputeScreen(route: Route.Dispute, shared: Shared, nav: Nav) {
     val ready = (model.view as? Load.Ready)?.value
     LaunchedEffect(ready) { ready?.let { model.loadPictures(it) } }
     DisposableEffect(model) { onDispose { model.forget() } }
-    DisputeContent(model, route.picturesKept, shared, nav, pictureActions(model.message))
+    DisputeContent(model, route.picturesKept, shared, nav, pictureActions(model.message, shared))
 }
 
 /** The report as it's drawn. */
@@ -497,20 +494,15 @@ private fun PictureTile(bytes: ByteArray?, name: String, modifier: Modifier = Mo
 
 /** The phone's photos and its camera, for what someone's writing on a report. */
 @Composable
-private fun pictureActions(message: ReportMessage): PhotoActions {
+private fun pictureActions(message: ReportMessage, shared: Shared): PhotoActions {
     val context = LocalContext.current
     val app = context.applicationContext
     val redraw = { uri: Uri, side: Int -> redrawn(app, uri, side) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(5)) { uris -> message.add(uris, redraw = redraw) }
     // what the camera writes is read once, then gone
-    val file = remember { File(context.cacheDir, "camera").apply { mkdirs() }.resolve("report.jpg") }
-    val shot = remember { FileProvider.getUriForFile(context, "${context.packageName}.photos", file) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        if (ok) message.add(listOf(shot), after = { file.delete() }, redraw) else file.delete()
-    }
-    val hasCamera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
+    val camera = rememberShot("report.jpg", shared) { shot, file, ok -> if (ok) message.add(listOf(shot), after = { file.delete() }, redraw) else file.delete() }
     return PhotoActions(
         choose = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-        camera = if (hasCamera) ({ runCatching { camera.launch(shot) } }) else null,
+        camera = camera,
     )
 }
