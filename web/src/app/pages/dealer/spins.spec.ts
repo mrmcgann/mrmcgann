@@ -96,6 +96,25 @@ describe('360° spins', () => {
     expect(q('sp-listings')).not.toBeNull();
   });
 
+  it('brings the maker into view as it opens in the list\'s place, and the listing as it closes', async () => {
+    const seen: string[] = [];
+    const proto = Element.prototype as unknown as { scrollIntoView?: () => void }, real = proto.scrollIntoView;
+    proto.scrollIntoView = function (this: Element) { seen.push(this.id); };
+    try {
+      const { q, settle } = open(() => of(page()));
+      await settle();
+      expect(seen).toEqual([]);
+      q('sp-make-10836')!.click();
+      await settle();
+      expect(seen).toEqual(['sp-work']);
+      q('spin-cancel')!.click();
+      await settle();
+      expect(seen).toEqual(['sp-work', 'sp-row-10836']);
+    } finally {
+      proto.scrollIntoView = real;
+    }
+  });
+
   it('says spins come with a dealer package: the owner chooses one, the team asks', async () => {
     let s = open(() => of(page({ can: false, plan: 'store' })));
     await s.settle();

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, Injector, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { SPINS_PAGE, spinLine, type DealerSpin, type DealerSpins, type SpinListing } from '@/lib/spins';
@@ -79,18 +79,22 @@ import { Photo } from '../../shared/photo';
       }
       @if (said(); as s) { <p class="notice ok" role="status" style="margin:0" data-testid="sp-said">{{ s }}</p> }
 
-      @if (making(); as m) {
-        <tb-spin-maker [listing]="m" [blurOffer]="p.blur?.ready ? p.blur!.on : null" (saved)="saved(m, $event)" (cancelled)="making.set(null)" />
-      } @else if (spotting(); as m) {
-        <tb-spin-spots [listing]="m" (closed)="spotsClosed(m, $event)" />
-      } @else if (insideMaking(); as m) {
-        <tb-inside-maker [listing]="m" (saved)="insideSaved(m, $event)" (cancelled)="insideMaking.set(null)" />
+      @if (working() !== null) {
+        <div id="sp-work">
+          @if (making(); as m) {
+            <tb-spin-maker [listing]="m" [blurOffer]="p.blur?.ready ? p.blur!.on : null" (saved)="saved(m, $event)" (cancelled)="making.set(null)" />
+          } @else if (spotting(); as m) {
+            <tb-spin-spots [listing]="m" (closed)="spotsClosed(m, $event)" />
+          } @else if (insideMaking(); as m) {
+            <tb-inside-maker [listing]="m" (saved)="insideSaved(m, $event)" (cancelled)="insideMaking.set(null)" />
+          }
+        </div>
       } @else {
         <div class="admin-card dl-card" role="region" [attr.aria-label]="w.title" data-testid="sp-listings">
           @if (!p.listings.length) { <p class="muted" style="margin:0" data-testid="sp-none">{{ w.none }}</p> }
           <ul class="dl-list" style="list-style:none;margin:0;padding:0">
             @for (l of p.listings; track l.id) {
-              <li class="dl-item sp-item" [attr.data-testid]="'sp-row-' + l.id">
+              <li class="dl-item sp-item" [id]="'sp-row-' + l.id" [attr.data-testid]="'sp-row-' + l.id">
                 <a class="dl-cell" [routerLink]="['/lot', l.id]">
                   @if (l.cover_url) { <img [tbPhoto]="l.cover_url" photoSizes="auto, 72px" alt="" width="72" height="54" loading="lazy" /> } @else { <span class="dl-thumb" aria-hidden="true"></span> }
                   <span class="dl-cell-t"><b>{{ l.title }}</b>
@@ -226,8 +230,21 @@ export class DealerSpinsPage {
   readonly owner = computed(() => this.data.access()?.role === 'owner');
   readonly noPackage = computed(() => (this.owner() ? this.w.noPackage : `${this.w.noPackage} ${this.w.noPackageTeam}`));
 
+  /** the listing whose spin, inside or hotspots are being made, in the list's place */
+  readonly working = computed(() => (this.making() ?? this.spotting() ?? this.insideMaking())?.id ?? null);
+
   constructor() {
     afterNextRender(() => void this.load());
+    // it's shorter than the list, or much longer: brought into view as it opens, and its listing as it closes
+    const doc = inject(DOCUMENT), injector = inject(Injector);
+    let was: number | null = null;
+    effect(() => {
+      const now = this.working();
+      if (now === was) return;
+      const at = now !== null ? 'sp-work' : `sp-row-${was}`;
+      was = now;
+      afterNextRender(() => doc.getElementById(at)?.scrollIntoView?.({ block: 'start' }), { injector });
+    });
   }
 
   line(s: DealerSpin): string { return spinLine(s); }
