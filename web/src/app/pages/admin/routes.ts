@@ -5,6 +5,7 @@ export const STAFF_ROUTES: Routes = [
   { path: '', loadComponent: () => import('./today').then((m) => m.AdminTodayPage) },
   { path: 'queue', loadComponent: () => import('./queue').then((m) => m.AdminQueuePage) },
   { path: 'waits', loadComponent: () => import('./waits').then((m) => m.AdminWaitsPage) },
+  { path: 'month-end', loadComponent: () => import('./month-end').then((m) => m.AdminMonthEndPage) },
   { path: 'listings', loadComponent: () => import('./listings').then((m) => m.AdminListingsPage) },
   { path: 'listings/:id', loadComponent: () => import('./listing').then((m) => m.AdminListingPage) },
   { path: 'balances', loadComponent: () => import('./balances').then((m) => m.AdminBalancesPage) },

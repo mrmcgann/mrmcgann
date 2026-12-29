@@ -6,8 +6,9 @@ using System.Text.Json.Nodes;
 namespace Tyrebiter.Api.Tests;
 
 /// <summary>
-/// The last of the staff tools, through the API: how long members wait for our team (migration 171), and a person checking some
-/// of what Claude passed (migration 170). Each is only for the roles whose work it is, and everything done is in the admin log.
+/// The last of the staff tools, through the API: how long members wait for our team (migration 171), a person checking some of
+/// what Claude passed (migration 170), and month-end (migration 172). Each is only for the roles whose work it is, and
+/// everything done is in the admin log.
 /// </summary>
 [Collection("api")]
 public sealed class StaffToolsApiTests(ApiFactory api)
@@ -128,4 +129,106 @@ public sealed class StaffToolsApiTests(ApiFactory api)
     }
 
     private static (HttpStatusCode, string?) Said((HttpStatusCode Status, JsonObject Answer) a) => (a.Status, (string?)a.Answer["error"]);
+
+    [Fact]
+    public async Task AMonthIsClosedOnceItsDoneAndItsReportGoesToTheAccountant()
+    {
+        var (finn, _) = await StaffAsync("finn", "finance");
+        var (olive, _) = await StaffAsync("olive", "owner");
+        var (susan, _) = await StaffAsync("susan", "support");
+        var (mel, melId) = await StaffAsync("mel");
+        foreach (var c in new[] { susan, mel })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync(At("/api/admin/month-end"))).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync(At("/api/admin-export/month-end?m=2023-01&what=report"))).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Post(c, "month-close", new { month = "2023-01" })).Status);
+        }
+
+        // January 2023: one member puts $100 on their balance by bank transfer, and the fee for it is ours
+        await api.Database.RunAsync("""
+            with t as (insert into balance_topups (user_id, amount, fee, total, method, status, created_at, paid_at)
+                       values ($1, 100, 2.20, 102.20, 'bank', 'paid', '2023-01-10 09:00+10', '2023-01-10 09:00+10') returning id)
+            insert into balance_entries (user_id, kind, amount, topup_id, created_at) select $1, 'topup', 100, id, '2023-01-10 09:00+10' from t
+            """, melId);
+        try
+        {
+            // it opens on the first month that's over and isn't closed, and says what's left
+            var page = JsonNode.Parse(await finn.GetStringAsync(At("/api/admin/month-end")))!;
+            Assert.Equal("2023-01", (string)page["month"]!);
+            Assert.Null(page["closed"]);
+            var steps = page["steps"]!.AsArray().ToDictionary((x) => (string)x!["key"]!, (x) => (bool)x!["done"]!);
+            Assert.True(steps["ended"] && steps["earlier"] && steps["stripe"] && !steps["bank"], page["steps"]!.ToJsonString());
+            Assert.Equal((2.20, 0.20), ((double)page["bas"]!["sales"]!, (double)page["bas"]!["gst_sales"]!));
+            // a month that isn't one is the same as none
+            Assert.Equal("2023-01", (string)JsonNode.Parse(await finn.GetStringAsync(At("/api/admin/month-end?m=2023-13")))!["month"]!);
+
+            // the statement isn't in: not without saying why
+            var (status, answer) = await Post(finn, "month-close", new { month = "2023-01" });
+            Assert.Equal((HttpStatusCode.BadRequest, "There's something left to do first."), (status, (string)answer["error"]!));
+            (status, answer) = await Post(finn, "month-close", new { month = "2023-01", anyway = true, note = " " });
+            Assert.Equal((HttpStatusCode.BadRequest, "Say why you're closing it with that left to do."), (status, (string)answer["error"]!));
+            (status, answer) = await Post(finn, "month-close", new { month = "2023-01", anyway = true, note = "The statement's on its way" });
+            Assert.True(status == HttpStatusCode.OK, answer.ToJsonString());
+            Assert.Equal("bank", (string)answer["month"]!["undone"]![0]!);
+
+            // the report: a PDF named for its month, and each spreadsheet
+            using (var pdf = await finn.GetAsync(At("/api/admin-export/month-end?m=2023-01&what=report")))
+            {
+                Assert.Equal("application/pdf", pdf.Content.Headers.ContentType!.MediaType);
+                Assert.Equal("Tyrebiter-month-end-2023-01.pdf", pdf.Content.Headers.ContentDisposition!.FileName!.Trim('"'));
+                Assert.StartsWith("%PDF-", System.Text.Encoding.ASCII.GetString((await pdf.Content.ReadAsByteArrayAsync())[..5]), StringComparison.Ordinal);
+            }
+            var csv = await finn.GetStringAsync(At("/api/admin-export/month-end?m=2023-01&what=accounts"));
+            Assert.Contains("2110,Members' balances,2110,0,0,100,-100", csv, StringComparison.Ordinal);
+            Assert.Contains("2023-01-10,2023-01-10 09:00,topup paid", await finn.GetStringAsync(At("/api/admin-export/month-end?m=2023-01&what=journals")), StringComparison.Ordinal);
+            using (var none = await finn.GetAsync(At("/api/admin-export/month-end?m=2023-01&what=everything")))
+            {
+                Assert.Equal((HttpStatusCode.BadRequest, "Choose which spreadsheet."), (none.StatusCode, await none.Content.ReadAsStringAsync()));
+            }
+
+            // a top-up from that January that's only found now goes on the first open day, not into the month that's closed
+            Assert.Equal("2023-02-01 (from 20 January 2023)", (string)(await api.Database.RunAsync("""
+                with t as (insert into balance_topups (user_id, amount, fee, total, method, status, created_at, paid_at)
+                           values ($1, 50, 1.10, 51.10, 'bank', 'paid', '2023-01-20 09:00+10', '2023-01-20 09:00+10') returning id),
+                     e as (insert into balance_entries (user_id, kind, amount, topup_id, created_at) select $1, 'topup', 50, id, '2023-01-20 09:00+10' from t)
+                select id from t
+                """, melId) is long late ? await api.Database.RunAsync("select day::text || ' ' || substring(memo from '\\(from.*$') from ledger_journals where source = 'topup' and ref = $1", late.ToString(System.Globalization.CultureInfo.InvariantCulture)) : null)!);
+
+            // opening it again is an owner's, saying why
+            Assert.Equal(HttpStatusCode.Forbidden, (await Post(finn, "month-reopen", new { month = "2023-01", why = "The statement came" })).Status);
+            (status, answer) = await Post(olive, "month-reopen", new { month = "2023-01", why = "" });
+            Assert.Equal((HttpStatusCode.BadRequest, "Say why, in a few words."), (status, (string)answer["error"]!));
+            (status, answer) = await Post(olive, "month-reopen", new { month = "2023-01", why = "The statement came" });
+            Assert.True(status == HttpStatusCode.OK, answer.ToJsonString());
+            page = JsonNode.Parse(await olive.GetStringAsync(At("/api/admin/month-end?m=2023-01")))!;
+            Assert.Null(page["closed"]);
+            Assert.Equal(["reopened", "closed"], page["log"]!.AsArray().Take(2).Select((x) => (string)x!["what"]!));
+
+            // how GST is reported
+            (status, answer) = await Post(finn, "month-settings", new { every = "month", basis = "cash" });
+            Assert.Equal((HttpStatusCode.OK, "cash"), (status, (string)answer["settings"]!["basis"]!));
+            Assert.Equal("2023-01-31", (string)JsonNode.Parse(await finn.GetStringAsync(At("/api/admin/month-end?m=2023-01")))!["bas"]!["to"]!);
+            (status, answer) = await Post(finn, "month-settings", new { every = "week" });
+            Assert.Equal((HttpStatusCode.BadRequest, "Say whether it's each month or each quarter."), (status, (string)answer["error"]!));
+            await Post(finn, "month-settings", new { every = "quarter", basis = "accruals" });
+
+            // all of it in the admin log, by its month
+            Assert.Equal(4L, await api.Database.RunAsync("select count(*) from admin_audit where action = 'export month-end'"));
+            Assert.Equal(1L, await api.Database.RunAsync("select count(*) from admin_audit where action = 'month-close' and target = 'month:2023-01' and outcome = 'ok'"));
+        }
+        finally
+        {
+            // the books other tests read go back to how they were
+            await api.Database.RunAsync("""
+                do $$ begin
+                  perform set_config('session_replication_role', 'replica', true);
+                  delete from ledger_lines where journal_id in (select id from ledger_journals where day < '2023-03-01');
+                  delete from ledger_journals where day < '2023-03-01';
+                  delete from balance_entries where created_at < '2023-03-01';
+                  delete from balance_topups where created_at < '2023-03-01';
+                  delete from month_closes;
+                end $$
+                """);
+        }
+    }
 }

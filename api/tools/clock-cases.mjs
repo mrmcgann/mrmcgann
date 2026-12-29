@@ -202,6 +202,10 @@ export function clockCases() {
   const mpr = rng(166);
   const afr = rng(168);
   const ncr = rng(1681);
+  const mer = rng(172);
+  const monthMarks = [{ used: true, open: null, days: null, changed: [] }, { used: true, open: '2026-11', days: 3, changed: [] }, { used: true, open: '2026-11', days: 15, changed: [] }, { used: true, open: '2026-10', days: 41, changed: [] },
+    { used: true, open: '2026-11', days: 20, changed: ['2026-09'] }, { used: true, changed: ['2026-08', '2026-09', '2026-10'] }, { used: false, open: '2026-11', days: 60, changed: [] }, { used: 'true', open: '2026-11', days: 60 },
+    { used: true, open: '2026-13', days: '16' }, { used: true, open: 7, days: 'x', changed: 'x' }, { used: true, changed: [null, 3] }, { used: true, open: '2026-01', days: 1, changed: null }, { used: true, open: '', days: 90 }, {}, 'x', [], null];
   const replyMarks = [{ last: iso(5 * 60_000) }, { last: pgIso(40 * 3600_000) }, { last: iso(10 * 60_000), refused: iso(2 * 3600_000) },
     { last: iso(3 * 3600_000), refused: iso(60_000) }, { refused: pgIso(2 * 3600_000) }, { refused: iso(24 * 3600_000) }, { refused: iso(24 * 3600_000 + 1) },
     { last: iso(60_000), refused: iso(60_000) }, { refused: iso(-5 * 60_000) }, { last: 'x', refused: 7 }, { last: '', refused: '' }, {}, 'x', [], null];
@@ -325,6 +329,11 @@ export function clockCases() {
     if (er() < 0.4) {
       const epick = (a) => a[Math.floor(er() * a.length)];
       s.marks = { ...(s.marks || {}), entitlements: { at: epick([iso(epick(ages)), pgIso(epick(ages)), iso(50 * 3600_000), iso(51 * 3600_000)]), value: epick(entitlementMarks) } };
+    }
+    // month-end (migration 172), from its own generator too
+    if (mer() < 0.4) {
+      const mpick = (a) => a[Math.floor(mer() * a.length)];
+      s.marks = { ...(s.marks || {}), month_end: { at: mpick([iso(mpick(ages)), pgIso(mpick(ages)), iso(50 * 3600_000), iso(51 * 3600_000)]), value: mpick(monthMarks) } };
     }
     // the automatic checks (migration 98), from its own generator too
     if (cr() < 0.4) {

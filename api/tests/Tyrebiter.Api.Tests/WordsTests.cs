@@ -34,7 +34,7 @@ public sealed class WordsTests
             var input = c["input"];
             var expect = Clock.Contains(fn) ? (c["expect"] is JsonValue ev && ev.GetValueKind() == JsonValueKind.String ? (string)ev! : c["expect"] is null ? null : Canon(c["expect"]))
                 : fn is "appConfig" or "listingRow" or "cleanShipping" or "formFromRow" or "classifySource" or "pageOf" or "referralTarget" or "outboxMail"
-                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "accountInvoice" or "adjustmentNote" or "bookingFor" or "serviceInvoice" or "estimateChoices" or "courierOption" or "reportSections" or "reportPaper" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
+                or "columnLines" or "paperWrap" or "listingFeeInvoice" or "storeInvoice" or "accountInvoice" or "adjustmentNote" or "bookingFor" or "serviceInvoice" or "estimateChoices" or "courierOption" or "reportSections" or "monthReport" or "reportPaper" or "parseQuery" or "gstReceipt" or "suggest" or "editLocks" or "joinProblems" or "auditDetail" or "cleanSetting" or "healthSettings" or "askMessages" or "sensitiveFiles"
                 or "banNotice" or "memberChange" or "creatorInput" or "creatorMember" or "creatorPaidNotice" or "banner" or "leadPatch" or "reportNotice"
                 or "partnerInput" or "correctionInput" or "legal" or "creatorLink" or "listingEstimate" or "searchChips" or "givePlan" or "campaignInput" or "photoSearch"
                 or "suggestEmailCards" or "offerSums" or "financeView" or "specialView" or "describeFacts" or "describeTagLabels" or "discoverEmailCards" or "readTitle" ? Canon(c["expect"]) : (string?)c["expect"];
@@ -277,6 +277,9 @@ public sealed class WordsTests
                 {
                     ["sections"] = VehicleReport.Json(VehicleReport.Sections(input!["r"] as JsonObject, (string?)input["at"], input["said"] as JsonObject)), ["foot"] = VehicleReport.Foot((string?)input["at"]),
                 }),
+                "monthReport" => Canon(MonthEnd.Json(MonthEnd.Report(input!.AsObject()))),
+                "bookMoney" => $"{MonthEnd.Money((double)input!)}|{MonthEnd.Side((double)input!)}|{MonthEnd.Change((double)input!, 5)}",
+                "monthWords" => string.Join('|', MonthEnd.Day((string)input!["to"]!), MonthEnd.Period((string)input["from"]!, (string)input["to"]!), MonthEnd.Step((string)input["m"]!, -1), MonthEnd.Step((string)input["m"]!, 1)),
                 "reportPaper" => Canon(InvoiceJson(Invoices.Report((string)input!["r"]!["ref"]!, (string)input["r"]!["what"]!, (string)input["r"]!["at"]!, input["r"]!["content"]!.AsObject(), PaperBusinessOf(input["b"]!), input["r"]!["said"] as JsonObject))),
                 "adjustmentNote" => Canon(InvoiceJson(Invoices.AdjustmentNote(input!["n"]!.AsObject(), PaperBusinessOf(input["b"]!)))),
                 "chargeLine" => Billing.ChargeLine(input as JsonObject),

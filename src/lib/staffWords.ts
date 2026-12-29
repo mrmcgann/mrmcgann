@@ -445,6 +445,7 @@ export const MONEY_PAGE = {
   /** "1 to 15 December" */
   half: (from: number, to: number, m: string) => `${from} to ${to} ${MONTH_NAMES[Number(String(m).split("-")[1]) - 1] ?? ""}`.trim(),
   nothingYet: "Nothing has moved this month.",
+  monthEnd: "Month-end: what's left to do, its report, and closing it",
   codes: "Xero account codes",
   codesNote: "Make these accounts in Xero with our codes, or put in the code each one has in Xero. Make Card payments (Stripe) and PayID and bank transfers current assets, not bank accounts: they hold money on its way to the bank. GST and rounding are Xero's own (820 and 860), and the bank account is the one Xero has from its bank feed.",
   codeColumns: ["Account", "Ours", "In Xero", ""],

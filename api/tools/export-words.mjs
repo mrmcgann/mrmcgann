@@ -40,6 +40,8 @@ import { courierOption, estimateChoices, estimateTime } from '../../src/lib/cour
 import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, storeInvoice, gstReceipt, accountInvoice, adjustmentNote, serviceInvoice, reportPaper } from '../../src/lib/paper.ts';
 import { financeView, offerPictureOk, offerSums, specialView } from '../../src/lib/listingOffers.ts';
 import { SAMPLE_REPORT, reportFoot, reportSections } from '../../src/lib/vehicleReport.ts';
+import { basPeriod, bookChange, bookDay, bookMoney, bookSide, monthReport, monthStep } from '../../src/lib/monthEnd.ts';
+import { SAMPLE_MONTH } from '../../tests/unit/samplemonth.mjs';
 import { billingDate, chargeLine, methodLabel, methodWords } from '../../src/lib/billing.ts';
 import { closeLabel } from '../../src/lib/listingPlans.ts';
 import { weekTag, newsletterTitle, newsletterBody } from '../../src/lib/newsletterWords.ts';
@@ -1135,6 +1137,14 @@ const priceWaysOf = [null, ['asking'], ['asking', 'poa'], ['asking', 'plus_gst',
 const priceRows = [{ price_type: 'plus_gst', asking_price: 49500, condition: null }, { price_type: 'plus_gst', asking_price: 50001 }, { price_type: 'poa', asking_price: null, start_price: 0, condition: 'new' },
   { price_type: 'plus_gst', asking_price: null }, { price_type: 'asking', asking_price: 49500 }, { price_type: 'nope', asking_price: '49500' }].map((r) => ({ category: 'trucks', kind: 'tipper', title: 'A tipper', method: 'classified', ...r }));
 
+// month-end's report (src/lib/monthEnd.ts): the sample month, and it changed in every way that says something else
+const monthDocs = [
+  SAMPLE_MONTH,
+  { ...SAMPLE_MONTH, before: null, hand: [], closed: null, bas: { ...SAMPLE_MONTH.bas, basis: 'cash' } },
+  { ...SAMPLE_MONTH, month: '2027-01', to: '2027-01-31', figures: { ...SAMPLE_MONTH.figures, late: { n: 1, from: '2026-12-31' }, members: { held: 10, holding: 1, owed: 3.5, owing: 1 }, businesses: { owed: 110, owing: 1, credit: 0 } },
+    bas: { ...SAMPLE_MONTH.bas, from: '2027-01-01', to: '2027-01-31', every: 'month', ended: false, net: -12.34, due: '2027-02-22' } },
+  { ...SAMPLE_MONTH, figures: { accounts: SAMPLE_MONTH.figures.accounts.map((a) => ({ ...a, opening: 0, debit: 0, credit: 0, closing: 0 })), journals: 0, counts: {}, late: { n: 0, from: null } }, before: null, hand: [{ ...SAMPLE_MONTH.hand[0], name: null, by: null, why: null }] },
+];
 const cases = [
   ...legals.flatMap(([settings, site]) => LEGAL_DOC_NAMES.map((doc) => ({ fn: 'legal', input: { doc, settings, site }, expect: legalDoc(doc, marketplaceSettings(settings), site) }))),
   ...names.map((input) => ({ fn: 'memberNameProblem', input, expect: memberNameProblem(input) })),
@@ -1371,6 +1381,11 @@ const cases = [
     const b = i % 2 ? shop : shopDev, x = reportPaper(r, b);
     return { fn: 'reportPaper', input: { r, b }, expect: { filename: x.filename, ...paperOf(x.paper) } };
   })),
+  // month-end (monthReport(); Words/MonthEnd.cs): a full month beside the one before, the first there is, cash and accruals, money
+  // to get back, one of each thing, nothing at all, and what came in late
+  ...monthDocs.map((d) => ({ fn: 'monthReport', input: d, expect: monthReport(d) })),
+  ...[0, 5, -5, 1234.5, -0.004, 0.005, 1234567.89, -1000, 0.1 + 0.2].map((n) => ({ fn: 'bookMoney', input: n, expect: `${bookMoney(n)}|${bookSide(n)}|${bookChange(n, 5)}` })),
+  ...[['2026-11-30', '2026-11-01', '2026-11'], ['2027-02-28', '2026-12-01', '2027-01'], ['2026-12-31', '2026-10-01', '2026-12']].map(([to, from, m]) => ({ fn: 'monthWords', input: { to, from, m }, expect: [bookDay(to), basPeriod(from, to), monthStep(m, -1), monthStep(m, 1)].join('|') })),
   ...payWays.map(([payBy, brand, last4]) => ({ fn: 'methodWords', input: { payBy, brand, last4 }, expect: `${methodWords(payBy, brand, last4)}|${methodLabel(payBy, brand, last4)}` })),
   ...billDays.flatMap((input) => [false, true].map((weekday) => ({ fn: 'billingDate', input: { day: input, weekday }, expect: billingDate(input, weekday) }))),
   ...invoiceDocs.flatMap((doc, i) => billBanks.map((bank, j) => {

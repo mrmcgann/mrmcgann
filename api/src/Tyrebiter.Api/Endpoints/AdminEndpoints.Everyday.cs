@@ -49,6 +49,7 @@ public static partial class AdminEndpoints
         app.MapGet("/api/admin/security", SecurityPage);
         MapListings(app);
         MapMoney(app);
+        MapMonthEnd(app);
         MapPrices(app);
         MapCarRatings(app);
         MapArticles(app);
@@ -396,6 +397,9 @@ public static partial class AdminEndpoints
                 // what they passed (migration 170; AdminEndpoints.Checks.cs) ----
                 case "screen":
                     return await ScreenActionAsync(ctx, db, who, b);
+                // ---- Month-end: closing a month, opening one again, how GST is reported (migration 172; AdminEndpoints.MonthEnd.cs) ----
+                case "month-close" or "month-reopen" or "month-settings":
+                    return await MonthEndActionAsync(ctx, db, who, action, b);
                 case "screen-sample" or "screen-settings":
                     return await CheckingActionAsync(ctx, db, who, action, b);
 

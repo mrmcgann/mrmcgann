@@ -91,7 +91,7 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   ban: ["safety"], member: ["safety"], membership: ["safety"],
   // money
   "topup-record": ["finance"], "balance-withdrawal": ["finance"], "balance-adjust": ["finance"],
-  "ledger-account": ["finance"], "ledger-check": ["finance"], "stripe-match": ["finance"], "stripe-resolve": ["finance"], "bank-statement": ["finance"], "bank-resolve": ["finance"],
+  "ledger-account": ["finance"], "ledger-check": ["finance"], "stripe-match": ["finance"], "stripe-resolve": ["finance"], "bank-statement": ["finance"], "bank-resolve": ["finance"], "month-close": ["finance"], "month-settings": ["finance"], "month-reopen": [],
   "price-plan": ["finance"], "price-cancel": ["finance"], "prices-restore": ["finance"], "prices-check": ["finance"],
   // price tests (migration 145): planning one, and stopping or cancelling it
   "price-test-plan": ["finance"], "price-test-stop": ["finance"],

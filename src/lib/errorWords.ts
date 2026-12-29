@@ -227,6 +227,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     "trade_cancel", "trade_refund", "trade_dispute", "queue",
     // the automatic checks (migration 98): "Looks fine" and "Check again"
     "screen",
+    // month-end (migration 172): closing a month, opening one again, and its spreadsheets
+    "month_end",
     // patterns (migration 99): "Looks fine", and taking a bidder's bids off the seller's live auctions
     "pattern",
     // risk scores (migration 100): "Looks fine" on a member at elevated or high risk

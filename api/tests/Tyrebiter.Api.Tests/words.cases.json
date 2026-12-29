@@ -308432,6 +308432,2982 @@
    }
   },
   {
+   "fn": "monthReport",
+   "input": {
+    "month": "2026-11",
+    "from": "2026-11-01",
+    "to": "2026-11-30",
+    "ended": true,
+    "first": "2026-09",
+    "last": "2026-12",
+    "closed": {
+     "id": 3,
+     "at": "2026-12-04T01:15:00Z",
+     "by": "Olive Books",
+     "note": "The bank is still looking for one deposit",
+     "undone": [
+      "bank"
+     ],
+     "latest": true
+    },
+    "steps": [
+     {
+      "key": "ended",
+      "must": true,
+      "done": true,
+      "on": "2026-12-01"
+     },
+     {
+      "key": "earlier",
+      "must": true,
+      "done": true,
+      "month": null
+     },
+     {
+      "key": "books",
+      "must": true,
+      "done": true,
+      "off": false,
+      "at": "2026-12-03T16:01:00Z"
+     },
+     {
+      "key": "stripe",
+      "must": false,
+      "done": true,
+      "none": false,
+      "open": 0,
+      "at": "2026-12-04T00:17:00Z"
+     },
+     {
+      "key": "bank",
+      "must": false,
+      "done": false,
+      "none": false,
+      "open": 1,
+      "last_day": "2026-11-30"
+     },
+     {
+      "key": "invoices",
+      "must": false,
+      "done": true,
+      "none": false,
+      "open": 0,
+      "sent": 2
+     },
+     {
+      "key": "hand",
+      "must": false,
+      "look": true,
+      "done": false,
+      "open": 2,
+      "amount": 46.9
+     },
+     {
+      "key": "cashouts",
+      "must": false,
+      "look": true,
+      "done": false,
+      "open": 1,
+      "amount": 60
+     }
+    ],
+    "figures": {
+     "accounts": [
+      {
+       "code": "1100",
+       "opening": 8200,
+       "debit": 5350,
+       "credit": 200,
+       "closing": 13350
+      },
+      {
+       "code": "1110",
+       "opening": 640.5,
+       "debit": 4202.5,
+       "credit": 3987.2,
+       "closing": 855.8
+      },
+      {
+       "code": "1120",
+       "opening": 75,
+       "debit": 922.5,
+       "credit": 940,
+       "closing": 57.5
+      },
+      {
+       "code": "1130",
+       "opening": 550,
+       "debit": 1100,
+       "credit": 550,
+       "closing": 1100
+      },
+      {
+       "code": "2110",
+       "opening": -6480.25,
+       "debit": 2611,
+       "credit": 5020,
+       "closing": -8889.25
+      },
+      {
+       "code": "2120",
+       "opening": 0,
+       "debit": 200,
+       "credit": 260,
+       "closing": -60
+      },
+      {
+       "code": "2200",
+       "opening": -812.4,
+       "debit": 0,
+       "credit": 355,
+       "closing": -1167.4
+      },
+      {
+       "code": "2210",
+       "opening": 38.2,
+       "debit": 8.51,
+       "credit": 0,
+       "closing": 46.71
+      },
+      {
+       "code": "4110",
+       "opening": -14250,
+       "debit": 0,
+       "credit": 2000,
+       "closing": -16250
+      },
+      {
+       "code": "4120",
+       "opening": -1500,
+       "debit": 0,
+       "credit": 1000,
+       "closing": -2500
+      },
+      {
+       "code": "4130",
+       "opening": -930.1,
+       "debit": 0,
+       "credit": 136.36,
+       "closing": -1066.46
+      },
+      {
+       "code": "4140",
+       "opening": -402.5,
+       "debit": 0,
+       "credit": 113.64,
+       "closing": -516.14
+      },
+      {
+       "code": "6110",
+       "opening": 40,
+       "debit": 20,
+       "credit": 0,
+       "closing": 60
+      },
+      {
+       "code": "6120",
+       "opening": 380.55,
+       "debit": 147.69,
+       "credit": 0,
+       "closing": 528.24
+      },
+      {
+       "code": "6190",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      }
+     ],
+     "journals": 214,
+     "counts": {
+      "topup.paid": 61,
+      "listing_fee.paid": 88
+     },
+     "late": {
+      "n": 2,
+      "from": "2026-10-29"
+     },
+     "members": {
+      "held": 8931.25,
+      "holding": 143,
+      "owed": 42,
+      "owing": 2
+     },
+     "businesses": {
+      "owed": 1100,
+      "owing": 2,
+      "credit": 0
+     }
+    },
+    "before": {
+     "accounts": [
+      {
+       "code": "1100",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "1110",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "1120",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "1130",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "2110",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "2120",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "2200",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "2210",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "4110",
+       "opening": 0,
+       "debit": 0,
+       "credit": 1840,
+       "closing": -1840
+      },
+      {
+       "code": "4120",
+       "opening": 0,
+       "debit": 0,
+       "credit": 1000,
+       "closing": -1000
+      },
+      {
+       "code": "4130",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "4140",
+       "opening": 0,
+       "debit": 0,
+       "credit": 96.5,
+       "closing": -96.5
+      },
+      {
+       "code": "6110",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "6120",
+       "opening": 0,
+       "debit": 131.2,
+       "credit": 0,
+       "closing": 131.2
+      },
+      {
+       "code": "6190",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      }
+     ],
+     "journals": 187,
+     "counts": {},
+     "late": {
+      "n": 0,
+      "from": null
+     }
+    },
+    "names": [
+     {
+      "code": "1100",
+      "name": "Bank account",
+      "kind": "asset",
+      "gst": false,
+      "xero": "1100"
+     },
+     {
+      "code": "1110",
+      "name": "Card payments (Stripe)",
+      "kind": "asset",
+      "gst": false,
+      "xero": "1110"
+     },
+     {
+      "code": "1120",
+      "name": "PayID and bank transfers",
+      "kind": "asset",
+      "gst": false,
+      "xero": "1120"
+     },
+     {
+      "code": "1130",
+      "name": "Business accounts",
+      "kind": "asset",
+      "gst": false,
+      "xero": "1130"
+     },
+     {
+      "code": "2110",
+      "name": "Members' balances",
+      "kind": "liability",
+      "gst": false,
+      "xero": "2110"
+     },
+     {
+      "code": "2120",
+      "name": "Withdrawals to pay",
+      "kind": "liability",
+      "gst": false,
+      "xero": "2120"
+     },
+     {
+      "code": "2200",
+      "name": "GST",
+      "kind": "liability",
+      "gst": false,
+      "xero": "2200"
+     },
+     {
+      "code": "2210",
+      "name": "GST on our costs",
+      "kind": "liability",
+      "gst": false,
+      "xero": "2210"
+     },
+     {
+      "code": "4110",
+      "name": "Listing fees and promotions",
+      "kind": "income",
+      "gst": true,
+      "xero": "4110"
+     },
+     {
+      "code": "4120",
+      "name": "Store fees",
+      "kind": "income",
+      "gst": true,
+      "xero": "4120"
+     },
+     {
+      "code": "4130",
+      "name": "Success fees",
+      "kind": "income",
+      "gst": true,
+      "xero": "4130"
+     },
+     {
+      "code": "4140",
+      "name": "Top-up fees",
+      "kind": "income",
+      "gst": true,
+      "xero": "4140"
+     },
+     {
+      "code": "6110",
+      "name": "Balance adjustments",
+      "kind": "expense",
+      "gst": false,
+      "xero": "6110"
+     },
+     {
+      "code": "6120",
+      "name": "Stripe fees",
+      "kind": "expense",
+      "gst": true,
+      "xero": "6120"
+     },
+     {
+      "code": "6190",
+      "name": "Rounding",
+      "kind": "expense",
+      "gst": false,
+      "xero": "6190"
+     }
+    ],
+    "hand": [
+     {
+      "at": "2026-11-20T01:00:00Z",
+      "kind": "adjustment",
+      "what": null,
+      "amount": 20,
+      "why": "Charged twice for one top-up",
+      "member": "m1",
+      "name": "bushbasher",
+      "by": "Finn Books"
+     },
+     {
+      "at": "2026-11-12T22:30:00Z",
+      "kind": "refund",
+      "what": "a listing fee",
+      "amount": -26.9,
+      "why": "The photos never saved",
+      "member": "m2",
+      "name": "coastal_towing",
+      "by": "Sue Desk"
+     }
+    ],
+    "bas": {
+     "from": "2026-10-01",
+     "to": "2026-12-31",
+     "sales": 6805.15,
+     "gst_sales": 618.65,
+     "purchases": 306.78,
+     "gst_purchases": 27.89,
+     "net": 590.76,
+     "owed_before": 550,
+     "owed_after": 1142,
+     "cash": {
+      "sales": 6213.15,
+      "gst_sales": 564.83,
+      "net": 536.94
+     },
+     "every": "quarter",
+     "basis": "accruals",
+     "due": "2027-03-01",
+     "ended": false,
+     "closed": false
+    },
+    "xero": {
+     "at": "2026-12-04T01:20:00Z",
+     "after": true
+    },
+    "parts": 1,
+    "settings": {
+     "every": "quarter",
+     "basis": "accruals"
+    },
+    "log": [
+     {
+      "month": "2026-11",
+      "what": "closed",
+      "at": "2026-12-04T01:15:00Z",
+      "why": "The bank is still looking for one deposit",
+      "by": "Olive Books"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "key": "earned",
+     "title": "What Tyrebiter earned",
+     "columns": [
+      "",
+      "November 2026",
+      "October 2026",
+      "Change"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Listing fees and promotions",
+        "$2,000.00",
+        "$1,840.00",
+        "+$160.00"
+       ]
+      },
+      {
+       "cells": [
+        "Store fees",
+        "$1,000.00",
+        "$1,000.00",
+        "no change"
+       ]
+      },
+      {
+       "cells": [
+        "Success fees",
+        "$136.36",
+        "$0.00",
+        "+$136.36"
+       ]
+      },
+      {
+       "cells": [
+        "Top-up fees",
+        "$113.64",
+        "$96.50",
+        "+$17.14"
+       ]
+      },
+      {
+       "cells": [
+        "Our fees, before GST",
+        "$3,250.00",
+        "$2,936.50",
+        "+$313.50"
+       ],
+       "total": true
+      },
+      {
+       "cells": [
+        "Balance adjustments",
+        "$20.00",
+        "$0.00",
+        "+$20.00"
+       ]
+      },
+      {
+       "cells": [
+        "Stripe fees",
+        "$147.69",
+        "$131.20",
+        "+$16.49"
+       ]
+      },
+      {
+       "cells": [
+        "Left after these costs",
+        "$3,082.31",
+        "$2,805.30",
+        "+$277.01"
+       ],
+       "total": true
+      }
+     ],
+     "notes": [
+      "Only what goes through Tyrebiter's own books: your other costs (wages, hosting, what vehicle checks and couriers cost) are in Xero.",
+      "2 things here belong to earlier months (from 29 October 2026): those were already closed when they came in."
+     ]
+    },
+    {
+     "key": "held",
+     "title": "At the end of 30 November 2026",
+     "columns": [
+      "",
+      "Amount"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Held for 143 members",
+        "$8,931.25"
+       ]
+      },
+      {
+       "cells": [
+        "Owed to us by 2 members",
+        "$42.00"
+       ]
+      },
+      {
+       "cells": [
+        "Owed to us by 2 businesses on their accounts",
+        "$1,100.00"
+       ]
+      },
+      {
+       "cells": [
+        "Cash-outs still to pay",
+        "$60.00"
+       ]
+      },
+      {
+       "cells": [
+        "Card payments Stripe hadn't paid out",
+        "$855.80"
+       ]
+      },
+      {
+       "cells": [
+        "PayID and bank transfers not matched to the bank",
+        "$57.50"
+       ]
+      },
+      {
+       "cells": [
+        "GST we owe on it all",
+        "$1,120.69"
+       ]
+      }
+     ],
+     "notes": []
+    },
+    {
+     "key": "bas",
+     "title": "GST for the BAS, October to December 2026",
+     "columns": [
+      "",
+      "Amount"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Total sales, GST included (G1)",
+        "$6,805.15"
+       ]
+      },
+      {
+       "cells": [
+        "GST on sales (1A)",
+        "$618.65"
+       ]
+      },
+      {
+       "cells": [
+        "GST on purchases (1B)",
+        "$27.89"
+       ]
+      },
+      {
+       "cells": [
+        "To pay",
+        "$590.76"
+       ],
+       "total": true
+      }
+     ],
+     "notes": [
+      "This is on accruals: each fee counts when it's charged. On cash it would be $6,213.15 of sales, $564.83 of GST on them, and $536.94 to pay.",
+      "Only so far: the period hasn't ended. Due to the tax office by 1 March 2027.",
+      "These are only Tyrebiter's own fees and Stripe's. Add everything else you bought and sold, from Xero."
+     ]
+    },
+    {
+     "key": "hand",
+     "title": "Changed by hand",
+     "columns": [
+      "When",
+      "What",
+      "Amount",
+      "Why"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "20 November 2026",
+        "Balance adjusted, bushbasher",
+        "$20.00",
+        "Charged twice for one top-up (Finn Books)"
+       ]
+      },
+      {
+       "cells": [
+        "13 November 2026",
+        "Refund of a listing fee, coastal_towing",
+        "-$26.90",
+        "The photos never saved (Sue Desk)"
+       ]
+      }
+     ],
+     "notes": []
+    },
+    {
+     "key": "accounts",
+     "title": "Each account",
+     "columns": [
+      "",
+      "At the start",
+      "Debits",
+      "Credits",
+      "At the end"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Bank account",
+        "$8,200.00 Dr",
+        "$5,350.00",
+        "$200.00",
+        "$13,350.00 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Card payments (Stripe)",
+        "$640.50 Dr",
+        "$4,202.50",
+        "$3,987.20",
+        "$855.80 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "PayID and bank transfers",
+        "$75.00 Dr",
+        "$922.50",
+        "$940.00",
+        "$57.50 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Business accounts",
+        "$550.00 Dr",
+        "$1,100.00",
+        "$550.00",
+        "$1,100.00 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Members' balances",
+        "$6,480.25 Cr",
+        "$2,611.00",
+        "$5,020.00",
+        "$8,889.25 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "Withdrawals to pay",
+        "$0.00",
+        "$200.00",
+        "$260.00",
+        "$60.00 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "GST",
+        "$812.40 Cr",
+        "$0.00",
+        "$355.00",
+        "$1,167.40 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "GST on our costs",
+        "$38.20 Dr",
+        "$8.51",
+        "$0.00",
+        "$46.71 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Listing fees and promotions",
+        "$14,250.00 Cr",
+        "$0.00",
+        "$2,000.00",
+        "$16,250.00 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "Store fees",
+        "$1,500.00 Cr",
+        "$0.00",
+        "$1,000.00",
+        "$2,500.00 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "Success fees",
+        "$930.10 Cr",
+        "$0.00",
+        "$136.36",
+        "$1,066.46 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "Top-up fees",
+        "$402.50 Cr",
+        "$0.00",
+        "$113.64",
+        "$516.14 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "Balance adjustments",
+        "$40.00 Dr",
+        "$20.00",
+        "$0.00",
+        "$60.00 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Stripe fees",
+        "$380.55 Dr",
+        "$147.69",
+        "$0.00",
+        "$528.24 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Total",
+        "",
+        "$14,562.20",
+        "$14,562.20",
+        ""
+       ],
+       "total": true
+      }
+     ],
+     "notes": [
+      "Dr is what we hold or have spent; Cr is what we owe or have earned."
+     ]
+    }
+   ]
+  },
+  {
+   "fn": "monthReport",
+   "input": {
+    "month": "2026-11",
+    "from": "2026-11-01",
+    "to": "2026-11-30",
+    "ended": true,
+    "first": "2026-09",
+    "last": "2026-12",
+    "closed": null,
+    "steps": [
+     {
+      "key": "ended",
+      "must": true,
+      "done": true,
+      "on": "2026-12-01"
+     },
+     {
+      "key": "earlier",
+      "must": true,
+      "done": true,
+      "month": null
+     },
+     {
+      "key": "books",
+      "must": true,
+      "done": true,
+      "off": false,
+      "at": "2026-12-03T16:01:00Z"
+     },
+     {
+      "key": "stripe",
+      "must": false,
+      "done": true,
+      "none": false,
+      "open": 0,
+      "at": "2026-12-04T00:17:00Z"
+     },
+     {
+      "key": "bank",
+      "must": false,
+      "done": false,
+      "none": false,
+      "open": 1,
+      "last_day": "2026-11-30"
+     },
+     {
+      "key": "invoices",
+      "must": false,
+      "done": true,
+      "none": false,
+      "open": 0,
+      "sent": 2
+     },
+     {
+      "key": "hand",
+      "must": false,
+      "look": true,
+      "done": false,
+      "open": 2,
+      "amount": 46.9
+     },
+     {
+      "key": "cashouts",
+      "must": false,
+      "look": true,
+      "done": false,
+      "open": 1,
+      "amount": 60
+     }
+    ],
+    "figures": {
+     "accounts": [
+      {
+       "code": "1100",
+       "opening": 8200,
+       "debit": 5350,
+       "credit": 200,
+       "closing": 13350
+      },
+      {
+       "code": "1110",
+       "opening": 640.5,
+       "debit": 4202.5,
+       "credit": 3987.2,
+       "closing": 855.8
+      },
+      {
+       "code": "1120",
+       "opening": 75,
+       "debit": 922.5,
+       "credit": 940,
+       "closing": 57.5
+      },
+      {
+       "code": "1130",
+       "opening": 550,
+       "debit": 1100,
+       "credit": 550,
+       "closing": 1100
+      },
+      {
+       "code": "2110",
+       "opening": -6480.25,
+       "debit": 2611,
+       "credit": 5020,
+       "closing": -8889.25
+      },
+      {
+       "code": "2120",
+       "opening": 0,
+       "debit": 200,
+       "credit": 260,
+       "closing": -60
+      },
+      {
+       "code": "2200",
+       "opening": -812.4,
+       "debit": 0,
+       "credit": 355,
+       "closing": -1167.4
+      },
+      {
+       "code": "2210",
+       "opening": 38.2,
+       "debit": 8.51,
+       "credit": 0,
+       "closing": 46.71
+      },
+      {
+       "code": "4110",
+       "opening": -14250,
+       "debit": 0,
+       "credit": 2000,
+       "closing": -16250
+      },
+      {
+       "code": "4120",
+       "opening": -1500,
+       "debit": 0,
+       "credit": 1000,
+       "closing": -2500
+      },
+      {
+       "code": "4130",
+       "opening": -930.1,
+       "debit": 0,
+       "credit": 136.36,
+       "closing": -1066.46
+      },
+      {
+       "code": "4140",
+       "opening": -402.5,
+       "debit": 0,
+       "credit": 113.64,
+       "closing": -516.14
+      },
+      {
+       "code": "6110",
+       "opening": 40,
+       "debit": 20,
+       "credit": 0,
+       "closing": 60
+      },
+      {
+       "code": "6120",
+       "opening": 380.55,
+       "debit": 147.69,
+       "credit": 0,
+       "closing": 528.24
+      },
+      {
+       "code": "6190",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      }
+     ],
+     "journals": 214,
+     "counts": {
+      "topup.paid": 61,
+      "listing_fee.paid": 88
+     },
+     "late": {
+      "n": 2,
+      "from": "2026-10-29"
+     },
+     "members": {
+      "held": 8931.25,
+      "holding": 143,
+      "owed": 42,
+      "owing": 2
+     },
+     "businesses": {
+      "owed": 1100,
+      "owing": 2,
+      "credit": 0
+     }
+    },
+    "before": null,
+    "names": [
+     {
+      "code": "1100",
+      "name": "Bank account",
+      "kind": "asset",
+      "gst": false,
+      "xero": "1100"
+     },
+     {
+      "code": "1110",
+      "name": "Card payments (Stripe)",
+      "kind": "asset",
+      "gst": false,
+      "xero": "1110"
+     },
+     {
+      "code": "1120",
+      "name": "PayID and bank transfers",
+      "kind": "asset",
+      "gst": false,
+      "xero": "1120"
+     },
+     {
+      "code": "1130",
+      "name": "Business accounts",
+      "kind": "asset",
+      "gst": false,
+      "xero": "1130"
+     },
+     {
+      "code": "2110",
+      "name": "Members' balances",
+      "kind": "liability",
+      "gst": false,
+      "xero": "2110"
+     },
+     {
+      "code": "2120",
+      "name": "Withdrawals to pay",
+      "kind": "liability",
+      "gst": false,
+      "xero": "2120"
+     },
+     {
+      "code": "2200",
+      "name": "GST",
+      "kind": "liability",
+      "gst": false,
+      "xero": "2200"
+     },
+     {
+      "code": "2210",
+      "name": "GST on our costs",
+      "kind": "liability",
+      "gst": false,
+      "xero": "2210"
+     },
+     {
+      "code": "4110",
+      "name": "Listing fees and promotions",
+      "kind": "income",
+      "gst": true,
+      "xero": "4110"
+     },
+     {
+      "code": "4120",
+      "name": "Store fees",
+      "kind": "income",
+      "gst": true,
+      "xero": "4120"
+     },
+     {
+      "code": "4130",
+      "name": "Success fees",
+      "kind": "income",
+      "gst": true,
+      "xero": "4130"
+     },
+     {
+      "code": "4140",
+      "name": "Top-up fees",
+      "kind": "income",
+      "gst": true,
+      "xero": "4140"
+     },
+     {
+      "code": "6110",
+      "name": "Balance adjustments",
+      "kind": "expense",
+      "gst": false,
+      "xero": "6110"
+     },
+     {
+      "code": "6120",
+      "name": "Stripe fees",
+      "kind": "expense",
+      "gst": true,
+      "xero": "6120"
+     },
+     {
+      "code": "6190",
+      "name": "Rounding",
+      "kind": "expense",
+      "gst": false,
+      "xero": "6190"
+     }
+    ],
+    "hand": [],
+    "bas": {
+     "from": "2026-10-01",
+     "to": "2026-12-31",
+     "sales": 6805.15,
+     "gst_sales": 618.65,
+     "purchases": 306.78,
+     "gst_purchases": 27.89,
+     "net": 590.76,
+     "owed_before": 550,
+     "owed_after": 1142,
+     "cash": {
+      "sales": 6213.15,
+      "gst_sales": 564.83,
+      "net": 536.94
+     },
+     "every": "quarter",
+     "basis": "cash",
+     "due": "2027-03-01",
+     "ended": false,
+     "closed": false
+    },
+    "xero": {
+     "at": "2026-12-04T01:20:00Z",
+     "after": true
+    },
+    "parts": 1,
+    "settings": {
+     "every": "quarter",
+     "basis": "accruals"
+    },
+    "log": [
+     {
+      "month": "2026-11",
+      "what": "closed",
+      "at": "2026-12-04T01:15:00Z",
+      "why": "The bank is still looking for one deposit",
+      "by": "Olive Books"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "key": "earned",
+     "title": "What Tyrebiter earned",
+     "columns": [
+      "",
+      "November 2026"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Listing fees and promotions",
+        "$2,000.00"
+       ]
+      },
+      {
+       "cells": [
+        "Store fees",
+        "$1,000.00"
+       ]
+      },
+      {
+       "cells": [
+        "Success fees",
+        "$136.36"
+       ]
+      },
+      {
+       "cells": [
+        "Top-up fees",
+        "$113.64"
+       ]
+      },
+      {
+       "cells": [
+        "Our fees, before GST",
+        "$3,250.00"
+       ],
+       "total": true
+      },
+      {
+       "cells": [
+        "Balance adjustments",
+        "$20.00"
+       ]
+      },
+      {
+       "cells": [
+        "Stripe fees",
+        "$147.69"
+       ]
+      },
+      {
+       "cells": [
+        "Left after these costs",
+        "$3,082.31"
+       ],
+       "total": true
+      }
+     ],
+     "notes": [
+      "Only what goes through Tyrebiter's own books: your other costs (wages, hosting, what vehicle checks and couriers cost) are in Xero.",
+      "2 things here belong to earlier months (from 29 October 2026): those were already closed when they came in."
+     ]
+    },
+    {
+     "key": "held",
+     "title": "At the end of 30 November 2026",
+     "columns": [
+      "",
+      "Amount"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Held for 143 members",
+        "$8,931.25"
+       ]
+      },
+      {
+       "cells": [
+        "Owed to us by 2 members",
+        "$42.00"
+       ]
+      },
+      {
+       "cells": [
+        "Owed to us by 2 businesses on their accounts",
+        "$1,100.00"
+       ]
+      },
+      {
+       "cells": [
+        "Cash-outs still to pay",
+        "$60.00"
+       ]
+      },
+      {
+       "cells": [
+        "Card payments Stripe hadn't paid out",
+        "$855.80"
+       ]
+      },
+      {
+       "cells": [
+        "PayID and bank transfers not matched to the bank",
+        "$57.50"
+       ]
+      },
+      {
+       "cells": [
+        "GST we owe on it all",
+        "$1,120.69"
+       ]
+      }
+     ],
+     "notes": []
+    },
+    {
+     "key": "bas",
+     "title": "GST for the BAS, October to December 2026",
+     "columns": [
+      "",
+      "Amount"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Total sales, GST included (G1)",
+        "$6,213.15"
+       ]
+      },
+      {
+       "cells": [
+        "GST on sales (1A)",
+        "$564.83"
+       ]
+      },
+      {
+       "cells": [
+        "GST on purchases (1B)",
+        "$27.89"
+       ]
+      },
+      {
+       "cells": [
+        "To pay",
+        "$536.94"
+       ],
+       "total": true
+      }
+     ],
+     "notes": [
+      "This is on cash: each fee counts when it's paid. On accruals it would be $6,805.15 of sales, $618.65 of GST on them, and $590.76 to pay.",
+      "Only so far: the period hasn't ended. Due to the tax office by 1 March 2027.",
+      "These are only Tyrebiter's own fees and Stripe's. Add everything else you bought and sold, from Xero."
+     ]
+    },
+    {
+     "key": "hand",
+     "title": "Changed by hand",
+     "columns": [
+      "When",
+      "What",
+      "Amount",
+      "Why"
+     ],
+     "rows": [],
+     "notes": [
+      "Nothing was changed by hand."
+     ]
+    },
+    {
+     "key": "accounts",
+     "title": "Each account",
+     "columns": [
+      "",
+      "At the start",
+      "Debits",
+      "Credits",
+      "At the end"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Bank account",
+        "$8,200.00 Dr",
+        "$5,350.00",
+        "$200.00",
+        "$13,350.00 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Card payments (Stripe)",
+        "$640.50 Dr",
+        "$4,202.50",
+        "$3,987.20",
+        "$855.80 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "PayID and bank transfers",
+        "$75.00 Dr",
+        "$922.50",
+        "$940.00",
+        "$57.50 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Business accounts",
+        "$550.00 Dr",
+        "$1,100.00",
+        "$550.00",
+        "$1,100.00 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Members' balances",
+        "$6,480.25 Cr",
+        "$2,611.00",
+        "$5,020.00",
+        "$8,889.25 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "Withdrawals to pay",
+        "$0.00",
+        "$200.00",
+        "$260.00",
+        "$60.00 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "GST",
+        "$812.40 Cr",
+        "$0.00",
+        "$355.00",
+        "$1,167.40 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "GST on our costs",
+        "$38.20 Dr",
+        "$8.51",
+        "$0.00",
+        "$46.71 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Listing fees and promotions",
+        "$14,250.00 Cr",
+        "$0.00",
+        "$2,000.00",
+        "$16,250.00 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "Store fees",
+        "$1,500.00 Cr",
+        "$0.00",
+        "$1,000.00",
+        "$2,500.00 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "Success fees",
+        "$930.10 Cr",
+        "$0.00",
+        "$136.36",
+        "$1,066.46 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "Top-up fees",
+        "$402.50 Cr",
+        "$0.00",
+        "$113.64",
+        "$516.14 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "Balance adjustments",
+        "$40.00 Dr",
+        "$20.00",
+        "$0.00",
+        "$60.00 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Stripe fees",
+        "$380.55 Dr",
+        "$147.69",
+        "$0.00",
+        "$528.24 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Total",
+        "",
+        "$14,562.20",
+        "$14,562.20",
+        ""
+       ],
+       "total": true
+      }
+     ],
+     "notes": [
+      "Dr is what we hold or have spent; Cr is what we owe or have earned."
+     ]
+    }
+   ]
+  },
+  {
+   "fn": "monthReport",
+   "input": {
+    "month": "2027-01",
+    "from": "2026-11-01",
+    "to": "2027-01-31",
+    "ended": true,
+    "first": "2026-09",
+    "last": "2026-12",
+    "closed": {
+     "id": 3,
+     "at": "2026-12-04T01:15:00Z",
+     "by": "Olive Books",
+     "note": "The bank is still looking for one deposit",
+     "undone": [
+      "bank"
+     ],
+     "latest": true
+    },
+    "steps": [
+     {
+      "key": "ended",
+      "must": true,
+      "done": true,
+      "on": "2026-12-01"
+     },
+     {
+      "key": "earlier",
+      "must": true,
+      "done": true,
+      "month": null
+     },
+     {
+      "key": "books",
+      "must": true,
+      "done": true,
+      "off": false,
+      "at": "2026-12-03T16:01:00Z"
+     },
+     {
+      "key": "stripe",
+      "must": false,
+      "done": true,
+      "none": false,
+      "open": 0,
+      "at": "2026-12-04T00:17:00Z"
+     },
+     {
+      "key": "bank",
+      "must": false,
+      "done": false,
+      "none": false,
+      "open": 1,
+      "last_day": "2026-11-30"
+     },
+     {
+      "key": "invoices",
+      "must": false,
+      "done": true,
+      "none": false,
+      "open": 0,
+      "sent": 2
+     },
+     {
+      "key": "hand",
+      "must": false,
+      "look": true,
+      "done": false,
+      "open": 2,
+      "amount": 46.9
+     },
+     {
+      "key": "cashouts",
+      "must": false,
+      "look": true,
+      "done": false,
+      "open": 1,
+      "amount": 60
+     }
+    ],
+    "figures": {
+     "accounts": [
+      {
+       "code": "1100",
+       "opening": 8200,
+       "debit": 5350,
+       "credit": 200,
+       "closing": 13350
+      },
+      {
+       "code": "1110",
+       "opening": 640.5,
+       "debit": 4202.5,
+       "credit": 3987.2,
+       "closing": 855.8
+      },
+      {
+       "code": "1120",
+       "opening": 75,
+       "debit": 922.5,
+       "credit": 940,
+       "closing": 57.5
+      },
+      {
+       "code": "1130",
+       "opening": 550,
+       "debit": 1100,
+       "credit": 550,
+       "closing": 1100
+      },
+      {
+       "code": "2110",
+       "opening": -6480.25,
+       "debit": 2611,
+       "credit": 5020,
+       "closing": -8889.25
+      },
+      {
+       "code": "2120",
+       "opening": 0,
+       "debit": 200,
+       "credit": 260,
+       "closing": -60
+      },
+      {
+       "code": "2200",
+       "opening": -812.4,
+       "debit": 0,
+       "credit": 355,
+       "closing": -1167.4
+      },
+      {
+       "code": "2210",
+       "opening": 38.2,
+       "debit": 8.51,
+       "credit": 0,
+       "closing": 46.71
+      },
+      {
+       "code": "4110",
+       "opening": -14250,
+       "debit": 0,
+       "credit": 2000,
+       "closing": -16250
+      },
+      {
+       "code": "4120",
+       "opening": -1500,
+       "debit": 0,
+       "credit": 1000,
+       "closing": -2500
+      },
+      {
+       "code": "4130",
+       "opening": -930.1,
+       "debit": 0,
+       "credit": 136.36,
+       "closing": -1066.46
+      },
+      {
+       "code": "4140",
+       "opening": -402.5,
+       "debit": 0,
+       "credit": 113.64,
+       "closing": -516.14
+      },
+      {
+       "code": "6110",
+       "opening": 40,
+       "debit": 20,
+       "credit": 0,
+       "closing": 60
+      },
+      {
+       "code": "6120",
+       "opening": 380.55,
+       "debit": 147.69,
+       "credit": 0,
+       "closing": 528.24
+      },
+      {
+       "code": "6190",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      }
+     ],
+     "journals": 214,
+     "counts": {
+      "topup.paid": 61,
+      "listing_fee.paid": 88
+     },
+     "late": {
+      "n": 1,
+      "from": "2026-12-31"
+     },
+     "members": {
+      "held": 10,
+      "holding": 1,
+      "owed": 3.5,
+      "owing": 1
+     },
+     "businesses": {
+      "owed": 110,
+      "owing": 1,
+      "credit": 0
+     }
+    },
+    "before": {
+     "accounts": [
+      {
+       "code": "1100",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "1110",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "1120",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "1130",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "2110",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "2120",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "2200",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "2210",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "4110",
+       "opening": 0,
+       "debit": 0,
+       "credit": 1840,
+       "closing": -1840
+      },
+      {
+       "code": "4120",
+       "opening": 0,
+       "debit": 0,
+       "credit": 1000,
+       "closing": -1000
+      },
+      {
+       "code": "4130",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "4140",
+       "opening": 0,
+       "debit": 0,
+       "credit": 96.5,
+       "closing": -96.5
+      },
+      {
+       "code": "6110",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "6120",
+       "opening": 0,
+       "debit": 131.2,
+       "credit": 0,
+       "closing": 131.2
+      },
+      {
+       "code": "6190",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      }
+     ],
+     "journals": 187,
+     "counts": {},
+     "late": {
+      "n": 0,
+      "from": null
+     }
+    },
+    "names": [
+     {
+      "code": "1100",
+      "name": "Bank account",
+      "kind": "asset",
+      "gst": false,
+      "xero": "1100"
+     },
+     {
+      "code": "1110",
+      "name": "Card payments (Stripe)",
+      "kind": "asset",
+      "gst": false,
+      "xero": "1110"
+     },
+     {
+      "code": "1120",
+      "name": "PayID and bank transfers",
+      "kind": "asset",
+      "gst": false,
+      "xero": "1120"
+     },
+     {
+      "code": "1130",
+      "name": "Business accounts",
+      "kind": "asset",
+      "gst": false,
+      "xero": "1130"
+     },
+     {
+      "code": "2110",
+      "name": "Members' balances",
+      "kind": "liability",
+      "gst": false,
+      "xero": "2110"
+     },
+     {
+      "code": "2120",
+      "name": "Withdrawals to pay",
+      "kind": "liability",
+      "gst": false,
+      "xero": "2120"
+     },
+     {
+      "code": "2200",
+      "name": "GST",
+      "kind": "liability",
+      "gst": false,
+      "xero": "2200"
+     },
+     {
+      "code": "2210",
+      "name": "GST on our costs",
+      "kind": "liability",
+      "gst": false,
+      "xero": "2210"
+     },
+     {
+      "code": "4110",
+      "name": "Listing fees and promotions",
+      "kind": "income",
+      "gst": true,
+      "xero": "4110"
+     },
+     {
+      "code": "4120",
+      "name": "Store fees",
+      "kind": "income",
+      "gst": true,
+      "xero": "4120"
+     },
+     {
+      "code": "4130",
+      "name": "Success fees",
+      "kind": "income",
+      "gst": true,
+      "xero": "4130"
+     },
+     {
+      "code": "4140",
+      "name": "Top-up fees",
+      "kind": "income",
+      "gst": true,
+      "xero": "4140"
+     },
+     {
+      "code": "6110",
+      "name": "Balance adjustments",
+      "kind": "expense",
+      "gst": false,
+      "xero": "6110"
+     },
+     {
+      "code": "6120",
+      "name": "Stripe fees",
+      "kind": "expense",
+      "gst": true,
+      "xero": "6120"
+     },
+     {
+      "code": "6190",
+      "name": "Rounding",
+      "kind": "expense",
+      "gst": false,
+      "xero": "6190"
+     }
+    ],
+    "hand": [
+     {
+      "at": "2026-11-20T01:00:00Z",
+      "kind": "adjustment",
+      "what": null,
+      "amount": 20,
+      "why": "Charged twice for one top-up",
+      "member": "m1",
+      "name": "bushbasher",
+      "by": "Finn Books"
+     },
+     {
+      "at": "2026-11-12T22:30:00Z",
+      "kind": "refund",
+      "what": "a listing fee",
+      "amount": -26.9,
+      "why": "The photos never saved",
+      "member": "m2",
+      "name": "coastal_towing",
+      "by": "Sue Desk"
+     }
+    ],
+    "bas": {
+     "from": "2027-01-01",
+     "to": "2027-01-31",
+     "sales": 6805.15,
+     "gst_sales": 618.65,
+     "purchases": 306.78,
+     "gst_purchases": 27.89,
+     "net": -12.34,
+     "owed_before": 550,
+     "owed_after": 1142,
+     "cash": {
+      "sales": 6213.15,
+      "gst_sales": 564.83,
+      "net": 536.94
+     },
+     "every": "month",
+     "basis": "accruals",
+     "due": "2027-02-22",
+     "ended": false,
+     "closed": false
+    },
+    "xero": {
+     "at": "2026-12-04T01:20:00Z",
+     "after": true
+    },
+    "parts": 1,
+    "settings": {
+     "every": "quarter",
+     "basis": "accruals"
+    },
+    "log": [
+     {
+      "month": "2026-11",
+      "what": "closed",
+      "at": "2026-12-04T01:15:00Z",
+      "why": "The bank is still looking for one deposit",
+      "by": "Olive Books"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "key": "earned",
+     "title": "What Tyrebiter earned",
+     "columns": [
+      "",
+      "January 2027",
+      "December 2026",
+      "Change"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Listing fees and promotions",
+        "$2,000.00",
+        "$1,840.00",
+        "+$160.00"
+       ]
+      },
+      {
+       "cells": [
+        "Store fees",
+        "$1,000.00",
+        "$1,000.00",
+        "no change"
+       ]
+      },
+      {
+       "cells": [
+        "Success fees",
+        "$136.36",
+        "$0.00",
+        "+$136.36"
+       ]
+      },
+      {
+       "cells": [
+        "Top-up fees",
+        "$113.64",
+        "$96.50",
+        "+$17.14"
+       ]
+      },
+      {
+       "cells": [
+        "Our fees, before GST",
+        "$3,250.00",
+        "$2,936.50",
+        "+$313.50"
+       ],
+       "total": true
+      },
+      {
+       "cells": [
+        "Balance adjustments",
+        "$20.00",
+        "$0.00",
+        "+$20.00"
+       ]
+      },
+      {
+       "cells": [
+        "Stripe fees",
+        "$147.69",
+        "$131.20",
+        "+$16.49"
+       ]
+      },
+      {
+       "cells": [
+        "Left after these costs",
+        "$3,082.31",
+        "$2,805.30",
+        "+$277.01"
+       ],
+       "total": true
+      }
+     ],
+     "notes": [
+      "Only what goes through Tyrebiter's own books: your other costs (wages, hosting, what vehicle checks and couriers cost) are in Xero.",
+      "1 thing here belongs to an earlier month (31 December 2026): that month was already closed when it came in."
+     ]
+    },
+    {
+     "key": "held",
+     "title": "At the end of 31 January 2027",
+     "columns": [
+      "",
+      "Amount"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Held for 1 member",
+        "$10.00"
+       ]
+      },
+      {
+       "cells": [
+        "Owed to us by 1 member",
+        "$3.50"
+       ]
+      },
+      {
+       "cells": [
+        "Owed to us by 1 business on its account",
+        "$110.00"
+       ]
+      },
+      {
+       "cells": [
+        "Cash-outs still to pay",
+        "$60.00"
+       ]
+      },
+      {
+       "cells": [
+        "Card payments Stripe hadn't paid out",
+        "$855.80"
+       ]
+      },
+      {
+       "cells": [
+        "PayID and bank transfers not matched to the bank",
+        "$57.50"
+       ]
+      },
+      {
+       "cells": [
+        "GST we owe on it all",
+        "$1,120.69"
+       ]
+      }
+     ],
+     "notes": []
+    },
+    {
+     "key": "bas",
+     "title": "GST for the BAS, January 2027",
+     "columns": [
+      "",
+      "Amount"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Total sales, GST included (G1)",
+        "$6,805.15"
+       ]
+      },
+      {
+       "cells": [
+        "GST on sales (1A)",
+        "$618.65"
+       ]
+      },
+      {
+       "cells": [
+        "GST on purchases (1B)",
+        "$27.89"
+       ]
+      },
+      {
+       "cells": [
+        "To get back",
+        "$12.34"
+       ],
+       "total": true
+      }
+     ],
+     "notes": [
+      "This is on accruals: each fee counts when it's charged. On cash it would be $6,213.15 of sales, $564.83 of GST on them, and $536.94 to pay.",
+      "Only so far: the period hasn't ended. Due to the tax office by 22 February 2027.",
+      "These are only Tyrebiter's own fees and Stripe's. Add everything else you bought and sold, from Xero."
+     ]
+    },
+    {
+     "key": "hand",
+     "title": "Changed by hand",
+     "columns": [
+      "When",
+      "What",
+      "Amount",
+      "Why"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "20 November 2026",
+        "Balance adjusted, bushbasher",
+        "$20.00",
+        "Charged twice for one top-up (Finn Books)"
+       ]
+      },
+      {
+       "cells": [
+        "13 November 2026",
+        "Refund of a listing fee, coastal_towing",
+        "-$26.90",
+        "The photos never saved (Sue Desk)"
+       ]
+      }
+     ],
+     "notes": []
+    },
+    {
+     "key": "accounts",
+     "title": "Each account",
+     "columns": [
+      "",
+      "At the start",
+      "Debits",
+      "Credits",
+      "At the end"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Bank account",
+        "$8,200.00 Dr",
+        "$5,350.00",
+        "$200.00",
+        "$13,350.00 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Card payments (Stripe)",
+        "$640.50 Dr",
+        "$4,202.50",
+        "$3,987.20",
+        "$855.80 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "PayID and bank transfers",
+        "$75.00 Dr",
+        "$922.50",
+        "$940.00",
+        "$57.50 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Business accounts",
+        "$550.00 Dr",
+        "$1,100.00",
+        "$550.00",
+        "$1,100.00 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Members' balances",
+        "$6,480.25 Cr",
+        "$2,611.00",
+        "$5,020.00",
+        "$8,889.25 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "Withdrawals to pay",
+        "$0.00",
+        "$200.00",
+        "$260.00",
+        "$60.00 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "GST",
+        "$812.40 Cr",
+        "$0.00",
+        "$355.00",
+        "$1,167.40 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "GST on our costs",
+        "$38.20 Dr",
+        "$8.51",
+        "$0.00",
+        "$46.71 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Listing fees and promotions",
+        "$14,250.00 Cr",
+        "$0.00",
+        "$2,000.00",
+        "$16,250.00 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "Store fees",
+        "$1,500.00 Cr",
+        "$0.00",
+        "$1,000.00",
+        "$2,500.00 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "Success fees",
+        "$930.10 Cr",
+        "$0.00",
+        "$136.36",
+        "$1,066.46 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "Top-up fees",
+        "$402.50 Cr",
+        "$0.00",
+        "$113.64",
+        "$516.14 Cr"
+       ]
+      },
+      {
+       "cells": [
+        "Balance adjustments",
+        "$40.00 Dr",
+        "$20.00",
+        "$0.00",
+        "$60.00 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Stripe fees",
+        "$380.55 Dr",
+        "$147.69",
+        "$0.00",
+        "$528.24 Dr"
+       ]
+      },
+      {
+       "cells": [
+        "Total",
+        "",
+        "$14,562.20",
+        "$14,562.20",
+        ""
+       ],
+       "total": true
+      }
+     ],
+     "notes": [
+      "Dr is what we hold or have spent; Cr is what we owe or have earned."
+     ]
+    }
+   ]
+  },
+  {
+   "fn": "monthReport",
+   "input": {
+    "month": "2026-11",
+    "from": "2026-11-01",
+    "to": "2026-11-30",
+    "ended": true,
+    "first": "2026-09",
+    "last": "2026-12",
+    "closed": {
+     "id": 3,
+     "at": "2026-12-04T01:15:00Z",
+     "by": "Olive Books",
+     "note": "The bank is still looking for one deposit",
+     "undone": [
+      "bank"
+     ],
+     "latest": true
+    },
+    "steps": [
+     {
+      "key": "ended",
+      "must": true,
+      "done": true,
+      "on": "2026-12-01"
+     },
+     {
+      "key": "earlier",
+      "must": true,
+      "done": true,
+      "month": null
+     },
+     {
+      "key": "books",
+      "must": true,
+      "done": true,
+      "off": false,
+      "at": "2026-12-03T16:01:00Z"
+     },
+     {
+      "key": "stripe",
+      "must": false,
+      "done": true,
+      "none": false,
+      "open": 0,
+      "at": "2026-12-04T00:17:00Z"
+     },
+     {
+      "key": "bank",
+      "must": false,
+      "done": false,
+      "none": false,
+      "open": 1,
+      "last_day": "2026-11-30"
+     },
+     {
+      "key": "invoices",
+      "must": false,
+      "done": true,
+      "none": false,
+      "open": 0,
+      "sent": 2
+     },
+     {
+      "key": "hand",
+      "must": false,
+      "look": true,
+      "done": false,
+      "open": 2,
+      "amount": 46.9
+     },
+     {
+      "key": "cashouts",
+      "must": false,
+      "look": true,
+      "done": false,
+      "open": 1,
+      "amount": 60
+     }
+    ],
+    "figures": {
+     "accounts": [
+      {
+       "code": "1100",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "1110",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "1120",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "1130",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "2110",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "2120",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "2200",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "2210",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "4110",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "4120",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "4130",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "4140",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "6110",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "6120",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      },
+      {
+       "code": "6190",
+       "opening": 0,
+       "debit": 0,
+       "credit": 0,
+       "closing": 0
+      }
+     ],
+     "journals": 0,
+     "counts": {},
+     "late": {
+      "n": 0,
+      "from": null
+     }
+    },
+    "before": null,
+    "names": [
+     {
+      "code": "1100",
+      "name": "Bank account",
+      "kind": "asset",
+      "gst": false,
+      "xero": "1100"
+     },
+     {
+      "code": "1110",
+      "name": "Card payments (Stripe)",
+      "kind": "asset",
+      "gst": false,
+      "xero": "1110"
+     },
+     {
+      "code": "1120",
+      "name": "PayID and bank transfers",
+      "kind": "asset",
+      "gst": false,
+      "xero": "1120"
+     },
+     {
+      "code": "1130",
+      "name": "Business accounts",
+      "kind": "asset",
+      "gst": false,
+      "xero": "1130"
+     },
+     {
+      "code": "2110",
+      "name": "Members' balances",
+      "kind": "liability",
+      "gst": false,
+      "xero": "2110"
+     },
+     {
+      "code": "2120",
+      "name": "Withdrawals to pay",
+      "kind": "liability",
+      "gst": false,
+      "xero": "2120"
+     },
+     {
+      "code": "2200",
+      "name": "GST",
+      "kind": "liability",
+      "gst": false,
+      "xero": "2200"
+     },
+     {
+      "code": "2210",
+      "name": "GST on our costs",
+      "kind": "liability",
+      "gst": false,
+      "xero": "2210"
+     },
+     {
+      "code": "4110",
+      "name": "Listing fees and promotions",
+      "kind": "income",
+      "gst": true,
+      "xero": "4110"
+     },
+     {
+      "code": "4120",
+      "name": "Store fees",
+      "kind": "income",
+      "gst": true,
+      "xero": "4120"
+     },
+     {
+      "code": "4130",
+      "name": "Success fees",
+      "kind": "income",
+      "gst": true,
+      "xero": "4130"
+     },
+     {
+      "code": "4140",
+      "name": "Top-up fees",
+      "kind": "income",
+      "gst": true,
+      "xero": "4140"
+     },
+     {
+      "code": "6110",
+      "name": "Balance adjustments",
+      "kind": "expense",
+      "gst": false,
+      "xero": "6110"
+     },
+     {
+      "code": "6120",
+      "name": "Stripe fees",
+      "kind": "expense",
+      "gst": true,
+      "xero": "6120"
+     },
+     {
+      "code": "6190",
+      "name": "Rounding",
+      "kind": "expense",
+      "gst": false,
+      "xero": "6190"
+     }
+    ],
+    "hand": [
+     {
+      "at": "2026-11-20T01:00:00Z",
+      "kind": "adjustment",
+      "what": null,
+      "amount": 20,
+      "why": null,
+      "member": "m1",
+      "name": null,
+      "by": null
+     }
+    ],
+    "bas": {
+     "from": "2026-10-01",
+     "to": "2026-12-31",
+     "sales": 6805.15,
+     "gst_sales": 618.65,
+     "purchases": 306.78,
+     "gst_purchases": 27.89,
+     "net": 590.76,
+     "owed_before": 550,
+     "owed_after": 1142,
+     "cash": {
+      "sales": 6213.15,
+      "gst_sales": 564.83,
+      "net": 536.94
+     },
+     "every": "quarter",
+     "basis": "accruals",
+     "due": "2027-03-01",
+     "ended": false,
+     "closed": false
+    },
+    "xero": {
+     "at": "2026-12-04T01:20:00Z",
+     "after": true
+    },
+    "parts": 1,
+    "settings": {
+     "every": "quarter",
+     "basis": "accruals"
+    },
+    "log": [
+     {
+      "month": "2026-11",
+      "what": "closed",
+      "at": "2026-12-04T01:15:00Z",
+      "why": "The bank is still looking for one deposit",
+      "by": "Olive Books"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "key": "earned",
+     "title": "What Tyrebiter earned",
+     "columns": [
+      "",
+      "November 2026"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Our fees, before GST",
+        "$0.00"
+       ],
+       "total": true
+      },
+      {
+       "cells": [
+        "Left after these costs",
+        "$0.00"
+       ],
+       "total": true
+      }
+     ],
+     "notes": [
+      "Only what goes through Tyrebiter's own books: your other costs (wages, hosting, what vehicle checks and couriers cost) are in Xero."
+     ]
+    },
+    {
+     "key": "held",
+     "title": "At the end of 30 November 2026",
+     "columns": [
+      "",
+      "Amount"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Held for members",
+        "$0.00"
+       ]
+      },
+      {
+       "cells": [
+        "Owed to us by members",
+        "$0.00"
+       ]
+      },
+      {
+       "cells": [
+        "Owed to us by businesses on their accounts",
+        "$0.00"
+       ]
+      },
+      {
+       "cells": [
+        "Cash-outs still to pay",
+        "$0.00"
+       ]
+      },
+      {
+       "cells": [
+        "Card payments Stripe hadn't paid out",
+        "$0.00"
+       ]
+      },
+      {
+       "cells": [
+        "PayID and bank transfers not matched to the bank",
+        "$0.00"
+       ]
+      },
+      {
+       "cells": [
+        "GST we owe on it all",
+        "$0.00"
+       ]
+      }
+     ],
+     "notes": []
+    },
+    {
+     "key": "bas",
+     "title": "GST for the BAS, October to December 2026",
+     "columns": [
+      "",
+      "Amount"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Total sales, GST included (G1)",
+        "$6,805.15"
+       ]
+      },
+      {
+       "cells": [
+        "GST on sales (1A)",
+        "$618.65"
+       ]
+      },
+      {
+       "cells": [
+        "GST on purchases (1B)",
+        "$27.89"
+       ]
+      },
+      {
+       "cells": [
+        "To pay",
+        "$590.76"
+       ],
+       "total": true
+      }
+     ],
+     "notes": [
+      "This is on accruals: each fee counts when it's charged. On cash it would be $6,213.15 of sales, $564.83 of GST on them, and $536.94 to pay.",
+      "Only so far: the period hasn't ended. Due to the tax office by 1 March 2027.",
+      "These are only Tyrebiter's own fees and Stripe's. Add everything else you bought and sold, from Xero."
+     ]
+    },
+    {
+     "key": "hand",
+     "title": "Changed by hand",
+     "columns": [
+      "When",
+      "What",
+      "Amount",
+      "Why"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "20 November 2026",
+        "Balance adjusted, a member",
+        "$20.00",
+        ""
+       ]
+      }
+     ],
+     "notes": []
+    },
+    {
+     "key": "accounts",
+     "title": "Each account",
+     "columns": [
+      "",
+      "At the start",
+      "Debits",
+      "Credits",
+      "At the end"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Total",
+        "",
+        "$0.00",
+        "$0.00",
+        ""
+       ],
+       "total": true
+      }
+     ],
+     "notes": [
+      "Dr is what we hold or have spent; Cr is what we owe or have earned."
+     ]
+    }
+   ]
+  },
+  {
+   "fn": "bookMoney",
+   "input": 0,
+   "expect": "$0.00|$0.00|-$5.00"
+  },
+  {
+   "fn": "bookMoney",
+   "input": 5,
+   "expect": "$5.00|$5.00 Dr|no change"
+  },
+  {
+   "fn": "bookMoney",
+   "input": -5,
+   "expect": "-$5.00|$5.00 Cr|-$10.00"
+  },
+  {
+   "fn": "bookMoney",
+   "input": 1234.5,
+   "expect": "$1,234.50|$1,234.50 Dr|+$1,229.50"
+  },
+  {
+   "fn": "bookMoney",
+   "input": -0.004,
+   "expect": "$0.00|$0.00|-$5.00"
+  },
+  {
+   "fn": "bookMoney",
+   "input": 0.005,
+   "expect": "$0.01|$0.01 Dr|-$4.99"
+  },
+  {
+   "fn": "bookMoney",
+   "input": 1234567.89,
+   "expect": "$1,234,567.89|$1,234,567.89 Dr|+$1,234,562.89"
+  },
+  {
+   "fn": "bookMoney",
+   "input": -1000,
+   "expect": "-$1,000.00|$1,000.00 Cr|-$1,005.00"
+  },
+  {
+   "fn": "bookMoney",
+   "input": 0.30000000000000004,
+   "expect": "$0.30|$0.30 Dr|-$4.70"
+  },
+  {
+   "fn": "monthWords",
+   "input": {
+    "to": "2026-11-30",
+    "from": "2026-11-01",
+    "m": "2026-11"
+   },
+   "expect": "30 November 2026|November 2026|2026-10|2026-12"
+  },
+  {
+   "fn": "monthWords",
+   "input": {
+    "to": "2027-02-28",
+    "from": "2026-12-01",
+    "m": "2027-01"
+   },
+   "expect": "28 February 2027|December to February 2027|2026-12|2027-02"
+  },
+  {
+   "fn": "monthWords",
+   "input": {
+    "to": "2026-12-31",
+    "from": "2026-10-01",
+    "m": "2026-12"
+   },
+   "expect": "31 December 2026|October to December 2026|2026-11|2027-01"
+  },
+  {
    "fn": "methodWords",
    "input": {
     "payBy": "direct_debit",
@@ -379658,6 +382634,15 @@
         ]
        }
       },
+      "month_end": {
+       "at": "2026-12-16T04:00:00.000456+00:00",
+       "value": {
+        "used": true,
+        "open": "2026-10",
+        "days": 41,
+        "changed": []
+       }
+      },
       "oncall": {
        "at": "",
        "value": {
@@ -379996,6 +382981,14 @@
       "title": "5 prices changed outside Prices",
       "detail": "Basic auction listing, under $5,000: $25 in the settings, $19 on Prices. Top-up fee: nothing in the settings, 2.5% (at least $1) on Prices. A price: $3 in the settings, nothing on Prices. And 2 more.",
       "fix": "Members weren't told as the Terms promise. Open Admin → Prices and put the catalogue's prices back, then plan the change there."
+     },
+     {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "warn",
+      "title": "October 2026 hasn't been closed",
+      "detail": "It ended 41 days ago.",
+      "fix": "Open Admin → Month-end: it says what's left to do."
      },
      {
       "key": "jobs.daily",
@@ -380559,6 +383552,15 @@
        "at": "2026-12-15T07:00:00.000Z",
        "value": {}
       },
+      "month_end": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "used": true,
+        "open": "2026-10",
+        "days": 41,
+        "changed": []
+       }
+      },
       "watcher": {
        "at": "2026-12-17T09:44:59.999Z",
        "value": "x"
@@ -380888,6 +383890,14 @@
       "fix": "If the clock is running, look for its errors below."
      },
      {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "warn",
+      "title": "Month-end hasn't been checked for 2 days",
+      "detail": "The clock checks the closed months each night.",
+      "fix": "If the clock is running, look for its errors below."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -380993,6 +384003,14 @@
         "added": 9,
         "recorded": 3,
         "matched_now": 4
+       }
+      },
+      "month_end": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "used": true,
+        "open": "2026-13",
+        "days": "16"
        }
       },
       "oncall_reply": {
@@ -381280,6 +384298,14 @@
       "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
      },
      {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "warn",
+      "title": "A month hasn't been closed",
+      "detail": "It ended 16 days ago.",
+      "fix": "Open Admin → Month-end: it says what's left to do."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -381388,6 +384414,15 @@
      "admins_added_day": 0,
      "admin_refused_hour": 0,
      "marks": {
+      "month_end": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "used": true,
+        "open": "2026-01",
+        "days": 1,
+        "changed": null
+       }
+      },
       "oncall": {
        "at": null,
        "value": {
@@ -381744,6 +384779,14 @@
       "title": "No public holidays are listed",
       "detail": "Payment due dates and the cooling-off period after an auction count business days. With nothing listed, both count public holidays as ordinary working days, so a cooling-off period can end before the buyer's right to cancel does.",
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
+     },
+     {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "warn",
+      "title": "Month-end hasn't been checked for 2 days",
+      "detail": "The clock checks the closed months each night.",
+      "fix": "If the clock is running, look for its errors below."
      },
      {
       "key": "jobs.daily",
@@ -383136,6 +386179,10 @@
          }
         ]
        }
+      },
+      "month_end": {
+       "at": "2026-12-17T08:00:00.000Z",
+       "value": []
       },
       "status_site": {
        "at": "",
@@ -385935,6 +388982,10 @@
         ]
        }
       },
+      "month_end": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": []
+      },
       "screening": {
        "at": "2026-12-17T09:59:40.000456+00:00",
        "value": {}
@@ -387231,6 +390282,15 @@
       "stripe": {
        "at": "2026-12-17T07:30:00.000Z",
        "value": {}
+      },
+      "month_end": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "used": false,
+        "open": "2026-11",
+        "days": 60,
+        "changed": []
+       }
       },
       "background": {
        "at": "2026-12-12T10:00:00.000456+00:00",
@@ -390301,6 +393361,10 @@
         "healed": 0.4
        }
       },
+      "month_end": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {}
+      },
       "screening": {
        "at": "2026-12-17T09:45:00.000Z",
        "value": {
@@ -391983,6 +395047,14 @@
         "stores": 0.4
        }
       },
+      "month_end": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "used": true,
+        "open": "",
+        "days": 90
+       }
+      },
       "watcher": {
        "at": "2026-12-17T09:45:00.000Z",
        "value": {
@@ -392282,6 +395354,13 @@
       "title": "What's on show hasn't been checked for 2 days",
       "detail": "The clock checks every live listing and every store on show each night.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "ok",
+      "title": "Month-end is up to date",
+      "detail": "Checked 2 days ago: every closed month is as it was closed."
      },
      {
       "key": "setup.form9",
@@ -392802,6 +395881,16 @@
         "stores": 0.4
        }
       },
+      "month_end": {
+       "at": "2026-12-12T10:00:00.000456+00:00",
+       "value": {
+        "used": true,
+        "changed": [
+         null,
+         3
+        ]
+       }
+      },
       "screening": {
        "at": "2026-12-17T09:45:00.000Z",
        "value": {
@@ -393083,6 +396172,14 @@
       "detail": "Checked 40 seconds ago: every live listing's package and extras, and every store on show, has a payment or a free promotion behind it."
      },
      {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "fail",
+      "title": "A month has changed since it was closed",
+      "detail": "So have 1 more. What's in the books now isn't what was closed, and what your accountant was given.",
+      "fix": "Ask Claude about it. Nothing on the site can change a closed month, so something reached the books another way."
+     },
+     {
       "key": "money.autopay",
       "area": "Money",
       "status": "ok",
@@ -393131,7 +396228,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -394144,6 +397241,10 @@
         "problems": "2"
        }
       },
+      "month_end": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": []
+      },
       "screening": {
        "at": "2026-12-17T09:57:00.000Z",
        "value": {
@@ -395121,6 +398222,15 @@
         ]
        }
       },
+      "month_end": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "used": true,
+        "open": "2026-11",
+        "days": 15,
+        "changed": []
+       }
+      },
       "status_site": {
        "at": "2026-12-17T09:44:59.999Z",
        "value": null
@@ -395486,6 +398596,14 @@
       "title": "7 listings and 2 stores on show beyond what was paid for or given",
       "detail": "Listing 1 shows a promotion, but nothing was paid for or given. Listing 2 (xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx) shows Premium, but Basic was paid for or given. The store #4 is on show past what's been paid for. And 6 more.",
       "fix": "Open each listing on Admin → Listings and give it what it shows (saying why), or put it back. For a store, check its payments on Admin → Stores."
+     },
+     {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "warn",
+      "title": "November 2026 hasn't been closed",
+      "detail": "It ended 15 days ago.",
+      "fix": "Open Admin → Month-end: it says what's left to do."
      },
      {
       "key": "setup.form9",
@@ -396587,6 +399705,15 @@
         "problems": -1
        }
       },
+      "month_end": {
+       "at": "2026-12-16T04:00:00.000456+00:00",
+       "value": {
+        "used": true,
+        "open": "2026-10",
+        "days": 41,
+        "changed": []
+       }
+      },
       "screening": {
        "at": "2026-12-17T09:59:40.000Z",
        "value": {
@@ -396894,6 +400021,14 @@
       "status": "ok",
       "title": "The bank statement matches our books",
       "detail": "Uploaded 8 minutes ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
+     },
+     {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "warn",
+      "title": "October 2026 hasn't been closed",
+      "detail": "It ended 41 days ago.",
+      "fix": "Open Admin → Month-end: it says what's left to do."
      },
      {
       "key": "setup.form9",
@@ -400402,6 +403537,15 @@
         "total": -0.5
        }
       },
+      "month_end": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "used": true,
+        "open": null,
+        "days": null,
+        "changed": []
+       }
+      },
       "status_site": {
        "at": "",
        "value": "x"
@@ -400706,6 +403850,13 @@
       "title": "The money ledger doesn't add up",
       "detail": "The books don't add up to nothing.",
       "fix": "Open Admin → Money to see the books, and ask Claude about it. Something moved money without the ledger knowing."
+     },
+     {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "ok",
+      "title": "Month-end is up to date",
+      "detail": "Checked 2 days ago: every closed month is as it was closed."
      },
      {
       "key": "setup.form9",
@@ -401242,6 +404393,10 @@
         "members_gap": 25.5
        }
       },
+      "month_end": {
+       "at": "2026-12-17T09:58:20.000456+00:00",
+       "value": null
+      },
       "watcher": {
        "at": "",
        "value": {
@@ -401625,6 +404780,15 @@
         "recorded": 2
        }
       },
+      "month_end": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "used": true,
+        "open": 7,
+        "days": "x",
+        "changed": "x"
+       }
+      },
       "screening": {
        "at": "2026-12-17T08:00:00.000456+00:00",
        "value": {}
@@ -401891,6 +405055,14 @@
       "title": "The bank statement hasn't been uploaded for 5 days",
       "detail": "PayID and bank top-ups wait for the statement, unless someone records them by hand on Balances.",
       "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
+     },
+     {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "warn",
+      "title": "Month-end hasn't been checked for 2 days",
+      "detail": "The clock checks the closed months each night.",
+      "fix": "If the clock is running, look for its errors below."
      },
      {
       "key": "jobs.daily",
@@ -403288,6 +406460,14 @@
       "bank": {
        "at": "2026-12-13T10:00:00.000Z",
        "value": {}
+      },
+      "month_end": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "used": "true",
+        "open": "2026-11",
+        "days": 60
+       }
       },
       "status_site": {
        "at": "2026-12-17T09:45:00.000Z",
@@ -405513,6 +408693,15 @@
         "stores": null
        }
       },
+      "month_end": {
+       "at": "2026-12-17T08:00:00.000456+00:00",
+       "value": {
+        "used": true,
+        "open": "2026-11",
+        "days": 3,
+        "changed": []
+       }
+      },
       "screening": {
        "at": "2026-12-17T09:58:20.000456+00:00",
        "value": {
@@ -405855,6 +409044,13 @@
       "title": "2 listings on show beyond what was paid for or given",
       "detail": " And 2 more.",
       "fix": "Open each listing on Admin → Listings and give it what it shows (saying why), or put it back. For a store, check its payments on Admin → Stores."
+     },
+     {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "ok",
+      "title": "Month-end is up to date",
+      "detail": "Checked 2 hours ago: every closed month is as it was closed, and November 2026 is next."
      },
      {
       "key": "setup.form9",
@@ -406371,6 +409567,17 @@
         "products": "x"
        }
       },
+      "month_end": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "used": true,
+        "changed": [
+         "2026-08",
+         "2026-09",
+         "2026-10"
+        ]
+       }
+      },
       "watcher": {
        "at": "2026-12-17T08:00:00.000Z",
        "value": {
@@ -406648,6 +409855,14 @@
       "detail": "Checked 8 minutes ago: members are charged the catalogue's prices, and every change was planned with its notice."
      },
      {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "fail",
+      "title": "August 2026 has changed since it was closed",
+      "detail": "So have 2 more. What's in the books now isn't what was closed, and what your accountant was given.",
+      "fix": "Ask Claude about it. Nothing on the site can change a closed month, so something reached the books another way."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -406666,7 +409881,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -406774,6 +409989,10 @@
          }
         ]
        }
+      },
+      "month_end": {
+       "at": "2026-12-17T09:52:00.000Z",
+       "value": []
       },
       "screening": {
        "at": "2026-12-17T09:58:20.000456+00:00",
@@ -409562,6 +412781,15 @@
        "at": "2026-12-17T07:30:00.000Z",
        "value": {}
       },
+      "month_end": {
+       "at": "2026-12-16T04:00:00.000Z",
+       "value": {
+        "used": true,
+        "open": "2026-11",
+        "days": 15,
+        "changed": []
+       }
+      },
       "screening": {
        "at": "2026-12-17T09:52:00.000Z",
        "value": {
@@ -409910,6 +413138,14 @@
       "status": "ok",
       "title": "Stripe matches our books",
       "detail": "Matched 3 hours ago: every card payment Stripe took is recorded, and its fees and payouts are in the books."
+     },
+     {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "warn",
+      "title": "November 2026 hasn't been closed",
+      "detail": "It ended 15 days ago.",
+      "fix": "Open Admin → Month-end: it says what's left to do."
      },
      {
       "key": "setup.form9",
@@ -411330,6 +414566,15 @@
        "at": "2026-12-16T04:00:00.000Z",
        "value": {}
       },
+      "month_end": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": {
+        "used": true,
+        "open": "2026-11",
+        "days": 3,
+        "changed": []
+       }
+      },
       "watcher": {
        "at": "2026-12-17T09:45:00.000Z",
        "value": {
@@ -411638,6 +414883,13 @@
       "area": "Setup",
       "status": "ok",
       "title": "Public holidays listed to 2027-12-31"
+     },
+     {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "ok",
+      "title": "Month-end is up to date",
+      "detail": "Checked 20 seconds ago: every closed month is as it was closed, and November 2026 is next."
      },
      {
       "key": "setup.form9",
@@ -412214,6 +415466,15 @@
         "products": []
        }
       },
+      "month_end": {
+       "at": "2026-12-17T09:58:20.000456+00:00",
+       "value": {
+        "used": false,
+        "open": "2026-11",
+        "days": 60,
+        "changed": []
+       }
+      },
       "status_site": {
        "at": "2026-12-17T09:58:20.000456+00:00",
        "value": {
@@ -412660,6 +415921,15 @@
        "at": "2026-12-14T22:00:00.000Z",
        "value": {}
       },
+      "month_end": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "used": true,
+        "open": "2026-11",
+        "days": 15,
+        "changed": []
+       }
+      },
       "screening": {
        "at": "2026-12-17T09:45:00.000Z",
        "value": {
@@ -413007,6 +416277,14 @@
       "fix": "Press Check now on Admin → Money. If the clock is running, look for its errors below."
      },
      {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "warn",
+      "title": "November 2026 hasn't been closed",
+      "detail": "It ended 15 days ago.",
+      "fix": "Open Admin → Month-end: it says what's left to do."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "warn",
@@ -413107,6 +416385,15 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:52:00.000Z",
        "value": {}
+      },
+      "month_end": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "used": false,
+        "open": "2026-11",
+        "days": 60,
+        "changed": []
+       }
       },
       "screening": {
        "at": "2026-12-17T09:52:00.000Z",
@@ -414964,6 +418251,14 @@
         ]
        }
       },
+      "month_end": {
+       "at": "2026-12-17T09:58:20.000456+00:00",
+       "value": {
+        "used": "true",
+        "open": "2026-11",
+        "days": 60
+       }
+      },
       "watcher": {
        "at": "",
        "value": {
@@ -415365,6 +418660,10 @@
         "recorded": 3,
         "matched_now": 4
        }
+      },
+      "month_end": {
+       "at": "2026-12-17T09:57:00.000456+00:00",
+       "value": []
       },
       "screening": {
        "at": "2026-12-17T08:00:00.000456+00:00",
@@ -415861,6 +419160,14 @@
         ]
        }
       },
+      "month_end": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "used": true,
+        "open": "2026-13",
+        "days": "16"
+       }
+      },
       "screening": {
        "at": "2026-12-17T09:44:59.999Z",
        "value": {
@@ -416174,6 +419481,14 @@
       "fix": "Open each listing on Admin → Listings and give it what it shows (saying why), or put it back. For a store, check its payments on Admin → Stores."
      },
      {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "warn",
+      "title": "Month-end hasn't been checked for 5 days",
+      "detail": "The clock checks the closed months each night.",
+      "fix": "If the clock is running, look for its errors below."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -416298,6 +419613,10 @@
          "x"
         ]
        }
+      },
+      "month_end": {
+       "at": "2026-12-17T09:59:40.000Z",
+       "value": "x"
       },
       "oncall_reply": {
        "at": "2026-12-17T08:00:00.000Z",
@@ -419074,6 +422393,10 @@
         "stores": 0.4
        }
       },
+      "month_end": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": []
+      },
       "screening": {
        "at": "2026-12-17T09:44:59.999Z",
        "value": {
@@ -420043,6 +423366,17 @@
        "at": "2026-12-15T08:00:00.000Z",
        "value": {}
       },
+      "month_end": {
+       "at": "2026-12-16T04:00:00.000456+00:00",
+       "value": {
+        "used": true,
+        "changed": [
+         "2026-08",
+         "2026-09",
+         "2026-10"
+        ]
+       }
+      },
       "status_site_error": {
        "at": "",
        "value": {
@@ -420361,6 +423695,14 @@
       "detail": "Checked 2 days ago: every live listing's package and extras, and every store on show, has a payment or a free promotion behind it."
      },
      {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "fail",
+      "title": "August 2026 has changed since it was closed",
+      "detail": "So have 2 more. What's in the books now isn't what was closed, and what your accountant was given.",
+      "fix": "Ask Claude about it. Nothing on the site can change a closed month, so something reached the books another way."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -420392,7 +423734,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -420938,6 +424280,14 @@
         "products": "x"
        }
       },
+      "month_end": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "used": true,
+        "open": "2026-13",
+        "days": "16"
+       }
+      },
       "status_site": {
        "at": "2026-12-17T08:00:00.000Z",
        "value": "x"
@@ -421256,6 +424606,14 @@
       "status": "ok",
       "title": "Every price is what Prices says",
       "detail": "Checked 3 minutes ago: members are charged the catalogue's prices, and every change was planned with its notice."
+     },
+     {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "warn",
+      "title": "Month-end hasn't been checked for 2 days",
+      "detail": "The clock checks the closed months each night.",
+      "fix": "If the clock is running, look for its errors below."
      },
      {
       "key": "money.autopay",
@@ -421928,6 +425286,15 @@
         ]
        }
       },
+      "month_end": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "used": true,
+        "open": "2026-01",
+        "days": 1,
+        "changed": null
+       }
+      },
       "oncall": {
        "at": "2026-12-17T09:52:00.000456+00:00",
        "value": {
@@ -422258,6 +425625,13 @@
       "fix": "Open each listing on Admin → Listings and give it what it shows (saying why), or put it back. For a store, check its payments on Admin → Stores."
      },
      {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "ok",
+      "title": "Month-end is up to date",
+      "detail": "Checked 3 minutes ago: every closed month is as it was closed, and January 2026 is next."
+     },
+     {
       "key": "money.autopay",
       "area": "Money",
       "status": "fail",
@@ -422401,6 +425775,10 @@
       "catalogue": {
        "at": "2026-12-15T07:00:00.000Z",
        "value": {}
+      },
+      "month_end": {
+       "at": "2026-12-16T04:00:00.000456+00:00",
+       "value": []
       },
       "status_site": {
        "at": null,
@@ -423354,6 +426732,16 @@
        "at": "2026-12-17T08:00:00.000Z",
        "value": {}
       },
+      "month_end": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "used": true,
+        "changed": [
+         null,
+         3
+        ]
+       }
+      },
       "status_site": {
        "at": "",
        "value": {
@@ -423653,6 +427041,14 @@
       "fix": "Add next year's dates to the public_holidays table, with the state each one applies in ('' means every state). Fair Work publishes them per state."
      },
      {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "fail",
+      "title": "A month has changed since it was closed",
+      "detail": "So have 1 more. What's in the books now isn't what was closed, and what your accountant was given.",
+      "fix": "Ask Claude about it. Nothing on the site can change a closed month, so something reached the books another way."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -423687,7 +427083,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -424675,6 +428071,16 @@
         "products": "x"
        }
       },
+      "month_end": {
+       "at": "2026-12-17T09:59:20.000Z",
+       "value": {
+        "used": true,
+        "changed": [
+         null,
+         3
+        ]
+       }
+      },
       "oncall": {
        "at": "2026-12-16T04:00:00.000Z",
        "value": {
@@ -424980,6 +428386,14 @@
       "detail": "Checked 3 minutes ago: members are charged the catalogue's prices, and every change was planned with its notice."
      },
      {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "fail",
+      "title": "A month has changed since it was closed",
+      "detail": "So have 1 more. What's in the books now isn't what was closed, and what your accountant was given.",
+      "fix": "Ask Claude about it. Nothing on the site can change a closed month, so something reached the books another way."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -425035,7 +428449,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -425105,6 +428519,10 @@
         "problems": "2",
         "healed": null
        }
+      },
+      "month_end": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": []
       },
       "status_site": {
        "at": "2026-12-17T09:45:00.000Z",
@@ -425509,6 +428927,14 @@
         "read": 2
        }
       },
+      "month_end": {
+       "at": "2026-12-12T10:00:00.000456+00:00",
+       "value": {
+        "used": true,
+        "open": "2026-13",
+        "days": "16"
+       }
+      },
       "oncall": {
        "at": "2026-12-17T09:57:00.000Z",
        "value": {
@@ -425836,6 +429262,14 @@
       "fix": "Press Match with Stripe now on Admin → Money. If Stripe doesn't answer, check its key; if the clock is running, look for its errors below."
      },
      {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "warn",
+      "title": "Month-end hasn't been checked for 5 days",
+      "detail": "The clock checks the closed months each night.",
+      "fix": "If the clock is running, look for its errors below."
+     },
+     {
       "key": "money.autopay",
       "area": "Money",
       "status": "warn",
@@ -425975,6 +429409,14 @@
        "value": {
         "stores": 1,
         "examples": "x"
+       }
+      },
+      "month_end": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "used": true,
+        "open": "2026-13",
+        "days": "16"
        }
       },
       "status_site": {
@@ -426268,6 +429710,14 @@
       "title": "1 store on show beyond what was paid for or given",
       "detail": " And 1 more.",
       "fix": "Open each listing on Admin → Listings and give it what it shows (saying why), or put it back. For a store, check its payments on Admin → Stores."
+     },
+     {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "warn",
+      "title": "Month-end hasn't been checked for 2 days",
+      "detail": "The clock checks the closed months each night.",
+      "fix": "If the clock is running, look for its errors below."
      },
      {
       "key": "jobs.daily",
@@ -427282,6 +430732,15 @@
         ]
        }
       },
+      "month_end": {
+       "at": "2026-12-12T10:00:00.000Z",
+       "value": {
+        "used": false,
+        "open": "2026-11",
+        "days": 60,
+        "changed": []
+       }
+      },
       "screening": {
        "at": "2026-12-17T09:57:00.000Z",
        "value": {
@@ -427794,6 +431253,14 @@
         "examples": "x"
        }
       },
+      "month_end": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "used": true,
+        "open": "",
+        "days": 90
+       }
+      },
       "oncall": {
        "at": "2026-12-17T09:52:00.000Z",
        "value": []
@@ -428101,6 +431568,14 @@
       "fix": "Open each listing on Admin → Listings and give it what it shows (saying why), or put it back. For a store, check its payments on Admin → Stores."
      },
      {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "warn",
+      "title": "Month-end hasn't been checked for 2 days",
+      "detail": "The clock checks the closed months each night.",
+      "fix": "If the clock is running, look for its errors below."
+     },
+     {
       "key": "jobs.daily",
       "area": "Background jobs",
       "status": "ok",
@@ -428184,6 +431659,15 @@
        "value": {
         "problems": 3,
         "lines": 40
+       }
+      },
+      "month_end": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "used": false,
+        "open": "2026-11",
+        "days": 60,
+        "changed": []
        }
       },
       "screening": {
@@ -428573,6 +432057,17 @@
        "at": "2026-12-12T22:00:00.000Z",
        "value": {}
       },
+      "month_end": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "used": true,
+        "changed": [
+         "2026-08",
+         "2026-09",
+         "2026-10"
+        ]
+       }
+      },
       "watcher": {
        "at": "2026-12-17T09:44:59.999Z",
        "value": []
@@ -428894,6 +432389,14 @@
       "fix": "Download the latest statement from internet banking as a CSV file and upload it on Admin → Money."
      },
      {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "fail",
+      "title": "August 2026 has changed since it was closed",
+      "detail": "So have 2 more. What's in the books now isn't what was closed, and what your accountant was given.",
+      "fix": "Ask Claude about it. Nothing on the site can change a closed month, so something reached the books another way."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "warn",
@@ -428944,7 +432447,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -431425,6 +434928,10 @@
         "examples": "x"
        }
       },
+      "month_end": {
+       "at": "2026-12-12T10:00:00.000456+00:00",
+       "value": []
+      },
       "status_site": {
        "at": null,
        "value": {
@@ -433597,6 +437104,15 @@
         ]
        }
       },
+      "month_end": {
+       "at": "2026-12-17T09:59:20.000456+00:00",
+       "value": {
+        "used": false,
+        "open": "2026-11",
+        "days": 60,
+        "changed": []
+       }
+      },
       "screening": {
        "at": "2026-12-17T09:45:00.000Z",
        "value": {
@@ -434422,6 +437938,14 @@
         "examples": []
        }
       },
+      "month_end": {
+       "at": "2026-12-17T09:57:00.000Z",
+       "value": {
+        "used": true,
+        "open": "",
+        "days": 90
+       }
+      },
       "oncall": {
        "at": "2026-12-17T09:57:00.000Z",
        "value": "x"
@@ -434774,6 +438298,13 @@
       "title": "What's on show hasn't been checked for 2 days",
       "detail": "The clock checks every live listing and every store on show each night.",
       "fix": "If the clock is running, look for its errors below."
+     },
+     {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "ok",
+      "title": "Month-end is up to date",
+      "detail": "Checked 3 minutes ago: every closed month is as it was closed."
      },
      {
       "key": "setup.form9",
@@ -435354,6 +438885,10 @@
      "admins_added_day": 0,
      "admin_refused_hour": 0,
      "marks": {
+      "month_end": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": "x"
+      },
       "status_site": {
        "at": "2026-12-17T09:57:00.000456+00:00",
        "value": {
@@ -438531,6 +442066,14 @@
        "at": "2026-12-17T09:59:20.000456+00:00",
        "value": {}
       },
+      "month_end": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "used": "true",
+        "open": "2026-11",
+        "days": 60
+       }
+      },
       "status_site_error": {
        "at": "2026-12-17T09:58:20.000456+00:00",
        "value": {
@@ -439822,6 +443365,17 @@
         ]
        }
       },
+      "month_end": {
+       "at": "2026-12-15T08:00:00.000Z",
+       "value": {
+        "used": true,
+        "changed": [
+         "2026-08",
+         "2026-09",
+         "2026-10"
+        ]
+       }
+      },
       "status_site": {
        "at": "",
        "value": {
@@ -440135,6 +443689,14 @@
       "fix": "Open each listing on Admin → Listings and give it what it shows (saying why), or put it back. For a store, check its payments on Admin → Stores."
      },
      {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "fail",
+      "title": "August 2026 has changed since it was closed",
+      "detail": "So have 2 more. What's in the books now isn't what was closed, and what your accountant was given.",
+      "fix": "Ask Claude about it. Nothing on the site can change a closed month, so something reached the books another way."
+     },
+     {
       "key": "setup.form9",
       "area": "Setup",
       "status": "fail",
@@ -440168,7 +443730,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -440688,6 +444250,15 @@
         "recorded": 2
        }
       },
+      "month_end": {
+       "at": "2026-12-15T07:00:00.000Z",
+       "value": {
+        "used": true,
+        "open": "2026-11",
+        "days": 3,
+        "changed": []
+       }
+      },
       "screening": {
        "at": "2026-12-12T10:00:00.000Z",
        "value": {
@@ -440961,6 +444532,14 @@
       "status": "ok",
       "title": "The bank statement matches our books",
       "detail": "Uploaded 4 days ago: every line is matched to a top-up, a cash-out or one of Stripe's payouts, or dealt with."
+     },
+     {
+      "key": "money.month_end",
+      "area": "Money",
+      "status": "warn",
+      "title": "Month-end hasn't been checked for 2 days",
+      "detail": "The clock checks the closed months each night.",
+      "fix": "If the clock is running, look for its errors below."
      },
      {
       "key": "jobs.daily",

@@ -18789,6 +18789,170 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`delete from queue_waits where kind = 'apiapp'`);
 }
 
+// ---------- month-end (migration 172): what's left to do, the figures, the GST, and closing a month so nothing's posted into it again ----------
+{
+  let r, q;
+  const S = { OWN: '1720aaaa-0000-4000-8000-000000000172', FIN: '1720bbbb-0000-4000-8000-000000000172', SUP: '1720cccc-0000-4000-8000-000000000172', M1: '1720dddd-0000-4000-8000-000000000172', M2: '1720eeee-0000-4000-8000-000000000172', BIZ: '1720ffff-0000-4000-8000-000000000172' };
+  Object.assign(U, { S172: S.M1 });
+  await c.query(`insert into auth.users (id, email) select id::uuid, 'm' || n || '172@x.example' from unnest($1::text[]) with ordinality t(id, n)`, [Object.values(S)]);
+  for (const [id, roles, name] of [[S.OWN, '{owner}', 'Olive'], [S.FIN, '{finance}', 'Finn'], [S.SUP, '{support}', 'Sue']]) {
+    await c.query(`update profiles set role = 'admin', first_name = $2, last_name = 'Books' where id = $1`, [id, name]);
+    await c.query(`update staff_members set roles = $2::text[] where user_id = $1`, [id, roles]);
+  }
+  await c.query(`insert into member_names (user_id, name) values ($1, 'firstmate172'), ($2, 'deckhand172')`, [S.M1, S.M2]);
+  await c.query(`update profiles set membership = 'business', company_name = 'Wattle Spares Pty Ltd', abn = '51824753556' where id = $1`, [S.BIZ]);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const staff = async (id, sql, params = []) => {
+    await c.query('begin');
+    try {
+      await c.query('set local role authenticated');
+      await c.query(`select set_config('request.jwt.claims', $1, true), set_config('tyrebiter.staff', $2, true)`, [JSON.stringify({ sub: id, role: 'authenticated', aal: 'aal2' }), id]);
+      const res = await c.query(sql, params); await c.query('commit'); return { x: Object.values(res.rows[0] ?? {})[0] };
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+  const one = async (sql, params = []) => Object.values((await c.query(sql, params)).rows[0] ?? {})[0];
+
+  // the books start again from nothing (what the tests above did to them left them out of step), in 2024
+  await c.query(`set session_replication_role = replica`);
+  for (const t of ['ledger_lines', 'ledger_journals', 'balance_entries', 'balance_topups', 'balance_withdrawals', 'listing_fees', 'service_sales', 'store_payments', 'billing_charges', 'billing_payments', 'billing_invoices', 'fee_refunds', 'stripe_lines', 'bank_lines']) await c.query(`delete from ${t}`);
+  await c.query(`delete from health_marks where key in ('ledger', 'stripe', 'bank', 'month_end')`);
+  await c.query(`set session_replication_role = origin`);
+  const LOT = Number(await one(`select id from lots order by id limit 1`));
+  const topup = async (who, amount, fee, when, method = 'bank') => {
+    const id = await one(`insert into balance_topups (user_id, amount, fee, total, method, status, created_at, paid_at) values ($1, $2, $3, $2::numeric + $3::numeric, $5, 'paid', $4, $4) returning id`, [who, amount, fee, when, method]);
+    await c.query(`insert into balance_entries (user_id, kind, amount, topup_id, created_at) values ($1, 'topup', $2, $3, $4)`, [who, amount, id, when]);
+    return id;
+  };
+  const listing = async (who, amount, when) => {
+    const e = await one(`insert into balance_entries (user_id, kind, amount, lot_id, created_at) values ($1, 'listing_fee', $2, $3, $4) returning id`, [who, -amount, LOT, when]);
+    return one(`insert into listing_fees (lot_id, seller_id, kind, amount, gst, status, stripe_payment_intent, paid_at, created_at) values ($1, $2, 'fee', $3::numeric, round($3::numeric / 11, 2), 'paid', 'balance:' || $4, $5, $5) returning id`, [LOT, who, amount, e, when]);
+  };
+  // January: a $100 top-up, and a $33 listing at half past eleven on the last night; $44 of listing on $20 leaves another member owing $24
+  await topup(S.M1, 100, 2.5, '2024-01-10 09:00+10'); await listing(S.M1, 33, '2024-01-31 23:30+10');
+  await topup(S.M2, 20, 1, '2024-01-15 09:00+10'); await listing(S.M2, 44, '2024-01-20 09:00+10');
+  // February: a business puts $110 on its account; our team puts a member's balance up $5
+  const ACC = await one(`insert into billing_accounts (user_id, status, credit_limit) values ($1, 'open', 3000) returning id`, [S.BIZ]);
+  const INV = await one(`insert into billing_invoices (account_id, user_id, month, issued_at, issued_on, due_on, total, gst, billed_to) values ($1, $2, '2024-02-01', '2024-03-01 00:05+10', '2024-03-01', '2024-03-20', 110, 10, '{}') returning id`, [ACC, S.BIZ]);
+  await c.query(`insert into billing_charges (account_id, user_id, kind, amount, gst, fee_account, charged_at, invoice_id) values ($1, $2, 'store', 110, 10, '4120', '2024-02-05 10:00+10', $3)`, [ACC, S.BIZ, INV]);
+  await c.query(`insert into balance_entries (user_id, kind, amount, note, created_by, created_at) values ($1, 'adjustment', 5, 'Sorry about the wait on the phone', $2, '2024-02-20 11:00+10')`, [S.M1, S.FIN]);
+  // March: the business pays
+  await c.query(`insert into billing_payments (account_id, user_id, amount, method, status, paid_at) values ($1, $2, 110, 'transfer', 'paid', '2024-03-18 09:00+10')`, [ACC, S.BIZ]);
+  ok('books: they add up to begin with', same(((x) => [x.total, x.unbalanced, x.members_off, x.unposted])(await one(`select ledger_check()`)), [0, 0, 0, 0]), JSON.stringify(await one(`select ledger_check()`)));
+
+  // ---- the figures
+  const fig = async (from, to) => { const x = await one(`select month_figures($1, $2)`, [from, to]); return { ...x, a: Object.fromEntries(x.accounts.map((a) => [a.code, a])) }; };
+  let f = await fig('2024-01-01', '2024-01-31');
+  ok('figures: January, half past eleven on its last night in it', f.journals === 4 && f.a['2110'].closing === -43 && f.a['4110'].credit === 70 && f.a['1120'].closing === 123.5 && f.a['2200'].closing === -(7 + 0.23 + 0.09), JSON.stringify([f.journals, f.a['2110'], f.a['4110'], f.a['1120'], f.a['2200']]));
+  ok('figures: whose balances we hold, and who owes us', same(f.members, { held: 67, owed: 24, owing: 1, holding: 1 }) && f.businesses.owed === 0, JSON.stringify([f.members, f.businesses]));
+  f = await fig('2024-02-01', '2024-02-29');
+  ok('figures: February carries on from January', f.a['2110'].opening === -43 && f.a['2110'].closing === -48 && f.a['1130'].closing === 110 && f.a['6110'].debit === 5 && f.businesses.owed === 110 && f.businesses.owing === 1, JSON.stringify([f.a['2110'], f.a['1130'], f.businesses]));
+
+  // ---- the GST: as it's charged, and as it's paid
+  q = await one(`select month_bas('2024-01-01', '2024-03-31')`);
+  ok('GST: the quarter, on accruals', q.sales === 190.5 && q.gst_sales === 17.32 && q.net === 17.32 && q.purchases === 0, JSON.stringify(q));
+  ok('GST: and on cash, less what a member still owes at the end', q.owed_before === 0 && q.owed_after === 24 && q.cash.sales === 166.5 && q.cash.gst_sales === 15.14, JSON.stringify(q));
+  q = await one(`select month_bas('2024-03-01', '2024-03-31')`);
+  ok('GST: a month where a business paid what it owed: nothing on accruals, all of it on cash', q.sales === 0 && q.gst_sales === 0 && q.cash.sales === 110 && q.cash.gst_sales === 10, JSON.stringify(q));
+  q = (await c.query(`select bas_due('2026-09-30', 'quarter')::text a, bas_due('2026-12-31', 'quarter')::text b, bas_due('2027-03-31', 'quarter')::text c, bas_due('2027-06-30', 'quarter')::text d, bas_due('2026-11-30', 'month')::text e, bas_due('2027-01-31', 'month')::text f`)).rows[0];
+  ok('GST: when it\'s due, never on a weekend', same(Object.values(q), ['2026-10-28', '2027-03-01', '2027-04-28', '2027-07-28', '2026-12-21', '2027-02-22']), JSON.stringify(q));
+
+  // ---- what's left to do
+  const page = async (m, who = S.FIN) => { const p = await staff(who, `select admin_month_end($1)`, [m]); return { ...(p.x ?? {}), error: p.error, s: Object.fromEntries((p.x?.steps ?? []).map((x) => [x.key, x])) }; };
+  let p = await page(null);
+  ok('page: opens on the earliest month that isn\'t closed', p.month === '2024-01' && p.first === '2024-01' && p.closed === null, JSON.stringify([p.error, p.month, p.first]));
+  ok('page: ended, nothing before it, and the bank and the books still to do', p.s.ended.done === true && p.s.earlier.done === true && p.s.books.done !== true && p.s.bank.done === false && p.s.bank.none === false && p.s.stripe.none === true && p.s.stripe.done === true && p.s.invoices.none === true, JSON.stringify(p.steps));
+  ok('page: a later month says which to close first', (await page('2024-02')).s.earlier.month === '2024-01');
+  ok('page: this month hasn\'t ended', (await page(new Date(Date.now() + 10 * 36e5).toISOString().slice(0, 7))).s.ended.done === false);
+  p = await page('2024-02');
+  ok('page: what our team did by hand, with why and who', p.hand.length === 1 && p.hand[0].kind === 'adjustment' && p.hand[0].amount === 5 && p.hand[0].by === 'Finn Books' && p.hand[0].name === 'firstmate172' && p.s.hand.look === true && p.s.hand.done === false, JSON.stringify(p.hand));
+  ok('page: beside the month before', p.before.accounts.find((a) => a.code === '4110').credit === 70 && !('members' in p.before));
+
+  // ---- closing January
+  const close = (m, note = null, anyway = false, who = S.FIN) => staff(who, `select admin_month_close($1, $2, $3)`, [m, note, anyway]);
+  for (const [m, words] of [['2024-13', 'that isn\'t a month'], ['2023-12', 'nothing in the books'], ['2024-02', 'close January 2024 first'], [new Date(Date.now() + 10 * 36e5).toISOString().slice(0, 7), 'hasn\'t ended yet']]) {
+    r = await close(m); ok(`close: ${m} is refused`, !!r.error && r.error.startsWith('month_end:') && r.error.includes(words), JSON.stringify(r));
+  }
+  r = await close('2024-01'); ok('close: not with the bank still to do', /something left to do first/.test(r.error ?? ''), JSON.stringify(r));
+  r = await close('2024-01', 'ok', true); ok('close: anyway, but saying why', /say why/.test(r.error ?? ''), JSON.stringify(r));
+  await c.query(`insert into health_marks (key, value) values ('bank', '{"last_day": "2024-03-31", "problems": 0}')`);
+  await c.query(`alter table ledger_lines disable trigger user`);
+  await c.query(`update ledger_lines set amount = amount + 1 where id = (select min(id) from ledger_lines)`);
+  r = await close('2024-01', 'Please', true); ok('close: never while the books don\'t add up', /don't add up/.test(r.error ?? ''), JSON.stringify(r));
+  await c.query(`update ledger_lines set amount = amount - 1 where id = (select min(id) from ledger_lines)`);
+  await c.query(`alter table ledger_lines enable trigger user`);
+  r = await close('2024-01'); ok('close: January', same(r.x?.undone, []) && Number(r.x.id) > 0, JSON.stringify(r));
+  r = await close('2024-01'); ok('close: once', /closed already/.test(r.error ?? ''), JSON.stringify(r));
+  ok('close: the last day closed', (await one(`select month_closed_to()::text`)) === '2024-01-31');
+
+  // ---- nothing's posted into it again
+  const late = await topup(S.M1, 50, 1.25, '2024-01-30 16:00+10');
+  q = (await c.query(`select day::text, memo, (at at time zone 'Australia/Brisbane')::date::text happened from ledger_journals where source = 'topup' and ref = $1`, [String(late)])).rows[0];
+  ok('closed: what turns up late goes on the first open day, saying which day it\'s from', q.day === '2024-02-01' && q.happened === '2024-01-30' && q.memo.endsWith('(from 30 January 2024)'), JSON.stringify(q));
+  p = await page('2024-01');
+  ok('closed: January reads as it was closed', p.closed?.by === 'Finn Books' && p.closed.latest === true && p.figures.accounts.find((a) => a.code === '2110').closing === -43 && same(p.figures, await one(`select figures from month_closes where month = '2024-01-01'`)), JSON.stringify(p.closed));
+  p = await page('2024-02');
+  ok('closed: and February says what came late', p.figures.late.n === 1 && p.figures.late.from === '2024-01-30' && p.s.earlier.done === true, JSON.stringify(p.figures.late));
+  ok('closed: the check for Site health finds nothing changed', same((await one(`select month_end_mark('2024-03-05 08:00+10')`)).changed, []) && (await one(`select value->>'open' from health_marks where key = 'month_end'`)) === '2024-02');
+  await c.query(`alter table ledger_lines disable trigger user`);
+  await c.query(`insert into ledger_lines (journal_id, account, amount) select id, x.a, x.n from (select min(id) as id from ledger_journals where day <= '2024-01-31') j, (values ('6110', 1), ('1120', -1)) x(a, n)`);
+  ok('closed: a closed month that was changed underneath is found', same((await one(`select month_end_mark('2024-03-05 08:00+10')`)).changed, ['2024-01']));
+  await c.query(`delete from ledger_lines where account = '6110' and amount = 1 and journal_id = (select min(id) from ledger_journals where day <= '2024-01-31')`);
+  await c.query(`delete from ledger_lines where account = '1120' and amount = -1 and journal_id = (select min(id) from ledger_journals where day <= '2024-01-31')`);
+  await c.query(`alter table ledger_lines enable trigger user`);
+
+  // ---- with something left to do, and the money matched
+  await c.query(`insert into bank_lines (fingerprint, day, amount, description, problem) values ('t172', '2024-02-10', 77, 'MYSTERY', 'It names no top-up')`);
+  p = await page('2024-02');
+  ok('page: a line on the statement nobody\'s dealt with', p.s.bank.done === false && p.s.bank.open === 1, JSON.stringify(p.s.bank));
+  r = await close('2024-02', 'Waiting on the bank about one deposit', true);
+  ok('close: anyway, saying why, and what was left', same(r.x?.undone, ['bank']), JSON.stringify(r));
+  p = await page('2024-02');
+  ok('page: closed with that left', same(p.closed.undone, ['bank']) && p.closed.note.startsWith('Waiting on the bank'), JSON.stringify(p.closed));
+  ok('page: the quarter isn\'t all closed yet, then is', p.bas.closed === false && p.bas.every === 'quarter' && p.bas.from === '2024-01-01' && p.bas.to === '2024-03-31');
+  r = await close('2024-03'); ok('close: the same line holds up March', /something left to do first/.test(r.error ?? ''), JSON.stringify(r));
+  await c.query(`update bank_lines set resolved_at = now(), resolved_note = 'A refund from the hardware shop' where fingerprint = 't172'`);
+  r = await close('2024-03'); ok('close: until it\'s dealt with', same(r.x?.undone, []), JSON.stringify(r));
+  p = await page('2024-02');
+  ok('page: once March is', p.bas.closed === true && p.closed.latest === false, JSON.stringify([p.bas.closed, p.closed]));
+  ok('page: what was closed, newest first', same(p.log.map((x) => [x.month, x.what]), [['2024-03', 'closed'], ['2024-02', 'closed'], ['2024-01', 'closed']]), JSON.stringify(p.log));
+
+  // ---- opening the last one again
+  const reopen = (m, why, who = S.OWN) => staff(who, `select admin_month_reopen($1, $2)`, [m, why]);
+  r = await reopen('2024-03', 'A deposit was missed', S.FIN); ok('reopen: an owner\'s', /only an owner/.test(r.error ?? ''), JSON.stringify(r));
+  r = await reopen('2024-02', 'A deposit was missed'); ok('reopen: the last one first', /open the month after it first/.test(r.error ?? ''), JSON.stringify(r));
+  r = await reopen('2024-03', 'no'); ok('reopen: saying why', /reason_needed/.test(r.error ?? ''), JSON.stringify(r));
+  r = await reopen('2024-03', 'A deposit was missed'); ok('reopen: March', r.x?.open === true && (await one(`select month_closed_to()::text`)) === '2024-02-29', JSON.stringify(r));
+  p = await page('2024-03');
+  ok('reopen: it\'s kept in the record', p.closed === null && same(p.log.slice(0, 2).map((x) => [x.month, x.what, x.why]), [['2024-03', 'reopened', 'A deposit was missed'], ['2024-03', 'closed', null]]), JSON.stringify(p.log));
+
+  // ---- the settings and the spreadsheets
+  r = await staff(S.FIN, `select admin_month_settings('{"every": "month", "basis": "cash"}')`);
+  ok('settings: each month, on cash', r.x?.every === 'month' && r.x.basis === 'cash');
+  p = await page('2024-02');
+  ok('settings: the page\'s BAS is that month\'s', p.bas.from === '2024-02-01' && p.bas.to === '2024-02-29' && p.bas.due === '2024-03-21' && p.bas.basis === 'cash' && p.bas.closed === true, JSON.stringify(p.bas));
+  for (const x of ['{"every": "year"}', '{"basis": "both"}', '{}']) { r = await staff(S.FIN, `select admin_month_settings($1::jsonb)`, [x]); ok(`settings: ${x} is refused`, /^month_end:/.test(r.error ?? ''), JSON.stringify(r)); }
+  await staff(S.FIN, `select admin_month_settings('{"every": "quarter", "basis": "accruals"}')`);
+  const sheet = async (m, what, part = 1) => (await staff(S.FIN, `select admin_month_sheet($1, $2, $3)`, [m, what, part]));
+  r = await sheet('2024-01', 'accounts'); ok('sheet: each account, as it was closed', r.x?.name === 'tyrebiter-2024-01-accounts.csv' && same(r.x.rows.find((x) => x[0] === '2110').slice(3), [0, 77, 120, -43]), JSON.stringify(r.error ?? r.x.rows));
+  r = await sheet('2024-02', 'journals'); ok('sheet: every line posted, a debit or a credit', r.x?.head.length === 11 && r.x.rows.length === 4 + 3 + 2 && r.x.rows.every((x) => (x[8] === null) !== (x[9] === null)) && r.x.rows.some((x) => x[0] === '2024-02-01' && x[1] === '2024-01-30 16:00' && x[5] === 'firstmate172'), JSON.stringify(r.error ?? r.x.rows));
+  ok('sheet: a second file only when there\'s more', (await sheet('2024-02', 'journals', 2)).x?.rows.length === 0);
+  r = await sheet('2024-02', 'balances'); ok('sheet: each member\'s balance, by member name', same(r.x?.rows, [['firstmate172', 122], ['deckhand172', -24]]), JSON.stringify(r.error ?? r.x.rows));
+  r = await sheet('2024-02', 'businesses'); ok('sheet: what each business owes, nothing past due yet', same(r.x?.rows, [['Wattle Spares Pty Ltd', '51824753556', 110, 0, null]]), JSON.stringify(r.error ?? r.x.rows));
+  r = await sheet('2024-02', 'hand'); ok('sheet: what our team did by hand', r.x?.rows.length === 1 && r.x.rows[0][3] === 'Sorry about the wait on the phone' && r.x.rows[0][5] === 'Finn Books', JSON.stringify(r.error ?? r.x.rows));
+  r = await sheet('2024-02', 'nope'); ok('sheet: one there is', /choose which spreadsheet/.test(r.error ?? ''));
+  // the file for Xero: downloaded for the whole month, or both halves, since anything was posted
+  ok('Xero: not downloaded yet', (await page('2024-02')).xero.at === null);
+  await c.query(`insert into admin_audit (actor, actor_email, action, detail, outcome) values ($1, 'x', 'export ledger', '{"from": "2024-02-01", "to": "2024-02-15"}', 'ok')`, [S.FIN]);
+  ok('Xero: half isn\'t the month', (await page('2024-02')).xero.at === null);
+  await c.query(`insert into admin_audit (actor, actor_email, action, detail, outcome) values ($1, 'x', 'export ledger', '{"from": "2024-02-16", "to": "2024-02-29"}', 'ok')`, [S.FIN]);
+  p = await page('2024-02'); ok('Xero: both halves are, since it was closed', !!p.xero.at && p.xero.after === true, JSON.stringify(p.xero));
+
+  for (const [who, sql] of [['S172', `select admin_month_end('2024-01')`], ['S172', 'select * from month_closes'], ['ADM', 'select * from month_closes'], ['ADM', `select month_figures('2024-01-01', '2024-01-31')`], ['S172', `select admin_month_close('2024-03')`]]) {
+    r = await as(who, sql); ok(`month-end: ${who} can't ${sql.slice(0, 50)}`, !!r.error, JSON.stringify(r).slice(0, 160));
+  }
+  await c.query(`set session_replication_role = replica`); await c.query(`delete from month_closes`); await c.query(`set session_replication_role = origin`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
@@ -583,6 +584,33 @@ public static partial class HealthChecks
                         $"Checked {Ago(age)} ago: every live listing's package and extras, and every store on show, has a payment or a free promotion behind it."));
         }
 
+        // ---- Month-end (migration 172): each night the clock looks for a month that's been over for a while and isn't closed,
+        // and holds every closed month to the books as they are now (nothing we have can change one, so a difference is a fault).
+        // Nothing shows until the first month's been closed
+        if ((s["marks"] as JsonObject)?["month_end"] is JsonObject mb && Js.Truthy(mb["at"]) && mb["value"] is JsonObject mv
+            && mv["used"] is JsonValue used && used.GetValueKind() == JsonValueKind.True)
+        {
+            const string AreaMoney = "Money";
+            static string Name(JsonNode? m) => MonthOf().Match(m is null ? "" : Js.String(m)) is { Success: true } x
+                && int.Parse(x.Groups[2].ValueSpan, CultureInfo.InvariantCulture) is >= 1 and <= 12 and var k ? $"{MonthNames[k - 1]} {x.Groups[1].Value}" : "A month";
+            var changed = mv["changed"] as JsonArray ?? [];
+            var since = Js.Number(mv["days"]) is var dn && double.IsNaN(dn) ? 0 : Math.Max(0, Js.Round(dn));
+            var age = now - Js.DateMs(Js.String(mb["at"]));
+            var isOpen = Js.Truthy(mv["open"]);
+            Add(changed.Count > 0
+                ? new("money.month_end", AreaMoney, "fail", $"{Name(changed[0])} has changed since it was closed",
+                    $"{(changed.Count > 1 ? $"So have {Js.NumberToString(changed.Count - 1)} more. " : "")}What's in the books now isn't what was closed, and what your accountant was given.",
+                    "Ask Claude about it. Nothing on the site can change a closed month, so something reached the books another way.")
+                : !(age <= 50 * 3600_000)
+                    ? new("money.month_end", AreaMoney, "warn", $"Month-end hasn't been checked for {Ago(age)}",
+                        "The clock checks the closed months each night.", "If the clock is running, look for its errors below.")
+                    : isOpen && since >= 15
+                        ? new("money.month_end", AreaMoney, "warn", $"{Name(mv["open"])} hasn't been closed",
+                            $"It ended {Plural(since, "day")} ago.", "Open Admin → Month-end: it says what's left to do.")
+                        : new("money.month_end", AreaMoney, "ok", "Month-end is up to date",
+                            $"Checked {Ago(age)} ago: every closed month is as it was closed{(isOpen ? $", and {Name(mv["open"])} is next" : "")}."));
+        }
+
         // ---- AutoPay (migration 133): every five minutes the clock emails Wednesday's charges and takes Thursday's. One
         // not taken on time is a failure (its member was told what we'd charge), one too late to take a warning; nothing
         // shows until it has run once
@@ -1058,4 +1086,9 @@ public static partial class HealthChecks
 
     [GeneratedRegex("[<>&]")]
     private static partial Regex Unsafe();
+
+    private static readonly string[] MonthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+    [GeneratedRegex(@"^([0-9]{4})-([0-9]{2})\z")]
+    private static partial Regex MonthOf();
 }

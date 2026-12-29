@@ -158,6 +158,7 @@ export class BankUploadForm {
           <a class="pill pill-soft" routerLink="/admin/money" [queryParams]="{ m: shift(d.month, 1) }" [attr.aria-label]="w.later" data-testid="money-later">{{ w.month(shift(d.month, 1)) }} ›</a>
         }
       </nav>
+      <a class="blue" routerLink="/admin/month-end" [queryParams]="{ m: d.month }" style="font-weight:700" data-testid="money-month-end">{{ w.monthEnd }} ›</a>
 
       <div class="kpis" data-testid="money-totals">
         <div class="kpi"><span class="l">{{ w.held }}</span><span class="v">{{ amount(balanceOf(d, '2110')) }}</span><small class="muted" style="font-size:13px">{{ w.heldWhen(d.ended) }}</small></div>

@@ -202,6 +202,7 @@ export const ago = (ms: number) => {
   if (ms < 36 * 60 * MIN) return `${Math.round(ms / (60 * MIN))} hours`;
   return `${Math.round(ms / (24 * 60 * MIN))} days`;
 };
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-AU")} ${n === 1 ? one : many}`;
 /** Why vehicle checks or reports can't be on (background_why_off(), reports_why_off()): we haven't said what they cost us,
  *  or a price doesn't cover it. */
@@ -635,6 +636,30 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           detail: "The clock checks every live listing and every store on show each night.", fix: "If the clock is running, look for its errors below." }
       : { key: "money.entitlements", area: AREA_MONEY, status: "ok", title: "Everything on show was paid for or given",
           detail: `Checked ${ago(age)} ago: every live listing's package and extras, and every store on show, has a payment or a free promotion behind it.` });
+  }
+
+  // ---- Month-end (migration 172): each night the clock looks for a month that's been over for a while and isn't closed,
+  // and holds every closed month to the books as they are now (nothing we have can change one, so a difference is a fault).
+  // Nothing shows until the first month's been closed.
+  const books = s.marks?.month_end;
+  if (books?.at && books.value?.used === true) {
+    const v = books.value;
+    const name = (m: unknown) => { const x = /^(\d{4})-(\d{2})$/.exec(String(m ?? "")); return x && MONTHS[Number(x[2]) - 1] ? `${MONTHS[Number(x[2]) - 1]} ${x[1]}` : "A month"; };
+    const changed = Array.isArray(v.changed) ? v.changed : [];
+    const days = Math.max(0, Math.round(Number(v.days) || 0));
+    const age = now - new Date(books.at).getTime();
+    add(changed.length
+      ? { key: "money.month_end", area: AREA_MONEY, status: "fail", title: `${name(changed[0])} has changed since it was closed`,
+          detail: `${changed.length > 1 ? `So have ${changed.length - 1} more. ` : ""}What's in the books now isn't what was closed, and what your accountant was given.`,
+          fix: "Ask Claude about it. Nothing on the site can change a closed month, so something reached the books another way." }
+      : !(age <= 50 * 3600_000)
+      ? { key: "money.month_end", area: AREA_MONEY, status: "warn", title: `Month-end hasn't been checked for ${ago(age)}`,
+          detail: "The clock checks the closed months each night.", fix: "If the clock is running, look for its errors below." }
+      : v.open && days >= 15
+      ? { key: "money.month_end", area: AREA_MONEY, status: "warn", title: `${name(v.open)} hasn't been closed`,
+          detail: `It ended ${plural(days, "day")} ago.`, fix: "Open Admin → Month-end: it says what's left to do." }
+      : { key: "money.month_end", area: AREA_MONEY, status: "ok", title: "Month-end is up to date",
+          detail: `Checked ${ago(age)} ago: every closed month is as it was closed${v.open ? `, and ${name(v.open)} is next` : ""}.` });
   }
 
   // ---- AutoPay (migration 133): every five minutes the clock emails Wednesday's charges and takes Thursday's. One not

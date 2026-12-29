@@ -508,6 +508,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             if (await Step("ledgerCheck", async () => JsonNode.Parse(await CallAsync("ledger_check_mark") ?? "null"))) await Done("ledger_check");
         }
+        // month-end (migration 172): whether a month that's over is still to be closed, and that every closed one is as it was, for Site health
+        if (Due("month_end", 2, 10) && Left() > 60_000)
+        {
+            if (await Step("monthEnd", async () => JsonNode.Parse(await CallAsync("month_end_mark") ?? "null")?["open"]?.DeepClone())) await Done("month_end");
+        }
         // what's on show (migration 83): no live listing shows more than was paid for or given, and no store is on show past
         // what's been paid for; once a day after 2 am, kept for Site health
         if (Due("entitlements", 2, 15) && Left() > 60_000)

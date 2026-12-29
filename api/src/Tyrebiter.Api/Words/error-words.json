@@ -661,6 +661,12 @@
     "punct": true,
     "trim": true
    },
+   "month_end": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "new_cars": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

@@ -3152,6 +3152,84 @@
       "suspendedHelp": "It can't be driven on a road until that's cleared up. Ask the seller why."
     }
   },
+  "monthEnd": {
+    "report": {
+      "earned": "What Tyrebiter earned",
+      "change": "Change",
+      "same": "no change",
+      "fees": "Our fees, before GST",
+      "left": "Left after these costs",
+      "earnedNote": "Only what goes through Tyrebiter's own books: your other costs (wages, hosting, what vehicle checks and couriers cost) are in Xero.",
+      "lateOne": "1 thing here belongs to an earlier month ({from}): that month was already closed when it came in.",
+      "late": "{n} things here belong to earlier months (from {from}): those were already closed when they came in.",
+      "held": "At the end of {day}",
+      "amount": "Amount",
+      "membersNone": "Held for members",
+      "membersOne": "Held for 1 member",
+      "members": "Held for {n} members",
+      "oweNone": "Owed to us by members",
+      "oweOne": "Owed to us by 1 member",
+      "owe": "Owed to us by {n} members",
+      "businessNone": "Owed to us by businesses on their accounts",
+      "businessOne": "Owed to us by 1 business on its account",
+      "businesses": "Owed to us by {n} businesses on their accounts",
+      "cashouts": "Cash-outs still to pay",
+      "stripe": "Card payments Stripe hadn't paid out",
+      "bank": "PayID and bank transfers not matched to the bank",
+      "gst": "GST we owe on it all",
+      "bas": "GST for the BAS, {period}",
+      "g1": "Total sales, GST included (G1)",
+      "a1": "GST on sales (1A)",
+      "b1": "GST on purchases (1B)",
+      "pay": "To pay",
+      "back": "To get back",
+      "onAccruals": "This is on accruals: each fee counts when it's charged. On cash it would be {sales} of sales, {gst} of GST on them, and {net} {way}.",
+      "onCash": "This is on cash: each fee counts when it's paid. On accruals it would be {sales} of sales, {gst} of GST on them, and {net} {way}.",
+      "wayPay": "to pay",
+      "wayBack": "to get back",
+      "due": "Due to the tax office by {day}.",
+      "dueSoFar": "Only so far: the period hasn't ended. Due to the tax office by {day}.",
+      "basNote": "These are only Tyrebiter's own fees and Stripe's. Add everything else you bought and sold, from Xero.",
+      "hand": "Changed by hand",
+      "handNone": "Nothing was changed by hand.",
+      "when": "When",
+      "what": "What",
+      "why": "Why",
+      "adjusted": "Balance adjusted, {member}",
+      "refunded": "Refund of {what}, {member}",
+      "aFee": "a fee",
+      "aMember": "a member",
+      "accounts": "Each account",
+      "start": "At the start",
+      "debits": "Debits",
+      "credits": "Credits",
+      "end": "At the end",
+      "total": "Total",
+      "accountsNote": "Dr is what we hold or have spent; Cr is what we owe or have earned."
+    },
+    "paper": {
+      "title": "Month-end report",
+      "file": "Tyrebiter-month-end-{month}.pdf",
+      "made": "Made on {day}.",
+      "more": "Month-end report for {month}, continued",
+      "open": "Not closed yet, so these can still change."
+    },
+    "names": {
+      "ended": "The month hadn't ended",
+      "earlier": "The months before it",
+      "books": "The books",
+      "stripe": "Matching with Stripe",
+      "bank": "The bank statement",
+      "invoices": "Monthly invoices",
+      "hand": "Changes by hand",
+      "cashouts": "Cash-outs"
+    },
+    "closedBy": "Closed on {day} by {by}.",
+    "closedOn": "Closed on {day}.",
+    "notEnded": "It hasn't ended yet, so these figures are only so far.",
+    "undone": "Closed with this left to do: {list}.",
+    "undoneWhy": "Why: {why}"
+  },
   "chat": {
     "limits": {
       "message": 1000,
@@ -21889,7 +21967,9 @@
       "chatId",
       "appId",
       "feeId",
-      "bookingId"
+      "bookingId",
+      "sampleId",
+      "month"
     ],
     "staff": {
       "pages": {
@@ -22219,6 +22299,13 @@
         "bank-resolve": [
           "finance"
         ],
+        "month-close": [
+          "finance"
+        ],
+        "month-settings": [
+          "finance"
+        ],
+        "month-reopen": [],
         "price-plan": [
           "finance"
         ],

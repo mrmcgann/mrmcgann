@@ -110,6 +110,7 @@ import { DEFAULT_SERVICE_PRICES, SERVICE_NAMES, SERVICE_PAY, SERVICE_SAID, servi
 import { ASKING_MAX, PRICE_STEP, PRICE_TYPES, PRICE_WAYS, PRICE_WAY_CATEGORIES, PRICE_WAY_ERRORS, askingShort, askingText, askingView, beforeGst, fullPrice, priceShows, priceTypesFor, saleShows, withGst } from '../../src/lib/priceWays.ts';
 import { COMPARISON_BASES, OFFER_PICTURE, OFFER_PICTURE_SIZE, OFFER_VIEW } from '../../src/lib/listingOffers.ts';
 import { REPORT as HISTORY, REPORT_LIMITS, REPORT_PAGE, REPORT_SAID } from '../../src/lib/vehicleReport.ts';
+import { MONTH_END } from '../../src/lib/monthEnd.ts';
 import { BEFORE_YOU_BUY, INSPECTIONS_PAGE, MECHANICS_PAGE, PARTNER_CARD, inspectorFacts, nearState, partnerFrom, partnerPlaces, partnersFor, reportGo, workshopAway, workshopsFound } from '../../src/lib/beforeYouBuy.ts';
 import { PAGE_STATES, POST_STATUSES, STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
 import { STATUS_SITE, serverNow } from '../../src/lib/statusSite.ts';
@@ -2136,6 +2137,8 @@ const out = {
   courier: { limits: COURIER_LIMITS, places: COURIER_PLACES, said: COURIER_SAID, signed: COURIER_FORM.signed, left: COURIER_FORM.left, estimate: ESTIMATE_WORDS, times: SHIP_TIMES.map(([k]) => k), states: Object.fromEntries(COURIER_PLACES.map((p) => [p.state, estimatePlace(p.state)])) },
   vehicleReport: { words: { ...HISTORY }, limits: { ...REPORT_LIMITS }, said: REPORT_SAID, title: REPORT_PAGE.title, 
     records: Object.fromEntries(['stolenYes', 'stolenNo', 'writtenNo', 'written', 'writtenHelp', 'owingYes', 'owingNo', 'owingHelp', 'owingNotHelp', 'registered', 'registeredIn', 'registeredUntil', 'registeredNo', 'suspended', 'suspendedHelp'].map((k) => [k, BACKGROUND[k]])) },
+  // month-end (src/lib/monthEnd.ts; Words/MonthEnd.cs, migration 172): the report's words, held by exported cases, and the paper's
+  monthEnd: { report: MONTH_END.report, paper: MONTH_END.paper, names: MONTH_END.names, ...Object.fromEntries(['closedBy', 'closedOn', 'notEnded', 'undone', 'undoneWhy'].map((k) => [k, MONTH_END[k]])) },
   // live chat (src/lib/chatWords.ts; Words/Chat.cs, migration 137): its limits, and what the API says of its own
   chat: { limits: { ...CHAT_LIMITS }, said: CHAT_SAID },
   // a business's online shop (src/lib/shopWords.ts; Words/Shops.cs, migration 139): its limits, what it reads and does in
