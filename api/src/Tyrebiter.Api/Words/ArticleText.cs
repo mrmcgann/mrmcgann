@@ -166,13 +166,17 @@ public static partial class ArticleText
         "details", "summary", "address",
     };
 
+    /// <summary>The longest a piece's HTML can be: a long one is a fifth of it.</summary>
+    public const int HtmlMax = 1_000_000;
+
     /// <summary>
     /// A piece as blocks, its own addresses made whole from <paramref name="page"/>. A picture keeps its address in "src",
-    /// for whoever reads the feed to fetch (ArticleFeeds): it's never shown from there.
+    /// for whoever reads the feed to fetch (ArticleFeeds): it's never shown from there. One that's far too long isn't read.
     /// </summary>
     public static Reading Html(string? html, Uri page)
     {
         var b = new Builder();
+        if (html?.Length > HtmlMax) return new(b.Blocks, 0, []);
         var doc = new HtmlParser().ParseDocument(html ?? "");
         if (doc.Body is { } body) Walk(body, b, page, 0);
         while (b.Blocks.Count > BlocksMax) b.Blocks.RemoveAt(b.Blocks.Count - 1);
@@ -237,7 +241,7 @@ public static partial class ArticleText
         }
     }
 
-    /// <summary>The words inside something, with what's bold, leaning or a link.</summary>
+    /// <summary>The words inside something, with what's bold, leaning or a link (the parser never puts more than 512 tags inside each other).</summary>
     private static void Collect(INode node, JsonArray runs, Uri page, bool bold, bool italic, string? href)
     {
         if (node is IText t) { Add(runs, t.Data, bold, italic, href); return; }

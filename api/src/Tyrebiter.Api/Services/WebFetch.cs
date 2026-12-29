@@ -23,27 +23,35 @@ public interface IWebFetch
 /// address the name resolves to must be on the public internet (never private, shared, loopback, link-local (the cloud's
 /// metadata server is one), multicast or reserved), and the connection is made to the address that was checked, so a
 /// name can't be pointed somewhere else between the check and the connection. Redirects are followed by hand, three at
-/// most, each checked the same way. At most <c>maxBytes</c>, read as they arrive (a size it says isn't trusted).
+/// most, each checked the same way. At most <c>maxBytes</c>, read as they arrive (a size it says isn't trusted), and a
+/// minute at most for all of it: a server that stops part way never holds up the clock.
 /// </summary>
 public sealed class GuardedWebFetch : IWebFetch, IDisposable
 {
     private readonly HttpClient http;
+    private readonly TimeSpan longest;
 
-    public GuardedWebFetch(string userAgent)
+    public GuardedWebFetch(string userAgent) : this(userAgent, Handler(), TimeSpan.FromSeconds(60)) { }
+
+    /// <summary>For the tests: what answers, and the longest it's given.</summary>
+    internal GuardedWebFetch(string userAgent, HttpMessageHandler handler, TimeSpan longest)
     {
-        var handler = new SocketsHttpHandler
-        {
-            AllowAutoRedirect = false,
-            UseProxy = false,
-            UseCookies = false,
-            AutomaticDecompression = DecompressionMethods.All,
-            ConnectTimeout = TimeSpan.FromSeconds(10),
-            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
-            ConnectCallback = ConnectAsync,
-        };
+        this.longest = longest;
         http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent);
     }
+
+    /// <summary>The connection both this and the shops' client use: checked addresses only, and nothing followed or kept by itself.</summary>
+    internal static SocketsHttpHandler Handler() => new()
+    {
+        AllowAutoRedirect = false,
+        UseProxy = false,
+        UseCookies = false,
+        AutomaticDecompression = DecompressionMethods.All,
+        ConnectTimeout = TimeSpan.FromSeconds(10),
+        PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+        ConnectCallback = ConnectAsync,
+    };
 
     public void Dispose() => http.Dispose();
 
@@ -111,22 +119,42 @@ public sealed class GuardedWebFetch : IWebFetch, IDisposable
         }
     }
 
+    /// <summary>
+    /// What's sent, read as it comes, or null when it's more than <c>maxBytes</c>. HttpClient's own time limit ends once the
+    /// headers are in, so the token given here has to be one that ends by itself.
+    /// </summary>
+    internal static async Task<byte[]?> BodyAsync(HttpContent content, long maxBytes, CancellationToken limit)
+    {
+        await using var body = await content.ReadAsStreamAsync(limit);
+        using var kept = new MemoryStream();
+        var buffer = new byte[81920];
+        int read;
+        while ((read = await body.ReadAsync(buffer, limit)) > 0)
+        {
+            if (kept.Length + read > maxBytes) return null;
+            kept.Write(buffer, 0, read);
+        }
+        return kept.ToArray();
+    }
+
     public async Task<WebFile> GetAsync(string url, long maxBytes, CancellationToken cancel = default)
     {
         if (!AddressOk(url, out var uri)) return WebFile.Failed("address");
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        limit.CancelAfter(longest);
         for (var hop = 0; hop <= 3; hop++)
         {
             HttpResponseMessage res;
             try
             {
                 using var req = new HttpRequestMessage(HttpMethod.Get, uri);
-                res = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cancel);
+                res = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, limit.Token);
             }
             catch (HttpRequestException e) when (e.InnerException is NotPublicException || e.InnerException?.InnerException is NotPublicException)
             {
                 return WebFile.Failed("address");
             }
-            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or SocketException)
+            catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException or SocketException)
             {
                 return WebFile.Failed("unreachable");
             }
@@ -142,18 +170,9 @@ public sealed class GuardedWebFetch : IWebFetch, IDisposable
                 if (res.Content.Headers.ContentLength > maxBytes) return WebFile.Failed("too_big");
                 try
                 {
-                    await using var body = await res.Content.ReadAsStreamAsync(cancel);
-                    using var kept = new MemoryStream();
-                    var buffer = new byte[81920];
-                    int read;
-                    while ((read = await body.ReadAsync(buffer, cancel)) > 0)
-                    {
-                        if (kept.Length + read > maxBytes) return WebFile.Failed("too_big");
-                        kept.Write(buffer, 0, read);
-                    }
-                    return new WebFile(kept.ToArray(), res.Content.Headers.ContentType?.MediaType, null);
+                    return await BodyAsync(res.Content, maxBytes, limit.Token) is { } bytes ? new WebFile(bytes, res.Content.Headers.ContentType?.MediaType, null) : WebFile.Failed("too_big");
                 }
-                catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException)
+                catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException)
                 {
                     return WebFile.Failed("unreachable");
                 }

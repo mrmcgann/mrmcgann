@@ -167,6 +167,38 @@ public sealed class StockUploadApiTests(ApiFactory api)
             Assert.False(GuardedWebFetch.Public(IPAddress.Parse(ip)), ip);
     }
 
+    /// <summary>A server that answers at once and sends what it's given; "stalls" is one that then says nothing more.</summary>
+    private sealed class Sends(byte[] bytes, bool stalls) : HttpMessageHandler
+    {
+        private sealed class Stalled(byte[] bytes) : MemoryStream(bytes, writable: false)
+        {
+            public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+            {
+                if (Position < Length) return await base.ReadAsync(buffer, cancellationToken);
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                return 0;
+            }
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = stalls ? new StreamContent(new Stalled(bytes)) : new ByteArrayContent(bytes) });
+    }
+
+    /// <summary>HttpClient's own time limit ends with the headers: ours is on all of it, or a server that stops part way holds up the clock.</summary>
+    [Fact]
+    public async Task AServerThatStopsPartWayIsGivenUpOn()
+    {
+        byte[] some = [1, 2, 3, 4];
+        using (var web = new GuardedWebFetch("Tests/1.0", new Sends(some, stalls: true), TimeSpan.FromMilliseconds(200)))
+            Assert.Equal((null, "unreachable"), ((object?)(await web.GetAsync("https://img.example.com/a.jpg", 100).WaitAsync(TimeSpan.FromSeconds(30))).Bytes, (await web.GetAsync("https://img.example.com/a.jpg", 100)).Problem));
+        using (var shop = new GuardedShopWeb("Tests/1.0", new Sends(some, stalls: true), TimeSpan.FromMilliseconds(200)))
+            Assert.Equal("unreachable", (await shop.SendAsync(new ShopCall(HttpMethod.Get, "https://shop.example.com/products")).WaitAsync(TimeSpan.FromSeconds(30))).Problem);
+        // one that sends all of it is read, up to the most it can be
+        using var whole = new GuardedWebFetch("Tests/1.0", new Sends(some, stalls: false), TimeSpan.FromSeconds(30));
+        Assert.Equal(some, (await whole.GetAsync("https://img.example.com/a.jpg", 4)).Bytes);
+        Assert.Equal("too_big", (await whole.GetAsync("https://img.example.com/a.jpg", 3)).Problem);
+    }
+
     // -----------------------------------------------------------------------------------------------------------------
     // The stock upload, start to finish
     // -----------------------------------------------------------------------------------------------------------------

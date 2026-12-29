@@ -40,20 +40,15 @@ public sealed class GuardedShopWeb : IShopWeb, IDisposable
 {
     private const long MaxBytes = 8L << 20;
     private readonly HttpClient http;
+    private readonly TimeSpan longest;
 
-    public GuardedShopWeb(string userAgent)
+    public GuardedShopWeb(string userAgent) : this(userAgent, GuardedWebFetch.Handler(), TimeSpan.FromSeconds(25)) { }
+
+    /// <summary>For the tests: what answers, and the longest it's given.</summary>
+    internal GuardedShopWeb(string userAgent, HttpMessageHandler handler, TimeSpan longest)
     {
-        var handler = new SocketsHttpHandler
-        {
-            AllowAutoRedirect = false,
-            UseProxy = false,
-            UseCookies = false,
-            AutomaticDecompression = DecompressionMethods.All,
-            ConnectTimeout = TimeSpan.FromSeconds(10),
-            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
-            ConnectCallback = GuardedWebFetch.ConnectAsync,
-        };
-        http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(25) };
+        this.longest = longest;
+        http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent);
     }
 
@@ -71,16 +66,18 @@ public sealed class GuardedShopWeb : IShopWeb, IDisposable
         req.Headers.Accept.ParseAdd("application/json");
         foreach (var (k, v) in call.Headers ?? new Dictionary<string, string>())
             if (!req.Headers.TryAddWithoutValidation(k, v)) req.Content?.Headers.TryAddWithoutValidation(k, v);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(longest);
         HttpResponseMessage res;
         try
         {
-            res = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+            res = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, limit.Token);
         }
         catch (HttpRequestException e) when (e.InnerException is GuardedWebFetch.NotPublicException || e.InnerException?.InnerException is GuardedWebFetch.NotPublicException)
         {
             return ShopReply.Failed("address");
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or SocketException)
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException or SocketException)
         {
             return ShopReply.Failed("unreachable");
         }
@@ -91,18 +88,9 @@ public sealed class GuardedShopWeb : IShopWeb, IDisposable
             if (res.Content.Headers.ContentLength > MaxBytes) return ShopReply.Failed("too_big");
             try
             {
-                await using var body = await res.Content.ReadAsStreamAsync(ct);
-                using var kept = new MemoryStream();
-                var buffer = new byte[81920];
-                int read;
-                while ((read = await body.ReadAsync(buffer, ct)) > 0)
-                {
-                    if (kept.Length + read > MaxBytes) return ShopReply.Failed("too_big");
-                    kept.Write(buffer, 0, read);
-                }
-                return new ShopReply((int)res.StatusCode, Encoding.UTF8.GetString(kept.ToArray()), headers);
+                return await GuardedWebFetch.BodyAsync(res.Content, MaxBytes, limit.Token) is { } bytes ? new ShopReply((int)res.StatusCode, Encoding.UTF8.GetString(bytes), headers) : ShopReply.Failed("too_big");
             }
-            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException)
+            catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException)
             {
                 return ShopReply.Failed("unreachable");
             }

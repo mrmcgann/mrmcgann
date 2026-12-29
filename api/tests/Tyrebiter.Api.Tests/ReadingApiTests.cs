@@ -71,6 +71,66 @@ public sealed class ReadingApiTests(ApiFactory api)
         return data.ToArray();
     }
 
+    /// <summary>Red, green, blue and yellow, a quarter each (as it's read: the top left first), and which way up the file says it is.</summary>
+    private static byte[] Quarters(int w, int h, byte? turned = null)
+    {
+        using var surface = SKSurface.Create(new SKImageInfo(w, h));
+        using var paint = new SKPaint();
+        foreach (var (colour, x, y) in new[] { (SKColors.Red, 0, 0), (SKColors.Lime, 1, 0), (SKColors.Blue, 0, 1), (SKColors.Yellow, 1, 1) })
+        {
+            paint.Color = colour;
+            surface.Canvas.DrawRect(x * w / 2f, y * h / 2f, w / 2f, h / 2f, paint);
+        }
+        using var data = surface.Snapshot().Encode(SKEncodedImageFormat.Jpeg, 90);
+        var jpeg = data.ToArray();
+        if (turned is not { } way) return jpeg;
+        // what a camera writes straight after the start: one Exif tag, its orientation
+        byte[] exif = [0xFF, 0xE1, 0, 34, .. "Exif\0\0MM\0*"u8, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, way, 0, 0, 0, 0, 0, 0];
+        return [.. jpeg[..2], .. exif, .. jpeg[2..]];
+    }
+
+    /// <summary>A plain grey one, which is light to make however big it is.</summary>
+    private static byte[] Grey(int w, int h, SKEncodedImageFormat format)
+    {
+        using var bitmap = new SKBitmap(new SKImageInfo(w, h, SKColorType.Gray8, SKAlphaType.Opaque));
+        bitmap.Erase(SKColors.Gray);
+        using var data = bitmap.Encode(format, 80);
+        return data.ToArray();
+    }
+
+    /// <summary>A big photo is opened no bigger than it's needed, and comes out the right way up, the right size and in the right colours.</summary>
+    [Fact]
+    public async Task ABigPictureIsKeptSmallTheRightWayUpAndNeverOpenedWhole()
+    {
+        var media = new FakeMedia();
+        var pictures = new ArticlePictures(media, Microsoft.Extensions.Logging.Abstractions.NullLogger<ArticlePictures>.Instance);
+        async Task<(int W, int H, string Corners)> Kept(byte[] raw)
+        {
+            var kept = await pictures.KeepAsync(raw);
+            Assert.NotNull(kept);
+            using var b = SKBitmap.Decode(media.Stored[$"{ArticlePictures.Folder}/{(string)kept["path"]!}"].Bytes);
+            Assert.Equal(((int)kept["w"]!, (int)kept["h"]!), (b.Width, b.Height));
+            string At(double x, double y)
+            {
+                var c = b.GetPixel((int)(b.Width * x), (int)(b.Height * y));
+                return c.Red > 180 ? c.Green > 180 ? "yellow" : "red" : c.Green > 180 ? "green" : c.Blue > 180 ? "blue" : "?";
+            }
+            return (b.Width, b.Height, string.Join(' ', At(0.02, 0.02), At(0.98, 0.02), At(0.02, 0.98), At(0.98, 0.98)));
+        }
+        Assert.Equal((1920, 1280, "red green blue yellow"), await Kept(Quarters(4500, 3000)));
+        Assert.Equal((1920, 1277, "red green blue yellow"), await Kept(Quarters(2111, 1404)));
+        Assert.Equal((800, 600, "red green blue yellow"), await Kept(Quarters(800, 600)));
+        // held upright, a quarter turn either way, and upside down
+        Assert.Equal((1920, 2880, "blue red yellow green"), await Kept(Quarters(4500, 3000, 6)));
+        Assert.Equal((1920, 2880, "green yellow red blue"), await Kept(Quarters(4500, 3000, 8)));
+        Assert.Equal((1920, 1280, "yellow blue green red"), await Kept(Quarters(4500, 3000, 3)));
+        // a JPEG of 32 megapixels is opened at a quarter of that; a PNG can only be opened whole, so one that size isn't
+        Assert.Equal((1920, 960), await pictures.KeepAsync(Grey(8000, 4000, SKEncodedImageFormat.Jpeg)) is { } big ? ((int)big["w"]!, (int)big["h"]!) : (0, 0));
+        Assert.Null(await pictures.KeepAsync(Grey(8000, 4000, SKEncodedImageFormat.Png)));
+        Assert.Null(await pictures.KeepAsync(Grey(299, 400, SKEncodedImageFormat.Png)));
+        Assert.Null(await pictures.KeepAsync(Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg'/>")));
+    }
+
     private static async Task<(HttpStatusCode Status, JsonObject Said)> Upload(HttpClient c, byte[] bytes)
     {
         using var form = new MultipartFormDataContent { { new ByteArrayContent(bytes), "file", "front.png" } };
@@ -295,6 +355,11 @@ public sealed class ReadingApiTests(ApiFactory api)
         Assert.Equal("Turn it on first.", (await Refused(Try(writer, "article-feed-read", new { id = feed }))).Item2);
         var off = (await Get(writer, "/api/admin/articles"))["feeds"]!.AsArray().Single((f) => (long)f!["id"]! == feed)!;
         Assert.Equal((false, "The agreement ran out"), ((bool)off["running"]!, (string)off["ended_why"]!));
+        // read again only once there's a new permission, written down
+        object Again(string agreement) => new { feed = new { id = feed, name = "Sample Motoring", site = "https://www.sample-motoring.example.com", address, section = "auto", auto = true, running = true, agreement } };
+        Assert.Equal("Their permission ended, so say who gave us a new one in writing, when, and what for.", (await Refused(Try(writer, "article-feed-save", Again((string)off["agreement"]!)))).Item2);
+        Assert.True((bool)(await Do(writer, "article-feed-save", Again("Kim Lee, by email on 5 January 2027: every review, with its pictures.")))["feed"]!["running"]!);
+        await Do(writer, "article-feed-end", new { id = feed, why = "Only a test" });
     }
 
     /// <summary>A live asking price in the marketplace, put in as it is once live.</summary>

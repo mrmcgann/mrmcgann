@@ -108,6 +108,13 @@ public sealed class ArticleTextTests
         Assert.True(r.Words > 20);
         // boxes inside boxes, without end
         Assert.True(ArticleText.Html(string.Concat(Enumerable.Repeat("<div>", 3000)) + "deep", Page).Blocks.Count <= 1);
+        // and words inside fifty thousand tags: the parser stops at 512, or going down into each would end the whole server
+        foreach (var tag in new[] { "<b>", "<span>", "<i><u>", "<a href=/x>" })
+            Assert.Equal("p", Kinds(ArticleText.Html("<p>" + string.Concat(Enumerable.Repeat(tag, 50_000)) + "Very deep.", Page)));
+        foreach (var box in new[] { "<div>", "<blockquote>", "<ul><li>", "<table><tr><td>", "<figure>" })
+            Assert.InRange(ArticleText.Html(string.Concat(Enumerable.Repeat(box, 20_000)) + "Very deep.", Page).Blocks.Count, 0, 40);
+        // one far longer than anyone writes isn't read at all
+        Assert.Empty(ArticleText.Html("<p>" + new string('x', ArticleText.HtmlMax) + "</p>", Page).Blocks);
         Assert.Equal(ArticleText.BlocksMax, ArticleText.Html(string.Concat(Enumerable.Repeat("<p>Words.</p>", ArticleText.BlocksMax + 50)), Page).Blocks.Count);
     }
 

@@ -52,8 +52,10 @@ end $$;
 create trigger lot_c_condition before insert or update of status, category, condition, registration, odometer, seller_type on public.lots
   for each row execute function public.lot_condition_rules();
 
--- the showroom's cars: few beside the rest
-create index if not exists lots_live_new_cars on public.lots (make, model) where status = 'live' and category = 'cars' and condition in ('new', 'demo');
+-- the showroom's cars, by the names its addresses use: few beside the rest. And every live car the same way, to count the used
+-- ones of a make or a model beside them
+create index if not exists lots_live_new_cars on public.lots (dealer_make_slug(make), dealer_make_slug(model)) where status = 'live' and category = 'cars' and condition in ('new', 'demo');
+create index if not exists lots_live_cars_named on public.lots (dealer_make_slug(make), dealer_make_slug(model)) where status = 'live' and category = 'cars';
 
 -- Functions changed only here: each says what it had, what it has now, and how many times it was there
 do $do$
@@ -234,20 +236,22 @@ begin
   if v_topic is not null and not (v_topic = any (article_topics(coalesce(v_section, '')))) then return null; end if;
   select array_agg(w) into v_words from (select w from unnest(regexp_split_to_array(lower(left(coalesce(p->>'q', ''), 80)), '[^[:alnum:]''-]+')) w where w <> '' limit 6) x;
   with s as (
-    select a.* from articles a where a.status = 'live' and (v_section is null or a.section = v_section)
+    select a.id, a.published_at, a.topic, a.make, a.make_slug, a.model, a.model_slug, a.search from articles a where a.status = 'live' and (v_section is null or a.section = v_section)
   ), m as (
-    select s.* from s where (v_topic is null or s.topic = v_topic) and (v_make is null or s.make_slug = v_make) and (v_model is null or s.model_slug = v_model)
+    select s.id, s.published_at from s where (v_topic is null or s.topic = v_topic) and (v_make is null or s.make_slug = v_make) and (v_model is null or s.model_slug = v_model)
       and (v_words is null or not exists (select 1 from unnest(v_words) w where position(w in s.search) = 0))
   ), pg as (
-    select * from m order by published_at desc, id desc limit v_per offset (v_page - 1) * v_per
+    select id from m order by published_at desc, id desc limit v_per offset (v_page - 1) * v_per
+  ), md as (
+    -- each model there's something about, then each make, as most of them write it
+    select make_slug, model_slug, mode() within group (order by make) make, mode() within group (order by model) model, count(*) n from s where make_slug is not null group by make_slug, model_slug
   )
   select jsonb_build_object('total', (select count(*) from m), 'page', v_page, 'pages', greatest(ceil((select count(*) from m)::numeric / v_per)::int, 1),
     'items', coalesce((select jsonb_agg(article_card(a) order by a.published_at desc, a.id desc) from articles a where a.id in (select id from pg)), '[]'::jsonb),
     'makes', coalesce((select jsonb_agg(jsonb_build_object('make', x.make, 'slug', x.make_slug, 'n', x.n, 'models', x.models) order by lower(x.make)) from (
-      select make_slug, mode() within group (order by make) make, count(*) n,
-        coalesce((select jsonb_agg(jsonb_build_object('model', y.model, 'slug', y.model_slug, 'n', y.n) order by lower(y.model)) from (
-          select model_slug, mode() within group (order by model) model, count(*) n from s o where o.make_slug = s.make_slug and o.model_slug is not null group by model_slug) y), '[]'::jsonb) models
-        from s where make_slug is not null group by make_slug) x), '[]'::jsonb),
+      select make_slug, (array_agg(make order by n desc, make))[1] make, sum(n)::int n,
+        coalesce(jsonb_agg(jsonb_build_object('model', model, 'slug', model_slug, 'n', n) order by lower(model)) filter (where model_slug is not null), '[]'::jsonb) models
+        from md group by make_slug) x), '[]'::jsonb),
     'topics', coalesce((select jsonb_agg(jsonb_build_object('topic', t.k, 'n', t.n) order by t.at) from (
       select k, at, (select count(*) from s where s.topic = k) n from unnest(article_topics(coalesce(v_section, ''))) with ordinality z(k, at)) t where t.n > 0), '[]'::jsonb))
     into r;
@@ -278,7 +282,8 @@ declare v text := trim(both '-' from left(dealer_make_slug(p_title), 80)); v_try
 begin
   if char_length(coalesce(v, '')) < 3 then v := 'article'; end if;
   v_try := v;
-  while exists (select 1 from articles where slug = v_try and id is distinct from p_id) loop i := i + 1; v_try := v || '-' || i; end loop;
+  -- (/api/articles/list is a page of them, so none is called that)
+  while v_try = 'list' or exists (select 1 from articles where slug = v_try and id is distinct from p_id) loop i := i + 1; v_try := v || '-' || i; end loop;
   return v_try;
 end $$;
 
@@ -432,11 +437,15 @@ begin
     insert into article_feeds (name, site, address, section, auto, running, agreement, made_by)
     values (v_name, v_site, v_address, v_section, coalesce((p->>'auto')::boolean, false), coalesce((p->>'running')::boolean, false), v_agreement, auth.uid()) returning * into f;
   else
+    select * into f from article_feeds where id = v_id for update;
+    if f.id is null then raise exception 'article_feed:we couldn''t find that publisher'; end if;
+    if f.ended_at is not null and coalesce((p->>'running')::boolean, false) and v_agreement = f.agreement then
+      raise exception 'article_feed:their permission ended, so say who gave us a new one in writing, when, and what for';
+    end if;
     update article_feeds set name = v_name, site = v_site, section = v_section, auto = coalesce((p->>'auto')::boolean, false), running = coalesce((p->>'running')::boolean, false), agreement = v_agreement,
       read_at = case when address = v_address then read_at end, address = v_address, problem = case when address = v_address then problem end,
       ended_at = case when coalesce((p->>'running')::boolean, false) then null else ended_at end, ended_why = case when coalesce((p->>'running')::boolean, false) then null else ended_why end
      where id = v_id returning * into f;
-    if f.id is null then raise exception 'article_feed:we couldn''t find that publisher'; end if;
   end if;
   perform article_feeds_mark();
   return to_jsonb(f) - 'made_by';
@@ -542,15 +551,17 @@ revoke all on public.new_car_models from anon, authenticated;
 -- shown once there's something in it ("auto"), always, never, or a partner's own showroom in its place
 insert into public.settings (key, value) values ('new_cars', '{"show": "auto"}'::jsonb) on conflict (key) do nothing;
 
+-- (this one and the next pin no search path, so Postgres can put them inside what asks and use its indexes: they name their
+-- tables in full instead, and only the functions below can run them)
 create or replace function public.new_car_listings() returns setof public.lots
-language sql stable set search_path = public as $$
-  select * from lots l where l.status = 'live' and l.category = 'cars' and l.condition in ('new', 'demo') and l.make is not null and l.model is not null
+language sql stable as $$
+  select * from public.lots l where l.status = 'live' and l.category = 'cars' and l.condition in ('new', 'demo') and l.make is not null and l.model is not null
 $$;
 
 -- what a data company has sent, while it's fresh: read again each day, and a price a week old is gone by itself rather than wrong
 create or replace function public.new_cars_fresh() returns setof public.new_car_models
-language sql stable set search_path = public as $$
-  select * from new_car_models m where m.loaded_at > now() - interval '7 days'
+language sql stable as $$
+  select * from public.new_car_models m where m.loaded_at > now() - interval '7 days'
 $$;
 
 -- whether the showroom is on, and whose: what every menu goes by
@@ -625,7 +636,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- What a data company sends, a part at a time (each run its own number). The last part takes what wasn't in it away; but if
--- more of what we had is missing than came, it's half an answer: nothing changes, and Site health says so
+-- more of what we had is missing than came, it's half an answer: nothing's taken away, and Site health says so
 create or replace function public.new_car_load(p_rows jsonb, p_run bigint, p_source text, p_done boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare v_in int; v_had int; v_gone int := 0;

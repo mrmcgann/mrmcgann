@@ -18,6 +18,9 @@ public sealed class ArticleFeeds(Db db, IWebFetch web, ArticlePictures pictures,
     /// <summary>The most a feed weighs, the pictures kept from one piece, and the fewest words that are a piece, not the start of one.</summary>
     private const int FeedBytes = 15_000_000, PicturesMax = 24, WordsLeast = 80;
 
+    /// <summary>The longest we wait for one piece's pictures: past it, it goes without the rest, so a slow website never holds up the clock.</summary>
+    private static readonly TimeSpan PicturesTime = TimeSpan.FromSeconds(40);
+
     /// <summary>Every feed that's due, for as long as it's given: how many pieces are new or changed.</summary>
     public async Task<int> RunAsync(DateTimeOffset now, TimeSpan budget, CancellationToken cancel = default)
     {
@@ -75,10 +78,11 @@ public sealed class ArticleFeeds(Db db, IWebFetch web, ArticlePictures pictures,
     private async Task<bool> PutAsync(JsonObject feed, FeedText.Item x, ArticleText.Reading read, CancellationToken cancel)
     {
         var kept = new Dictionary<string, JsonObject?>(StringComparer.Ordinal);
+        var enough = DateTimeOffset.UtcNow + PicturesTime;
         async Task<JsonObject?> KeepAsync(string address)
         {
             if (kept.TryGetValue(address, out var had)) return had;
-            if (kept.Count >= PicturesMax) return null;
+            if (kept.Count >= PicturesMax || DateTimeOffset.UtcNow > enough) return null;
             var file = await web.GetAsync(address, ArticlePictures.BytesMax, cancel);
             return kept[address] = file.Bytes is null ? null : await pictures.KeepAsync(file.Bytes);
         }

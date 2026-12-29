@@ -93,6 +93,9 @@ const cleared = fnText(sql, 'new_cars_fresh');
 ok('a data company\'s prices go by themselves once they\'re a week old', /interval '7 days'/.test(cleared)
   && ['new_cars_state', 'new_cars_home', 'new_cars_make', 'new_cars_model', 'new_cars_sitemap'].every((f) => fnText(sql, f).includes('new_cars_fresh()') && !/from new_car_models/.test(fnText(sql, f))));
 ok('only what businesses list as new or a demonstrator is in it', /category = 'cars' and l\.condition in \('new', 'demo'\)/.test(fnText(sql, 'new_car_listings')));
+// a hundred thousand cars for sale, and a make's page still asks for its own alone
+ok('scale: its cars, and the used ones beside them, are found by the names in its addresses', ['lots_live_new_cars', 'lots_live_cars_named'].every((n) => sql.includes(`create index if not exists ${n} on public.lots (dealer_make_slug(make), dealer_make_slug(model)) where status = 'live' and category = 'cars'`)));
+ok('scale: and what names them is one Postgres can look inside (it pins no search path)', ['new_car_listings', 'new_cars_fresh'].every((f) => /language sql stable as \$\$/.test(fnText(sql, f)) && /from public\./.test(fnText(sql, f))));
 
 // ---------- choosing it on the form ----------
 same('something new was never registered, so that\'s answered with it until they say otherwise', [

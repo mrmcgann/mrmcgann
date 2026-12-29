@@ -18518,6 +18518,9 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('articles: taken down', !r.error && (await srv(`select article_get('lyrebird-alto-review') x`)) === null, r.error);
   r = await act(A2.id, 'delete');
   ok('articles: a draft can go, and says whose pictures went with it', !r.error && r.rows[0].x.body.some((b) => b.t === 'img') && same(await srv(`select article_pictures_gone(array['0f0e0d0c-0b0a-4908-8706-050403020100.jpg', 'gone.jpg']) x`), ['gone.jpg']), r.error);
+  r = await save({ slug: 'list' });
+  ok("articles: none takes the API's own name for a page of them", !r.error && r.rows[0].x.slug === 'list-2', r.error || r.rows[0].x.slug);
+  await act(r.rows[0].x.id, 'delete');
 
   // ---- a publisher's, only with their permission written down
   const feed = (over = {}) => as('ADM', `select admin_article_feed_save($1::jsonb) x`, [JSON.stringify({ name: 'Sample Motoring', site: 'https://www.sample-motoring.example.com', address: 'https://www.sample-motoring.example.com/feed', auto: true, running: true, agreement: 'Kim Lee, by email, 12 December 2026.', ...over })]);
@@ -18564,6 +18567,13 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('publishers: when it ends everything of theirs goes, and we hear which pictures', !r.error && r.rows[0].x.down === 1 && same(r.rows[0].x.pictures, [BODY[1].path]) && Number((await c.query(`select count(*) from articles where feed_id = ${F.id}`)).rows[0].count) === 0, r.error || JSON.stringify(r.rows[0].x));
   ok('publishers: and nothing more is read or put in', (await put({ guid: 'g3' })) === null && (await c.query(`select id from article_feeds_due(now() + interval '2 hours')`)).rows.length === 0
     && (await srv(`select value x from health_marks where key = 'article_feeds'`)).running === 0);
+  r = await feed({ id: F.id });
+  ok('publishers: one whose permission ended is not read again on the old one', !!r.error && r.error.includes('their permission ended, so say who gave us a new one'), r.error);
+  r = await feed({ id: F.id, running: false });
+  ok('publishers: though what is written about it can still be put right', !r.error && !!r.rows[0].x.ended_at, r.error);
+  r = await feed({ id: F.id, agreement: 'Kim Lee again, by email, 5 January 2027.' });
+  ok('publishers: and it is once there is a new one', !r.error && r.rows[0].x.running === true && r.rows[0].x.ended_at === null && (await put({ guid: 'g3' }))?.live === true, r.error);
+  await as('ADM', `select admin_article_feed_end(${F.id}, 'The agreement ran out') x`);
 
   // ---- only the server and our team
   for (const who of ['NC1', 'anon']) {

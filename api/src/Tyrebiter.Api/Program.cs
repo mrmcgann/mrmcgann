@@ -253,7 +253,7 @@ builder.Services.AddSingleton<SearchService>();
 builder.Services.AddSingleton<SearchIndexer>();
 builder.Services.AddSingleton<StripeMatching>();
 // stock uploads and dealer feeds (migration 77): photos and feeds fetched only from the public internet
-builder.Services.AddSingleton<IWebFetch>((_) => new GuardedWebFetch($"TyrebiterStock/1.0 (+{builder.Configuration["Site:SiteUrl"] ?? ""}/help)"));
+builder.Services.AddSingleton<IWebFetch>((_) => new GuardedWebFetch($"Tyrebiter/1.0 (+{builder.Configuration["Site:SiteUrl"] ?? ""}/help)"));
 builder.Services.AddSingleton<StockImport>();
 // a business's own online shop (migration 139): Tyrebiter's Shopify app and WooCommerce's keys, each shop reached only on
 // the public internet, its tokens sealed (Shops__TokenKey); "none" in Secret Manager leaves Shopify off

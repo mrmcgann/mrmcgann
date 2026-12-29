@@ -74,7 +74,7 @@ public sealed class TestNewCarData : INewCarData
 
 /// <summary>
 /// The clock's: every new car read again each day, a batch at a time (new_car_load(), migration 168), and what they no longer
-/// have taken away at the end. A read that stops part way, or comes back with less than half of what we had, changes nothing.
+/// have taken away at the end. A read that stops part way, or comes back with less than half of what we had, takes nothing away.
 /// </summary>
 public sealed class NewCars(Db db, INewCarData data, ReadingState state)
 {

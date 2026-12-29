@@ -150,4 +150,5 @@ export const ARTICLE_ERRORS = {
 export const FEED_ERRORS = {
   name: "The publisher's name is 2 to 60 characters.", site: "Give the full https:// address of their website.", address: "Give the full https:// address of their feed.", section: "Choose where their pieces go.",
   agreement: "Say who gave us their permission in writing, when, and what for, in 10 to 500 characters.", twice: "That feed is here already.", missing: "We couldn't find that publisher.",
+  again: "Their permission ended, so say who gave us a new one in writing, when, and what for.",
 };

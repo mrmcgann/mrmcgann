@@ -56,7 +56,7 @@ public static partial class FeedText
         string? T(XName name) => x.Element(name)?.Value.Trim() is { Length: > 0 } v ? v : null;
         var link = Https(T("link"));
         var guid = T("guid") ?? T("link");
-        var title = Words(T("title"));
+        var title = Title(T("title"));
         if (guid is null || title.Length == 0) return null;
         var html = T(Content + "encoded") ?? T("description") ?? "";
         var pictures = x.Elements(Media + "content").Concat(x.Elements(Media + "group").Elements(Media + "content"))
@@ -72,7 +72,7 @@ public static partial class FeedText
         string? T(string name) => x.Element(Atom + name)?.Value.Trim() is { Length: > 0 } v ? v : null;
         var link = Https((string?)(x.Elements(Atom + "link").FirstOrDefault((l) => (string?)l.Attribute("rel") is null or "alternate"))?.Attribute("href"));
         var guid = T("id") ?? link;
-        var title = Words(T("title"));
+        var title = Title(T("title"));
         if (guid is null || title.Length == 0) return null;
         var content = x.Element(Atom + "content");
         var html = content is null ? T("summary") ?? "" : (string?)content.Attribute("type") == "xhtml" ? string.Concat(content.Nodes()) : content.Value;
@@ -90,7 +90,7 @@ public static partial class FeedText
         foreach (var x in items.OfType<JsonObject>().Take(ItemsMax))
         {
             var link = Https(S(x["url"]));
-            var title = Words(S(x["title"]));
+            var title = Title(S(x["title"]));
             if ((S(x["id"]) ?? link) is not { } guid || title.Length == 0) continue;
             var by = S((x["authors"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault()?["name"]) ?? S((x["author"] as JsonObject)?["name"]);
             out_.Add(new(guid, title, link, by, When(S(x["date_published"])), When(S(x["date_modified"])), [.. (x["tags"] as JsonArray ?? []).Select(S).OfType<string>()], Summary(S(x["summary"])),
@@ -99,7 +99,10 @@ public static partial class FeedText
         return out_;
     }
 
-    private static string? Https(string? url) => Uri.TryCreate((url ?? "").Trim(), UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && u.Host.Contains('.') ? u.AbsoluteUri : null;
+    private static string? Https(string? url) => url?.Length <= 1000 && Uri.TryCreate(url.Trim(), UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && u.Host.Contains('.') ? u.AbsoluteUri : null;
+
+    /// <summary>What a piece is called: longer than any title is, and it isn't one.</summary>
+    private static string Title(string? s) => Words(s) is { Length: <= 300 } t ? t : "";
 
     [GeneratedRegex(@"\.(?:jpe?g|png|webp)(?:\?|\z)", RegexOptions.IgnoreCase)]
     private static partial Regex Picture();
