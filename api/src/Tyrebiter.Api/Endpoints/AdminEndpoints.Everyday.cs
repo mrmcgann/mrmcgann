@@ -50,6 +50,7 @@ public static partial class AdminEndpoints
         MapListings(app);
         MapMoney(app);
         MapMonthEnd(app);
+        MapCustomers(app);
         MapPrices(app);
         MapCarRatings(app);
         MapArticles(app);

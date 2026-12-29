@@ -41,7 +41,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers", ["ledgerCheck"] = "money check", ["prices"] = "price changes",
         ["dealerNumbers"] = "dealer numbers", ["marketInsights"] = "market insights", ["stockPrune"] = "stock files tidy-up", ["leadsPrune"] = "leads inbox tidy-up",
         ["entitlements"] = "what's on show check", ["offersPrune"] = "watchlist offers tidy-up", ["spinsPrune"] = "360° spins tidy-up",
-        ["successDue"] = "success fees still to take", ["disputesPrune"] = "dispute reports tidy-up", ["queuePrune"] = "queue tidy-up", ["waitsPrune"] = "waiting times tidy-up",
+        ["successDue"] = "success fees still to take", ["disputesPrune"] = "dispute reports tidy-up", ["queuePrune"] = "queue tidy-up", ["waitsPrune"] = "waiting times tidy-up", ["monthEnd"] = "month-end check", ["memberGroups"] = "who comes back", ["memberWeeksPrune"] = "who comes back tidy-up",
         ["samplesPick"] = "picking what Claude passed for a person to check",
         ["screenPrune"] = "automatic checks tidy-up", ["patternsPrune"] = "patterns tidy-up", ["riskSweep"] = "risk scores", ["oncallPrune"] = "on call tidy-up",
         ["locationsPrune"] = "other locations tidy-up",
@@ -587,6 +587,15 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("queue_prune", 4, 35) && Left() > 60_000)
         {
             if (await Step("queuePrune", async () => JsonNode.Parse(await CallAsync("queue_claims_prune") ?? "null"))) await Done("queue_prune");
+        }
+        // who comes back (migration 173): each night's totals, then the weeks more than 25 months old go
+        if (Due("member_groups", 3, 5) && Left() > 90_000)
+        {
+            if (await Step("memberGroups", async () => JsonNode.Parse(await CallAsync("member_groups_fill") ?? "null"))) await Done("member_groups");
+        }
+        if (Due("member_weeks_prune", 3, 15) && Left() > 60_000)
+        {
+            if (await Step("memberWeeksPrune", async () => JsonNode.Parse(await CallAsync("member_weeks_prune") ?? "null"))) await Done("member_weeks_prune");
         }
         // waiting times (migration 171): what each was goes 90 days after it left the queue, and the time itself 25 months after
         if (Due("waits_prune", 4, 37) && Left() > 60_000)

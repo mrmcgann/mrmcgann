@@ -55,6 +55,7 @@ builder.Services.Configure<SiteOptions>(config.GetSection("Site"));
 builder.Services.Configure<OutboxOptions>(config.GetSection("Outbox"));
 builder.Services.Configure<SignedLinkOptions>(config.GetSection("Links"));
 builder.Services.AddSingleton<Settings>();
+builder.Services.AddSingleton<MemberSeen>();
 builder.Services.AddSingleton<Limits>();
 builder.Services.AddSingleton<SignedLinks>();
 builder.Services.AddSingleton<Outbox>();

@@ -1336,6 +1336,7 @@ export const INSIGHTS_PAGE = {
   period: (d: number) => `${d} days`,
   refresh: "Refresh now",
   refreshed: "Worked out again from everything in the database.",
+  comeBack: "Who comes back, week after week",
   nothingYet: "No numbers yet. Press Refresh now to work them out from everything already in the database; after that the clock keeps them up to date.",
   summary: "This week, in a paragraph",
   feed: "What the numbers say",

@@ -276,7 +276,7 @@ public static partial class MemberEndpoints
     }
 
     /// <summary>The member, their profile (me()), the joining steps still to do, (with ?watched=1) what they watch, and the config joining needs.</summary>
-    internal static async Task<IResult> Me(HttpContext ctx, Db db, IOptions<SiteOptions> site, Settings settings, IPayments payments, IConfiguration config)
+    internal static async Task<IResult> Me(HttpContext ctx, Db db, IOptions<SiteOptions> site, Settings settings, IPayments payments, IConfiguration config, MemberSeen seen)
     {
         Edge.Private(ctx);
         var meConfig = await MeConfigAsync(site.Value, settings, payments, config);
@@ -285,6 +285,8 @@ public static partial class MemberEndpoints
             {
                 ["user"] = null, ["profile"] = null, ["memberName"] = null, ["missing"] = new JsonArray([.. AllSteps.Select((n) => (JsonNode)n)]), ["watched"] = new JsonArray(), ["config"] = meConfig,
             }.ToJsonString());
+        // the day they used Tyrebiter, once (migration 173)
+        await seen.MarkAsync(ctx, who);
         // (and whether they've bought a vehicle history report, migration 160: they're in the menu then, on or off)
         var profileJson = await db.ScalarAsync(who, "select (me() || jsonb_build_object('reports', jsonb_array_length(my_reports()) > 0, 'couriers', my_couriers_any()))::text");
         var profile = profileJson is null ? null : JsonNode.Parse(profileJson)!.AsObject();

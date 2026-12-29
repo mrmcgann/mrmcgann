@@ -7,8 +7,8 @@ namespace Tyrebiter.Api.Tests;
 
 /// <summary>
 /// The last of the staff tools, through the API: how long members wait for our team (migration 171), a person checking some of
-/// what Claude passed (migration 170), and month-end (migration 172). Each is only for the roles whose work it is, and
-/// everything done is in the admin log.
+/// what Claude passed (migration 170), month-end (migration 172), and who comes back (migration 173). Each is only for the roles
+/// whose work it is, and everything done is in the admin log.
 /// </summary>
 [Collection("api")]
 public sealed class StaffToolsApiTests(ApiFactory api)
@@ -230,5 +230,74 @@ public sealed class StaffToolsApiTests(ApiFactory api)
                 end $$
                 """);
         }
+    }
+
+    [Fact]
+    public async Task ADayOnTyrebiterIsMarkedOnceAndWhoComesBackIsTotalsOnly()
+    {
+        var (mari, mariId) = await StaffAsync("mari", "marketing");
+        var (sal, _) = await StaffAsync("sal", "support");
+        var (kit, kitId) = await StaffAsync("kit");
+        var (dot, dotId) = await StaffAsync("dot");
+        async Task Come(HttpClient c, string agent, string? header = null)
+        {
+            using var ask = new HttpRequestMessage(HttpMethod.Get, At("/api/me"));
+            Assert.True(ask.Headers.TryAddWithoutValidation("User-Agent", agent));
+            if (header is not null) ask.Headers.Add(header, "1");
+            using var res = await c.SendAsync(ask);
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        }
+        const string Browser = "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36";
+        Task<object?> Weeks(Guid id) => api.Database.RunAsync("select coalesce(string_agg(length(replace(days::int::bit(7)::text, '0', '')) || ' day by ' || via, ', '), 'none') from member_weeks where member = $1", id);
+
+        // on the website twice, then in each app: one day, and the three ways they came
+        await Come(kit, Browser);
+        await Come(kit, Browser);
+        Assert.Equal("1 day by 1", await Weeks(kitId));
+        await Come(kit, "Tyrebiter/1 CFNetwork/1568 Darwin/24.0.0");
+        await Come(kit, "okhttp/5.0.0");
+        Assert.Equal("1 day by 7", await Weeks(kitId));
+        // a browser that asks not to be tracked isn't, and neither is our own team
+        await Come(dot, Browser, "DNT");
+        await Come(dot, Browser, "Sec-GPC");
+        await Come(mari, Browser);
+        Assert.Equal("none", await Weeks(dotId));
+        Assert.Equal("none", await Weeks(mariId));
+
+        // marketing's page, and nobody else's
+        foreach (var c in new[] { sal, kit })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync(At("/api/admin/customers"))).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync(At("/api/admin-export/customers"))).StatusCode);
+        }
+        try
+        {
+            await api.Database.RunAsync("""
+                insert into member_groups (kind, at, dim, n, v) values
+                  ('week', '2023-05-01', '', 60, '{"new": 10, "back": 30, "days": 120, "web": 50, "ios": 8, "android": 6}'),
+                  ('joined', '2023-05-01', '', 60, '{"whole": true, "topped": [30, 60], "p1": [24, 60], "fees": [90, 60]}'),
+                  ('joined', '2023-05-01', 'src:google', 45, '{"whole": true, "topped": [25, 45]}'),
+                  ('joined', '2023-05-01', 'state:ACT', 19, '{"whole": true, "topped": [19, 19]}')
+                """);
+            var page = JsonNode.Parse(await mari.GetStringAsync(At("/api/admin/customers")))!;
+            Assert.Equal("", (string)page["dim"]!);
+            var may = page["joined"]!.AsArray().Single((g) => (string)g!["at"]! == "2023-05-01")!;
+            Assert.Equal("[24,60]", may["v"]!["p1"]!.ToJsonString());
+            // one group, by its name; one that isn't there is everyone
+            Assert.Equal("src:google", (string)JsonNode.Parse(await mari.GetStringAsync(At("/api/admin/customers?g=src%3Agoogle")))!["dim"]!);
+            Assert.Equal("", (string)JsonNode.Parse(await mari.GetStringAsync(At("/api/admin/customers?g=nobody")))!["dim"]!);
+            // nothing about fewer than 20, not even how many
+            var act = JsonNode.Parse(await mari.GetStringAsync(At("/api/admin/customers?g=state%3AACT")))!["joined"]!.AsArray().Single()!;
+            Assert.True(act["n"] is null && act["v"] is null, act.ToJsonString());
+
+            using var res = await mari.GetAsync(At("/api/admin-export/customers"));
+            Assert.Equal("text/csv", res.Content.Headers.ContentType!.MediaType);
+            var sheet = await res.Content.ReadAsStringAsync();
+            Assert.Contains("Members who,In,Group,What,How many,Out of", sheet, StringComparison.Ordinal);
+            Assert.Contains("src:google", sheet, StringComparison.Ordinal);
+            Assert.DoesNotContain("state:ACT", sheet, StringComparison.Ordinal);
+            Assert.Equal(1L, await api.Database.RunAsync("select count(*) from admin_audit where action = 'export customers' and actor = $1", mariId));
+        }
+        finally { await api.Database.RunAsync("delete from member_groups"); }
     }
 }

@@ -45,7 +45,7 @@ export function chartHour(k: string): string {
 
 export interface TrendPoint { day: string; value: number }
 export type TrendKind = "column" | "line";
-export type TrendUnit = "days" | "hours" | "months";
+export type TrendUnit = "days" | "hours" | "weeks" | "months";
 
 /** What the chart's caption says without hovering: the total for money and counts (unless they're levels, as a month's
  *  stock or average price is: then the latest), else the latest value. */

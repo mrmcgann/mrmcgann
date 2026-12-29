@@ -31,7 +31,7 @@ const ORDER: Record<string, number> = { act: 0, watch: 1, good: 2, info: 3 };
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
-      <div style="display:flex;flex-direction:column;gap:10px"><h1 class="d2">{{ w.heading }}</h1><p class="muted" style="margin:0">{{ w.updated(days()) }}</p></div>
+      <div style="display:flex;flex-direction:column;gap:10px"><h1 class="d2">{{ w.heading }}</h1><p class="muted" style="margin:0">{{ w.updated(days()) }}</p><a class="blue" routerLink="/admin/customers" style="font-weight:700" data-testid="insights-come-back">{{ w.comeBack }} ›</a></div>
       <div class="pill-row">
         @for (d of periods; track d) {
           <a class="pill pill-soft" [routerLink]="[]" [queryParams]="{ days: d }" [style.background]="d === days() ? 'var(--ink)' : null" [style.color]="d === days() ? '#FFFFFF' : null" [attr.data-testid]="'period-' + d">{{ w.period(d) }}</a>

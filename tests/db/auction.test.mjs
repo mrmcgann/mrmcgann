@@ -18953,6 +18953,116 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`set session_replication_role = replica`); await c.query(`delete from month_closes`); await c.query(`set session_replication_role = origin`);
 }
 
+// ---------- who comes back (migration 173): the weeks a member uses Tyrebiter, and what each month's joiners go on to do, in totals ----------
+{
+  let r, q;
+  const id = (n) => `1730${String(n).padStart(4, '0')}-0000-4000-8000-000000000173`;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const one = async (sql, params = []) => Object.values((await c.query(sql, params)).rows[0] ?? {})[0];
+  Object.assign(U, { S173: id(1) });
+  const staff = async (who, sql, params = []) => {
+    await c.query('begin');
+    try {
+      await c.query('set local role authenticated');
+      await c.query(`select set_config('request.jwt.claims', $1, true), set_config('tyrebiter.staff', $2, true)`, [JSON.stringify({ sub: who, role: 'authenticated', aal: 'aal2' }), who]);
+      const res = await c.query(sql, params); await c.query('commit'); return { x: Object.values(res.rows[0] ?? {})[0] };
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+
+  // thirty join over May 2023 (one a day, the first at 11 at night on the 1st), five in June; two in three from Google; a marketer on our team joins too
+  await c.query(`insert into auth.users (id, email) select ('1730' || lpad(n::text, 4, '0') || '-0000-4000-8000-000000000173')::uuid, 'b' || n || '@x173.example' from generate_series(1, 36) n`);
+  await c.query(`set session_replication_role = replica`);
+  for (let n = 1; n <= 36; n++) {
+    const at = n <= 30 ? `2023-05-${String(n).padStart(2, '0')} 23:00+10` : `2023-06-${String(n - 25).padStart(2, '0')} 09:00+10`;
+    await c.query(`update profiles set created_at = $2, state = case when $3 % 2 = 0 then 'QLD' else 'VIC' end, authenticated_at = case when $3 <= 10 then $2::timestamptz + interval '2 days' when $3 <= 15 then $2::timestamptz + interval '40 days' end where id = $1`, [id(n), at, n]);
+    if (n <= 30) await c.query(`insert into member_attribution (user_id, source, created_at) values ($1, $2, $3) on conflict (user_id) do update set source = excluded.source`, [id(n), n % 3 ? 'google' : 'facebook', at]);
+  }
+  await c.query(`update profiles set role = 'admin', first_name = 'Mo' where id = $1`, [id(36)]);
+  await c.query(`insert into staff_members (user_id, roles) values ($1, '{marketing}') on conflict (user_id) do update set roles = excluded.roles`, [id(36)]);
+  await c.query(`set session_replication_role = origin`);
+
+  // ---- the weeks they used it
+  const seen = async (n, via, at) => one(`select member_seen($1, $2, $3)`, [id(n), via, at]);
+  ok('weeks: a day on the website is kept', (await seen(1, 'website', '2023-05-01 23:30+10')) === true && same((await c.query(`select week::text, days, via from member_weeks where member = $1`, [id(1)])).rows, [{ week: '2023-05-01', days: 1, via: 1 }]));
+  ok('weeks: the same day again changes nothing', (await seen(1, 'website', '2023-05-01 23:59+10')) === false);
+  ok('weeks: Brisbane\'s day, and an app too', (await seen(1, 'ios', '2023-05-02 00:01+10')) === true && (await seen(1, 'android', '2023-05-07 23:59+10')) === true && same((await c.query(`select days, via from member_weeks where member = $1`, [id(1)])).rows, [{ days: 1 + 2 + 64, via: 7 }]));
+  ok('weeks: Monday starts another', (await seen(1, 'website', '2023-05-08 00:00+10')) === true && Number(await one(`select count(*) from member_weeks where member = $1`, [id(1)])) === 2);
+  ok('weeks: never our own team', (await seen(36, 'website', '2023-05-02 09:00+10')) === false && Number(await one(`select count(*) from member_weeks where member = $1`, [id(36)])) === 0);
+  await c.query(`delete from member_weeks where member = $1`, [id(1)]);
+  // every one of them the week they join; 1 to 12 five weeks on, 1 to 6 nine weeks on, and 30 the week after joining
+  await c.query(`insert into member_weeks (member, week, days, via) select id, date_trunc('week', created_at at time zone 'Australia/Brisbane')::date, 3, case when right(left(id::text, 8), 1)::int < 5 then 1 else 3 end from profiles where email like '%@x173.example' and role <> 'admin'`);
+  for (const [upto, weeks] of [[12, 5], [6, 9]]) await c.query(`insert into member_weeks (member, week, days, via) select id, date_trunc('week', created_at at time zone 'Australia/Brisbane')::date + 7 * $2::int, 1, 4 from profiles where email like '%@x173.example' and substring(id::text, 5, 4)::int <= $1`, [upto, weeks]);
+
+  // what they did in their first 30 days: eight watch, five of them bid, four buy (one the same day twice, two again a month later, one 100 days on), three list (one again on another day)
+  await c.query(`set session_replication_role = replica`);
+  const LOT = Number(await one(`select id from lots order by id limit 1`));
+  for (let n = 1; n <= 8; n++) await c.query(`insert into watchlist (user_id, lot_id, remind, remind_hours, created_at) select $1, $2, true, 1, created_at + interval '3 days' from profiles where id = $1`, [id(n), LOT]);
+  for (let n = 1; n <= 5; n++) await c.query(`insert into bids (lot_id, bidder_id, amount, created_at) select $2, $1, 100 + $3, created_at + interval '4 days' from profiles where id = $1`, [id(n), LOT, n]);
+  const buy = (n, days, status = 'paid') => c.query(`insert into invoices (lot_id, buyer_id, sold_via, price, premium, gst, admin_fee, subtotal, mode, card_amount, surcharge, balance_due, total, status, pay_method, created_at)
+    select $2, $1, 'buy_now', 100, 0, 0, 0, 100, 'card', 0, 0, 100, 100, $3, 'direct', created_at + make_interval(days => $4) from profiles where id = $1`, [id(n), LOT, status, days]);
+  await buy(1, 10); await buy(1, 10); await buy(2, 12); await buy(2, 42); await buy(3, 15); await buy(3, 50); await buy(4, 20); await buy(4, 125); await buy(5, 5, 'cancelled');
+  const list = async (n, days, title, from = null) => one(`insert into lots (title, category, collect_from, status, seller_id, published_at, relisted_from, ends_at) select $2, 'car-parts', 'seller', 'passed', $1, created_at + make_interval(days => $3), $4::bigint, created_at + make_interval(days => $3 + 7) from profiles where id = $1 returning id`, [id(n), title, days, from]);
+  const first = await list(20, 3, 'Tow bar'); await list(20, 10, 'Tow bar', first); await list(21, 3, 'Roof rack'); await list(21, 40, 'Ute canopy'); await list(22, 9, 'Bull bar');
+  await c.query(`update lots set status = 'sold' where title = 'Bull bar'`);
+  await c.query(`set session_replication_role = origin`);
+
+  // ---- the totals, each worked out when everyone in the group has had the time
+  const group = async (kind, at, dim = '') => (await c.query(`select n, v - 'fees' as v from member_groups where kind = $1 and at = $2 and dim = $3`, [kind, at, dim])).rows[0];
+  const fill = (at) => one(`select member_groups_fill($1)`, [at]);
+  await fill('2023-05-20 03:00+10');
+  q = await group('joined', '2023-05-01'); ok('groups: a month still going counts who\'s joined so far', q.n === 19 && !('whole' in q.v), JSON.stringify(q));
+  await fill('2023-06-01 03:00+10');
+  q = await group('joined', '2023-05-01'); ok('groups: and the night after it ends, all of them', q.n === 30 && q.v.whole === true && !('topped' in q.v), JSON.stringify(q));
+  ok('groups: by where they came from, their state, and what kind of membership', (await group('joined', '2023-05-01', 'src:google')).n === 20 && (await group('joined', '2023-05-01', 'state:QLD')).n === 15 && (await group('joined', '2023-05-01', 'as:personal')).n === 30);
+  ok('groups: June\'s are apart, and our own team isn\'t in them', (await group('joined', '2023-06-01')) === undefined);
+  await fill('2023-06-30 03:00+10'); ok('first 30 days: not until the last of them has had them', !('topped' in (await group('joined', '2023-05-01')).v));
+  await fill('2023-07-01 03:00+10');
+  q = await group('joined', '2023-05-01');
+  ok('first 30 days: topped up, watched, bid, bought, listed and sold', same([q.v.topped, q.v.watched, q.v.bid, q.v.bought, q.v.listed, q.v.sold], [[10, 30], [8, 30], [5, 30], [4, 30], [3, 30], [1, 30]]), JSON.stringify(q.v));
+  ok('first 30 days: by group', same((await group('joined', '2023-05-01', 'state:QLD')).v.bid, [2, 15]));
+  await fill('2023-07-23 03:00+10'); ok('a month on: not until it\'s over for the last to join', !('p1' in (await group('joined', '2023-05-01')).v));
+  await fill('2023-07-24 03:00+10');
+  q = await group('joined', '2023-05-01'); ok('a month on: how many were back', same(q.v.p1, [12, 30]) && !('p2' in q.v), JSON.stringify(q.v));
+  // an account that's deleted takes its weeks with it, and what's been said stays
+  await c.query(`update profiles set deleted_at = now() where id = $1`, [id(2)]);
+  ok('deleted: their weeks go', Number(await one(`select count(*) from member_weeks where member = $1`, [id(2)])) === 0 && (await seen(2, 'website', '2023-07-25 09:00+10')) === false);
+  await fill('2023-08-21 03:00+10');
+  q = await group('joined', '2023-05-01'); ok('deleted: a number already worked out stays; the next one counts who\'s left', same(q.v.p1, [12, 30]) && same(q.v.p2, [5, 30]), JSON.stringify(q.v));
+  q = await group('bought', '2023-05-01'); ok('again: who bought first that month, and nothing more until they\'ve all had 90 days', q.n === 4 && !('again' in q.v), JSON.stringify(q));
+  await c.query(`update profiles set state = 'QLD' where id = $1`, [id(3)]);
+  await fill('2023-09-18 03:00+10');
+  ok('moved: counted where they are now, in both numbers', same((await group('joined', '2023-05-01', 'state:QLD')).v.p3, [0, 16]) && (await group('joined', '2023-05-01', 'state:QLD')).n === 15, JSON.stringify(await group('joined', '2023-05-01', 'state:QLD')));
+  ok('again: on another day within 90, never the same day or later', same((await group('bought', '2023-05-01')).v.again, [2, 4]), JSON.stringify(await group('bought', '2023-05-01')));
+  ok('again: sellers, a relist aside', same((await group('listed', '2023-05-01')).v.again, [1, 3]), JSON.stringify(await group('listed', '2023-05-01')));
+
+  // ---- the weeks in totals
+  await c.query(`delete from member_groups`); await c.query(`delete from member_weeks where week < '2023-05-01'`);
+  await c.query(`insert into member_weeks (member, week, days, via) select id, '2023-05-15', 127, 1 from profiles where email like '%@x173.example' and substring(id::text, 5, 4)::int between 8 and 14 on conflict (member, week) do update set days = 127`);
+  await fill('2023-05-22 03:00+10');
+  q = await group('week', '2023-05-15');
+  // joined that week: 15 to 21 (Monday the 15th to Sunday the 21st); 8 to 14 joined the week before and used it every day of this one
+  ok('a week: who joined, who\'s back, how many days, and where', q.n === 14 && q.v.new === 7 && q.v.back === 7 && q.v.days === 7 * 7 + 7 * 2 && q.v.web === 14, JSON.stringify(q));
+  ok('a week: only one that\'s over', (await group('week', '2023-05-22')) === undefined);
+
+  // ---- who sees it
+  const MO = id(36);
+  await fill('2023-07-24 03:00+10');
+  r = await staff(MO, `select admin_customers()`);
+  const may = r.x?.joined.find((x) => x.at === '2023-05-01'), june = r.x?.joined.find((x) => x.at === '2023-06-01');
+  ok('page: a group and its numbers', may?.n === 30 && same(may.v.topped, [10, 30]), JSON.stringify(r).slice(0, 400));
+  ok('page: nothing about fewer than 20, not even how many', june?.n === null && june?.v === null, JSON.stringify(june));
+  ok('page: the groups there\'s something to say about', same(r.x.dims.map((d) => d.dim).slice(0, 2), ['as:personal', 'src:google']) && !r.x.dims.some((d) => d.n < 20), JSON.stringify(r.x.dims));
+  ok('page: one of them', (await staff(MO, `select admin_customers('src:google')`)).x?.joined.find((x) => x.at === '2023-05-01').n === 20 && (await staff(MO, `select admin_customers('src:nowhere')`)).x?.dim === '');
+  r = await staff(MO, `select admin_customers_csv()`);
+  ok('spreadsheet: a row for each number, and nothing about a small group', r.x?.head.length === 6 && r.x.rows.some((x) => same(x, ['joined', '2023-05-01', 'everyone', 'Topped up in their first 30 days', 10, 30])) && !r.x.rows.some((x) => x[1] === '2023-06-01' && x[0] === 'joined'), JSON.stringify(r).slice(0, 300));
+  for (const [who, sql] of [['S173', 'select admin_customers()'], ['S173', 'select * from member_weeks'], ['ADM', 'select * from member_weeks'], ['ADM', 'select * from member_groups'], ['S173', `select member_seen('${id(1)}', 'website')`]]) {
+    r = await as(who, sql); ok(`who comes back: ${who} can't ${sql.slice(0, 40)}`, !!r.error, JSON.stringify(r).slice(0, 160));
+  }
+  q = await one(`select member_weeks_prune('2025-07-01 03:00+10')`);
+  ok('weeks: gone after 25 months', q > 0 && (await one(`select min(week)::text from member_weeks where member in (select id from profiles where email like '%@x173.example')`)) === '2023-06-05', JSON.stringify([q]));
+  await c.query(`delete from member_groups`); await c.query(`delete from member_weeks`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();
