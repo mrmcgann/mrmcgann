@@ -103,11 +103,14 @@ for (const g of guides) {
 ok('each guide has its own address', slugs.size === guides.length);
 const guide = (slug) => guides.find((g) => g.slug === slug);
 const states = Object.keys(TRANSFER_RULES);
-const buy = guide('putting-it-in-your-name').text, sell = guide('the-paperwork-when-youve-sold-it').text, home = guide('getting-it-home').text;
-ok('transfers: the buyer\'s page in every state (Victoria\'s for any sale, not an auction house\'s)', states.every((s) => buy.includes(s === 'VIC' ? 'https://www.vicroads.vic.gov.au/buy-sell-transfer/buying-car/buying-vehicle' : TRANSFER_RULES[s].buyerUrl)),
-  states.filter((s) => !buy.includes(TRANSFER_RULES[s].buyerUrl)));
-ok('transfers: the seller\'s page in every state', states.every((s) => sell.includes(TRANSFER_RULES[s].sellerUrl)), states.filter((s) => !sell.includes(TRANSFER_RULES[s].sellerUrl)));
-ok('permits: every state\'s own page', states.every((s) => home.includes(TRANSFER_RULES[s].permitUrl)), states.filter((s) => !home.includes(TRANSFER_RULES[s].permitUrl)));
+const buy = guide('putting-it-in-your-name').text, sell = guide('the-paperwork-when-youve-sold-it').text;
+const linksIn = (slug) => new Set([...guide(slug).text.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]));
+const LINKS = { buy: linksIn('putting-it-in-your-name'), sell: linksIn('the-paperwork-when-youve-sold-it'), home: linksIn('getting-it-home') };
+// (Victoria's for any sale, not an auction house's)
+const buyers = (s) => (s === 'VIC' ? 'https://www.vicroads.vic.gov.au/buy-sell-transfer/buying-car/buying-vehicle' : TRANSFER_RULES[s].buyerUrl);
+ok('transfers: the buyer\'s page in every state', states.every((s) => LINKS.buy.has(buyers(s))), states.filter((s) => !LINKS.buy.has(buyers(s))));
+ok('transfers: the seller\'s page in every state', states.every((s) => LINKS.sell.has(TRANSFER_RULES[s].sellerUrl)), states.filter((s) => !LINKS.sell.has(TRANSFER_RULES[s].sellerUrl)));
+ok('permits: every state\'s own page', states.every((s) => LINKS.home.has(TRANSFER_RULES[s].permitUrl)), states.filter((s) => !LINKS.home.has(TRANSFER_RULES[s].permitUrl)));
 const names = { QLD: 'Queensland', NSW: 'New South Wales', VIC: 'Victoria', WA: 'Western Australia', SA: 'South Australia', TAS: 'Tasmania', ACT: 'Australian Capital Territory', NT: 'Northern Territory' };
 const days = (text, s) => [...(new RegExp(`\\*\\*${names[s]}:\\*\\*([^\\n]*)`).exec(text)?.[1].matchAll(/within (\d+) days/g) ?? [])].map((m) => m[1]);
 ok('transfers: the days each state allows, as our own transfer rules have them', states.every((s) => days(buy, s).every((d) => TRANSFER_RULES[s].buyer.includes(`${d} days`)) && days(sell, s).every((d) => TRANSFER_RULES[s].seller.includes(`${d} days`))
