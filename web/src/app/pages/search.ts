@@ -38,7 +38,7 @@ import { SAVED_PARAM, SAVED_SEARCHES, isNew, newLine, savedId } from '@/lib/save
     <div class="wrap" [class.srch-wide]="rail()">
       <div class="srch-head">
         <h1 class="d3">{{ heading() }}</h1>
-        <div style="width:min(720px,100%)"><tb-search-box [initial]="query()['q'] || ''" [placeholder]="within()" /></div>
+        <div style="width:min(720px,100%)"><tb-search-box [initial]="query()['q'] || ''" [placeholder]="within()" [within]="within() ? filters().cat || '' : ''" /></div>
       </div>
       <div class="rf-wrap">
       <div class="rf-bar" role="toolbar" [attr.aria-label]="w.title">
@@ -308,7 +308,8 @@ export class SearchPage {
   }
   /** every category: changing it clears what only some categories have */
   allCats() { return this.without('cat', ...CATEGORY_CLEARS); }
-  pageParams(page: number) { return { ...this.query(), [SAVED_PARAM]: this.savedOf(), page: page > 1 ? String(page) : null }; }
+  /** another page of the same search, as it was understood (the words typed are read once) */
+  pageParams(page: number) { return { ...this.without(), [SAVED_PARAM]: this.savedOf(), page: page > 1 ? String(page) : null }; }
   /** a filter changed: the new search, from the first page */
   apply(patch: SearchFilters) {
     const q: Record<string, string | null> = { ...this.without() };

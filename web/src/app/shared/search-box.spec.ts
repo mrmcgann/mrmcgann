@@ -85,6 +85,19 @@ describe('SearchBox', () => {
     (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
     expect(go).toHaveBeenLastCalledWith('/lot/104321');
   });
+  it("keeps what's typed on a category's results inside that category (register section 123)", async () => {
+    const { f, el, type, go } = await box();
+    f.componentRef.setInput('within', 'cars');
+    f.detectChanges();
+    // before the page's script loads, the form sends it too
+    expect((el.querySelector('input[type="hidden"][name="cat"]') as HTMLInputElement).value).toBe('cars');
+    await type('diesel & manual');
+    (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    expect(go).toHaveBeenLastCalledWith('/auctions?cat=cars&q=diesel%20%26%20manual');
+    await type('');
+    (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    expect(go).toHaveBeenLastCalledWith('/auctions?cat=cars');
+  });
   it('shows the categories with their counts when it opens empty, and Escape closes it', async () => {
     const { el, input, f } = await box();
     input.dispatchEvent(new Event('focus'));

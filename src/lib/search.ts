@@ -88,6 +88,18 @@ export function cleanFilters(input: Record<string, unknown>): SearchFilters {
   if (!out.state) delete out.district;
   return out;
 }
+// Words in quotes are searched for just as they're written, never read into filters: mini is the make, "mini" anything that says
+// mini. The address, a saved search and the search bar's last line keep them that way, and so do the words the reader didn't
+// place, so a search read once is never read again as something else. (Phones type curly quotes; the database's
+// search_words() drops either kind.)
+const QUOTES = '"“”';
+/** Whether they're in quotes, with something in them. */
+export const isAsTyped = (q: string): boolean => { const t = q.trim(); return t.length > 2 && QUOTES.includes(t[0]) && QUOTES.includes(t[t.length - 1]); };
+/** The words without their quotes, as they're said back. */
+export const plainWords = (q: string): string => (isAsTyped(q) ? q.trim().slice(1, -1).trim() : q);
+/** The words in quotes, as the address keeps them. */
+export const asTyped = (words: string): string => `"${words.replace(/["“”]/g, " ").replace(/\s+/g, " ").trim().slice(0, 78).trim()}"`;
+
 /** Filters from a URL. Plain-English keywords ("hilux under 30k qld") are understood; filters set explicitly win. */
 export function filtersFromParams(sp: URLSearchParams): SearchFilters {
   const raw = cleanFilters(Object.fromEntries(sp.entries()));
@@ -137,6 +149,7 @@ export const READER_RX = {
   priceUnder: /\s(?:under|below|less than|max|maximum|up to|cheaper than|budget|<=?)\s*\$?(\d+(?:\.\d+)?)\s*(k|m)?(?=\s)/g,
   priceOver: /\s(?:over|above|more than|min|minimum|at least|from|>=?)\s*\$?(\d+(?:\.\d+)?)\s*(k|m)?(?=\s)/g,
   priceDollars: /\s\$(\d+(?:\.\d+)?)\s*(k|m)?(?=\s)/g,
+  priceAround: /\s(?:around|about|approx|approximately|roughly)\s*(\$)?(\d+(?:\.\d+)?)\s*(k|m)?(?=\s)/g,
   priceThousands: /\s(\d+(?:\.\d+)?)(k)(?=\s)/g,
   year: /\s(19[5-9]\d|20[0-4]\d)(?=\s)/g,
   digits: /^\d+$/,
@@ -145,6 +158,7 @@ export const READER_RX = {
   // the search bar's suggestions (suggest())
   typedListing: /^#?\d{5,7}$/,
   oneDigit: /^\d$/,
+  anyDigit: /\d/,
 };
 
 export type Action = Partial<SearchFilters> & { _make?: string; _model?: string; _rank?: number; _keep?: boolean };
@@ -269,7 +283,7 @@ export const FLAG_WORDS: [string, Action][] = [
   ["private", { seller: "private" }], ["private seller", { seller: "private" }], ["private sale", { seller: "private" }], ["business", { seller: "business" }], ["dealer", { seller: "business" }],
   ["ex fleet", { seller: "business" }], ["fleet", { seller: "business" }], ["gst", { seller: "business" }],
 ];
-export const STOP = new Set(["a", "an", "the", "in", "at", "on", "near", "around", "with", "for", "and", "or", "of", "to", "from", "any", "my", "me", "i", "want", "looking", "buy", "find", "show", "please", "some", "is", "under", "over", "below", "above", "less", "than", "more", "up", "km", "kms", "k", "$", "-", "+", "#", "lot", "listing", "listings", "sale", "auction", "auctions", "condition"]);
+export const STOP = new Set(["a", "an", "the", "in", "at", "on", "near", "around", "with", "for", "and", "or", "of", "to", "from", "any", "my", "me", "i", "want", "looking", "buy", "find", "show", "please", "some", "is", "under", "over", "below", "above", "less", "than", "more", "up", "km", "kms", "k", "$", "-", "+", "#", "lot", "listing", "listings", "sale", "auction", "auctions", "condition", "australia", "aus"]);
 // Model names that are everyday words: only matched when the make is in the query too.
 export const GENERIC_MODELS = new Set(["ute", "box", "plant", "flat top", "drop deck", "forklift", "car carrier", "switch", "getaway", "sprint", "daily", "rapid", "journey", "conquest", "element", "excel", "explorer", "pinnacle", "outsider", "city", "master", "partner", "expert", "express", "spirit", "freighter", "seal", "liberty", "defender", "ranger", "chief", "scout", "monster", "bonneville"]);
 // Makes that are everyday words: ignored when the query also names a category ("mini excavator", "case loader").
@@ -290,6 +304,9 @@ export const PARTS_FOR: Record<string, { cat: string; kinds: Record<string, stri
   boats: { cat: "boat-parts", kinds: { lighting: "lights" } },
 };
 
+/** More than one of a kind, as people type it. */
+const manyOf = (one: string): string => (one.endsWith("s") ? one : /[^aeiou]y$/.test(one) ? `${one.slice(0, -1)}ies` : /(?:x|ch|sh)$/.test(one) ? `${one}es` : `${one}s`);
+
 let PHRASES: Phrase[] | null = null;
 /** Every word and phrase the reader knows, longest first (a listing's title is read with them too: titleCategory.ts). */
 export function readerPhrases(): Phrase[] {
@@ -297,7 +314,13 @@ export function readerPhrases(): Phrase[] {
   const list: Phrase[] = [];
   const add = (text: string, act: Action) => { const w = norm(text).split(" ").filter(Boolean); if (w.length) list.push({ words: w, act }); };
   Object.entries(STATE_WORDS).forEach(([w, st]) => add(w, { state: st }));
-  KIND_WORDS.forEach(([w, cat, type]) => add(w, type ? { cat, type } : { cat }));
+  // (and more than one of them: "tippers", "tinnies")
+  const listed = new Set(KIND_WORDS.map(([w]) => w));
+  KIND_WORDS.forEach(([w, cat, type]) => {
+    const act = type ? { cat, type } : { cat };
+    add(w, act);
+    if (!listed.has(manyOf(w))) add(manyOf(w), act);
+  });
   FLAG_WORDS.forEach(([w, act]) => add(w, act));
   Object.keys(MAKES).forEach((m, i) => {
     add(m, { _make: m, _rank: i });
@@ -321,9 +344,11 @@ export function readerPhrases(): Phrase[] {
 
 export interface Parsed { f: SearchFilters; parts: string[]; rest: string }
 
-/** Turns what someone types into filters. Unknown words stay as keywords. */
+/** Turns what someone types into filters. Unknown words stay as keywords, and words in quotes are left as they are. */
 export function parseQuery(input: string): Parsed {
   const f: SearchFilters = {};
+  const quoted = isAsTyped(input || "") ? plainWords(input) : "";
+  if (quoted) { const q: SearchFilters = { q: asTyped(quoted) }; return { f: q, parts: describeParts(q), rest: quoted }; }
   let s = " " + norm(input || "") + " ";
   const num = (v: string, unit?: string) => { let n = parseFloat(v); if (unit === "k") n *= 1000; if (unit === "m") n *= 1000000; return n; };
   const year = (v: string) => { const y = Number(v); return y >= 1950 && y <= new Date().getFullYear() + 1 ? y : null; };
@@ -365,6 +390,12 @@ export function parseQuery(input: string): Parsed {
   });
   take(READER_RX.priceUnder, (_, v, u) => { f.max = String(price(v, u)); });
   take(READER_RX.priceOver, (_, v, u) => { f.min = String(price(v, u)); });
+  // "around 15k": a fifth either side ("around 2015" is a year, and "about 6 tonne" says nothing about its price)
+  take(READER_RX.priceAround, (_, dollars, v, u) => {
+    if (!dollars && !u && (Number(v) < 500 || year(v))) return false;
+    const about = price(v, u);
+    f.min = String(Math.round(about * 0.8)); f.max = String(Math.round(about * 1.2));
+  });
   take(READER_RX.priceDollars, (_, v, u) => { f.max = String(price(v, u)); });
   take(READER_RX.priceThousands, (_, v, u) => { f.max = String(price(v, u)); });
   // a single year
@@ -488,7 +519,7 @@ export function describeParts(f: SearchFilters): string[] {
   if (f.free) p.push("Free shipping");
   if (f.ending) p.push(ENDINGS.find((e) => e[0] === f.ending)?.[1] || "Ending soon");
   if (f.grade) p.push(f.grade === "A" ? "Grade A" : `Grade ${f.grade} or better`);
-  if (f.q) p.push(`“${f.q}”`);
+  if (f.q) p.push(`“${plainWords(f.q)}”`);
   return p;
 }
 
@@ -512,7 +543,7 @@ export function searchHeading(f: SearchFilters): string {
   const mm = [f.make, f.model].filter(Boolean).join(" ");
   const cond = conditionWord(f.cond);
   if (mm) return `${cond ? `${cond} ` : ""}${mm} for sale`;
-  if (f.q) return `Results for “${f.q}”`;
+  if (f.q) return `Results for “${plainWords(f.q)}”`;
   if (c) return `${cond ? `${cond} ${c.label[0].toLowerCase()}${c.label.slice(1)}` : c.label} for sale`;
   return f.sort === "ending" ? "Closing soon" : f.sort === "newest" ? "Just listed" : "Everything for sale";
 }
@@ -750,7 +781,8 @@ export interface Facets {
   /** the stores on show with what each has live (store_names(), migration 66), for the search bar's suggestions */
   stores?: { slug: string; name: string; n: number }[];
 }
-export interface Suggestion { kind: "smart" | "model" | "make" | "category" | "type" | "state" | "store" | "lot" | "keyword"; label: string; sub?: string; f: SearchFilters; count?: number; href: string }
+/** One line under the search bar. "district" and "near" are the API's alone: it has the list of towns (Search/PlaceReader.cs). */
+export interface Suggestion { kind: "smart" | "model" | "make" | "category" | "type" | "state" | "district" | "near" | "store" | "lot" | "keyword"; label: string; sub?: string; f: SearchFilters; count?: number; href: string }
 /** At most this many stores among the suggestions (the reference site: "your Store name appears in autosuggest"). */
 export const STORE_SUGGESTIONS = 2;
 
@@ -851,14 +883,21 @@ export function suggest(input: string, facets?: Facets | null, limit = 8): Sugge
     const base = parseQuery(before).f;
     const f = cleanFilters({ ...base, ...c.f, ...(c.f.make && base.make && base.make !== c.f.make ? { model: c.f.model } : {}) });
     if (c.kind === "make" && !c.f.model) delete f.model;
+    if (f.q) f.q = asTyped(f.q);
     const cnt = countOf(c);
     out.push({ kind: c.kind, label: c.label, sub: c.sub, f, count: cnt, href: searchHref(f) });
   }
   for (const st of stores) out.push({ kind: "store", label: st.name, sub: "Store", f: {}, count: st.n, href: `/stores/${st.slug}` });
   if (structured) {
     const lbl = parsed.parts.join(" · ");
-    if (!out.some((o) => o.label === lbl)) out.unshift({ kind: "smart", label: lbl, sub: "Search", f: parsed.f, href: searchHref(parsed.f) });
+    const f: SearchFilters = parsed.f.q ? { ...parsed.f, q: asTyped(parsed.f.q) } : parsed.f;
+    if (!out.some((o) => o.label === lbl)) out.unshift({ kind: "smart", label: lbl, sub: "Search", f, href: searchHref(f) });
   }
-  if (!structured || parsed.rest) out.push({ kind: "keyword", label: `Search all listings for “${input.trim()}”`, f: parsed.f, href: searchHref(parsed.f) });
+  // the words just as they're typed, when they could be a title's: "supreme" is a caravan's make, and a polish
+  if (!structured || parsed.rest || !READER_RX.anyDigit.test(text)) {
+    const said = plainWords(input.trim());
+    const f: SearchFilters = structured ? { q: asTyped(said) } : parsed.f;
+    out.push({ kind: "keyword", label: `Search all listings for “${said}”`, f, href: searchHref(f) });
+  }
   return out.slice(0, limit + 1);
 }

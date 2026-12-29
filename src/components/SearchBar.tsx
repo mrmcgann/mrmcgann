@@ -17,7 +17,7 @@ const RECENT_KEY = "tb-recent-searches";
 function readRecent(): Recent[] { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]").slice(0, 5); } catch { return []; } }
 function pushRecent(r: Recent) { try { localStorage.setItem(RECENT_KEY, JSON.stringify([r, ...readRecent().filter((x) => x.href !== r.href)].slice(0, 5))); } catch { /* private mode */ } }
 
-const ICON: Record<Suggestion["kind"], string> = { smart: "↵", model: "●", make: "●", category: "▦", type: "▦", state: "⌖", store: "⌂", lot: "#", keyword: "⌕" };
+const ICON: Record<Suggestion["kind"], string> = { smart: "↵", model: "●", make: "●", category: "▦", type: "▦", state: "⌖", district: "⌖", near: "⌖", store: "⌂", lot: "#", keyword: "⌕" };
 
 /** The site search: type a make, model, kind of vehicle, place or plain English ("hilux under 30k qld"). */
 export function SearchBar({ initial = "", variant = "page", autoFocus = false, onDone, placeholder }: { initial?: string; variant?: "hero" | "page" | "overlay"; autoFocus?: boolean; onDone?: () => void; placeholder?: string }) {

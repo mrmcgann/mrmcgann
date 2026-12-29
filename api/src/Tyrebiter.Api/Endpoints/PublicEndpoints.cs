@@ -149,9 +149,9 @@ public static class PublicEndpoints
         return text.Length <= 200 ? text : char.IsHighSurrogate(text[199]) ? text[..199] : text[..200];
     }
 
-    internal static IResult ReadSearch(HttpContext ctx)
+    internal static async Task<IResult> ReadSearch(HttpContext ctx, PlaceList places)
     {
-        var read = Reader.Parse(Typed(ctx));
+        var read = Reader.Parse(Typed(ctx), book: await places.GetAsync());
         Edge.Public(ctx, 3600, 86400);
         return Edge.Json(new JsonObject
         {
@@ -161,11 +161,27 @@ public static class PublicEndpoints
         }.ToJsonString());
     }
 
-    /// <summary>Search: a page of listings (48), whether there's another page, and the counts beside every filter.</summary>
-    internal static async Task<IResult> SearchLots(HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site, SearchService search)
+    /// <summary>
+    /// A search as it was meant: the words typed read into filters (TypedSearch). When nothing's for sale that way but something
+    /// is by the words themselves, the words are left as they are: "supreme" is a caravan's make, and a polish.
+    /// </summary>
+    private static async Task<SortedDictionary<string, string>> MeantAsync(SortedDictionary<string, string> filters, SearchService search, PublicCache cache, PlaceList places)
+    {
+        if (!filters.ContainsKey("q") || TypedSearch.Read(filters, await places.GetAsync()) is not { } read) return filters;
+        return await TotalAsync(search, cache, read) == 0 && await TotalAsync(search, cache, filters) > 0 ? filters : read;
+    }
+
+    private static async Task<int> TotalAsync(SearchService search, PublicCache cache, IReadOnlyDictionary<string, string> filters) =>
+        await FacetsAsync(search, cache, filters) is { } json && JsonNode.Parse(json)?["total"] is JsonValue n && n.TryGetValue<int>(out var total) ? total : 0;
+
+    /// <summary>
+    /// Search: a page of listings (48), whether there's another page, and the counts beside every filter, with the filters as
+    /// they were understood: what every screen shows, and asks the next page with.
+    /// </summary>
+    internal static async Task<IResult> SearchLots(HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site, SearchService search, PlaceList places)
     {
         var q = ctx.Request.Query;
-        var filters = SearchFilters.Clean(FromAddress(q));
+        var filters = await MeantAsync(SearchFilters.Clean(FromAddress(q)), search, cache, places);
         var page = Math.Clamp(int.TryParse(q["page"], NumberStyles.None, CultureInfo.InvariantCulture, out var p) ? p : 1, 1, 100);
         var f = System.Text.Json.JsonSerializer.Serialize(filters);
         // the search engine when there is one (the reference site's way: SearchService), else the database
@@ -336,24 +352,25 @@ public static class PublicEndpoints
     /// The search bar's suggestions as someone types (suggest() in src/lib/search.ts), with the live counts beside them
     /// (every live listing's, as the website's search bar shows them); kept at the edge as long as the counts are.
     /// </summary>
-    internal static async Task<IResult> SuggestSearch(HttpContext ctx, Db db, PublicCache cache, SearchService search)
+    internal static async Task<IResult> SuggestSearch(HttpContext ctx, Db db, PublicCache cache, SearchService search, PlaceList places)
     {
         var counts = await FacetsAsync(search, cache, new SortedDictionary<string, string>(StringComparer.Ordinal));
         var facets = counts is null ? null : JsonNode.Parse(counts) as JsonObject;
         // the stores on show by name (migration 66): the search bar suggests them too
         if (facets is not null) facets["stores"] = JsonNode.Parse(await StoreNamesAsync(db, cache));
-        var lines = Reader.Suggest(Typed(ctx), facets);
+        var lines = Reader.Suggest(Typed(ctx), facets, book: await places.GetAsync());
         Edge.Public(ctx, 30, 120);
         return Edge.Json(new JsonArray([.. lines.Select((x) => (JsonNode?)x.ToJson())]).ToJsonString());
     }
 
     /// <summary>
     /// The counts for a search ("Show 1,284 listings"), for the search bar and the home page's search; asked with nothing,
-    /// the stores on show by name too (migration 66: the search bar suggests them), as the website's route answers.
+    /// the stores on show by name too (migration 66: the search bar suggests them), as the website's route answers. Words typed
+    /// are read as the results read them, so the count is the results'.
     /// </summary>
-    internal static async Task<IResult> Facets(HttpContext ctx, Db db, PublicCache cache, SearchService search)
+    internal static async Task<IResult> Facets(HttpContext ctx, Db db, PublicCache cache, SearchService search, PlaceList places)
     {
-        var filters = SearchFilters.Clean(FromAddress(ctx.Request.Query));
+        var filters = await MeantAsync(SearchFilters.Clean(FromAddress(ctx.Request.Query)), search, cache, places);
         var json = await FacetsAsync(search, cache, filters);
         if (json is not null && ctx.Request.QueryString.Value is null or "" or "?" && JsonNode.Parse(json) is JsonObject all)
         {

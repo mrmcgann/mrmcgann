@@ -195,6 +195,17 @@ describe('SearchPage', () => {
     });
   });
 
+  it('carries the search the words were read as, and searches within the category it found (register section 123)', async () => {
+    const read = { ...answer, page: 1, hasMore: true, filters: { cat: 'cars', make: 'Toyota', model: 'HiLux', max: '30000', q: '"arb"' } };
+    const { el } = await page(false, { q: 'hilux arb under 30k' }, read);
+    // the next page asks with the filters, never the words again: those left over are in quotes
+    expect((el.querySelector('nav[aria-label="Pages"] a') as HTMLAnchorElement).getAttribute('href')).toBe('/auctions?cat=cars&make=Toyota&model=HiLux&max=30000&q=%22arb%22&page=2');
+    const input = el.querySelector('tb-search-box input[name="q"]') as HTMLInputElement;
+    expect(input.value).toBe('hilux arb under 30k');
+    expect(input.placeholder).toBe('Search within Cars');
+    expect((el.querySelector('tb-search-box input[name="cat"]') as HTMLInputElement).value).toBe('cars');
+  });
+
   it('asks someone signed out to sign in first, then brings them back', async () => {
     const { el } = await page(false);
     const router = TestBed.inject(Router);

@@ -150,7 +150,7 @@ public static partial class Words
         if (G("free") is not null) p.Add("Free shipping");
         if (G("ending") is { } ending) p.Add(Named.Endings.GetValueOrDefault(ending) ?? "Ending soon");
         if (G("grade") is { } grade) p.Add(grade == "A" ? "Grade A" : $"Grade {grade} or better");
-        if (G("q") is { } q) p.Add($"“{q}”");
+        if (G("q") is { } q) p.Add($"“{Search.Reader.PlainWords(q)}”");
         return p;
     }
 
@@ -165,7 +165,7 @@ public static partial class Words
         // only new, demonstrators or used says so first (migration 168)
         var cond = G("cond") is { } c && Named.ConditionWords.TryGetValue(c, out var named) ? named : null;
         if (mm.Length > 0) return $"{(cond is null ? "" : cond + " ")}{mm} for sale";
-        if (G("q") is { } q) return $"Results for “{q}”";
+        if (G("q") is { } q) return $"Results for “{Search.Reader.PlainWords(q)}”";
         if (G("cat") is { } cat && Named.Categories.TryGetValue(cat, out var label)) return $"{(cond is null ? label : $"{cond} {char.ToLowerInvariant(label[0])}{label[1..]}")} for sale";
         return G("sort") switch { "ending" => "Closing soon", "newest" => "Just listed", _ => "Everything for sale" };
     }

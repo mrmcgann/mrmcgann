@@ -15,7 +15,7 @@ function readRecent(): Recent[] {
 function pushRecent(r: Recent) {
   try { localStorage.setItem(RECENT_KEY, JSON.stringify([r, ...readRecent().filter((x) => x.href !== r.href)].slice(0, 5))); } catch { /* private mode */ }
 }
-const ICON: Record<Suggestion['kind'], string> = { smart: '↵', model: '●', make: '●', category: '▦', type: '▦', state: '⌖', store: '⌂', lot: '#', keyword: '⌕' };
+const ICON: Record<Suggestion['kind'], string> = { smart: '↵', model: '●', make: '●', category: '▦', type: '▦', state: '⌖', district: '⌖', near: '⌖', store: '⌂', lot: '#', keyword: '⌕' };
 // the counts beside the categories: one request per visit, kept at the edge 30 seconds
 let facetsAsked: Promise<Facets | null> | null = null;
 let boxes = 0;
@@ -25,8 +25,8 @@ let boxes = 0;
  * $30,000), so the reading isn't shipped to every browser; a listing number goes straight to the listing. As someone
  * types, the API's suggestions drop down (GET /api/lots/search/suggest: categories, kinds, makes and models with the
  * number live, places, stores by name (migration 66), what the line reads as, and a keyword search), the first
- * website's search bar; empty, their recent searches and the categories. A plain form underneath, so it works before
- * the page's script loads.
+ * website's search bar; empty, their recent searches and the categories. On a category's results ("Search within Cars")
+ * what's typed stays in that category. A plain form underneath, so it works before the page's script loads.
  */
 @Component({
   selector: 'tb-search-box',
@@ -43,6 +43,7 @@ let boxes = 0;
         <button type="button" class="sb-cam" [attr.aria-label]="photoLabel" [attr.title]="photoLabel" (click)="photo()" data-testid="search-photo">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4A1.5 1.5 0 0 1 9.9 5h4.2a1.5 1.5 0 0 1 1.3.6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13" r="3.5" /></svg>
         </button>
+        @if (within()) { <input type="hidden" name="cat" [value]="within()" /> }
         <button class="btn btn-blue sb-go">Search</button>
       </form>
       @if (open() && (items().length || empty())) {
@@ -81,6 +82,8 @@ export class SearchBox {
   readonly autofocus = input(false);
   /** the box's hint when it isn't the usual one (a category's results: "Search within Cars", as the reference site's) */
   readonly placeholder = input('');
+  /** the category what's typed is searched for in ("Search within Cars"); none searches everything */
+  readonly within = input('');
   readonly done = output<void>();
   readonly text = signal('');
   readonly open = signal(false);
@@ -154,7 +157,9 @@ export class SearchBox {
     if (s) { this.go(s.href, s.label); return; }
     const t = this.text().trim();
     if (/^#?\d{5,7}$/.test(t)) { this.go(`/lot/${t.replace('#', '')}`, `Listing ${t}`); return; }
-    this.go(t ? `/auctions?q=${encodeURIComponent(t)}` : '/auctions', t || 'Everything');
+    const cat = this.within();
+    const q = [cat && `cat=${encodeURIComponent(cat)}`, t && `q=${encodeURIComponent(t)}`].filter(Boolean).join('&');
+    this.go(q ? `/auctions?${q}` : '/auctions', t || CATEGORIES.find((c) => c.key === cat)?.label || 'Everything');
   }
 
   pick(e: Event, href: string, label: string) {

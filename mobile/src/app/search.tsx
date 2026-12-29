@@ -21,7 +21,7 @@ import { C, F } from "~/ui/theme";
 
 type Recent = { label: string; f: SearchFilters };
 const CHIP_REMOVES: Partial<Record<FilterKey, FilterKey[]>> = { make: ["make", "model"], cat: ["cat", ...(CAT_KEYS as FilterKey[])], ymin: ["ymin", "ymax"], min: ["min", "max"], ccmin: ["ccmin", "ccmax"], lenmin: ["lenmin", "lenmax"] };
-const ICON: Record<Suggestion["kind"], string> = { smart: "↵", model: "●", make: "●", category: "▦", type: "▦", state: "⌖", store: "⌂", lot: "#", keyword: "⌕" };
+const ICON: Record<Suggestion["kind"], string> = { smart: "↵", model: "●", make: "●", category: "▦", type: "▦", state: "⌖", district: "⌖", near: "⌖", store: "⌂", lot: "#", keyword: "⌕" };
 
 /** Filters from a link (?cat=utes&q=hilux+under+30k): plain-English keywords understood, explicit filters win. */
 function fromParams(p: Record<string, string | string[] | undefined>): SearchFilters {

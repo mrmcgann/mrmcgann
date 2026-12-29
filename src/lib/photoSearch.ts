@@ -7,7 +7,7 @@
 // (Search/PhotoSearch.cs), held to these by exported cases; the words are photoSearchWords.ts. Pure.
 import { CAT } from "./vehicles.ts";
 import { DISCOVER_ORDER, MARKET_CATEGORIES } from "./marketplace.ts";
-import { cleanFilters, parseQuery, type FilterKey, type SearchFilters } from "./search.ts";
+import { asTyped, cleanFilters, parseQuery, type FilterKey, type SearchFilters } from "./search.ts";
 import { isParts } from "./listingPlans.ts";
 import { PHOTO_LIMITS } from "./photoSearchWords.ts";
 
@@ -103,7 +103,8 @@ export function photoSearch(answer: unknown): PhotoFound | null {
   if (kind) raw.type = kind;
   if (read.make) raw.make = read.make;
   if (read.model) raw.model = read.model;
-  if (read.q && (part || !read.model)) raw.q = read.q;
+  // (read once already, so they're searched for as they are: in quotes)
+  if (read.q && (part || !read.model)) raw.q = asTyped(read.q);
   const clean = cleanFilters(raw);
   const full: SearchFilters = {};
   for (const k of PHOTO_KEYS) if (clean[k]) full[k] = clean[k];

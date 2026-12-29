@@ -1,5 +1,5 @@
 // Search bar parser and suggestions: node --experimental-strip-types tests/unit/search.test.mjs
-import { parseQuery, suggest, cleanFilters, describe, toQueryString } from '../../src/lib/search.ts';
+import { parseQuery, suggest, cleanFilters, describe, toQueryString, asTyped, plainWords, isAsTyped, filtersFromParams } from '../../src/lib/search.ts';
 import { searchHeading, searchChips, filterGroups, filterMakes, filterModels, filterCount, filterYears, chipTakes, CATEGORY_CLEARS, FILTER_WORDS, FILTER_KMS, FILTER_BIG_KMS, BIG_KM_CATEGORIES, sortsFor, saveLabel, filterTypeTitle, SORTS, VEHICLE_SORTS } from '../../src/lib/search.ts';
 import { versionOlder, UPDATE_WORDS, STORE_FALLBACK } from '../../src/lib/appConfig.ts';
 import { specLine, cardFacts, CATEGORIES, CATEGORY_GROUPS, CAT, PARTS_CATEGORIES, groupCats } from '../../src/lib/vehicles.ts';
@@ -209,6 +209,31 @@ if (ms < 2) pass++; else { fail++; console.log('FAIL too slow per keystroke', ms
   ok(filterTypeTitle('cars') === 'Body style' && filterTypeTitle('motorbikes') === 'Style' && filterTypeTitle('boats') === 'Type', "the type group's name");
   ok(versionOlder('1.0.0', '1.0.1') && !versionOlder('1.10.0', '1.9.9') && !versionOlder('1.2', '1.2.0') && versionOlder('', '1.0.0'), 'an older version is older');
   ok(UPDATE_WORDS.button === 'Update Tyrebiter' && STORE_FALLBACK.ios.includes('tyrebiter') && !STORE_FALLBACK.ios.includes('super'), 'the update screen names Tyrebiter');
+}
+
+// typed searches (register section 123): more than one of a kind, about how much, and words in quotes searched for as they are
+{
+  const ok = (good, what, got) => { if (good) pass++; else { fail++; console.log('FAIL', what, got === undefined ? '' : JSON.stringify(got)); } };
+  t('tippers', { cat: 'trucks', type: 'tipper' });
+  t('tinnies', { cat: 'boats', type: 'tinny' });
+  t('sedans under 10k', { cat: 'cars', type: 'sedan', max: '10000' });
+  t('hilux around 30k', { cat: 'cars', make: 'Toyota', model: 'HiLux', min: '24000', max: '36000' });
+  t('around 2015', { ymin: '2015', ymax: '2015' });
+  t('truck about 6 tonne', { cat: 'trucks', q: 'about 6 tonne' });
+  t('"supreme"', { q: '"supreme"' });
+  t('\u201cHot  Rod\u201d', { q: '"Hot Rod"' });
+  t('supreme', { cat: 'caravans', make: 'Supreme' });
+  ok(asTyped(' a "b"  c ') === '"a b c"' && plainWords('"a b"') === 'a b' && plainWords('a "b"') === 'a "b"' && isAsTyped('\u201ca\u201d') && !isAsTyped('""') && !isAsTyped('a'), 'words in quotes, and without them');
+  ok(asTyped('x'.repeat(200)).length === 80 && cleanFilters({ q: asTyped('x'.repeat(200)) }).q.endsWith('"'), 'an address keeps both quotes, however long the words');
+  ok(searchHeading({ q: '"supreme"' }) === 'Results for \u201csupreme\u201d' && describe({ q: '"supreme"' }) === '\u201csupreme\u201d', 'and they are said back once', [searchHeading({ q: '"supreme"' }), describe({ q: '"supreme"' })]);
+  ok(eq(filtersFromParams(new URLSearchParams({ q: '"mini"', cat: 'cars' })), { q: '"mini"', cat: 'cars' }), 'an address with words in quotes is left as it is');
+  // the last line of the search bar is the words themselves: the only way to find a polish called Supreme
+  const last = suggest('supreme').at(-1);
+  ok(last.kind === 'keyword' && last.label === 'Search all listings for \u201csupreme\u201d' && last.href === '/auctions?q=%22supreme%22', 'the words themselves, in quotes', last);
+  ok(!suggest('hilux under 30k').some((x) => x.kind === 'keyword'), 'never for a price: no title says it');
+  ok(suggest('hilu').at(-1).href === '/auctions?q=hilu', 'and plain when nothing was read out of them');
+  const red = suggest('red hilux').find((x) => x.kind === 'model' || x.kind === 'smart');
+  ok(red.f.q === '"red"' && red.href.includes('q=%22red%22'), "words the reader didn't place are never read again", red);
 }
 
 console.log(`\n${pass} passed, ${fail} failed (parse + suggest ${ms.toFixed(2)} ms per keystroke)`);

@@ -2193,6 +2193,8 @@ const out = {
     nicknames: MODEL_NICKNAMES, stateWords: STATE_WORDS, makes: MAKES, makeAliases: MAKE_ALIASES, partsFor: PARTS_FOR,
     // what the search bar suggests as people type (suggest()): every category with its kinds, and every state's name
     categories: CATEGORIES.map((c) => ({ key: c.key, label: c.label, short: c.short, kinds: c.kinds })), stateNames: STATE_NAMES, sold: MARKET_CATEGORIES,
+    // each state's council areas (districts.ts), for the places in what's typed (Search/PlaceReader.cs)
+    districts: DISTRICTS,
   },
   // a category from a listing's title (readTitle() in src/lib/titleCategory.ts; Search/TitleReader.cs, register section 105):
   // its patterns as written, what the words in a title name, and the kind each model usually is

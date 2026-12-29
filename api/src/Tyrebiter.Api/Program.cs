@@ -250,6 +250,7 @@ builder.Services.AddSingleton<ISearchEngine>((sp) => sp.GetRequiredService<Micro
     ? new HttpSearchEngine(sp.GetRequiredService<IHttpClientFactory>().CreateClient("search"), o)
     : new NoSearchEngine());
 builder.Services.AddSingleton<SearchService>();
+builder.Services.AddSingleton<PlaceList>();
 builder.Services.AddSingleton<SearchIndexer>();
 builder.Services.AddSingleton<StripeMatching>();
 // stock uploads and dealer feeds (migration 77): photos and feeds fetched only from the public internet

@@ -118,8 +118,11 @@ public static partial class Reader
         };
     }
 
-    /// <summary>suggest(): the lines under the search bar for what's been typed, with the live counts when they're given.</summary>
-    public static List<Suggestion> Suggest(string? input, JsonObject? facets, int limit = 8, int? thisYear = null)
+    /// <summary>
+    /// suggest(): the lines under the search bar for what's been typed, with the live counts when they're given and, with the
+    /// list of places, the towns and council areas it could be ("utes in dal": near Dalby).
+    /// </summary>
+    public static List<Suggestion> Suggest(string? input, JsonObject? facets, int limit = 8, int? thisYear = null, PlaceBook? book = null)
     {
         var rx = L.Rx;
         var text = Norm(input ?? "", rx);
@@ -131,7 +134,7 @@ public static partial class Reader
             var id = at < 0 ? text : text.Remove(at, 1);
             output.Add(new("lot", $"Go to listing #{id}", "Listing number", new SortedDictionary<string, string>(StringComparer.Ordinal), null, $"/lot/{id}"));
         }
-        var parsed = Parse(input, thisYear);
+        var parsed = Parse(input, thisYear, book);
         var structured = parsed.F.Keys.Any((k) => k != "q");
         // the words before the one being typed
         var tokens = text.Split(' ');
@@ -202,32 +205,47 @@ public static partial class Reader
         }
         // (a short list keeps a place for the rest: no store under a list of 3)
         var storeLines = shops.OrderByDescending((x) => x.Score).Take(Math.Min(StoreSuggestions, Math.Max(0, limit - 2))).ToList();
+        // the places it could be: first when they're said as one ("in", "near"), else after the rest
+        var (placesFirst, placeLines) = book is null ? (false, []) : PlaceLines(text, book, thisYear, parsed.F, Math.Max(0, limit - 2 - storeLines.Count));
+        if (placesFirst) output.AddRange(placeLines);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         // highest first, ties in the candidates' order (the website's sort is stable, and so is this one)
         foreach (var (c, _, frag) in scored.OrderByDescending((s) => s.Score))
         {
-            if (output.Count >= limit - 1 - storeLines.Count) break;
+            if (output.Count >= limit - 1 - storeLines.Count - (placesFirst ? 0 : placeLines.Count)) break;
             if (!seen.Add(c.Label)) continue;
             // keep whatever else was typed ("under 30k qld ...") and add this choice
             var before = text.EndsWith(frag, StringComparison.Ordinal) ? text[..^frag.Length] : text;
-            var start = Parse(before, thisYear).F;
+            var start = Parse(before, thisYear, book).F;
             var merged = start.ToDictionary((kv) => kv.Key, (kv) => (string?)kv.Value, StringComparer.Ordinal);
             foreach (var (k, v) in c.F) merged[k] = v;
             var make = c.Get("make");
             if (!string.IsNullOrEmpty(make) && start.TryGetValue("make", out var startMake) && startMake.Length > 0 && startMake != make) merged["model"] = c.Get("model");
             var f = SearchFilters.Clean(merged);
             if (c.Kind == "make" && string.IsNullOrEmpty(c.Get("model"))) f.Remove("model");
+            if (f.TryGetValue("q", out var left)) f["q"] = AsTyped(left);
             output.Add(new(c.Kind, c.Label, c.Sub, f, CountOf(c, facets), SearchFilters.Href(f)));
         }
+        if (!placesFirst) output.AddRange(placeLines);
         foreach (var st in storeLines)
             output.Add(new("store", st.Name, "Store", new SortedDictionary<string, string>(StringComparer.Ordinal), st.N, $"/stores/{st.Slug}"));
         if (structured)
         {
             var label = string.Join(" · ", parsed.Parts);
-            if (!output.Any((o) => o.Label == label)) output.Insert(0, new("smart", label, "Search", parsed.F, null, SearchFilters.Href(parsed.F)));
+            var f = new SortedDictionary<string, string>(parsed.F, StringComparer.Ordinal);
+            if (f.TryGetValue("q", out var left)) f["q"] = AsTyped(left);
+            // (not while the place itself is still being typed: "utes in toow" is about to be Toowoomba)
+            if (!(placesFirst && parsed.Rest.Length > 0) && !output.Any((o) => o.Label == label)) output.Insert(0, new("smart", label, "Search", f, null, SearchFilters.Href(f)));
         }
-        if (!structured || parsed.Rest.Length > 0)
-            output.Add(new("keyword", $"Search all listings for “{Js.Trim(input ?? "")}”", null, parsed.F, null, SearchFilters.Href(parsed.F)));
+        // the words just as they're typed, when they could be a title's: "supreme" is a caravan's make, and a polish (never with a
+        // place in them: no title says "utes in Sydney")
+        var placed = placesFirst || parsed.F.Keys.Any((k) => k is "near" or "district");
+        if (!structured || (!placed && !R("anyDigit").IsMatch(text)) || (!placesFirst && parsed.Rest.Length > 0))
+        {
+            var said = PlainWords(Js.Trim(input ?? ""));
+            var f = structured ? new SortedDictionary<string, string>(StringComparer.Ordinal) { ["q"] = AsTyped(said) } : parsed.F;
+            output.Add(new("keyword", $"Search all listings for “{said}”", null, f, null, SearchFilters.Href(f)));
+        }
         return [.. output.Take(Math.Max(0, limit + 1))];
     }
 }

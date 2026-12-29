@@ -54,10 +54,15 @@ public static partial class Reader
         }
         static KeyValuePair<string, string> Set(string k, string v) => new(k, v);
         foreach (var (word, state) in r["stateWords"]!.AsObject()) Add(word, new([Set("state", (string)state!)], null, null, null, false));
-        foreach (var k in r["kindWords"]!.AsArray())
+        // (and more than one of them: "tippers", "tinnies")
+        var kinds = r["kindWords"]!.AsArray().Select((k) => k!.AsArray()).ToArray();
+        var listed = kinds.Select((a) => (string)a[0]!).ToHashSet(StringComparer.Ordinal);
+        foreach (var a in kinds)
         {
-            var a = k!.AsArray();
-            Add((string)a[0]!, new(a.Count > 2 && a[2] is not null ? [Set("cat", (string)a[1]!), Set("type", (string)a[2]!)] : [Set("cat", (string)a[1]!)], null, null, null, false));
+            var act = new Act(a.Count > 2 && a[2] is not null ? [Set("cat", (string)a[1]!), Set("type", (string)a[2]!)] : [Set("cat", (string)a[1]!)], null, null, null, false);
+            Add((string)a[0]!, act);
+            var many = Many((string)a[0]!);
+            if (!listed.Contains(many)) Add(many, act);
         }
         foreach (var k in r["flagWords"]!.AsArray())
             Add((string)k![0]!, new([.. k[1]!.AsObject().Select((kv) => Set(kv.Key, (string)kv.Value!))], null, null, null, false));
@@ -85,6 +90,12 @@ public static partial class Reader
         lists.Phrases.AddRange(list.OrderByDescending((p) => p.Words.Length).ThenBy((p) => p.Act.Rank ?? -1));
         return lists;
     }
+
+    // manyOf(): more than one of a kind, as people type it
+    private static string Many(string one) =>
+        one.EndsWith('s') ? one
+        : one.Length > 1 && one[^1] == 'y' && one[^2] is not ('a' or 'e' or 'i' or 'o' or 'u') ? $"{one[..^1]}ies"
+        : one.EndsWith('x') || one.EndsWith("ch", StringComparison.Ordinal) || one.EndsWith("sh", StringComparison.Ordinal) ? $"{one}es" : $"{one}s";
 
     // norm(): lower case, quotes and thousands commas out, "f-150" and "4-door" spaced, "4 x 4" as 4x4, anything else
     // a space, and the spaces made one
@@ -119,6 +130,10 @@ public static partial class Reader
         return cats.Length == 1 ? cats[0].Cat : null;
     }
 
+    // whether a make has anything in a category (a ute or a van is a car there)
+    private static bool MadeFor(string make, string category) =>
+        L.Makes.TryGetValue(make, out var cats) && cats.Any((c) => (c.Cat is "utes" or "vans" ? "cars" : c.Cat) == category);
+
     /// <summary>What parseQuery() answers: the filters, each in words, and the words it didn't know.</summary>
     public sealed record Parsed(SortedDictionary<string, string> F, List<string> Parts, string Rest);
 
@@ -127,13 +142,43 @@ public static partial class Reader
 
     private static string N(double x) => Js.NumberToString(x);
 
-    /// <summary>parseQuery(): what someone types made into filters (the year is this one, Brisbane's, unless given).</summary>
-    public static Parsed Parse(string? input, int? thisYear = null)
+    private static bool Quote(char c) => c is '"' or '“' or '”';
+
+    /// <summary>isAsTyped(): words in quotes, with something in them, are searched for just as they're written, never read into filters.</summary>
+    public static bool IsAsTyped(string q)
+    {
+        var t = Js.Trim(q);
+        return t.Length > 2 && Quote(t[0]) && Quote(t[^1]);
+    }
+
+    /// <summary>plainWords(): the words without their quotes, as they're said back.</summary>
+    public static string PlainWords(string q) => IsAsTyped(q) ? Js.Trim(Js.Trim(q)[1..^1]) : q;
+
+    /// <summary>asTyped(): the words in quotes, as an address keeps them.</summary>
+    public static string AsTyped(string words)
+    {
+        var plain = Js.Trim(R("spaces").Replace(words.Replace('"', ' ').Replace('“', ' ').Replace('”', ' '), " "));
+        return $"\"{Js.Trim(plain.Length > 78 ? plain[..78] : plain)}\"";
+    }
+
+    /// <summary>
+    /// parseQuery(): what someone types made into filters (the year is this one, Brisbane's, unless given), and words in
+    /// quotes left as they are. With the list of places (<paramref name="book"/>, the API's own searches: PlaceReader.cs), a
+    /// town, a council area or a postcode too: "utes in Toowoomba", "boats within 100 km of Dalby". <paramref name="inside"/>
+    /// is the category they're searching in already ("Search within Cars"), when there is one: it's never worked out from the
+    /// make then, and a make with an everyday name ("mini", "case") is only one where that category has it.
+    /// </summary>
+    public static Parsed Parse(string? input, int? thisYear = null, PlaceBook? book = null, string? inside = null)
     {
         var rx = L.Rx;
         var now = thisYear ?? TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane")).Year;
         var f = new Dictionary<string, string>(StringComparer.Ordinal);
         bool Has(string k) => f.TryGetValue(k, out var v) && v.Length > 0;
+        if (IsAsTyped(input ?? "") && PlainWords(input!) is { Length: > 0 } quoted)
+        {
+            var q = new SortedDictionary<string, string>(StringComparer.Ordinal) { ["q"] = AsTyped(quoted) };
+            return new(q, Words.DescribeParts(q), quoted);
+        }
         var s = " " + Norm(input ?? "", rx) + " ";
         static string? G(Match m, int i) => m.Groups[i].Success ? m.Groups[i].Value : null;
         static double Num(string v, string? unit) => double.Parse(v, CultureInfo.InvariantCulture) * (unit == "k" ? 1000 : unit == "m" ? 1000000 : 1);
@@ -154,6 +199,12 @@ public static partial class Reader
         {
             f["q"] = Js.Trim(s);
             s = " ";
+        }
+        // a place (before the distances: "within 100 km of Dalby" isn't about how far it's been driven)
+        if (book is not null && TakePlace(s, book, now) is { } place)
+        {
+            s = place.Left;
+            foreach (var (k, v) in place.F) f[k] = v;
         }
         // kilometres and hours
         Take("lowKm", (_) => { f["km"] = "100000"; return true; });
@@ -213,6 +264,16 @@ public static partial class Reader
         });
         Take("priceUnder", (m) => { f["max"] = N(Price(G(m, 1)!, G(m, 2))); return true; });
         Take("priceOver", (m) => { f["min"] = N(Price(G(m, 1)!, G(m, 2))); return true; });
+        // "around 15k": a fifth either side ("around 2015" is a year, and "about 6 tonne" says nothing about its price)
+        Take("priceAround", (m) =>
+        {
+            var (v, unit) = (G(m, 2)!, G(m, 3));
+            if (G(m, 1) is null && unit is null && (double.Parse(v, CultureInfo.InvariantCulture) < 500 || Year(v))) return false;
+            var about = Price(v, unit);
+            f["min"] = N(Round(about * 0.8));
+            f["max"] = N(Round(about * 1.2));
+            return true;
+        });
         Take("priceDollars", (m) => { f["max"] = N(Price(G(m, 1)!, G(m, 2))); return true; });
         Take("priceThousands", (m) => { f["max"] = N(Price(G(m, 1)!, G(m, 2))); return true; });
         // a single year
@@ -255,7 +316,8 @@ public static partial class Reader
             for (var j = 0; j < p.Len; j++) used[p.I + j] = to;
         }
         // makes and models: an explicit make first, then models (kept to that make)
-        string? make = pending.Where((p) => p.Act.Make is not null && p.Act.Model is null && !(L.GenericMakes.Contains(p.Act.Make) && kindFound)).Select((p) => p.Act.Make).FirstOrDefault();
+        bool Everyday(string m) => L.GenericMakes.Contains(m) && (kindFound || (inside is not null && !MadeFor(m, inside)));
+        string? make = pending.Where((p) => p.Act.Make is not null && p.Act.Model is null && !Everyday(p.Act.Make)).Select((p) => p.Act.Make).FirstOrDefault();
         string? model = null;
         foreach (var p in pending)
         {
@@ -322,7 +384,7 @@ public static partial class Reader
         if (model is not null) f["model"] = model;
         // utes and vans are kinds of car on the marketplace (not with the write-off filter: a written-off HiLux may be
         // listed in Cars or in Wrecked cars)
-        if (!Has("cat") && make is not null && (f.TryGetValue("wo", out var wo) ? wo : null) != "writeoff" && CategoryOf(make, model) is { } c)
+        if (inside is null && !Has("cat") && make is not null && (f.TryGetValue("wo", out var wo) ? wo : null) != "writeoff" && CategoryOf(make, model) is { } c)
             f["cat"] = c is "utes" or "vans" ? "cars" : c;
         // a part for a motorbike or a boat is in its own category ("Harley parts", "MT-07 tyres"), its kind there when it
         // has one
@@ -335,7 +397,9 @@ public static partial class Reader
                 else f.Remove("type");
             }
         }
-        if (!Has("cat") && catHint is not null) f["cat"] = catHint;
+        if (inside is null && !Has("cat") && catHint is not null) f["cat"] = catHint;
+        // near a place is wherever that is, on both sides of a state's border
+        if (Has("near")) f.Remove("state");
         if (Has("type") && !Has("cat")) f.Remove("type");
 
         var rest = string.Join(' ', tokens.Where((t, i) => !used[i] && !L.Stop.Contains(t) && !R("symbols").IsMatch(t)));

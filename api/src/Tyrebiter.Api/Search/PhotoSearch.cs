@@ -104,7 +104,8 @@ public static partial class PhotoSearch
         if (kind is not null) raw.Add(new("type", kind));
         if (read.TryGetValue("make", out var make)) raw.Add(new("make", make));
         if (read.TryGetValue("model", out var model)) raw.Add(new("model", model));
-        if (read.TryGetValue("q", out var q) && (part || !read.ContainsKey("model"))) raw.Add(new("q", q));
+        // (read once already, so they're searched for as they are: in quotes)
+        if (read.TryGetValue("q", out var q) && (part || !read.ContainsKey("model"))) raw.Add(new("q", Reader.AsTyped(q)));
         var clean = SearchFilters.Clean(raw);
         var full = new SortedDictionary<string, string>(StringComparer.Ordinal);
         foreach (var key in Keys)

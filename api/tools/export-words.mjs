@@ -793,7 +793,11 @@ const reads = ['', '   ', 'hilux', 'Toyota HiLux', 'hilux under 30k in qld diese
   'cat 320 excavator 5000 hrs', 'toyota hiace van diesel', 'isuzu dmax 4x4 dual cab ute', 'd-max', 'ranger wildtrak', 'ford ranger wildtrak 2020 auto 4x4 qld under 50k',
   'mercedes sprinter', 'merc sprinter', 'benz', 'range rover sport', 'landrover defender', 'land rover defender 110', 'defender', 'ranger', 'polaris ranger',
   'ford 4 star safety', 'five star safety rated suv', '3 star safety rating under $10k', '5 star mags', '4 star', 'safety boots', 'chief', 'indian chief', 'indian', 'scout', 'can am', 'sea doo', 'seadoo spark', 'yamaha waverunner', 'write off hilux', 'hilux write off qld',
-  'great wall', 'haval h6', 'ram 1500', 'man tgx', 'international', 'international prostar', 'toyota landcruiser prado 150 series'];
+  'great wall', 'haval h6', 'ram 1500', 'man tgx', 'international', 'international prostar', 'toyota landcruiser prado 150 series',
+  // more than one, about how much, and words in quotes (register section 123)
+  'tippers', 'sedans under 10k', 'tinnies', 'lorries', 'buggies', 'camper trailers', 'pop tops', 'coaches', '4wd wagons', 'jet skis', 'suvs', 'tip trucks qld',
+  'around 15k', 'hilux about $20,000', 'boat around 5000', 'around 2015', 'ute around $2015', 'truck about 6 tonne', 'roughly 1.2m yacht', 'approx 499', 'around 50 km',
+  '"supreme"', ch(0x201c) + 'hot  rod' + ch(0x201d), '"hilux under 30k"', '""', '" "', '"', 'a "bull bar" b', '"mini"', 'mini'];
 
 // a category from a listing's title (readTitle() in src/lib/titleCategory.ts; Search/TitleReader.cs, register section 105):
 // every title in tests/fixtures/words/titles.json, one as it's typed letter by letter, and odd typing
