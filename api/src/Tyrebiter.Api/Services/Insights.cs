@@ -202,7 +202,7 @@ public sealed class Insights(Db db, ISummaryWriter summary, ILogger<Insights> lo
         var body = Js.WellFormed(InsightWords.BriefingBody(kind, lines, sorted, ai));
         var title = InsightWords.BriefingTitle(kind, lines);
         var tag = $"briefing:{kind}:{Metrics.BrisbaneDay(0, now)}{(force ? $":{now.ToUnixTimeMilliseconds()}" : "")}";
-        var admins = (await JsonAsync("select coalesce(jsonb_agg(id), '[]')::text from (select id from profiles where role = 'admin' limit 50) a", cancel: cancel) as JsonArray ?? [])
+        var admins = (await JsonAsync("select coalesce(jsonb_agg(id), '[]')::text from (select id from profiles where role = 'admin' order by id limit 50) a", cancel: cancel) as JsonArray ?? [])
             .Select((a) => Js.String(a)).ToList();
         foreach (var a in admins)
         {

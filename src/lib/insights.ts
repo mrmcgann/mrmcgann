@@ -185,7 +185,7 @@ export async function sendBriefing(kind: "daily" | "weekly", opts: { force?: boo
   const ai = kind === "weekly" ? await aiSummary(lines, sorted, market) : null;
   if (ai) await db.from("insights").upsert({ key: "summary", day: brisbaneDay(0, now), severity: "info", area: "Summary", title: "This week in a paragraph", body: ai, data: {} }, { onConflict: "key,day" });
   const body = briefingBody(kind, lines, sorted, ai);
-  const { data: admins } = await db.from("profiles").select("id").eq("role", "admin").limit(50);
+  const { data: admins } = await db.from("profiles").select("id").eq("role", "admin").order("id").limit(50);
   const tag = `briefing:${kind}:${brisbaneDay(0, now)}${opts.force ? `:${now.getTime()}` : ""}`;
   const title = briefingTitle(kind, lines);
   for (const a of (admins || []) as { id: string }[]) {
