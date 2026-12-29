@@ -169,8 +169,10 @@ public sealed class StoreMapApiTests(ApiFactory api) : IDisposable
         // an address that isn't one of its own is nothing: another pin's, another step, another look, another business's
         var first = (string)steps[0]!["light"]!;
         foreach (var wrong in (string[])[first.Replace("-0-light", "-9-light", StringComparison.Ordinal), first.Replace("light", "sepia", StringComparison.Ordinal),
-            $"/api/stores/{slug}/map/000000000000-0-light.webp", $"/api/stores/{slug}/map/map.webp", first.Replace(slug, "pin-nobody", StringComparison.Ordinal)])
-            Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync(At(wrong))).StatusCode);
+            $"/api/stores/{slug}/map/000000000000-0-light.webp", $"/api/stores/{slug}/map/map.webp", first.Replace(slug, "pin-nobody", StringComparison.Ordinal),
+            // nor is its own written another way, which the edge would have drawn again each time
+            first + "?a=1", first.Replace(slug, slug.ToUpperInvariant(), StringComparison.Ordinal), first + "/"])
+            Assert.Equal((wrong, HttpStatusCode.NotFound), (wrong, (await anon.GetAsync(At(wrong))).StatusCode));
 
         // moved: new pictures, and the old address is nothing; saved without a pin, it stays
         res = await owner.PostAsJsonAsync(At("/api/stores"), Form(slug, "Pia Motors", new { lat = -27.7553, lng = 153.2212 }));

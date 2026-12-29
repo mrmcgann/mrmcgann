@@ -30,7 +30,7 @@ ok('limits: a pin is kept to five decimal places, about a metre, as it\'s sent',
 const put = fnText(sql, 'store_pin_put');
 const raised = [...`${put}${fnText(sql, 'admin_store_pin_off')}`.matchAll(/raise exception '((?:bad_pin|store_pin):(?:[^']|'')*)'/g)].map((m) => m[1].replaceAll("''", "'"));
 same('refusals: these four', raised.length, 4);
-same('refusals: the store form\'s, word for word', raised.filter((x) => x.startsWith('bad_pin:')).map((x) => storeError(x.replace('%', 'Yatala'))), [M.PIN_ERRORS.shape, M.PIN_ERRORS.address, M.PIN_ERRORS.far('Yatala')]);
+same('refusals: the store form\'s, word for word', raised.filter((x) => x.startsWith('bad_pin:')).map((x) => storeError(x.replaceAll('%', 'Yatala'))), [M.PIN_ERRORS.shape, M.PIN_ERRORS.address, M.PIN_ERRORS.far('Yatala')]);
 same('refusals: our team\'s, passed through in words', errorWords(raised.find((x) => x.startsWith('store_pin:'))).text, M.PIN_ERRORS.none);
 // changed where they stand: each found once, and nothing after writes them out again without it
 const patched = [...sql.matchAll(/^ {4}\['public\.(\w+)\([^)]*\)', /gm)].map((m) => m[1]);
@@ -75,7 +75,7 @@ const sources = ['web/src', 'src/lib', 'src/content', 'ios/Tyrebiter/Sources', '
 const strangers = /tile\.openstreetmap|maps\.googleapis|maps\.gstatic|api\.mapbox|api\.maptiler|tiles\.stadiamaps|api\.protomaps|build\.protomaps|maps\/embed|staticmap|cdn\.apple-mapkit|MKMapView|MKMapSnapshotter|MKLookAround|MapCameraPosition|MKCoordinateRegion|com\.google\.android\.gms\.maps|maplibre|leaflet/i;
 const theirs = sources.filter((f) => strangers.test(read(f)));
 ok('no page or app loads a map from a map company', theirs.length === 0, theirs.join(', '));
-const links = sources.filter((f) => /google\.com\/maps|maps\.apple\.com/.test(read(f)));
+const links = sources.filter((f) => /\bgoogle\.[a-z]+\/maps\b|\bmaps\.apple\b/.test(read(f)));
 same('Google Maps is a link, the website\'s and the Android app\'s, each made in one place', links.sort(), ['android/app/src/main/java/au/com/tyrebiter/app/data/StoreMap.kt', 'src/lib/storeMap.ts']);
 same('and the iPhone app only hands Apple Maps the place', sources.filter((f) => f.endsWith('.swift') && /import MapKit/.test(read(f))), ['ios/Tyrebiter/Sources/StoreMapView.swift']);
 ok('and the website\'s security policy lets no picture in from one', !/google|apple|openstreetmap|protomaps|https:\s|https:;/.test(contentSecurityPolicy([], { https: true }).split(';').find((x) => x.trim().startsWith('img-src')) ?? 'missing'));

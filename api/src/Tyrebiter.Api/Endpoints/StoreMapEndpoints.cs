@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Http.Features;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Maps;
 using Tyrebiter.Api.Services;
@@ -28,7 +29,9 @@ public static class StoreMapEndpoints
 
     /// <summary>
     /// GET /api/stores/{slug}/map/{picture}: one of the pictures a business's page gives (StoreMaps.ShownAsync()), drawn as
-    /// it's asked for. Only a business on show with its pin where the address says; anything else is not found.
+    /// it's asked for. Only a business on show with its pin where the address says; anything else is not found, and so is
+    /// the same address written any other way (another letter's case, a letter as its code, something after it), which the
+    /// edge would keep apart and have drawn again each time.
     /// </summary>
     internal static async Task<IResult> Picture(string slug, string picture, HttpContext ctx, Db db, StoreMaps maps)
     {
@@ -36,7 +39,9 @@ public static class StoreMapEndpoints
         {
             // read each time (the edge keeps the picture): a pin that's just moved never shows in its old place
             var key = Stores.Lower(Js.Trim(slug));
-            var pin = key.Length is < 3 or > 40 ? null
+            var only = $"/api/stores/{key}/map/{picture}";
+            var own = ctx.Request.Path.Value == only && !ctx.Request.QueryString.HasValue && (ctx.Features.Get<IHttpRequestFeature>()?.RawTarget is not { Length: > 0 } asked || asked == only);
+            var pin = !own || key.Length is < 3 or > 40 ? null
                 : JsonNode.Parse(await db.ScalarAsync(Caller.Anon, "select jsonb_build_array(lat, lng)::text from stores where slug = $1 and lat is not null", [key]) ?? "null") as JsonArray;
             if (pin is not null && StoreMaps.Pin(pin[0], pin[1]) is { } at && await maps.PictureAsync(picture, at.Lat, at.Lng, ctx.RequestAborted) is { } bytes)
             {

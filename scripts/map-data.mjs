@@ -16,12 +16,13 @@ export const SCHEMA = 4;
 /** Australia comes to about 2.2 GB: much less or much more is a map gone wrong, never put in place. */
 export const SIZE = { least: 1_500_000_000, most: 6_000_000_000 };
 
-/** The newest of Protomaps' maps we can draw: its day ("20261228"), or null. */
+/** The newest of Protomaps' maps we can draw: its day ("20261228"), or null. Read as a number, so nothing else in their
+ * list goes any further. */
 export function newestBuild(builds) {
   const days = (Array.isArray(builds) ? builds : [])
     .filter((b) => /^20\d{6}\.pmtiles$/.test(String(b?.key)) && String(b?.version).split('.')[0] === String(SCHEMA))
-    .map((b) => b.key.slice(0, 8)).sort();
-  return days.at(-1) ?? null;
+    .map((b) => Number(b.key.slice(0, 8)));
+  return days.length > 0 ? String(Math.max(...days)) : null;
 }
 /** What a map made from that day's is called in the bucket. */
 export const mapName = (day) => `australia-${day}.pmtiles`;
