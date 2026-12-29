@@ -3497,7 +3497,7 @@ Now the API reads every typed search, places included. Migration 169.
 | The words typed, and a place somebody searches near, are still never counted. A state or council area is, as the filter it became. | `countedSearch()`; Privacy "How you use the site" | Privacy Act 1988 (Cth) Schedule 1, Australian Privacy Principles (APPs) 1 and 3 |
 | Help says what can be typed, that it becomes filters, and what quotes do. | Help "What can I type in the search bar?"; `src/content/marketplace.ts` | |
 
-Not yet: a page for each district, and the first website and the Expo app (they show what the API reads, but suggest no places).
+Not yet: a page for each district, and places in what's typed on the first website and in the Expo app, which read the rest themselves.
 
 Sources:
 - Trade Me, "Searching": https://help.trademe.co.nz/hc/en-us/articles/360026498131-Searching; its searching by district: https://secure.trademe.co.nz/community/announcements/post/1472/introducing-searching-by-district; its suggestions: https://www.trademe.co.nz/community/announcements/113
