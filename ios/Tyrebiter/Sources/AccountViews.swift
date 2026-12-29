@@ -14,7 +14,7 @@ private struct MenuPage: Identifiable {
 
     /// Every page My Tyrebiter's menu leads to, in order.
     @MainActor
-    static func all(_ me: Me, _ p: Profile, _ app: AppModel, unread: Int) -> [MenuPage] {
+    static func all(_ me: Me, _ p: Profile, _ app: AppModel, unread: Int, spins: Int) -> [MenuPage] {
         var out = [MenuPage(title: "Balance", route: .balance, icon: .wallet, sub: Words.moneyAuto(p.balance))]
         if let w = app.words.cards { out.append(MenuPage(title: w.word("menu"), route: .savedCards, icon: .card, sub: w.word("menuSub"))) }
         // a business's monthly invoicing (migration 82) is run on the website
@@ -38,6 +38,10 @@ private struct MenuPage: Identifiable {
         if p.couriers || app.config?.couriers == true, let w = app.words.courier?.page {
             out.append(MenuPage(title: w["menu"], route: .couriers(), icon: .box, sub: w["lede"]))
         }
+        // a business's 360° spins (build 17), for its owner and whoever's on its team, with how many haven't been sent yet
+        if let dealer = p.dealer, let w = app.words.spinMake {
+            out.append(MenuPage(title: w.page["title"], route: .dealerSpins, icon: .camera, sub: dealer.store, badge: spins))
+        }
         // Value my car (migration 161), once it can price enough to be any use
         if app.config?.value?.shown == true, let w = app.words.value { out.append(MenuPage(title: w.page["name"], route: .value(), icon: .truck)) }
         out.append(MenuPage(title: "Alerts", route: .alerts, icon: .chat, sub: "Choose what we send, and how"))
@@ -55,6 +59,7 @@ struct AccountMenu: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
+    @Environment(SpinWork.self) private var work
     @Environment(\.openURL) private var openURL
     let at: Route
     @State private var signingOut = false
@@ -67,7 +72,7 @@ struct AccountMenu: View {
                         .padding(.leading, 12).padding(.top, 4).padding(.bottom, 10)
                     item("Overview", .home, .account)
                     item("My listings", .truck, .myListings(tab: nil))
-                    ForEach(MenuPage.all(me, p, app, unread: member.unread).filter { $0.route?.beside != false }) { m in
+                    ForEach(MenuPage.all(me, p, app, unread: member.unread, spins: work.sender.waiting.count).filter { $0.route?.beside != false }) { m in
                         if let route = m.route {
                             item(m.title, m.icon, route, value: route == .balance ? m.sub : nil)
                         } else if let web = m.web {
@@ -125,6 +130,7 @@ struct MyTyrebiterView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
+    @Environment(SpinWork.self) private var work
     /// The menu's beside the page already (a wide window).
     @Environment(\.menuBeside) private var beside
     @Environment(\.openURL) private var openURL
@@ -186,7 +192,7 @@ struct MyTyrebiterView: View {
                     }
                     if !beside {
                         VStack(spacing: 0) {
-                            ForEach(MenuPage.all(me, p, app, unread: member.unread)) { m in
+                            ForEach(MenuPage.all(me, p, app, unread: member.unread, spins: work.sender.waiting.count)) { m in
                                 menu(m.title, sub: m.sub, icon: m.icon, badge: m.badge) {
                                     if let route = m.route { nav.go(route) } else if let web = m.web { openURL(app.web(web)) }
                                 }

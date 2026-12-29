@@ -167,6 +167,8 @@ struct Room {
     let member: MemberSession
     private let comparing: Comparing
     private let deliverTo: DeliverTo
+    /// 360° spins taken with this device that haven't been sent, in an empty folder of the picture's own.
+    let spins: SpinWork
 
     init(_ picture: ScreenPicture) async throws {
         guard let file = Bundle.main.url(forResource: "shared", withExtension: "json") else { throw Easel.Trouble.noShared }
@@ -174,7 +176,7 @@ struct Room {
         let shared = try Shared.load(Data(contentsOf: file))
         let site = URL(string: "https://tyrebiter.invalid")!
         let answers = SavedAnswers(folder: Self.project.appendingPathComponent("tests/fixtures/api"), files: SavedAnswers.usual.merging(picture.answers) { $1 })
-        let session = picture.member ? Tokens(access: "saved", refresh: "saved") : nil
+        let session = picture.member ? Tokens(access: Self.pass, refresh: "saved") : nil
         let api = TyrebiterAPI(site: site, transport: answers, auth: Auth(store: MemoryTokenStore(session)))
         app = AppModel(api: api, shared: shared, site: site, now: { clock })
         nav = Navigator()
@@ -182,14 +184,22 @@ struct Room {
         member = MemberSession(api: api)
         comparing = Comparing(store: nil)
         deliverTo = DeliverTo(store: nil)
+        spins = SpinWork(api: api, folder: FileManager.default.temporaryDirectory.appendingPathComponent("spins-\(UUID().uuidString)"), kept: nil)
         await member.start()
     }
+
+    /// What a member's app holds, as far as these screens read it: whose it is.
+    static let who = "tia"
+    private static let pass = "saved." + Data(#"{"sub":"\#(who)"}"#.utf8).base64EncodedString() + ".saved"
+
+    /// One of the made-up spin's three pictures, by its place of 36: seen from the front, a side and the back.
+    nonisolated static func spin(_ n: Int) -> URL { project.appendingPathComponent("tests/fixtures/api/spin-\(["00", "09", "18"][max(0, min(2, n / 12))]).jpg") }
 
     /// A saved answer, read as the screen reads it.
     func answer(_ name: String) throws -> Data { try Data(contentsOf: Self.project.appendingPathComponent("tests/fixtures/api/\(name)")) }
 
     func around(_ screen: AnyView) -> some View {
-        screen.environment(app).environment(nav).environment(member).environment(comparing).environment(deliverTo).tint(Palette.blue)
+        screen.environment(app).environment(nav).environment(member).environment(comparing).environment(deliverTo).environment(spins).tint(Palette.blue)
     }
 }
 
@@ -222,7 +232,8 @@ struct SavedAnswers: Transport {
 }
 
 /// A photograph for every address a screen asks for one at: the same made-up road each time, so nothing's fetched. A
-/// business's map (migration 166) is one of our own of a town that doesn't exist, in the look it's asked for.
+/// business's map (migration 166) is one of our own of a town that doesn't exist, in the look it's asked for, and a spin's
+/// pictures are of a ute that doesn't.
 final class SavedPhotos: URLProtocol, @unchecked Sendable {
     static let road: Data = {
         let size = CGSize(width: 1280, height: 960)
@@ -249,6 +260,12 @@ final class SavedPhotos: URLProtocol, @unchecked Sendable {
         (try? Data(contentsOf: Room.project.appendingPathComponent("tests/fixtures/api/map-\(dark ? "dark" : "light").webp"))) ?? road
     }
 
+    private static func photo(_ url: URL) -> Data {
+        if url.path.contains("/map/") { return map(url.path.hasSuffix("dark.webp")) }
+        if url.path.contains("/spins/"), let n = Int(url.deletingPathExtension().lastPathComponent) { return (try? Data(contentsOf: Room.spin(n))) ?? road }
+        return road
+    }
+
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
@@ -258,7 +275,7 @@ final class SavedPhotos: URLProtocol, @unchecked Sendable {
             return
         }
         client?.urlProtocol(self, didReceive: answer, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: url.path.contains("/map/") ? Self.map(url.path.hasSuffix("dark.webp")) : Self.road)
+        client?.urlProtocol(self, didLoad: Self.photo(url))
         client?.urlProtocolDidFinishLoading(self)
     }
 

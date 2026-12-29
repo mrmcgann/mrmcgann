@@ -32,6 +32,8 @@ public enum Route: Hashable, Codable, Sendable {
     case myListings(tab: String?)
     case myListing(id: Int64)
     case shippingTemplates
+    /// A business's 360° spins (build 17): its listings with each one's spin, and one of them, to take, change or add to.
+    case dealerSpins, dealerSpin(id: Int64)
     /// Every store, and a store's own page (from a banner's link: its listings in a category, or searched for words).
     case stores
     case store(slug: String, cat: String?, q: String?)
@@ -70,7 +72,7 @@ public enum Route: Hashable, Codable, Sendable {
         case .notifications: .notifications
         case .watchlists, .savedSearches: .watchlists
         case .account, .details, .alerts, .balance, .deleteAccount, .security, .recentlyViewed, .savedCards, .reports, .report, .couriers, .courier, .newCourier, .purchases, .purchase, .fileDispute, .dispute, .myListings,
-             .myListing, .shippingTemplates, .chats, .chat: .account
+             .myListing, .shippingTemplates, .dealerSpins, .dealerSpin, .chats, .chat: .account
         default: nil
         }
     }
@@ -101,6 +103,7 @@ public enum Route: Hashable, Codable, Sendable {
         case .purchase, .fileDispute: .purchases
         case .chat, .lotChat: .chats
         case .myListings, .myListing, .shippingTemplates: .myListings(tab: nil)
+        case .dealerSpin: .dealerSpins
         case .help, .legal: .help(anchor: nil)
         case .reports, .report: .reports()
         case .couriers, .courier, .newCourier: .couriers()
@@ -152,6 +155,8 @@ public enum Route: Hashable, Codable, Sendable {
             guard let id = Int64(p[2]), id > 0 else { return nil }
             return .dispute(id: id)
         case ["sell", "shipping-templates"]: return .shippingTemplates
+        // the rest of a business's dashboard is the website's
+        case ["dealer", "spins"]: return .dealerSpins
         case let p where p.count == 2 && p[0] == "members":
             return p[1].isEmpty ? nil : .member(name: p[1])
         case ["sell", "new"]:

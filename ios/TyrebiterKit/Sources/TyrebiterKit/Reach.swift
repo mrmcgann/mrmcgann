@@ -295,9 +295,15 @@ public struct WatchedTransport: Transport {
         self.reach = reach
     }
 
-    public func send(_ request: APIRequest) async throws -> (Data, Int) {
+    public func send(_ request: APIRequest) async throws -> (Data, Int) { try await watched { try await inner.send(request) } }
+
+    public func send(_ request: APIRequest, gone: @escaping @Sendable (Double) -> Void) async throws -> (Data, Int) {
+        try await watched { try await inner.send(request, gone: gone) }
+    }
+
+    private func watched(_ send: () async throws -> (Data, Int)) async throws -> (Data, Int) {
         do {
-            let answer = try await inner.send(request)
+            let answer = try await send()
             await reach.saw(status: answer.1)
             return answer
         } catch {

@@ -165,7 +165,8 @@ enum Push {
     }
 }
 
-/// The app's delegate, for what only it hears: this phone's token from Apple, and an alert being tapped.
+/// The app's delegate, for what only it hears: this phone's token from Apple, an alert being tapped, and which ways up the
+/// screen can be.
 @MainActor
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     private weak var member: MemberSession?
@@ -193,6 +194,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {}
+
+    /// Any way up (the project's own list still holds), but for a 360° spin's camera, which is kept on its side.
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask { OnItsSide.held ? .landscape : .all }
 
     /// An alert that arrives while the app's open shows as it would anywhere else.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {

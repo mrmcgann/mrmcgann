@@ -204,6 +204,10 @@ struct Screen: View {
             members(.selling) { MyListingView(id: id) }
         case .shippingTemplates:
             members(.selling) { ShippingTemplatesView() }
+        case .dealerSpins:
+            members(.selling) { DealerSpinsView() }
+        case let .dealerSpin(id):
+            members(.selling) { DealerSpinView(id: id) }
         case .stores:
             StoresView()
         case let .store(slug, cat, q):

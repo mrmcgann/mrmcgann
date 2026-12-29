@@ -29,6 +29,163 @@ struct SpinPage: View {
     }
 }
 
+/// A spin's pictures, loaded as something that turns them opens: how many are in, and whether one didn't load. They're the
+/// site's, or files on this device (one that's just been taken).
+@MainActor
+@Observable
+final class SpinPictures {
+    let sources: [URL?]
+    private(set) var images: [UIImage?]
+    private(set) var loaded = 0
+    private(set) var failed = false
+
+    init(_ sources: [URL?]) {
+        self.sources = sources
+        images = Array(repeating: nil, count: sources.count)
+    }
+
+    convenience init(addresses: [String]) { self.init(addresses.map { URL(string: $0) }) }
+
+    var count: Int { sources.count }
+    var ready: Bool { count > 0 && loaded >= count }
+    /// How far along, in per cent.
+    var part: Int { count > 0 ? min(100, loaded * 100 / count) : 0 }
+
+    /// The picture it's turned to, else the first while the rest load.
+    func shown(_ frame: Int) -> UIImage? {
+        if images.indices.contains(frame), let image = images[frame] { return image }
+        return images.first ?? nil
+    }
+
+    /// Every picture, six at a time, each drawn at most 960 pixels on its longer side (720 for a spin of more than 40),
+    /// so even 72 of them fit in memory.
+    func load() async {
+        if ready { return }
+        failed = false
+        loaded = 0
+        images = Array(repeating: nil, count: count)
+        let urls = sources.compactMap { $0 }
+        guard urls.count == count else { failed = true; return }
+        let side: CGFloat = count > 40 ? 720 : 960
+        await withTaskGroup(of: (Int, Picture).self) { group in
+            var next = 0
+            while next < min(6, urls.count) {
+                let i = next, url = urls[i]
+                group.addTask { (i, await Self.picture(url, maxSide: side)) }
+                next += 1
+            }
+            for await (i, picture) in group {
+                if let image = picture.image { images[i] = image; loaded += 1 } else { failed = true }
+                if next < urls.count {
+                    let j = next, url = urls[j]
+                    group.addTask { (j, await Self.picture(url, maxSide: side)) }
+                    next += 1
+                }
+            }
+        }
+    }
+
+    /// A picture drawn off the main thread, handed back to it (a UIImage never changes once made).
+    private struct Picture: @unchecked Sendable { let image: UIImage? }
+
+    /// A picture, fetched and drawn smaller off the main thread.
+    private nonisolated static func picture(_ url: URL, maxSide: CGFloat) async -> Picture {
+        var source: CGImageSource?
+        if url.isFileURL {
+            source = CGImageSourceCreateWithURL(url as CFURL, nil)
+        } else if let answer = try? await URLSession.shared.data(from: url), (answer.1 as? HTTPURLResponse)?.statusCode ?? 200 < 400 {
+            source = CGImageSourceCreateWithData(answer.0 as CFData, nil)
+        }
+        guard let source else { return Picture(image: nil) }
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                                        kCGImageSourceThumbnailMaxPixelSize: maxSide]
+        return Picture(image: CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map { UIImage(cgImage: $0) })
+    }
+}
+
+/// A spin's picture, turned by dragging it sideways and by VoiceOver (it's adjustable, saying how far round): on a listing,
+/// as it's looked at once it's taken, and as its hotspots are placed (`tapped`: a tap's share across and down it). What's `over`
+/// it (its hotspots' dots) is drawn on the picture. It fills the room it's given, the picture in the middle.
+struct SpinTurn<Over: View>: View {
+    @Environment(AppModel.self) private var app
+    let pictures: SpinPictures
+    @Binding var frame: Int
+    let reverse: Bool
+    let title: String
+    /// Its pictures' shape: how much wider than they're tall.
+    let ratio: CGFloat
+    let started: () -> Void
+    let moved: () -> Void
+    let tapped: ((Double, Double) -> Void)?
+    let over: (CGSize) -> Over
+    @State private var from: Int?
+
+    init(_ pictures: SpinPictures, frame: Binding<Int>, reverse: Bool, title: String, ratio: CGFloat = 16 / 9, started: @escaping () -> Void = {},
+         moved: @escaping () -> Void = {}, tapped: ((Double, Double) -> Void)? = nil, @ViewBuilder over: @escaping (CGSize) -> Over) {
+        self.pictures = pictures
+        _frame = frame
+        self.reverse = reverse
+        self.title = title
+        self.ratio = ratio
+        self.started = started
+        self.moved = moved
+        self.tapped = tapped
+        self.over = over
+    }
+
+    private var count: Int { pictures.count }
+
+    var body: some View {
+        let words = app.shared.words
+        GeometryReader { geo in
+            let width = geo.size.width
+            ZStack {
+                if let image = pictures.shown(frame) {
+                    Image(uiImage: image).resizable().scaledToFit()
+                } else {
+                    Color(white: 0.12)
+                }
+            }
+            .aspectRatio(ratio, contentMode: .fit)
+            .overlay {
+                GeometryReader { box in
+                    if let tapped, pictures.ready {
+                        Color.clear.contentShape(Rectangle()).onTapGesture { at in
+                            tapped(Double(at.x / max(box.size.width, 1)), Double(at.y / max(box.size.height, 1)))
+                        }
+                    }
+                    over(box.size)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 2).onChanged { v in
+                guard pictures.ready else { return }
+                if from == nil { started() }
+                let start = from ?? frame
+                from = start
+                if abs(v.translation.width) > 3 { moved() }
+                frame = Spin.frame(start: start, dx: v.translation.width, step: Spin.step(width: width, count: count), count: count, reverse: reverse)
+            }.onEnded { _ in from = nil })
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(words.spin("label", ["title": title]))
+            .accessibilityValue(words.spin("angle", ["deg": String(Spin.angle(frame: frame, count: count))]))
+            .accessibilityHint(words.spin("keys"))
+            .accessibilityAdjustableAction { direction in
+                guard pictures.ready else { return }
+                let step = Spin.step(width: 100, count: count)
+                frame = Spin.frame(start: frame, dx: direction == .increment ? step : -step, step: step, count: count, reverse: reverse)
+            }
+        }
+    }
+}
+
+extension SpinTurn where Over == EmptyView {
+    init(_ pictures: SpinPictures, frame: Binding<Int>, reverse: Bool, title: String, ratio: CGFloat = 16 / 9) {
+        self.init(pictures, frame: frame, reverse: reverse, title: title, ratio: ratio) { _ in EmptyView() }
+    }
+}
+
 /// The spin over everything: turned by dragging, by VoiceOver (it's adjustable, saying how far round), or "Spin it"
 /// (never on its own). The first picture shows straight away; the rest load once it's open, with how far along. Each is
 /// drawn no bigger than the screen needs, so a spin of 72 pictures fits in memory. A spin with a 360° photo of the inside
@@ -40,31 +197,29 @@ struct SpinViewer: View {
     @Environment(\.dismiss) private var dismiss
     let spin: ListingSpin
     let title: String
-    @State private var images: [UIImage?] = []
-    @State private var loaded = 0
-    @State private var failed = false
+    @State private var pictures: SpinPictures
     @State private var frame = 0
-    @State private var dragFrom: Int?
     @State private var playing = false
     @State private var moved = false
     @State private var insideOn = false
     @State private var openSpot: Int?
     @State private var dotsShown = true
 
-    private var count: Int { spin.urls.count }
-    private var ready: Bool { count > 0 && loaded >= count }
-    private var words: SharedWords { app.shared.words }
-    /// The picture it's turned to, else the first while the rest load.
-    private var shown: UIImage? {
-        if images.indices.contains(frame), let image = images[frame] { return image }
-        return images.first ?? nil
+    init(spin: ListingSpin, title: String) {
+        self.spin = spin
+        self.title = title
+        _pictures = State(initialValue: SpinPictures(addresses: spin.urls))
     }
+
+    private var count: Int { pictures.count }
+    private var ready: Bool { pictures.ready }
+    private var words: SharedWords { app.shared.words }
     /// The hotspot whose card is open.
     private var card: ListingSpot? { spin.spots.first { $0.id == openSpot } }
 
     /// How far along the loading is, then "Drag to spin" until it's been turned.
     private var note: String? {
-        if !ready { return words.spin("loading", ["pct": String(count > 0 ? min(100, loaded * 100 / count) : 0)]) }
+        if !ready { return words.spin("loading", ["pct": String(pictures.part)]) }
         return moved ? nil : words.spin("hint")
     }
 
@@ -74,46 +229,15 @@ struct SpinViewer: View {
             if insideOn, let inside = spin.inside {
                 InsidePane(inside: inside, title: title).padding(.top, 120)
             } else {
-                GeometryReader { geo in
-                    let width = geo.size.width
-                    ZStack {
-                        if let image = shown {
-                            Image(uiImage: image).resizable().scaledToFit()
-                        } else {
-                            Color(white: 0.12)
-                        }
-                    }
-                    .aspectRatio(CGFloat(spin.width) / CGFloat(max(spin.height, 1)), contentMode: .fit)
-                    .overlay {
-                        if ready && dotsShown {
-                            GeometryReader { box in
-                                ForEach(Array(spin.spots.enumerated()), id: \.element.id) { n, s in
-                                    if let at = Spots.at(s, at: frame, frames: count) {
-                                        SpotDot(spot: s, number: n + 1, on: s.id == openSpot) { playing = false; openSpot = s.id }
-                                            .position(x: at.x * box.size.width, y: at.y * box.size.height)
-                                    }
-                                }
+                SpinTurn(pictures, frame: $frame, reverse: spin.reverse, title: title, ratio: CGFloat(spin.width) / CGFloat(max(spin.height, 1)),
+                         started: { playing = false }, moved: { moved = true }) { size in
+                    if ready && dotsShown {
+                        ForEach(Array(spin.spots.enumerated()), id: \.element.id) { n, s in
+                            if let at = Spots.at(s, at: frame, frames: count) {
+                                SpotDot(spot: s, number: n + 1, on: s.id == openSpot) { playing = false; openSpot = s.id }
+                                    .position(x: at.x * size.width, y: at.y * size.height)
                             }
                         }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .contentShape(Rectangle())
-                    .gesture(DragGesture(minimumDistance: 2).onChanged { v in
-                        guard ready else { return }
-                        playing = false
-                        let from = dragFrom ?? frame
-                        dragFrom = from
-                        if abs(v.translation.width) > 3 { moved = true }
-                        frame = Spin.frame(start: from, dx: v.translation.width, step: Spin.step(width: width, count: count), count: count, reverse: spin.reverse)
-                    }.onEnded { _ in dragFrom = nil })
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(words.spin("label", ["title": title]))
-                    .accessibilityValue(words.spin("angle", ["deg": String(Spin.angle(frame: frame, count: count))]))
-                    .accessibilityHint(words.spin("keys"))
-                    .accessibilityAdjustableAction { direction in
-                        guard ready else { return }
-                        let step = Spin.step(width: 100, count: count)
-                        frame = Spin.frame(start: frame, dx: direction == .increment ? step : -step, step: step, count: count, reverse: spin.reverse)
                     }
                 }
             }
@@ -151,10 +275,10 @@ struct SpinViewer: View {
                 }
                 if insideOn {
                     EmptyView()
-                } else if failed {
+                } else if pictures.failed {
                     VStack(spacing: 10) {
                         Text(words.spin("failed"))
-                        Button(words.spin("again")) { Task { await load() } }.font(Txt.strong)
+                        Button(words.spin("again")) { Task { await pictures.load() } }.font(Txt.strong)
                     }
                     .foregroundStyle(.white)
                     .padding(.bottom, 32)
@@ -169,7 +293,7 @@ struct SpinViewer: View {
         // a viewer's black, with its buttons, cards and notes white on it: the same day and night
         .onBright()
         .statusBarHidden()
-        .task { await load() }
+        .task { await pictures.load() }
         .task(id: playing) {
             // round and round, as if dragged slowly to the right, until stopped
             while playing && !Task.isCancelled {
@@ -196,45 +320,5 @@ struct SpinViewer: View {
         }
         .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    /// Every picture, six at a time, each drawn at most 960 pixels on its longer side (720 for a spin of more than 40),
-    /// so even 72 of them fit in memory.
-    private func load() async {
-        failed = false
-        loaded = 0
-        images = Array(repeating: nil, count: count)
-        let urls = spin.urls.compactMap(URL.init(string:))
-        guard urls.count == count else { failed = true; return }
-        let side: CGFloat = count > 40 ? 720 : 960
-        await withTaskGroup(of: (Int, Picture).self) { group in
-            var next = 0
-            while next < min(6, urls.count) {
-                let i = next, url = urls[i]
-                group.addTask { (i, await Self.picture(url, maxSide: side)) }
-                next += 1
-            }
-            for await (i, picture) in group {
-                if let image = picture.image { images[i] = image; loaded += 1 } else { failed = true }
-                if next < urls.count {
-                    let j = next, url = urls[j]
-                    group.addTask { (j, await Self.picture(url, maxSide: side)) }
-                    next += 1
-                }
-            }
-        }
-    }
-
-    /// A picture drawn off the main thread, handed back to it (a UIImage never changes once made).
-    private struct Picture: @unchecked Sendable { let image: UIImage? }
-
-    /// A picture, fetched and drawn smaller off the main thread.
-    private nonisolated static func picture(_ url: URL, maxSide: CGFloat) async -> Picture {
-        guard let answer = try? await URLSession.shared.data(from: url) else { return Picture(image: nil) }
-        let (data, response) = answer
-        guard (response as? HTTPURLResponse)?.statusCode ?? 200 < 400, let source = CGImageSourceCreateWithData(data as CFData, nil) else { return Picture(image: nil) }
-        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
-                                        kCGImageSourceThumbnailMaxPixelSize: maxSide]
-        return Picture(image: CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map { UIImage(cgImage: $0) })
     }
 }

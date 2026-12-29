@@ -13,12 +13,15 @@ struct TyrebiterApp: App {
     @State private var comparing: Comparing
     /// Where the buyer's delivering to, for search results' shipping (migration 94), on this phone only.
     @State private var deliverTo = DeliverTo()
+    /// A business's 360° spins taken with this device, and sending them (build 17).
+    @State private var spins: SpinWork
 
     init() {
         let app = AppModel.live()
         _app = State(initialValue: app)
         _member = State(initialValue: MemberSession(api: app.api))
         _comparing = State(initialValue: Comparing(max: app.words.compare?.max ?? 4))
+        _spins = State(initialValue: SpinWork(api: app.api))
     }
 
     var body: some Scene {
@@ -29,6 +32,7 @@ struct TyrebiterApp: App {
                 .environment(member)
                 .environment(comparing)
                 .environment(deliverTo)
+                .environment(spins)
                 .tint(Palette.blue)
                 .task {
                     nav.site = app.site
@@ -43,12 +47,17 @@ struct TyrebiterApp: App {
                     // the banner while Tyrebiter can't be reached (its status page can)
                     await app.watchReach()
                 }
+                .task { spins.watch() }
+                // whoever's logged in now, and any spins of theirs on this device that haven't been sent
+                .task(id: member.state) { if member.state != .unknown { await spins.wake() } }
                 .onChange(of: phase) { _, now in
                     // back to the front: what's new since (the unread count, the balance)
                     let member = member
                     let app = app
+                    let spins = spins
                     if now == .active && member.signedIn { Task { await member.load() } }
                     if now == .active { Task { await app.loadConfig() } }
+                    if now == .active { Task { await spins.wake() } }
                 }
         }
         .commands { AppKeys(app: app, nav: nav) }

@@ -50,9 +50,9 @@ targets:
       properties:
         CFBundleDisplayName: Tyrebiter
         CFBundleDevelopmentRegion: en-AU
-        # a photo of what they're listing (List an item) or of what they're after (search by photo, register section 82);
-        # photos from the library come through the system's picker
-        NSCameraUsageDescription: Take photos of what you're listing on Tyrebiter, or of what you're after to search with a photo.
+        # a photo of what they're listing (List an item) or of what they're after (search by photo, register section 82), and a
+        # business's 360° spins of its listings (register section 121); photos from the library come through the system's picker
+        NSCameraUsageDescription: Take photos and 360° spins of what you're listing on Tyrebiter, or a photo of what you're after to search with it.
         # Pick-up near me (migration 125): where the phone is, roughly and just once, to find the nearest suburb; never kept
         NSLocationWhenInUseUsageDescription: Tyrebiter uses where you are, roughly and just this once, to find listings you can pick up near you. It isn't kept.
         # paying with a saved card (migration 132): Face ID first, as the reference site's app asks before it pays

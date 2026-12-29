@@ -34,6 +34,9 @@ struct RouteTests {
     /// Beside a wide window's menu, the page a screen is under is the one that's marked, however it was opened.
     @Test func theMenusPage() {
         for r in [Route.myListings(tab: "sold"), .myListing(id: 10717), .shippingTemplates] { #expect(r.menu == .myListings(tab: nil)) }
+        // a business's 360° spins (build 17); the rest of its dashboard is the website's
+        for r in [Route.dealerSpins, .dealerSpin(id: 10717)] { #expect(r.menu == .dealerSpins && r.home == .account && r.beside) }
+        #expect(Route.fromLink("/dealer/spins") == .dealerSpins && Route.fromLink("/dealer/inbox") == nil)
         for r in [Route.purchases, .purchase(id: "5a0c"), .fileDispute(invoice: "5a0c")] { #expect(r.menu == .purchases) }
         for r in [Route.chats, .chat(id: 3), .lotChat(lot: 10716)] { #expect(r.menu == .chats) }
         for r in [Route.help(anchor: "h-scams"), .legal(doc: "terms", anchor: nil)] { #expect(r.menu == .help(anchor: nil)) }

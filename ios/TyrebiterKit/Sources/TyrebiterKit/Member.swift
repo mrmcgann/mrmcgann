@@ -35,6 +35,13 @@ public struct SessionAnswer: Decodable, Sendable, Equatable {
     }
 }
 
+/// A member's place in a business: their role on its team, and the business's name.
+public struct DealerSeat: Decodable, Sendable, Equatable {
+    public var role: String
+    public var store: String
+    public var slug: String
+}
+
 /// The member's profile (me() in the database), the parts the app shows.
 public struct Profile: Decodable, Sendable, Equatable {
     public var id: String
@@ -75,9 +82,11 @@ public struct Profile: Decodable, Sendable, Equatable {
     public var reports: Bool
     /// They've booked a courier (migration 162): their bookings are kept in their menu, whether or not one can be booked now.
     public var couriers: Bool
+    /// Their place in a business (its owner, or on its team: migration 80), with the business's name; nil without one.
+    public var dealer: DealerSeat?
 
     enum CodingKeys: String, CodingKey {
-        case id, dob, mobile, street, suburb, state, postcode, intent, email, suspended, unread, marketplace, authenticated, balance, notify, abn, membership, invoicing, reports, couriers
+        case id, dob, mobile, street, suburb, state, postcode, intent, email, suspended, unread, marketplace, authenticated, balance, notify, abn, membership, invoicing, reports, couriers, dealer
         case firstName = "first_name", lastName = "last_name", mobileVerified = "mobile_verified", detailsDone = "details_done"
         case suspendedReason = "suspended_reason", watchCount = "watch_count", isSeller = "is_seller", termsCurrent = "terms_current"
         case remindDefault = "remind_default", companyName = "company_name", businessSince = "business_since", gstRegistered = "gst_registered"
@@ -117,6 +126,7 @@ public struct Profile: Decodable, Sendable, Equatable {
         invoicing = c.maybe(.invoicing)
         reports = c.or(.reports, false)
         couriers = c.or(.couriers, false)
+        dealer = c.maybe(.dealer)
     }
 
     /// Monthly invoicing is theirs to ask for or has been asked for: a business that's given its name and ABN.

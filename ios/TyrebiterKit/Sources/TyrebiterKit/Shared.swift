@@ -518,10 +518,12 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var courier: CourierWords?
     /// A business's pin on the map (migration 166): its page's and its listings'.
     public var map: MapWords?
+    /// A business making its listings' 360° spins in the app (build 17): taking one, its inside, its hotspots, and the blur.
+    public var spinMake: SpinMakeWords?
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background, carRatings, services, beforeYouBuy, value, courier, map
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background, carRatings, services, beforeYouBuy, value, courier, map, spinMake
     }
 
     public init(from decoder: Decoder) throws {
@@ -579,6 +581,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         value = c.maybe(.value)
         courier = c.maybe(.courier)
         map = c.maybe(.map)
+        spinMake = c.maybe(.spinMake)
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").

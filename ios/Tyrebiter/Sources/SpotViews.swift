@@ -6,15 +6,16 @@ import TyrebiterKit
 func spotColour(_ s: ListingSpot) -> Color { s.isDamage ? Palette.urgent : Palette.blue }
 
 /// A hotspot's dot on the spin or the inside: its number in the list, in its kind's colour. VoiceOver reaches hotspots
-/// through the list (SpotBar), so the dots are for eyes and fingers alone.
+/// through the list (SpotBar), so the dots are for eyes and fingers alone. With nothing to `open` (a business placing one), a
+/// tap goes through it to the picture.
 struct SpotDot: View {
     let spot: ListingSpot
     let number: Int
     let on: Bool
-    let open: () -> Void
+    let open: (() -> Void)?
 
     var body: some View {
-        Button(action: open) {
+        Button { open?() } label: {
             Text(String(number))
                 .font(Txt.jakarta("ExtraBold", 13, .caption))
                 .foregroundStyle(.white)
@@ -27,6 +28,7 @@ struct SpotDot: View {
                 .contentShape(Circle())
         }
         .buttonStyle(PressStyle())
+        .allowsHitTesting(open != nil)
         .accessibilityHidden(true)
     }
 }

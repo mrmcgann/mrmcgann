@@ -18,6 +18,16 @@ public struct Tokens: Codable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey { case access = "access_token", refresh = "refresh_token", expiresAt = "expires_at" }
+
+    /// Whose they are: the member's id, as the access token says it (its `sub`), or nil when it can't be read. The API checks the
+    /// token itself; here it only keeps what one member left on this device apart from another's.
+    public var member: String? {
+        let parts = access.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 3 else { return nil }
+        var claims = String(parts[1]).replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        claims += String(repeating: "=", count: (4 - claims.count % 4) % 4)
+        return Data(base64Encoded: claims).flatMap { try? JSONDecoder().decode(JSON.self, from: $0) }?["sub"]?.string
+    }
 }
 
 /// Where the session is kept between launches: the Keychain on an iPhone, memory in the tests.

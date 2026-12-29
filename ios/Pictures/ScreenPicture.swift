@@ -20,6 +20,7 @@ struct ScreenPicture {
     static let reporting = "2026-12-22T01:00:00Z"
     static let checking = "2026-12-28T02:00:00Z"
     static let sending = "2026-12-29T02:00:00Z"
+    static let spinning = "2026-12-30T00:00:00Z"
 
     /// The app as it opens from a link to the website ("/lot/10599"); with none, on Discover.
     static func link(_ name: String, _ link: String? = nil, at: String = browsing, member: Bool = false, answers: [String: String] = [:],
@@ -64,6 +65,52 @@ struct ScreenPicture {
     /// What can be done before buying, all of it on (migrations 159 and 160).
     static let beforeYouBuy = AppConfig(background: true, vehicle: AppConfig.Vehicle(check: 6.6, report: 24.95, inspections: true, mechanics: true),
                                         value: AppConfig.Value(on: true, shown: true, plates: true))
+
+    /// The member with a business of her own: its owner, so her menu has its 360° spins.
+    static let dealerMe: String = {
+        let file = Room.project.appendingPathComponent("tests/fixtures/api/me.json")
+        guard let data = try? Data(contentsOf: file), var me = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], var profile = me["profile"] as? [String: Any]
+        else { return "me.json" }
+        profile["dealer"] = ["role": "owner", "store": "Westside Trucks", "slug": "westside-utes"]
+        me["profile"] = profile
+        return (try? JSONSerialization.data(withJSONObject: me)).map { String(decoding: $0, as: UTF8.self) } ?? "me.json"
+    }()
+
+    /// A business's 360° spins, as the API answered for one (build 17).
+    static let spins = ["/api/me": dealerMe, "/api/dealer/spins": "dealer-spins.json", "/api/dealer/spins/10717/spots": "dealer-spots.json"]
+
+    /// Two spins on this device: one for a listing, with no signal to send it, and one of something that isn't listed yet.
+    static func waiting(_ room: Room) {
+        room.spins.device.connection = Connection(online: false, wifi: false)
+        let two = [WaitingSpin(user: Room.who, lot: 10720, title: "2019 Toyota HiLux SR5", blur: true, takenAt: 1), WaitingSpin(user: Room.who, stock: "WU-1077", blur: true, takenAt: 2)]
+        for spin in two { _ = try? room.spins.store.keep(spin, order: []) }
+    }
+
+    /// The camera over the made-up ute: `round` degrees of the way, held `tilt` degrees off level, or upright.
+    static func camera(_ name: String, round: Double = 0, tilt: Double = 0, side: Bool = true) -> ScreenPicture {
+        ScreenPicture(name: name, at: spinning, member: true) { room in
+            guard let w = room.app.words.spinMake else { return AnyView(EmptyView()) }
+            var taker = SpinTaker(Capture(w.limits), timed: false, folder: FileManager.default.temporaryDirectory)
+            let level = Sides(x: 1, y: 0, z: 0.05)
+            taker.moved(round: 0, up: side ? level : Sides(x: 0, y: 1, z: 0.05), screen: side ? 90 : 0, wide: side, seconds: 0.02)
+            if round > 0 {
+                taker.start()
+                for _ in 0..<3 { taker.tick() }
+                for at in stride(from: 0, to: round, by: 0.4) {
+                    taker.moved(round: at, up: level, screen: 90, wide: true, seconds: 0.05)
+                    if let n = taker.next() { taker.got(n, kept: true) }
+                }
+                let off = tilt * .pi / 180
+                for _ in 0..<20 { taker.moved(round: round, up: Sides(x: cos(off), y: -sin(off), z: 0.05), screen: 90, wide: true, seconds: 0.05) }
+            }
+            let now = taker
+            return AnyView(ZStack {
+                Color.black.ignoresSafeArea()
+                if let seen = UIImage(contentsOfFile: Room.spin(12).path) { Image(uiImage: seen).resizable().scaledToFit().ignoresSafeArea() }
+                SpinOverlay(taker: now, sensors: true, widest: 0.5, wide: false, failed: false, w: w, lens: { _ in }, go: {}, back: {}, close: {})
+            })
+        }
+    }
 
     static let all: [ScreenPicture] = [
         .link("Discover"),
@@ -212,6 +259,45 @@ struct ScreenPicture {
         .link("Insurance", "/insurance?lot=10599", at: shopping, answers: ["/api/lots/10599": "lot-finance.json"]),
         .link("Marketplace terms", "/terms", at: shopping),
         .link("Help", "/help", at: shopping),
+        // a business's 360° spins (build 17): its listings, one of them, taking one, and placing a hotspot. The camera's own are
+        // for a phone on its side (TURNED)
+        .link("Spins", "/dealer/spins", at: spinning, member: true, answers: spins) { waiting($0) },
+        .link("Spins, one listing", at: spinning, member: true, answers: spins) { $0.nav.go(.dealerSpin(id: 10717)) },
+        ScreenPicture(name: "Take a spin, how it works", at: spinning, member: true) { room in
+            guard let w = room.app.words.spinMake else { return AnyView(EmptyView()) }
+            return AnyView(SpinHow(of: SpinOf(lot: 10720, title: "2019 Toyota HiLux SR5"), w: w, camera: true, sensors: true, turntable: .constant(false), refused: false, settings: {}, open: {}, close: {}))
+        },
+        camera("Take a spin, ready"),
+        camera("Take a spin, walking round", round: 128),
+        camera("Take a spin, not level", round: 205, tilt: 17),
+        camera("Take a spin, nearly there", round: 322),
+        camera("Take a spin, held upright", side: false),
+        ScreenPicture(name: "Take a spin, look at it", at: spinning, member: true) { room in
+            guard let w = room.app.words.spinMake else { return AnyView(EmptyView()) }
+            return AnyView(SpinLook(taken: (0..<36).map { Room.spin($0) }, of: SpinOf(lot: 10720, title: "2019 Toyota HiLux SR5"), timed: false, blur: true, w: w, busy: false, error: nil,
+                                    again: {}, use: { _ in }, close: {}))
+        },
+        ScreenPicture(name: "The inside, how to take it", at: spinning, member: true) { room in
+            guard let w = room.app.words.spinMake else { return AnyView(EmptyView()) }
+            return AnyView(InsideHow(title: "2019 Toyota HiLux SR5", w: w, reading: false, error: nil, picked: .constant(nil), close: {}))
+        },
+        ScreenPicture(name: "Hotspots, adding one", at: spinning, member: true) { room in
+            guard let w = room.app.words.spinMake else { return AnyView(EmptyView()) }
+            let model = SpotsModel(lot: 10717, page: try JSONDecoder().decode(SpotsPage.self, from: room.answer("dealer-spots.json")))
+            model.add()
+            model.frame = 18
+            model.tapped(0.47, 0.62, w)
+            model.frame = 20
+            model.tapped(0.55, 0.6, w)
+            model.draft?.kind = "damage"
+            model.draft?.label = "Scratch on the tailgate"
+            model.draft?.note = "About 10 cm long."
+            return AnyView(NavigationStack { SpotsEditorView(lot: 10717, w: w, model: model) {} })
+        },
+        ScreenPicture(name: "Hotspots, the list", at: spinning, member: true, answers: spins) { room in
+            guard let w = room.app.words.spinMake else { return AnyView(EmptyView()) }
+            return AnyView(NavigationStack { SpotsEditorView(lot: 10717, w: w) {} })
+        },
         ScreenPicture(name: "Time for an update") { room in
             room.app.config = AppConfig(minIOS: "99.0.0")
             return AnyView(RootView())

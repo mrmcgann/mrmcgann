@@ -115,22 +115,55 @@ struct Multipart {
 /// How the app reaches the API: the network in the app, saved answers in the tests.
 public protocol Transport: Sendable {
     func send(_ request: APIRequest) async throws -> (Data, Int)
+    /// One that's big, or takes the API a while (a spin's pictures, its background blurred): it's given minutes rather than
+    /// seconds, and says how much of it has gone, from 0 to 1.
+    func send(_ request: APIRequest, gone: @escaping @Sendable (Double) -> Void) async throws -> (Data, Int)
 }
+
+extension Transport {
+    public func send(_ request: APIRequest, gone: @escaping @Sendable (Double) -> Void) async throws -> (Data, Int) {
+        let answer = try await send(request)
+        gone(1)
+        return answer
+    }
+}
+
+#if !canImport(FoundationNetworking)
+/// Says how much of a big one has gone, as it goes.
+private final class Going: NSObject, URLSessionTaskDelegate {
+    private let gone: @Sendable (Double) -> Void
+    init(_ gone: @escaping @Sendable (Double) -> Void) { self.gone = gone }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
+        if totalBytesExpectedToSend > 0 { gone(min(1, Double(totalBytesSent) / Double(totalBytesExpectedToSend))) }
+    }
+}
+#endif
 
 /// The network. No Origin header, so the API treats it as an app: a session comes back in the answer, never as cookies.
 public struct URLSessionTransport: Transport {
     public init() {}
 
-    public func send(_ request: APIRequest) async throws -> (Data, Int) {
-        var r = URLRequest(url: request.url, timeoutInterval: 20)
+    private static func ready(_ request: APIRequest, seconds: TimeInterval) -> URLRequest {
+        var r = URLRequest(url: request.url, timeoutInterval: seconds)
         r.httpMethod = request.method
         r.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token = request.token { r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let device = request.device { r.setValue(device, forHTTPHeaderField: "X-Device") }
-        if let body = request.body {
-            r.setValue(request.contentType ?? "application/json", forHTTPHeaderField: "Content-Type")
-            r.httpBody = body
-        }
+        if request.body != nil { r.setValue(request.contentType ?? "application/json", forHTTPHeaderField: "Content-Type") }
+        return r
+    }
+
+    #if !canImport(FoundationNetworking)
+    public func send(_ request: APIRequest, gone: @escaping @Sendable (Double) -> Void) async throws -> (Data, Int) {
+        let (data, response) = try await URLSession.shared.upload(for: Self.ready(request, seconds: 360), from: request.body ?? Data(), delegate: Going(gone))
+        return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+    }
+    #endif
+
+    public func send(_ request: APIRequest) async throws -> (Data, Int) {
+        var r = Self.ready(request, seconds: 20)
+        r.httpBody = request.body
         let ready = r
         return try await withCheckedThrowingContinuation { done in
             URLSession.shared.dataTask(with: ready) { data, response, error in
@@ -176,10 +209,12 @@ public struct TyrebiterAPI: Sendable {
         try await raw(method, path, data: try body.map { try JSONEncoder().encode($0) }, contentType: nil, token: token)
     }
 
-    func raw(_ method: String, _ path: String, data: Data?, contentType: String?, token: String?) async throws -> (Data, Int) {
+    func raw(_ method: String, _ path: String, data: Data?, contentType: String?, token: String?, gone: (@Sendable (Double) -> Void)? = nil) async throws -> (Data, Int) {
         do {
-            return try await transport.send(APIRequest(method: method, url: try url(path), token: token, body: data, contentType: contentType,
-                                                       device: path.hasPrefix("/api/auth/") ? device : nil))
+            let request = APIRequest(method: method, url: try url(path), token: token, body: data, contentType: contentType,
+                                     device: path.hasPrefix("/api/auth/") ? device : nil)
+            if let gone { return try await transport.send(request, gone: gone) }
+            return try await transport.send(request)
         } catch {
             throw APIFailure.offline
         }
@@ -191,13 +226,14 @@ public struct TyrebiterAPI: Sendable {
         try await call(method, path, data: try body.map { try JSONEncoder().encode($0) }, contentType: nil)
     }
 
-    /// A call with a body of its own kind (a photo, as multipart form data), refreshed the same way.
-    public func call(_ method: String, _ path: String, data body: Data?, contentType: String?) async throws -> Data {
+    /// A call with a body of its own kind (a photo, as multipart form data), refreshed the same way. `gone`: it's a big one, or
+    /// takes the API a while, so it's given minutes, and says how much of it has gone, from 0 to 1.
+    public func call(_ method: String, _ path: String, data body: Data?, contentType: String?, gone: (@Sendable (Double) -> Void)? = nil) async throws -> Data {
         let token = await auth.access
-        var (data, status) = try await raw(method, path, data: body, contentType: contentType, token: token)
+        var (data, status) = try await raw(method, path, data: body, contentType: contentType, token: token, gone: gone)
         if status == 401, let token {
             switch await auth.refresh(failed: token, using: { refresh in await self.refreshed(refresh) }) {
-            case let .fresh(t): (data, status) = try await raw(method, path, data: body, contentType: contentType, token: t.access)
+            case let .fresh(t): (data, status) = try await raw(method, path, data: body, contentType: contentType, token: t.access, gone: gone)
             case .signedOut: throw APIFailure.signedOut
             case .offline: throw APIFailure.offline
             }
