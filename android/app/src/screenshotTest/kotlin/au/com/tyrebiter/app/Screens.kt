@@ -1076,14 +1076,17 @@ fun DetailsPreview() = Frame(Tab.Account, members, me()) {
 }
 
 @PreviewTest
-@Preview(name = "My Tyrebiter", widthDp = 412, heightDp = 1900, showBackground = true)
-@Preview(name = "My Tyrebiter, at night", widthDp = 412, heightDp = 1900, showBackground = true, uiMode = NIGHT)
-@Preview(name = "My Tyrebiter, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
+@Preview(name = "My Tyrebiter", widthDp = 412, heightDp = 2100, showBackground = true)
+@Preview(name = "My Tyrebiter, at night", widthDp = 412, heightDp = 2100, showBackground = true, uiMode = NIGHT)
+@Preview(name = "My Tyrebiter, on a tablet", widthDp = 1280, heightDp = 960, device = BIG, showBackground = true)
 @Composable
 fun MyTyrebiterPreview() {
     val me = me()
-    Frame(Tab.Account, members, me, unread = me.profile!!.unread) {
-        MyTyrebiterContent(me, me.profile!!, shared, nav, me.profile!!.unread, 10.0, false) {}
+    // with everything that's in its menu once there's something behind it
+    CompositionLocalProvider(LocalAppConfig provides showing.copy(value = AppConfig.Value(on = true, shown = true, plates = true))) {
+        Frame(Tab.Account, members, me, unread = me.profile!!.unread) {
+            MyTyrebiterContent(me, me.profile!!, shared, nav, me.profile!!.unread, 10.0, false) {}
+        }
     }
 }
 

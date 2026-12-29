@@ -69,6 +69,9 @@ struct ScreenPicture {
 
     /// There's something to read, and new cars to look at (migration 168).
     static let reads = AppConfig(reading: true, showroom: .ours)
+    /// Everything that's in My Tyrebiter's menu once there's something behind it.
+    static let everything = AppConfig(background: true, vehicle: AppConfig.Vehicle(check: 6.6, report: 24.95, inspections: true, mechanics: true),
+                                      value: AppConfig.Value(on: true, shown: true, plates: true), reading: true, showroom: .ours)
     static let review = "2026-ford-ranger-wildtrak-the-one-to-beat"
     static let guide = "putting-it-in-your-name"
 
@@ -210,7 +213,7 @@ struct ScreenPicture {
         .link("Join", "/join"),
         .link("Log in", "/signin"),
         .link("My Tyrebiter, signed out", "/account"),
-        .link("My Tyrebiter", "/account", at: members, member: true) { $0.app.config = beforeYouBuy },
+        .link("My Tyrebiter", "/account", at: members, member: true) { $0.app.config = everything },
         .link("Watchlist", "/watchlist", at: members, member: true),
         .link("Saved searches", "/watchlist#searches", member: true),
         .link("Notifications", "/account/notifications", at: members, member: true),

@@ -215,7 +215,7 @@ struct DiscoverView: View {
         // Reviews & advice (migration 168): the newest from each kind
         if !reading.items.isEmpty, let w = app.words.reading {
             VStack(alignment: .leading, spacing: 14) {
-                SectionHead(title: "\(w.page["title"]).", more: "\(w.page["homeAll"]) ›", to: .reading).padding(.horizontal, Metrics.gutter)
+                SectionHead(title: "\(w.page["title"]).", more: "\(w.page["everything"]) ›", to: .reading).padding(.horizontal, Metrics.gutter)
                 ReadingShelf(cards: reading.items)
             }
             .accessibilityElement(children: .contain)
