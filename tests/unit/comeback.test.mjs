@@ -5,6 +5,7 @@ import { COME_BACK, COMEBACK_LIMITS, FIRST_STEPS, againRows, firstRows, groupCho
 import { STAFF_PAGES } from '../../src/lib/staffRoles.ts';
 import { NEW_STAFF_PAGES, STAFF_NAV } from '../../src/lib/staffWords.ts';
 import { trendCaption, trendLayout } from '../../src/lib/charts.ts';
+import { MARKET_PRIVACY } from '../../src/content/marketplace.ts';
 import { fnText, migration } from './copies.mjs';
 
 let pass = 0, fail = 0;
@@ -62,6 +63,11 @@ ok('chart: weeks', trendLayout([{ day: '2026-12-14', value: 5 }], 400, 'count', 
 // ----- who sees it, and what's said -----
 ok('marketing\'s page, in the menu, on the new website only', same(STAFF_PAGES.customers, ['marketing']) && STAFF_NAV.some(([h, t]) => h === '/admin/customers' && t === COME_BACK.title) && NEW_STAFF_PAGES.includes('/admin/customers'));
 ok('it says who isn\'t in it, and how long it\'s kept', COME_BACK.howLines.some((x) => x.includes("aren't logged in can't be followed")) && COME_BACK.howLines.some((x) => x.includes(`${COMEBACK_LIMITS.keep} months`)) && COME_BACK.howLines.some((x) => x.includes('asks not to be tracked')));
+
+// ----- what members are told -----
+const privacy = (title) => MARKET_PRIVACY.find(([t]) => t === title)?.[1] ?? '';
+ok('privacy: what\'s kept, what isn\'t, and that it\'s only totals', ['which days you used Tyrebiter, and whether that was on the website or in an app', 'never what you looked at', 'not when your browser asks not to be tracked', 'only ever looked at as totals'].every((x) => privacy('How you use the site').includes(x)));
+ok('privacy: it\'s in what we collect, and how long it\'s kept is the database\'s', privacy('What we collect').includes('the days you use Tyrebiter while logged in') && privacy('How long we keep it').includes(`Which days you used Tyrebiter is kept for ${COMEBACK_LIMITS.keep} months, or until your account is deleted.`));
 
 console.log(`comeback: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

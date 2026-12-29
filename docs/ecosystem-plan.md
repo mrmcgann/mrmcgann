@@ -1676,6 +1676,27 @@ writers or a publisher, so neither waited for his decision 4. Migration 168, reg
 
 Not yet: a publisher or a data company (whom to ask is in section 122), and the first website and the Expo app.
 
-Next: the comparison's nineteenth build, market data from other websites, waits on Rory's decision 5 there, and its twentieth, the rest of
-advertising, on his ad prices (decision 6). Its twenty-first, the last of the staff tools, and its twenty-second, an Apple Watch app and Siri,
-need nothing from him.
+Next: the comparison's twenty-first build, the last of the staff tools (part 45, below). Its nineteenth, market data from other websites,
+waits on Rory's decision 5 there, and its twentieth, the rest of advertising, on his ad prices (decision 6).
+
+## Stage 6, part 45: the last of the staff tools, and typed searches that know places (built)
+
+Rory (30 December 2026 in Auckland): "Okay next please", the comparison's twenty-first build. Five things, migrations 169 to 173, register
+sections 123 to 127.
+
+- **Typed searches.** What's typed is read by the API for every screen: "hilux under 90k", "utes in Toowoomba", "tippers within 100 km of
+  4350", each part of it a filter that can be taken off. The search bar suggests towns and council areas. Pressing Enter used to look for
+  the very words, on the new website and in both apps, and mostly found nothing: that's fixed.
+- **How long members wait.** Each kind of thing that comes to our team, how many were dealt with, how many on time by when we'd told the
+  member, and how long the usual one took, over four weeks, three months or a year. Nothing about who on the team did what.
+- **A person checks some of what Claude passed.** Ten a week to start with, picked at random, so we know how often the automatic checks miss
+  something and how often a flag is right, rule by rule.
+- **Month-end.** What's left to do before a month is done, its figures, the GST for the activity statement, and closing it for good; then a
+  report as a PDF and spreadsheets for the accountant.
+- **Who comes back.** Members each week, each month's joiners up to a year later, what they do in their first 30 days, and whether buyers and
+  sellers do it again. Totals only, from our own records, and never about fewer than 20 members.
+
+Not yet: the first website's staff pages, and a page for each district.
+
+Next: the comparison's twenty-second build, an Apple Watch app and Siri, needs nothing from Rory. Its nineteenth, market data from other
+websites, waits on his decision 5 there, and its twentieth, the rest of advertising, on his ad prices (decision 6).

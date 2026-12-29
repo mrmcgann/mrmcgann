@@ -11940,6 +11940,10 @@
         "a": "The owner. Tyrebiter is a marketplace: members sell their own things, and the sale is between you and them. Every listing says whether the seller is private or a business."
       },
       {
+        "q": "What can I type in the search bar?",
+        "a": "What you're after, in your own words: what it is, its make and model, a price, a year, its kilometres and where, such as “hilux under 90k”, “tippers in Toowoomba” or “boats within 100 km of 4350”. We turn what we recognise into filters and show them above the results, so you can take one off or change it in Refine. Words we don't recognise are searched for as you typed them. A town that shares its name with another, or with an everyday word, needs its state too, such as “Richmond VIC”. To search for words just as they are, put them in quotes."
+      },
+      {
         "q": "How do I find listings near me?",
         "a": "In Refine, under Location: choose a state (then one of its districts if you like: a district is a local council area, such as Toowoomba or the Gold Coast, and a listing's is the council area of the suburb the seller gave), or type a suburb or postcode under Near a suburb or postcode, pick it from the list, and choose how far from it (10 to 500 km; 50 km until you choose). In the Tyrebiter app you can tap Pick-up near me instead: the app asks to use where your phone is, finds the nearest suburb from it (rounded to about a kilometre, just that once) and shows what you can pick up near there. Pick-up available is also a filter of its own, under Location. Sort by Nearest first, and each listing shows how far away it is. Distances are as the crow flies, from the middle of the suburb the seller gave (or of its postcode), so allow for the roads. The place you search near stays in the search's address: we don't keep it unless you save the search, and we never keep where your phone was. Suburb and postcode locations, and the council area each is in, are from GeoNames' postal codes (download.geonames.org/export/zip), under the Creative Commons Attribution 4.0 licence (creativecommons.org/licenses/by/4.0); we removed duplicates, and never offer post office, mail or delivery centres as suburbs."
       },
@@ -12493,7 +12497,7 @@
       },
       {
         "q": "How do you check listings?",
-        "a": "Once a listing is live, and whenever it changes, Claude (an AI made by Anthropic) looks over its words (its 360° spin's hotspots too) and photos, and every question and answer on it, against our rules: no contact details, nothing that can't be sold here, no signs of a scam, no price that isn't the full one, nothing offensive, and from a business, nothing that takes away your rights to a refund, repair or replacement. Anything it flags goes to our team, who decide what happens: it never takes anything down itself. It won't catch everything, so if something looks wrong, report it from the listing."
+        "a": "Once a listing is live, and whenever it changes, Claude (an AI made by Anthropic) looks over its words (its 360° spin's hotspots too) and photos, and every question and answer on it, against our rules: no contact details, nothing that can't be sold here, no signs of a scam, no price that isn't the full one, nothing offensive, and from a business, nothing that takes away your rights to a refund, repair or replacement. Anything it flags goes to our team, who decide what happens: it never takes anything down itself. Our team also checks some of the ones it passed, picked at random, to see that it's getting them right. It won't catch everything, so if something looks wrong, report it from the listing."
       },
       {
         "q": "Why am I seeing an ad, and how do I report one?",
@@ -12523,15 +12527,15 @@
         ],
         "hits": [
           1,
-          31,
-          37,
+          32,
           38,
           39,
           40,
           41,
-          66,
-          115,
-          126
+          42,
+          67,
+          116,
+          127
         ]
       },
       {
@@ -12541,15 +12545,15 @@
         ],
         "hits": [
           1,
-          31,
-          37,
+          32,
           38,
           39,
           40,
           41,
-          66,
-          115,
-          126
+          42,
+          67,
+          116,
+          127
         ]
       },
       {
@@ -12560,17 +12564,17 @@
         ],
         "hits": [
           1,
-          27,
-          32,
+          28,
           33,
-          36,
+          34,
           37,
-          39,
+          38,
           40,
           41,
-          50,
-          65,
-          79
+          42,
+          51,
+          66,
+          80
         ]
       },
       {
@@ -12580,11 +12584,11 @@
           "met"
         ],
         "hits": [
-          9,
-          20,
-          22,
-          43,
-          49
+          10,
+          21,
+          23,
+          44,
+          50
         ]
       },
       {
@@ -12593,15 +12597,15 @@
           "pick-up"
         ],
         "hits": [
-          3,
-          13,
-          15,
-          18,
-          47,
+          4,
+          14,
+          16,
+          19,
           48,
-          71,
-          87,
-          112
+          49,
+          72,
+          88,
+          113
         ]
       },
       {
@@ -12611,9 +12615,9 @@
           "gst"
         ],
         "hits": [
-          40,
-          49,
-          92
+          41,
+          50,
+          93
         ]
       },
       {
@@ -12636,8 +12640,8 @@
         ],
         "hits": [
           0,
-          115,
-          118
+          116,
+          119
         ]
       },
       {
@@ -12646,18 +12650,18 @@
           "store"
         ],
         "hits": [
-          40,
           41,
-          44,
-          50,
-          54,
-          59,
-          72,
-          82,
-          87,
+          42,
+          45,
+          51,
+          55,
+          60,
+          73,
+          83,
           88,
           89,
-          90
+          90,
+          91
         ]
       },
       {
@@ -12667,8 +12671,8 @@
           "reply"
         ],
         "hits": [
-          54,
-          84
+          55,
+          85
         ]
       },
       {

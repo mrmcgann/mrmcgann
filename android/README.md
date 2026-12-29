@@ -276,6 +276,11 @@ the same make and model first. In the Play Console's Data safety, declare App ac
 looked at while logged in) and In-app search history (saved searches): collected, not shared, for App functionality and
 Personalization.
 
+Who comes back (migration 173; register section 127): `GET /api/me`, which the app asks as it opens for somebody logged
+in, marks that they used the Android app that day, once, and nothing else (never a screen or a search). In the Play
+Console's Data safety add Analytics as a purpose of App activity, App interactions: collected, never shared, linked to
+the person. Our team sees totals only.
+
 By email each week (migration 135; register section 84: the reference site's vehicle recommendation emails), only for members who
 turn it on: "Email me new ones each week" under the switch on Recently viewed (`RecentlyViewed.suggestEmail`,
 `suggestEmails()`; screenshot "Recently viewed") or the "Listings you might like" row of the alert settings (email

@@ -27,6 +27,11 @@ public sealed class PlaceReaderTests
 
     [Theory]
     // a council area by its name, said as a place, on its own, with its state, or as people call it
+    // the ones Help gives as examples ("What can I type in the search bar?")
+    [InlineData("hilux under 90k", "cat=cars make=Toyota max=90000 model=HiLux")]
+    [InlineData("tippers in Toowoomba", "cat=trucks district=Toowoomba state=QLD type=tipper")]
+    [InlineData("boats within 100 km of 4350", "cat=boats near=4350 within=100")]
+    [InlineData("utes in Richmond VIC", "cat=cars near=Richmond, VIC 3121 type=ute")]
     [InlineData("utes in toowoomba", "cat=cars district=Toowoomba state=QLD type=ute")]
     [InlineData("hilux Toowoomba", "cat=cars district=Toowoomba make=Toyota model=HiLux state=QLD")]
     [InlineData("caravans on the Gold Coast", "cat=caravans district=Gold Coast state=QLD")]

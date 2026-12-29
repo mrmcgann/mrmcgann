@@ -241,6 +241,11 @@ their saved searches; "About these" opens Recently viewed, where their switch is
 first. In App Store Connect's App Privacy, declare Usage Data, Product Interaction (the listings looked at while logged
 in) and Search History (saved searches): linked to the person, for App Functionality and Product Personalization.
 
+Who comes back (migration 173; register section 127): `GET /api/me`, which the app asks as it opens for somebody logged
+in, marks that they used the iPhone app that day, once, and nothing else (never a screen or a search). In App Store
+Connect's App Privacy add Analytics as a purpose of Usage Data, Product Interaction: linked to the person, not used for
+tracking. Our team sees totals only.
+
 By email each week (migration 135; register section 84: the reference site's vehicle recommendation emails), only for members who
 turn it on: "Email me new ones each week" under the switch on Recently viewed (`RecentlyViewed.suggestEmail`,
 `suggestEmails(_:)`) or the "Listings you might like" row of the alert settings (email only, off until chosen:

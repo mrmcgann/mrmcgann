@@ -64,5 +64,12 @@ ok('only an owner turns the checks themselves off, held in the database', /if p 
 ok('in the menu, on the new website only', STAFF_NAV.some(([h, l]) => h === '/admin/checks' && l === CHECKS_PAGE.title) && NEW_STAFF_PAGES.includes('/admin/checks'));
 ok('the clock picks them each working morning', (() => { const c = fs.readFileSync(new URL('../../api/src/Tyrebiter.Api/Services/Clock.cs', import.meta.url), 'utf8'); return c.includes('CallAsync("screen_samples_pick")') && /extract\(isodow from v_local\) > 5 then return 0/.test(sql); })());
 
+// what members are told
+{
+  const { MARKET_HELP, MARKET_PRIVACY } = await import('../../src/content/marketplace.ts');
+  const help = MARKET_HELP.flatMap(([, , list]) => list).find(([q]) => q === 'How do you check listings?')?.[1] ?? '';
+  ok('members are told our team looks at some of what it passed', help.includes('Our team also checks some of the ones it passed, picked at random') && (MARKET_PRIVACY.find(([t]) => t === 'Checking listings')?.[1] ?? '').includes('Our team also looks at some of what it passed, picked at random'));
+}
+
 console.log(`checks: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

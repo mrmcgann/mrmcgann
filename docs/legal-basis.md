@@ -1073,8 +1073,8 @@ Nothing members see changes, so no legal copy changes.
 | One person on each item at a time: "I'm on it" takes it, "Let it go" gives it back (only the person on it can), and taking over someone else's is asked on the page first. An item that comes back (a store asking again, a licence changed) is nobody's until someone takes it again, and what's dealt with is cleared each night. Every take, take-over and let-go is in the admin log. Each item opens on its own staff page showing just that one, where it's dealt with exactly as before: the queue decides nothing itself. | `queue_claims`, `admin_queue_take()`, `admin_queue_release()`, `queue_claims_prune()` (the API's clock, daily); `audit_admin` (target `queueItem`); `?id=` on Reports, Feedback, Sales that fell through, Messages, Stores and Balances (`OnlyOne`) | Trade Me Help community, "Community Watch: how to make a great report" (a specialist team reviews reports; several reports about one listing slow it down) |
 | Privacy: the queue reads each item live from where it's kept and keeps no copy; it shows staff only what that item's own staff page shows, and only to an admin who has passed two-step sign-in (`is_admin()`). A claim holds only which staff member and when, and goes once the item is dealt with. | `queue_items()` (server only), `admin_queue()` | Privacy Act 1988 (Cth), APP 6 (used only to deal with what the member asked us) and APP 11.1 (reasonable steps to protect it) |
 
-Not done yet: automatic screening of new listings, questions and photos (the plan's stage 4; section 52), someone on
-call when the site breaks, and how long members waited, over time.
+Since then: automatic screening of new listings, questions and photos (section 52), someone on call when the site breaks
+(section 55), and how long members waited, over time (section 124).
 
 ## 52. The automatic checks: Claude looks over listings, photos, questions and answers; a person decides (21 December 2026)
 
@@ -1094,7 +1094,7 @@ take reasonable steps, including proactive steps, to detect breaches of its term
 | Telling members: the buyer terms (s 4) and seller terms (s 3) say listings go live without our checking them first, and that once they're live our automated checks look over them and send what they find to our team, who decide; Help "How do you check listings?" says the same and asks members to keep reporting. Privacy "Checking listings" says what Claude is sent (never anything from a member's account), that Anthropic is in the United States, where it may be processed, that Anthropic doesn't train on it and generally deletes it within 30 days, and that our team decides; Anthropic is named among the service providers in "Who sees what". Version 21 December 2026 (the same day's version). | `MARKET_TERMS`, `MARKET_SELLER_TERMS`, `MARKET_PRIVACY`, `MARKET_HELP` (`src/content/marketplace.ts`) | Privacy Act 1988 (Cth), APP 1.4(f)-(g) (the policy says whether information is likely to go overseas, and to which countries), APP 5, APP 8.1 (reasonable steps before it goes overseas: Anthropic's commercial terms and data processing addendum); Anthropic Commercial Terms (no training on customer content); Anthropic Privacy Center (API inputs and outputs deleted within 30 days, unless longer is needed to enforce its Usage Policy or by law) |
 | Keeping it: what was found about each version; earlier versions go 90 days after they were checked, the rest 12 months after, once the listing isn't open. The checks never keep the photos or the words (they're read from the listing each time). Only the server reads or writes them; staff see them on their pages only with two-step sign-in. Site health says when the checks are off, stopped, behind or failing. | `screen_checks` (server only), `screen_prune()` (the API's clock, daily), `screen_mark()`, `jobs.screening` (`src/lib/healthChecks.ts` = `HealthChecks.cs`) | Privacy Act 1988 (Cth), APP 11.1 and 11.2 (reasonable steps to protect it, and to destroy it once it's no longer needed) |
 
-Not done yet: a person checking a sample of what Claude passed, and the first website's staff pages (the new website's
+A person checking a sample of what Claude passed is section 125. Not done yet: the first website's staff pages (the new website's
 only). Spotting shill bidding and payment fraud from patterns is section 53.
 
 ## 53. Patterns: linked accounts, shill bidding and payment fraud, for a person to look at (22 December 2026)
@@ -1529,7 +1529,7 @@ state is the region, and its districts are its local council areas. Migration 12
 | A listing's district is the council area of the suburb the seller gave, in its postcode and state (else the one most of its postcode's places are in), worked out by the database whenever the suburb, postcode or state changes and never set any other way. Nothing more is asked of the seller, and it says no more than the suburb that's already public. | `lots.district`, `lot_district()`, `lot_place()` (trigger `zz_lot_place`) | Privacy Act 1988 (Cth) Sch 1, APP 3 (nothing more is collected) |
 | Searching by district, as Trade Me's Refine has it: in Location, once a state is chosen, its districts A to Z with what's live in each ("All districts" first); a district is kept only with its state, so choosing another state, a place to search near or Pick-up near me starts it again. The same on the website, in both apps and through the search engine, and a saved search's alerts keep to it. Like the state, it's counted with the other filters in Insights and the dealer dashboard (it's a filter someone chose, never where they are). | `district` (`FILTER_KEYS`, `cleanFilters()` = `SearchFilters.Clean`, `search_pred()`, `lot_facets()`' `districts`, `queue_search_alerts()`, `search_doc()`, the engine's term and counts, index version 5); `filterDistricts()`; Refine (`SearchFilterPanel`, both apps' filter sheets) | Trade Me, "Search, filter and sort" (Location, including region and district); Trade Me API, "Retrieve Property, Jobs and Services suburbs" (regions, their districts and suburbs) |
 | Help says how ("How do I find listings near me?"); the terms and Privacy are unchanged, since nothing new is collected or shown. | `MARKET_HELP`; `tests/unit/districts.test.mjs` | Privacy Act 1988 (Cth) Sch 1, APP 1.3 |
-| Not yet: districts in the plain-English search ("cars in Toowoomba") and the search box's suggestions, a page for each district, and the first website's and the Expo app's Refine (the first website reads a district from its address). | | |
+| Districts in typed searches ("cars in Toowoomba") and the search box's suggestions are section 123. Not yet: a page for each district, and the first website's and the Expo app's Refine (the first website reads a district from its address). | | |
 
 ## 75. Staff roles (24 December 2026)
 
@@ -3477,3 +3477,111 @@ Sources:
 - ACCC, online reviews for products and services: https://www.accc.gov.au/business/advertising-and-promotions/online-reviews-for-product-and-services
 - New-car data: AutoGrab: https://autograb.com.au/vehicle-data-catalogue/; JATO: https://info.jato.com/jato-australia-anz; RedBook: https://commercial.redbook.com.au/products/researched-vehicles/
 - Competition and Consumer Act 2010 (Cth), Schedule 2 (Australian Consumer Law), compilation of 1 July 2025: https://www.legislation.gov.au/C2004A00109/2025-07-01/2025-07-01/text/original/pdf/4
+
+## 123. Typed searches: "utes in Toowoomba" (30 December 2026)
+
+Rory (30 December 2026 in Auckland): "Okay next please", the comparison's twenty-first build, the last of the staff tools; this is its
+first part, the one members see. On Trade Me what's typed is looked for as words, and where something is comes from the Location filter (a
+region, then a district). Ours already read a make, a model, a price or a state out of what was typed, for the suggestions under the
+search bar. Pressing Enter didn't: "hilux under 90k" looked for those very words and found nothing, on the new website and in both apps.
+Now the API reads every typed search, places included. Migration 169.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| What's typed is read once, by the API, for the website and both apps. What it recognises (the kind, make and model, price, year, kilometres, state and place) comes back as ordinary filters, shown above the results, where each can be taken off. So people see what was searched for, and can undo it. | `Search/TypedSearch.cs`, `PublicEndpoints.MeantAsync()`; `describeParts()` | Australian Consumer Law (ACL) s 18 (results that don't match what was asked for would mislead) |
+| A name is read as a place only when it can hardly be anything else, because a word read wrongly hides listings and one left alone is still looked for. Most need "in", "near" or their state beside them. A name two places share needs its state ("Richmond VIC"). One that's also an everyday word, a colour or a make needs "near" or its state: "utes for sale" isn't about Sale, nor "hilux in orange" about Orange. | `Search/PlaceReader.cs` (`SureDistricts`, `StateDistricts`, `EverydayPlaces`); `TypedSearchTests.cs` | The same |
+| "In" a town with a council area of its name is that council area; "near" one, or a town without, is within 50 km of it, or however far they say; a capital city's name is within 50 km of its middle, since the council area of that name is only its centre. | `Search/PlaceReader.cs`, `Search/PlaceBook.cs` | Sections 71 and 74 |
+| A filter somebody has already chosen always wins, and words that say something else than it stay words. "Search within Cars" stays in Cars. If reading the words finds nothing and the words themselves find something, they're left as words. | `TypedSearch.Read()`, `PublicEndpoints.MeantAsync()`; `shared/search-box.ts` (`within`) | |
+| Words in quotes are looked for just as they are. The words that couldn't be placed come back in quotes too, so a search that's been read is never read again as something else. | `isAsTyped()`, `asTyped()`, `plainWords()` (`src/lib/search.ts`); `search_words()` | |
+| The list of towns is the one Near a suburb already uses, from GeoNames under the Creative Commons Attribution 4.0 licence, which Help credits. It stays on the server. | `Services/PlaceList.cs`; Help "How do I find listings near me?" | GeoNames postal codes readme (CC BY 4.0); section 71 |
+| The words typed, and a place somebody searches near, are still never counted. A state or council area is, as the filter it became. | `countedSearch()`; Privacy "How you use the site" | Privacy Act 1988 (Cth) Schedule 1, Australian Privacy Principles (APPs) 1 and 3 |
+| Help says what can be typed, that it becomes filters, and what quotes do. | Help "What can I type in the search bar?"; `src/content/marketplace.ts` | |
+
+Not yet: a page for each district, and the first website and the Expo app (they show what the API reads, but suggest no places).
+
+Sources:
+- Trade Me, "Searching": https://help.trademe.co.nz/hc/en-us/articles/360026498131-Searching; its searching by district: https://secure.trademe.co.nz/community/announcements/post/1472/introducing-searching-by-district; its suggestions: https://www.trademe.co.nz/community/announcements/113
+
+## 124. How long members wait (30 December 2026)
+
+The queue (section 51) says what's waiting now. Once something was dealt with, nothing said how long it had taken. Trade Me gets about
+1,400 reports about listings a day and says a person reads each one; it doesn't publish how long that takes. Ours is for us to see whether
+we answer by when we say we will, and whether there are enough of us. Migration 171.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| We tell members when they'll hear back: a store "usually within two business days", a message within one, and so on. Words like that need reasonable grounds, and these are them. On time means by the day we'd told the member. | `queue_waits`, `wait_rows()`, `admin_waits()`; `QUEUE_DAYS` (`src/lib/queueWords.ts`) | ACL ss 4, 18 (a statement about the future is misleading without reasonable grounds) |
+| The clock starts when something is ours to deal with. A sale that falls through waits for its buyer first. | `queue_waits.ready` | Section 91 |
+| It can't be made to look better by leaving the hard ones: what's overdue now counts as late. Something that went by itself, such as a listing that ended before anyone looked, isn't counted as dealt with, and counts as late if it already was. | `wait_sum()`, `queue_dealt()` | |
+| It says what kind of thing waited and how long, never who it was about or who on our team dealt with it. There are no numbers about a person on the team. (Who did what is still in the admin log, as it always was.) | `queue_waits` (no member, no staff); `src/lib/waitWords.ts` | APPs 3 and 11 |
+| Each person sees the kinds their role deals with. | `admin_waits()`, `staff_queue_kinds()`; section 75 | APP 11.1 |
+| An item's number is kept for 90 days after it's gone, to keep it from being counted twice, and the times for 25 months. | `queue_waits_prune()`, `wait_limits()` | APP 11.2 |
+
+Sources:
+- Trade Me, on reports about listings: https://www.trademe.co.nz/c/trust-safety/news/how-to-use-the-community-watch-function-to-report-a-listing and https://www.trademe.co.nz/c/trust-safety/news/concerned-about-a-member-listing-or-both-let-us-know
+
+## 125. A person checks some of what Claude passed (30 December 2026)
+
+Claude looks over every listing and question, and a person decides about anything it flags (section 52). What it let through, nobody saw,
+so nobody knew how much it missed. The National AI Centre's guidance asks a business using AI to test it, to keep watching how it does, and
+to keep people in control. The European Union's Digital Services Act asks platforms to report how accurate their automated moderation is;
+it doesn't bind us, but it's the right question. Migration 170.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Each working day a few of what Claude passed in the last week, still up and unchanged since, are picked at random: 10 a week to start with (none to 50), about three in ten of them questions. | `screen_samples`, `screen_samples_pick()`, `sample_limits()`; the API's clock | National AI Centre, Guidance for AI Adoption (test and monitor) |
+| Someone from trust and safety sees what Claude read and the photos it saw, and says it was right, or which of our rules was broken and how. It's in the queue, due in 5 business days. They then deal with the listing on its own page, as with any other: looking changes nothing by itself. | `admin_screen_sample()`, `/admin/checks` | The same (human control); section 52 |
+| A flag that's dealt with is said to have been right or to have looked fine, so both kinds of mistake are counted, rule by rule and model by model. | `screen_checks.cleared_right`, `admin_checks()` | Digital Services Act, arts 15 and 42 (accuracy and error rates) |
+| A share worked out from a few is only a range, and the page says so: under 20 looked at, it says nothing; from then on, the range it would be in 95 times in 100. | `shareRange()` (Wilson's score interval), `SAMPLE_LEAST` (`src/lib/checkWords.ts`) | |
+| Nothing about it is shown to members or sent to Claude. The people who look already have the role to see what's in it, all of it already public on the site. | `STAFF_PAGES.checks` (safety) | APPs 6 and 11.1 |
+| Only an owner can turn the checks off or change how many photos they see; trust and safety choose how many a week to look at. | `admin_screen_settings()` | Section 75 |
+| Members are told: Help "How do you check listings?" and Privacy "Checking listings" say our team also checks some of what it passed. | `src/content/marketplace.ts` | APPs 1 and 5 |
+
+Sources:
+- National AI Centre, Guidance for AI Adoption (October 2025): https://www.industry.gov.au/publications/guidance-ai-adoption
+- European Commission, how the Digital Services Act brings transparency: https://digital-strategy.ec.europa.eu/en/policies/dsa-brings-transparency; a study of the accuracy reported under it: https://arxiv.org/pdf/2611.18437
+
+## 126. Month-end (30 December 2026)
+
+What an accountant does with the books when a month is over, on one page: what's left to do, the month's figures beside the month before's,
+the GST for the activity statement (BAS), and closing it. It works the way accounting software does (Xero's month-end guide, and its lock dates), on
+Tyrebiter's own books, where every dollar is posted twice as it moves (migration 71). Migration 172.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A month can be closed once it's over, the months before it are closed, and the books add up. Everything else on the list (Stripe, the bank statement, monthly invoices, what we changed by hand, cash-outs still to pay) can be left, saying why, and that's kept with the month and printed on its report. | `month_steps()`, `admin_month_close()` | Corporations Act 2001 (Cth) s 286 (financial records that correctly record and explain transactions) |
+| Once it's closed, nothing's posted into it, by anyone or anything. Something that turns up late goes on the first day that's still open, saying which day it's from. So what the accountant was given never changes. | `ledger_post()`, `month_closed_to()`; the same as posting on the day after a lock date in Xero | Xero, lock dates; Corporations Act s 286 |
+| Only an owner can open one again, only the latest, and only saying why. Site health says if a closed month's figures ever differ from what was kept when it closed. | `admin_month_reopen()`, `month_end_mark()`; `money.month_end` | |
+| GST is worked out both ways, since we don't choose for Rory: on accruals (each fee when it's charged) and on cash (when it's paid: the same, less what was still owed to us at the end, and plus what was owed at the start). Every fee of ours has GST in it, one eleventh. | `month_bas()`, `month_owed_us()`; settings `month_end` | A New Tax System (Goods and Services Tax) Act 1999 (Cth) ss 9-70, 29-5, 29-10, 29-40 |
+| The day it's due: the 28th after a quarter ends (28 February for October to December), or the 21st after a month does, and the next business day when that isn't one. | `bas_due()` | Australian Taxation Office (ATO), due dates for lodging and paying your BAS |
+| It says what it isn't: only Tyrebiter's own fees and Stripe's. Everything else bought and sold is in Xero, and the accountant does the BAS. | `MONTH_END.report.basNote`, `earnedNote` (`src/lib/monthEnd.ts`) | Tax Agent Services Act 2009 (Cth) s 50-5 (we give nobody tax advice) |
+| Balances and refunds changed by hand are listed with why and who, for somebody else to look over. | `month_by_hand()` | Corporations Act s 286 |
+| The books are kept for good, and each month's closing with them. | `ledger_journals` (never changed or deleted), `month_closes` | Corporations Act s 286(2) (7 years); Taxation Administration Act 1953 (Cth) Sch 1 s 382-5 (5 years) |
+| Finance's page. Its spreadsheets of each member's balance and each business's account are for the accountant, are in the admin log when they're downloaded, and Privacy names our accountant among those who handle information for us. | `STAFF_PAGES['month-end']`; `GET /api/admin-export/month-end`; Privacy "Who sees what" | APPs 1, 6 and 11.1 |
+
+For Rory's accountant to say: whether we report each quarter or each month, and on accruals or cash.
+
+Sources:
+- ATO, due dates: https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/due-dates-for-lodging-and-paying-your-bas
+- Xero, month-end close: https://www.xero.com/au/guides/month-end-close-process/; lock dates, as two products that post to Xero describe them: https://help.dext.com/en/s/article/lock-dates and https://support.approvalmax.com/portal/en/kb/articles/how-is-a-lock-date-handled-for-xero-manual-journals
+
+## 127. Who comes back (30 December 2026)
+
+Whether the members who join stay: how many use Tyrebiter each week, how many of each month's joiners are still here months later, what
+they do in their first 30 days, and whether buyers and sellers do it again. Trade Me has used Google Analytics with BigQuery, and Segment,
+for this. Ours is worked out from our own records, and nothing goes to another company. Migration 173.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| What's kept about a member is as little as answers the question: which days of each week they used Tyrebiter while logged in, and whether that was the website, the iPhone app or the Android app. Never a page, a search, a time or a place. | `member_weeks`, `member_seen()`, `Services/MemberSeen.cs` | APP 3.2 (only what's reasonably necessary); OAIC, Guide to data analytics and the APPs |
+| A browser that asks not to be tracked (Do Not Track or Global Privacy Control) isn't marked. Neither is our own team. | `MemberSeen.AsksNotTo()` | APP 1; section 24's rule for our other counts |
+| Our team only ever sees totals, worked out each night, and nothing about a group of fewer than 20, not even how many. There's no page for one member's days. | `member_groups_fill()`, `member_group_doc()`, `admin_customers()`; `comeback_limits()` | OAIC, the same guide (use de-identified data where you can) |
+| Each number is worked out once, when everyone in the group has had the time, so it never changes, and one that's too young isn't shown. | `member_groups` (`whole`) | |
+| Groups are by where they came from, their state, and whether they're a business: things we already hold. Never by anything sensitive. | `member_dims()` | APPs 3.3 and 6 |
+| A member's days are deleted with their account, and after 25 months. The totals name nobody and stay. | `zz_profile_weeks_forget`, `member_weeks_prune()` | APP 11.2 |
+| Members are told: Privacy "How you use the site", "What we collect" and "How long we keep it". | `src/content/marketplace.ts` | APPs 1.4 and 5 |
+| The stores' answers: product interaction is used for analytics too, and is linked to the person until it's deleted. | `ios/README.md`, `android/README.md` ("Who comes back") | Apple, "App privacy details on the App Store"; Google Play Help, Data safety |
+
+Sources:
+- Trade Me on Google Analytics and BigQuery: https://gcppodcast.com/post/episode-32-trademe-with-emily-and-lester/; and on Segment: https://segment.com/customers/trade-me
+- OAIC, Guide to data analytics and the Australian Privacy Principles: https://www.oaic.gov.au/privacy/privacy-guidance-for-organisations-and-government-agencies/more-guidance/guide-to-data-analytics-and-the-australian-privacy-principles
