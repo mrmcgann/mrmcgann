@@ -47,6 +47,10 @@ internal sealed class FakePush : IPush
 [Collection("api")]
 public sealed class SenderTests(ApiFactory api)
 {
+    /// <summary>Time for everything the other tests have queued, however much there is and however busy the machine: a drain
+    /// stops as soon as nothing's left.</summary>
+    internal static readonly TimeSpan HoweverLong = TimeSpan.FromMinutes(5);
+
     private static string Letters(string start) => start + string.Concat(Guid.NewGuid().ToString("N").Take(9).Select((c) => (char)('a' + Convert.ToInt32(c.ToString(), 16))));
 
     private async Task<string?> Row(string sql, params object?[] args) => (await api.Database.RunAsync(sql, args))?.ToString();
@@ -81,7 +85,7 @@ public sealed class SenderTests(ApiFactory api)
         var text = await QueueAsync(null, "sms", "0412 345 678", "health", $"Site down {tag}", "", "/admin/health");
         var pushed = await QueueAsync(member, "push", member.ToString(), "outbid", $"Outbid {tag}", "Bid again", "/lot/12");
 
-        var (sent, failed) = await sender.DrainAsync(max: 5000, deadline: TimeSpan.FromSeconds(40));
+        var (sent, failed) = await sender.DrainAsync(max: 50_000, deadline: HoweverLong);
         Assert.True(sent >= 4 && failed >= 1, $"{sent} sent, {failed} failed");
 
         OutboxRow Of(long id, Guid? user, string channel, string to, string kind, string title, string body, string? link) => new(id, user?.ToString(), channel, to, kind, title, body, link, null);
@@ -116,7 +120,7 @@ public sealed class SenderTests(ApiFactory api)
         var tag = Letters("tag");
         var text = await QueueAsync(null, "sms", "0412 345 678", "health", $"Down {tag}", "", null);
         var refused = await QueueAsync(null, "email", "nobody@example.com", "account", $"Refused {tag}", "x", null);
-        await sender.DrainAsync(deadline: TimeSpan.FromSeconds(40));
+        await sender.DrainAsync(max: 50_000, deadline: HoweverLong);
         Assert.Empty(sms.Sent);
         Assert.Equal("queued|texts aren't set up on this server", await Row("select status || '|' || coalesce(last_error, '-') from outbox where id = $1", text));
         Assert.Equal("queued|422 invalid to", await Row("select status || '|' || coalesce(last_error, '-') from outbox where id = $1", refused));

@@ -131,7 +131,7 @@ public sealed class OnCallReplyApiTests(ApiFactory api)
               (null, 'sms', '0491570181', 'health', $1, '', '/admin/on-call', $2, '{"reply_code": "4821"}'),
               (null, 'sms', '0491570181', 'health', $3, '', '/admin/on-call', $4, '{}')
             """, $"Site problem {tag}", $"test:{tag}:1", $"Fixed {tag}", $"test:{tag}:2");
-        await sender.DrainAsync(max: 5000, deadline: TimeSpan.FromSeconds(40));
+        await sender.DrainAsync(max: 50_000, deadline: SenderTests.HoweverLong);
         int Index(string start) => replying.Sent.FindIndex((x) => x.Body.StartsWith(start, StringComparison.Ordinal));
         var page = Index($"Tyrebiter: Site problem {tag}");
         var told = Index($"Tyrebiter: Fixed {tag}");

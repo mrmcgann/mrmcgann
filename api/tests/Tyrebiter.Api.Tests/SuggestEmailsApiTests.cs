@@ -181,7 +181,7 @@ public sealed class SuggestEmailsApiTests(ApiFactory api) : IAsyncLifetime
         // the one-click unsubscribe
         var email = new FakeEmail();
         using var host = api.WithWebHostBuilder((b) => b.ConfigureTestServices((s) => s.AddSingleton<IEmail>(email).AddSingleton<ISms>(new FakeSms()).AddSingleton<IPush>(new FakePush())));
-        await host.Services.GetRequiredService<Sender>().DrainAsync(max: 5000, deadline: TimeSpan.FromSeconds(40));
+        await host.Services.GetRequiredService<Sender>().DrainAsync(max: 50_000, deadline: SenderTests.HoweverLong);
         var sent = Assert.Single(email.Batches.SelectMany((m) => m), (m) => m.To == amyEmail);
         Assert.Equal((string?)mail["title"], sent.Subject);
         Assert.Contains("See more you might like", sent.Html, StringComparison.Ordinal);

@@ -168,7 +168,7 @@ public sealed class EnquiryFormsApiTests(ApiFactory api)
         // sent as the website sends it: the reply under the business's name, replying to it, with the opt-out
         var email = new FakeEmail();
         using var host = api.WithWebHostBuilder((b) => b.ConfigureTestServices((s) => s.AddSingleton<IEmail>(email).AddSingleton<ISms>(new FakeSms()).AddSingleton<IPush>(new FakePush())));
-        await host.Services.GetRequiredService<Sender>().DrainAsync(max: 5000, deadline: TimeSpan.FromSeconds(40));
+        await host.Services.GetRequiredService<Sender>().DrainAsync(max: 50_000, deadline: SenderTests.HoweverLong);
         var mails = email.Batches.SelectMany((b) => b).Where((m) => m.To == "forms-buyer@example.com").ToList();
         var reply = Assert.Single(mails, (m) => m.Subject == "Thanks for your enquiry about the 2019 Toyota HiLux SR5");
         Assert.Equal("Stella Motors via Tyrebiter", reply.FromName);
