@@ -147,7 +147,8 @@ struct SignInTests {
 
         let start = try await api.passkeyAddStart()
         let make = try #require(PasskeyJSON.creation(start.options, site: "fallback.example"))
-        #expect(make == .init(site: "tyrebiter.com.au", challenge: Data([0, 1, 2]), userId: Data("u1".utf8), userName: "tia@example.com", excluded: [Data([1, 2, 3])]))
+        let should = PasskeyJSON.Creation(site: "tyrebiter.com.au", challenge: Data([0, 1, 2]), userId: Data("u1".utf8), userName: "tia@example.com", excluded: [Data([1, 2, 3])])
+        #expect(make == should)
         let made = PasskeyJSON.registration(id: Data([9]), clientData: Data([1]), attestationObject: Data([2]))
         #expect(try await api.passkeyAddFinish(ticket: "pk2", credential: made, name: "the Tyrebiter app on iPhone") == [])
         try await api.removeFactor("f1")

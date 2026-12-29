@@ -54,7 +54,10 @@ struct CarValueTests {
     private func same(_ c: JSON, _ got: ValueView) {
         let want = c["view"], p = want?["prices"]
         #expect(got.lines == strings(want?["lines"]), "\(c)")
-        #expect(got.prices.map { [$0.low, $0.mid, $0.high] } == (p == nil || p == .null ? nil : [p?["low"]?.string ?? "?", p?["mid"]?.string ?? "?", p?["high"]?.string ?? "?"]), "\(c)")
+        let prices: [String]? = got.prices.map { [$0.low, $0.mid, $0.high] }
+        let none = p == nil || p == .null
+        let should: [String]? = none ? nil : ["low", "mid", "high"].map { k in p?[k]?.string ?? "?" }
+        #expect(prices == should, "\(c)")
         if let what = want?["what"]?.string { #expect(got.what == what, "\(c)") }
     }
 

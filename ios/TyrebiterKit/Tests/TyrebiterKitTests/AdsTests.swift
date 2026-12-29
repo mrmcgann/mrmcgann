@@ -138,7 +138,7 @@ struct AdsTests {
         let member = TyrebiterAPI(site: URL(string: "https://tyrebiter.com.au")!, transport: mineFake, auth: Auth(store: MemoryTokenStore(Tokens(access: "a1", refresh: "r1"))))
         #expect(try await member.adsMine() == AdAudience(on: true, place: [41], looked: []))
         #expect(mineFake.requests.first?.method == "GET")
-        let body = AdLines.seenBody(id: 31, spot: "home", size: "300x250", ctx: .none, app: "ios")
+        let body = AdLines.seenBody(id: 31, spot: "home", size: "300x250", ctx: AdContext.none, app: "ios")
         await api.adSeen(body)
         #expect(await api.adClick(body) == "https://tyrebiter.com.au/sell")
         try await api.reportAd(id: 31, spot: "home", reason: "age", note: "  ")
