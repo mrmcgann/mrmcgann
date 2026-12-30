@@ -82,24 +82,21 @@ private struct LotPage: View {
     private var watching: Bool { watched ?? bid.me?.watched ?? wrist.glance?.items.first { $0.id == lot.id }?.watched ?? false }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                Cover(lot: lot).frame(height: 84).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                Text(lot.title).font(Txt.title).foregroundStyle(Palette.ink)
-                price
-                if let m = said ?? bid.msg { Told(text: m.text, kind: m.ok ? .done : .problem) }
-                offers
-                actions
-                if bid.me?.isSeller != true {
-                    WideButton(title: wrist.w[watching ? "unwatch" : "watch"], kind: .quiet) { Task { await watch() } }.disabled(busy)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(wrist.w["phone"]).font(Txt.label).foregroundStyle(Palette.ink)
-                    Text(wrist.w["phoneLine"]).font(Txt.small).foregroundStyle(Palette.muted)
-                }
-                .padding(.top, 6)
+        Column {
+            Cover(lot: lot).frame(height: 84).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            Text(lot.title).font(Txt.title).foregroundStyle(Palette.ink)
+            price
+            if let m = said ?? bid.msg { Told(text: m.text, kind: m.ok ? .done : .problem) }
+            offers
+            actions
+            if bid.me?.isSeller != true {
+                WideButton(title: wrist.w[watching ? "unwatch" : "watch"], kind: .quiet) { Task { await watch() } }.disabled(busy)
             }
-            .padding(.horizontal, 4)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(wrist.w["phone"]).font(Txt.label).foregroundStyle(Palette.ink)
+                Text(wrist.w["phoneLine"]).font(Txt.small).foregroundStyle(Palette.muted)
+            }
+            .padding(.top, 6)
         }
         // picked up on their iPhone, which opens our app at it
         .userActivity(NSUserActivityTypeBrowsingWeb) { activity in
@@ -127,7 +124,10 @@ private struct LotPage: View {
     @ViewBuilder
     private var price: some View {
         if lot.isAsking, live.status == "live" {
-            figures(buy?.asking["label"] ?? "", lot.askingText(buy, near: true))
+            // in full; plus GST with the full price under it, just as big (register section 118); or on application
+            let ask = lot.askingView(buy)
+            figures(ask.onApplication ? "" : buy?.asking["label"] ?? "", ask.price, under: ask.full == nil && !ask.onApplication ? near : nil)
+            if let full = ask.full { figures(buy?.priceWays["includingLabel"] ?? "", full, under: near) }
         } else if lot.isBuyOnly {
             figures(buy?.buyOnly["label"] ?? "", "\(Words.money(live.buyNowPrice ?? lot.price))\(lot.quantity > 1 ? " \(buy?.buyOnly["each"] ?? "")" : "")",
                     under: open ? Words.availableLine(live.left) : nil)
@@ -151,9 +151,12 @@ private struct LotPage: View {
         }
     }
 
+    /// It'd go for less.
+    private var near: String? { lot.nearOffer ? buy?.asking["nearOffer"] : nil }
+
     private func figures(_ label: String, _ amount: String, under: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(label).font(Txt.small).foregroundStyle(Palette.muted)
+            if !label.isEmpty { Text(label).font(Txt.small).foregroundStyle(Palette.muted) }
             Text(amount).font(Txt.jakarta("ExtraBold", 26, .title)).foregroundStyle(Palette.ink).lineLimit(2).minimumScaleFactor(0.6)
             if let under { Text(under).font(Txt.small).foregroundStyle(Palette.muted) }
         }

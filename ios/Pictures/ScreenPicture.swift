@@ -152,6 +152,13 @@ struct ScreenPicture {
             ConfirmBidSheet(title: "Warn 12V winch", sellerType: "private", side: BidSide(bid: 500, bids: 4, start: 100), typed: 1100, auto: false,
                             place: {}, makeAuto: {}, close: {})
         },
+        // from a button on an alert (migration 174): the listing with their next bid to check, and one of theirs with an offer's
+        // answer asked
+        .link("Bid again, from an alert", at: members, member: true, answers: ["/api/lots/10716": "lot.json"]) { $0.nav.open(step: .listing(id: 10716, step: AlertStep(.bid))) },
+        .link("An offer's answer, from an alert", at: members, member: true, answers: ["/api/seller/listings": "seller-offers.json"]) {
+            $0.nav.open(step: .myListing(id: 10820, step: AlertStep(.accept, offer: 7)))
+        },
+        .link("Alerts", at: members, member: true) { $0.nav.go(.alerts) },
         .link("Listing, watchlist offer", "/lot/10716", at: members, member: true, answers: ["/api/lots/10716": "lot-branded.json", "/api/lots/10716/me": "lot-me-offer.json"]),
         // a business's special offer and finance offer (migration 163), and each of them opened
         .link("Listing, a business's offers", "/lot/10716", at: members, member: true, answers: ["/api/lots/10716": "lot-dealer-offers.json"]),

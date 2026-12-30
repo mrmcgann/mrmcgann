@@ -5,7 +5,7 @@ import WidgetKit
 /// An app of its own, never shipped, that opens one of the watch app's screens on a simulator, on the API's saved answers
 /// (tests/fixtures/api) and a fixed clock: `ios/Watch/Pictures/draw.sh` opens each in turn and photographs it, from the
 /// outside, since an app on a watch can't photograph itself. Told which picture, and which screenful of it: a long screen's
-/// laid out as tall as it is, and moved up a screen at a time.
+/// laid out as tall as it is, and moved up a screen at a time; a list, which only draws what's in front of it, is scrolled.
 @main
 struct WatchPicturesApp: App {
     private static let told = ProcessInfo.processInfo.arguments.dropFirst().compactMap { Int($0) }
@@ -34,6 +34,17 @@ private struct Easel: View {
     @State private var wrist: WristModel?
 
     var body: some View {
+        Group {
+            if let stops = picture.stops { scrolled(stops) } else { tall }
+        }
+        .task {
+            let model = picture.model()
+            await model.load()
+            wrist = model
+        }
+    }
+
+    private var tall: some View {
         GeometryReader { room in
             Group {
                 if let wrist { picture.screen(wrist).environment(wrist) }
@@ -42,10 +53,18 @@ private struct Easel: View {
             .offset(y: -room.size.height * CGFloat(page))
         }
         .ignoresSafeArea()
-        .task {
-            let model = picture.model()
-            await model.load()
-            wrist = model
+    }
+
+    /// Scrolled to the row this screenful starts at.
+    private func scrolled(_ stops: @escaping @MainActor (WristModel) -> [@MainActor (ScrollViewProxy) -> Void]) -> some View {
+        ScrollViewReader { reader in
+            if let wrist {
+                picture.screen(wrist).environment(wrist).task {
+                    try? await Task.sleep(for: .milliseconds(500))
+                    let to = stops(wrist)
+                    if page > 0, page <= to.count { to[page - 1](reader) }
+                }
+            }
         }
     }
 }
@@ -59,6 +78,8 @@ struct WatchPicture {
     var answers: [String: String] = [:]
     /// The iPhone's answer when it's asked for a pass; nil when it's out of reach.
     var phone: WristReply? = .pass(WristPass(access: "saved", until: 4_102_444_800))
+    /// A list's: how to get to the row each screenful after the first starts at.
+    var stops: (@MainActor (WristModel) -> [@MainActor (ScrollViewProxy) -> Void])?
     let screen: @MainActor (WristModel) -> AnyView
 
     /// The project's own folder on the Mac that built this (a simulator reads the Mac's files).
@@ -87,15 +108,27 @@ struct WatchPicture {
     private static func bid(_ content: (Listing, BidModel) -> some View) -> AnyView {
         guard let listing = try? TyrebiterAPI.parseListing(saved("lot.json")) else { return AnyView(Text("lot.json")) }
         let model = BidModel(listing, now: Words.instant("2026-12-18T16:00:00+10:00") ?? Date(), bids: false)
-        return page(ScrollView { content(listing, model).padding(.horizontal, 4) })
+        return page(Column { content(listing, model) })
+    }
+
+    /// The first screen's parts: what's to answer, what closes next, and their latest alerts.
+    @MainActor
+    private static func parts(_ wrist: WristModel) -> [@MainActor (ScrollViewProxy) -> Void] {
+        guard let glance = wrist.glance else { return [] }
+        let board = GlanceBoard(glance, now: wrist.now())
+        return [
+            { reader in if let row = board.toAnswer.first { reader.scrollTo(row.id, anchor: .top) } },
+            { reader in if let row = board.closing.first { reader.scrollTo(row.id, anchor: .top) } },
+            { reader in if let row = glance.notices.first { reader.scrollTo(row.id, anchor: .top) } },
+        ]
     }
 
     @MainActor static let all: [WatchPicture] = [
-        WatchPicture(name: "Home") { _ in AnyView(HomeView()) },
+        WatchPicture(name: "Home", stops: parts) { _ in AnyView(HomeView()) },
         WatchPicture(name: "Home, nothing yet", answers: ["/api/glance": #"{"member":{"id":"new","name":"NewHere"},"stop":"setup","unread":0,"items":[],"questions":[],"offers":[],"selling":{"live":0,"bid_on":0},"notices":[]}"#]) { _ in AnyView(HomeView()) },
         WatchPicture(name: "Home, logged out", phone: .loggedOut) { _ in AnyView(HomeView()) },
         WatchPicture(name: "Home, out of reach", phone: nil) { _ in AnyView(HomeView()) },
-        WatchPicture(name: "Listing, outbid", at: "2026-12-18T16:00:00+10:00", answers: bidding(#"{"state":{"my_max":31000,"my_auto":false,"watched":true}}"#)) { _ in page(LotScreen(id: 10716)) },
+        WatchPicture(name: "Listing, outbid", at: "2026-12-18T16:00:00+10:00", answers: bidding(#"{"state":{"my_max":19500,"my_auto":false,"watched":true}}"#)) { _ in page(LotScreen(id: 10716)) },
         WatchPicture(name: "Listing, Buy Now only", at: "2026-12-29T16:00:00+10:00", answers: ["/api/lots/10760": "lot-buynow.json", "/api/lots/10760/me": "lot-me-buynow.json"]) { _ in page(LotScreen(id: 10760)) },
         WatchPicture(name: "Listing, a counter-offer", at: "2026-12-27T14:10:00+10:00", answers: ["/api/lots/10820": "lot-offers.json", "/api/lots/10820/me": "lot-me-offers.json"]) { _ in page(LotScreen(id: 10820)) },
         WatchPicture(name: "Listing, stolen", answers: ["/api/lots/10832": "lot-stolen.json"]) { _ in page(LotScreen(id: 10832)) },

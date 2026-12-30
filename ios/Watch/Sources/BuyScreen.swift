@@ -26,17 +26,14 @@ struct BuyScreen: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                if bought {
-                    Text(wrist.w["bought"]).font(Txt.title).foregroundStyle(Palette.ink)
-                    Told(text: wrist.w[Self.arranged(listing) ? "arrangeLine" : "boughtLine"], kind: .done)
-                    WideButton(title: wrist.w["done"]) { dismiss() }
-                } else {
-                    ask
-                }
+        Column {
+            if bought {
+                Text(wrist.w["bought"]).font(Txt.title).foregroundStyle(Palette.ink)
+                Told(text: wrist.w[Self.arranged(listing) ? "arrangeLine" : "boughtLine"], kind: .done)
+                WideButton(title: wrist.w["done"]) { dismiss() }
+            } else {
+                ask
             }
-            .padding(.horizontal, 4)
         }
         .onAppear { delivery.start(listing.delivery, last: model.me?.shipTo) }
         .sensoryFeedback(.success, trigger: bought)

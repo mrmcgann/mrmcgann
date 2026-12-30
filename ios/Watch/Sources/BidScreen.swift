@@ -28,22 +28,19 @@ struct BidScreen: View {
     private var side: BidSide { model.side(who) }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                switch page {
-                case .amount:
-                    BidAmount(bid: $bid, side: side) {
-                        bid.hold()
-                        page = .check
-                    }
-                case .check:
-                    BidCheck(listing: listing, bid: $bid, side: side, price: model.box.shownPrice, first: model.myMax == nil, busy: busy, place: place, back: again)
-                case let .went(how):
-                    // someone else is still in front, so it's asked again from the bid that would beat them
-                    BidWent(how: how, again: how.ok || model.ended || !side.either ? nil : { again() }) { dismiss() }
+        Column {
+            switch page {
+            case .amount:
+                BidAmount(bid: $bid, side: side) {
+                    bid.hold()
+                    page = .check
                 }
+            case .check:
+                BidCheck(listing: listing, bid: $bid, side: side, price: model.box.shownPrice, first: model.myMax == nil, busy: busy, place: place, back: again)
+            case let .went(how):
+                // someone else is still in front, so it's asked again from the bid that would beat them
+                BidWent(how: how, again: how.ok || model.ended || !side.either ? nil : { again() }) { dismiss() }
             }
-            .padding(.horizontal, 4)
         }
         // while they're choosing, the least it can be moves with the bidding
         .onChange(of: side) { _, now in bid.set(now) }

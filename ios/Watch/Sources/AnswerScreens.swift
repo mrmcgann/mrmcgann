@@ -24,22 +24,21 @@ struct OfferScreen: View {
 
     var body: some View {
         if let o = offer {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    let v = MakeOffer.seller(o.offer, zone: wrist.shared.zone(o.state), words: w)
-                    Text(o.title).font(Txt.small).foregroundStyle(Palette.muted)
+            Column {
+                let v = MakeOffer.seller(o.offer, zone: wrist.shared.zone(o.state), words: w)
+                Text(o.title).font(Txt.small).foregroundStyle(Palette.muted)
+                VStack(alignment: .leading, spacing: 2) {
                     Text(v.price).font(Txt.jakarta("ExtraBold", 26, .title)).foregroundStyle(Palette.ink).minimumScaleFactor(0.6)
                     Text(v.who).font(Txt.strong).foregroundStyle(Palette.ink)
                     Text(v.feedback).font(Txt.small).foregroundStyle(Palette.muted)
-                    if let said {
-                        Told(text: said.text, kind: said.ok ? .done : .problem)
-                    } else {
-                        Text(v.how).font(Txt.small).foregroundStyle(Palette.muted)
-                        Text(v.until).font(Txt.small).foregroundStyle(Palette.ink2)
-                    }
-                    if said?.ok != true { choose(o) }
                 }
-                .padding(.horizontal, 4)
+                if let said {
+                    Told(text: said.text, kind: said.ok ? .done : .problem)
+                } else {
+                    Text(v.how).font(Txt.small).foregroundStyle(Palette.muted)
+                    Text(v.until).font(Txt.small).foregroundStyle(Palette.ink2)
+                }
+                if said?.ok != true { choose(o) }
             }
             .task {
                 if let step, asking == nil { start(step.press, o) }
@@ -109,6 +108,8 @@ struct WriteBack: View {
     @Environment(WristModel.self) private var wrist
     /// The alert's own button for it: its name, what it sends with, and what the box says while it's empty.
     let button: AlertButton?
+    /// Who'd read it, said before it's written.
+    var note: String?
     /// Why it didn't go, or nil once it has.
     let send: (String) async -> String?
     @State private var text = ""
@@ -119,7 +120,7 @@ struct WriteBack: View {
         VStack(alignment: .leading, spacing: 8) {
             if text.isEmpty {
                 writing(button?.label ?? "").buttonStyle(.borderedProminent).tint(Palette.blueFill)
-                if let hint = button?.hint { Text(hint).font(Txt.small).foregroundStyle(Palette.muted) }
+                if let note { Text(note).font(Txt.small).foregroundStyle(Palette.muted) }
             } else {
                 Text(text).font(Txt.body).foregroundStyle(Palette.ink).padding(10).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -157,17 +158,16 @@ struct QuestionScreen: View {
 
     var body: some View {
         if let q = kept ?? wrist.glance?.questions.first(where: { $0.id == id }) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(q.title).font(Txt.small).foregroundStyle(Palette.muted)
-                    Text(q.question).font(Txt.strong).foregroundStyle(Palette.ink)
-                    if done {
-                        Told(text: wrist.words.acts?.said["answered"] ?? "", kind: .done)
-                    } else {
-                        WriteBack(button: wrist.words.acts?.of(.answer).first) { text in await send(q, text) }
-                    }
+            Column {
+                Text(q.title).font(Txt.small).foregroundStyle(Palette.muted)
+                Text(q.question).font(Txt.strong).foregroundStyle(Palette.ink)
+                if done {
+                    Told(text: wrist.words.acts?.said["answered"] ?? "", kind: .done)
+                } else {
+                    let button = wrist.words.acts?.of(.answer).first
+                    // that everyone sees it on the listing
+                    WriteBack(button: button, note: button?.hint.map { "\($0)." }) { text in await send(q, text) }
                 }
-                .padding(.horizontal, 4)
             }
         } else {
             Blank(title: wrist.w["answered"])
@@ -202,15 +202,12 @@ struct ChatScreen: View {
         Group {
             if let chat, let words = wrist.words.chat {
                 ScrollViewReader { reader in
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(chat.side == "team" ? chat.listing.title : chat.store.name).font(Txt.title).foregroundStyle(Palette.ink)
-                            ForEach(chat.messages.suffix(Self.shown)) { m in line(m, chat, words) }
-                            if chat.isOpen {
-                                WriteBack(button: wrist.words.acts?.of(.reply).first) { text in await send(text) }.id("reply")
-                            }
+                    Column {
+                        Text(chat.side == "team" ? chat.listing.title : chat.store.name).font(Txt.title).foregroundStyle(Palette.ink)
+                        ForEach(chat.messages.suffix(Self.shown)) { m in line(m, chat, words) }
+                        if chat.isOpen {
+                            WriteBack(button: wrist.words.acts?.of(.reply).first) { text in await send(text) }.id("reply")
                         }
-                        .padding(.horizontal, 4)
                     }
                     // at the newest, with the reply under it
                     .onAppear { reader.scrollTo("reply", anchor: .bottom) }
@@ -237,11 +234,13 @@ struct ChatScreen: View {
         if m.isNote {
             Text(ChatLines.note(m, in: chat, words: words)).font(Txt.small).foregroundStyle(Palette.muted)
         } else {
-            VStack(alignment: .leading, spacing: 2) {
+            // their own on the right, as the app has them
+            VStack(alignment: m.mine ? .trailing : .leading, spacing: 2) {
                 Text("\(ChatLines.from(m, in: chat, words: words)) · \(ChatLines.when(m.at, zone: .current, now: wrist.now()))").font(Txt.small).foregroundStyle(Palette.muted)
                 Text(m.body).font(Txt.body).foregroundStyle(m.mine ? .white : Palette.ink).padding(.horizontal, 10).padding(.vertical, 7)
                     .background(m.mine ? Palette.blueFill : Palette.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
+            .frame(maxWidth: .infinity, alignment: m.mine ? .trailing : .leading)
             .accessibilityElement(children: .combine)
         }
     }
@@ -278,18 +277,14 @@ struct AlertScreen: View {
     let notice: Notice
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(notice.title).font(Txt.title).foregroundStyle(Palette.ink)
-                Text(Words.ago(notice.createdAt, now: wrist.now())).font(Txt.small).foregroundStyle(Palette.muted)
-                Text(notice.body ?? "").font(Txt.body).foregroundStyle(Palette.ink2)
-                if link != nil {
-                    Text(wrist.w["phone"]).font(Txt.label).foregroundStyle(Palette.ink).padding(.top, 6)
-                    Text(wrist.w["phoneAlert"]).font(Txt.small).foregroundStyle(Palette.muted)
-                }
+        Column(spacing: 8) {
+            Text(notice.title).font(Txt.title).foregroundStyle(Palette.ink)
+            Text(Words.ago(notice.createdAt, now: wrist.now())).font(Txt.small).foregroundStyle(Palette.muted)
+            if let body = notice.body, !body.isEmpty { Text(body).font(Txt.body).foregroundStyle(Palette.ink2) }
+            if link != nil {
+                Text(wrist.w["phone"]).font(Txt.label).foregroundStyle(Palette.ink).padding(.top, 6)
+                Text(wrist.w["phoneAlert"]).font(Txt.small).foregroundStyle(Palette.muted)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 4)
         }
         .userActivity(NSUserActivityTypeBrowsingWeb, isActive: link != nil) { $0.webpageURL = link }
     }

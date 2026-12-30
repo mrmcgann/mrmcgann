@@ -44,6 +44,21 @@ enum Txt {
     static var label: Font { jakarta("Bold", 13, .footnote) }
 }
 
+/// What a screen's made of, one under another and scrolled: in line with the watch's own title, and as wide as its own buttons
+/// go, so the two edges are the same all the way down.
+struct Column<Content: View>: View {
+    var spacing: CGFloat = 10
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: spacing) { content }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .scenePadding(.horizontal)
+        }
+    }
+}
+
 /// A button across the screen: the watch's own, in our blue, or quiet.
 struct WideButton: View {
     enum Kind { case blue, quiet, danger }
@@ -53,11 +68,15 @@ struct WideButton: View {
 
     var body: some View {
         let label = Text(title).font(Txt.strong).multilineTextAlignment(.center).frame(maxWidth: .infinity)
-        switch kind {
-        case .blue: Button(action: action) { label }.buttonStyle(.borderedProminent).tint(Palette.blueFill)
-        case .quiet: Button(action: action) { label }.buttonStyle(.bordered)
-        case .danger: Button(action: action) { label }.buttonStyle(.borderedProminent).tint(Palette.badFill)
+        Group {
+            switch kind {
+            case .blue: Button(action: action) { label }.buttonStyle(.borderedProminent).tint(Palette.blueFill)
+            case .quiet: Button(action: action) { label }.buttonStyle(.bordered)
+            case .danger: Button(action: action) { label }.buttonStyle(.borderedProminent).tint(Palette.badFill)
+            }
         }
+        // the watch's own is only ever so wide: in the middle, where there's more room than that
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -97,7 +116,7 @@ struct Blank: View {
     var again: (() async -> Void)?
 
     var body: some View {
-        ScrollView {
+        Column {
             VStack(spacing: 10) {
                 Text(title).font(Txt.title).foregroundStyle(Palette.ink)
                 if let line, !line.isEmpty { Text(line).font(Txt.small).foregroundStyle(Palette.muted) }
@@ -105,7 +124,6 @@ struct Blank: View {
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
-            .padding(.horizontal, 6)
         }
     }
 }

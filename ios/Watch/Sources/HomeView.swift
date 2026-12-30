@@ -117,7 +117,11 @@ private struct BoardList: View {
     }
 
     private var updated: String? {
-        wrist.at.map { Words.fill(wrist.w["updated"], ["when": Words.ago(ISO8601DateFormatter().string(from: $0), now: wrist.now())]) }
+        wrist.at.map { at in
+            let when = Words.ago(ISO8601DateFormatter().string(from: at), now: wrist.now())
+            // in the middle of a line: "Updated just now"
+            return Words.fill(wrist.w["updated"], ["when": when.prefix(1).lowercased() + when.dropFirst()])
+        }
     }
 }
 
