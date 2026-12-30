@@ -107,9 +107,10 @@ sealed interface BidSheet {
  * Nothing here calls the API until it's asked to (the screen runs it; a screenshot only draws it).
  */
 class BidModel(
-    val api: TyrebiterApi, listing: Listing, private val clock: () -> Instant,
+    val api: TyrebiterApi, listing: Listing,
     /** The step an alert's button asked for (migration 174), held till the price and their side of it have been read. */
     private var wanted: AlertPress? = null,
+    private val clock: () -> Instant,
 ) {
     val lotId = listing.bundle.lot.id
     var box by mutableStateOf(BidBox(LiveState.of(listing.bundle.lot, listing.trade), listing.bundle.lot.startPrice ?: 0.0))

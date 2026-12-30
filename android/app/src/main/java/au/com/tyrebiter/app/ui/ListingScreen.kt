@@ -129,7 +129,7 @@ private fun LiveListing(listing: Listing, api: TyrebiterApi, shared: Shared, nav
     val now = LocalNow.current
     // asked once: not again when they're back on this listing, or in the app
     var asked by rememberSaveable { mutableStateOf(false) }
-    val bid = remember(listing.bundle.lot.id) { BidModel(api, listing, now, step?.press.takeUnless { asked }) }
+    val bid = remember(listing.bundle.lot.id) { BidModel(api, listing, step?.press.takeUnless { asked }, now) }
     LaunchedEffect(listing) { bid.seed(listing) }
     // an asking price (migration 64) has no bidding to keep current
     LaunchedEffect(bid) { if (!listing.bundle.lot.isAsking) bid.run() }

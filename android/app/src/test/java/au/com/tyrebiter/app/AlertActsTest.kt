@@ -160,7 +160,7 @@ class AlertActsTest {
     @Test fun aStepIsAskedOnce() = runBlocking {
         fun fixture(name: String) = File("../../tests/fixtures/api/$name").readText()
         val net = Net { 200 to fixture("live.json") }
-        val model = BidModel(api(net), TyrebiterApi.parseListing(fixture("lot.json")), { Instant.parse("2026-12-18T02:00:00Z") }, AlertPress.Bid)
+        val model = BidModel(api(net), TyrebiterApi.parseListing(fixture("lot.json")), AlertPress.Bid) { Instant.parse("2026-12-18T02:00:00Z") }
         assertNull(model.asked)
         val asking = launch { model.ask() }
         withTimeout(5_000) { while (model.asked == null) delay(5) }
