@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,7 +76,11 @@ val LocalAppConfig = compositionLocalOf<AppConfig?> { null }
 
 @Composable
 fun TyrebiterApp(
-    api: TyrebiterApi, shared: Shared, siteUrl: String, member: MemberSession, link: String? = null, version: String = "1.0.0",
+    api: TyrebiterApi, shared: Shared, siteUrl: String, member: MemberSession, link: String? = null,
+    /** Where a button on an alert (a listing, at a step: migration 174) or a shortcut under the app's icon goes, in place of a
+     *  link. */
+    asked: Route? = null,
+    version: String = "1.0.0",
     /** Whether Tyrebiter can be reached, as the app finds out from its own calls (none in the screenshots). */
     reach: Reach? = null,
     /** Keeps where the status page is on this phone, for the next time the app opens without reaching Tyrebiter. */
@@ -142,6 +147,17 @@ fun TyrebiterApp(
         go(route)
     }
 
+    var presses by rememberSaveable { mutableIntStateOf(0) }
+
+    /** What an alert's button or a shortcut asked for: in its own place when it's what's on screen already. */
+    fun openAsked(route: Route) {
+        presses += 1
+        if (route is Route.Listing && tab == Tab.Account) tab = Tab.Discover
+        val s = stacks.getValue(route.home ?: tab)
+        if (s.size > 1 && s.last().page == route.page) s.removeAt(s.lastIndex)
+        go(route.pressed(presses))
+    }
+
     val nav = Nav(
         go = ::go,
         push = { route -> stacks.getValue(tab).add(route) },
@@ -152,11 +168,9 @@ fun TyrebiterApp(
         home = ::home,
     )
 
-    LaunchedEffect(link) {
-        if (link != null) {
-            open(link)
-            onLinkHandled()
-        }
+    LaunchedEffect(link, asked) {
+        if (asked != null) openAsked(asked) else if (link != null) open(link)
+        if (asked != null || link != null) onLinkHandled()
     }
     // signed in or not, and this phone's alerts
     LaunchedEffect(member) {
@@ -364,7 +378,7 @@ private fun Screen(route: Route, api: TyrebiterApi, shared: Shared, nav: Nav) {
         Route.Categories -> CategoriesScreen(api, shared, nav)
         Route.Search -> SearchScreen(api, shared, nav)
         is Route.Results -> ResultsScreen(route, api, shared, nav)
-        is Route.Listing -> ListingScreen(route.id, api, shared, nav)
+        is Route.Listing -> ListingScreen(route.id, api, shared, nav, route.step)
         Route.Notifications -> Members(SignedOutKind.Notifications, shared, nav) { NotificationsScreen(shared, nav) }
         Route.Watchlists -> Members(SignedOutKind.Watchlists, shared, nav) { WatchlistsScreen(shared, nav) }
         Route.SavedSearches -> Members(SignedOutKind.Watchlists, shared, nav) { SavedSearchesScreen(shared, nav) }
@@ -391,7 +405,7 @@ private fun Screen(route: Route, api: TyrebiterApi, shared: Shared, nav: Nav) {
         is Route.Member -> MemberProfileScreen(route.name, api, shared, nav)
         is Route.ListItem -> Members(SignedOutKind.Selling, shared, nav) { ListItemScreen(route, shared, nav) }
         is Route.MyListings -> Members(SignedOutKind.Selling, shared, nav) { MyListingsScreen(route.tab, shared, nav) }
-        is Route.MyListing -> Members(SignedOutKind.Selling, shared, nav) { MyListingScreen(route.id, shared, nav) }
+        is Route.MyListing -> Members(SignedOutKind.Selling, shared, nav) { MyListingScreen(route.id, shared, nav, route.step) }
         Route.ShippingTemplates -> Members(SignedOutKind.Selling, shared, nav) { ShippingTemplatesScreen(shared, nav) }
         Route.DealerSpins -> Members(SignedOutKind.Selling, shared, nav) { DealerSpinsScreen(shared, nav) }
         is Route.DealerSpin -> Members(SignedOutKind.Selling, shared, nav) { DealerSpinScreen(route.id, shared, nav) }

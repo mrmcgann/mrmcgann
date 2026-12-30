@@ -9573,6 +9573,24 @@
       "logIn": "Open Tyrebiter and log in, then ask again.",
       "offline": "Tyrebiter couldn't be reached. Try again in a moment."
     },
+    "shortcuts": {
+      "search": {
+        "short": "Search",
+        "long": "Search Tyrebiter"
+      },
+      "watchlist": {
+        "short": "Watchlist",
+        "long": "What you're watching and bidding on"
+      },
+      "listings": {
+        "short": "My listings",
+        "long": "How your listings are going"
+      },
+      "sell": {
+        "short": "Start a listing",
+        "long": "Start a listing"
+      }
+    },
     "suggest": {
       "limits": {
         "home": 8,

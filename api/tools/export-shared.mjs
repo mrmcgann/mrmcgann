@@ -154,7 +154,7 @@ import { FEE_REFUND_LIMITS, REFUNDS_PAGE, refundPaper, refundWhere, refundWhy } 
 import { CARD_BRANDS, PAY_CARD, SAVED_CARDS_PAGE, SAVED_CARD_LIMITS, SAVED_CARD_SAID, cardEnds, cardExpiry, cardFunding, cardLine, cardName, cardState } from '../../src/lib/savedCards.ts';
 import { SAVED_SEARCHES, SAVED_SEARCH_LIMITS, isNew, newCount, newLine, savedFirst, savedParams } from '../../src/lib/savedSearches.ts';
 import { ALERT_BUTTONS, ALERT_SAID, alertFailed } from '../../src/lib/alertActs.ts';
-import { SIRI, WRIST } from '../../src/lib/glanceWords.ts';
+import { APP_SHORTCUTS, SIRI, WRIST } from '../../src/lib/glanceWords.ts';
 import { AUTOPAY_BALANCE, AUTOPAY_LIMITS, AUTOPAY_SAID, PAY_AUTOPAY, balanceLine as autopayBalanceLine, chargeDay, nextChargeDay, owesLine as autopayOwesLine } from '../../src/lib/autopay.ts';
 import { PHOTO_LIMITS, PHOTO_SAID, PHOTO_SEARCH } from '../../src/lib/photoSearchWords.ts';
 import { PHOTO_ASK, PHOTO_TOOL, photoSystem, photoTool } from '../../src/lib/photoSearch.ts';
@@ -579,6 +579,8 @@ const apps = {
     // blanks (the kit's Spoken.swift fills them). What a member says to it is written out in the app's own code
     // (Siri.swift), since Apple reads it from there as it's built; unit alertacts holds the two together
     siri: { page: SIRI.page, asks: SIRI.asks, bids: SIRI.bids, closing: SIRI.closing, listings: SIRI.listings, it: SIRI.it, itOnly: SIRI.itOnly, closes: SIRI.closes, when: SIRI.when, logIn: SIRI.logIn, offline: SIRI.offline },
+    // what's under the Android app's icon when it's held (glanceWords.ts): each opens a screen the app already has
+    shortcuts: APP_SHORTCUTS,
     // Listings you might like (migration 134; suggestWords.ts; register section 83): Discover's row (how many it asks for,
     // its heading, what they're picked from, and the way to their switch) and the switch on Recently viewed
     suggest: { limits: SUGGEST_LIMITS, row: SUGGESTIONS, switch: SUGGEST_SWITCH },

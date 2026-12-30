@@ -120,7 +120,13 @@
         <meta-data
             android:name="com.google.android.gms.wallet.api.enabled"
             android:value="true" />
-        <!-- Google's push service (Firebase Cloud Messaging): a new token, and an alert while the app is open -->
+        <!-- what's typed in an alert itself (an answer, a message in a chat: migration 174), sent from here; only the app's own
+             alerts reach it -->
+        <receiver
+            android:name=".push.AlertReply"
+            android:exported="false" />
+        <!-- Google's push service (Firebase Cloud Messaging): a new token, an alert while the app is open, and one with
+             buttons, open or closed -->
         <service
             android:name=".push.Messaging"
             android:exported="false">

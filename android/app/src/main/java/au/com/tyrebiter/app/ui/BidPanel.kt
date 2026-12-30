@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import au.com.tyrebiter.app.data.AlertPress
 import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.BidAnswer
 import au.com.tyrebiter.app.data.BidBox
@@ -105,7 +106,11 @@ sealed interface BidSheet {
  * asked every few seconds and faster near the close, never from an older copy; the member's own side of it; the bids.
  * Nothing here calls the API until it's asked to (the screen runs it; a screenshot only draws it).
  */
-class BidModel(val api: TyrebiterApi, listing: Listing, private val clock: () -> Instant) {
+class BidModel(
+    val api: TyrebiterApi, listing: Listing, private val clock: () -> Instant,
+    /** The step an alert's button asked for (migration 174), held till the price and their side of it have been read. */
+    private var wanted: AlertPress? = null,
+) {
     val lotId = listing.bundle.lot.id
     var box by mutableStateOf(BidBox(LiveState.of(listing.bundle.lot, listing.trade), listing.bundle.lot.startPrice ?: 0.0))
     var history by mutableStateOf(listing.bundle.history)
@@ -125,9 +130,22 @@ class BidModel(val api: TyrebiterApi, listing: Listing, private val clock: () ->
     /** The most the member's bid (or will: an auto-bid): from their side of it, then from their own bids. */
     var myMax by mutableStateOf<Double?>(null)
     var myAuto by mutableStateOf(false)
+    /** That step, once it can be asked, of the box it's in (which takes it). */
+    var asked by mutableStateOf<AlertPress?>(null)
     private var lastCount = listing.bundle.lot.bidCount
 
     init { suggestOffer() }
+
+    /** The step an alert's button is for, once everything it goes by is current: a bid's checked at the price now. The box
+     *  it's in takes it there and then, or nobody does (it's closed since, or they're in front again). */
+    suspend fun ask() {
+        val step = wanted ?: return
+        wanted = null
+        sync()
+        asked = step
+        delay(1_000)
+        asked = null
+    }
 
     /** The auction as it is now, with this member's side of it. */
     fun side(userId: String?): BidSide = box.side(leading(userId), myMax, myAuto)
@@ -382,6 +400,12 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
 
     // as bids come in, an amount they've passed gives way to the next one (never while they're confirming it)
     LaunchedEffect(side) { model.draft = model.draft.keep(side) }
+    // "Bid again" on an alert: their next bid, to check, while there's one to make
+    LaunchedEffect(model.asked) {
+        if (model.asked != AlertPress.Bid) return@LaunchedEffect
+        model.asked = null
+        if (!model.ended && !side.leading) review()
+    }
 
     Column(
         modifier.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(Shape.card)).padding(20.dp),

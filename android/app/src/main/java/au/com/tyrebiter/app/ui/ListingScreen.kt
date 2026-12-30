@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import au.com.tyrebiter.app.BuildConfig
 import au.com.tyrebiter.app.data.AdLines
+import au.com.tyrebiter.app.data.AlertPress
+import au.com.tyrebiter.app.data.AlertStep
 import au.com.tyrebiter.app.data.BackgroundWords
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.CardLot
@@ -89,7 +91,11 @@ private object ViewedListings {
 }
 
 @Composable
-fun ListingScreen(id: Long, api: TyrebiterApi, shared: Shared, nav: Nav) {
+fun ListingScreen(
+    id: Long, api: TyrebiterApi, shared: Shared, nav: Nav,
+    /** What an alert's button asked for (migration 174): its next bid ready to check, or an offer's answer asked. */
+    step: AlertStep? = null,
+) {
     val model = viewModel(key = "lot:$id") { LoadModel { api.lot(id) } }
     LaunchedEffect(id) { if (ViewedListings.first(id)) api.countView(id) }
     val state by model.state.collectAsState()
@@ -111,21 +117,29 @@ fun ListingScreen(id: Long, api: TyrebiterApi, shared: Shared, nav: Nav) {
                 PillButton("Back to Discover", nav.back)
             }
             Load.Failed -> CantReach(model::reload, Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp))
-            is Load.Ready<Listing> -> LiveListing(s.value, api, shared, nav, model::reload)
+            is Load.Ready<Listing> -> LiveListing(s.value, api, shared, nav, step, model::reload)
         }
     }
 }
 
 /** The listing kept current while it's on screen: its bidding from the edge, the member's own side of it, and the page read again when it closes or changes. */
 @Composable
-private fun LiveListing(listing: Listing, api: TyrebiterApi, shared: Shared, nav: Nav, reload: () -> Unit) {
+private fun LiveListing(listing: Listing, api: TyrebiterApi, shared: Shared, nav: Nav, step: AlertStep?, reload: () -> Unit) {
     val member = LocalMember.current
     val now = LocalNow.current
-    val bid = remember(listing.bundle.lot.id) { BidModel(api, listing, now) }
+    // asked once: not again when they're back on this listing, or in the app
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val bid = remember(listing.bundle.lot.id) { BidModel(api, listing, now, step?.press.takeUnless { asked }) }
     LaunchedEffect(listing) { bid.seed(listing) }
     // an asking price (migration 64) has no bidding to keep current
     LaunchedEffect(bid) { if (!listing.bundle.lot.isAsking) bid.run() }
-    LaunchedEffect(bid, member.signedIn) { bid.loadMe(member.signedIn) }
+    LaunchedEffect(bid, member.state) {
+        bid.loadMe(member.signedIn)
+        if (member.state != MemberSession.State.Unknown) {
+            asked = true
+            bid.ask()
+        }
+    }
     // it closed, sold or changed state: the listing read again (the edge keeps it 15 seconds)
     var status by remember(bid) { mutableStateOf(bid.box.live.status) }
     LaunchedEffect(bid.box.live.status) {
@@ -158,6 +172,14 @@ fun ListingBody(
     val checkAt = remember(lot.id) { FloatArray(1) }
     val down = rememberCoroutineScope()
     val air = with(LocalDensity.current) { 12.dp.toPx() }
+    // an offer's answer, asked for from its alert (migration 174): down to where it's asked (a seller's Fixed Price Offer once
+    // it's closed, a counter-offer while it's open), unless it's beside the photos already
+    val offerAt = remember(lot.id) { FloatArray(1) }
+    val beside = LocalAppWindow.current.paired
+    LaunchedEffect(bid.asked) {
+        val step = bid.asked
+        if (step != null && step != AlertPress.Bid && !beside) down.launch { scroll.animateScrollTo((offerAt[0] - air).toInt().coerceAtLeast(0)) }
+    }
     // a business's service tile asking about it (migration 107), for the asking box: on an asking price that's live, to a
     // member who isn't its seller (its trade-in form for trade-ins, when it takes them); nothing to press anywhere else
     var ask by remember(lot.id) { mutableStateOf<AskRequest?>(null) }
@@ -237,7 +259,8 @@ fun ListingBody(
         }
 
         // a seller's Fixed Price Offer for the member, or asking for one, once it's closed (migration 131)
-        if (!lot.isAsking) FixedOfferBox(listing, bid, shared, nav, pad)
+        val here = pad.onPlaced { offerAt[0] = it.positionInParent().y }
+        if (!lot.isAsking) FixedOfferBox(listing, bid, shared, nav, if (open) pad else here)
         // what its background check says, where they're about to bid or buy (the check itself is further down)
         if (open && !stolen && check?.state == "done") BackgroundLine(check, shared, pad) { down.launch { scroll.animateScrollTo((checkAt[0] - air).toInt().coerceAtLeast(0)) } }
         if (stolen) {
@@ -254,7 +277,7 @@ fun ListingBody(
         // something extra from its business for whoever buys it while it's on (migration 163), under its price
         offers?.special?.let { SpecialOfferBox(it, pad, if (canAsk) { said -> ask = AskRequest("general", said) } else null) }
         // making an offer on a private seller's listing that takes them, and where theirs is up to (migration 150)
-        if (!stolen && bid.me?.isSeller != true) OfferBox(listing, bid, shared, nav, pad, reload)
+        if (!stolen && bid.me?.isSeller != true) OfferBox(listing, bid, shared, nav, if (open) here else pad, reload)
         if (!lot.isAsking && !lot.isBuyOnly) BidHistory(bid.history, shared, pad)
         // live chat with the business on its live listing (migration 137), while it has it on
         if (lot.status == "live" && !stolen) ChatCard(listing, shared, nav, pad)

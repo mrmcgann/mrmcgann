@@ -4,7 +4,7 @@
 // phrases, what's under the app's icon) is the shared words, letter for letter.
 import fs from 'fs';
 import { ALERT_BUTTONS, ALERT_SAID, alertFailed } from '../../src/lib/alertActs.ts';
-import { SIRI, WRIST } from '../../src/lib/glanceWords.ts';
+import { APP_SHORTCUTS, SIRI, WRIST } from '../../src/lib/glanceWords.ts';
 import { fnText, functionBefore, migration, withChanges, writtenAgain } from './copies.mjs';
 
 let pass = 0, fail = 0;
@@ -70,6 +70,45 @@ ok('why it didn\'t go, with what they wrote', JSON.stringify(alertFailed('answer
 const push = read('api/src/Tyrebiter.Api/Services/Push.cs');
 ok('an iPhone\'s alert has its buttons by name', push.includes('["category"]') || push.includes('"category"'));
 
+// ---- both apps know each kind of alert and each button, and what's typed in one is only sent from an unlocked device
+const kit = read('ios/TyrebiterKit/Sources/TyrebiterKit/AlertActs.swift'), droid = read('android/app/src/main/java/au/com/tyrebiter/app/data/AlertActs.kt');
+const names = [...Object.keys(ALERT_BUTTONS), ...new Set(all.map((b) => b.press))];
+ok('the iPhone\'s kit has each', names.every((n) => new RegExp(`case [^\\n]*\\b${n}\\b`).test(kit)), names.filter((n) => !new RegExp(`case [^\\n]*\\b${n}\\b`).test(kit)).join(' '));
+ok('and Android has each', names.every((n) => droid.includes(`@SerialName("${n}")`)), names.filter((n) => !droid.includes(`@SerialName("${n}")`)).join(' '));
+ok('typed in only once it\'s unlocked', read('ios/Tyrebiter/Sources/AlertButtons.swift').includes('options: [.authenticationRequired]') && read('android/app/src/main/java/au/com/tyrebiter/app/push/Alerts.kt').includes('.setAuthenticationRequired(true)'));
+ok('and on Android nothing else can send one', /<receiver\s+android:name="\.push\.AlertReply"\s+android:exported="false" \/>/.test(read('android/app/src/main/AndroidManifest.xml')));
+
+// ---- Siri: Apple reads what's said to it, and each shortcut's name, from the code as it's built, so they're written out there
+const siri = read('ios/Tyrebiter/Sources/Siri.swift'), answers = read('ios/Shared/SiriAnswers.swift'), onWatch = read('ios/Watch/Sources/WatchSiri.swift');
+const INTENTS = { bids: 'CheckBidsIntent', closing: 'ClosingSoonIntent', search: 'SearchTyrebiterIntent', listings: 'CheckListingsIntent', sell: 'StartListingIntent', saved: 'OpenSavedSearchIntent' };
+ok('a shortcut for each of the words', sorted(Object.keys(INTENTS)) === sorted(Object.keys(SIRI.shortcuts)));
+for (const [key, name] of Object.entries(INTENTS)) {
+  const body = new RegExp(`struct ${name}: AppIntent \\{([\\s\\S]*?)\\n\\}`).exec(siri + answers)?.[1] ?? '', w = SIRI.shortcuts[key];
+  ok(`Siri's "${w.title}": its name, and what it does`, body.includes(`static let title: LocalizedStringResource = "${w.title}"`) && body.includes(`IntentDescription("${w.about}")`));
+}
+const phrase = (t) => t.replaceAll('\\(.applicationName)', '{app}').replaceAll('\\(\\.$search)', '{search}');
+const listed = (code) => [...code.matchAll(/AppShortcut\(intent: (\w+)\(\),\s+phrases: \[([^\n]*)\],\s+shortTitle: "([^"]*)"/g)]
+  .map((m) => ({ intent: m[1], phrases: [...phrase(m[2]).matchAll(/"([^"]*)"/g)].map((x) => x[1]), short: m[3] }));
+const wanted = (keys) => keys.map((k) => ({ intent: INTENTS[k], phrases: [...SIRI.shortcuts[k].phrases], short: SIRI.shortcuts[k].short }));
+ok('what\'s said to it on the iPhone', JSON.stringify(listed(siri)) === JSON.stringify(wanted(Object.keys(INTENTS))), JSON.stringify(listed(siri)));
+ok('and on the watch, the three it answers there', JSON.stringify(listed(onWatch)) === JSON.stringify(wanted(['bids', 'closing', 'listings'])), JSON.stringify(listed(onWatch)));
+// Apple's own rules: ten at most, and every phrase names the app
+ok('as Apple asks', listed(siri).length <= 10 && Object.values(SIRI.shortcuts).every((w) => w.phrases.every((p) => p.split('{app}').length === 2)));
+ok('what it asks for', siri.includes(`@Parameter(title: "${SIRI.asks.searchName}", requestValueDialog: "${SIRI.asks.search}")`) && siri.includes(`@Parameter(title: "${SIRI.asks.savedName}", requestValueDialog: "${SIRI.asks.saved}")`)
+  && siri.includes(`TypeDisplayRepresentation = "${SIRI.asks.savedKind}"`));
+ok('it never bids, buys or answers an offer', !/\.(bid|buyNow|acceptFixedOffer|declineFixedOffer|answerOffer|replyToOffer|makeOffer|send)\(/.test(siri + answers + onWatch));
+
+// ---- the watch: every word of its own is said somewhere
+const files = (dir) => fs.readdirSync(new URL(`../../${dir}`, import.meta.url), { recursive: true }).filter((f) => f.endsWith('.swift')).map((f) => read(`${dir}/${f}`)).join('\n');
+const worn = files('ios/Watch') + files('ios/TyrebiterKit/Sources') + files('ios/Shared') + read('ios/Tyrebiter/Sources/WristLink.swift');
+const unsaid = Object.keys(WRIST).filter((k) => !worn.includes(`"${k}"`));
+ok('each of the watch\'s words is used', unsaid.length === 0, unsaid.join(' '));
+
+// ---- what's under the Android app's icon when it's held
+const icon = read('android/app/src/main/java/au/com/tyrebiter/app/IconShortcuts.kt');
+const held = /fun held\(shortcut: String\)[\s\S]*?\n {8}\}/.exec(read('android/app/src/main/java/au/com/tyrebiter/app/ui/Routes.kt'))?.[0] ?? '';
+for (const id of Object.keys(APP_SHORTCUTS)) ok(`${id}: an icon, and a screen to open`, icon.includes(`"${id}" to R.mipmap.shortcut_${id}`) && held.includes(`"${id}" ->`));
+ok('four, as many as are shown', Object.keys(APP_SHORTCUTS).length === 4 && [...icon.matchAll(/R\.mipmap\.shortcut_/g)].length === 4);
+
 console.log(`alertacts: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
-void SIRI; void WRIST;

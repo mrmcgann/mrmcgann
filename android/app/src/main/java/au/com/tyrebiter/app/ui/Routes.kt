@@ -1,5 +1,8 @@
 package au.com.tyrebiter.app.ui
 
+import au.com.tyrebiter.app.data.AlertAct
+import au.com.tyrebiter.app.data.AlertPress
+import au.com.tyrebiter.app.data.AlertStep
 import au.com.tyrebiter.app.data.ListingStart
 import java.net.URI
 import java.util.concurrent.atomic.AtomicLong
@@ -17,7 +20,8 @@ sealed interface Route {
 
     /** Results for a search, given as the website's own query ("cat=cars", "q=hilux", "sort=ending"). */
     data class Results(val query: String, val title: String) : Route { override val key = "results:$title\u0000$query" }
-    data class Listing(val id: Long) : Route { override val key = "lot:$id" }
+    /** A listing, at a [step] when an alert's button asked for one (migration 174): its next bid ready to check, say. */
+    data class Listing(val id: Long, val step: AlertStep? = null) : Route { override val key = "lot:$id${step.key}" }
 
     data object Notifications : Route { override val key = "notifications" }
     data object Watchlists : Route { override val key = "watchlists" }
@@ -72,7 +76,7 @@ sealed interface Route {
     /** My listings, at a tab ("referred", the website's ?tab=) or the one that needs them first. */
     data class MyListings(val tab: String? = null) : Route { override val key = "mine:${tab.orEmpty()}" }
     /** One of the seller's own listings, with what it needs next. */
-    data class MyListing(val id: Long) : Route { override val key = "my-listing:$id" }
+    data class MyListing(val id: Long, val step: AlertStep? = null) : Route { override val key = "my-listing:$id${step.key}" }
     /** The seller's shipping templates (migrations 92 to 94): made here, put on as many listings as they like. */
     data object ShippingTemplates : Route { override val key = "shipping-templates" }
     /** A business's 360° spins (build 17), for whoever makes them on its team: its listings, and one of them, taken with this
@@ -137,6 +141,20 @@ sealed interface Route {
         is Dispute, is FileDispute,
         is MyListings, is MyListing, ShippingTemplates, DealerSpins, is DealerSpin, Chats, is Chat -> Tab.Account
         else -> null
+    }
+
+    /** The page itself, whichever step it's opened at. */
+    val page: Route get() = when (this) {
+        is Listing -> Listing(id)
+        is MyListing -> MyListing(id)
+        else -> this
+    }
+
+    /** The step asked for the [n]th time ([AlertStep.time]): asked for again, it's asked again. */
+    fun pressed(n: Int): Route = when (this) {
+        is Listing -> copy(step = step?.copy(time = n))
+        is MyListing -> copy(step = step?.copy(time = n))
+        else -> this
     }
 
     /** Opens over the top rather than on a tab. */
@@ -208,7 +226,7 @@ sealed interface Route {
                 nonce.toLongOrNull()?.let { ListItem(id.toLongOrNull()?.takeIf { n -> n > 0 }, it, start) }
             }
             key.startsWith("mine:") -> MyListings(key.removePrefix("mine:").ifEmpty { null })
-            key.startsWith("my-listing:") -> key.removePrefix("my-listing:").toLongOrNull()?.takeIf { it > 0 }?.let(::MyListing)
+            key.startsWith("my-listing:") -> stepped(key.removePrefix("my-listing:"))?.takeIf { it.first > 0 }?.let { (id, step) -> MyListing(id, step) }
             key == "stores" -> Stores
             key.startsWith("store:") -> key.removePrefix("store:").split('\u0000').takeIf { it.size == 3 && it[0].isNotEmpty() }?.let {
                 Store(it[0], it[1].ifEmpty { null }, it[2].ifEmpty { null })
@@ -225,7 +243,7 @@ sealed interface Route {
             key == "signin" -> SignIn
             key == "forgot" -> Forgot
             key.startsWith("join:") -> key.removePrefix("join:").toIntOrNull()?.takeIf { it in 1..5 }?.let(::Join)
-            key.startsWith("lot:") -> key.removePrefix("lot:").toLongOrNull()?.let(::Listing)
+            key.startsWith("lot:") -> stepped(key.removePrefix("lot:"))?.let { (id, step) -> Listing(id, step) }
             key.startsWith("results:") -> key.removePrefix("results:").split('\u0000', limit = 2).takeIf { it.size == 2 }?.let { Results(it[1], it[0]) }
             else -> null
         }
@@ -293,9 +311,44 @@ sealed interface Route {
             }
         }
 
+        /**
+         * The page a button on an alert opens, at its step (migration 174): the listing's bid step, or the offer it's about.
+         * Null for one that opens nothing of its own (an answer typed in the alert, or a button this app doesn't know).
+         */
+        fun acting(act: AlertAct, press: AlertPress): Route? {
+            val lot = act.lot ?: return null
+            return when (act.does) {
+                AlertAct.Kind.Again, AlertAct.Kind.Bid -> if (press == AlertPress.Bid) Listing(lot, AlertStep(press)) else null
+                AlertAct.Kind.Offer, AlertAct.Kind.Counter -> if (press == AlertPress.Accept || press == AlertPress.Decline) Listing(lot, AlertStep(press)) else null
+                AlertAct.Kind.Offers -> act.offer?.takeIf { press == AlertPress.Accept || press == AlertPress.Counter || press == AlertPress.Decline }?.let { MyListing(lot, AlertStep(press, it)) }
+                AlertAct.Kind.Answer, AlertAct.Kind.Reply -> null
+            }
+        }
+
+        /** What a shortcut under the app's icon opens ([au.com.tyrebiter.app.IconShortcuts]). */
+        fun held(shortcut: String): Route? = when (shortcut) {
+            "search" -> Search
+            "watchlist" -> Watchlists
+            "listings" -> MyListings()
+            "sell" -> ListItem()
+            else -> null
+        }
+
         /** The legal documents' pages on the website, by the document each shows (LEGAL_PAGES' paths). */
         val LEGAL_DOCS = mapOf("terms" to "terms", "seller-agreement" to "seller-terms", "website-terms" to "website-terms", "privacy" to "privacy")
     }
+}
+
+/** A listing's step, after its number in its key ("lot:10716|Accept|31|2"), or nothing. */
+private val AlertStep?.key: String get() = if (this == null) "" else "|${press.name}|${offer ?: ""}|$time"
+
+/** A listing's number and its step, as its key has them. */
+private fun stepped(text: String): Pair<Long, AlertStep?>? {
+    val parts = text.split('|')
+    val id = parts[0].toLongOrNull() ?: return null
+    if (parts.size != 4) return id to null
+    val press = AlertPress.entries.firstOrNull { it.name == parts[1] } ?: return id to null
+    return id to AlertStep(press, parts[2].toLongOrNull(), parts[3].toIntOrNull() ?: 0)
 }
 
 /** A link's value for [name] ("?cat=trailers"), read the way a browser reads it, or null when it's not there or empty. */

@@ -18,6 +18,8 @@ import androidx.core.content.edit
 import au.com.tyrebiter.app.BuildConfig
 import au.com.tyrebiter.app.MainActivity
 import au.com.tyrebiter.app.R
+import au.com.tyrebiter.app.data.AlertActWords
+import au.com.tyrebiter.app.data.AlertSaid
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.messaging.FirebaseMessaging
@@ -98,23 +100,41 @@ object Push {
         }
     }
 
-    /** Shows an alert that arrived while the app was open (closed, Android shows it from the message itself). */
-    fun show(context: Context, title: String, body: String, link: String?, channel: String, unread: Int?) {
+    /** Every alert the app draws is told apart by its [Alert.tag]. */
+    internal const val ID = 1
+
+    /** Shows an alert that arrived while the app was open, or one with buttons (closed, Android shows any other from the
+     *  message itself). */
+    fun show(context: Context, alert: Alert, words: AlertActWords) = post(context, alert) {
+        AlertButtons.of(context, alert, words).forEach(::addAction)
+    }
+
+    /** What an alert says once it's been answered from: that it's gone, for a few seconds, with what they wrote; or, under a
+     *  title of its own, why it hasn't. */
+    fun answered(context: Context, alert: Alert, said: AlertSaid, typed: String) =
+        post(context, alert.copy(title = said.title ?: alert.title, body = said.body)) {
+            if (said.ok) setSilent(true).setTimeoutAfter(GONE_AFTER).setRemoteInputHistory(arrayOf(typed.trim()))
+        }
+
+    private const val GONE_AFTER = 6_000L
+
+    private fun post(context: Context, alert: Alert, more: NotificationCompat.Builder.() -> Unit) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && Build.VERSION.SDK_INT >= 33) return
-        val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply { if (!link.isNullOrEmpty()) putExtra(LINK, link) }
-        val tap = PendingIntent.getActivity(context, (link ?: title).hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val n = NotificationCompat.Builder(context, if (channel == BIDS) BIDS else UPDATES)
+        val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply { if (!alert.link.isNullOrEmpty()) putExtra(LINK, alert.link) }
+        val tap = PendingIntent.getActivity(context, alert.tag.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = NotificationCompat.Builder(context, if (alert.channel == BIDS) BIDS else UPDATES)
             .setSmallIcon(R.drawable.ic_notify)
             .setColor(ContextCompat.getColor(context, R.color.blue))
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentTitle(alert.title)
+            .setContentText(alert.body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(alert.body))
             .setAutoCancel(true)
             .setContentIntent(tap)
-            .apply { if (unread != null && unread > 0) setNumber(unread) }
+            .apply { if (alert.unread != null && alert.unread > 0) setNumber(alert.unread) }
+            .apply(more)
             .build()
         try {
-            NotificationManagerCompat.from(context).notify((link ?: title).hashCode(), n)
+            NotificationManagerCompat.from(context).notify(alert.tag, ID, n)
         } catch (_: SecurityException) {
             // turned off since: nothing to show
         }

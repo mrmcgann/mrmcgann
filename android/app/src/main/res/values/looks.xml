@@ -3,4 +3,6 @@
 <resources>
     <!-- the page's colour, behind the app before it draws -->
     <color name="page">#FFFFFF</color>
+    <!-- behind each icon under the app's own, when it's held -->
+    <color name="shortcut">#F5F5F7</color>
 </resources>

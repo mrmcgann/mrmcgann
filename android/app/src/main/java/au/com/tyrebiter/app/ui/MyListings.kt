@@ -53,6 +53,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import au.com.tyrebiter.app.data.AlertStep
 import au.com.tyrebiter.app.data.BuyWords
 import au.com.tyrebiter.app.data.FellThrough
 import au.com.tyrebiter.app.data.FixedOfferCheck
@@ -431,8 +432,14 @@ fun SellerQuestionsBox(questions: List<SellerQuestion>, showListing: Boolean, sh
 
 /** One of the seller's own listings: the screen runs the calls; [MyListingContent] only draws. */
 @Composable
-fun MyListingScreen(id: Long, shared: Shared, nav: Nav) {
+fun MyListingScreen(
+    id: Long, shared: Shared, nav: Nav,
+    /** An offer's answer asked for from its alert (migration 174). */
+    step: AlertStep? = null,
+) {
     val member = LocalMember.current
+    // asked once: not again when they're back on this page, or in the app
+    var asked by rememberSaveable { mutableStateOf(step == null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var state by remember(id) { mutableStateOf<Load<MyListing>>(Load.Loading) }
@@ -464,7 +471,7 @@ fun MyListingScreen(id: Long, shared: Shared, nav: Nav) {
             Load.Missing -> Empty(shared.words.mine.edit["edit_not_yours"].orEmpty(), "", Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp))
             Load.Failed -> CantReach({ scope.launch { load() } }, Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp))
             is Load.Ready<MyListing> -> Refreshable(::load) {
-                MyListingContent(s.value, questions, days, shared, nav, mineActions(member, context) { load() })
+                MyListingContent(s.value, questions, days, shared, nav, mineActions(member, context) { load() }, step.takeUnless { asked }) { asked = true }
             }
         }
     }
@@ -479,7 +486,11 @@ private data class Decision(val action: String, val offerId: String?, val text: 
  * listing it again), its buyers' questions, the bids and feedback.
  */
 @Composable
-fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: SellingDays, shared: Shared, nav: Nav, actions: MineActions) {
+fun MyListingContent(
+    l: MyListing, questions: List<SellerQuestion>, days: SellingDays, shared: Shared, nav: Nav, actions: MineActions,
+    /** An offer's answer asked for from its alert, for the box it's in to take: down to it. */
+    asked: AlertStep? = null, taken: () -> Unit = {},
+) {
     val member = LocalMember.current
     val scope = rememberCoroutineScope()
     val now = LocalNow.current
@@ -494,6 +505,7 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
     val planAt = remember(l.id) { FloatArray(2) }
     val planBox = Modifier.onPlaced { planAt[0] = it.positionInParent().y }
     val planLine = Modifier.onPlaced { planAt[1] = it.positionInParent().y }
+    val offersAt = remember(l.id) { FloatArray(1) }
     var deleting by remember(l.id) { mutableStateOf(false) }
     var ending by remember(l.id) { mutableStateOf<String?>(null) }
     var deciding by remember(l.id) { mutableStateOf<Decision?>(null) }
@@ -557,7 +569,12 @@ fun MyListingContent(l: MyListing, questions: List<SellerQuestion>, days: Sellin
         said?.let { (text, ok) -> Notice(text, ok = ok) }
         if ((l.status == "live" || l.status == "scheduled") && l.hasReserve) ReserveBox(l, shared, actions)
         // the offers on it (migration 150): whether it takes them, the ones to answer, and the earlier ones
-        l.priceOffers?.let { SellerOffersBox(l, it, shared, nav, actions) }
+        l.priceOffers?.let {
+            SellerOffersBox(l, it, shared, nav, actions, Modifier.onPlaced { box -> offersAt[0] = box.positionInParent().y }, asked) {
+                taken()
+                scope.launch { scroll.animateScrollTo(offersAt[0].toInt()) }
+            }
+        }
         // a vehicle's background check (migration 157): what buyers see, and what its seller can do about it
         if (l.status == "live" || l.status == "scheduled") l.background?.let { check ->
             SellerBackgroundBox(l.id, check, shared, nav, actions) {

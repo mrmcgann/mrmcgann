@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import au.com.tyrebiter.app.data.AlertPress
+import au.com.tyrebiter.app.data.AlertStep
 import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.BuyWords
@@ -182,6 +184,14 @@ fun OfferBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
                 if (still) looking()
             }
         }
+    }
+
+    // a counter-offer's answer, asked for from its alert
+    LaunchedEffect(model.asked) {
+        val step = model.asked
+        if ((step != AlertPress.Accept && step != AlertPress.Decline) || offer?.status != "countered") return@LaunchedEffect
+        model.asked = null
+        if (step == AlertPress.Accept) open(OfferSheet.Accepting) else asking = OfferAsk.Decline
     }
 
     val v = mine?.let { MakeOffer.mine(it, zone, w) }
@@ -475,7 +485,11 @@ private enum class SellerAsk { Accept, Decline, Counter, Back }
  * the words the website's (shared.json "words.mine.offers").
  */
 @Composable
-fun SellerOffersBox(l: MyListing, offers: ListingOffers, shared: Shared, nav: Nav, actions: MineActions, modifier: Modifier = Modifier) {
+fun SellerOffersBox(
+    l: MyListing, offers: ListingOffers, shared: Shared, nav: Nav, actions: MineActions, modifier: Modifier = Modifier,
+    /** An offer's answer asked for from its alert (migration 174): asked here once, and [taken]. */
+    asked: AlertStep? = null, taken: () -> Unit = {},
+) {
     val member = LocalMember.current
     val scope = rememberCoroutineScope()
     val w = shared.words.mine.offers
@@ -518,6 +532,19 @@ fun SellerOffersBox(l: MyListing, offers: ListingOffers, shared: Shared, nav: Na
         problem = null
         amount = ""
         step = o.id to what
+    }
+
+    // the offer an alert's button was for, with that answer asked: nothing when it's been answered or has run out since
+    LaunchedEffect(asked) {
+        val step = asked ?: return@LaunchedEffect
+        taken()
+        val o = offers.open.firstOrNull { it.id == step.offer && it.status == "open" } ?: return@LaunchedEffect
+        when (step.press) {
+            AlertPress.Accept -> start(o, SellerAsk.Accept)
+            AlertPress.Decline -> start(o, SellerAsk.Decline)
+            AlertPress.Counter -> if (offers.max == null || offers.max > o.amount) start(o, SellerAsk.Counter)
+            else -> Unit
+        }
     }
 
     OfferPanel(if (offers.open.isEmpty()) w["title"] else "${w["title"]} (${offers.open.size})", modifier.testTag("seller-offers")) {

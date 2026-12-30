@@ -75,7 +75,7 @@ for (const f of files("android/app/src/main/java/au/com/tyrebiter/app/ui", ".kt"
   const n = (fs.readFileSync(new URL(f, repo), "utf8").match(/Color\(0x/g) ?? []).length;
   if (n || ALLOWED[f]) ok(`${path.basename(f)}: no colour of its own`, n <= (ALLOWED[f] ?? 0), `${n}`);
 }
-for (const f of files("ios/Tyrebiter/Sources", ".swift").filter((x) => !x.endsWith("Looks.swift") && !x.endsWith("Theme.swift"))) {
+for (const f of ["ios/Tyrebiter/Sources", "ios/Shared", "ios/Watch"].flatMap((dir) => files(dir, ".swift")).filter((x) => !x.endsWith("Looks.swift") && !x.endsWith("Theme.swift"))) {
   const n = (fs.readFileSync(new URL(f, repo), "utf8").match(/Color\(hex: 0x/g) ?? []).length;
   if (n || ALLOWED[f]) ok(`${path.basename(f)}: no colour of its own`, n <= (ALLOWED[f] ?? 0), `${n}`);
 }

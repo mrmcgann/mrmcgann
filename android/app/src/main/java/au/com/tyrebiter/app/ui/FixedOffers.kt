@@ -14,6 +14,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import au.com.tyrebiter.app.data.AlertPress
 import au.com.tyrebiter.app.data.DeliveryDraft
 import au.com.tyrebiter.app.data.FixedAsk
 import au.com.tyrebiter.app.data.FixedOfferBrief
@@ -98,6 +100,19 @@ fun FixedOfferBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, m
         }
     }
 
+    fun accept() {
+        msg = null
+        if (!member.signedIn) nav.signIn(Route.Listing(lot.id)) else accepting = 1
+    }
+
+    // its answer, asked for from the alert that said they'd got it
+    LaunchedEffect(model.asked) {
+        val step = model.asked
+        if ((step != AlertPress.Accept && step != AlertPress.Decline) || o == null || !FixedOffers.lines(o, shared.zone(o.state ?: lot.state), w).open) return@LaunchedEffect
+        model.asked = null
+        if (step == AlertPress.Accept) accept() else declining = true
+    }
+
     if (o != null) {
         val v = FixedOffers.lines(o, shared.zone(o.state ?: lot.state), w)
         Filled(if (v.open) C.sun else C.panel, modifier.fillMaxWidth().testTag("fixed-offer")) {
@@ -118,10 +133,7 @@ fun FixedOfferBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, m
                         PillButton(w["keep"], { declining = false }, Modifier.fillMaxWidth(), kind = ButtonKind.White)
                     }
                 } else {
-                    PillButton(MemberWords.fill(w["accept"], mapOf("price" to Words.money(o.price))), {
-                        msg = null
-                        if (!member.signedIn) nav.signIn(Route.Listing(lot.id)) else accepting = 1
-                    }, Modifier.fillMaxWidth().testTag("fixed-accept"), enabled = !busy)
+                    PillButton(MemberWords.fill(w["accept"], mapOf("price" to Words.money(o.price))), ::accept, Modifier.fillMaxWidth().testTag("fixed-accept"), enabled = !busy)
                     PillButton(w["decline"], { declining = true }, Modifier.fillMaxWidth().testTag("fixed-decline"), kind = ButtonKind.White, enabled = !busy)
                 }
             } else {

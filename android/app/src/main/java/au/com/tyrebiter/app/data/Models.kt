@@ -420,6 +420,10 @@ data class SharedWords(
     val account: AccountWords = AccountWords(),
     val notifications: Map<String, String> = emptyMap(),
     val alerts: AlertWords = AlertWords(),
+    /** What can be done from an alert itself (migration 174): its buttons, and what's said once it's answered. */
+    val acts: AlertActWords = AlertActWords(),
+    /** What's under the app's icon when it's held, by the screen each opens. */
+    val shortcuts: Map<String, ShortcutWords> = emptyMap(),
     val remind: RemindWords = RemindWords(),
     val watch: WatchWords = WatchWords(),
     val balance: BalanceWords = BalanceWords(),

@@ -17,18 +17,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
+import au.com.tyrebiter.app.push.AlertButtons
 import au.com.tyrebiter.app.push.PermissionQuestion
 import au.com.tyrebiter.app.push.Push
 import au.com.tyrebiter.app.ui.LocalCardPayer
+import au.com.tyrebiter.app.ui.Route
 import au.com.tyrebiter.app.ui.Shortcut
 import au.com.tyrebiter.app.ui.TyrebiterApp
 import au.com.tyrebiter.app.ui.TyrebiterTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** A FragmentActivity (a ComponentActivity too): Android's fingerprint and face check before a saved card pays needs one. */
 class MainActivity : FragmentActivity() {
     private val app get() = application as TyrebiterApplication
     private val shared get() = app.shared
     private var link by mutableStateOf<String?>(null)
+    /** A listing at the step a button on an alert asked for (migration 174), or what a shortcut under the app's icon opens. */
+    private var asked by mutableStateOf<Route?>(null)
     private val question = PermissionQuestion()
     /** Android's own question about alerts (Android 13 and later), asked when the member first watches something or from Alerts. */
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { question.answered(it) }
@@ -42,13 +49,19 @@ class MainActivity : FragmentActivity() {
         app.alerts.asker = {
             if (Build.VERSION.SDK_INT >= 33) question.ask { permission.launch(Manifest.permission.POST_NOTIFICATIONS) } else true
         }
-        // a link the app was opened with (not again after the phone turns)
-        if (savedInstanceState == null) link = linkOf(intent)
+        // what the app was opened with (not again after the phone turns)
+        if (savedInstanceState == null) {
+            follow(intent)
+            lifecycleScope.launch(Dispatchers.Default) { IconShortcuts.set(applicationContext, shared.words.shortcuts) }
+        }
         setContent {
             CompositionLocalProvider(LocalCardPayer provides cards) {
                 TyrebiterTheme {
-                    TyrebiterApp(app.api, shared, BuildConfig.SITE_URL, app.member, link, version = BuildConfig.VERSION_NAME, reach = app.reach,
-                        keepStatusPage = { page -> app.statusPrefs.edit { putString("page", page) } }) { link = null }
+                    TyrebiterApp(app.api, shared, BuildConfig.SITE_URL, app.member, link, asked, version = BuildConfig.VERSION_NAME, reach = app.reach,
+                        keepStatusPage = { page -> app.statusPrefs.edit { putString("page", page) } }) {
+                        link = null
+                        asked = null
+                    }
                 }
             }
         }
@@ -56,7 +69,13 @@ class MainActivity : FragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        linkOf(intent)?.let { link = it }
+        follow(intent)
+    }
+
+    /** What the app was opened for: a button on an alert, a shortcut under its icon, else a link. */
+    private fun follow(intent: Intent?) {
+        val pressed = intent?.let { AlertButtons.pressed(this, it) ?: IconShortcuts.pressed(this, it) }
+        if (pressed != null) asked = pressed else linkOf(intent)?.let { link = it }
     }
 
     /** Ctrl and a key that nothing on screen wanted: the app's own shortcuts. */
