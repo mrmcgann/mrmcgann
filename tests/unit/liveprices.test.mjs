@@ -118,6 +118,23 @@ ok('and theirs once it\'s sold, by that or by their purchase', isWinner({ winner
     JSON.stringify([clockSaid('1700000000000 1700000020123', 'x'), clockSaid('nonsense', 'Thu, 31 Dec 2026 00:00:00 GMT'), clockSaid('5 4', null), clockSaid(null, null)]));
 }
 
+// ---- the edge, and the live service on its own servers
+{
+  const tf = read('infra/fastly.tf'), live = read('infra/live.tf'), prices = read('api/src/Tyrebiter.Api/Data/LiveTeller.cs');
+  const number = (k) => Number(new RegExp(`${k} \\{ get; set; \\} = ([\\d_]+);`).exec(prices)[1].replaceAll('_', ''));
+  const when = (name) => new RegExp(`name\\s+= "${name}"[\\s\\S]*?statement = "(.*)"`).exec(tf)[1].replaceAll('\\"', '"');
+  ok('live prices go to their own servers, and nothing else does', when('to-live') === 'req.url.path == "/api/live"' && when('to-api') === 'req.url.path ~ "^/(api|go|c)/" && req.url.path != "/api/live"', [when('to-live'), when('to-api')].join(' | '));
+  const waits = Number(/live_wait = <<-VCL[\s\S]*?first_byte_timeout = (\d+)s/.exec(tf)[1]), backend = Number(/name\s+= "live"[\s\S]*?first_byte_timeout = (\d+)/.exec(tf)[1]);
+  ok('the edge waits longer than anyone is kept, and so does each screen', waits * 1000 > number('HoldMs') + 5000 && backend === waits * 1000 && LIVE.wait * 1000 > number('HoldMs') + 5000 && LIVE.wait < waits, `${waits} ${backend} ${LIVE.wait}`);
+  ok('each server turns people away before Cloud Run would', number('Most') < Number(/max_instance_request_concurrency = (\d+)/.exec(live)[1]));
+  ok('there is always more than one', Number(/variable "live_min_instances"[\s\S]*?default\s+= (\d+)/.exec(read('infra/variables.tf'))[1]) > 1);
+  // the database's address and the edge's own secret: it can't take a payment, send a message or read a photo
+  ok('it knows nothing else the API does', JSON.stringify([...live.matchAll(/^\s*name\s+= "([A-Z][A-Za-z]+__[A-Za-z_]+)"/gm)].map((m) => m[1])) === '["Server__Only","ConnectionStrings__Database","Edge__Secret"]'
+    && /for_each\s+= toset\(\["database-url", "edge-secret"\]\)/.test(live) && /toset\(\["roles\/alloydb\.client", "roles\/monitoring\.metricWriter"\]\)/.test(live));
+  ok('a bid counts from when it reached the edge, which only the edge says', /destination\s+= "http\.X-Received"\s+source\s+= "time\.start\.msec"\s+request_condition = "from-visitor"/.test(tf));
+  ok('and every answer says when it was asked for and when it left', /set resp\.http\.X-Now = time\.start\.msec \+ " " \+ var\.now;/.test(tf) && /set var\.now \+= std\.atoi\(time\.elapsed\.msec\);/.test(tf));
+}
+
 console.log(`liveprices: ${pass} passed, ${fails.length} failed`);
 fails.forEach((f) => console.log('FAIL: ' + f));
 process.exit(fails.length ? 1 : 0);

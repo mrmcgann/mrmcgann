@@ -177,6 +177,22 @@ public static partial class HealthChecks
             ? new("auctions.closing", AreaClock, "fail", $"{Plural(overdue, "auction")} past {(overdue == 1 ? "its" : "their")} end time {(overdue == 1 ? "hasn't" : "haven't")} closed",
                 Truthy(overdueFor) ? $"The oldest ended {Ago(overdueFor!.Value)} ago. Bidders are waiting for a result." : null, "Press Run the clock now. If they still don't close, ask Claude.", "run-clock", overdue)
             : new("auctions.closing", AreaClock, "ok", "Auctions are closing on time", Value: 0));
+        // and on the second they say (migration 177): every server says so each minute that it's there to, once any has been
+        if (Since(MarkOf(s, "closer")?["at"], now) is { } closer)
+        {
+            var last = MarkOf(s, "closed");
+            var how = last?["value"] as JsonObject;
+            var n = WholeOf(how?["closed"]);
+            var secs = Math.Ceiling(WholeOf(how?["ms"]) / 1000d);
+            Add(closer > 5 * Min
+                ? new("auctions.second", AreaClock, "warn", $"Auctions aren't closing on the second (the servers stopped watching for it {Ago(closer)} ago)",
+                    "They still close, up to a minute late: the clock does it each minute. Until then their pages say the result's being worked out.",
+                    "Every API server closes them, so look at the errors below and at the API's logs, or ask Claude.", Value: Js.Round(closer / 1000))
+                : n != 0 && secs > 60 && Since(last?["at"], now) is { } lastAt && lastAt < 60 * Min
+                    ? new("auctions.second", AreaClock, "warn", $"{Plural(n, "listing")} took {Ago(secs * 1000)} to close",
+                        "Thousands closing at once take a little while, the ones with bids first. Bids in the meantime don't count.", "If it keeps happening on the hour, ask Claude to look at what's slow.", Value: secs)
+                    : new("auctions.second", AreaClock, "ok", n != 0 ? $"Auctions close on the second (the last {(n == 1 ? "one" : Js.Locale(n))} within {Plural(secs, "second")})" : "Auctions close on the second", Value: secs));
+        }
         var offers = Num(s["offers_overdue"]);
         Add(offers > 0
             ? new("offers.closing", AreaClock, "warn", $"{Plural(offers, "listing")} still in offers after {(offers == 1 ? "its" : "their")} decision time", null, "Press Run the clock now.", "run-clock", offers)
@@ -397,6 +413,27 @@ public static partial class HealthChecks
                     ? new("website.up", AreaWeb, "warn", $"Pages are slow: {string.Join(", ", slowPages.Select((r) => $"{r.Path} {Js.ToFixed(r.Ms / 1000, 1)} s"))}", $"Tested {Ago(age)} ago.",
                         "Usually the database or a slow outside service. Check the database checks above.")
                     : new("website.up", AreaWeb, "ok", $"The site loads ({string.Join(", ", rs.Select((r) => $"{r.Path} {S(Js.Round(r.Ms))} ms"))})", $"Tested {Ago(age)} ago."));
+        }
+
+        // live prices (migration 177): the live service says each minute whether it's hearing of changes; nothing until it first has. Every
+        // screen looks for itself when it isn't, so nobody's paged for it
+        var toldAt = Since(MarkOf(s, "live")?["at"], now);
+        var deafAt = Since(MarkOf(s, "live_deaf")?["at"], now);
+        if (toldAt is not null || deafAt is not null)
+        {
+            var heardAt = Math.Min(toldAt ?? double.PositiveInfinity, deafAt ?? double.PositiveInfinity);
+            var round = WholeOf((MarkOf(s, "live")?["value"] as JsonObject)?["ms"]);
+            Add(heardAt > 5 * Min
+                ? new("website.live", AreaWeb, "warn", $"Live prices have stopped (the live service last said so {Ago(heardAt)} ago)",
+                    "Prices still change on every screen, a few seconds late: each one looks for itself.",
+                    "In Google Cloud → Cloud Run, look at the live service and its logs. If the database's in trouble, that's why: see the checks above.", Value: Js.Round(heardAt / 1000))
+                : deafAt is { } d && d < 2 * Min
+                    ? new("website.live", AreaWeb, "warn", "A live server isn't hearing of new prices", "It's asking the database for them instead, so they're about a second late on the screens that follow it.",
+                        "It opens its line to the database again by itself. If this stays, ask Claude to look at the live service's logs.", Value: WholeOf((MarkOf(s, "live_deaf")?["value"] as JsonObject)?["seconds"]))
+                    : round > 2000
+                        ? new("website.live", AreaWeb, "warn", $"Live prices are slow ({Js.ToFixed(round / 1000, 1)} s to get round)", "That's from a bid being in to every screen hearing of it.",
+                            "Usually the database is busy: see the checks above.", Value: round)
+                        : new("website.live", AreaWeb, "ok", $"Live prices are working ({S(round)} ms to get round)", Value: round));
         }
 
         // ---- Setup (the live site only)
@@ -1048,6 +1085,9 @@ public static partial class HealthChecks
                 "We've stopped asking, so nothing else waits on it, and look every minute for it to come back. Check its own status page. If it says it's fine, it's us: check our account with it, and its key.",
                 Value: gone.Count);
     }
+
+    /// <summary>One of <c>health_marks</c> as the snapshot has it: when (<c>at</c>) and what (<c>value</c>).</summary>
+    private static JsonObject? MarkOf(JsonObject s, string key) => (s["marks"] as JsonObject)?[key] as JsonObject;
 
     private static double WholeOf(JsonNode? v) => Js.Number(v) is var n && !double.IsNaN(n) ? Math.Max(0, Js.Round(n)) : 0;
 

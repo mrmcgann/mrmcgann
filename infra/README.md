@@ -1,7 +1,7 @@
 # Production on Google Cloud and Fastly
 
-Everything Tyrebiter runs on, as Terraform: the network, the database (AlloyDB), the API and the website (Cloud Run),
-files (Cloud Storage), images (Artifact Registry), secrets (Secret Manager), queues (Pub/Sub), reporting (BigQuery),
+Everything Tyrebiter runs on, as Terraform: the network, the database (AlloyDB), the API, live prices and the website (Cloud
+Run), files (Cloud Storage), images (Artifact Registry), secrets (Secret Manager), queues (Pub/Sub), reporting (BigQuery),
 the clock (Cloud Scheduler), the edge (Fastly) and the status page kept apart from it all (a bucket behind Google's own
 load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
 `docs/rebuild-plan.md` says why it's built this way.
@@ -56,9 +56,9 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
    them. As AlloyDB can't let the server's role (`service_role`) skip row-level security, it gives it a policy of its own
    on every table that has it, and it lets the API's own login (`tyrebiter_api`, which owns nothing) act as each caller.
    It's safe to run again: each deploy runs it first, and only what hasn't run, runs.
-6. **The first images** come from CI (`gcloud run deploy api --image ...`, the same for `web`, and `gcloud run jobs
-   update database --image ...` with the API's image); after that every deploy is CI's, and Terraform never rolls an
-   image back.
+6. **The first images** come from CI (`gcloud run deploy api --image ...`, the same for `web`, and with the API's image
+   `gcloud run deploy live --image ...` (live prices: the same program, doing only that) and `gcloud run jobs update
+   database --image ...`); after that every deploy is CI's, and Terraform never rolls an image back.
 7. **DNS**: when it's time to go live, point `tyrebiter.com.au` and `www` at Fastly and add the certificate
    records from `terraform output certificate_challenges`.
 8. **The clock**: the three Cloud Scheduler jobs start paused: `clock` (what people are waiting for: listings that
@@ -341,6 +341,9 @@ What each part does about it is in CLAUDE.md, "When something breaks", and `test
 - **AlloyDB fails over** to its standby in the other zone: a minute or so. The servers leave it alone, show what they have, and carry
   on by themselves. If nobody could bid for two minutes or more, auctions due to close then get more time by themselves (Admin → Site
   status shows each time, and turns that off).
+- **Live prices stop** (`live.tf`; docs/legal-basis.md section 130): nothing else depends on them. Every screen asks the API every few
+  seconds instead (every two in an auction's last two minutes), and is told straight away again once they're back, all by itself. Site
+  health says when the service has stopped or isn't hearing of changes.
 - **A company isn't answering**: Admin → Site health says which, since when and what stops, and the status page says what members would
   notice after five minutes. There's nothing to do here but wait, or see that company's own status page.
 - **All of Sydney**: build 27 (a second city). Until then the status page, which is in Melbourne too, says what our team posts from GitHub
@@ -352,7 +355,8 @@ The database is the biggest cost: it starts at 4 vCPUs with a standby in a secon
 (`database_cpus`, `read_pool_nodes`), and grows with the traffic without downtime. In the launch-day test
 (`tests/load/RESULTS.md`) someone looking round cost it about 2 thousandths of a second of processor for each answer that
 got past Fastly, so 4 vCPUs half busy is about a thousand of those a second. Cloud Run keeps two instances of
-each service warm (`*_min_instances`) and adds more in a rush. The search engine is the host's price for two
+each service warm (`*_min_instances`) and adds more in a rush. Live prices' are small (1 vCPU, 1 GB) and always on, since they're
+always listening: one answers everyone who's watching up to 950 different auctions (or watchlists), however many of them there are. The search engine is the host's price for two
 small nodes (Elastic Cloud or OpenSearch), and only if it's ever set up (step 12: not needed to launch). Fastly's Next-Gen WAF and DDoS protection are on
 Fastly's quote. The status page's load balancer is Google's minimum for forwarding rules (US$0.025 an hour, about US$18 a
 month; its two rules are within the first five), and its bucket and CDN a few cents more. The outside watcher runs on

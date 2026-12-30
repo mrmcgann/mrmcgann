@@ -288,6 +288,20 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
     ? { key: "auctions.closing", area: AREA_CLOCK, status: "fail", title: `${plural(overdue, "auction")} past ${overdue === 1 ? "its" : "their"} end time ${overdue === 1 ? "hasn't" : "haven't"} closed`,
         detail: overdueFor ? `The oldest ended ${ago(overdueFor)} ago. Bidders are waiting for a result.` : undefined, fix: "Press Run the clock now. If they still don't close, ask Claude.", action: "run-clock", value: overdue }
     : { key: "auctions.closing", area: AREA_CLOCK, status: "ok", title: "Auctions are closing on time", value: 0 });
+  // and on the second they say (migration 177): every server says so each minute that it's there to, once any has been
+  const whole = (v: unknown) => Math.max(0, Math.round(Number(v) || 0));
+  const closer = since(s.marks?.closer?.at, now);
+  if (closer != null) {
+    const last = s.marks?.closed, lastAt = since(last?.at, now), n = whole(last?.value?.closed), secs = Math.ceil(whole(last?.value?.ms) / 1000);
+    add(closer > 5 * MIN
+      ? { key: "auctions.second", area: AREA_CLOCK, status: "warn", title: `Auctions aren't closing on the second (the servers stopped watching for it ${ago(closer)} ago)`,
+          detail: "They still close, up to a minute late: the clock does it each minute. Until then their pages say the result's being worked out.",
+          fix: "Every API server closes them, so look at the errors below and at the API's logs, or ask Claude.", value: Math.round(closer / 1000) }
+      : n && secs > 60 && lastAt != null && lastAt < 60 * MIN
+        ? { key: "auctions.second", area: AREA_CLOCK, status: "warn", title: `${plural(n, "listing")} took ${ago(secs * 1000)} to close`,
+            detail: "Thousands closing at once take a little while, the ones with bids first. Bids in the meantime don't count.", fix: "If it keeps happening on the hour, ask Claude to look at what's slow.", value: secs }
+        : { key: "auctions.second", area: AREA_CLOCK, status: "ok", title: n ? `Auctions close on the second (the last ${n === 1 ? "one" : n.toLocaleString("en-AU")} within ${plural(secs, "second")})` : "Auctions close on the second", value: secs });
+  }
   const offers = s.offers_overdue || 0;
   add(offers > 0
     ? { key: "offers.closing", area: AREA_CLOCK, status: "warn", title: `${plural(offers, "listing")} still in offers after ${offers === 1 ? "its" : "their"} decision time`, fix: "Press Run the clock now.", action: "run-clock", value: offers }
@@ -469,6 +483,24 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
       : slow.length
         ? { key: "website.up", area: AREA_WEB, status: "warn", title: `Pages are slow: ${slow.map((r) => `${r.path} ${(r.ms / 1000).toFixed(1)} s`).join(", ")}`, detail: `Tested ${ago(age)} ago.`, fix: "Usually the database or a slow outside service. Check the database checks above." }
         : { key: "website.up", area: AREA_WEB, status: "ok", title: `The site loads (${probe.results.map((r) => `${r.path} ${Math.round(r.ms)} ms`).join(", ")})`, detail: `Tested ${ago(age)} ago.` });
+  }
+
+  // live prices (migration 177): the live service says each minute whether it's hearing of changes; nothing until it first has. Every
+  // screen looks for itself when it isn't, so nobody's paged for it
+  const toldAt = since(s.marks?.live?.at, now), deafAt = since(s.marks?.live_deaf?.at, now);
+  if (toldAt != null || deafAt != null) {
+    const heardAt = Math.min(toldAt ?? Infinity, deafAt ?? Infinity), round = whole(s.marks?.live?.value?.ms);
+    const meanwhile = "Prices still change on every screen, a few seconds late: each one looks for itself.";
+    add(heardAt > 5 * MIN
+      ? { key: "website.live", area: AREA_WEB, status: "warn", title: `Live prices have stopped (the live service last said so ${ago(heardAt)} ago)`, detail: meanwhile,
+          fix: "In Google Cloud → Cloud Run, look at the live service and its logs. If the database's in trouble, that's why: see the checks above.", value: Math.round(heardAt / 1000) }
+      : deafAt != null && deafAt < 2 * MIN
+        ? { key: "website.live", area: AREA_WEB, status: "warn", title: "A live server isn't hearing of new prices", detail: "It's asking the database for them instead, so they're about a second late on the screens that follow it.",
+            fix: "It opens its line to the database again by itself. If this stays, ask Claude to look at the live service's logs.", value: whole(s.marks?.live_deaf?.value?.seconds) }
+        : round > 2000
+          ? { key: "website.live", area: AREA_WEB, status: "warn", title: `Live prices are slow (${(round / 1000).toFixed(1)} s to get round)`, detail: "That's from a bid being in to every screen hearing of it.",
+              fix: "Usually the database is busy: see the checks above.", value: round }
+          : { key: "website.live", area: AREA_WEB, status: "ok", title: `Live prices are working (${round} ms to get round)`, value: round });
   }
 
   // ---- Setup (the live site only)

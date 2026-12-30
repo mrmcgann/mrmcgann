@@ -12050,6 +12050,14 @@
         "a": "As long as the seller chose, from 2 to 30 days, closing at the time on the listing (in the time where the item is). A bid in the last 2 minutes adds 2 minutes to the close, every time, so nobody is sniped."
       },
       {
+        "q": "Do I have to refresh the page to see new bids?",
+        "a": "No. While you're looking at a listing, its price, its bids and the time left change by themselves the moment somebody bids, on our website and in our apps. So do your watchlist and your own listings, and in search results, anything closing within the hour. The time left goes by our clock, so it's right even when your device's isn't."
+      },
+      {
+        "q": "Can I leave my bid to the last second?",
+        "a": "You can, but it won't help you win. A bid in the last 2 minutes gives everyone 2 more minutes, and a bid only counts if it reaches us before the auction closes, by our clock. A slow connection can take a few seconds, so bid with a little time to spare, or set an auto-bid and we'll bid for you while you're away."
+      },
+      {
         "q": "What's the difference between a bid and an auto-bid?",
         "a": "A bid goes in at the full amount you enter. With an auto-bid, you enter the most you'd pay, and we bid for you, one step at a time, only as far as it takes to keep you in front. To set one, turn on Auto-bid under the amount. When someone's bid is the same as an auto-bid set before it, the auto-bid stays in front, and so does the first of two that are the same. While bidding hasn't met the reserve, an auto-bid at or below the reserve goes in as your bid in full, and with a higher one your bid goes to the reserve, then we bid for you from there. Nobody else sees how high your auto-bid goes (once it's all in, it shows only as the current bid). You can raise it, or lower it to what you've already bid, until the auction closes."
       },
@@ -12179,7 +12187,7 @@
       },
       {
         "q": "How long does my auction run?",
-        "a": "You choose: 2 to 30 days after it goes live, closing at the hour you pick. A bid in the last 2 minutes adds 2 minutes, every time."
+        "a": "You choose: 2 to 30 days after it goes live, closing at the hour you pick, on the second. A bid in the last 2 minutes adds 2 minutes, every time."
       },
       {
         "q": "When does it go live?",
@@ -12577,15 +12585,15 @@
         ],
         "hits": [
           1,
-          32,
-          38,
-          39,
+          34,
           40,
           41,
           42,
-          67,
-          119,
-          130
+          43,
+          44,
+          69,
+          121,
+          132
         ]
       },
       {
@@ -12595,15 +12603,15 @@
         ],
         "hits": [
           1,
-          32,
-          38,
-          39,
+          34,
           40,
           41,
           42,
-          67,
-          119,
-          130
+          43,
+          44,
+          69,
+          121,
+          132
         ]
       },
       {
@@ -12614,17 +12622,17 @@
         ],
         "hits": [
           1,
-          28,
-          33,
-          34,
-          37,
-          38,
+          30,
+          35,
+          36,
+          39,
           40,
-          41,
           42,
-          51,
-          66,
-          80
+          43,
+          44,
+          53,
+          68,
+          82
         ]
       },
       {
@@ -12635,10 +12643,10 @@
         ],
         "hits": [
           10,
-          21,
           23,
-          44,
-          50
+          25,
+          46,
+          52
         ]
       },
       {
@@ -12651,11 +12659,11 @@
           14,
           16,
           19,
-          48,
-          49,
-          72,
-          91,
-          116
+          50,
+          51,
+          74,
+          93,
+          118
         ]
       },
       {
@@ -12665,9 +12673,9 @@
           "gst"
         ],
         "hits": [
-          41,
-          50,
-          96
+          43,
+          52,
+          98
         ]
       },
       {
@@ -12690,8 +12698,8 @@
         ],
         "hits": [
           0,
-          119,
-          122
+          121,
+          124
         ]
       },
       {
@@ -12700,18 +12708,18 @@
           "store"
         ],
         "hits": [
-          41,
-          42,
-          45,
-          51,
-          55,
-          60,
-          73,
-          83,
-          91,
-          92,
+          43,
+          44,
+          47,
+          53,
+          57,
+          62,
+          75,
+          85,
           93,
-          94
+          94,
+          95,
+          96
         ]
       },
       {
@@ -12721,8 +12729,8 @@
           "reply"
         ],
         "hits": [
-          55,
-          88
+          57,
+          90
         ]
       },
       {

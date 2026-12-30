@@ -174,7 +174,7 @@ private struct LitUp: ViewModifier {
             content
         } else {
             content.phaseAnimator([0.0, 0.45], trigger: moves) { price, light in
-                price.padding(.horizontal, 8).background(Palette.sun.opacity(light), in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(.horizontal, -8)
+                price.background { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Palette.sun).opacity(light).padding(.horizontal, -8) }
             } animation: { light in light > 0 ? .easeOut(duration: 0.12) : .easeOut(duration: 1.4) }
         }
     }

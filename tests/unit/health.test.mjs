@@ -100,6 +100,20 @@ c = run({ auctions_overdue: 4, auctions_overdue_since: iso(12 * 60_000) });
 ok('auctions not closing: fail', get(c, 'auctions.closing').status === 'fail' && /4 auctions past their end time haven't closed/.test(get(c, 'auctions.closing').title), get(c, 'auctions.closing').title);
 ok('auctions not closing: how long', /12 minutes/.test(get(c, 'auctions.closing').detail));
 ok('one auction: singular wording', /1 auction past its end time hasn't closed/.test(get(run({ auctions_overdue: 1 }), 'auctions.closing').title));
+// closing on the second, and live prices (migration 177): each says how it's going every minute, once it first has; nobody's paged for either
+const marked = (m) => run({ marks: Object.fromEntries(Object.entries(m).map(([k, [ago, value]]) => [k, { at: iso(ago), value: value || {} }])) });
+ok('on the second: nothing until a server first says so', !get(run(), 'auctions.second') && !get(run(), 'website.live'));
+ok('on the second: how close the last ones were', get(marked({ closer: [30_000], closed: [60_000, { closed: 12, ms: 1400 }] }), 'auctions.second').title === 'Auctions close on the second (the last 12 within 2 seconds)'
+  && get(marked({ closer: [30_000] }), 'auctions.second').title === 'Auctions close on the second');
+c = marked({ closer: [9 * 60_000], closed: [60_000, { closed: 12, ms: 1400 }] });
+ok("on the second: nobody's there to, so the clock does it", get(c, 'auctions.second').status === 'warn' && /stopped watching for it 9 minutes ago/.test(get(c, 'auctions.second').title) && /up to a minute late/.test(get(c, 'auctions.second').detail), get(c, 'auctions.second').title);
+ok('on the second: a rush that took too long', get(marked({ closer: [30_000], closed: [60_000, { closed: 20_000, ms: 95_000 }] }), 'auctions.second').status === 'warn'
+  && get(marked({ closer: [30_000], closed: [2 * 3600_000, { closed: 20_000, ms: 95_000 }] }), 'auctions.second').status === 'ok');
+ok('live prices: working', get(marked({ live: [30_000, { ms: 3, people: 900, listings: 40 }] }), 'website.live').title === 'Live prices are working (3 ms to get round)');
+ok('live prices: one that has stopped, one that can\'t hear, one that\'s slow', get(marked({ live: [6 * 60_000, { ms: 3 }] }), 'website.live').title === 'Live prices have stopped (the live service last said so 6 minutes ago)'
+  && /isn't hearing/.test(get(marked({ live: [10_000, { ms: 3 }], live_deaf: [60_000, { seconds: 40 }] }), 'website.live').title) && get(marked({ live: [10_000, { ms: 3 }], live_deaf: [3 * 60_000, { seconds: 40 }] }), 'website.live').status === 'ok'
+  && get(marked({ live: [10_000, { ms: 2600 }] }), 'website.live').title === 'Live prices are slow (2.6 s to get round)');
+ok('neither pages anyone', [marked({ closer: [3600_000], live: [3600_000] }), marked({ closer: [10], closed: [10, { closed: 9, ms: 9e6 }], live: [10, { ms: 1e6 }] })].every((x) => ['auctions.second', 'website.live'].every((k) => get(x, k).status === 'warn')));
 ok('offers overdue: warn', get(run({ offers_overdue: 2 }), 'offers.closing').status === 'warn');
 ok('sender stopped: warn (the clock also sends)', get(run({ clock: { ...healthy.clock, send: { started_at: iso(9 * 60_000), ms: 1, ok: true, failed: [] } } }), 'clock.sender').status === 'warn');
 

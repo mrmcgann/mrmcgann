@@ -205,6 +205,12 @@ export function clockCases() {
   const mer = rng(172);
   const chr = rng(175);
   const brk = rng(176);
+  // closing on the second and live prices (migration 177), from their own generator
+  const lvp = rng(177);
+  const closedMarks = [{ closed: 1, ms: 1004 }, { closed: 12, ms: 1980 }, { closed: 3000, ms: 15_900 }, { closed: 20_000, ms: 60_000 }, { closed: 20_000, ms: 60_001 }, { closed: 41_250, ms: 5_400_000 },
+    { closed: 0, ms: 90_000 }, { closed: '7', ms: '900' }, { closed: 1.4, ms: -3 }, { closed: 2 }, {}, null, 'x'];
+  const liveMarks = [{ ms: 3, people: 120, listings: 40 }, { ms: 0 }, { ms: 2000 }, { ms: 2001 }, { ms: 12_340 }, { ms: '45' }, { ms: 2.6 }, { ms: 'x' }, {}, null, 'x'];
+  const lvAges = [20_000, 59_000, 119_999, 120_000, 4 * 60_000, 5 * 60_000, 5 * 60_000 + 1, 40 * 60_000, 60 * 60_000, 26 * 3600_000];
   // what's stopped (migration 176): bidding, card payments we don't know the end of, and the companies we ask
   const outsideMarks = [{ down: [] }, { down: [{ company: 'stripe', from: iso(12 * 60_000), seen: iso(60_000), calls: 9, why: 'no answer in 10 seconds' }] }, { down: [{ company: 'stripe', from: pgIso(31 * 60_000), why: 'it answered 503' }] },
     { down: [{ company: 'github', from: iso(9 * 3600_000), why: null }] }, { down: [{ company: 'stripe', from: iso(30 * 60_000) }, { company: 'resend', from: iso(3 * 86400_000), why: 'call 0412 345 678' }, { company: 'claude', from: 'x' }, { company: 'verify' }, { company: 'photos', from: iso(-60_000) }] },
@@ -317,6 +323,11 @@ export function clockCases() {
       const kpick = (a) => a[Math.floor(brk() * a.length)];
       s.marks = { ...(s.marks || {}), ...(brk() < 0.7 ? { outside: { at: kpick([iso(kpick(ages)), pgIso(kpick(ages)), '']), value: kpick(outsideMarks) } } : {}),
         ...(brk() < 0.6 ? { payment_waits: { at: kpick([iso(kpick(ages)), null]), value: kpick(waitMarks) } } : {}), ...(brk() < 0.5 ? { site_minutes: { at: iso(kpick(ages)), value: kpick(minuteMarks) } } : {}) };
+    }
+    if (lvp() < 0.6) {
+      const lpick = (a) => a[Math.floor(lvp() * a.length)], at = () => lpick([iso, pgIso])(lpick(lvAges));
+      s.marks = { ...(s.marks || {}), ...(lvp() < 0.8 ? { closer: { at: at(), value: {} } } : {}), ...(lvp() < 0.7 ? { closed: { at: at(), value: lpick(closedMarks) } } : {}),
+        ...(lvp() < 0.8 ? { live: { at: at(), value: lpick(liveMarks) } } : {}), ...(lvp() < 0.3 ? { live_deaf: { at: at(), value: lpick([{ seconds: 34 }, { seconds: 4000 }, {}, 'x']) } } : {}) };
     }
     // the money ledger's daily check (migration 71), from its own generator so the cases before it stay as they were
     if (lr() < 0.4) {
