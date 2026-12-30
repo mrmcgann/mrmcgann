@@ -98,7 +98,7 @@ public static partial class TradeEndpoints
     /// (an auto-bid, and what a caller that doesn't say means), or with <c>auto</c> false a plain bid, all of which goes in
     /// (migration 154).
     /// </summary>
-    internal static async Task<IResult> Bid(HttpContext ctx, Db db, Outbox outbox)
+    internal static async Task<IResult> Bid(HttpContext ctx, Db db, Outbox outbox, Turns turns)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
@@ -107,7 +107,10 @@ public static partial class TradeEndpoints
         if (!double.IsFinite(amount) || amount <= 0) return Members.Fail("Enter a whole-dollar amount.");
         try
         {
-            var json = await db.ScalarAsync(who, "select place_bid($1, $2::numeric, $3)::text", [Js.Id(b.Number("lotId")), amount, !b.IsFalse("auto")]);
+            string? json;
+            var lot = Js.Id(b.Number("lotId"));
+            using (await turns.TakeAsync(lot ?? 0, ctx.RequestAborted))
+                json = await db.ScalarAsync(who, "select place_bid($1, $2::numeric, $3)::text", [lot, amount, !b.IsFalse("auto")]);
             var outbid = (string?)JsonNode.Parse(json ?? "{}")?["outbid_user"];
             if (outbid is not null && outbid != who.UserId.ToString()) outbox.Kick(ctx);
             return Edge.Json(json);
@@ -165,7 +168,7 @@ public static partial class TradeEndpoints
     /// marketplace's purchase (pay_method 'direct') is finished straight away: the buyer is told to pay the seller
     /// (finishBankInvoice() in src/lib/charges.ts). Anything else is left to the clock, which charges it within the minute.
     /// </summary>
-    internal static async Task<IResult> BuyNow(HttpContext ctx, Db db, Outbox outbox, Sales sales)
+    internal static async Task<IResult> BuyNow(HttpContext ctx, Db db, Outbox outbox, Sales sales, Turns turns)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
@@ -177,8 +180,9 @@ public static partial class TradeEndpoints
             var n = b.Number("quantity");
             var quantity = double.IsNaN(n) ? 1 : n == Math.Floor(n) && n is >= 0 and <= 100_000 ? (int)n : 0;
             var delivery = b.Text("delivery") is { Length: > 0 and <= 40 } key ? key : null;
-            invoiceId = await db.ScalarAsync(who, "select buy_now($1, $2, $3, $4)::text",
-                [Js.Id(b.Number("lotId")), quantity, delivery, ShipTo(b)]);
+            var lot = Js.Id(b.Number("lotId"));
+            using (await turns.TakeAsync(lot ?? 0, ctx.RequestAborted))
+                invoiceId = await db.ScalarAsync(who, "select buy_now($1, $2, $3, $4)::text", [lot, quantity, delivery, ShipTo(b)]);
         }
         catch (PostgresException e)
         {

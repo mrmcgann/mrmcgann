@@ -6,11 +6,11 @@ import { catchError, combineLatest, of, switchMap, tap } from 'rxjs';
 import { RATINGS, RATING_KEYS, sinceLine, summaryLine, type MemberProfile } from '@/lib/feedback';
 import { MEMBERSHIP_WORDS } from '@/lib/memberWords';
 import { dateLong } from '@/lib/format';
-import { Api, type CardLot } from '../../core/api';
+import { Api, type ListLot } from '../../core/api';
 import { LotCard } from '../../shared/lot-card';
 import { FavouriteSeller } from '../../shared/favourite-seller';
 
-type Member = MemberProfile & { lots: CardLot[] };
+type Member = MemberProfile & { lots: ListLot[] };
 
 /**
  * A member's profile (migration 48): who they are on Tyrebiter (their member name), their feedback from the people

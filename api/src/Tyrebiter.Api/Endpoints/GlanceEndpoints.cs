@@ -31,7 +31,7 @@ public static class GlanceEndpoints
         var json = await db.ScalarAsync(who, $"""
             with w as (select lot_id, remind, remind_hours, note, created_at from watchlist where user_id = auth.uid()),
                  b as (select lot_id, max_amount, max_amount > coalesce(plain_amount, 0) as auto, updated_at from max_bids where bidder_id = auth.uid()),
-                 o as (select (x->>'lot_id')::bigint as lot_id, x as doc from jsonb_array_elements(price_offers_waiting()) x),
+                 o as materialized (select (x->>'lot_id')::bigint as lot_id, x as doc from jsonb_array_elements(price_offers_waiting()) x),
                  soon as (select l.id from lots l where l.status = 'live' and l.id in (select lot_id from w union select lot_id from b) order by l.ends_at, l.id limit $2),
                  ids as (select id as lot_id from soon union select lot_id from o union select x::bigint from jsonb_array_elements_text(fixed_offers_waiting()) x)
             select jsonb_build_object(

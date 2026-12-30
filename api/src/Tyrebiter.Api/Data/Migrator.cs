@@ -126,7 +126,7 @@ public static partial class Migrator
             var (policies, grants) = await EnsureAsync(conn, ct);
             say($"Up to date: {pending.Count} migration{(pending.Count == 1 ? "" : "s")} run now, {All.Count} in all"
                 + (policies > 0 ? $", the server's policy added to {policies} table{(policies == 1 ? "" : "s")}" : "")
-                + (grants > 0 ? $", {ApiLogin} given {grants} role{(grants == 1 ? "" : "s")}" : "") + ".");
+                + (grants > 0 ? $", {ApiLogin} given {grants} right{(grants == 1 ? "" : "s")}" : "") + ".");
         }
         finally
         {
@@ -167,6 +167,14 @@ public static partial class Migrator
                     $"select exists (select 1 from pg_auth_members m where m.roleid = '{role}'::regrole and m.member = '{ApiLogin}'::regrole)", ct, tx);
                 if (has) continue;
                 await ExecAsync(conn, $"grant {role} to {ApiLogin}" + (modern ? " with inherit false, set true" : ""), ct, tx);
+                grants++;
+            }
+            // it reads the statements it asks most before it's any caller (Db.cs), so it has to be able to find what they name.
+            // Only find it: running or reading any of it is still each caller's to be allowed
+            foreach (var schema in new[] { "auth", "signin" })
+            {
+                if (await ScalarAsync<bool>(conn, $"select to_regnamespace('{schema}') is null or has_schema_privilege('{ApiLogin}', '{schema}', 'usage')", ct, tx)) continue;
+                await ExecAsync(conn, $"grant usage on schema {schema} to {ApiLogin}", ct, tx);
                 grants++;
             }
         }

@@ -1,7 +1,9 @@
 using System.Globalization;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Search;
 using Tyrebiter.Api.Services;
 
 namespace Tyrebiter.Api.Endpoints;
@@ -25,7 +27,7 @@ public static class SuggestEndpoints
     private static ILogger Log(HttpContext ctx) => ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.Suggest");
 
     /// <summary>GET: theirs, as cards in order; ?limit= at most that many (8 when it isn't said).</summary>
-    internal static async Task<IResult> Mine(HttpContext ctx, Db db, IOptions<SiteOptions> site)
+    internal static async Task<IResult> Mine(HttpContext ctx, Db db, SearchService search)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst(SignIn);
@@ -33,13 +35,10 @@ public static class SuggestEndpoints
             ? Math.Min(n, 24) : 8;
         try
         {
-            var json = await db.ScalarAsync(who, $"""
-                with m as (select my_suggestions($2::int) m),
-                     r as (select t.x::bigint lot_id, t.n from m, jsonb_array_elements_text(m.m->'items') with ordinality as t(x, n))
-                select jsonb_build_object('on', (select m->'on' from m),
-                  'items', coalesce((select jsonb_agg({PublicEndpoints.Card("l")} order by r.n) from r join lots l on l.id = r.lot_id), '[]'::jsonb))::text
-                """, [site.Value.PhotoBase, limit], ctx.RequestAborted);
-            return Edge.Json(json ?? """{"on":true,"items":[]}""");
+            var m = JsonNode.Parse(await db.ScalarAsync(who, "select my_suggestions($1::int)::text", [limit], ctx.RequestAborted) ?? "{}") as JsonObject ?? [];
+            return Edge.Json(new JsonParts()
+                .Add("on", m["on"]?.ToJsonString() ?? "true")
+                .Add("items", await search.CardsAsync([.. (m["items"] as JsonArray ?? []).Select((x) => (long)x!)])).Done());
         }
         catch (PostgresException e)
         {

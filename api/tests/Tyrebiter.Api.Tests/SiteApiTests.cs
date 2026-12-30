@@ -153,11 +153,12 @@ public sealed class SiteApiTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task OneNetworkCountsAtMost120ThingsAMinute()
+    public async Task OneNetworkCountsAtMost1200ThingsAMinute()
     {
+        // (a mobile company's whole network can look like one address)
         var client = api.CreateClient();
         var ip = Network();
-        for (var i = 0; i < 120; i++) Assert.Equal(HttpStatusCode.NoContent, await SendAsync(client, Beacon("/api/t", """{"k":"identify"}""", ip: ip)));
+        for (var i = 0; i < 1200; i++) Assert.Equal(HttpStatusCode.NoContent, await SendAsync(client, Beacon("/api/t", """{"k":"identify"}""", ip: ip)));
         Assert.Equal(HttpStatusCode.TooManyRequests, await SendAsync(client, Beacon("/api/t", """{"k":"identify"}""", ip: ip)));
         Assert.Equal(HttpStatusCode.NoContent, await SendAsync(client, Beacon("/api/t", """{"k":"identify"}""")));
     }

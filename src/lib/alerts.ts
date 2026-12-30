@@ -34,7 +34,7 @@ export function alertOn(prefs: AlertPrefs | null | undefined, kind: string, ch: 
 export const MARKET_ALERT_ROWS: [string, string][] = [
   ["outbid", "You've been outbid"], ["ending", "Watchlist reminders: something you're watching closes soon"], ["won", "You've won or bought something"],
   ["question", "Questions: a new one on your listing, or an answer to yours"],
-  ["chat", "Live chat: a business replies to you, or a buyer's waiting on your business"], ["searches", "New match for a saved search"],
+  ["chat", "Live chat: a business replies to you, or a buyer's waiting on your business"], ["searches", "New matches for a saved search: an alert as they go up, and an email once a day at most"],
   ["favourites", "A favourite seller lists something new"], ["price_drop", "Price drop on a watched listing"],
   ["fixed_offer", "Fixed Price Offers on listings you bid on or watched"],
   ["watch_offer", "Offers from businesses on listings you watch"],

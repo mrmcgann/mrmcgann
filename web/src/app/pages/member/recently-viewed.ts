@@ -5,7 +5,7 @@ import { ADS_SWITCH } from '@/lib/adOptions';
 import { RECENT_PAGE, recentCountLine, recentKeepLine } from '@/lib/recentWords';
 import { SUGGEST_SWITCH } from '@/lib/suggestWords';
 import { Ads } from '../../core/ads';
-import { Api, type CardLot } from '../../core/api';
+import { Api, type ListLot } from '../../core/api';
 import { errorText } from '../../core/errors';
 import { Session } from '../../core/session';
 import { privatePage } from '../../core/page';
@@ -24,7 +24,7 @@ export interface RecentlyViewed {
   ads?: boolean;
   max: number;
   days: number;
-  items: (CardLot & { viewed_at: string })[];
+  items: (ListLot & { viewed_at: string })[];
 }
 
 /**

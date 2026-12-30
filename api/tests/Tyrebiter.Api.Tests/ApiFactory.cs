@@ -62,6 +62,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Auth:JwksUrl", KeysUrl);
         builder.UseSetting("Site:PhotoBase", "https://photos.example/storage");
         builder.UseSetting("Site:VideoBase", "https://videos.example/storage");
+        // what's for sale is brought up to date before each search, and what's counted is written straight away: a test never waits
+        builder.UseSetting("Live:EveryMs", "0");
+        builder.UseSetting("Tally:EveryMs", "0");
+        builder.UseSetting("Db:Warm", "0");
         builder.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> { ["Logging:LogLevel:Default"] = "Warning" }));
         // the site's own pages (Site health's self-test, the SEO audit) answer here, never from the internet
         builder.ConfigureTestServices((s) =>

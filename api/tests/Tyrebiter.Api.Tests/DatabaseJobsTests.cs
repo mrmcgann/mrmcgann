@@ -177,7 +177,10 @@ public sealed class DatabaseJobsTests
         Assert.Equal(await Src("select current_lot_id from sales where slug = 'move-test-sale'"), await Dst("select current_lot_id from sales where slug = 'move-test-sale'"));
         Assert.Equal("NOT DEFERRABLE", await Dst("select case when condeferrable then 'DEFERRABLE' else 'NOT DEFERRABLE' end from pg_constraint where conname = 'lots_sale_id_fkey'"));
         // every trigger on again (the database's own rules: nothing moved was done twice), the sequence where Supabase's is
-        Assert.Equal(0L, await Count(T, "select count(*) from pg_trigger where not tgisinternal and tgenabled <> 'O'"));
+        // (what keeps the table searches read in step is always on, whatever else is off)
+        Assert.Equal("zz_lots_live A", await Dst("select string_agg(tgname || ' ' || tgenabled::text, ', ') from pg_trigger where not tgisinternal and tgenabled <> 'O'"));
+        // the record of changes is its own database's: only that all of it's changed, for the servers following it
+        Assert.Equal("0", await Dst("select string_agg(id::text, ', ') from live_changes"));
         Assert.Equal(await Src("select last_value from public.lead_seq"), await Dst("select last_value from public.lead_seq"));
         // what the database works out for itself, worked out here
         Assert.Equal(await Src("select string_agg(search, '|' order by id) from lots"), await Dst("select string_agg(search, '|' order by id) from lots"));
@@ -212,7 +215,8 @@ public sealed class DatabaseJobsTests
         await using (var to = MoveDatabases.Data(T))
             await Assert.ThrowsAsync<PostgresException>(() => DataMove.MoveAsync(from, to, (_) => { }));
         Assert.Equal(holidays, await Count(T, "select count(*) from public_holidays"));
-        Assert.Equal(0L, await Count(T, "select count(*) from pg_trigger where not tgisinternal and tgenabled <> 'O'"));
+        // (what keeps the table searches read in step is always on, whatever else is off)
+        Assert.Equal("zz_lots_live A", await Dst("select string_agg(tgname || ' ' || tgenabled::text, ', ') from pg_trigger where not tgisinternal and tgenabled <> 'O'"));
         await Dst("alter table public_holidays drop constraint tb_not_2031");
         await using (var from = MoveDatabases.Data(S))
         await using (var to = MoveDatabases.Data(T))

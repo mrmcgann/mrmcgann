@@ -39,21 +39,36 @@ public static class PublicEndpoints
         $"'store', (select jsonb_build_object('name', st.name, 'logo_url', {StoreEndpoints.Picture("st.logo_path")}) from stores st " +
         $"where st.owner_id = {alias}.seller_id and store_live(st))))";
 
+    /// <summary>What a card in a list needs of a listing (CARD_FIELDS in src/lib/cardFields.ts, through shared.json "listCards").</summary>
+    private static readonly string[] CardFields = LoadCardFields();
+
+    private static string[] LoadCardFields()
+    {
+        using var stream = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("shared.json") ?? throw new InvalidOperationException("shared.json is missing");
+        return JsonNode.Parse(stream)?["listCards"]?["fields"] is JsonArray a ? [.. a.Select((x) => (string)x!).Where((x) => x != "subtitle")]
+            : throw new InvalidOperationException("shared.json has no listCards: run api/tools/export-shared.mjs");
+    }
+
+    /// <summary>
+    /// A listing's card in a list (search, the home page, a store's page, "Other listings you might like"): only what a card
+    /// shows, a third of what the whole listing is, with what <see cref="Card"/> adds to it; and on a live Premium listing its next
+    /// two photos (<c>more</c>), for the larger card with three photos that the reference site gives Premium in search. Usually
+    /// from <see cref="ListCards"/>, which keeps them. Its own page, Compare, the watchlist and My listings get the whole listing.
+    /// </summary>
+    internal static string ListCard(string alias) =>
+        $"(select to_jsonb(c) from (select {string.Join(", ", CardFields.Select((f) => $"{alias}.{f}"))}, lot_subtitle({alias}.subtitle, {alias}.seller_id) subtitle, " +
+        $"{Photo(alias + ".cover_path")} cover_url, lot_spin_shown({alias}.id, {alias}.seller_id) spin, " +
+        $"(select jsonb_build_object('name', st.name, 'logo_url', {StoreEndpoints.Picture("st.logo_path")}) from stores st where st.owner_id = {alias}.seller_id and store_live(st)) store, " +
+        $"case when {alias}.status = 'live' and {alias}.package = 'premium' then " +
+        $"(select coalesce(jsonb_agg({Photo("p.path")} order by p.sort, p.created_at), '[]'::jsonb) from (select path, sort, created_at " +
+        $"from lot_photos where lot_id = {alias}.id and path is distinct from {alias}.cover_path order by sort, created_at limit 2) p) end more) c)";
+
     /// <summary>A 360° spin's pictures' addresses, in order (migration 88): spins/&lt;key&gt;/00.jpg … in the public photo store ($1).</summary>
     internal static string SpinUrls(string key, string frames) =>
         $"(select jsonb_agg($1 || '/lot-photos/spins/' || ({key}) || '/' || lpad(g::text, 2, '0') || '.jpg' order by g) from generate_series(0, ({frames})::int - 1) g)";
 
     /// <summary>A 360° photo of the inside's picture's address (migration 136): insides/&lt;key&gt;/large.jpg or small.jpg in the public photo store ($1).</summary>
     internal static string InsideUrl(string key, string which) => $"($1 || '/lot-photos/insides/' || ({key}) || '/{which}.jpg')";
-
-    /// <summary>
-    /// A search result's card: a card, and on a live Premium listing its next two photos (<c>more</c>), for the larger card
-    /// with three photos that the reference site gives Premium in search. Other cards carry no <c>more</c>.
-    /// </summary>
-    internal static string SearchCard(string alias) =>
-        $"({Card(alias)} || case when {alias}.status = 'live' and {alias}.package = 'premium' then jsonb_build_object('more', " +
-        $"(select coalesce(jsonb_agg({Photo("p.path")} order by p.sort, p.created_at), '[]'::jsonb) from (select path, sort, created_at " +
-        $"from lot_photos where lot_id = {alias}.id and path is distinct from {alias}.cover_path order by sort, created_at limit 2) p)) else '{{}}'::jsonb end)";
 
     public static void MapPublicEndpoints(this IEndpointRouteBuilder app)
     {
@@ -103,38 +118,28 @@ public static class PublicEndpoints
     internal static async Task<string> FeesAsync(Db db, PublicCache cache) =>
         await cache.GetAsync("fees", TimeSpan.FromMinutes(5), () => db.ScalarAsync(Caller.Service, "select platform_fees()::text")) ?? "{}";
 
-    /// <summary>The home page: closing soonest, the featured listing, just listed, the paid home page spots, and how many are live in each category.</summary>
-    internal static async Task<IResult> Home(HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site)
+    /// <summary>The home page: closing soonest, just listed, the paid home page spots, and how many are live in each category.</summary>
+    internal static async Task<IResult> Home(HttpContext ctx, PublicCache cache, SearchService search)
     {
-        var json = await cache.GetAsync("home", TimeSpan.FromSeconds(15), () => db.ScalarAsync(Caller.Anon, $"""
-            select jsonb_build_object(
-              'ending', (select coalesce(jsonb_agg({Card("l")} order by l.ends_at), '[]') from (select * from lots where status = 'live' and method <> 'classified' order by ends_at limit 8) l),
-              'featured', (select {Card("l")} from (select * from lots where status = 'live' and featured order by ends_at limit 1) l),
-              'fresh', (select coalesce(jsonb_agg({Card("l")} order by l.published_at desc nulls last), '[]') from (select * from lots where status = 'live' order by published_at desc nulls last limit 4) l),
-              'promo', (select coalesce(jsonb_agg({Card("l")} order by l.ends_at), '[]') from (select * from lots where status = 'live' and home_feature order by ends_at limit 48) l),
-              'facets', lot_facets('{"{}"}'::jsonb))::text
-            """, [site.Value.PhotoBase]));
-        if (json is null) return Results.Problem(statusCode: 503);
-        var root = JsonNode.Parse(json)!.AsObject();
-        var ending = root["ending"]!.AsArray();
-        // the paid home page spots take turns, hour by hour
-        var promo = root["promo"]!.AsArray();
-        var turn = promo.Count == 0 ? 0 : (int)(DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 3600 % promo.Count);
-        var promoted = new JsonArray(promo.Skip(turn).Concat(promo.Take(turn)).Take(8).Select((n) => n!.DeepClone()).ToArray());
-        var facets = root["facets"] as JsonObject;
-        var body = new JsonObject
+        var json = await cache.GetBytesAsync("home", TimeSpan.FromSeconds(15), async () =>
         {
-            ["ending"] = ending.DeepClone(),
-            ["featured"] = (root["featured"] ?? (ending.Count > 0 ? ending[0] : null))?.DeepClone(),
-            ["fresh"] = root["fresh"]!.DeepClone(),
-            ["promoted"] = promoted,
-            ["cats"] = facets?["cats"]?.DeepClone() ?? new JsonObject(),
-            ["cheap"] = facets?["cheap"]?.DeepClone() ?? 0,
-            ["total"] = facets?["total"]?.DeepClone() ?? 0,
-            ["live"] = new JsonArray(),
-        };
+            var (soon, late, paid) = await search.HomeAsync();
+            // the paid spots take turns, hour by hour
+            var turn = paid.Length == 0 ? 0 : (int)(DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 3600 % paid.Length);
+            var ending = await search.CardsAsync(soon);
+            var facets = JsonNode.Parse(await FacetsAsync(search, cache, new SortedDictionary<string, string>(StringComparer.Ordinal)) ?? "{}"u8.ToArray()) as JsonObject;
+            return new JsonParts()
+                .Add("ending", ending)
+                .Add("featured", ending.Count > 0 ? ending[0] : null)
+                .Add("fresh", await search.CardsAsync(late))
+                .Add("promoted", await search.CardsAsync([.. paid.Skip(turn).Concat(paid.Take(turn)).Take(8)]))
+                .Add("cats", facets?["cats"]?.ToJsonString() ?? "{}")
+                .Add("cheap", facets?["cheap"]?.ToJsonString() ?? "0")
+                .Add("total", facets?["total"]?.ToJsonString() ?? "0")
+                .Add("live", "[]").Done();
+        });
         Edge.Public(ctx, 15, 60);
-        return Edge.Json(body.ToJsonString());
+        return Edge.Json(json);
     }
 
     /// <summary>
@@ -178,38 +183,38 @@ public static class PublicEndpoints
     /// Search: a page of listings (48), whether there's another page, and the counts beside every filter, with the filters as
     /// they were understood: what every screen shows, and asks the next page with.
     /// </summary>
-    internal static async Task<IResult> SearchLots(HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site, SearchService search, PlaceList places)
+    internal static async Task<IResult> SearchLots(HttpContext ctx, Db db, PublicCache cache, SearchService search, PlaceList places)
     {
         var q = ctx.Request.Query;
         var filters = await MeantAsync(SearchFilters.Clean(FromAddress(q)), search, cache, places);
         var page = Math.Clamp(int.TryParse(q["page"], NumberStyles.None, CultureInfo.InvariantCulture, out var p) ? p : 1, 1, 100);
+        var counts = q["facets"] != "0";
         var f = System.Text.Json.JsonSerializer.Serialize(filters);
-        // the search engine when there is one (the reference site's way: SearchService), else the database
-        var pageJson = await cache.GetAsync($"search:{f}:{page}", TimeSpan.FromSeconds(15), async () => await search.PageAsync(site.Value.PhotoBase, f, page, PageSize));
-        var found = JsonNode.Parse(pageJson ?? """{"lots":[],"more":false}""")!.AsObject();
-        var lots = found["lots"]!.AsArray();
-        var facets = q["facets"] == "0" ? null : await FacetsAsync(search, cache, filters);
-        var body = new JsonObject
+        // the whole answer's kept as it's sent, so the same search asked again costs nothing to put together
+        // (how old results can be when they're seen is counted: SAVED_SEARCH_LIMITS.graceSeconds, unit test savedsearches)
+        var json = await cache.GetBytesAsync($"search:{f}:{page}:{(counts ? 1 : 0)}", TimeSpan.FromSeconds(10), async () =>
         {
-            ["lots"] = new JsonArray(lots.Select((n) => n!.DeepClone()).ToArray()),
-            ["hasMore"] = found["more"]?.GetValue<bool>() == true,
-            ["page"] = page,
-            ["facets"] = facets is null ? null : JsonNode.Parse(facets),
-            ["filters"] = JsonNode.Parse(f),
-            ["parts"] = new JsonArray([.. Words.DescribeParts(filters).Select((x) => (JsonNode?)x)]),
-            ["heading"] = Words.SearchHeading(filters),
-            ["chips"] = new JsonArray([.. Words.SearchChips(filters).Select((c) => (JsonNode?)new JsonArray(c.Key, c.Label))]),
-            ["fees"] = JsonNode.Parse(await FeesAsync(db, cache)),
-        };
+            var (lots, more) = await search.PageAsync(f, page, PageSize);
+            return new JsonParts()
+                .Add("lots", lots)
+                .Add("hasMore", more)
+                .Add("page", page)
+                .Add("facets", counts ? await FacetsAsync(search, cache, filters) : null)
+                .Add("filters", f)
+                .Add("parts", new JsonArray([.. Words.DescribeParts(filters).Select((x) => (JsonNode?)x)]).ToJsonString())
+                .Add("heading", System.Text.Json.JsonSerializer.Serialize(Words.SearchHeading(filters)))
+                .Add("chips", new JsonArray([.. Words.SearchChips(filters).Select((c) => (JsonNode?)new JsonArray(c.Key, c.Label))]).ToJsonString())
+                .Add("fees", await FeesAsync(db, cache)).Done();
+        });
         Edge.Public(ctx, 15, 60);
-        return Edge.Json(body.ToJsonString());
+        return Edge.Json(json);
     }
 
     /// <summary>Everything public about one listing, for its page (the same bundle the apps read).</summary>
-    internal static async Task<IResult> Lot(long id, HttpContext ctx, Db db, PublicCache cache, Partners partners, Settings settings, IOptions<SiteOptions> site, StoreMaps maps)
+    internal static async Task<IResult> Lot(long id, HttpContext ctx, Db db, PublicCache cache, Partners partners, Settings settings, IOptions<SiteOptions> site, StoreMaps maps, SearchService search)
     {
         if (id <= 0) return NotFound(ctx);
-        var json = await cache.GetAsync($"lot:{id}", TimeSpan.FromSeconds(15), async () => await WithPartnersAsync(await db.ScalarAsync(Caller.Anon, $"""
+        var json = await cache.GetBytesAsync($"lot:{id}", TimeSpan.FromSeconds(15), async () => await WholeAsync(await WithPartnersAsync(await db.ScalarAsync(Caller.Anon, $"""
             select case when l.id is null then null else jsonb_build_object(
               'lot', {Card("l")},
               'photos', coalesce((select jsonb_agg(to_jsonb(p) || jsonb_build_object('url', {Photo("p.path")}) order by p.sort) from lot_photos p where p.lot_id = l.id), '[]'),
@@ -238,13 +243,9 @@ public static class PublicEndpoints
                          'promos', coalesce((select jsonb_agg(e || jsonb_build_object('url', {StoreEndpoints.Picture("e->>'path'")}))
                            from jsonb_array_elements(coalesce(x.c->'store'->'promos', '[]'::jsonb)) e), '[]'::jsonb)) else jsonb_build_object() end)
                   else x.c end from (select lot_seller_card(l.id) c) x),
-              -- other listings like it (migration 134): the same make and model first, then the same make, kind, year and
-              -- price, never the seller's own
-              'similar', coalesce((select jsonb_agg({Card("s")} order by x.n) from unnest(lot_similar(l.id, (suggest_limits()->>'similar')::int))
-                 with ordinality x(id, n) join lots s on s.id = x.id), '[]'),
-              'more', case when exists (select 1 from stores st where st.owner_id = l.seller_id and store_live(st)) then coalesce((select jsonb_agg({Card("m")} order by m.promo_rank desc, m.ends_at)
-                  from (select * from lots where status = 'live' and seller_id = l.seller_id and id <> l.id and fees->>'pay_mode' = 'direct'
-                        order by promo_rank desc, ends_at limit 4) m), '[]') else '[]' end,
+              -- the seller's other listings (their numbers: WholeAsync() puts the cards in)
+              '_more', case when exists (select 1 from stores st where st.owner_id = l.seller_id and store_live(st)) then coalesce((select jsonb_agg(m.id order by m.promo_rank desc, m.ends_at)
+                  from (select id, promo_rank, ends_at from live_lots where seller_id = l.seller_id and id <> l.id and direct order by promo_rank desc, ends_at limit 4) m), '[]') else '[]' end,
               'history', coalesce((select jsonb_agg(jsonb_build_object('amount', h.amount, 'created_at', h.created_at, 'bidder_tag', h.bidder_tag, 'bidder_mask', h.bidder_mask, 'is_auto', h.is_auto)) from bid_history(l.id, 10) h), '[]'),
               'relist', (select jsonb_build_object('id', r.id, 'sale', null) from lots r where l.status in ('passed', 'cancelled') and r.relisted_from = l.id and r.status in ('live', 'scheduled') order by r.id desc limit 1),
               'delivery', lot_delivery_choices(l),
@@ -259,16 +260,35 @@ public static class PublicEndpoints
               'offers', lot_listing_offers_shown(l.id),
               'consultant', null, 'depot', null, 'sale', null, 'finance', null, 'inspector', null, 'insurers', false, 'warranty', false, 'transporter', null)::text end
             from (select 1) one left join lots l on l.id = $3 and l.status not in ('draft', 'scheduled', 'cancelled')
-            """, [site.Value.PhotoBase, site.Value.VideoBase, id]), id, db, partners, settings, site.Value.PhotoBase));
+            """, [site.Value.PhotoBase, site.Value.VideoBase, id]), id, db, partners, settings, site.Value.PhotoBase), id, db, cache, maps, search));
         if (json is null) return NotFound(ctx);
-        var body = JsonNode.Parse(json)!.AsObject();
-        body["fees"] = JsonNode.Parse(await FeesAsync(db, cache));
-        // where its business is on the map (migration 166), with the pictures' addresses: null without a pin
+        Edge.Public(ctx, 15, 60);
+        return Edge.Json(json);
+    }
+
+    /// <summary>
+    /// The rest of a listing's page: the fees, where its business is on the map (migration 166; null without a pin), the
+    /// seller's other listings, and others like it (migration 134: the same make and model first, then the same make, kind, year
+    /// and price, never the seller's own).
+    /// </summary>
+    private static async Task<byte[]?> WholeAsync(JsonObject? body, long id, Db db, PublicCache cache, StoreMaps maps, SearchService search)
+    {
+        if (body is null) return null;
         if (body["seller"] is JsonObject seller && seller["store"] is JsonObject store)
             store["map"] = await maps.ShownAsync((store["slug"] as JsonValue)?.GetValue<string>(), store["pin"]?["lat"], store["pin"]?["lng"]);
-        Edge.Public(ctx, 15, 60);
-        return Edge.Json(body.ToJsonString());
+        var more = (body["_more"] as JsonArray ?? []).Select((x) => (long)x!).ToArray();
+        body.Remove("_more");
+        // one that isn't for sale any more is asked of the database, once in a while: what it was like doesn't change
+        var similar = await search.SimilarAsync(id, SimilarShown) ?? System.Text.Json.JsonSerializer.Deserialize<long[]>(
+            await cache.GetAsync($"similar:{id}", TimeSpan.FromMinutes(10), () => db.ScalarAsync(Caller.Anon, "select to_json(lot_similar($1, $2))::text", [id, SimilarShown])) ?? "[]") ?? [];
+        return new JsonParts(body.ToJsonString())
+            .Add("similar", await search.CardsAsync(similar))
+            .Add("more", await search.CardsAsync(more))
+            .Add("fees", await FeesAsync(db, cache)).Done();
     }
+
+    /// <summary>How many others like it a listing's page shows (SUGGEST_LIMITS.similar: suggest_limits()).</summary>
+    private const int SimilarShown = 8;
 
     private static readonly string[] OpenStatuses = ["live", "scheduled", "offers", "referred"];
 
@@ -278,7 +298,7 @@ public static class PublicEndpoints
     /// enquiries, and whether there are insurers and warranties to compare; and its business's own offers (migration 163), said
     /// and worked out as buyers see them.
     /// </summary>
-    private static async Task<string?> WithPartnersAsync(string? json, long id, Db db, Partners partners, Settings settings, string photoBase)
+    private static async Task<JsonObject?> WithPartnersAsync(string? json, long id, Db db, Partners partners, Settings settings, string photoBase)
     {
         if (json is null) return null;
         var body = JsonNode.Parse(json)!.AsObject();
@@ -304,7 +324,7 @@ public static class PublicEndpoints
         body["insurers"] = Kind("insurance", false) is not null;
         body["warranty"] = Kind("warranty", false) is not null;
         body["transporter"] = Kind("transport", true)?.DeepClone();
-        return body.ToJsonString();
+        return body;
     }
 
     /// <summary>
@@ -330,10 +350,10 @@ public static class PublicEndpoints
         q.Select((kv) => new KeyValuePair<string, string?>(kv.Key, kv.Value.LastOrDefault()));
 
     /// <summary>The counts beside every filter. They don't depend on the order, so one entry serves every order.</summary>
-    internal static Task<string?> FacetsAsync(SearchService search, PublicCache cache, IReadOnlyDictionary<string, string> filters)
+    internal static Task<byte[]?> FacetsAsync(SearchService search, PublicCache cache, IReadOnlyDictionary<string, string> filters)
     {
         var key = System.Text.Json.JsonSerializer.Serialize(filters.Where((kv) => kv.Key != "sort").ToDictionary());
-        return cache.GetAsync($"facets:{key}", TimeSpan.FromSeconds(30), () => search.FacetsAsync(key));
+        return cache.GetBytesAsync($"facets:{key}", TimeSpan.FromSeconds(30), () => search.FacetsAsync(key));
     }
 
     /// <summary>A listing's last ten bids, by made-up bidder names (bid_history()); kept for two seconds.</summary>
@@ -375,10 +395,10 @@ public static class PublicEndpoints
         if (json is not null && ctx.Request.QueryString.Value is null or "" or "?" && JsonNode.Parse(json) is JsonObject all)
         {
             all["stores"] = JsonNode.Parse(await StoreNamesAsync(db, cache));
-            json = all.ToJsonString();
+            json = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(all);
         }
         Edge.Public(ctx, 30, 120);
-        return Edge.Json(json ?? "{}");
+        return Edge.Json(json ?? "{}"u8.ToArray());
     }
 
     /// <summary>store_names(): the stores on show by name, with what each has live, read as the public and kept a minute.</summary>
@@ -402,26 +422,16 @@ public static class PublicEndpoints
     /// <summary>
     /// A view, counted once per visitor per listing per day (the tb_seen cookie, as the website counts them) and at most
     /// 120 an hour from one address. A member logged in has it kept in their Recently viewed every time they look
-    /// (migration 122: recent_view(), as them, which keeps nothing while their switch is off, and never their own
-    /// listing), 600 an hour at most. Always 204: nothing to show.
+    /// (migration 122: recent_view_core(), which keeps nothing while their switch is off, and never their own
+    /// listing), 600 an hour at most. Always 204: nothing to show. Nothing's written while they wait: this server adds up
+    /// what it's counted and writes it together each second (Services/Tally.cs).
     /// </summary>
-    internal static async Task<IResult> View(long id, HttpContext ctx, Db db, Limits limits)
+    internal static async Task<IResult> View(long id, HttpContext ctx, Tally tally)
     {
-        if (id > 0 && ctx.Member() is { } who && await limits.AllowAsync($"recent:{who.UserId}", 600, 3600))
-        {
-            try
-            {
-                await db.ScalarAsync(who, "select recent_view($1)::text", [id], ctx.RequestAborted);
-            }
-            catch (NpgsqlException)
-            {
-                // kept or not, the view is still counted
-            }
-        }
+        if (id > 0 && ctx.Member() is { UserId: { } member } && !RecentLooks.Limited(member.ToString())) await tally.RecentAsync(member, id);
         var seen = (ctx.Request.Cookies["tb_seen"] ?? "").Split('.').Where((s) => s.Length > 0).ToList();
-        if (id == 0 || seen.Contains(id.ToString(CultureInfo.InvariantCulture))) return Results.NoContent();
-        if (!await limits.AllowAsync($"view:{Limits.ClientIp(ctx)}", 120, 3600)) return Results.NoContent();
-        await db.ScalarAsync(Caller.Service, "select bump_view($1)::text", [id]);
+        if (id <= 0 || seen.Contains(id.ToString(CultureInfo.InvariantCulture))) return Results.NoContent();
+        await tally.LookAsync(id, Limits.ClientIp(ctx));
         seen.Add(id.ToString(CultureInfo.InvariantCulture));
         ctx.Response.Cookies.Append("tb_seen", string.Join('.', seen.TakeLast(200)), new CookieOptions
         {
@@ -429,6 +439,9 @@ public static class PublicEndpoints
         });
         return Results.NoContent();
     }
+
+    /// <summary>A member's looks kept in their Recently viewed: 600 an hour, far beyond anyone looking.</summary>
+    private static readonly HitCounter RecentLooks = new(600, TimeSpan.FromHours(1));
 
     /// <summary>
     /// What the apps read at start-up (AppConfig, as src/lib/appConfig.ts): the public settings as the marketplace means

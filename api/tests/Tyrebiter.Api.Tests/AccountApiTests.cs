@@ -21,6 +21,9 @@ internal sealed class FakeEmail : IEmail
     /// <summary>What the provider says to a batch (Resend refusing one, say).</summary>
     public SendResult Answer { get; set; } = new(true, 200);
 
+    /// <summary>What it says to each batch in turn (how many it's been asked for, from 1), when it isn't always the same.</summary>
+    public Func<int, SendResult>? Says { get; set; }
+
     public bool Real => true;
 
     public Task<SendResult> SendMailAsync(Wording.Mail mail)
@@ -31,8 +34,11 @@ internal sealed class FakeEmail : IEmail
 
     public Task<SendResult> SendBatchAsync(IReadOnlyList<Wording.Mail> mails)
     {
-        lock (Batches) Batches.Add([.. mails]);
-        return Task.FromResult(Answer);
+        lock (Batches)
+        {
+            Batches.Add([.. mails]);
+            return Task.FromResult(Says?.Invoke(Batches.Count) ?? Answer);
+        }
     }
 
     public Task<bool> SendAsync(string to, string subject, string text, string? replyTo = null)

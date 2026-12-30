@@ -13,11 +13,15 @@ public sealed record ErrorReport(string Source, string? Name, string? Message, s
 /// <summary>
 /// Records errors for Admin → Site health, cleaned and grouped exactly as the website records them. Never throws and
 /// never holds a request up for long: if the database is what's broken, the report is dropped (the health checks
-/// notice that separately). The same error from this server is written at most once every 2 seconds, the count carried.
+/// notice that separately). The same error from this server is written at most once every 2 seconds, the count carried, and
+/// at most three are written at once, so a thousand things going wrong together never take the database's connections too.
 /// </summary>
 public sealed class ErrorReports(Db db, IConfiguration config, ILogger<ErrorReports> log)
 {
+    private const int AtOnce = 3;
+
     private readonly ConcurrentDictionary<string, (long At, int Pending)> recent = new();
+    private int writing;
 
     private static ErrorReports? shared;
     private static IHttpContextAccessor? requests;
@@ -68,8 +72,14 @@ public sealed class ErrorReports(Db db, IConfiguration config, ILogger<ErrorRepo
                 }
                 pending = seen.Pending;
             }
-            recent[fp] = (now, 0);
             if (recent.Count > 5000) recent.Clear();
+            if (Volatile.Read(ref writing) >= AtOnce)
+            {
+                // counted with the next one like it
+                recent[fp] = (now - 2000, pending + 1);
+                return null;
+            }
+            recent[fp] = (now, 0);
             var context = new JsonObject();
             foreach (var (k, v) in r.Context ?? new Dictionary<string, JsonNode?>())
             {
@@ -81,10 +91,18 @@ public sealed class ErrorReports(Db db, IConfiguration config, ILogger<ErrorRepo
             }
             var stack = ErrorTrack.ScrubStack(r.Stack);
             var release = string.IsNullOrEmpty(r.Release) ? Release : r.Release;
-            var said = await db.ScalarAsync(Caller.Service, "select record_error($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)::text",
-                [fp, r.Source, ErrorTrack.Scrub(name, 120) is { Length: > 0 } n ? n : "Error", message, stack.Length > 0 ? stack : null, path, route,
-                 release.Length > 40 ? release[..40] : release, Db.Json(context.ToJsonString()), 1 + pending]);
-            return JsonNode.Parse(said ?? "null");
+            Interlocked.Increment(ref writing);
+            try
+            {
+                var said = await db.ScalarAsync(Caller.Service, "select record_error($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)::text",
+                    [fp, r.Source, ErrorTrack.Scrub(name, 120) is { Length: > 0 } n ? n : "Error", message, stack.Length > 0 ? stack : null, path, route,
+                     release.Length > 40 ? release[..40] : release, Db.Json(context.ToJsonString()), 1 + pending]);
+                return JsonNode.Parse(said ?? "null");
+            }
+            finally
+            {
+                Interlocked.Decrement(ref writing);
+            }
         }
         catch (Exception e) when (e is NpgsqlException or ObjectDisposedException or InvalidOperationException or TimeoutException)
         {

@@ -47,7 +47,7 @@ ok('the apps have the same words', (() => {
 // clock tidies them each day
 const pub = read('api/src/Tyrebiter.Api/Endpoints/PublicEndpoints.cs');
 const view = pub.slice(pub.indexOf('internal static async Task<IResult> View('));
-ok('the view count keeps a member\'s look first', view.indexOf('recent_view($1)') > 0 && view.indexOf('recent_view($1)') < view.indexOf('tb_seen'));
+ok('the view count keeps a member\'s look first', view.indexOf('tally.RecentAsync(member, id)') > 0 && view.indexOf('tally.RecentAsync(member, id)') < view.indexOf('tb_seen'));
 ok("the clock's daily tidy-up", /Due\("recent_prune", 3, 45\)[\s\S]{0,200}recently_viewed_prune/.test(read('api/src/Tyrebiter.Api/Services/Clock.cs')));
 
 // the website

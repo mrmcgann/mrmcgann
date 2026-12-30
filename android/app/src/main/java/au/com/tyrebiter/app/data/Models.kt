@@ -39,7 +39,6 @@ data class CardLot(
     @SerialName("reserve_met") val reserveMet: Boolean = false,
     @SerialName("cover_url") val coverUrl: String? = null,
     @SerialName("sold_price") val soldPrice: Double? = null,
-    @SerialName("live_state") val liveState: String? = null,
     val year: Int? = null,
     val make: String? = null,
     val model: String? = null,

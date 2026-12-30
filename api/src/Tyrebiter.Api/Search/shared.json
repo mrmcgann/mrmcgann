@@ -8429,6 +8429,70 @@
       ]
     ]
   },
+  "listCards": {
+    "fields": [
+      "id",
+      "title",
+      "status",
+      "category",
+      "kind",
+      "vehicle_type",
+      "backdrop",
+      "suburb",
+      "state",
+      "postcode",
+      "cover_path",
+      "year",
+      "make",
+      "model",
+      "variant",
+      "condition",
+      "odometer",
+      "hours",
+      "transmission",
+      "fuel",
+      "engine_cc",
+      "lams",
+      "berths",
+      "length_m",
+      "gvm_kg",
+      "registration",
+      "method",
+      "seller_type",
+      "current_bid",
+      "start_price",
+      "buy_now_price",
+      "bid_count",
+      "has_reserve",
+      "reserve_met",
+      "sold_price",
+      "sold_via",
+      "asking_price",
+      "price_type",
+      "near_offer",
+      "was_price",
+      "sale_ends_at",
+      "takes_offers",
+      "show_phone",
+      "quantity",
+      "quantity_sold",
+      "starts_at",
+      "ends_at",
+      "published_at",
+      "package",
+      "boosted",
+      "highlighted",
+      "card_subtitle",
+      "subtitle",
+      "pickup",
+      "shipping",
+      "ship_free",
+      "ship_arrange",
+      "ship_handling",
+      "ship_times",
+      "rev"
+    ]
+  },
   "appConfig": {
     "defaultFees": {
       "premium_rate": 0.135,
@@ -8500,6 +8564,7 @@
       "NT"
     ],
     "lateBidMinutes": 2,
+    "busy": "Tyrebiter is very busy right now. Try again in a moment.",
     "mechanicFeeDefault": 495
   },
   "reader": {
@@ -24007,7 +24072,7 @@
             ],
             [
               "How do alerts reach me?",
-              "By push on the Tyrebiter app and by email, never by text: outbid, watchlist reminders, questions, saved search matches, favourite sellers, price drops and Fixed Price Offers. Choose which way for each in your notification settings. Messages about offers you make or get, and about what you've bought or sold, always go out. Alerts are fast but not guaranteed, so keep an eye on anything you really want."
+              "By push on the Tyrebiter app and by email, never by text: outbid, watchlist reminders, questions, saved search matches, favourite sellers, price drops and Fixed Price Offers. Choose which way for each in your notification settings. An alert about a saved search comes as a match goes up; an email about one comes once a day at most, with everything new on it. Messages about offers you make or get, and about what you've bought or sold, always go out. Alerts are fast but not guaranteed, so keep an eye on anything you really want."
             ],
             [
               "What are the buttons on an alert?",

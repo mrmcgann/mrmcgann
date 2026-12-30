@@ -6,7 +6,7 @@ namespace Tyrebiter.Api;
 /// <summary>
 /// Only Fastly may reach the API: in production Fastly adds the edge secret (made by Terraform, kept in Secret
 /// Manager) to every request it passes on, and anything without it is refused, so nobody can go around the edge's
-/// cache and firewall by calling Cloud Run's own address. The health check is open (Cloud Run calls it directly), and
+/// cache and firewall by calling Cloud Run's own address. The health checks are open (Cloud Run calls them directly), and
 /// so is everything when no secret is set (development, tests).
 /// </summary>
 public static class EdgeGuard
@@ -20,7 +20,7 @@ public static class EdgeGuard
         return app.Use(async (ctx, next) =>
         {
             // the clock comes straight from Cloud Scheduler with its own token (checked by CronAuth), not through Fastly
-            if (ctx.Request.Path.Equals("/healthz", StringComparison.Ordinal) || ctx.Request.Path.StartsWithSegments("/api/cron", StringComparison.Ordinal)
+            if (ctx.Request.Path.StartsWithSegments("/healthz", StringComparison.Ordinal) || ctx.Request.Path.StartsWithSegments("/api/cron", StringComparison.Ordinal)
                 || Matches(ctx.Request.Headers[Header].ToString(), expected))
             {
                 await next(ctx);

@@ -26,7 +26,11 @@ needs: the stages, what's built, and what Rory has decided. The rebuild onto Tra
    Trade Me's does, and infrastructure only once it's running: 56 of 100 at the audit that day). Then the plumbing
    (deploys, the data move, switching on what's built), Zendesk, and load and security tests, before the launch gate.
 
-Still Rory's to decide (the doc's last section): 2, a parts fee for private sellers; 4, ads aimed with our own data; 5,
+10. **As solid as Trade Me's, and better, without waiting on the small choices** (30 December 2026, "It’s about getting the whole
+   thing built as robust as Trademes platform even better than what they have these are trivial things we can work out over the
+   next few months"). Which company, and what price, never holds the work: what needs one is built, switched off, and ready for it.
+
+Still Rory's to decide (the doc's last section), none of them holding anything up: 2, a parts fee for private sellers; 4, ads aimed with our own data; 5,
 outside ad networks; 7, background checks, history reports and valuing a number plate (which provider: all three are built and
 wait for it, parts 34, 36 and 37), with who to work with for inspections and mechanics; 8, a standby region in Melbourne.
 
@@ -38,11 +42,14 @@ wait for it, parts 34, 36 and 37), with who to work with for inspections and mec
    prices).
 4. **Trust, safety and support**: fraud checks, moderation, on call (built but the help desk, which is stage 7's).
 5. **Buyer gaps**: what Trade Me's buyers have that ours don't yet (built).
-6. **Trade Me's standard, every row** (now, to about March 2027): each part-built row finished to do everything Trade
-   Me's does, and each row still to build built.
-7. **Launch readiness** (to June 2027): the plumbing (deploys from CI, the data and photos moved, the clocks and sign-in
-   switched over), Zendesk, load and security tests, practising a restore; then the launch gate.
-8. **Data and AI**, after launch.
+6. **Trade Me's standard, every row** (built, but for what waits on a company or a price: each part says).
+7. **As solid as Trade Me's, or better** (now, to June 2027). Twelve builds, numbered on from the comparison's:
+   23, a launch-day rush (built: part 1); 24, when something breaks, the rest keeps working; 25, live prices the moment
+   they change; 26, safe updates that undo themselves; 27, a backup city; 28, knowing before members do; 29, security,
+   ready for an outside test; 30, accessibility; 31, robot testers on every change; 32, our own numbers, asked in plain
+   English; 33, market data and online ad booking, ready for a company and prices; 34, the move, rehearsed (the data and
+   photos, the clocks and sign-in switched over). Then Zendesk, and the launch gate.
+8. **More data and AI**, after launch.
 
 The database job (below, "Stage 6, part 1") was started before the order was decided; it's stage 7's plumbing.
 
@@ -1720,5 +1727,31 @@ register section 128.
 Not yet: tried on a real watch (with the testing before launch); an app for Android watches, which get the phone's alerts with their
 buttons already.
 
-Next: the comparison's nineteenth build, market data from other websites, waits on Rory's decision 5 there, and its twentieth, the rest of
-advertising, on his ad prices (decision 6). With those, every build in it is done.
+Every build in the comparison is done but its nineteenth, market data from other websites, and its twentieth, the rest of advertising: both are
+now build 33 of stage 7, built ready for the company and the prices to be chosen.
+
+## Stage 7, part 1: a launch-day rush (built)
+
+Rory (30 December 2026 in Auckland): "Next stage", as solid as Trade Me's and better. Migration 175; the test, what it found and its numbers are
+in `tests/load` (its RESULTS.md).
+
+A made-up Tyrebiter the size of a busy one (150,000 listings for sale, as many closed, 600,000 members) was hit with far more people than it
+could take, through the real API and the real website, before anything was changed and again after.
+
+- **Searching** never asks the database now: each server keeps what's for sale in memory, a second behind, from a small table the listing's own
+  trigger keeps. The database's rules are still the rules, and tests hold one to the other, listing for listing.
+- **A listing's page, a bid, a look**: each asks for less. A listing's card is read once whatever page it's on; a bid writes one row; looks,
+  visits and ad views are added up and written together once a second.
+- **Nobody holds up anybody else.** What anyone can see, members and the clock each have their own few connections to the database, bidders on
+  one listing wait in line without holding one, and closing auctions never waits for the night's jobs.
+- **When it's too much, or the database is away for a moment**, pages anyone can see are answered with the last copy, everything else says it's
+  very busy, and it's all back a second after. An alert a company's too busy to take is tried for a day.
+- **A new server takes nobody until it's ready** (about 3 seconds), and there are never more of them than the database has room for.
+- **The website** draws a page that's the same for everyone once.
+
+On one small shared machine: a search costs under 6 thousandths of a second of processor where it cost 457, 48 people looking round get 499 answers a second where
+they got 8, 3,000 auctions closing together are all closed in 16 seconds with everyone told in 49, and every auction was right afterwards.
+
+Not yet: the same test in Google Cloud before launch; closing on the second and live prices (build 25); a database that hangs (24).
+
+Next: build 24, when something breaks.

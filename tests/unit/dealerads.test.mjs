@@ -188,7 +188,7 @@ const adsApi = read('api/src/Tyrebiter.Api/Endpoints/AdEndpoints.cs');
 ok("API: GET /api/ads/mine, as the member, never at the edge", /app\.MapGet\("\/api\/ads\/mine", Mine\)\.RequireRateLimiting\("member"\)/.test(adsApi)
   && /Edge\.Private\(ctx\);\s*if \(ctx\.Member\(\) is not \{ \} who\) return Members\.SignInFirst/.test(adsApi) && adsApi.includes('select ad_audience_mine()::text'));
 const recentApi = read('api/src/Tyrebiter.Api/Endpoints/RecentEndpoints.cs');
-ok("API: the switch on Recently viewed's answer, changed by op ads", recentApi.includes("'ads', coalesce((select p.ads_personal from profiles p where p.id = auth.uid()), true)")
+ok("API: the switch on Recently viewed's answer, changed by op ads", recentApi.includes("'ads', coalesce(p.ads_personal, true)")
   && recentApi.includes('select ads_personal_set($1::boolean)::text'));
 ok("API: staff's ads page lists the stores on show", read('api/src/Tyrebiter.Api/Endpoints/AdminEndpoints.Everyday.cs').includes("from (select * from stores x where store_live(x) order by lower(x.name), x.id limit 2000) s), '[]')"));
 

@@ -1,127 +1,76 @@
-# Stress test results (28 September 2026)
+# What the launch-day test found (30 December 2026)
 
-Test machine: 2 vCPU, 7 GB RAM, Postgres 16, **shared with the load generator** (so real Supabase compute does better). Raw numbers are in `results/*.json` and `results/final.log`.
+A copy of Tyrebiter the size of a busy one (150,000 listings for sale, as many that have closed, 600,000 members) was hit
+with far more people than it could take. The numbers are in [results/before.json](results/before.json) and
+[results/after.json](results/after.json).
 
-## The data: three years after launch
-1,000,000 accounts (600,000 fully verified bidders), 60,000 vehicles (3,000 live at once), 1.1M bids, 1.1M maximum bids, 3M watchlist entries, 250,000 saved searches, 3M notifications, 45,000 invoices. Database size: 3 GB.
+**Read them as "how much work is each one", not as "how many can we take".** The crowd, the API and the database all ran
+on one small machine with two processors between them. In production the API has two processors to each server and up to
+forty servers, the database has a machine of its own, and Fastly answers most of what anyone can see before it reaches us.
 
-## 1. Every query the site makes, at full size
-All 42 queries were timed as the right role, with the security rules on.
+## Before and now
 
-| Query (worst before the fixes) | Before | After |
-|---|---|---|
-| Admin: find a member | 747 ms | 1.0 ms |
-| Member: notifications | 224 ms | 0.4 ms |
-| Admin: newest members | 160 ms | 2.4 ms |
-| Listing cover photos (60 cards) | 108 ms | 1.0 ms |
-| Lot page: photos | 75 ms | 1.1 ms |
-| Admin editor (security rules) | 74 ms | 1.4 ms |
-| Past results | 69 ms | 1.8 ms |
-| Lot page: flaws | 49 ms | 0.6 ms |
-| Admin dashboard (11 counts) | 27 ms | 4.0 ms |
-| Watchlist reminders (clock) | 26 ms | 0.8 ms |
-| Member: my maximum bids | 25 ms | 0.3 ms |
+Processor time for each answer, in thousandths of a second:
 
-**After the fixes, the slowest of the 42 queries is 9.7 ms (median) and 10.8 ms (p95).**
+| | before: database + API | now: database + API |
+| --- | --- | --- |
+| A search | 425 + 31.6 | 0.9 + 4.6 |
+| A listing | 156 + 10.9 | 4.9 + 3.5 |
+| A live price | 0.45 + 0.13 | 0.06 + 0.06 |
+| A bid, with the price it's asked against | 13.6 + 0.8 | 3.0 + 0.5 |
+| Who I am (every page a member opens) | 3.1 + 0.8 | 0.7 + 0.3 |
+| My side of a listing | 6.5 + 0.4 | 0.35 + 0.1 |
+| A look counted | 5.0 + 0.55 | 0.05 + 0.06 |
+| My watchlist | 6.5 + 0.65 | 4.3 + 0.8 |
 
-The fixes were:
-- 45 indexes
-- trigram search indexes
-- a cover photo stored on each vehicle
-- security rules evaluated once per query instead of once per row
+What the same small machine could do:
 
-## 2. Sale day: 10,000 members browsing and bidding at full speed
-This test was deliberately worst-case: every page view went to the database, with no caching.
+| | before | now |
+| --- | --- | --- |
+| 48 people looking round | 8 answers a second | 499 a second, the slowest a third of a second |
+| 48 members looking, watching and bidding | 44 a second | 771 a second, the slowest a third of a second |
+| 300 members bidding on one listing in its last seconds | 850 a second | 2,737 a second, and nobody else held up |
+| Thousands of auctions closing at the same moment | 1,000 closed in 3.5 s, but that minute's clock took 154 s and three nightly jobs gave up | 3,000 closed in 16 s, everyone told (12,477 messages) in 49 s, while people went on searching |
+| 1,500 people at once on one server | not tried: 48 had stopped it | everyone answered, half within 5.5 s; back to normal 2 s after they left |
+| A new server ready for visitors | not measured | 3.2 s, with everything that's for sale already in its memory |
 
-- **1,355 requests/second for 60 seconds, including 171 bids/second.**
-- **Zero faults**: no deadlocks, timeouts or errors.
-- p95: 150–190 ms per request. That's mostly the test machine's CPU queue, since the load generator shares the same 2 cores.
+The website's own server, a page at a time (it shares the machine too): the home page, joining, the watchlist and Help are
+served from memory (8,700 to 15,500 a second, where each took 14 to 41 thousandths of a second to draw); a search page
+56 a second, from 14; a listing 43 a second, from 33.
 
-## 3. The last-second snipe
-2,000 bidders hit one car in its final 30 seconds, making 2,983 bid attempts in 3.5 seconds.
+Afterwards `check.mjs` looked at every auction anybody had bid on (7,492 bids on 5,383 listings): the right person leads
+each one, at the right price, nothing's sold twice, nobody's told the same thing twice, and the books add up.
 
-- **Zero faults.** Every bid was either accepted or correctly refused as too low.
-- The auction correctly ended **exactly 10 minutes after the last bid**.
+## What gave way, and what was done
 
-## 4. Correctness after the storm
-**2,068 auctions with bids were checked: 0 problems.** In every one:
-- the leader holds the highest maximum
-- the bid count matches the bid rows
-- the visible bid equals the top bid, is never above the leader's maximum, and never below the runner-up's maximum
+1. **Searching read half a gigabyte.** A listing is a wide row, and a search that had to look through many read them all.
+   What a search looks at is now in a small table of its own (`live_lots`), kept in the same transaction as the listing,
+   and each API server has all of it in memory, a second behind. Searches, counts and suggestions no longer ask the
+   database at all. The database's rules are still the rules: `LiveIndexTests` hold the one to the other.
+2. **A listing's page asked for far more than it showed.** Its "other listings you might like" read every listing of its
+   make. It's found by its price on both sides now, and each listing's card is read once, whatever page it's on.
+3. **Every look wrote to the listing**, the same row a bid has to change. Looks, visits and ad views are added up on each
+   server and written together, once a second.
+4. **A bid was written into two dozen indexes as well.** They were only there for searching, so they've gone, and a bid
+   writes one row.
+5. **Everyone shared one queue for the database.** A rush of searches held up bids; bidders waiting on one listing held up
+   everyone. Public reads, members and the clock have connections of their own now, and bidders on one listing wait their
+   turn without holding one.
+6. **Too many servers for the database.** The settings allowed 200 servers with 50 connections each: ten times what the
+   database takes. It's 40 with 15 now, and Terraform refuses settings that don't add up.
+7. **The night's jobs ran in front of closing auctions.** The clock has two lanes: what people are waiting for, and what can
+   wait.
+8. **Saved searches' alerts, dealers' packages and the nightly check of what's on show** each went through everything one at
+   a time. Each looks once now.
+9. **Texts, emails and alerts went one at a time**, and one a company was too busy to take was given up on after half an
+   hour. They go together, back off when they're asked to, and are tried for a day.
+10. **When the database went away, the site did too**, and stayed away. Pages anyone can see are answered with the last copy,
+    everything else says it's very busy for a moment, and it's all back a second after the database is.
+11. **The website drew every page for every visitor.** One that's the same for everyone is drawn once.
 
-## 5. Closing time
-- **2,000 auctions closing in the same minute: all closed in 1.4 seconds.** No duplicate invoices, and every invoice was claimed for charging exactly once.
-- Status alerts cover referred, offers, sold, didn't win and the seller: about 32 ms per vehicle.
-- One-hour watchlist reminders: 21,000 queued in 6 seconds.
-- Saved-search alerts: 50 new vehicles × 250,000 saved searches, producing **228,789 matches in 40 seconds**.
-  - This was 202 seconds before the set-based rewrite.
-  - It runs every 15 minutes.
+## What's left
 
-## 6. The message queue
-- **22,800 messages/second through the database**, with 8 parallel senders and zero duplicates.
-- The real limits are the providers:
-  - Resend: about 800 emails/second in batches
-  - Twilio: about 10 SMS/second per sender
-- Payment and outbid messages go first. "Ending soon" messages that can't go out in time are skipped.
-- Found and fixed during the test: with 2M messages queued, the expiry sweep was scanning the whole queue. An index made the drain rate go from 800/s to 22,800/s.
-
-## 7. Sign-up rush
-**5,000 new accounts in 1.2 seconds (4,055/second).**
-
-## 8. The website itself
-Tested with 200 simultaneous connections for 20 seconds against a mock database, on one small server.
-
-| Page | Before (every visit rendered) | After (edge-cached) | Database queries per 1,000 views |
-|---|---|---|---|
-| Home | 11/s, p50 6.9 s | **262/s**, p50 0.4 s | 2,617 → **1** |
-| Vehicle pages | 20/s, p50 4.3 s | **300/s**, p50 0.6 s | 502 → **25** |
-| Auctions | 20/s | **599/s** (static page) + 474/s search API | 377 → **0 / 21** |
-| Live price (polled by open lot pages) | – | 397/s at the origin | cached 1 s at the edge |
-
-On Vercel these pages and the search API are served from the CDN, so one server's throughput isn't the ceiling.
-
-Found and fixed during the test:
-- Every page used to read the visitor's session, which made every page uncacheable.
-- The lot page used to reload on every bid for every viewer.
-
-Now the header, hearts, bid panel and your own position load in the browser from small private APIs. Visitors who aren't signed in make no personal requests at all.
-
-## What this means for 10,000 people live
-- **Database load**:
-  - bids (one call each)
-  - signed-in members' own data (one call per page view)
-  - cache refills: a handful per second, regardless of visitor numbers
-  - the clock
-  
-  The sale-day test showed a 2-core database doing ~1,350 requests/second with no faults. Supabase **Large or XL** gives comfortable headroom.
-- **Live prices**: Supabase Realtime Broadcast, not Postgres Changes.
-  - One message per bid is fanned out to every viewer. Supabase benchmarks this at 32,000+ users.
-  - Needs Pro with the spend cap off for 10,000 connections.
-  - If Realtime is unavailable, pages fall back to polling the edge-cached price every 2–5 seconds.
-- **Web**: Vercel Pro auto-scales functions to 30,000 concurrent. The busy pages are edge-cached.
-
-## Not testable here (verify on staging)
-- Supabase Realtime connection limits, Auth rate limits, Vercel CDN behaviour, and Stripe/Twilio/Resend throughput with real accounts. The README lists the settings to change.
-- A final end-to-end load test against a staging deploy with real services, before launch.
-
-## Search (3 October 2026)
-
-Every kind of vehicle Grays sells (cars, utes & 4x4, vans, trucks, trailers, buses, motorbikes, caravans & motorhomes, boats & jet skis, machinery & farm) with reference-style filters. Measured on the 1M-account database with **20,450 live listings** spread across all ten categories and 250,000 saved searches (`node tests/load/search-bench.mjs`, median of 15 runs, everything rolled back afterwards).
-
-| Query | Median |
-|---|---|
-| Everything, page 1 (closing soonest) | 1.0 ms |
-| Cars | 0.9 ms |
-| Toyota HiLux under $30k, QLD, diesel | 2.8 ms |
-| Keyword "hilux" | 14 ms |
-| Keywords "toyota qld" | 13 ms |
-| LAMS motorbikes, lowest price first | 3.5 ms |
-| Caravans sleeping 4, under 6 m | 3.9 ms |
-| Page 20 of everything | 1.8 ms |
-| Recently closed (60 days) | 1.7 ms |
-| Filter counts, everything | 60 ms |
-| Filter counts, utes + Toyota | 50 ms |
-| Filter counts, keyword "toyota" | 18 ms |
-| Saved-search alerts: 250,000 searches vs 50 new listings (31,388 digests queued) | 19.6 s |
-
-The first version of search ran every filter through one big function and took 200 ms for an unfiltered page. The final version builds each query from only the filters in use, so the database uses the indexes and stops after one page. Results are edge-cached for 15 s and counts for 30 s per exact query, so at 10,000 people browsing, the database sees a small fraction of these.
+- An auction closes at the clock's next minute, not on the second it's due (build 25).
+- A live price is kept for a second, so in a listing's last seconds most bids are told the price has moved (build 25).
+- A database that hangs, rather than going away (build 24).
+- The same test on the real thing, in Google Cloud, before launch: this machine can't say how many people production takes.

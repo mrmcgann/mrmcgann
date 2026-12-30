@@ -15,7 +15,7 @@ namespace Tyrebiter.Api.Services;
 public interface IPush
 {
     /// <summary>Sends a batch of push rows: the outbox ids that are done, and those to try again.</summary>
-    Task<(List<long> Ok, List<(long Id, string Err)> Bad)> SendAsync(IReadOnlyList<OutboxRow> rows);
+    Task<(List<long> Ok, List<(long Id, string Err, bool Later)> Bad)> SendAsync(IReadOnlyList<OutboxRow> rows);
 }
 
 /// <summary>
@@ -40,6 +40,8 @@ public enum PushOutcome
     Sent,
     /// <summary>The service says the token is no good any more (the app was removed, or alerts turned off): switched off.</summary>
     Gone,
+    /// <summary>Not now: too many at once, the service is having trouble, or it didn't answer. Sent again, never counted against it.</summary>
+    Later,
     Failed,
 }
 
@@ -74,10 +76,10 @@ public sealed class Pushes(Db db, MessageOptions options, IEnumerable<IPushServi
 
     private static string Short(string s) => s.Length > 200 ? s[..200] : s;
 
-    public async Task<(List<long> Ok, List<(long Id, string Err)> Bad)> SendAsync(IReadOnlyList<OutboxRow> rows)
+    public async Task<(List<long> Ok, List<(long Id, string Err, bool Later)> Bad)> SendAsync(IReadOnlyList<OutboxRow> rows)
     {
         var ok = new List<long>();
-        var bad = new List<(long, string)>();
+        var bad = new List<(long, string, bool)>();
         if (rows.Count == 0) return (ok, bad);
         if (options.PushDisabled) return (rows.Select((r) => r.Id).ToList(), bad);
         var devices = new Dictionary<string, List<(string Token, string Service, int Unread)>>(StringComparer.Ordinal);
@@ -94,7 +96,7 @@ public sealed class Pushes(Db db, MessageOptions options, IEnumerable<IPushServi
         }
         catch (NpgsqlException e)
         {
-            return (ok, rows.Select((r) => (r.Id, $"targets: {e.Message}")).ToList());
+            return (ok, rows.Select((r) => (r.Id, $"targets: {e.Message}", true)).ToList());
         }
 
         var msgs = new List<PushMessage>();
@@ -106,6 +108,7 @@ public sealed class Pushes(Db db, MessageOptions options, IEnumerable<IPushServi
         }
         var delivered = new HashSet<long>();
         var failed = new Dictionary<long, string>();
+        var later = new Dictionary<long, string>();
         var gone = new List<string>();
         await Task.WhenAll(msgs.GroupBy((m) => m.Service, StringComparer.Ordinal).Select(async (group) =>
         {
@@ -123,7 +126,7 @@ public sealed class Pushes(Db db, MessageOptions options, IEnumerable<IPushServi
                 catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException or CryptographicException or FormatException or ArgumentException
                     or JsonException or IOException or Google.Apis.Auth.OAuth2.Responses.TokenResponseException)
                 {
-                    results = [.. list.Select((_) => new PushResult(PushOutcome.Failed, Short(e.Message)))];
+                    results = [.. list.Select((_) => new PushResult(e is HttpRequestException or TaskCanceledException or IOException ? PushOutcome.Later : PushOutcome.Failed, Short(e.Message)))];
                 }
             }
             lock (delivered)
@@ -140,6 +143,9 @@ public sealed class Pushes(Db db, MessageOptions options, IEnumerable<IPushServi
                             // nothing to try again on that device
                             gone.Add(list[i].Token);
                             delivered.Add(list[i].Row);
+                            break;
+                        case PushOutcome.Later:
+                            later.TryAdd(list[i].Row, Short(res.Error.Length > 0 ? res.Error : "not now"));
                             break;
                         default:
                             failed.TryAdd(list[i].Row, Short(res.Error.Length > 0 ? res.Error : "not sent"));
@@ -161,11 +167,16 @@ public sealed class Pushes(Db db, MessageOptions options, IEnumerable<IPushServi
         }
         foreach (var id in msgs.Select((m) => m.Row).Distinct())
         {
+            // to one of their devices is enough
             if (delivered.Contains(id)) ok.Add(id);
-            else bad.Add((id, failed.GetValueOrDefault(id) ?? "not sent"));
+            else if (later.TryGetValue(id, out var notNow)) bad.Add((id, notNow, true));
+            else bad.Add((id, failed.GetValueOrDefault(id) ?? "not sent", false));
         }
         return (ok, bad);
     }
+
+    /// <summary>Too many at once, or it's having trouble: the same message is good later.</summary>
+    internal static bool NotNow(HttpResponseMessage res) => (int)res.StatusCode is 429 or >= 500;
 
     /// <summary>Sends each message through send(), several at once (each service's own requests are one a device).</summary>
     internal static async Task<PushResult[]> EachAsync(IReadOnlyList<PushMessage> messages, int atOnce, Func<PushMessage, Task<PushResult>> send)
@@ -183,7 +194,7 @@ public sealed class Pushes(Db db, MessageOptions options, IEnumerable<IPushServi
                 }
                 catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException)
                 {
-                    results[i] = new PushResult(PushOutcome.Failed, Short(e.Message));
+                    results[i] = new PushResult(PushOutcome.Later, Short(e.Message));
                 }
             }
         }));
@@ -234,6 +245,7 @@ public sealed class ExpoPush(HttpClient http, MessageOptions options) : IPushSer
             if (i > 0) await Task.Delay(200, cancel);
             JsonArray? tickets = null;
             var err = "";
+            var later = false;
             try
             {
                 using var req = new HttpRequestMessage(HttpMethod.Post, new Uri("https://exp.host/--/api/v2/push/send"))
@@ -245,18 +257,18 @@ public sealed class ExpoPush(HttpClient http, MessageOptions options) : IPushSer
                 using var res = await http.SendAsync(req, cancel);
                 var j = await Pushes.ReadJsonAsync(res, cancel);
                 if (res.IsSuccessStatusCode && j?["data"] is JsonArray data) tickets = data;
-                else err = $"{(int)res.StatusCode} {(string?)j?["errors"]?[0]?["message"] ?? ""}".Trim();
+                else (err, later) = ($"{(int)res.StatusCode} {(string?)j?["errors"]?[0]?["message"] ?? ""}".Trim(), Pushes.NotNow(res));
             }
             catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
             {
-                err = e.Message;
+                (err, later) = (e.Message, true);
             }
             for (var k = 0; k < chunk.Count; k++)
             {
-                if (tickets is null || k >= tickets.Count || tickets[k] is not JsonObject t) { results[i + k] = new(PushOutcome.Failed, err.Length > 0 ? err : "no ticket"); continue; }
+                if (tickets is null || k >= tickets.Count || tickets[k] is not JsonObject t) { results[i + k] = new(later ? PushOutcome.Later : PushOutcome.Failed, err.Length > 0 ? err : "no ticket"); continue; }
                 if ((string?)t["status"] == "ok") { results[i + k] = new(PushOutcome.Sent); continue; }
                 var error = (string?)t["details"]?["error"];
-                results[i + k] = error == "DeviceNotRegistered" ? new(PushOutcome.Gone) : new(PushOutcome.Failed, $"{error ?? ""} {(string?)t["message"]}".Trim());
+                results[i + k] = error == "DeviceNotRegistered" ? new(PushOutcome.Gone) : new(error == "MessageRateExceeded" ? PushOutcome.Later : PushOutcome.Failed, $"{error ?? ""} {(string?)t["message"]}".Trim());
             }
         }
         return results;
@@ -341,7 +353,7 @@ public sealed class ApplePush(HttpClient http, MessageOptions options, TimeProvi
     }
 
     public Task<PushResult[]> SendAsync(IReadOnlyList<PushMessage> messages, CancellationToken cancel = default) =>
-        Pushes.EachAsync(messages, 16, (m) => OneAsync(m, again: false, cancel));
+        Pushes.EachAsync(messages, 64, (m) => OneAsync(m, again: false, cancel));
 
     private async Task<PushResult> OneAsync(PushMessage m, bool again, CancellationToken cancel)
     {
@@ -360,7 +372,7 @@ public sealed class ApplePush(HttpClient http, MessageOptions options, TimeProvi
         var reason = (string?)(await Pushes.ReadJsonAsync(res, cancel))?["reason"] ?? "";
         if (res.StatusCode == HttpStatusCode.Gone || reason is "BadDeviceToken" or "DeviceTokenNotForTopic" or "Unregistered") return new(PushOutcome.Gone);
         if (!again && reason is "ExpiredProviderToken" or "InvalidProviderToken") return await OneAsync(m, again: true, cancel);
-        return new(PushOutcome.Failed, $"{(int)res.StatusCode} {reason}".Trim());
+        return new(Pushes.NotNow(res) ? PushOutcome.Later : PushOutcome.Failed, $"{(int)res.StatusCode} {reason}".Trim());
     }
 }
 
@@ -442,7 +454,7 @@ public sealed class GooglePush(HttpClient http, MessageOptions options, Func<Can
     {
         var bearer = await TokenAsync(cancel);
         var url = $"https://fcm.googleapis.com/v1/projects/{Uri.EscapeDataString(options.FcmProjectId)}/messages:send";
-        return await Pushes.EachAsync(messages, 16, async (m) =>
+        return await Pushes.EachAsync(messages, 64, async (m) =>
         {
             using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = new StringContent(Message(m).ToJsonString(), Encoding.UTF8, "application/json") };
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
@@ -454,7 +466,7 @@ public sealed class GooglePush(HttpClient http, MessageOptions options, Func<Can
             // a token from an app that's gone, or from another Firebase project, never works again
             if (code is "UNREGISTERED" or "SENDER_ID_MISMATCH" || (code == "INVALID_ARGUMENT" && message.Contains("registration token", StringComparison.OrdinalIgnoreCase)))
                 return new(PushOutcome.Gone);
-            return new(PushOutcome.Failed, $"{(int)res.StatusCode} {(code.Length > 0 ? code : (string?)error?["status"] ?? "")} {message}".Trim());
+            return new(Pushes.NotNow(res) ? PushOutcome.Later : PushOutcome.Failed, $"{(int)res.StatusCode} {(code.Length > 0 ? code : (string?)error?["status"] ?? "")} {message}".Trim());
         });
     }
 }

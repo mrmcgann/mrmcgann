@@ -59,7 +59,21 @@ public sealed class MessageOptions
 }
 
 /// <summary>What a provider said to a message (sendEmail()'s result).</summary>
-public sealed record SendResult(bool Ok, int Status, string? Error = null);
+public sealed record SendResult(bool Ok, int Status, string? Error = null, double? Wait = null)
+{
+    /// <summary>
+    /// Not now, rather than no: too many asked at once (429), the company's having trouble (5xx), or it didn't answer. The message is
+    /// as good as it was, so it's sent again, never counted as one that can't be; <see cref="Wait"/> is how many seconds they said to leave it.
+    /// </summary>
+    public bool Later => !Ok && Status is 0 or 408 or 425 or 429 or >= 500;
+
+    /// <summary>How long a company said to wait before asking again (Retry-After, or Resend's ratelimit-reset), in seconds.</summary>
+    public static double? WaitOf(HttpResponseMessage res)
+    {
+        if (res.Headers.RetryAfter?.Delta is { } d) return d.TotalSeconds;
+        return res.Headers.TryGetValues("ratelimit-reset", out var v) && double.TryParse(v.FirstOrDefault(), System.Globalization.CultureInfo.InvariantCulture, out var s) ? s : null;
+    }
+}
 
 /// <summary>One email sent straight away (sendEmail() in src/lib/email.ts): for staff and one-off notes, never in a loop (alerts go through the outbox).</summary>
 public interface IEmail
@@ -90,19 +104,20 @@ public sealed class ResendEmail(HttpClient http, MessageOptions options, ILogger
         return o;
     }
 
-    private async Task<SendResult> PostAsync(string path, JsonNode body)
+    private async Task<SendResult> PostAsync(string path, JsonNode body, string? once = null)
     {
         using var req = new HttpRequestMessage(HttpMethod.Post, new Uri($"https://api.resend.com/{path}"))
         {
             Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"),
         };
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ResendApiKey);
+        if (once is not null) req.Headers.TryAddWithoutValidation("Idempotency-Key", once);
         try
         {
             using var res = await http.SendAsync(req);
             if (res.IsSuccessStatusCode) return new SendResult(true, (int)res.StatusCode);
             var text = await res.Content.ReadAsStringAsync();
-            return new SendResult(false, (int)res.StatusCode, text.Length > 300 ? text[..300] : text);
+            return new SendResult(false, (int)res.StatusCode, text.Length > 300 ? text[..300] : text, SendResult.WaitOf(res));
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
         {
@@ -114,8 +129,13 @@ public sealed class ResendEmail(HttpClient http, MessageOptions options, ILogger
 
     public Task<SendResult> SendMailAsync(Wording.Mail mail) => PostAsync("emails", Json(mail));
 
-    public async Task<SendResult> SendBatchAsync(IReadOnlyList<Wording.Mail> mails) =>
-        mails.Count == 0 ? new SendResult(true, 200) : await PostAsync("emails/batch", new JsonArray(mails.Select((m) => (JsonNode?)Json(m)).ToArray()));
+    public async Task<SendResult> SendBatchAsync(IReadOnlyList<Wording.Mail> mails)
+    {
+        if (mails.Count == 0) return new SendResult(true, 200);
+        var body = new JsonArray(mails.Select((m) => (JsonNode?)Json(m)).ToArray());
+        // the same batch asked for again (no answer came the first time) is one Resend knows it's had: nobody's emailed twice
+        return await PostAsync("emails/batch", body, "batch-" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(body.ToJsonString())))[..40]);
+    }
 
     public async Task<bool> SendAsync(string to, string subject, string text, string? replyTo = null)
     {
@@ -347,7 +367,7 @@ public sealed class TwilioSms(HttpClient http, MessageOptions options) : ISms
             using var res = await http.SendAsync(req);
             if (res.IsSuccessStatusCode) return new SendResult(true, (int)res.StatusCode);
             var text = await res.Content.ReadAsStringAsync();
-            return new SendResult(false, (int)res.StatusCode, text.Length > 300 ? text[..300] : text);
+            return new SendResult(false, (int)res.StatusCode, text.Length > 300 ? text[..300] : text, SendResult.WaitOf(res));
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
         {

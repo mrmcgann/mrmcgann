@@ -1,6 +1,8 @@
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Search;
 using Tyrebiter.Api.Services;
 
 namespace Tyrebiter.Api.Endpoints;
@@ -36,23 +38,23 @@ public static class RecentEndpoints
     private static ILogger Log(HttpContext ctx) => ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.Recent");
 
     /// <summary>What's kept, as cards in its order, with the switch and the limits.</summary>
-    private static async Task<IResult> ReadAsync(HttpContext ctx, Db db, Caller who, string photoBase, bool open, int? limit)
+    private static async Task<IResult> ReadAsync(HttpContext ctx, Db db, Caller who, SearchService search, bool open, int? limit)
     {
-        var json = await db.ScalarAsync(who, $"""
-            with m as (select my_recently_viewed($2::boolean, $3::int) m),
-                 r as (select (t.x->>'lot')::bigint lot_id, (t.x->>'at')::timestamptz viewed_at, t.n from m, jsonb_array_elements(m.m->'items') with ordinality as t(x, n))
-            select jsonb_build_object('remember', (select m->'remember' from m), 'max', (select m->'max' from m), 'days', (select m->'days' from m),
-              'suggest', (select my_suggestions(0)->'on'),
-              'suggest_email', coalesce((select (p.notify -> 'suggestions' ->> 'email') = 'true' from profiles p where p.id = auth.uid()), false),
-              'ads', coalesce((select p.ads_personal from profiles p where p.id = auth.uid()), true),
-              'items', coalesce((select jsonb_agg({PublicEndpoints.Card("l")} || jsonb_build_object('viewed_at', r.viewed_at) order by r.n)
-                from r join lots l on l.id = r.lot_id), '[]'::jsonb))::text
-            """, [photoBase, open, limit], ctx.RequestAborted);
-        return Edge.Json(json ?? """{"remember":true,"suggest":true,"suggest_email":false,"ads":true,"items":[]}""");
+        var json = await db.ScalarAsync(who, """
+            select (my_recently_viewed($1::boolean, $2::int) || jsonb_build_object('suggest', p.suggest_listings and p.deleted_at is null,
+                'suggest_email', coalesce((p.notify -> 'suggestions' ->> 'email') = 'true', false), 'ads', coalesce(p.ads_personal, true)))::text
+              from (select 1) one left join profiles p on p.id = auth.uid()
+            """, [open, limit], ctx.RequestAborted);
+        var m = JsonNode.Parse(json ?? "{}") as JsonObject ?? [];
+        // the listings as cards, each with when they looked at it
+        var items = (m["items"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+        m.Remove("items");
+        var cards = await search.CardsOfAsync([.. items.Select((x) => (long)x["lot"]!)]);
+        return Edge.Json(new JsonParts(m.ToJsonString()).Add("items", cards.Select((c, i) => c is null ? null : JsonParts.With(c, "viewed_at", items[i]["at"]!.ToJsonString()))).Done());
     }
 
     /// <summary>GET: theirs; ?open=1 only those still for sale, ?limit= at most that many.</summary>
-    internal static async Task<IResult> Mine(HttpContext ctx, Db db, IOptions<SiteOptions> site)
+    internal static async Task<IResult> Mine(HttpContext ctx, Db db, SearchService search)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst(SignIn);
@@ -60,7 +62,7 @@ public static class RecentEndpoints
         var limit = int.TryParse(ctx.Request.Query["limit"].FirstOrDefault(), out var n) && n > 0 ? Math.Min(n, 50) : (int?)null;
         try
         {
-            return await ReadAsync(ctx, db, who, site.Value.PhotoBase, open, limit);
+            return await ReadAsync(ctx, db, who, search, open, limit);
         }
         catch (PostgresException e)
         {
@@ -69,7 +71,7 @@ public static class RecentEndpoints
     }
 
     /// <summary>POST: clear them all, or either switch; answers with what's kept now.</summary>
-    internal static async Task<IResult> Change(HttpContext ctx, Db db, IOptions<SiteOptions> site)
+    internal static async Task<IResult> Change(HttpContext ctx, Db db, SearchService search)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst(SignIn);
@@ -84,7 +86,7 @@ public static class RecentEndpoints
             else if (op == "suggest-email") await db.ScalarAsync(who, "select suggest_email_on($1::boolean, $2)::text", [b.Truthy("on"), Members.Via(ctx)], ctx.RequestAborted);
             else if (op == "ads") await db.ScalarAsync(who, "select ads_personal_set($1::boolean)::text", [b.Truthy("on")], ctx.RequestAborted);
             else await db.ScalarAsync(who, "select recently_viewed_remember($1::boolean)::text", [b.Truthy("on")], ctx.RequestAborted);
-            return await ReadAsync(ctx, db, who, site.Value.PhotoBase, false, null);
+            return await ReadAsync(ctx, db, who, search, false, null);
         }
         catch (PostgresException e)
         {

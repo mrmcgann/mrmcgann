@@ -40,23 +40,25 @@ var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel((o) => o.AddServerHeader = false);
 var config = builder.Configuration;
 
-builder.Services.AddSingleton(_ =>
-{
-    var cs = config.GetConnectionString("Database") ?? throw new InvalidOperationException("ConnectionStrings:Database isn't set.");
-    var database = new NpgsqlDataSourceBuilder(cs) { Name = "tyrebiter" };
-    // never Kerberos: the image has no library for it, so asking only writes an error to the log
-    database.ConnectionStringBuilder.GssEncryptionMode = GssEncryptionMode.Disable;
-    return database.Build();
-});
+// The database: a few connections each for public reads, everyone else and the clock (Data/DbPools.cs), and what's kept in
+// memory counted in megabytes.
+builder.Services.Configure<DbOptions>(config.GetSection("Db"));
+builder.Services.AddSingleton<DbPools>();
 builder.Services.AddSingleton<Db>();
-builder.Services.AddMemoryCache((o) => o.SizeLimit = 50_000);
+builder.Services.AddMemoryCache((o) => o.SizeLimit = Math.Clamp(config.GetValue("Cache:Megabytes", 192), 16, 8192) * 1024L * 1024L);
 builder.Services.AddSingleton<PublicCache>();
 builder.Services.Configure<SiteOptions>(config.GetSection("Site"));
 builder.Services.Configure<OutboxOptions>(config.GetSection("Outbox"));
 builder.Services.Configure<SignedLinkOptions>(config.GetSection("Links"));
+// what's counted as people look around, written together once a second (Services/Tally.cs)
+builder.Services.Configure<TallyOptions>(config.GetSection("Tally"));
+builder.Services.AddSingleton<Tally>();
+builder.Services.AddHostedService((sp) => sp.GetRequiredService<Tally>());
 builder.Services.AddSingleton<Settings>();
 builder.Services.AddSingleton<MemberSeen>();
 builder.Services.AddSingleton<Limits>();
+// bids on one listing wait for each other here, holding nothing (Services/Turns.cs)
+builder.Services.AddSingleton<Turns>();
 builder.Services.AddSingleton<SignedLinks>();
 builder.Services.AddSingleton<Outbox>();
 builder.Services.AddSingleton<Notices>();
@@ -251,6 +253,14 @@ builder.Services.AddSingleton<ISearchEngine>((sp) => sp.GetRequiredService<Micro
     ? new HttpSearchEngine(sp.GetRequiredService<IHttpClientFactory>().CreateClient("search"), o)
     : new NoSearchEngine());
 builder.Services.AddSingleton<SearchService>();
+// what's for sale, in this server's memory, followed second by second (LiveFeed), and the cards it's shown as
+builder.Services.Configure<LiveOptions>(config.GetSection("Live"));
+builder.Services.AddSingleton<LiveIndex>();
+builder.Services.AddSingleton<ListCards>();
+builder.Services.AddSingleton<LiveFeed>();
+builder.Services.AddHostedService((sp) => sp.GetRequiredService<LiveFeed>());
+builder.Services.AddSingleton<Warmup>();
+builder.Services.AddHostedService((sp) => sp.GetRequiredService<Warmup>());
 builder.Services.AddSingleton<PlaceList>();
 builder.Services.AddSingleton<SearchIndexer>();
 builder.Services.AddSingleton<StripeMatching>();
@@ -447,24 +457,26 @@ builder.Services.Configure<ForwardedHeadersOptions>((o) =>
     o.KnownProxies.Clear();
 });
 
-// Writes are limited per member (or per address when signed out): 120 a minute is far beyond any person.
+// Writes are limited per member, far beyond any person: 120 a minute. Logged out it's per network, and a phone company can put
+// thousands of people behind one address, so there it's only a flood guard (what matters is held elsewhere: ten wrong passwords
+// lock an account, and codes, photos and anything that costs us have limits of their own).
 builder.Services.AddRateLimiter((o) =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    o.AddPolicy("member", (ctx) => RateLimitPartition.GetFixedWindowLimiter(
-        ctx.User.FindFirst("sub")?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
-        (_) => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
+    o.OnRejected = (c, _) =>
+    {
+        c.HttpContext.Response.Headers.RetryAfter = "30";
+        return ValueTask.CompletedTask;
+    };
+    static FixedWindowRateLimiterOptions AMinute(int most) => new() { PermitLimit = most, Window = TimeSpan.FromMinutes(1) };
+    o.AddPolicy("member", (ctx) => RateLimitPartition.GetFixedWindowLimiter(Limits.Who(ctx), (_) => AMinute(ctx.User.FindFirst("sub") is null ? 1200 : 120)));
     // A chat that's open asks what's new every few seconds (live chat, migration 137): reads of it are kept to 300 a minute
     // a member (several chats open at once, with the dealer dashboard's list). So are the categories for a listing's title,
     // asked as it's typed (register section 105)
-    o.AddPolicy("poll", (ctx) => RateLimitPartition.GetFixedWindowLimiter(
-        ctx.User.FindFirst("sub")?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
-        (_) => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
+    o.AddPolicy("poll", (ctx) => RateLimitPartition.GetFixedWindowLimiter(Limits.Who(ctx), (_) => AMinute(ctx.User.FindFirst("sub") is null ? 1200 : 300)));
     // The partner API: a flood guard by address (one dealer software company calls for many businesses); the database
     // holds each connection to its own number a minute, in words (partner_token_check, PartnerEndpoints)
-    o.AddPolicy("partner", (ctx) => RateLimitPartition.GetFixedWindowLimiter(
-        ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
-        (_) => new FixedWindowRateLimiterOptions { PermitLimit = 1200, Window = TimeSpan.FromMinutes(1) }));
+    o.AddPolicy("partner", (ctx) => RateLimitPartition.GetFixedWindowLimiter(Limits.Network(ctx), (_) => AMinute(1200)));
 });
 
 var app = builder.Build();
@@ -487,6 +499,11 @@ app.UseExceptionHandler((e) => e.Run(async (ctx) =>
     // a request too big or cut off is the sender's, not a fault here; anything else is recorded for Site health, as the
     // website's onRequestError records it
     var failed = ctx.Features.Get<IExceptionHandlerPathFeature>();
+    if (Busy.Is(failed?.Error))
+    {
+        await Busy.AnswerAsync(ctx, failed!.Error);
+        return;
+    }
     var status = failed?.Error is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError;
     if (failed is not null && status == StatusCodes.Status500InternalServerError && !ctx.RequestAborted.IsCancellationRequested)
         ErrorReports.Later(new ErrorReport("server", failed.Error.GetType().Name, failed.Error.Message, failed.Error.StackTrace, failed.Path, null,
@@ -519,7 +536,9 @@ app.Use(async (ctx, next) =>
     }
 });
 
+// that it's running, and (as it starts) that it has what it needs to take visitors
 app.MapGet("/healthz", () => Results.Text("ok")).ExcludeFromDescription();
+app.MapGet("/healthz/ready", (Warmup w) => w.Ready ? Results.Text("ready") : Results.Text("getting ready", statusCode: StatusCodes.Status503ServiceUnavailable)).ExcludeFromDescription();
 app.MapPublicEndpoints();
 app.MapMemberEndpoints();
 app.MapBuyingEndpoints();

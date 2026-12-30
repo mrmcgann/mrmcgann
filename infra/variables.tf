@@ -34,9 +34,9 @@ variable "api_min_instances" {
 }
 
 variable "api_max_instances" {
-  description = "The most API instances Cloud Run may start in a rush (each serves up to 80 requests at once)."
+  description = "The most API instances Cloud Run may start in a rush. Each answers hundreds of requests a second (tests/load/RESULTS.md) and keeps connections to the database, which holds how many there can be (run.tf)."
   type        = number
-  default     = 200
+  default     = 40
 }
 
 variable "web_min_instances" {

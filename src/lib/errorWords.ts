@@ -294,6 +294,9 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   return say("Something went wrong. Please try again.");
 }
 
+/** The database is too busy to answer, or can't be reached for a moment: nothing's wrong with what was asked (503). */
+export const BUSY = "Tyrebiter is very busy right now. Try again in a moment.";
+
 /** "deposit_short:<needed>:<free>" from the engine: the bidding deposit doesn't cover this amount. */
 export function depositShort(message?: string): { need: number; have: number } | null {
   const m = /deposit_short:(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)/.exec(message || "");

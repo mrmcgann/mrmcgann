@@ -1,6 +1,11 @@
 # The database: AlloyDB for PostgreSQL (what the reference site moved to), running the same schema, rules and tests as today
 # (supabase/migrations). High availability across zones, continuous backup with point-in-time recovery for 14 days,
 # daily backups kept 30 days, and read-only copies for browsing.
+locals {
+  # the most connections the database takes: run.tf holds the servers it could be asked for them by to it
+  database_connections = 1000
+}
+
 resource "random_password" "database" {
   length  = 32
   special = false
@@ -58,7 +63,7 @@ resource "google_alloydb_instance" "primary" {
   }
 
   database_flags = {
-    "max_connections" = "1000"
+    "max_connections" = tostring(local.database_connections)
   }
 }
 

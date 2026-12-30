@@ -5,6 +5,7 @@ import { catchError, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import { CAT, GOES_WITH_LEAD, type CategoryKey } from '@/lib/vehicles';
 import { CATEGORY_CLEARS, FILTER_KEYS, FILTER_WORDS, GROUP_KEYS, SAVE_SEARCH, alsoSee, countedSearch, groupTitle, groupValue, paidOrder, quickGroups, quickKinds, saveLabel, searchHeading, sortsFor, type FilterGroup, type SearchFilters } from '@/lib/search';
 import { MARKET_PAGE_META } from '@/lib/seo';
+import { FirstDraw } from '../core/first-draw';
 import { Api, type SearchResult } from '../core/api';
 import { pageMeta } from '../core/meta';
 import { LotCard } from '../shared/lot-card';
@@ -118,7 +119,7 @@ import { SAVED_PARAM, SAVED_SEARCHES, isNew, newLine, savedId } from '@/lib/save
           @if (saveError()) { <div class="notice bad" role="alert">{{ saveError() }}</div> }
           <div class="grid list" [attr.aria-busy]="!result()">
             @if (result(); as r) {
-              @for (l of r.lots; track l.id) { <tb-lot-card [lot]="l" [wide]="true" [mark]="mark(l)" /><tb-feed-ad [i]="$index" [count]="$count" [list]="true" [ctx]="adCtx()" /> }
+              @for (l of drawn.of(r.lots); track l.id) { <tb-lot-card [lot]="l" [wide]="true" [mark]="mark(l)" /><tb-feed-ad [i]="$index" [count]="r.lots.length" [list]="true" [ctx]="adCtx()" /> }
             } @else if (!failed()) {
               @for (i of skeleton; track i) { <div class="card" style="min-height:240px;background:var(--panel);border-radius:28px"></div> }
             }
@@ -219,6 +220,9 @@ export class SearchPage {
   // What was searched and how many matched (none: demand we can't meet yet), for Insights and the dealer dashboard: the
   // filters in words, never the typed words, once they've settled; only from the first page of results
   private readonly counters = inject(Counters);
+  /** the server draws the top of the results, the browser the rest */
+  readonly drawn = inject(FirstDraw);
+
   constructor() {
     effect(() => {
       const r = this.result();

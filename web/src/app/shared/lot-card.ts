@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import type { Lot } from '@/lib/types';
+import type { ListLot } from '@/lib/cardFields';
 import { money } from '@/lib/format';
 import { cardFacts, specLine, kindLabel, type CardFactIcon } from '@/lib/vehicles';
 import { SELLER_TYPE } from '@/lib/listing';
@@ -18,33 +18,33 @@ import { Countdown } from './countdown';
 import { CompareTick } from './compare';
 import { Photo } from './photo';
 
-/** A fact's icon on a search result's card (cardFacts()): our own simple line drawings, in the text's colour. */
+/** Our own simple line drawings, one line each: forty-eight results have two hundred of them, on the server and on every phone. */
+const FACT_ICONS: Record<CardFactIcon, string> = {
+  place: 'M8 14.5s4.8-4.4 4.8-8.1a4.8 4.8 0 0 0-9.6 0C3.2 10.1 8 14.5 8 14.5ZM6.3 6.4a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0',
+  odometer: 'M2.4 11.8a5.6 5.6 0 1 1 11.2 0M8 11.8 10.9 8.4',
+  hours: 'M2 8a6 6 0 1 0 12 0a6 6 0 1 0-12 0M8 4.6V8l2.4 1.4',
+  fuel: 'M3 14V3.6C3 2.7 3.7 2 4.6 2h3.8c.9 0 1.6.7 1.6 1.6V14M2 14h9M3 7h7M10 6.2 12.2 8v3.6a.9.9 0 0 0 1.8 0V6.4L12.4 4.6',
+  gearbox: 'M4 3v10M8 3v10M12 3v5H4',
+  engine: 'M2.5 6.5h2.2L6 4.5h4l1.3 2h2.2v5.5h-2.2L10 13.5H6L4.7 12H2.5z',
+  kind: 'M2.5 8.6V3c0-.3.2-.5.5-.5h5.6l5 5-6 6zM4.6 5.6a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
+  condition: 'M8 2.2l1.7 3.4 3.7.5-2.7 2.6.6 3.7L8 10.6l-3.3 1.8.6-3.7-2.7-2.6 3.7-.5z',
+  lams: 'M4.5 2.5h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM6.5 5v6h3.5',
+  berths: 'M2 12.5V4M2 9.5h12v3M14 12.5V10a2.5 2.5 0 0 0-2.5-2.5H7v2',
+  length: 'M1.9 10.6 10.6 1.9l3.5 3.5-8.7 8.7zM5 9.6l1.2 1.2M7.1 7.5l1.6 1.6M9.2 5.4l1.2 1.2',
+  weight: 'M4.4 6.2h7.2l1.6 7.8H2.8zM6.3 4a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0-3.4 0',
+  plates: 'M3.3 5h9.4a1.3 1.3 0 0 1 1.3 1.3v3.4a1.3 1.3 0 0 1-1.3 1.3H3.3a1.3 1.3 0 0 1-1.3-1.3V6.3a1.3 1.3 0 0 1 1.3-1.3zM3 13.5 13 2.5',
+};
+
+/** A fact's icon on a search result's card (cardFacts()), in the text's colour. */
 @Component({
   selector: 'tb-fact-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
-  template: `
-    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      @switch (icon()) {
-        @case ('place') { <path d="M8 14.5s4.8-4.4 4.8-8.1a4.8 4.8 0 0 0-9.6 0C3.2 10.1 8 14.5 8 14.5Z" /><circle cx="8" cy="6.4" r="1.7" /> }
-        @case ('odometer') { <path d="M2.4 11.8a5.6 5.6 0 1 1 11.2 0" /><path d="M8 11.8 10.9 8.4" /> }
-        @case ('hours') { <circle cx="8" cy="8" r="6" /><path d="M8 4.6V8l2.4 1.4" /> }
-        @case ('fuel') { <path d="M3 14V3.6C3 2.7 3.7 2 4.6 2h3.8c.9 0 1.6.7 1.6 1.6V14M2 14h9M3 7h7" /><path d="M10 6.2 12.2 8v3.6a.9.9 0 0 0 1.8 0V6.4L12.4 4.6" /> }
-        @case ('gearbox') { <path d="M4 3v10M8 3v10M12 3v5H4" /> }
-        @case ('engine') { <path d="M2.5 6.5h2.2L6 4.5h4l1.3 2h2.2v5.5h-2.2L10 13.5H6L4.7 12H2.5z" /> }
-        @case ('kind') { <path d="M2.5 8.6V3c0-.3.2-.5.5-.5h5.6l5 5-6 6z" /><circle cx="5.6" cy="5.6" r="1" /> }
-        @case ('condition') { <path d="M8 2.2l1.7 3.4 3.7.5-2.7 2.6.6 3.7L8 10.6l-3.3 1.8.6-3.7-2.7-2.6 3.7-.5z" /> }
-        @case ('lams') { <rect x="2.5" y="2.5" width="11" height="11" rx="2" /><path d="M6.5 5v6h3.5" /> }
-        @case ('berths') { <path d="M2 12.5V4M2 9.5h12v3M14 12.5V10a2.5 2.5 0 0 0-2.5-2.5H7v2" /> }
-        @case ('length') { <path d="M1.9 10.6 10.6 1.9l3.5 3.5-8.7 8.7z" /><path d="M5 9.6l1.2 1.2M7.1 7.5l1.6 1.6M9.2 5.4l1.2 1.2" /> }
-        @case ('weight') { <path d="M4.4 6.2h7.2l1.6 7.8H2.8z" /><circle cx="8" cy="4" r="1.7" /> }
-        @case ('plates') { <rect x="2" y="5" width="12" height="6" rx="1.3" /><path d="M3 13.5 13 2.5" /> }
-      }
-    </svg>
-  `,
+  template: `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="line()" /></svg>`,
 })
 export class FactIcon {
   readonly icon = input.required<CardFactIcon>();
+  readonly line = computed(() => FACT_ICONS[this.icon()]);
 }
 
 /**
@@ -145,7 +145,7 @@ export class FactIcon {
 })
 export class LotCard {
   /** a card as the API gives it: the cover's address, and on a live Premium listing in search its next two photos (`more`) */
-  readonly lot = input.required<Lot & { cover_url?: string | null; more?: (string | null)[] | null }>();
+  readonly lot = input.required<ListLot>();
   /** a search result's card, laid out as the reference site's (above) */
   readonly wide = input(false);
   /** the business's name and logo under it: not where every card is the same seller's (its store, its member page, "More from") */

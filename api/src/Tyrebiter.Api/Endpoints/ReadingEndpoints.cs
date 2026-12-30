@@ -97,7 +97,7 @@ public static partial class ReadingEndpoints
     private static async Task<JsonArray> CardsAsync(Db db, JsonNode? ids, string photoBase) =>
         ids is JsonArray { Count: > 0 } a
             ? JsonNode.Parse(await db.ScalarAsync(Caller.Anon, $"""
-                select coalesce(jsonb_agg({PublicEndpoints.Card("l")} order by t.n), '[]'::jsonb)::text
+                select coalesce(jsonb_agg({PublicEndpoints.ListCard("l")} order by t.n), '[]'::jsonb)::text
                   from unnest($2::bigint[]) with ordinality t(id, n) join lots l on l.id = t.id where l.status = 'live'
                 """, [photoBase, a.Select((x) => (long)x!).ToArray()]) ?? "[]")!.AsArray() : [];
 

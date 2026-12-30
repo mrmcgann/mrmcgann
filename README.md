@@ -67,7 +67,7 @@ Built with **Next.js** (the website), **Supabase** (database, logins, live bid u
 
 **Selling**: every seller signs a Seller Agency Agreement online (ID check, written answers about the truck, ownership papers, the address it's kept at, bank details, and the four acknowledgements about viewings, the handover and selling only through us). A truck can't go live until that's done and the VIN and PPSR search are recorded. Sellers get a dashboard and texts at every step: who's coming to view and when, the collector's name and the handover link once the buyer has paid in full. They're paid once it's handed over on the buyer's release code and the claim window has closed.
 
-**Built for scale** (a load test on 28 September 2026 ran the first website's database with 1,000,000 made-up accounts on one test machine: see `tests/load` and "Stress test" below; the rebuilt API, website and apps haven't been load-tested yet, and nothing has been proven by real members): public pages are cached and shared between visitors, live prices go out by Supabase Realtime *Broadcast* (one message fanned out to every viewer) with an edge-cached fallback, bids are one database call, alerts go through a queue, and payments can't double-charge.
+**Built for a rush** (tested on 30 December 2026 on a copy of a busy Tyrebiter, all on one small machine: see "Launch-day test" below; nothing has been proven by real members yet, or on the real servers): searches are answered from each server's own memory, a bid is one database call that writes one row, looks are added up and written once a second, alerts go through a queue, and payments can't double-charge. When there are too many people at once everyone still gets an answer.
 
 ---
 
@@ -232,14 +232,8 @@ Then add the Stripe keys (test keys first) for ID checks, Twilio, and your bank 
 ## Automated tests
 `npm run test:db` runs 1,058 checks of the auction engine, payment maths, bidding deposits, seller agreement, publish checks, collection codes, claims, payouts, the message queue, site health and every security rule against a real Postgres database (set `PGHOST`/`PGPORT` to a local Postgres you can create databases on). `npm run test:unit` checks the search parser, the finance maths, the lookup tidying, the VIN decoder, listing and legal wording, the information machine (traffic sources, metrics maths, SEO titles, descriptions, structured data and checks) site health (error cleaning and grouping, every health rule and alert, what's sent to Claude Code and how its progress is read) the sell form (what's required, reserve or no reserve, the signature checks, and filling in the agreement page from it) bidding deposits (the 10%/$500/$5,000 rule, limits, matching a payer's name), the transport in the buyer's premium and the pickup wording, removing the location a phone records from photos and videos (and everything but the picture from a seller's photos), the auction estimate rules, the safety and roadworthy certificate each state needs, the steps to relist a vehicle that didn't sell (each state's rule for the new auction's date, the seller's 90-day authority), selling after the auction (each state's cooling-off period, the check that no statutory warranty applies, the Queensland consignment sign, what the seller's dashboard says), and the live-only wording. GitHub runs both, plus the type and lint checks, on every pull request (`.github/workflows/ci.yml`).
 
-## Stress test
-`tests/load` builds a full-size copy of the database (1,000,000 accounts, 60,000 vehicles, 1.1M bids, 3M watchlist rows, 3M notifications) and hammers it:
-```bash
-PGPORT=55432 node tests/load/build.mjs     # build the 1M-account database (~5 min)
-PGPORT=55432 node tests/load/bench.mjs now # time every query the site makes
-PGPORT=55432 node tests/load/storm.mjs     # sale day, last-second snipe, 2,000 closes at once, alerts, queue, sign-up rush
-```
-`tests/load/mock-supabase.mjs` + `tests/load/web.mjs` load-test the website itself. Results from the last run are in `tests/load/results/` and summarised in `tests/load/RESULTS.md`.
+## Launch-day test
+`tests/load` makes a copy of Tyrebiter the size of a busy one (150,000 listings for sale, 600,000 members) and sends it far more people than it should ever get, through the rebuilt API and website: people looking round, members bidding, hundreds bidding on one listing in its last seconds, thousands of auctions closing at the same moment, and a flood. Then it checks every auction is still right. How to run it is in [`tests/load/README.md`](tests/load/README.md), and what it found, before and after, in [`tests/load/RESULTS.md`](tests/load/RESULTS.md).
 
 ## Phone apps (iPhone and Android)
 The `mobile/` folder is the Tyrebiter app for the App Store and Google Play. It uses this website's database and API, so deploy the website first. Step-by-step store setup, costs and the listing copy are in [`mobile/README.md`](mobile/README.md) and [`mobile/store/LISTING.md`](mobile/store/LISTING.md).

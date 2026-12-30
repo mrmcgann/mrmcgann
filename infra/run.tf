@@ -66,7 +66,16 @@ resource "google_cloud_run_v2_service" "api" {
           cpu    = "2"
           memory = "2Gi"
         }
+        # its processors are its own between requests too: each second it reads what's changed (Search/LiveFeed.cs) and
+        # writes down what it's counted (Services/Tally.cs)
+        cpu_idle          = false
         startup_cpu_boost = true
+      }
+
+      # how much of its memory the API keeps answers in; the rest is what's for sale (Search/LiveIndex.cs) and its work
+      env {
+        name  = "Cache__Megabytes"
+        value = "384"
       }
 
       env {
@@ -106,6 +115,15 @@ resource "google_cloud_run_v2_service" "api" {
         value_source {
           secret_key_ref {
             secret  = google_secret_manager_secret.all["database-url"].secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name = "ConnectionStrings__Reads"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["database-reads-url"].secret_id
             version = "latest"
           }
         }
@@ -444,12 +462,14 @@ resource "google_cloud_run_v2_service" "api" {
         }
       }
 
+      # nobody's sent to a new one until it has what's for sale in memory and has answered a few pages of its own
+      # (Services/Warmup.cs; twenty seconds at most)
       startup_probe {
         http_get {
-          path = "/healthz"
+          path = "/healthz/ready"
         }
-        period_seconds    = 2
-        failure_threshold = 30
+        period_seconds    = 1
+        failure_threshold = 60
       }
 
       liveness_probe {
@@ -463,6 +483,14 @@ resource "google_cloud_run_v2_service" "api" {
 
   lifecycle {
     ignore_changes = [template[0].containers[0].image, client, client_version]
+
+    # every API server there could be, each with all its connections open, still leaves the database room for the clock's
+    # own (a dozen) and for our jobs: past this a rush would have servers turned away by the database just when they're
+    # needed. A server's most is Data/DbPools.cs' ReadPool 6 + Pool 8 + 1 to follow what's for sale
+    precondition {
+      condition     = var.api_max_instances * 15 + 50 <= local.database_connections
+      error_message = "Too many API servers for the database's connections: lower api_max_instances, or raise max_connections (database.tf) with a bigger database."
+    }
   }
 
   depends_on = [google_secret_manager_secret_iam_member.api, google_secret_manager_secret_version.database_url, google_secret_manager_secret_version.edge_secret, google_secret_manager_secret_version.link_secret, google_secret_manager_secret_version.auth_factor_key, google_secret_manager_secret_version.shop_token_key]
@@ -475,8 +503,10 @@ resource "google_cloud_run_v2_service" "web" {
   deletion_protection = true
 
   template {
-    service_account                  = google_service_account.web.email
-    max_instance_request_concurrency = 80
+    service_account = google_service_account.web.email
+    # a page that has to be drawn takes a processor to itself for about a thirtieth of a second (tests/load/RESULTS.md): past
+    # this many waiting on one server, another is quicker
+    max_instance_request_concurrency = 40
     timeout                          = "30s"
 
     scaling {
@@ -491,10 +521,11 @@ resource "google_cloud_run_v2_service" "web" {
         container_port = 8080
       }
 
+      # the website runs as a process for each processor (web/src/server.ts), each with its own memory
       resources {
         limits = {
           cpu    = "2"
-          memory = "1Gi"
+          memory = "2Gi"
         }
         startup_cpu_boost = true
       }

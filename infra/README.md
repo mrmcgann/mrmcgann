@@ -61,10 +61,12 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
    image back.
 7. **DNS**: when it's time to go live, point `tyrebiter.com.au` and `www` at Fastly and add the certificate
    records from `terraform output certificate_challenges`.
-8. **The clock**: the two Cloud Scheduler jobs (`clock`, `sender`) start paused. Resume them once the API sends email
-   (a Resend key in Secret Manager), and switch the website's own clock off at the same time: every step is safe to
-   run twice at once, but Site health should be one clock's (each words the setup checks for where it runs). They call
-   Cloud Run directly with the clock's Google-signed token, which the API checks.
+8. **The clock**: the three Cloud Scheduler jobs start paused: `clock` (what people are waiting for: listings that
+   close, sales, reminders), `chores` (what can wait for them: the nightly work, tidying up, the reports) and `sender`
+   (emails, texts and alerts). Resume them once the API sends email (a Resend key in Secret Manager), and switch the
+   website's own clock off at the same time: every step is safe to run twice at once, but Site health should be one
+   clock's (each words the setup checks for where it runs). They call Cloud Run directly with the clock's Google-signed
+   token, which the API checks.
 9. **Google Search Console** (optional): add the API's service account (`terraform output api_service_account`) to
    the property as a user, then set `search_console_site`. The nightly job copies in what people searched to find us
    and resubmits the sitemap on Mondays; IndexNow (Bing and others) needs nothing set up.
@@ -84,13 +86,16 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
     and `/.well-known/assetlinks.json` from `android_cert_sha256` (Play Console → App integrity → App signing: the app
     signing key's and the upload key's SHA-256 fingerprints, comma separated). Until each is set the file isn't
     served, so a link opens the website instead of the app.
-12. **The search engine** (Elasticsearch or OpenSearch, the way the reference site's Search team runs search): make one in
+12. **The search engine: leave this one for later.** Each API server answers searches of what's for sale from its own
+    memory (`tests/load/RESULTS.md`), so one isn't needed to launch; it's for when there are far more listings than a
+    server can hold (it's been tested with 150,000), or many people searching what has closed. Then (Elasticsearch or
+    OpenSearch, the way the reference site's Search team runs search): make one in
     Sydney (`australia-southeast1`), either Elastic Cloud from the Google Cloud Marketplace (billed with the project;
     put an API key in `search-api-key`) or OpenSearch from a host such as Aiven (put its address with the user name and
     password in `search-url`). For Elastic Cloud, `search-url` is the deployment's Elasticsearch address. The API makes
     the index (`tyrebiter-lots-v1`, read as `tyrebiter-lots`) and fills it with every listing on its first run, then
-    sends each change as it happens (migration 69). Until `search-url` is set, search runs on the database as it always
-    has; if the engine is slow or down, the database answers and Site health records it.
+    sends each change as it happens (migration 69). Until `search-url` is set, what a server's memory doesn't answer the
+    database does; if the engine is slow or down, the database answers and Site health records it.
 13. **The status page, kept apart from the site** (`status.tf`; docs/legal-basis.md section 56): Terraform makes its
     bucket (with copies in Sydney and Melbourne) and Google's own load balancer and CDN in front of it, apart from Fastly,
     Cloud Run and the database, so members can see what's happening even when Tyrebiter is down. The API puts the page up
@@ -328,9 +333,11 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
 ## What it costs to run
 
 The database is the biggest cost: it starts at 4 vCPUs with a standby in a second zone and no read-only copies
-(`database_cpus`, `read_pool_nodes`), and grows with the traffic without downtime. Cloud Run keeps two instances of
+(`database_cpus`, `read_pool_nodes`), and grows with the traffic without downtime. In the launch-day test
+(`tests/load/RESULTS.md`) someone looking round cost it about 2 thousandths of a second of processor for each answer that
+got past Fastly, so 4 vCPUs half busy is about a thousand of those a second. Cloud Run keeps two instances of
 each service warm (`*_min_instances`) and adds more in a rush. The search engine is the host's price for two
-small nodes (Elastic Cloud or OpenSearch), and only once it's set up. Fastly's Next-Gen WAF and DDoS protection are on
+small nodes (Elastic Cloud or OpenSearch), and only if it's ever set up (step 12: not needed to launch). Fastly's Next-Gen WAF and DDoS protection are on
 Fastly's quote. The status page's load balancer is Google's minimum for forwarding rules (US$0.025 an hour, about US$18 a
 month; its two rules are within the first five), and its bucket and CDN a few cents more. The outside watcher runs on
 GitHub Actions, which is free for a public repository (about US$54 a month once the code is private: step 22); its texts

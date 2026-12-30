@@ -40,7 +40,9 @@ public static class ClockEndpoints
     {
         Edge.Private(ctx);
         if (!await cron.AuthorisedAsync(ctx)) return Results.Text("Unauthorised", statusCode: 401);
-        return Results.Json(await clock.ProcessAsync());
+        // ?lane=prompt or chores: that half of the minute (Services/Clock.cs); neither: all of it
+        var lane = ctx.Request.Query["lane"].ToString();
+        return Results.Json(await clock.ProcessAsync(lane: lane is "prompt" or "chores" ? lane : null));
     }
 
     internal static async Task<IResult> Send(HttpContext ctx, CronAuth cron, Clock clock)

@@ -100,7 +100,8 @@ public sealed class CarRatingsApiTests(ApiFactory api)
         Assert.Equal([falcon], Ids(four));
         Assert.Contains("Safety rating: 4 stars or more", four["parts"]!.AsArray().Select((p) => (string)p!));
         Assert.Contains(four["chips"]!.AsArray(), (c) => (string)c![0]! == "safety" && (string)c[1]! == "Safety rating: 4 stars or more");
-        Assert.Equal((5, 5), ((int)four["lots"]![0]!["safety"]!, (int)four["lots"]![0]!["safety_top"]!));
+        var whole = (await Get(anyone, $"/api/lots/cards?ids={falcon}"))["lots"]![0]!;
+        Assert.Equal((5, 5), ((int)whole["safety"]!, (int)whole["safety_top"]!));
         // one that could be either of two goes by the lower: 2 stars, so it isn't in 3 stars or more
         Assert.Equal([falcon], Ids(await Search("&safety=3")));
         Assert.Equal(4, Ids(await Search("&safety=9")).Length);

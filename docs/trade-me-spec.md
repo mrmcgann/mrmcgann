@@ -35,35 +35,21 @@ The legal positions are in `docs/legal-basis.md` sections 27 and 28.
 
 Trade Me runs on Google Cloud with a mix of services and its original application, built by about 180 engineers, and
 served around 690,000 visitors a day in 2021. Its web infrastructure cost about NZ$3.2 million a year in 2014. We get to
-the same scale on a much smaller team by keeping the rules that are already in CLAUDE.md ("Scale rules"):
+the same scale on a much smaller team by keeping to the rules in CLAUDE.md ("Scale rules"), and by testing for it: a
+launch-day rush on a copy of a busy Tyrebiter (`tests/load`; what it found, before and after, is in its RESULTS.md).
 
-- Every public page and API read is cached at the edge (`src/lib/cache.ts`, `unstable_cache`, 15 to 60 second lives,
-  tags `lots`, `lot-<id>`, `stores`, `members`). A listing page is the same for every visitor; personal parts load in
-  the browser. Search counts are cached per filter set.
-- Live prices go out by Realtime Broadcast on `lot:<id>`, never by polling the database per visitor.
-- Alerts are queued (`queue_notice`, the outbox) and sent by the clock in batches (Expo pushes 100 at a time).
-- Money is never moved inline: top-ups are recorded once (webhook or return), withdrawals are a queue for our team.
-- Row-level security is evaluated once per query; every filter column is indexed; `tests/load` is re-run for big changes.
+What we test for is twice Trade Me's best day: about 5,000 pages a second at the edge, 500 to 700 a second past it, and
+600 bids a second in bursts.
 
-What to add as it grows, in this order:
+- Fastly keeps what's the same for everyone, so most visitors never reach us; each server keeps it too.
+- Searching, counting and suggestions are answered from each API server's memory, a second behind the database.
+- What's written while people look round is added up and written together. A bid writes one row.
+- Public reads, members and the clock each have their own few connections to the database, and there are never more
+  servers than it has room for.
 
-1. Photos on storage with no charge for downloads (Cloudflare R2, or Supabase Storage behind a CDN), served at fixed
-   sizes. Photos are most of the bytes a marketplace sends.
-2. A read replica for search (`search_lots`, `lot_facets`) once the database's CPU is busy at peak; writes stay on the
-   primary.
-3. A queue worker for the outbox and the clock once a minute's batch takes longer than a minute.
-4. Supabase compute sized to the load: Small to Medium at launch, Large to XL at tens of thousands of listings, 4XL and
-   up near Trade Me's size.
-
-What it costs (US dollars a month; at launch, and near Trade Me's size):
-
-| Piece | At launch | Near Trade Me's size |
-| --- | --- | --- |
-| Supabase (Pro plan and compute) | 25 to 85 | 1,000 to 4,000 (4XL to 16XL, plus a replica) |
-| Vercel (Pro, edge requests and functions) | 20 to 100 | 2,000 to 8,000 |
-| Photos (storage and CDN) | 0 to 20 | 1,000 to 5,000 |
-| SMS (mobile checks and urgent alerts) and email | 20 to 50 | 2,000 to 8,000 |
-| Total | about 100 to 250 | about 15,000 to 30,000 |
+What to add as it grows, in this order: more processors for the database (`database_cpus`), then copies of it that only
+answer reads (`read_pool_nodes`: the API uses them as soon as there are some), then more servers. What it costs is in
+`infra/README.md` ("What it costs to run").
 
 The top-up fee (2.5%, at least $1) covers the card and bank costs of a top-up (about 1.65% plus 30 cents by card) with
 room for the running costs above; the listing fees and success fees pay for the rest. Review both against real costs

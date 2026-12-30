@@ -33,7 +33,7 @@ public sealed class SavedSearchCountsApiTests(ApiFactory api)
     /// <summary>A live listing of someone else's, on for so many minutes.</summary>
     private async Task ListAsync(string make, string title, string category, int minutesAgo, string status = "live")
     {
-        await api.Database.RunAsync("alter table lots disable trigger user");
+        await api.Database.RunAsync("alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live");
         try
         {
             await api.Database.RunAsync($"""
@@ -43,7 +43,7 @@ public sealed class SavedSearchCountsApiTests(ApiFactory api)
         }
         finally
         {
-            await api.Database.RunAsync("alter table lots enable trigger user");
+            await api.Database.RunAsync("alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live");
         }
     }
 
@@ -141,9 +141,9 @@ public sealed class SavedSearchCountsApiTests(ApiFactory api)
         finally
         {
             await api.Database.RunAsync("delete from saved_searches where user_id = $1", amyId);
-            await api.Database.RunAsync("alter table lots disable trigger user");
+            await api.Database.RunAsync("alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live");
             await api.Database.RunAsync("delete from lots where make = $1", make);
-            await api.Database.RunAsync("alter table lots enable trigger user");
+            await api.Database.RunAsync("alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live");
         }
     }
 
@@ -153,12 +153,12 @@ public sealed class SavedSearchCountsApiTests(ApiFactory api)
         var tag = Guid.NewGuid().ToString("N")[..8];
         var (cat, catId) = await MemberAsync(api, api, tag + "c");
         using var _cat = cat;
-        await api.Database.RunAsync("alter table lots disable trigger user");
+        await api.Database.RunAsync("alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live");
         await api.Database.RunAsync("""
             insert into lots (id, status, title, category, kind, make, model, vehicle_type, state, suburb, postcode, start_price, method, collect_from, published_at, ends_at)
             select nextval('lot_number_seq'), 'live', 'Many ' || g, 'cars', 'ute', $1, 'Ute', 'ute', 'QLD', 'Toowoomba', '4350', 9000, 'auction', 'seller', now() - interval '1 minute', now() + interval '5 days' from generate_series(1, 130) g
             """, "Many" + tag);
-        await api.Database.RunAsync("alter table lots enable trigger user");
+        await api.Database.RunAsync("alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live");
         try
         {
             // one written by hand, with an order and a view (never counted), and one that isn't a set of filters at all
@@ -170,9 +170,9 @@ public sealed class SavedSearchCountsApiTests(ApiFactory api)
         finally
         {
             await api.Database.RunAsync("delete from saved_searches where user_id = $1", catId);
-            await api.Database.RunAsync("alter table lots disable trigger user");
+            await api.Database.RunAsync("alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live");
             await api.Database.RunAsync("delete from lots where make = $1", "Many" + tag);
-            await api.Database.RunAsync("alter table lots enable trigger user");
+            await api.Database.RunAsync("alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live");
         }
     }
 }

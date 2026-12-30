@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, afterNextRender, inject, signal } f
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { SUGGEST_LIMITS, SUGGESTIONS } from '@/lib/suggestWords';
-import { Api, type CardLot } from '../core/api';
+import { Api, type ListLot } from '../core/api';
 import { Session } from '../core/session';
 import { LotCard } from './lot-card';
 
@@ -31,7 +31,7 @@ export class YouMightLike {
   private readonly api = inject(Api);
   private readonly session = inject(Session);
   readonly w = SUGGESTIONS;
-  readonly lots = signal<CardLot[]>([]);
+  readonly lots = signal<ListLot[]>([]);
 
   constructor() {
     afterNextRender(() => void this.load());
@@ -40,7 +40,7 @@ export class YouMightLike {
   private async load(): Promise<void> {
     if (!this.session.hasCookie()) return;
     try {
-      const r = await firstValueFrom(this.api.get<{ on: boolean; items: CardLot[] }>('/api/suggestions', { limit: String(SUGGEST_LIMITS.home) }));
+      const r = await firstValueFrom(this.api.get<{ on: boolean; items: ListLot[] }>('/api/suggestions', { limit: String(SUGGEST_LIMITS.home) }));
       this.lots.set(r.on ? r.items.slice(0, SUGGEST_LIMITS.home) : []);
     } catch {
       // logged out after all, or it couldn't be reached: the home page is the same without it

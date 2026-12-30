@@ -170,7 +170,8 @@ ok('counting: a view too, and nothing about the person', adSeenBody(12, 'lot', '
 ok('counting: the database keeps each only when it\'s one there is', /v_size text := case when p_size = any\(ad_spot_sizes\(p_spot\)\) then p_size else '' end;/.test(m119)
   && /v_cat text := case when p_cat = any\(selling_categories\(\)\) then p_cat else '' end;/.test(m119)
   && /primary key \(day, banner_id, spot, size, cat, state\)/.test(m119));
-ok('counting: both counters pass them on', /select ad_count\(\$1, \$2, 'view', \$3::text, \$4::text, \$5::text\)/.test(read('api/src/Tyrebiter.Api/Endpoints/TelemetryEndpoints.cs'))
+// (a view is written with everything else counted that second: Services/Tally.cs, tally_save())
+ok('counting: both counters pass them on', /tally\.AdAsync\(id\.Value, spot, "view", size, cat, state\)/.test(read('api/src/Tyrebiter.Api/Endpoints/TelemetryEndpoints.cs'))
   && /select ad_count\(\$1, \$2, 'click', \$3::text, \$4::text, \$5::text\)/.test(read('api/src/Tyrebiter.Api/Endpoints/GoEndpoints.cs'))
   && /adSeenBody\(id, spot, untracked\(\(\) => this\.size\(\)\), untracked\(\(\) => this\.ctx\(\)\)\)/.test(read('web/src/app/shared/ad-slot.ts')));
 ok('pace: the database\'s, and campaignState()\'s Behind', PACE.behind === 0.9 && PACE.onTrack === 0.95 && PACE.settleDays === 2

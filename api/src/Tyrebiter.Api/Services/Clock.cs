@@ -135,22 +135,86 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
     private async Task<long> CountAsync(string fn, string args = "", params object?[] values) =>
         long.TryParse(await CallAsync(fn, args, values), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : 0;
 
-    /// <summary>GET/POST /api/cron/process: one minute of the clock.</summary>
-    public async Task<JsonObject> ProcessAsync(DateTimeOffset? at = null)
+    /// <summary>
+    /// What can't wait: closing listings, telling people, the watch on ourselves. Quick, and done every minute whatever the rest
+    /// is up to. Everything else (the night's sums and tidying, and anything that asks an outside company) is the "chores" lane.
+    /// </summary>
+    private static readonly HashSet<string> Prompt = new(StringComparer.Ordinal)
+    {
+        "close auctions", "live auctions", "after-auction sales", "charge winners", "weekly auctions", "status alerts", "flaw corrections", "ending reminders", "transfer reminders",
+        "sending reminders", "offers' last days", "sales that fell through", "sale prices", "fixed price offers", "offers", "live chat", "dealer packages", "boosts", "looks", "search index",
+        "status page", "viewings", "inspections", "seller payouts", "payment reminders", "prices", "health", "send messages",
+    };
+
+    /// <summary>How long each lane is ours for before another server may take it over (each step starts the time again).</summary>
+    private static int LeaseSeconds(string lane) => lane == "chores" ? 900 : 180;
+
+    /// <summary>This server's name in the lanes' record.</summary>
+    private readonly string holder = $"{Environment.MachineName}:{Guid.NewGuid():N}";
+
+    /// <summary>
+    /// GET/POST /api/cron/process: one minute of the clock. With <paramref name="lane"/> "prompt" or "chores", that half of it
+    /// (Cloud Scheduler starts both each minute: infra/jobs.tf), never while the same half is still going anywhere
+    /// (clock_lane_take(), migration 175); without, all of it in order.
+    /// </summary>
+    public async Task<JsonObject> ProcessAsync(DateTimeOffset? at = null, string? lane = null)
+    {
+        // its own few connections, and as long as each statement takes
+        using var clockLane = DbPools.AsClock();
+        if (lane is not null && await db.ScalarAsync(Caller.Service, "select clock_lane_take($1, $2, $3)::text", [lane, holder, LeaseSeconds(lane)]) != "true")
+            return new JsonObject { ["ok"] = true, ["busy"] = true, ["failed"] = new JsonArray() };
+        try
+        {
+            return await ProcessLaneAsync(at, lane);
+        }
+        finally
+        {
+            if (lane is not null)
+                try
+                {
+                    await db.ScalarAsync(Caller.Service, "select clock_lane_free($1, $2)::text", [lane, holder]);
+                }
+                catch (NpgsqlException)
+                {
+                    // it's free when its time runs out
+                }
+        }
+    }
+
+    private async Task<JsonObject> ProcessLaneAsync(DateTimeOffset? at, string? lane)
     {
         const string Path = "/api/cron/process";
         var started = Environment.TickCount64;
-        long Left() => 280_000 - (Environment.TickCount64 - started);
+        var budget = lane == "chores" ? 840_000 : 280_000;
+        long Left() => budget - (Environment.TickCount64 - started);
         var now = at ?? DateTimeOffset.UtcNow;
         var minute = now.UtcDateTime.Minute;
         var s = new JsonObject();
+        var took = new JsonObject();
         var failed = new List<string>();
-        var run = await BeginRunAsync("process");
+        var run = await BeginRunAsync(lane == "chores" ? "chores" : "process");
+        bool Mine(string name) => lane is null || Prompt.Contains(name) == (lane == "prompt");
+        var leased = started;
+        // the lane's still ours: said again as each step starts, at most every half a minute
+        async Task KeepAsync()
+        {
+            if (lane is null || Environment.TickCount64 - leased < 30_000) return;
+            leased = Environment.TickCount64;
+            await db.ScalarAsync(Caller.Service, "select clock_lane_take($1, $2, $3)::text", [lane, holder, LeaseSeconds(lane)]);
+        }
+        void Timed(string name, long from)
+        {
+            if (Environment.TickCount64 - from >= 100) took[name] = Environment.TickCount64 - from;
+        }
         async Task Guard(string name, Func<Task> step)
         {
+            if (!Mine(name)) return;
+            var from = Environment.TickCount64;
             try
             {
+                await KeepAsync();
                 await step();
+                Timed(name, from);
             }
             catch (Exception e)
             {
@@ -228,6 +292,13 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
 
         // 4c. the search engine's index (migration 69): every listing that changed this minute (closed, bid on, edited, sold)
         //     sent to it; without an engine the queue is only emptied
+        // looks at listings counted since the last minute, added to each listing's own count a few at a time (Services/Tally.cs)
+        await Guard("looks", async () =>
+        {
+            for (long n = 1, total = 0; n > 0 && total < 20_000 && Left() > 100_000; s["looks"] = total += n) n = await CountAsync("looks_fold", "100");
+        });
+        // the record of changes to live listings that every server has read by now
+        if (minute % 5 == 2) await Guard("live listings' record", async () => s["liveChanges"] = await CountAsync("live_changes_prune"));
         await Guard("search index", async () =>
         {
             var sent = await indexer.DrainAsync(TimeSpan.FromMilliseconds(Math.Clamp(Left() - 200_000, 1_000, 30_000)));
@@ -307,7 +378,16 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         });
 
         // 5. saved-search alerts (every 15 minutes)
-        if (minute % 15 == 0) await Guard("saved-search alerts", async () => s["searchAlerts"] = await CountAsync("queue_search_alerts"));
+        if (minute % 15 == 0)
+            await Guard("saved-search alerts", async () =>
+            {
+                // the listings that have gone live since, 2,000 at a time (migration 175)
+                for (long total = 0; Left() > 120_000;)
+                {
+                    s["searchAlerts"] = total += await CountAsync("queue_search_alerts");
+                    if (await db.ScalarAsync(Caller.Service, "select exists (select 1 from search_alert_lots)::text") != "true") break;
+                }
+            });
 
         // 6. the agent model's sweeps (viewings, inspections, payouts, creators): nothing to do in the marketplace
         await Guard("viewings", async () => s["viewings"] = await CountAsync("viewing_sweep"));
@@ -369,9 +449,13 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         var bday = b.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         async Task<bool> Step(string name, Func<Task<JsonNode?>> step)
         {
+            if (!Mine(name)) return false;
+            var from = Environment.TickCount64;
             try
             {
+                await KeepAsync();
                 var r = await step();
+                Timed(name, from);
                 s[name] = r is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.Number ? r : 1;
                 return true;
             }
@@ -476,7 +560,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         // each store's numbers for last month, by email (migration 67): once a month, from 9 am Brisbane time (marked
         // first: an overlapping minute can't queue it twice, and each store's email counts once anyway)
         var statsMonth = StoreStats.MonthFor(now);
-        if ((string?)jobs["store_stats"] != statsMonth && b.Hour >= 9 && Left() > 120_000)
+        if (Mine("storeStats") && (string?)jobs["store_stats"] != statsMonth && b.Hour >= 9 && Left() > 120_000)
         {
             jobs["store_stats"] = statsMonth;
             await db.ScalarAsync(Caller.Service, """
@@ -741,6 +825,8 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
             });
         var ms = Environment.TickCount64 - started;
         s["ms"] = ms;
+        // which steps took the time (a tenth of a second or more), for Site health and Ask Claude
+        if (took.Count > 0) s["took"] = took;
         await EndRunAsync(run, ms, failed, s);
         var answer = new JsonObject { ["ok"] = failed.Count == 0, ["failed"] = new JsonArray(failed.Select((f) => (JsonNode?)f).ToArray()) };
         foreach (var (k, v) in s) answer[k] = v?.DeepClone();
@@ -801,9 +887,10 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (kick)
         {
             if (!sender.CanSend) return new JsonObject { ["ok"] = false, ["sent"] = 0, ["failed"] = 0, ["error"] = "This server can't send email yet (no Resend key): the website's sender sends." };
-            var (s, f) = await sender.DrainAsync(max: 200, deadline: TimeSpan.FromSeconds(20), throttle: true);
+            var (s, f) = await sender.DrainAsync(max: 200, deadline: TimeSpan.FromSeconds(20));
             return new JsonObject { ["ok"] = true, ["sent"] = s, ["failed"] = f, ["kick"] = true };
         }
+        using var clockLane = DbPools.AsClock();
         var started = Environment.TickCount64;
         var run = await BeginRunAsync("send");
         var failed = new List<string>();

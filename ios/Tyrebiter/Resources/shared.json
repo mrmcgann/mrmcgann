@@ -1145,7 +1145,7 @@
         },
         {
           "kind": "searches",
-          "label": "New match for a saved search"
+          "label": "New matches for a saved search: an alert as they go up, and an email once a day at most"
         },
         {
           "kind": "favourites",

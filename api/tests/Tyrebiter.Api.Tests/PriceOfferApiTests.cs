@@ -54,6 +54,9 @@ public sealed class PriceOfferApiTests(ApiFactory api)
     /// <summary>A number as it's read, however many decimals the database wrote ("8500.00" is 8500).</summary>
     private static string N(JsonNode? v) => v is null ? "" : v.GetValue<decimal>().ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
+    /// <summary>An amount wherever it's said, and never the same digits in a time ("…22.870001").</summary>
+    private static string Amount(int amount) => $@"(?<![\d.]){amount}(?!\d)|{amount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}";
+
     private static async Task<JsonNode> Get(HttpClient client, string path) => JsonNode.Parse(await client.GetStringAsync(new Uri(path, UriKind.Relative)))!;
 
     private async Task<JsonNode> MineAsync(HttpClient client, long lot) =>
@@ -100,8 +103,8 @@ public sealed class PriceOfferApiTests(ApiFactory api)
         var open = theirs["open"]!.AsArray().Single()!;
         Assert.Equal("true|AvaOffers|7000|0", $"{theirs["on"]}|{open["from"]}|{N(open["amount"])}|{open["feedback"]!["total"]}");
         Assert.DoesNotContain(ava.ToString(), theirs.ToJsonString(), StringComparison.Ordinal);
-        Assert.DoesNotContain("7000", (await Get(api.MemberClient(ben), $"/api/lots/{lot}/me")).ToJsonString(), StringComparison.Ordinal);
-        Assert.DoesNotContain("7000", (await Get(api.CreateClient(), $"/api/lots/{lot}")).ToJsonString(), StringComparison.Ordinal);
+        Assert.DoesNotMatch(Amount(7000), (await Get(api.MemberClient(ben), $"/api/lots/{lot}/me")).ToJsonString());
+        Assert.DoesNotMatch(Amount(7000), (await Get(api.CreateClient(), $"/api/lots/{lot}")).ToJsonString());
 
         // a counter-offer: more than theirs, up to the asking price; one a time
         var id = (long)open["id"]!;
@@ -128,7 +131,7 @@ public sealed class PriceOfferApiTests(ApiFactory api)
         // the listing says it sold, never for how much; the purchase and the seller's sale do, with no account to pay into
         var after = await Get(api.CreateClient(), $"/api/lots/{lot}?v=2");
         Assert.Equal("sold|offer|", $"{after["lot"]!["status"]}|{after["lot"]!["sold_via"]}|{after["lot"]!["sold_price"]}");
-        Assert.DoesNotContain("7800", after.ToJsonString(), StringComparison.Ordinal);
+        Assert.DoesNotMatch(Amount(7800), after.ToJsonString());
         var purchase = await Get(buyer, $"/api/purchases/{invoice}");
         Assert.Equal("7800|true|", $"{N(purchase["purchase"]!["price"])}|{purchase["contacts"]!["arrange"]}|{purchase["contacts"]!["pay"]}");
         var sale = (await MineAsync(sam, lot))["sale"]!;

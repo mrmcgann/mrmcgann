@@ -66,7 +66,7 @@ public sealed class ListingVideoApiTests(ApiFactory api)
     private async Task<long> ListingAsync(Guid seller, string title, string category = "cars", string status = "draft")
     {
         var id = (long)(await api.Database.RunAsync("select nextval('lot_number_seq')::bigint"))!;
-        await api.Database.RunAsync("alter table lots disable trigger user");
+        await api.Database.RunAsync("alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live");
         try
         {
             await api.Database.RunAsync("""
@@ -77,7 +77,7 @@ public sealed class ListingVideoApiTests(ApiFactory api)
         }
         finally
         {
-            await api.Database.RunAsync("alter table lots enable trigger user");
+            await api.Database.RunAsync("alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live");
         }
         return id;
     }

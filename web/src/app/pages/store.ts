@@ -12,7 +12,8 @@ import { CAT } from '@/lib/vehicles';
 import { summaryLine } from '@/lib/feedback';
 import { SERVICE_WORDS } from '@/lib/dealerServices';
 import { kindsLine, type ShownMake } from '@/lib/dealerMakes';
-import { Api, type CardLot } from '../core/api';
+import { FirstDraw } from '../core/first-draw';
+import { Api, type ListLot } from '../core/api';
 import { pageMeta } from '../core/meta';
 import { Site } from '../core/site';
 import { LotCard } from '../shared/lot-card';
@@ -24,7 +25,7 @@ import { MAP_WORDS } from '@/lib/storeMap';
 
 /** A store's page as the API serves it (GET /api/stores/{slug}): store_page(), its pictures' addresses, what it has live,
  *  its top picks (migration 108) as cards in its own order, and its other locations (migration 109). */
-type Served = StoreData & { store: StoreData['store'] & { logo_url: string | null; banner_url: string | null; promos?: StorePromo[] }; lots: CardLot[]; picks?: CardLot[];
+type Served = StoreData & { store: StoreData['store'] & { logo_url: string | null; banner_url: string | null; promos?: StorePromo[] }; lots: ListLot[]; picks?: ListLot[];
   locations?: StoreLocation[] };
 
 /**
@@ -153,7 +154,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
             </div>
           }
           <div class="grid" data-testid="store-lots">
-            @for (l of shown(); track l.id) { <tb-lot-card [lot]="l" [brand]="false" /> }
+            @for (l of drawn.of(shown()); track l.id) { <tb-lot-card [lot]="l" [brand]="false" /> }
             @if (!p.lots.length) { <div class="empty"><b>{{ w.nothing }}</b><span class="muted">{{ w.later }}</span></div> }
             @if (p.lots.length && !shown().length) {
               <div class="empty"><b>{{ w.noMatch }}</b><button type="button" class="btn btn-soft" (click)="text.set(''); cat.set(null)">{{ w.showAll }}</button></div>
@@ -184,6 +185,8 @@ export class StorePage {
   readonly hasHours = hasHours;
   readonly hoursLine = hoursLine;
   private readonly api = inject(Api);
+  /** the server draws the first of them, the browser the rest */
+  readonly drawn = inject(FirstDraw);
   private readonly origin = inject(Site).config.publicOrigin;
   private readonly response = inject(RESPONSE_INIT, { optional: true });
   private readonly setMeta = pageMeta();

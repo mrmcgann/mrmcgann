@@ -1,0 +1,296 @@
+[
+ {
+  "title": "People looking round, not logged in",
+  "people": 48,
+  "seconds": 25.1,
+  "requests": 188,
+  "perSecond": 8,
+  "megabytes": 18,
+  "apiMs": 11.54,
+  "databaseMs": 250,
+  "kinds": [
+   {
+    "what": "a search",
+    "n": 81,
+    "p50": 7832,
+    "p95": 22842,
+    "p99": 23893.7,
+    "max": 23893.7,
+    "answers": "200: 81"
+   },
+   {
+    "what": "a listing",
+    "n": 56,
+    "p50": 4857.3,
+    "p95": 6996.2,
+    "p99": 7326.8,
+    "max": 7326.8,
+    "answers": "200: 56"
+   },
+   {
+    "what": "a live price",
+    "n": 39,
+    "p50": 491.1,
+    "p95": 1319.1,
+    "p99": 1389.5,
+    "max": 1389.5,
+    "answers": "200: 39"
+   },
+   {
+    "what": "search suggestions",
+    "n": 7,
+    "p50": 4586.8,
+    "p95": 15844.8,
+    "p99": 15844.8,
+    "max": 15844.8,
+    "answers": "200: 7"
+   },
+   {
+    "what": "the home page",
+    "n": 5,
+    "p50": 7397,
+    "p95": 14525.8,
+    "p99": 14525.8,
+    "max": 14525.8,
+    "answers": "200: 5"
+   }
+  ]
+ },
+ {
+  "title": "Members: looking, watching and bidding",
+  "people": 48,
+  "seconds": 26.8,
+  "requests": 1180,
+  "perSecond": 44,
+  "megabytes": 19,
+  "apiMs": 2.31,
+  "databaseMs": 42.36,
+  "kinds": [
+   {
+    "what": "a listing",
+    "n": 314,
+    "p50": 2292.1,
+    "p95": 4738,
+    "p99": 5001.7,
+    "max": 5129.6,
+    "answers": "200: 314"
+   },
+   {
+    "what": "my side of a listing",
+    "n": 314,
+    "p50": 337.8,
+    "p95": 700.7,
+    "p99": 907,
+    "max": 1040.7,
+    "answers": "200: 314"
+   },
+   {
+    "what": "a look counted",
+    "n": 314,
+    "p50": 721.1,
+    "p95": 1387.2,
+    "p99": 1643,
+    "max": 2005.1,
+    "answers": "204: 314"
+   },
+   {
+    "what": "who I am",
+    "n": 102,
+    "p50": 603.8,
+    "p95": 1040.6,
+    "p99": 1191.6,
+    "max": 1427.8,
+    "answers": "200: 102"
+   },
+   {
+    "what": "a live price",
+    "n": 34,
+    "p50": 205.3,
+    "p95": 751.6,
+    "p99": 763.3,
+    "max": 763.3,
+    "answers": "200: 34"
+   },
+   {
+    "what": "a bid",
+    "n": 34,
+    "p50": 451.5,
+    "p95": 1015.2,
+    "p99": 1416.9,
+    "max": 1416.9,
+    "answers": "200: 34"
+   },
+   {
+    "what": "my watchlist",
+    "n": 27,
+    "p50": 576.4,
+    "p95": 1039.8,
+    "p99": 1970.1,
+    "max": 1970.1,
+    "answers": "200: 27"
+   },
+   {
+    "what": "watch it",
+    "n": 23,
+    "p50": 316.5,
+    "p95": 578.9,
+    "p99": 1785.8,
+    "max": 1785.8,
+    "answers": "200: 23"
+   },
+   {
+    "what": "my notifications",
+    "n": 18,
+    "p50": 156.2,
+    "p95": 667.6,
+    "p99": 667.6,
+    "max": 667.6,
+    "answers": "200: 18"
+   }
+  ]
+ },
+ {
+  "title": "300 members bidding on one listing in its last seconds (listing 1139118)",
+  "people": 300,
+  "seconds": 15.7,
+  "requests": 13306,
+  "perSecond": 850,
+  "megabytes": 4,
+  "apiMs": 0.47,
+  "databaseMs": 1.61,
+  "kinds": [
+   {
+    "what": "a live price",
+    "n": 6653,
+    "p50": 28.1,
+    "p95": 158.7,
+    "p99": 209.5,
+    "max": 300.3,
+    "answers": "200: 6653"
+   },
+   {
+    "what": "a bid",
+    "n": 6653,
+    "p50": 435.5,
+    "p95": 720.6,
+    "p99": 920.6,
+    "max": 1119.7,
+    "answers": "200: 87, 400: 6566"
+   }
+  ],
+  "lot": 1139118,
+  "accepted": 87
+ },
+ {
+  "title": "1,000 auctions closing at the same moment",
+  "closings": 1000,
+  "allClosedSeconds": 3.5,
+  "clockSeconds": 153.7,
+  "status": 200,
+  "said": {
+   "ok": false,
+   "failed": [
+    "stores' monthly numbers",
+    "what's on show check",
+    "who comes back"
+   ],
+   "closed": 1000,
+   "live": 0,
+   "afterSales": 0,
+   "charged": 540,
+   "statusNotices": 1000,
+   "flawCorrections": 0,
+   "reminders": 84,
+   "transferNudges": 0,
+   "sendReminders": 0,
+   "fellThrough": 0,
+   "feeRefunds": 0,
+   "salesEnded": 0,
+   "fixedOffers": 0,
+   "priceOffers": 0,
+   "chat": {
+    "team": 0,
+    "ended": 0,
+    "buyers": 0
+   },
+   "dealers": {
+    "down": 0,
+    "kept": 0,
+    "changed": 0,
+    "renewed": 0
+   },
+   "boosts": {
+    "again": 0,
+    "ended": 0,
+    "changed": 401,
+    "started": 0
+   },
+   "viewings": 0,
+   "inspections": 0,
+   "payoutsReady": 0,
+   "creators": 0,
+   "discoverEmails": {
+    "looked": 0,
+    "sent": 0,
+    "dropped": 0,
+    "later": 0,
+    "failed": 0
+   },
+   "queueWaits": 0,
+   "metricsYesterday": 218,
+   "eventsPruned": 0,
+   "seoAudit": 81537,
+   "searchConsole": 0,
+   "insights": 7,
+   "health": 0,
+   "storeStatsFailed": 1,
+   "healthPrune": 1,
+   "prices": 0,
+   "ledgerCheck": 1,
+   "monthEnd": 1,
+   "entitlementsFailed": 1,
+   "dealerNumbers": 77,
+   "marketInsights": 31690,
+   "carValue": 506,
+   "stockPrune": 0,
+   "leadsPrune": 0,
+   "offersPrune": 1,
+   "locationsPrune": 1,
+   "makesPrune": 1,
+   "listingOffersPrune": 0,
+   "spinsPrune": 0,
+   "disputesPrune": 0,
+   "notesPrune": 1,
+   "queuePrune": 0,
+   "memberGroupsFailed": 1,
+   "memberWeeksPrune": 0,
+   "waitsPrune": 0,
+   "samplesPick": 0,
+   "screenPrune": 0,
+   "backgroundPrune": 0,
+   "reportsPrune": 0,
+   "plateValuesPrune": 0,
+   "courierPrune": 0,
+   "patternsPrune": 0,
+   "riskSweep": 1,
+   "oncallPrune": 1,
+   "successDue": 200,
+   "adComplaintsPrune": 1,
+   "fixedOffersPrune": 1,
+   "priceOffersPrune": 0,
+   "priceTestsPrune": 0,
+   "shopsPrune": 1,
+   "apiPrune": 1,
+   "chatsPrune": 1,
+   "cardBlocksPrune": 0,
+   "cardsExpiry": 0,
+   "recentPrune": 1,
+   "suggestEmailsPrune": 1,
+   "promotionsPrune": 1,
+   "sent": 4548,
+   "sendFailed": 0,
+   "ms": 153680
+  },
+  "databaseMsEach": 141.6
+ }
+]

@@ -36,10 +36,10 @@ internal sealed class FakePush : IPush
 {
     public List<OutboxRow> Sent { get; } = [];
 
-    public Task<(List<long> Ok, List<(long Id, string Err)> Bad)> SendAsync(IReadOnlyList<OutboxRow> rows)
+    public Task<(List<long> Ok, List<(long Id, string Err, bool Later)> Bad)> SendAsync(IReadOnlyList<OutboxRow> rows)
     {
         lock (Sent) Sent.AddRange(rows);
-        return Task.FromResult((rows.Select((r) => r.Id).ToList(), new List<(long, string)>()));
+        return Task.FromResult((rows.Select((r) => r.Id).ToList(), new List<(long, string, bool)>()));
     }
 }
 
@@ -128,6 +128,73 @@ public sealed class SenderTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task ACompanyThatsTooBusyIsAskedAgainAndNothingItCouldntTakeIsLost()
+    {
+        const string State = "select status || '|' || attempts || '|' || coalesce(last_error, '-') from outbox where id = $1";
+        // too many at once, twice: the same emails are asked for again a moment later, and go
+        var email = new FakeEmail { Says = (n) => n <= 2 ? new SendResult(false, 429, "Too many requests", 0.3) : new SendResult(true, 200) };
+        var push = new FakePush();
+        using (var host = api.WithWebHostBuilder((b) => b.ConfigureTestServices((s) => s.AddSingleton<IEmail>(email).AddSingleton<ISms>(new FakeSms()).AddSingleton<IPush>(push))))
+        {
+            await host.Services.GetRequiredService<Sender>().DrainAsync(max: 50_000, deadline: HoweverLong);
+            var tag = Letters("tag");
+            var one = await QueueAsync(null, "email", "bea@example.com", "account", $"Busy {tag}", "x", null);
+            email.Batches.Clear();
+            await host.Services.GetRequiredService<Sender>().DrainAsync(max: 50_000, deadline: HoweverLong);
+            Assert.Equal("sent|1|-", await Row(State, one));
+            Assert.Equal(3, email.Batches.Count((b) => b.Any((m) => m.Subject.EndsWith(tag, StringComparison.Ordinal))));
+        }
+        // away altogether: it's asked a few times, then left alone, and its emails wait in the queue as good as new; the pushes beside them go
+        email = new FakeEmail { Says = (_) => new SendResult(false, 503, "Service unavailable", 0.3) };
+        using (var host = api.WithWebHostBuilder((b) => b.ConfigureTestServices((s) => s.AddSingleton<IEmail>(email).AddSingleton<ISms>(new FakeSms()).AddSingleton<IPush>(push))))
+        {
+            var sender = host.Services.GetRequiredService<Sender>();
+            var member = await MemberAsync();
+            var tag = Letters("tag");
+            var mine = new List<long>();
+            for (var i = 0; i < 7; i++) mine.Add(await QueueAsync(null, "email", "bea@example.com", "account", $"Away {i} {tag}", "x", null));
+            var old = await QueueAsync(null, "email", "bea@example.com", "account", $"Old {tag}", "x", null);
+            await api.Database.RunAsync("update outbox set created_at = now() - interval '25 hours', attempts = 1 where id = $1", old);
+            var pushed = await QueueAsync(member, "push", member.ToString(), "outbid", $"Outbid {tag}", "Bid again", "/lot/12");
+            await sender.DrainAsync(max: 50_000, deadline: HoweverLong);
+            foreach (var id in mine) Assert.Equal("queued|0|503 Service unavailable", await Row(State, id));
+            Assert.Equal("true", await Row("select bool_and(run_after between now() + interval '15 seconds' and now() + interval '61 seconds')::text from outbox where id = any($1)", mine.ToArray()));
+            Assert.Equal("sent|1|-", await Row(State, pushed));
+            // a day is as long as anyone's news is worth
+            Assert.StartsWith("failed|", await Row(State, old), StringComparison.Ordinal);
+            var asked = email.Batches.Count;
+            Assert.Equal(4, asked);
+            // left alone for a little while, not asked again for each one that's due
+            await api.Database.RunAsync("update outbox set run_after = now() where id = any($1)", mine.ToArray());
+            await sender.DrainAsync(max: 50_000, deadline: HoweverLong);
+            Assert.Equal(asked, email.Batches.Count);
+            foreach (var id in mine) Assert.StartsWith("queued|0|429 left alone", await Row(State, id), StringComparison.Ordinal);
+        }
+        await api.Database.RunAsync("update outbox set status = 'skipped' where status = 'queued'");
+    }
+
+    [Fact]
+    public async Task WhatsQueuedWhileOthersAreGoingGoesStraightAfter()
+    {
+        var email = new FakeEmail();
+        using var host = api.WithWebHostBuilder((b) => b.ConfigureTestServices((s) => s.AddSingleton<IEmail>(email).AddSingleton<ISms>(new FakeSms()).AddSingleton<IPush>(new FakePush())));
+        var sender = host.Services.GetRequiredService<Sender>();
+        var tag = Letters("tag");
+        // one after another, faster than they're sent: none waits for the clock's next minute
+        for (var i = 0; i < 12; i++)
+        {
+            await QueueAsync(null, "email", "bea@example.com", "outbid", $"Outbid {i} {tag}", "x", null);
+            sender.Kick();
+            await Task.Delay(60);
+        }
+        for (var i = 0; i < 100 && await Row("select count(*)::text from outbox where title like '%' || $1 and status = 'sent'", tag) != "12"; i++) await Task.Delay(100);
+        Assert.Equal("12", await Row("select count(*)::text from outbox where title like '%' || $1 and status = 'sent'", tag));
+        // each once, and several together rather than one at a time
+        Assert.Equal(12, email.Batches.SelectMany((b) => b).Count((m) => m.Subject.EndsWith(tag, StringComparison.Ordinal)));
+        Assert.True(email.Batches.Count < 12, $"{email.Batches.Count} batches");
+    }
+
+    [Fact]
     public async Task PushesGoToEachDeviceAndGoneDevicesAreSwitchedOff()
     {
         var member = await MemberAsync();
@@ -157,7 +224,8 @@ public sealed class SenderTests(ApiFactory api)
         };
         var (ok, bad) = await push.SendAsync(rows);
         Assert.Equal([1L, 2L], ok.Order());
-        Assert.Equal((3L, "MessageRateExceeded Rate exceeded"), Assert.Single(bad));
+        // too many at once: sent again, never counted against it
+        Assert.Equal((3L, "MessageRateExceeded Rate exceeded", true), Assert.Single(bad));
 
         var first = JsonNode.Parse(expo.Requests.Single().Body)!.AsArray();
         Assert.Equal(3, first.Count);
@@ -237,7 +305,7 @@ public sealed class SenderTests(ApiFactory api)
         var (ok, bad) = await push.SendAsync(rows);
         // a gone device has nothing to try again; one Google couldn't take now goes back to the queue
         Assert.Equal([11L, 12L, 13L], ok.Order());
-        Assert.Equal((14L, "503 UNAVAILABLE The service is currently unavailable."), Assert.Single(bad));
+        Assert.Equal((14L, "503 UNAVAILABLE The service is currently unavailable.", true), Assert.Single(bad));
         Assert.Equal("true|true|false", await Row("""
             select (select (disabled_at is not null)::text from push_devices where token = $1) || '|' || (select (disabled_at is not null)::text from push_devices where token = $2)
               || '|' || (select (disabled_at is not null)::text from push_devices where token = $3)
@@ -281,11 +349,11 @@ public sealed class SenderTests(ApiFactory api)
         var notSetUp = new Pushes(db, new MessageOptions(), [new ApplePush(new HttpClient(appleService), new MessageOptions()), new GooglePush(new HttpClient(googleService), new MessageOptions())]);
         (ok, bad) = await notSetUp.SendAsync([rows[3]]);
         Assert.Empty(ok);
-        Assert.Equal((14L, "Google's push service isn't set up here (Fcm__ProjectId, with the API's service account allowed to send)"), Assert.Single(bad));
+        Assert.Equal((14L, "Google's push service isn't set up here (Fcm__ProjectId, with the API's service account allowed to send)", false), Assert.Single(bad));
         var lonely = await MemberAsync();
         await api.Database.RunAsync("select register_push_device($1, $2, 'ios', '2.0.0', 'apns')", lonely, AppleToken());
         (ok, bad) = await new Pushes(db, new MessageOptions(), []).SendAsync([new(15, lonely.ToString(), "push", lonely.ToString(), "won", "You won", "", null, null)]);
-        Assert.Equal((15L, "nothing sends apns pushes"), Assert.Single(bad));
+        Assert.Equal((15L, "nothing sends apns pushes", false), Assert.Single(bad));
         (ok, bad) = await new Pushes(db, new MessageOptions { PushDisabled = true }, []).SendAsync(rows);
         Assert.Equal(4, ok.Count);
         Assert.Equal("Apple's push service isn't set up here (Apns__KeyId, Apns__TeamId and Apns__PrivateKey)", new ApplePush(new HttpClient(appleService), new MessageOptions()).NotSetUp);

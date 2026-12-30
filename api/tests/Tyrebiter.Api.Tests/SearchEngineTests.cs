@@ -29,6 +29,8 @@ public sealed class SearchEngineTests(ApiFactory api)
     private WebApplicationFactory<Program> WithEngine(string url, string alias) => api.WithWebHostBuilder((b) =>
     {
         b.UseSetting("Search:Url", url);
+        // only what's in memory would be asked otherwise
+        b.UseSetting("Live:EveryMs", "-1");
         b.UseSetting("Search:Index", alias);
         b.UseSetting("Search:Replicas", "0");
         b.UseSetting("Search:SearchTimeoutMs", "15000");

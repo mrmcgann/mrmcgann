@@ -546,7 +546,7 @@ r = await as('service', `update lots set search = 'x' where id = 10950`); ok('th
 // saved-search alerts with the new filters
 await c.query(`delete from saved_searches; delete from outbox where kind = 'searches'; delete from notifications where kind = 'searches'`);
 await c.query(`update lots set published_at = now() where id between 10950 and 10956`);
-await c.query(`insert into saved_searches (user_id, label, query, last_notified_at) values
+await c.query(`insert into saved_searches (user_id, label, query, created_at) values
   ('${U.A}', 'HiLux auto', '{"make":"Toyota","model":"HiLux","trans":"auto"}', now() - interval '1 hour'),
   ('${U.A}', 'LAMS bikes', '{"cat":"motorbikes","lams":"1"}', now() - interval '1 hour'),
   ('${U.B}', 'Cheap trucks MR', '{"cat":"trucks","max":"10000","lic":"MR"}', now() - interval '1 hour'),
@@ -2623,9 +2623,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('service', `select complete_handover('${C3.seller_token}', '${C3.release_code}', 1240000, 2, '', 'carrier') h`); ok('seller collection: on a float, it goes', r.rows?.[0]?.h?.ok === true, JSON.stringify(r.rows || r.error));
 
   // a truck that didn't sell goes into the next auction: never sold by private treaty afterwards
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`update lots set status = 'passed' where id = ${T4}`);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
   r = await as('service', `select after_auction_check(${T4}) x`);
   ok('after the auction: a truck is sold under the hammer only', r.rows?.[0]?.x?.ok === false && r.rows[0].x.code === 'heavy' && /next auction/.test(r.rows[0].x.why), JSON.stringify(r.rows || r.error));
   await c.query(`update settings set value = value || '{"after_auction_heavy": true}' where key = 'selling'`);
@@ -8845,7 +8845,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await as('anon', `select id from search_lots($1::jsonb, 10, 0)`, [JSON.stringify({ q: 'freeshiptest' })]);
   ok('free shipping: without it, both', (r.rows || []).length === 2, JSON.stringify(r.rows || r.error));
   r = await as('service', `select search_doc(l) d from lots l where id = ${F1}`); ok('free shipping: the engine\'s document says so', r.rows?.[0]?.d?.ship_free === true, JSON.stringify(r.rows));
-  await c.query(`insert into saved_searches (user_id, label, query, last_notified_at) values ('${U.DX}', 'Free wheel bits', '{"q":"freeshiptest","free":"1"}', now() - interval '1 hour')`);
+  await c.query(`insert into saved_searches (user_id, label, query, created_at) values ('${U.DX}', 'Free wheel bits', '{"q":"freeshiptest","free":"1"}', now() - interval '1 hour')`);
   await as('service', `select queue_search_alerts() n`);
   q = await c.query(`select body from notifications where user_id = $1 and kind = 'searches' and title like '%Free wheel bits%'`, [U.DX]);
   ok('free shipping: a saved search alerts only to those with it', q.rows[0]?.body?.includes('wheel nuts') && !q.rows[0].body.includes('wheel studs'), JSON.stringify(q.rows));
@@ -11281,10 +11281,10 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   U.RV = 'e0e0e0e0-0000-4000-8000-0000000000e1';
   await c.query(`insert into auth.users (id, email) values ($1, 'rv@x.au')`, [U.RV]);
   // listings to look at, made for this block (closed, so nothing else here minds them), and one of Amy's own
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`insert into lots (id, status, title, seller_id, collect_from) select g, 'passed', 'Looked at ' || g, $1, 'seller' from generate_series(12200, 12259) g`, [U.B]);
   await c.query(`insert into lots (id, status, title, seller_id, collect_from) values (12260, 'passed', 'Amy''s own', $1, 'seller'), (12261, 'cancelled', 'Deleted draft', $2, 'seller')`, [U.A, U.B]);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
   const LIVE = Number((await c.query(`select id from lots where status = 'live' and seller_id is distinct from $1 order by id limit 1`, [U.A])).rows[0]?.id);
   ok('recent: a live listing to look at too', LIVE > 0, String(LIVE));
   const view = (who, lot) => as(who, `select recent_view($1::bigint) v`, [lot]);
@@ -11340,9 +11340,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await view('RV', 12202); ok('recent: nothing kept for a deleted account', r.rows?.[0]?.v === false, JSON.stringify(r));
 
   await c.query(`delete from recently_viewed`);
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`delete from lots where id between 12200 and 12261`);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
 }
 
 // ---------- searching near a place (migration 123): within a distance of a suburb or postcode, nearest first ----------
@@ -11394,9 +11394,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('engine: each listing sends its point', JSON.stringify(r.rows[0].d.location) === JSON.stringify({ lat: -27.5606, lon: 151.9539 }) && !('location' in r.rows[1].d), JSON.stringify(r.rows.map((x) => x.d.location)));
 
   // live, and searched for near Toowoomba
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`update lots set status = 'live', starts_at = now() - interval '1 hour', published_at = now(), ends_at = now() + (id - 12290) * interval '1 hour' where id between 12300 and 12307`);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
   const found = async (f, extra = {}) => (await as('anon', `select id from search_lots($1, 49, 0)`, [{ q: 'quokkamobile', ...f, ...extra }])).rows?.map((x) => Number(x.id));
   let ids = await found({});
   ok('search: all eight to start with', ids?.length === 8, JSON.stringify(ids));
@@ -11436,9 +11436,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     && !titles.some((t) => t.includes('Nowhere')), JSON.stringify(titles));
 
   await c.query(`delete from saved_searches where user_id = $1`, [U.A]);
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`delete from lots where id between 12300 and 12307`);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
 }
 
 // ---------- a listing's video (migration 124): a YouTube video by its id, one of a listing's photos and videos ----------
@@ -11447,12 +11447,12 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   U.VS = 'e0e0e0e0-0000-4000-8000-0000000000f4';
   await c.query(`insert into auth.users (id, email) values ($1, 'vs@x.au')`, [U.VS]);
   await c.query(`insert into stores (owner_id, slug, name, status, approval, decided_at, paid_until) values ($1, 'vids-parts', 'Vid''s Parts', 'active', 'approved', now(), now() + interval '20 days')`, [U.VS]);
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`insert into lots (id, status, title, category, seller_id, collect_from, package) values
     (12400, 'draft', 'Ute with a video', 'cars', $1, 'seller', 'basic'), (12401, 'live', 'Wagon nearly full', 'cars', $1, 'seller', 'basic'),
     (12402, 'draft', 'Bull bar', 'car-parts', $1, 'seller', 'basic'), (12403, 'sold', 'Sold sedan', 'cars', $1, 'seller', 'basic'),
     (12404, 'passed', 'Coupe to list again', 'cars', $1, 'seller', 'basic'), (12405, 'draft', 'Tow bar', 'car-parts', $2, 'seller', 'basic')`, [U.B, U.VS]);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`insert into lot_photos (lot_id, path, sort) select 12401, '12401/' || g || '.jpg', g from generate_series(0, 8) g`);
   const set = (who, lot, id) => as(who, `select listing_video_set($1::bigint, $2) v`, [lot, id]);
 
@@ -11475,7 +11475,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await set('B', 12401, '');
   r = await as('service', `insert into lot_photos (lot_id, path, sort) values (12401, '12401/9.jpg', 9)`); ok('video: ten photos without it', !r.error, r.error);
   r = await set('B', 12401, V); ok('video: no room for it beside ten photos', r.error?.includes('listing_video:a listing can have 10 photos and videos in all: remove a photo to add a video'), r.error);
-  await c.query(`alter table lots disable trigger user`); await c.query(`update lots set package = 'standard' where id = 12401`); await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`); await c.query(`update lots set package = 'standard' where id = 12401`); await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
   r = await set('B', 12401, V); ok('video: room for it on Standard (20)', r.rows?.[0]?.v?.youtube === V, JSON.stringify(r));
   r = await set('B', 12403, V); ok("video: never on a listing that's closed", r.error?.includes("listing_video:a video can only go on a listing that's still open"), r.error);
 
@@ -11491,7 +11491,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update stores set paid_until = now() + interval '20 days' where owner_id = $1`, [U.VS]);
 
   // a relist copies it
-  await c.query(`alter table lots disable trigger user`); await c.query(`update lots set youtube = $1 where id = 12404`, [V]); await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`); await c.query(`update lots set youtube = $1 where id = 12404`, [V]); await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`select setval('lot_number_seq', (select max(id) from lots) + 1)`);
   r = await as('service', `select relist_core(12404) n`);
   const NEWLOT = Number(r.rows?.[0]?.n) || 0;
@@ -11507,10 +11507,10 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     && r.rows[0].body.startsWith('We\'ve taken the video off your listing "Wagon nearly full": It shows a phone number at the end. Your photos are as they were.'), JSON.stringify(r.rows));
   r = await as('ADM', `select admin_listing_video_off(12401, 'Again, the phone number.') o`); ok('staff: one without a video', r.error?.includes('listing_video:that listing has no video'), r.error);
 
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`delete from lot_photos where lot_id between 12400 and 12405`);
   await c.query(`delete from lots where id between 12400 and 12405 or id = $1`, [NEWLOT]);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
 }
 
 // ---------- pick-up near me (migration 125): the suburb nearest a phone, and only listings with pick-up available ----------
@@ -11538,9 +11538,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     await c.query(`insert into lots (id, status, title, category, suburb, state, postcode, seller_id, collect_from, start_price, pickup)
       values ($1, 'draft', $2, 'cars', $3, $4, $5, $6, 'seller', 100, $7)`, [id, 'Numbatmobile ' + pickup, suburb, postcode === '2000' ? 'NSW' : 'QLD', postcode, U.B, pickup]);
   }
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`update lots set status = 'live', starts_at = now() - interval '1 hour', published_at = now(), ends_at = now() + (id - 12490) * interval '1 hour' where id between 12500 and 12503`);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
   const found = async (f) => (await as('anon', `select id from search_lots($1, 49, 0)`, [{ q: 'numbatmobile', ...f }])).rows?.map((x) => Number(x.id)).sort();
   let ids = await found({});
   ok('pick-up: all four to start with', ids?.length === 4, JSON.stringify(ids));
@@ -11564,9 +11564,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('alerts: a saved search for pick-up hears only of what can be picked up', titles.includes('3 new matches for “Picked up”') && titles.includes('4 new matches for “Any way”'), JSON.stringify(titles));
 
   await c.query(`delete from saved_searches where user_id = $1`, [U.A]);
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`delete from lots where id between 12500 and 12503`);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
 }
 
 // ---------- a listing's video from stock files and dealer software (migration 126): a file's video, its photos making room ----------
@@ -11575,13 +11575,13 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   U.VT = 'e0e0e0e0-0000-4000-8000-0000000000f6';
   await c.query(`insert into auth.users (id, email) values ($1, 'vt@x.au')`, [U.VT]);
   const urls = Array.from({ length: 10 }, (_, i) => `https://img.example/v1-${i + 1}.jpg`);
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`insert into lots (id, status, title, category, seller_id, collect_from, package, stock_ref, stock_photo_urls) values
     (12600, 'live', 'Ute from a file', 'cars', $1, 'seller', 'basic', 'V1', $2), (12601, 'live', 'Wagon with its own video', 'cars', $1, 'seller', 'basic', 'V2', null),
     (12602, 'live', 'Van full of photos', 'cars', $1, 'seller', 'basic', 'V3', null), (12603, 'draft', 'Sedan waiting for a photo', 'cars', $1, 'seller', 'basic', 'V4', $2),
     (12604, 'live', 'Coupe listed by hand', 'cars', $1, 'seller', 'basic', null, null), (12605, 'sold', 'Hatch sold', 'cars', $1, 'seller', 'basic', 'V6', null)`, [U.VT, urls]);
   await c.query(`update lots set youtube = $1 where id = 12601`, [H]);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
   // ten photos from its file on one (a Basic listing's ten photos and videos), ten added by hand on another, and nine in
   // with the tenth still to come on a draft
   await c.query(`insert into lot_photos (lot_id, path, sort, source_url) select 12600, '12600/' || g || '.jpg', g - 1, ($1::text[])[g] from generate_series(1, 10) g`, [urls]);
@@ -11639,12 +11639,12 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok("partner API: a listing's video, as its page on YouTube", r.rows?.[0]?.d?.video === `https://www.youtube.com/watch?v=${V2}` && r.rows[1]?.d?.video === null
     && 'video' in (r.rows[1]?.d || {}), JSON.stringify(r.rows?.map((x) => x.d?.video) || r.error));
 
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`delete from stock_photos where lot_id between 12600 and 12605`);
   await c.query(`delete from lot_photos where lot_id between 12600 and 12605`);
   await c.query(`delete from lot_private where lot_id between 12600 and 12605`);
   await c.query(`delete from lots where id between 12600 and 12605`);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
 }
 
 // ---------- districts (migration 127): a state's council areas, as the reference site searches a district inside a region ----------
@@ -11677,9 +11677,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`update lots set district = 'Gold Coast' where id = 12700`);
   ok('districts: a new suburb is a new district, and one set any other way is put back', JSON.stringify(await where())
     === JSON.stringify(['Toowoomba', 'Toowoomba', 'Brisbane', 'Queanbeyan-Palerang', 'Unincorporated ACT']), JSON.stringify(await where()));
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`update lots set status = 'live', starts_at = now() - interval '1 hour', published_at = now(), ends_at = now() + (id - 12690) * interval '1 hour' where id between 12700 and 12704`);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
 
   // searching by district, inside its state; the counts beside Refine's districts
   const found = async (f) => (await as('anon', `select id from search_lots($1, 49, 0)`, [{ q: 'wombatmobile', ...f }])).rows?.map((x) => Number(x.id)).sort();
@@ -11710,9 +11710,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     JSON.stringify(titles));
 
   await c.query(`delete from saved_searches where user_id = $1`, [U.A]);
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`delete from lots where id between 12700 and 12704`);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
 }
 
 // ---------- staff roles (migration 128): each person on the team uses only what their roles include ----------
@@ -12802,7 +12802,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   // listings made for this block, live, of a make of their own: the one looked at (Bea's), the same make and model near its
   // price (C's), the same model far off (D's), the same make (C's), Bea's own of the same model, the same kind of another
   // make (D's), one of SG's own, and a caravan for a saved search
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   const L = (id, seller, cat, kind, make, model, year, price, state) => c.query(
     `insert into lots (id, status, title, category, kind, make, model, year, start_price, state, seller_id, collect_from, starts_at, ends_at)
      values ($1::bigint, 'live', 'Like ' || $1::text, $2, $3, $4, $5, $6::int, $7::numeric, $8, $9::uuid, 'seller', now() - interval '1 hour',
@@ -12816,7 +12816,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await L(13405, U.D, 'cars', 'ute', 'Otherzed', 'Thing', 2020, 30000, 'QLD');
   await L(13406, U.SG, 'cars', 'ute', 'Zedsuggest', 'Prowl', 2020, 30000, 'QLD');
   await L(13407, U.C, 'caravans', 'pop-top', 'Zedvan', 'Nest', 2019, 40000, 'QLD');
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
 
   // what's alike: nothing in another category; everything the same, 117
   r = await as('anon', `select lot_likeness(lot_seed(l), m) v from lots l, lots m where l.id = 13400 and m.id = 13407`);
@@ -12864,9 +12864,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
 
   await c.query(`delete from watchlist where user_id = $1`, [U.SG]);
   await c.query(`delete from saved_searches where user_id = $1`, [U.SG]);
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`delete from lots where id between 13400 and 13407`);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
 }
 
 // ---------- listings you might like by email (migration 135): only to those who tick for it, weekly, with a record of each yes and no ----------
@@ -12886,7 +12886,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   })();
   const at = (ms) => new Date(sat.getTime() + ms).toISOString();
   const H = 3600e3, D = 86400e3;
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   // each listed that long before the Saturday the email is made on (never before now: on a Saturday morning that Saturday can be
   // a week away, and a listing from 3 hours ago wouldn't be new by then)
   const L = (id, seller, cat, kind, make, model, price, state, publishedAgo, endsAt) => c.query(
@@ -12904,7 +12904,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await L(13506, U.C, 'cars', 'ute', 'Zedmail', 'Prowl', 30000, 'QLD', '20 days', far);  // not new
   await L(13507, U.B, 'car-parts', 'engine', 'Zedpart', 'Block', 900, 'QLD', '2 days', far);  // a part watched
   await L(13508, U.C, 'car-parts', 'engine', 'Zedpart', 'Block', 950, 'VIC', '3 hours', far); // the same part, interstate
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
 
   r = await as('A', `select suggest_email_limits() l`);
   const want = { items: 6, least: 3, fresh: 7, active: 30, weekday: 6, hour: 9, closing: 12, keep: 730 };
@@ -13019,9 +13019,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   await c.query(`delete from outbox where kind = 'suggestions'`);
   await c.query(`delete from suggest_emails`);
   await c.query(`delete from recently_viewed where member = $1`, [U.SE]);
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`delete from lots where id between 13500 and 13508`);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
 }
 
 // ---------- 360° spins of the inside (migration 136): one 360° photo of a listing's inside, shown in its spin, the reference site's way ----------
@@ -16107,14 +16107,14 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   Object.assign(U, { SSA: 'a1530000-0000-4000-8000-000000000001', SSB: 'a1530000-0000-4000-8000-000000000002' });
   await c.query(`insert into auth.users (id, email) values ($1, 'sue.153@x.example'), ($2, 'tim.153@x.example')`, [U.SSA, U.SSB]);
   // listings made for this block: each went live so many minutes ago (their own make, so nothing else here is counted)
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   const put = (id, mins, x = {}) => c.query(`insert into lots (id, status, title, category, kind, make, model, state, suburb, postcode, start_price, method, seller_id, collect_from, published_at, ends_at, lat, lng, district)
     values ($1, $2, $3, $4, 'ute', $5, $6, $7, 'Toowoomba', '4350', $8, 'auction', $9, 'seller', now() - $10 * interval '1 minute', now() + interval '5 days', -27.5614, 151.9539, 'Toowoomba')`,
   [id, x.status || 'live', x.title || `Zedcount Ute ${id}`, x.category || 'cars', x.make || 'Zedcount', x.model || 'Ute', x.state || 'QLD', x.price ?? 9000, x.seller || U.SSB, mins]);
   await put(15300, 10); await put(15301, 100, { price: 25000 }); await put(15302, 1000, { state: 'NSW' }); await put(15303, 5000);
   await put(15304, 5, { status: 'draft' }); await put(15305, 5, { status: 'sold' }); await put(15306, 5, { status: 'scheduled' });
   await put(15307, 20, { category: 'boats', model: 'Tinny' });
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
   const since = async (who, f, mins, most = 100) => { const x = await as(who, `select search_count_since($1::jsonb, now() - $2 * interval '1 minute', $3::int) n`, [JSON.stringify(f), mins, most]); return x.error || x.rows[0].n; };
   const Z = { make: 'zedcount' };
 
@@ -16163,9 +16163,9 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('saved counts: the limits', r.rows[0].l.most === 99 && r.rows[0].l.gapMinutes === 30 && r.rows[0].l.graceSeconds === 90 && r.rows[0].l.home === 6, JSON.stringify(r.rows[0]));
 
   await c.query(`delete from saved_searches where user_id = $1`, [U.SSA]);
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`delete from lots where id between 15300 and 15307`);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
 }
 
 // ---------- plain bids beside auto-bids (migration 154): all of a plain bid goes in, up to a limit; an auto-bid only as far as it needs to ----------
@@ -18127,11 +18127,10 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('boosts: within a level that was paid for, the last put at the top comes first, a person\'s Premium with a dealer\'s; then Basic by which closes soonest', q.join() === [T2, C1, T1, P1, B1, S1, Z2, Z1].join(), `${q} not ${[T2, C1, T1, P1, B1, S1, Z2, Z1]}`);
   q = (await c.query(`select array_agg(l.id::int) x from (select id from search_lots('{"q": "Boxthorn", "near": "Yatala, QLD 4207", "sort": "near"}', 100, 0)) l`)).rows[0].x;
   ok('boosts: nearest first is never paid for: the same distance away, the soonest to close', JSON.stringify(q) === JSON.stringify((await c.query(`select array_agg(id::int order by ends_at, id) x from lots where id = any ($1)`, [ALL])).rows[0].x), JSON.stringify(q));
-  q = (await c.query(`explain (format json) select id from lots l where l.status = 'live' order by l.boosted desc, l.promo_rank desc, case when l.promo_rank > 0 then l.top_at end desc nulls last, l.ends_at asc, l.id limit 24`)).rows[0]['QUERY PLAN'];
   await c.query('begin'); await c.query('set local enable_seqscan = off'); await c.query('set local enable_sort = off');
-  q = JSON.stringify((await c.query(`explain (format json) select id from lots l where l.status = 'live' order by l.boosted desc, l.promo_rank desc, case when l.promo_rank > 0 then l.top_at end desc nulls last, l.ends_at asc, l.id limit 24`)).rows[0]['QUERY PLAN']);
+  q = JSON.stringify((await c.query(`explain (format json) select id from live_lots l order by l.boosted desc, l.promo_rank desc, case when l.promo_rank > 0 then l.top_at end desc nulls last, l.ends_at asc, l.id limit 24`)).rows[0]['QUERY PLAN']);
   await c.query('rollback');
-  ok('boosts: and an index has that order', q.includes('lots_live_place') && !q.includes('"Sort"'), q.slice(0, 300));
+  ok('boosts: and an index has that order', q.includes('live_lots_place') && !q.includes('"Sort"'), q.slice(0, 300));
   q = (await c.query(`select search_doc(l) x from lots l where id = ${T1}`)).rows[0].x, v = (await c.query(`select search_doc(l) x from lots l where id = ${Z1}`)).rows[0].x;
   ok("boosts: the search engine's copy has where a listing's placed", q.boosted === false && q.promo_rank === 4 && Number.isInteger(q.top_at) && Math.abs(q.top_at / 1000 - Date.now()) < 60 * 864e5 && v.promo_rank === 0 && !('top_at' in v), JSON.stringify([q.boosted, q.top_at, v.top_at]));
 
@@ -18342,9 +18341,9 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   const LOT = Number((await c.query(`select nextval('lot_number_seq')::bigint x`)).rows[0].x);
   await c.query(`insert into lots (id, status, title, category, vehicle_type, kind, make, model, year, odometer, state, suburb, postcode, method, asking_price, start_price, seller_id, condition, registration, pickup, shipping, pay_methods, take)
     values ($1, 'draft', '2019 Paperbark tipper', 'trucks', 'truck', 'tipper', 'Paperbark', 'PT', 2019, 1200, 'QLD', 'Yatala', '4207', 'classified', 49500, 49500, $2, 'used', 'unregistered', 'allowed', '[]', '{bank}', 'Factory body with a towbar.')`, [LOT, U.PN1]);
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`update lots set status = 'live', starts_at = now(), ends_at = now() + interval '60 days', fees = '{"pay_mode": "direct"}'::jsonb where id = ${LOT}`);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
   const card = async () => (await as('anon', `select lot_seller_card(${LOT}) x`)).rows?.[0]?.x;
   ok("pins: nobody's shown one before the store's on show", (await card())?.store === null && (await as('anon', `select store_page('paperbark-trucks') x`)).rows[0].x === null
     && (await as('anon', `select lat from stores where id = ${S}`)).rows.length === 0, JSON.stringify((await card())?.store));
@@ -18397,9 +18396,9 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
     await c.query(`insert into lots (id, status, title, category, kind, make, model, year, odometer, state, suburb, postcode, method, asking_price, start_price, seller_id, condition, registration, pickup, shipping, pay_methods, take)
       values ($1, 'draft', $2, $3, $4, $5, $6, 2026, $7, 'QLD', 'Yatala', '4207', 'classified', $8, $8, $9, $10, $11, 'allowed', '[]', '{bank}', 'On the floor in Yatala with both keys.')`,
       [id, `2026 ${v.make} ${v.model}`, v.category, v.kind, v.make, v.model, v.odometer, v.price, U[who], v.condition, v.registration]);
-    for (const t of (await c.query(`select tgname from pg_trigger where tgrelid = 'public.lots'::regclass and not tgisinternal and tgname <> all (array['lot_c_condition', 'lot_a_seller_type', 'lot_corrections_log'])`)).rows) await c.query(`alter table lots disable trigger "${t.tgname}"`);
+    for (const t of (await c.query(`select tgname from pg_trigger where tgrelid = 'public.lots'::regclass and not tgisinternal and tgname <> all (array['lot_c_condition', 'lot_a_seller_type', 'lot_corrections_log', 'zz_lots_live'])`)).rows) await c.query(`alter table lots disable trigger "${t.tgname}"`);
     r = await run(`update lots set status = 'live', published_at = now(), starts_at = now(), ends_at = now() + interval '60 days', fees = '{"pay_mode": "direct"}'::jsonb where id = ${id}`);
-    await c.query(`alter table lots enable trigger user`);
+    await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
     return { id, error: r.error };
   };
 
@@ -18624,7 +18623,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
     const id = Number(await one(`select nextval('lot_number_seq')::bigint`));
     await c.query(`insert into lots (id, status, title, category, kind, make, model, year, odometer, state, suburb, postcode, method, asking_price, start_price, seller_id, registration, pickup, shipping, pay_methods, take)
       values ($1, 'draft', $2, 'cars', $3, 'Lyrebird', 'Alto', 2016, 90000, 'QLD', 'Yatala', '4207', 'classified', 15000, 15000, $4, 'unregistered', 'allowed', '[]', '{bank}', 'One owner, always kept in the shed.')`, [id, title, kind, S.MEM]);
-    const off = (await c.query(`select tgname from pg_trigger where tgrelid = 'public.lots'::regclass and not tgisinternal and tgname <> 'zz_lots_screen'`)).rows.map((t) => t.tgname);
+    const off = (await c.query(`select tgname from pg_trigger where tgrelid = 'public.lots'::regclass and not tgisinternal and tgname <> all (array['zz_lots_screen', 'zz_lots_live'])`)).rows.map((t) => t.tgname);
     for (const t of off) await c.query(`alter table lots disable trigger ${t}`);
     await c.query(`update lots set status = 'live', published_at = now(), starts_at = now(), ends_at = now() + interval '60 days', fees = '{"pay_mode": "direct"}'::jsonb where id = $1`, [id]);
     for (const t of off) await c.query(`alter table lots enable trigger ${t}`);
@@ -18653,10 +18652,10 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('samples: nothing at the weekend', (await pick(at(17))) === 0);
   // one changes and one comes down before anyone looks: they lapse, and others take their place
   const [A, B, C, D, E, F] = rows;
-  await c.query(`alter table lots disable trigger user`); await c.query(`alter table lots enable trigger zz_lots_screen`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`); await c.query(`alter table lots enable trigger zz_lots_screen`);
   await c.query(`update lots set take = 'One owner. Ring me on 0400 000 000.' where id = $1`, [A.lot]);
   await c.query(`update lots set status = 'passed' where id = $1`, [B.lot]);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
   ok('samples: on Friday, the last two and two in place of the ones that had gone', (await pick(at(16))) === 4);
   rows = await got();
   ok('samples: those two lapse', same(rows.filter((x) => x.status === 'lapsed').map((x) => x.id), [A.id, B.id]) && rows.filter((x) => x.status === 'waiting').length === 10, JSON.stringify(rows));
@@ -18703,10 +18702,10 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('checks page: the ones to look at, as Claude read them', page.waiting?.length === 8 && page.waiting.every((x) => x.text.includes('One owner, always kept in the shed.') && x.seller.id === S.MEM), JSON.stringify(page.waiting?.[0]));
   ok('checks page: what it missed, who found it and whether it\'s still up', page.missed?.length === 1 && page.missed[0].by === 'Sam Staff' && page.missed[0].up === true && page.missed[0].lot === D.lot, JSON.stringify(page.missed));
   // what it passed and we took down later
-  await c.query(`alter table lots disable trigger user`);
+  await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
   await c.query(`update lots set status = 'cancelled', withdrawn_at = now() where id = $1`, [E.lot]);
   await c.query(`insert into lot_private (lot_id, withdrawn_reason) values ($1, 'Its seller says it was sold elsewhere.') on conflict (lot_id) do update set withdrawn_reason = excluded.withdrawn_reason`, [E.lot]);
-  await c.query(`alter table lots enable trigger user`);
+  await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
   r = await staff(S.SAF, `select admin_checks()`);
   ok('checks page: what it passed that came down later', r.x?.down_n === 1 && r.x.down[0].lot === E.lot && r.x.down[0].why.includes('sold elsewhere') && r.x.waiting.length === 7 && !r.x.waiting.some((x) => x.lot === E.lot), JSON.stringify([r.x?.down, r.x?.waiting?.length]));
 
@@ -19160,6 +19159,155 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
     r = await as(who, sql); ok(`alerts: ${who} can't ${sql.slice(0, 44)}`, !!r.error, JSON.stringify(r).slice(0, 160));
   }
   await c.query(`delete from push_devices where user_id = any($1::uuid[])`, [[U.ACS, U.ACB]]);
+}
+
+// ---------- a launch-day rush (migration 175): what's for sale in a table of its own, counts written together, the clock in two lanes, and nothing lost because a company's busy ----------
+{
+  let r; let q;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const one = async (sql, params = []) => Object.values((await c.query(sql, params)).rows[0] ?? {})[0];
+  const id = (n) => `1750${String(n).padStart(4, '0')}-0000-4000-8000-000000000175`;
+  Object.assign(U, { S175: id(1), M175: id(2), N175: id(3) });
+  await c.query(`insert into auth.users (id, email) values ($1, 's@x175.example'), ($2, 'm@x175.example'), ($3, 'n@x175.example')`, [U.S175, U.M175, U.N175]);
+  await c.query(`update profiles set details_done = true, first_name = 'Mia', mobile_verified = true where id = any($1)`, [[U.S175, U.M175, U.N175]]);
+
+  // ---- what's for sale, kept in step through everything above: listed, bid on, corrected, sold, taken down, and loaded with the other triggers off
+  const kept = (await c.query(`select column_name k from information_schema.columns where table_schema = 'public' and table_name = 'live_lots' and column_name not in ('direct', 'status') order by ordinal_position`)).rows.map((x) => x.k);
+  const apart = async () => (await c.query(`select coalesce(l.id, x.id) id from (select * from lots where status = 'live') l full join live_lots x on x.id = l.id
+    where l.id is null or x.id is null or (${kept.map((k) => `l.${k}`).join(', ')}) is distinct from (${kept.map((k) => `x.${k}`).join(', ')})
+       or x.direct is distinct from (coalesce(l.fees->>'pay_mode', '') = 'direct')`)).rows.map((x) => Number(x.id));
+  const live = Number(await one('select count(*) from live_lots'));
+  q = await apart(); ok("rush: after everything above, what searches read is exactly what's for sale", q.length === 0 && live > 20 && kept.length >= 45, JSON.stringify([live, kept.length, q.slice(0, 10)]));
+  const LOT = 17500001;
+  const changes = async () => Number(await one('select count(*) from live_changes where id = $1', [LOT]));
+  await c.query(`insert into lots (id, status, title, category, kind, make, model, year, odometer, state, suburb, postcode, start_price, method, seller_id) values ($1, 'draft', 'Rush sample one', 'cars', 'ute', 'Rushmobile', 'One', 2015, 90000, 'QLD', 'Eagle Farm', '4009', 100, 'auction', $2)`, [LOT, U.S175]);
+  ok('rush: a draft is nowhere in it', Number(await one('select count(*) from live_lots where id = $1', [LOT])) === 0 && (await changes()) === 0);
+  const put = async (sql, params = []) => { await c.query(`set session_replication_role = replica`); await c.query(sql, params); await c.query(`set session_replication_role = origin`); };
+  await put(`update lots set status = 'live', published_at = now(), starts_at = now(), ends_at = now() + interval '3 days' where id = $1`, [LOT]);
+  ok("rush: live, it's there, whatever else is switched off", Number(await one('select count(*) from live_lots where id = $1', [LOT])) === 1 && (await changes()) === 1);
+  await put('update lots set views = views + 1, updated_at = now() where id = $1', [LOT]);
+  ok("rush: a look writes nothing there", (await changes()) === 1);
+  await put('update lots set current_bid = 150, bid_count = 1 where id = $1', [LOT]);
+  ok('rush: a bid does, once', (await changes()) === 2 && Number(await one('select current_bid from live_lots where id = $1', [LOT])) === 150);
+  for (const [k, v] of [['odometer', 91000], ['make', 'Rushcar'], ['boosted', true], ['ends_at', '2031-01-01T00:00:00Z'], ['lams', true], ['district', 'Somewhere else'], ['condition', 'used']]) {
+    const before = await changes();
+    await put(`update lots set ${k} = $2 where id = $1`, [LOT, v]);
+    ok(`rush: ${k} changed is changed there too`, (await changes()) === before + 1 && (await one(`select (l.${k} is not distinct from x.${k}) from lots l join live_lots x using (id) where l.id = $1`, [LOT])) === true);
+  }
+  // something that changes a listing again while its first change is still being seen to: what's left is the last of them, never the first
+  await c.query(`create function rush_again() returns trigger language plpgsql as $$ begin
+    if new.odometer = 1 then update lots set odometer = 2 where id = new.id; elsif new.odometer = 3 then update lots set status = 'passed' where id = new.id; end if; return null; end $$`);
+  await c.query(`create trigger aa_rush_again after update of odometer on lots for each row execute function rush_again()`); await c.query(`alter table lots enable always trigger aa_rush_again`);
+  await put('update lots set odometer = 1 where id = $1', [LOT]);
+  ok('rush: changed again by what the change set off, the last one stays', Number(await one('select odometer from live_lots where id = $1', [LOT])) === 2);
+  await put('update lots set odometer = 3 where id = $1', [LOT]);
+  ok("rush: and one closed by it isn't put back", Number(await one('select count(*) from live_lots where id = $1', [LOT])) === 0 && (await one('select status from lots where id = $1', [LOT])) === 'passed');
+  await c.query('drop trigger aa_rush_again on lots'); await c.query('drop function rush_again()');
+  await put(`update lots set status = 'live', odometer = 91000 where id = $1`, [LOT]); await c.query('delete from live_changes where id = $1', [LOT]);
+  await put(`update lots set status = 'sold' where id = $1`, [LOT]);
+  ok('rush: sold, it goes, and whoever keeps a copy can tell', Number(await one('select count(*) from live_lots where id = $1', [LOT])) === 0 && (await changes()) === 1, String(await changes()));
+  await put(`update lots set status = 'live' where id = $1`, [LOT]);
+  ok('rush: and back again', Number(await one('select count(*) from live_lots where id = $1', [LOT])) === 1);
+  // each change says which transaction made it, so a reader that keeps the oldest one still open never misses any
+  r = await c.query(`select bool_and(at < pg_snapshot_xmax(pg_current_snapshot())) past, count(distinct at)::int n from live_changes where id = $1`, [LOT]);
+  ok('rush: each change carries the number of the transaction it was in', r.rows[0].past === true && r.rows[0].n === 2, JSON.stringify(r.rows));
+  await c.query(`update live_changes set made = now() - interval '16 minutes' where id = $1`, [LOT]);
+  ok('rush: the record is a quarter of an hour long', Number(await one('select live_changes_prune()')) >= 2 && (await changes()) === 0);
+  for (const who of ['anon', 'M175']) { r = await as(who, 'select * from live_changes'); ok(`rush: ${who} can't read the record of changes`, !!r.error, JSON.stringify(r).slice(0, 120)); }
+  r = await as('anon', 'select id from live_lots where id = $1', [LOT]); ok("rush: anyone can read what's for sale", r.rows?.length === 1, JSON.stringify(r.error ?? null));
+  for (const [who, sql] of [['anon', `insert into live_lots (id, category, method, seller_type, write_off_status, pickup, ship_free, has_reserve, reserve_met, current_bid, start_price, bid_count, boosted, direct) values (1, 'cars', 'auction', 'private', 'none', 'allowed', false, false, false, 1, 1, 0, true, true)`],
+    ['M175', `update live_lots set boosted = true`], ['M175', 'delete from live_lots']]) { r = await as(who, sql); ok(`rush: ${who} can't ${sql.slice(0, 6)} it`, !!r.error, JSON.stringify(r).slice(0, 120)); }
+
+  // ---- counting, together: each look with the network it came from
+  const views = async (lot) => Number(await one('select views from lots where id = $1', [lot]));
+  const today = async (lot) => Number(await one(`select coalesce(sum(views), 0) from lot_daily where lot_id = $1`, [lot]));
+  const tally = async (p) => as('service', 'select tally_save($1::jsonb)', [JSON.stringify(p)]);
+  await put('delete from lot_daily where lot_id = $1', [LOT]); await put('update lots set views = 0 where id = $1', [LOT]);
+  await c.query(`insert into lots (id, status, title, category) values ($1, 'draft', 'Rush draft', 'cars')`, [LOT + 1]);
+  r = await tally({ looks: [[LOT, 'net-a'], [LOT, 'net-b'], [LOT, 'net-a'], [LOT + 1, 'net-a'], [99999999999, 'net-a']] });
+  ok('rush: looks are counted for the day at once, and wait for the listing\'s own count', !r.error && (await today(LOT)) === 3 && (await views(LOT)) === 0, JSON.stringify([r.error, await today(LOT), await views(LOT)]));
+  ok('rush: never a draft\'s, nor one that isn\'t there', (await today(LOT + 1)) === 0 && Number(await one('select count(*) from lot_looks where lot_id in ($1, 99999999999)', [LOT + 1])) === 0);
+  ok('rush: added to its own within the minute', Number(Object.values((await as('service', 'select looks_fold(100)')).rows?.[0] ?? {})[0]) >= 1 && (await views(LOT)) === 3 && Number(await one('select count(*) from lot_looks')) === 0);
+  // 120 an hour from one network, as ever, however they arrive
+  r = await tally({ looks: Array.from({ length: 100 }, () => [LOT, 'net-c']) }); r = await tally({ looks: [...Array.from({ length: 50 }, () => [LOT, 'net-c']), [LOT, 'net-d']] });
+  await as('service', 'select looks_fold(100)');
+  ok('rush: 120 looks an hour from one network, and no more', !r.error && (await views(LOT)) === 3 + 120 + 1, String(await views(LOT)));
+  await c.query(`update rate_limits set window_start = now() - interval '61 minutes' where key = 'view:net-c'`);
+  await tally({ looks: [[LOT, 'net-c']] }); await c.query('select bump_view($1)', [LOT]); await as('service', 'select looks_fold(100)');
+  ok('rush: an hour on it starts again, and one counted by itself goes straight on', (await views(LOT)) === 3 + 120 + 1 + 2, String(await views(LOT)));
+  // members' own looks, visits and ad views in the same go; one that can't be kept never stops the rest
+  r = await tally({ recent: [[U.M175, LOT, '2026-12-30T01:00:00Z'], [U.M175, LOT, '2026-12-30T01:00:05Z'], [U.S175, LOT, '2026-12-30T01:00:00Z'], [id(9), LOT, '2026-12-30T01:00:00Z']],
+    visits: [{ at: '2026-12-30T01:00:00Z', kind: 'view', path: '/lot/1', page: 'lot', visitor: 'rush-1', device: 'phone' }, { kind: 'view', path: '/', page: 'home', visitor: 'rush-2', member: true }] });
+  q = (await c.query(`select member, views, viewed_at from recently_viewed where lot_id = $1`, [LOT])).rows;
+  ok('rush: a member\'s own looks are kept (never the seller\'s, or someone who isn\'t there), the two moments apart as one', !r.error && q.length === 1 && q[0].member === U.M175 && q[0].views === 1 && q[0].viewed_at.toISOString() === '2026-12-30T01:00:05.000Z', JSON.stringify([r.error, q]));
+  q = (await c.query(`select visitor, path, member, at <= now() past from web_events where visitor like 'rush-%' order by visitor`)).rows;
+  ok('rush: visits too', same(q, [{ visitor: 'rush-1', path: '/lot/1', member: false, past: true }, { visitor: 'rush-2', path: '/', member: true, past: true }]), JSON.stringify(q));
+  r = await tally({ looks: [[LOT, 'net-e']], visits: [{ kind: 'view', path: '/x', page: 'home', visitor: null }], ads: [{ banner: 1, spot: 'home', what: 'view', n: 1 }] }); await as('service', 'select looks_fold(100)');
+  ok("rush: one that can't be kept never takes the rest with it", !r.error && (await views(LOT)) === 3 + 120 + 1 + 2 + 1, JSON.stringify([r.error, await views(LOT)]));
+  r = await tally({}); ok('rush: nothing to write is fine', !r.error, r.error);
+  for (const who of ['anon', 'M175']) for (const f of [`tally_save('{}')`, `looks_add('[]')`, 'looks_fold(1)', `recent_view_core('${U.M175}', ${LOT})`, `ad_count_many(1, 'home', 'view', null, null, null, null, 1)`]) {
+    r = await as(who, `select ${f}`); ok(`rush: ${who} can't call ${f.slice(0, 16)}`, !!r.error, JSON.stringify(r).slice(0, 120));
+  }
+
+  // ---- the clock in two lanes: one of each at a time, and a server that dies never keeps one
+  const take = async (lane, who, secs = 60) => Object.values((await as('service', 'select clock_lane_take($1, $2, $3)', [lane, who, secs])).rows?.[0] ?? {})[0];
+  ok('lanes: taken once', (await take('prompt', 'a')) === true && (await take('prompt', 'b')) === false && (await take('chores', 'b')) === true);
+  ok('lanes: whoever has it can say so again', (await take('prompt', 'a')) === true);
+  await as('service', `select clock_lane_free('prompt', 'b')`); ok("lanes: nobody frees someone else's", (await take('prompt', 'b')) === false);
+  await as('service', `select clock_lane_free('prompt', 'a')`); ok('lanes: done with, the next can have it', (await take('prompt', 'b', 1)) === true);
+  await c.query('select pg_sleep(1.1)'); ok('lanes: a server that died gives it up when its time runs out', (await take('prompt', 'c')) === true);
+  r = await as('M175', `select clock_lane_take('prompt', 'm', 60)`); ok("lanes: never a member's", !!r.error);
+
+  // ---- the sender: refused is tried four times more; a company that's busy or away never costs a message its tries
+  const queued = async (o = {}) => Number((await c.query(`insert into outbox (channel, to_addr, kind, title, body, attempts, created_at, status, locked_at) values ('email', 'x@x175.example', 'account', 'Rush', 'x', $1, now() - make_interval(hours => $2), 'sending', now()) returning id`, [o.attempts ?? 1, o.hours ?? 0])).rows[0].id);
+  const told = async (n) => (await c.query(`select status, attempts, round(extract(epoch from run_after - now()))::int wait, last_error, locked_at from outbox where id = $1`, [n])).rows[0];
+  const msg = { sent: await queued(), refused: await queued({ attempts: 2 }), last: await queued({ attempts: 5 }), busy: await queued({ attempts: 1 }), away: await queued({ attempts: 5, hours: 5 }), old: await queued({ attempts: 1, hours: 25 }) };
+  r = await as('service', 'select finish_outbox($1, $2::jsonb)', [[msg.sent], JSON.stringify([{ id: msg.refused, err: '422 no such address' }, { id: msg.last, err: '422 no such address' }, { id: msg.busy, err: '429 slow down', later: 40 }, { id: msg.away, err: '503', later: 99999 }, { id: msg.old, err: '503', later: 40 }])]);
+  q = await told(msg.sent); ok('sender: sent', !r.error && q.status === 'sent' && q.locked_at === null, JSON.stringify([r.error, q]));
+  q = await told(msg.refused); ok('sender: refused, tried again in 4 minutes', q.status === 'queued' && q.attempts === 2 && q.wait === 240 && q.last_error === '422 no such address', JSON.stringify(q));
+  q = await told(msg.last); ok('sender: refused five times, given up on', q.status === 'failed', JSON.stringify(q));
+  q = await told(msg.busy); ok("sender: too busy isn't a try, and it says when", q.status === 'queued' && q.attempts === 0 && q.wait === 40, JSON.stringify(q));
+  q = await told(msg.away); ok('sender: away for hours, still not given up on, and asked again within 15 minutes', q.status === 'queued' && q.attempts === 4 && q.wait === 900, JSON.stringify(q));
+  q = await told(msg.old); ok("sender: a day old, it's nobody's news", q.status === 'failed', JSON.stringify(q));
+
+  // ---- saved searches: the bell as each goes up, and an email once a day at most with everything new
+  await c.query(`delete from search_alert_lots`);
+  await c.query(`insert into saved_searches (user_id, label, query, created_at) select u, 'Rush utes', '{"q": "rushalert"}', now() - interval '2 hours' from unnest($1::uuid[]) u`, [[U.M175, U.N175]]);
+  await c.query(`update profiles set notify = notify || '{"searches": {"email": false, "push": true}}' where id = $1`, [U.N175]);
+  const listed = async (n, title, seller = U.S175) => {
+    await c.query(`insert into lots (id, status, title, category, make, model, year, state, start_price, method, seller_id) values ($1, 'draft', $2, 'cars', 'Rushmobile', 'One', 2016, 'QLD', 100, 'auction', $3)`, [n, title, seller]);
+    await c.query(`alter table lots disable trigger user; alter table lots enable always trigger zz_lots_live`);
+    await c.query(`update lots set status = 'live', published_at = now(), starts_at = now(), ends_at = now() + interval '3 days' where id = $1`, [n]);
+    await c.query(`alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live`);
+  };
+  const bells = async (who) => (await c.query(`select title, body from notifications where user_id = $1 and kind = 'searches' order by created_at, id`, [U[who]])).rows;
+  const mails = async (who) => (await c.query(`select title, body from outbox where user_id = $1 and kind = 'searches' and channel = 'email' order by id`, [U[who]])).rows;
+  await listed(LOT + 10, 'Rushalert ute one'); await as('service', 'select queue_search_alerts()');
+  ok('saved searches: the first goes to the bell and by email at once', (await bells('M175')).length === 1 && same((await mails('M175')).map((x) => x.title), ['1 new match for “Rush utes”']), JSON.stringify([await bells('M175'), await mails('M175')]));
+  ok("saved searches: someone who doesn't want the emails gets the bell alone", (await bells('N175')).length === 1 && (await mails('N175')).length === 0, JSON.stringify(await bells('N175')));
+  await listed(LOT + 11, 'Rushalert ute two'); await as('service', 'select queue_search_alerts()');
+  await listed(LOT + 12, 'Rushalert ute three'); await listed(LOT + 13, 'Rushalert ute four', U.M175); await as('service', 'select queue_search_alerts()');
+  ok('saved searches: each one after it on the bell as it goes up, never their own', same((await bells('M175')).map((x) => x.title), ['1 new match for “Rush utes”', '1 new match for “Rush utes”', '1 new match for “Rush utes”']) && same((await bells('N175')).map((x) => x.title).slice(-1), ['2 new matches for “Rush utes”']), JSON.stringify([await bells('M175'), await bells('N175')]));
+  ok('saved searches: and no second email the same day', (await mails('M175')).length === 1);
+  q = await one(`select extract(epoch from w.due_at - w.sent_at)::int from search_alert_mail w join saved_searches s on s.id = w.search_id where s.user_id = $1`, [U.M175]);
+  ok("saved searches: the next is due a day after the last", q === 86400, String(q));
+  await c.query(`update search_alert_mail w set sent_at = w.sent_at - interval '1 day', due_at = w.due_at - interval '1 day' from saved_searches s where s.id = w.search_id and s.user_id = $1`, [U.M175]);
+  await c.query(`update outbox set dedupe_key = dedupe_key || ':yesterday' where user_id = $1`, [U.M175]);
+  await put(`update lots set published_at = now() - interval '26 hours' where id = $1`, [LOT + 10]); await c.query('delete from search_alert_lots');
+  await as('service', 'select queue_search_alerts()'); q = await mails('M175');
+  ok("saved searches: then one, with everything new since the last and nothing it's said before", q.length === 2 && q[1].title === '2 new matches for “Rush utes”' && q[1].body.includes('ute two') && q[1].body.includes('ute three') && !q[1].body.includes('ute one') && !q[1].body.includes('ute four'), JSON.stringify(q));
+  await as('service', 'select queue_search_alerts()'); ok('saved searches: and nothing more until something else goes up', (await mails('M175')).length === 2 && (await one(`select w.due_at from search_alert_mail w join saved_searches s on s.id = w.search_id where s.user_id = $1`, [U.M175])) === null);
+
+  // ---- the functions every page, look and bid goes through keep their plans: a later migration that writes one again in SQL loses that
+  const text = fs.readFileSync(M + 'migrations/20261231000175_launch_day_rush.sql', 'utf8');
+  const hot = [...text.slice(text.lastIndexOf('select unnest(array[')).split(']) n loop')[0].matchAll(/'([a-z_0-9]+)'/g)].map((x) => x[1]);
+  q = (await c.query(`select n, count(p.oid) filter (where p.oid is not null)::int there, count(p.oid) filter (where l.lanname = 'sql' and (p.prosecdef or p.proconfig is not null) and not p.proretset and p.prorettype <> 'void'::regtype)::int slow
+    from unnest($1::text[]) n left join pg_proc p on p.proname = n and p.pronamespace = 'public'::regnamespace left join pg_language l on l.oid = p.prolang group by n`, [hot])).rows;
+  ok('rush: the functions every page goes through keep their plans', hot.length > 60 && q.every((x) => x.there > 0 && x.slow === 0), JSON.stringify(q.filter((x) => x.there === 0 || x.slow > 0)));
+
+  await c.query(`delete from saved_searches where user_id = any($1)`, [[U.M175, U.N175]]);
+  await put(`delete from lots where id between $1 and $2`, [LOT, LOT + 20]);
+  q = await apart(); ok('rush: and still exactly what\'s for sale', q.length === 0, JSON.stringify(q.slice(0, 10)));
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

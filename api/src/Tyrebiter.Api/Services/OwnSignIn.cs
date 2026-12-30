@@ -153,12 +153,12 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         var a = await CallAsync("select signin.account_for_login($1)", [email], ct);
         if (a is null)
         {
-            PasswordHashes.Verify(password, null);
+            await PasswordHashes.VerifyAsync(password, null, ct);
             throw new SignInRefusedException("badLogin");
         }
         var user = Guid.Parse(Str(a["user"])!);
         if (Yes(a["locked"])) throw new SignInRefusedException("locked");
-        var ok = PasswordHashes.Verify(password, Str(a["hash"]));
+        var ok = await PasswordHashes.VerifyAsync(password, Str(a["hash"]), ct);
         await db.ScalarAsync(Caller.Service, "select signin.password_tried($1, $2, $3, $4)", [user, ok, LockAfter, LockMinutes], ct);
         if (!ok) throw new SignInRefusedException("badLogin");
         if (!Yes(a["confirmed"])) throw new SignInRefusedException("confirmFirst");
@@ -369,7 +369,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         await PasswordOkAsync(password, ct);
         var code = SignInCodes.SixDigits();
         var r = await CallAsync("select signin.join($1, $2, $3, $4, $5)",
-            [email, PasswordHashes.Hash(password), Db.Json(data.ToJsonString()), Bytes(keys.Hmac("join", code)), JoinMinutes], ct);
+            [email, await PasswordHashes.HashAsync(password, ct), Db.Json(data.ToJsonString()), Bytes(keys.Hmac("join", code)), JoinMinutes], ct);
         Refuse(r);
         await CodeMailAsync(Str(r!["email"])!, "join", code, JoinMinutes);
         return null;
@@ -426,8 +426,8 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
     {
         var (user, session) = Who(accessToken);
         await PasswordOkAsync(password, ct);
-        if (PasswordHashes.Verify(password, await db.ScalarAsync(Caller.Service, "select signin.password_hash($1)", [user], ct))) throw new SignInRefusedException("samePassword");
-        var r = await CallAsync("select signin.set_password($1, $2, $3)", [user, PasswordHashes.Hash(password), session], ct);
+        if (await PasswordHashes.VerifyAsync(password, await db.ScalarAsync(Caller.Service, "select signin.password_hash($1)", [user], ct), ct)) throw new SignInRefusedException("samePassword");
+        var r = await CallAsync("select signin.set_password($1, $2, $3)", [user, await PasswordHashes.HashAsync(password, ct), session], ct);
         Refuse(r);
         await NoticeAsync(Str(r!["email"])!, AuthWords.Mail("noticePassword"));
     }

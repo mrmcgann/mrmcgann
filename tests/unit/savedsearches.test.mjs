@@ -27,12 +27,14 @@ ok('opening one again within half an hour is the same visit, and a look is taken
   && seen.includes("greatest(s.seen_at, now() - make_interval(secs => (v_limits->>'graceSeconds')::int))"), seen);
 ok('only a member opens one', m153.includes('revoke all on function public.saved_search_seen(uuid) from public, anon;'));
 ok('a look is taken to be at least as far back as results can be old: listed as they looked, it\'s counted next time, never missed', (() => {
-  // the API keeps a page of results for a while, then Fastly keeps the API's answer, and serves the old one while it asks again
+  // what the API searches is a second behind the database (LiveFeed; so many more when it's struggling, and past ten it asks the database), it keeps a
+  // page of results for a while, then Fastly keeps the API's answer, and serves the old one while it asks again
   const pub = read('api/src/Tyrebiter.Api/Endpoints/PublicEndpoints.cs');
   const lots = pub.slice(pub.indexOf('Task<IResult> SearchLots('), pub.indexOf('Task<IResult> Lot('));
-  const kept = Number(/\$"search:\{f\}:\{page\}", TimeSpan\.FromSeconds\((\d+)\)/.exec(lots)?.[1]);
+  const kept = Number(/\$"search:\{f\}:\{page\}:\{\(counts \? 1 : 0\)\}", TimeSpan\.FromSeconds\((\d+)\)/.exec(lots)?.[1]);
+  const behind = Number(/EveryMs \{ get; set; \} = (\d+)/.exec(read('api/src/Tyrebiter.Api/Search/LiveFeed.cs'))?.[1]) / 1000;
   const [, edge, stale] = (/Edge\.Public\(ctx, (\d+), (\d+)\)/.exec(lots) || []).map(Number);
-  return kept > 0 && edge > 0 && stale > 0 && S.SAVED_SEARCH_LIMITS.graceSeconds >= kept + edge + stale;
+  return kept > 0 && edge > 0 && stale > 0 && behind > 0 && S.SAVED_SEARCH_LIMITS.graceSeconds >= 2 * behind + kept + edge + stale;
 })());
 
 // ---- the words and the sums

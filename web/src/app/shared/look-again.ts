@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, afterNextRender, inject, signal } f
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { LOOK_AGAIN, RECENT_LIMITS } from '@/lib/recentWords';
-import { Api, type CardLot } from '../core/api';
+import { Api, type ListLot } from '../core/api';
 import { Session } from '../core/session';
 import { LotCard } from './lot-card';
 
@@ -30,7 +30,7 @@ export class LookAgain {
   private readonly api = inject(Api);
   private readonly session = inject(Session);
   readonly w = LOOK_AGAIN;
-  readonly lots = signal<CardLot[]>([]);
+  readonly lots = signal<ListLot[]>([]);
 
   constructor() {
     afterNextRender(() => void this.load());
@@ -39,7 +39,7 @@ export class LookAgain {
   private async load(): Promise<void> {
     if (!this.session.hasCookie()) return;
     try {
-      const r = await firstValueFrom(this.api.get<{ remember: boolean; items: CardLot[] }>('/api/recently-viewed', { open: '1', limit: String(RECENT_LIMITS.home) }));
+      const r = await firstValueFrom(this.api.get<{ remember: boolean; items: ListLot[] }>('/api/recently-viewed', { open: '1', limit: String(RECENT_LIMITS.home) }));
       this.lots.set(r.remember ? r.items.slice(0, RECENT_LIMITS.home) : []);
     } catch {
       // logged out after all, or it couldn't be reached: the home page is the same without it

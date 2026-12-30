@@ -1,11 +1,12 @@
 using System.Globalization;
-using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Maps;
+using Tyrebiter.Api.Search;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
 
@@ -65,33 +66,50 @@ public static partial class StoreEndpoints
     /// and its pin on the map with the pictures' addresses (migration 166: store.map, null without a pin).
     /// Not found unless it's on show. A minute here and at the edge.
     /// </summary>
-    internal static async Task<IResult> Page(string slug, HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site, StoreMaps maps)
+    internal static async Task<IResult> Page(string slug, HttpContext ctx, Db db, PublicCache cache, IOptions<SiteOptions> site, StoreMaps maps, SearchService search)
     {
         var key = Stores.Lower(Js.Trim(slug));
-        var json = key.Length is < 3 or > 40 ? null : await cache.GetAsync($"store:{key}", TimeSpan.FromSeconds(60), () => db.ScalarAsync(Caller.Anon, $"""
+        var json = key.Length is < 3 or > 40 ? null : await cache.GetBytesAsync($"store:{key}", TimeSpan.FromSeconds(60), async () => await WholeAsync(await db.ScalarAsync(Caller.Anon, $"""
             select case when x.p is null then null else (x.p || jsonb_build_object(
                 'store', (x.p->'store') || jsonb_build_object('logo_url', {Picture("x.p->'store'->>'logo_path'")}, 'banner_url', {Picture("x.p->'store'->>'banner_path'")},
                   'promos', coalesce((select jsonb_agg(e || jsonb_build_object('url', {Picture("e->>'path'")})) from jsonb_array_elements(x.p->'store'->'promos') e), '[]')),
-                'lots', coalesce((select jsonb_agg({PublicEndpoints.Card("l")} order by l.promo_rank desc, l.ends_at)
-                  from (select * from lots where status = 'live' and id in (select (jsonb_array_elements_text(x.p->'listings'))::bigint)
-                         order by promo_rank desc, ends_at limit 96) l), '[]'),
-                'picks', coalesce((select jsonb_agg({PublicEndpoints.Card("l")} order by t.n)
+                -- what's for sale and its top picks, by their numbers (WholeAsync() puts the cards in)
+                '_lots', coalesce((select jsonb_agg(l.id order by l.promo_rank desc, l.ends_at)
+                  from (select v.id, v.promo_rank, v.ends_at from unnest(array(select (jsonb_array_elements_text(x.p->'listings'))::bigint)) t(id) join live_lots v on v.id = t.id
+                         order by v.promo_rank desc, v.ends_at limit 96) l), '[]'),
+                '_picks', coalesce((select jsonb_agg(l.id order by t.n)
                   from jsonb_array_elements_text(coalesce(x.p->'top_picks', '[]')) with ordinality t(id, n)
-                  join lots l on l.id = t.id::bigint and l.status = 'live'), '[]'),
+                  join live_lots l on l.id = t.id::bigint), '[]'),
                 'locations', coalesce((select jsonb_agg(e || jsonb_build_object('logo_url', {Picture("e->>'logo_path'")}) order by n)
                   from jsonb_array_elements(coalesce(x.p->'locations', '[]')) with ordinality o(e, n)), '[]')))::text end
               from (select store_page($2) p) x
-            """, [site.Value.PhotoBase, key]));
+            """, [site.Value.PhotoBase, key]), key, db, cache, maps, search));
         if (json is null)
         {
             ctx.Response.Headers.CacheControl = "public, max-age=0, s-maxage=30";
             return Results.Json(new { error = "Not found" }, statusCode: 404);
         }
-        var body = JsonNode.Parse(json)!.AsObject();
-        body["fees"] = JsonNode.Parse(await PublicEndpoints.FeesAsync(db, cache));
-        if (body["store"] is JsonObject s) s["map"] = await maps.ShownAsync(key, s["lat"], s["lng"]);
         Edge.Public(ctx, 60, 300);
-        return Edge.Json(body.ToJsonString());
+        return Edge.Json(json);
+    }
+
+    /// <summary>The rest of a store's page: its pin on the map, the cards of what it has for sale and its top picks, and the fees.</summary>
+    private static async Task<byte[]?> WholeAsync(string? json, string slug, Db db, PublicCache cache, StoreMaps maps, SearchService search)
+    {
+        if (json is null) return null;
+        var body = JsonNode.Parse(json)!.AsObject();
+        if (body["store"] is JsonObject s) s["map"] = await maps.ShownAsync(slug, s["lat"], s["lng"]);
+        long[] Taken(string name)
+        {
+            var ids = (body[name] as JsonArray ?? []).Select((x) => (long)x!).ToArray();
+            body.Remove(name);
+            return ids;
+        }
+        var (lots, picks) = (Taken("_lots"), Taken("_picks"));
+        return new JsonParts(body.ToJsonString())
+            .Add("lots", await search.CardsAsync(lots))
+            .Add("picks", await search.CardsAsync(picks))
+            .Add("fees", await PublicEndpoints.FeesAsync(db, cache)).Done();
     }
 
     /// <summary>

@@ -12,8 +12,8 @@ public sealed class OutboxOptions
 
 /// <summary>
 /// After a bid, an offer or a question the alerts are already queued in the database (the outbox); this asks the
-/// sender to send them now rather than at its next minute. At most once every 1.5 seconds per server, so a rush never
-/// floods the providers, and never in the request's way: whatever it misses, the clock sends within the minute.
+/// sender to send them now rather than at its next minute (<see cref="Sender.Kick"/>: one run at a time on each server, several
+/// alerts together), never in the request's way.
 /// </summary>
 public sealed class Outbox(IHttpClientFactory http, Microsoft.Extensions.Options.IOptions<OutboxOptions> options, Sender sender, ILogger<Outbox> log)
 {
@@ -24,21 +24,11 @@ public sealed class Outbox(IHttpClientFactory http, Microsoft.Extensions.Options
         var o = options.Value;
         if (o.SendUrl.Length == 0)
         {
-            // the sender is here: what's queued now, the way kickOutbox() sends it (after the answer has gone)
+            // the sender is here: what's queued goes in a moment (after the answer has gone)
             if (sender.CanSend)
                 ctx.Response.OnCompleted(() =>
                 {
-                    _ = Task.Run(async () =>
-                    {
-                        try
-                        {
-                            await sender.DrainAsync(max: 200, deadline: TimeSpan.FromSeconds(20), throttle: true);
-                        }
-                        catch (Exception e) when (e is Npgsql.NpgsqlException or HttpRequestException or InvalidOperationException)
-                        {
-                            log.LogInformation(e, "The outbox wasn't sent now; the clock sends what's queued");
-                        }
-                    });
+                    sender.Kick();
                     return Task.CompletedTask;
                 });
             return;

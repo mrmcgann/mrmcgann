@@ -89,8 +89,9 @@ public sealed record MovePlan(IReadOnlyList<DbTable> Order, IReadOnlyDictionary<
             problems.Add($"The sequence {seq} is here but not on Supabase.");
         if (problems.Count > 0) return (null, problems);
 
-        // working counters (unlogged: rate limits) start again empty; everything else moves
-        var moved = target.Tables.Where((t) => !t.Unlogged).OrderBy((t) => t.Key, StringComparer.Ordinal).ToList();
+        // working counters (unlogged: rate limits) start again empty, and so does what's kept by a database's own transaction
+        // numbers (live_changes), which mean nothing in another; everything else moves
+        var moved = target.Tables.Where((t) => !t.Unlogged && t.Columns.All((c) => c.Type != "xid8")).OrderBy((t) => t.Key, StringComparer.Ordinal).ToList();
         var keys = moved.Select((t) => t.Key).ToHashSet(StringComparer.Ordinal);
         var waiting = moved.ToDictionary((t) => t.Key, (t) => t.Parents.Where((p) => keys.Contains(p.Parent) && p.Parent != t.Key).ToList(), StringComparer.Ordinal);
         var done = new HashSet<string>(StringComparer.Ordinal);
@@ -247,6 +248,9 @@ public static class DataMove
             // 7. the triggers back on, each as it was
             foreach (var t in plan.Order.Where((t) => t.Triggers.Any((x) => x.Enabled != "D")))
                 await Migrator.ExecAsync(dst, $"alter table {t.Sql} " + string.Join(", ", t.Triggers.Where((x) => x.Enabled != "D").Select(Enable)), ct, tx);
+            // an API server already following what's for sale here (Search/LiveFeed.cs) reads all of it again
+            if (here.Tables.Any((t) => t.Key == "public.live_changes"))
+                await Migrator.ExecAsync(dst, "insert into public.live_changes (id) values (0)", ct, tx);
             // 8. every table held to Supabase's snapshot before it's kept
             var (rowsMoved, differ) = await CheckAsync(src, snapshot, dst, tx, plan, say, ct);
             if (differ > 0)

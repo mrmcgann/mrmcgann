@@ -51,8 +51,9 @@ for (const [name, changes] of COPIES) {
 const written = [...new Set([...sql.matchAll(/create or replace function public\.([a-z_0-9]+)\(/g)].map((m) => m[1]))];
 // (catalogue_members(product) is beside catalogue_members(), which stays as it was)
 same('copies: every function it writes out again is one of these', written.filter((n) => functionBefore(n, file) && n !== 'catalogue_members').sort(), COPIES.map(([n]) => n).sort());
-const later = writtenAgain([...COPIES.map(([n]) => n), ...written.filter((n) => n !== 'catalogue_members')], file);
-ok('copies: nothing after migration 165 changes them again (or this list moves on)', later.length === 0, later.join(', '));
+// (migration 175 reads from somewhere quicker and changes no rule: rush.test.mjs and the database test hold it to these)
+const later = writtenAgain([...COPIES.map(([n]) => n), ...written.filter((n) => n !== 'catalogue_members')], file).filter((f) => !f.includes('000175_'));
+ok('copies: nothing after migration 165 changes them again but migration 175 (or this list moves on)', later.length === 0, later.join(', '));
 // the ones too long to write out again are changed where they stand, each found exactly as many times as it says
 const patched = [...sql.matchAll(/^ {4}\['public\.(\w+)\([^)]*\)', /gm)].map((m) => m[1]);
 same('copies: and these are changed where they stand', patched, ['search_doc', 'fee_refund_of', 'ledger_billing_charge', 'ledger_fee_refund', 'admin_price_plan']);

@@ -258,6 +258,23 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
     fix: "Usually a big backlog (many listings closing or messages at once). If it stays slow, ask Claude to look.", value: s.clock_slow_ms || 0 });
   else add({ key: "clock.finishing", area: AREA_CLOCK, status: procAge == null ? "off" : "ok", title: procAge == null ? "No clock runs yet" : "Every clock run in the last hour finished" });
 
+  // the clock's other half (migration 175): the night's sums and anything that asks another company, once it runs apart
+  const chores = s.clock?.chores;
+  const choresAge = since(chores?.started_at, now);
+  if (choresAge != null) {
+    const late = (chores?.failed || []) as string[];
+    add(choresAge > 60 * MIN
+      ? { key: "clock.chores", area: AREA_CLOCK, status: "fail", title: `The clock's longer jobs have stopped (last ran ${ago(choresAge)} ago)`,
+          detail: "Listings still close and alerts still go out, but emails about saved searches, invoices, checks and the night's numbers don't.", fix: w.clockStopped, value: Math.round(choresAge / 1000) }
+      : choresAge > 20 * MIN
+        ? { key: "clock.chores", area: AREA_CLOCK, status: "warn", title: `The clock's longer jobs are late (last ran ${ago(choresAge)} ago)`,
+            fix: "One of them is taking a long time, which is usual in the early morning. If this stays, ask Claude.", value: Math.round(choresAge / 1000) }
+        : late.length
+          ? { key: "clock.chores", area: AREA_CLOCK, status: "warn", title: `Part of the clock's longer jobs failed: ${late.join(", ")}`,
+              detail: "The rest of them carried on.", fix: "The error is listed under Errors (source: Clock). Ask Claude about it, or send it to Claude Code to fix." }
+          : { key: "clock.chores", area: AREA_CLOCK, status: "ok", title: `The clock's longer jobs are running (last ran ${ago(choresAge)} ago)`, value: Math.round(choresAge / 1000) });
+  }
+
   const overdue = s.auctions_overdue || 0;
   const overdueFor = since(s.auctions_overdue_since, now);
   add(overdue > 0

@@ -748,9 +748,11 @@ nineteen fixes. Done so far:
    built and tested, switched on here with `signin_provider = "own"` once `signin.move_from_supabase()` has copied
    every account across (its tokens carry the member's id the same way, so the database's rules don't change).
 5. **Search at scale** (phase 5): built (the audit's fix list, 19 December 2026): Elasticsearch or OpenSearch fed from
-   the database, held to the database's answers by the tests. Left: Rory makes the engine (`infra/README.md`, step 12),
-   then load tests at Trade Me's numbers. The database stays the record and answers whenever the engine doesn't.
-6. **Launch** (phase 6): load tests at several times Trade Me's traffic, the switch route by route behind Fastly,
+   the database, held to the database's answers by the tests. Since 30 December 2026 (migration 175) each API server
+   answers searches of what's for sale from its own memory, so the engine isn't needed to launch (`infra/README.md`,
+   step 12). The database stays the record and answers whenever neither does.
+6. **Launch** (phase 6): load tests at several times Trade Me's traffic (done on a test machine: `tests/load`; again in
+   Google Cloud before launch), the switch route by route behind Fastly,
    and the native apps replacing the Expo app in the same store listings (same bundle ids: `au.com.tyrebiter.app`).
 
 ## What Rory supplies

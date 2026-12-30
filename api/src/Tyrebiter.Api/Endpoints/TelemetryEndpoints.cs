@@ -42,7 +42,8 @@ public static class TelemetryEndpoints
     private static readonly string[] Spots = LoadSpots();
     private static readonly string[] VideoEvents = LoadVideoEvents();
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
-    private static readonly HitCounter TrafficHits = new(120, TimeSpan.FromMinutes(1));
+    // a flood guard: a phone company can put thousands of people behind one address
+    private static readonly HitCounter TrafficHits = new(1200, TimeSpan.FromMinutes(1));
     private static readonly HitCounter ErrorHits = new(20, TimeSpan.FromMinutes(1));
     private static readonly HitCounter BannerViews = new(30, TimeSpan.FromHours(1));
     private static readonly HitCounter VideoPlays = new(30, TimeSpan.FromHours(1));
@@ -128,7 +129,7 @@ public static class TelemetryEndpoints
     /// POST { k: view | search | click | identify, p, r, u: { s, m, c }, q, n, m, app }: one visit's step, for Insights.
     /// "identify" records where a new member first came from (once, for accounts under two weeks old).
     /// </summary>
-    internal static async Task<IResult> Track(HttpContext ctx, Db db, SignedLinks links, IOptions<SiteOptions> site)
+    internal static async Task<IResult> Track(HttpContext ctx, Db db, Tally tally, SignedLinks links, IOptions<SiteOptions> site)
     {
         var ua = ctx.Request.Headers.UserAgent.ToString();
         var raw = await TextAsync(ctx, 4000);
@@ -163,13 +164,13 @@ public static class TelemetryEndpoints
             var visitor = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{links.SoftSecret("visitor")}|{day}|{ip}|{ua}|{app ?? ""}"))).ToLowerInvariant()[..20];
             var n = b["n"] is null ? double.NaN : Js.Number(b["n"]);
             long? results = double.IsFinite(n) ? (long)Math.Max(0, Math.Min(1_000_000, Js.Round(n))) : null;
-            await db.ScalarAsync(Caller.Service, """
-                insert into web_events (kind, path, page, lot_id, visitor, source, medium, campaign, referrer, device, region, query, results, member)
-                values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-                """, [kind, path, page, lotId, visitor, src.Name, src.Medium, src.Campaign, src.Referrer, Traffic.DeviceOf(ua, app),
-                    Traffic.RegionOf(Geo(ctx, "X-Geo-Country"), Geo(ctx, "X-Geo-Region")),
-                    kind == "view" ? null : Traffic.CleanQuery(b["q"]), kind == "search" ? results : null,
-                    b["m"] is JsonValue m && (m.GetValueKind() == JsonValueKind.True || (m.GetValueKind() == JsonValueKind.Number && Js.Number(m) == 1))]);
+            await tally.VisitAsync(new JsonObject
+            {
+                ["kind"] = kind, ["path"] = path, ["page"] = page, ["lot_id"] = lotId, ["visitor"] = visitor, ["source"] = src.Name, ["medium"] = src.Medium, ["campaign"] = src.Campaign,
+                ["referrer"] = src.Referrer, ["device"] = Traffic.DeviceOf(ua, app), ["region"] = Traffic.RegionOf(Geo(ctx, "X-Geo-Country"), Geo(ctx, "X-Geo-Region")),
+                ["query"] = kind == "view" ? null : Traffic.CleanQuery(b["q"]), ["results"] = kind == "search" ? results : null,
+                ["member"] = b["m"] is JsonValue m && (m.GetValueKind() == JsonValueKind.True || (m.GetValueKind() == JsonValueKind.Number && Js.Number(m) == 1)),
+            });
         }
         catch (NpgsqlException)
         {
@@ -248,7 +249,7 @@ public static class TelemetryEndpoints
     /// large banner's video's events instead (it started playing, got a quarter, half or three quarters through, or to the
     /// end; or `watched` with `sec`, the seconds watched), each capped per network as views are.
     /// </summary>
-    internal static async Task<IResult> BannerSeen(HttpContext ctx, Db db, IOptions<SiteOptions> site)
+    internal static async Task<IResult> BannerSeen(HttpContext ctx, Tally tally, IOptions<SiteOptions> site)
     {
         var ua = ctx.Request.Headers.UserAgent.ToString();
         var raw = await TextAsync(ctx, 200);
@@ -270,32 +271,11 @@ public static class TelemetryEndpoints
             var sec = e == "watched" && b["sec"] is JsonValue sv2 && sv2.GetValueKind() == JsonValueKind.Number && sv2.GetValue<double>() is var x && double.IsFinite(x) && x > 0 ? Math.Min(x, 3600) : (double?)null;
             if (e == "watched" && sec is null) return Results.StatusCode(400);
             if (VideoPlays.Limited($"{Traffic.IpKey(Limits.ClientIp(ctx))}:{id}:{e}")) return Results.NoContent();
-            ctx.Response.OnCompleted(async () =>
-            {
-                try
-                {
-                    await db.ScalarAsync(Caller.Service, "select ad_count($1, $2, $3, $4::text, $5::text, $6::text, $7::numeric)::text",
-                        [id, spot, e, size, cat, state, sec is null ? null : (decimal)Math.Round(sec.Value, 1)]);
-                }
-                catch (NpgsqlException)
-                {
-                    // a play that didn't count
-                }
-            });
+            await tally.AdAsync(id.Value, spot, e, size, cat, state, sec is null ? null : (decimal)Math.Round(sec.Value, 1));
             return Results.NoContent();
         }
         if (BannerViews.Limited($"{Traffic.IpKey(Limits.ClientIp(ctx))}:{id}")) return Results.NoContent();
-        ctx.Response.OnCompleted(async () =>
-        {
-            try
-            {
-                await db.ScalarAsync(Caller.Service, "select ad_count($1, $2, 'view', $3::text, $4::text, $5::text)::text", [id, spot, size, cat, state]);
-            }
-            catch (NpgsqlException)
-            {
-                // a view that didn't count
-            }
-        });
+        await tally.AdAsync(id.Value, spot, "view", size, cat, state);
         return Results.NoContent();
     }
 }

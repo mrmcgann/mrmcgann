@@ -1,88 +1,69 @@
-// Shared helpers for the scale and load tests.
+// What the full-size tests share: the database they run on, the made-up members, and the sums.
+import crypto from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import fs from 'fs';
-import path from 'path';
 
-export const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
-export const PG = {
-  host: process.env.PGHOST || '/tmp',
-  port: Number(process.env.PGPORT || 5432),
-  user: process.env.PGUSER || 'postgres',
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+/** The full-size database: a server of its own, so nothing else is slowed down or touched (README.md). */
+export const DB = {
+  host: process.env.LOAD_PGHOST || '/tmp',
+  port: Number(process.env.LOAD_PGPORT || 5433),
+  user: process.env.LOAD_PGUSER || 'postgres',
+  database: process.env.LOAD_PGDATABASE || 'tyrebiter_scale',
 };
-export const DB = process.env.SCALE_DB || 'supertrucker_scale';
 
-export const uid = (i) => md5uuid('u' + i);
-export function md5uuid(s) {
-  // Same as Postgres md5(s)::uuid
-  const h = cryptoHash(s);
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
-}
-import crypto from 'crypto';
-function cryptoHash(s) { return crypto.createHash('md5').update(s).digest('hex'); }
+/** Where the API being tested answers. */
+export const API = process.env.LOAD_API || 'http://127.0.0.1:5080';
 
-export async function client(database = DB) {
-  const c = new pg.Client({ ...PG, database });
+/** How big the made-up Tyrebiter is. Every count can be changed from outside, e.g. LIVE=20000. */
+const n = (name, fallback) => Number(process.env[name] || fallback);
+export const SIZE = {
+  USERS: n('USERS', 600_000), //      members
+  BUYERS: n('BUYERS', 300_000), //    of them, authenticated: they can bid, buy and sell
+  STORES: n('STORES', 2_000), //      businesses with a store on show (the first members)
+  LIVE: n('LIVE', 150_000), //        listings for sale at once
+  PAST: n('PAST', 150_000), //        listings that sold or didn't, over two years
+  WATCH: n('WATCH', 1_500_000), //    watchlist entries
+  VIEWED: n('VIEWED', 1_000_000), //  recently viewed
+  SEARCHES: n('SEARCHES', 200_000), // saved searches
+  NOTICES: n('NOTICES', 1_000_000), // notifications
+  EVENTS: n('EVENTS', 700_000), //    visits
+};
+
+export async function client() {
+  const c = new pg.Client(DB);
   await c.connect();
   return c;
 }
 
-export function pool(size, database = DB) {
-  return new pg.Pool({ ...PG, database, max: size, idleTimeoutMillis: 0 });
+/** Member i's id, as seed.sql makes it: md5('u' || i)::uuid. */
+export function uid(i) {
+  const h = crypto.createHash('md5').update(`u${i}`).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-// Build an empty database with the Supabase base and the given migrations applied.
-export async function freshDb(database, { upTo = Infinity } = {}) {
-  const a = await client('postgres');
-  await a.query(`select pg_terminate_backend(pid) from pg_stat_activity where datname = $1 and pid <> pg_backend_pid()`, [database]);
-  await a.query(`drop database if exists ${database}`);
-  await a.query(`create database ${database}`);
-  await a.end();
-  const c = await client(database);
-  await c.query(fs.readFileSync(ROOT + '/tests/db/supabase_base.sql', 'utf8'));
-  const files = migrations().filter((_, i) => i < upTo);
-  for (const f of files) await c.query(fs.readFileSync(ROOT + '/supabase/migrations/' + f, 'utf8'));
-  await c.end();
-  return files;
+/** A listing's number, as seed.sql counts them: the live ones first, then the past ones. */
+export const LOT0 = 1_000_000;
+
+const b64 = (v) => Buffer.from(typeof v === 'string' ? v : JSON.stringify(v)).toString('base64url');
+
+/** A member's sign-in token, signed with the test API's own secret. */
+export function tokenFor(id, secret, seconds = 6 * 3600, aal = 'aal1') {
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, role: 'authenticated', aud: 'authenticated', aal, iat: now, exp: now + seconds })}`;
+  return `${body}.${crypto.createHmac('sha256', secret).update(body).digest('base64url')}`;
 }
 
-export const migrations = () => fs.readdirSync(ROOT + '/supabase/migrations').filter((f) => f.endsWith('.sql')).sort();
-
-export async function applyMigration(database, file) {
-  const c = await client(database);
-  await c.query(fs.readFileSync(ROOT + '/supabase/migrations/' + file, 'utf8'));
-  await c.end();
+/** The middle and the slow end of a list of times, in milliseconds. */
+export function stats(times) {
+  if (times.length === 0) return { n: 0 };
+  const s = Float64Array.from(times).sort();
+  const at = (p) => Math.round(s[Math.min(s.length - 1, Math.floor(p * s.length))] * 10) / 10;
+  return { n: s.length, p50: at(0.5), p95: at(0.95), p99: at(0.99), max: Math.round(s[s.length - 1] * 10) / 10 };
 }
 
-// Run SQL the way PostgREST does: one transaction, role switched, JWT claims set.
-export async function as(c, who, sql, params = []) {
-  const role = who === 'anon' ? 'anon' : who === 'service' ? 'service_role' : 'authenticated';
-  const claims = who === 'anon' ? { role: 'anon' } : who === 'service' ? { role: 'service_role' } : { sub: who, role: 'authenticated' };
-  await c.query('begin');
-  try {
-    await c.query(`select set_config('role', $1, true), set_config('request.jwt.claims', $2, true)`, [role, JSON.stringify(claims)]);
-    const t = performance.now();
-    const r = await c.query(sql, params);
-    const ms = performance.now() - t;
-    await c.query('commit');
-    return { rows: r.rows, ms };
-  } catch (e) {
-    await c.query('rollback').catch(() => {});
-    return { error: e.message, code: e.code };
-  }
-}
-
-export function stats(xs) {
-  if (!xs.length) return { n: 0 };
-  const s = [...xs].sort((a, b) => a - b);
-  const q = (p) => s[Math.min(s.length - 1, Math.floor(p * s.length))];
-  return { n: s.length, p50: +q(0.5).toFixed(2), p95: +q(0.95).toFixed(2), p99: +q(0.99).toFixed(2), max: +s[s.length - 1].toFixed(2) };
-}
-
-export function save(name, data) {
-  fs.mkdirSync(ROOT + '/tests/load/results', { recursive: true });
-  fs.writeFileSync(ROOT + `/tests/load/results/${name}.json`, JSON.stringify(data, null, 2));
-}
-
-export const rnd = (n) => Math.floor(Math.random() * n);
-// Zipf-ish pick: a few lots get most of the attention, like real auctions.
-export const hot = (n, s = 1.1) => Math.min(n - 1, Math.floor(n * Math.pow(Math.random(), 1 / (1 - 1 / (s + 1)) * 2)));
+export const pick = (count) => Math.floor(Math.random() * count);
+/** A few get most of the attention, as real listings do. */
+export const popular = (count) => Math.floor(count * Math.random() ** 3);

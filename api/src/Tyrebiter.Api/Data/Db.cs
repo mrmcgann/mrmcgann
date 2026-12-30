@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -7,31 +8,213 @@ namespace Tyrebiter.Api.Data;
 /// The one way the API reaches the database. Each call is a transaction run as the caller (role and claims set first),
 /// so the database decides what that caller may see and do. Statements return JSON built by Postgres, which goes
 /// straight to the client: no object mapping in between, and the JSON is the same shape the first website served.
+/// <para>
+/// Each call is one trip: the caller, the statement and the commit go together, so a row a bid has locked is let go as
+/// soon as the bid's done, never after another answer has crossed the network. Which connections it uses is
+/// <see cref="DbPools"/>' business: public reads, everyone else and the clock each have their own few, so a rush of one
+/// never takes them all. When the database can't be reached, or is too busy to answer in time, the call fails with
+/// <see cref="DbBusyException"/>, which is answered "busy, try again" (503) rather than as a fault; a call that never
+/// got as far as doing anything is tried again first.
+/// </para>
 /// </summary>
-public sealed class Db(NpgsqlDataSource source)
+public sealed class Db(DbPools pools)
 {
     /// <summary>A JSON parameter (jsonb).</summary>
     public static NpgsqlParameter Json(string json) => new() { Value = json, NpgsqlDbType = NpgsqlDbType.Jsonb };
 
     /// <summary>Runs one statement as the caller and returns its single value as text (usually JSON), or null.</summary>
-    public async Task<string?> ScalarAsync(Caller who, string sql, IEnumerable<object?>? args = null, CancellationToken ct = default)
+    public Task<string?> ScalarAsync(Caller who, string sql, IEnumerable<object?>? args = null, CancellationToken ct = default) =>
+        // (a function that gives nothing back, void, isn't null to Postgres, but there's no value in it)
+        ReadAsync(who, sql, args, static async (reader) => await reader.ReadAsync() && !reader.IsDBNull(0) ? reader.GetValue(0)?.ToString() : null, ct);
+
+    /// <summary>The same as the bytes Postgres sent (UTF-8), for an answer that's kept or passed straight on.</summary>
+    public Task<byte[]?> BytesAsync(Caller who, string sql, IEnumerable<object?>? args = null, CancellationToken ct = default) =>
+        ReadAsync(who, sql, args, static async (reader) => await reader.ReadAsync() && !reader.IsDBNull(0) ? reader.GetFieldValue<byte[]>(0) : null, ct);
+
+    /// <summary>
+    /// Runs one statement as the caller and reads its rows. <paramref name="read"/> may be called again from the start when
+    /// the first try never reached the database, so it starts afresh each time.
+    /// </summary>
+    public async Task<T> ReadAsync<T>(Caller who, string sql, IEnumerable<object?>? args, Func<NpgsqlDataReader, Task<T>> read, CancellationToken ct = default)
+    {
+        var given = args as IReadOnlyList<object?> ?? args?.ToArray() ?? [];
+        // what anyone can see changes nothing, so it can be asked again whatever went wrong, and of a copy when there is one
+        var changesNothing = who.Kind == CallerKind.Anon;
+        var pool = pools.For(who);
+        for (var tries = 1; ; tries++)
+        {
+            try
+            {
+                pool.Breaker.Check();
+                var value = await OnceAsync(pool.Source, who, sql, given, tries > 1, read, ct);
+                pool.Breaker.Fine();
+                return value;
+            }
+            catch (DbBusyException) when (changesNothing && pool.Fallback is not null)
+            {
+                // the read copy's being left alone a moment (the breaker)
+                pool = pool.Fallback;
+            }
+            // (one the breaker turned away never tried, so it's no sign the database's still gone: counted as one, a busy server's own visitors would
+            // keep it shut for good)
+            catch (Exception e) when (e is not DbBusyException && e is NpgsqlException or TimeoutException or System.IO.IOException or System.Net.Sockets.SocketException)
+            {
+                var trouble = DbTrouble.Of(e);
+                if (trouble == Trouble.Lost) pool.Breaker.Failed();
+                if (trouble == Trouble.None) throw;
+                // the read copy is away: the database itself answers instead
+                if (changesNothing && pool.Fallback is { } main && trouble != Trouble.Slow) pool = main;
+                else if (tries >= 3 || !(DbTrouble.NothingDone(e) || (changesNothing && trouble == Trouble.Lost))) throw new DbBusyException(trouble, e);
+                else await Task.Delay(Random.Shared.Next(15, 60) * tries, ct);
+            }
+        }
+    }
+
+    private static async Task<T> OnceAsync<T>(NpgsqlDataSource source, Caller who, string sql, IReadOnlyList<object?> args, bool again, Func<NpgsqlDataReader, Task<T>> read, CancellationToken ct)
     {
         await using var conn = await source.OpenConnectionAsync(ct);
-        await using var tx = await conn.BeginTransactionAsync(ct);
+        // two statements in one message are one transaction to Postgres, committed when it's read to its end
+        await using var batch = new NpgsqlBatch(conn);
         // tyrebiter.staff: a staff request the API has checked against the caller's roles (migration 128's is_admin()),
         // for this transaction only; empty for everyone and everything else
-        await using (var set = new NpgsqlCommand("select set_config('role', $1, true), set_config('request.jwt.claims', $2, true), set_config('tyrebiter.staff', $3, true)", conn, tx))
+        var set = new NpgsqlBatchCommand("select set_config('role', $1, true), set_config('request.jwt.claims', $2, true), set_config('tyrebiter.staff', $3, true)");
+        set.Parameters.Add(new NpgsqlParameter { Value = who.DbRole });
+        set.Parameters.Add(new NpgsqlParameter { Value = who.Claims });
+        set.Parameters.Add(new NpgsqlParameter { Value = who.Staff && who.UserId is { } staff ? staff.ToString() : "" });
+        batch.BatchCommands.Add(set);
+        var cmd = new NpgsqlBatchCommand(sql);
+        foreach (var a in args)
+            cmd.Parameters.Add(a is NpgsqlParameter p ? (again ? p.Clone() : p) : new NpgsqlParameter { Value = a ?? DBNull.Value });
+        batch.BatchCommands.Add(cmd);
+        // (nothing's sent for one this connection has prepared already)
+        if (AskedOften.Is(sql))
         {
-            set.Parameters.Add(new NpgsqlParameter { Value = who.DbRole });
-            set.Parameters.Add(new NpgsqlParameter { Value = who.Claims });
-            set.Parameters.Add(new NpgsqlParameter { Value = who.Staff && who.UserId is { } staff ? staff.ToString() : "" });
-            await set.ExecuteNonQueryAsync(ct);
+            try
+            {
+                await batch.PrepareAsync(ct);
+            }
+            catch (PostgresException)
+            {
+                // it's prepared as our own login, before it's the caller, which can only find our functions once the migrate job
+                // has let it (Migrator.EnsureAsync): asked as it is until then
+                AskedOften.Never();
+            }
         }
-        await using var cmd = new NpgsqlCommand(sql, conn, tx);
-        foreach (var a in args ?? [])
-            cmd.Parameters.Add(a as NpgsqlParameter ?? new NpgsqlParameter { Value = a ?? DBNull.Value });
-        var value = await cmd.ExecuteScalarAsync(ct);
-        await tx.CommitAsync(ct);
-        return value is null or DBNull ? null : value.ToString();
+        // once it's been sent it's left to finish (the server's own time limit ends it): stopping one takes another connection
+        await using var reader = await batch.ExecuteReaderAsync(CancellationToken.None);
+        T value;
+        if (await reader.NextResultAsync(CancellationToken.None)) value = await read(reader);
+        else value = default!;
+        // to the end: what's checked only as it's committed (a journal that must balance) says so here
+        while (await reader.NextResultAsync(CancellationToken.None)) { }
+        return value;
+    }
+}
+
+/// <summary>
+/// The statements this server asks most (a listing, a bid, who I am), each prepared once on every connection that asks it, so
+/// the database reads and plans it once rather than every time. Only so many: each one takes memory on every connection.
+/// </summary>
+internal static class AskedOften
+{
+    private const int After = 40;
+    private const int Most = 60;
+    private static readonly ConcurrentDictionary<string, bool> Often = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, int> Times = new(StringComparer.Ordinal);
+    private static volatile bool never;
+
+    public static void Never() => never = true;
+
+    public static bool Is(string sql)
+    {
+        if (never) return false;
+        if (Often.ContainsKey(sql)) return true;
+        if (Often.Count >= Most) return false;
+        // ones with something of their own written into them would add up
+        if (Times.Count > 5_000) Times.Clear();
+        if (Times.AddOrUpdate(sql, 1, static (_, n) => n + 1) < After) return false;
+        Times.TryRemove(sql, out _);
+        return Often.TryAdd(sql, true);
+    }
+}
+
+/// <summary>What went wrong reaching the database, when it isn't something the statement itself was refused for.</summary>
+public enum Trouble { None, Lost, Full, Slow, Line }
+
+/// <summary>The database couldn't be reached, had no connection free, or didn't answer in time: "busy, try again", not a fault.</summary>
+public sealed class DbBusyException(Trouble trouble, Exception? inner = null) : NpgsqlException(trouble switch
+{
+    Trouble.Full => "The database has no connection free",
+    Trouble.Slow => "The database didn't answer in time",
+    Trouble.Line => "Too many people are waiting their turn",
+    _ => "The database can't be reached",
+} + (inner is null ? "" : $": {inner.Message}"), inner)
+{
+    public Trouble Trouble { get; } = trouble;
+}
+
+internal static class DbTrouble
+{
+    public static Trouble Of(Exception e) => e switch
+    {
+        // cancelled for taking too long; a lock not given in time
+        PostgresException { SqlState: "57014" or "55P03" } => Trouble.Slow,
+        PostgresException { SqlState: "53300" or "53400" or "57P05" } => Trouble.Full,
+        // shutting down, restarting or failing over; two transactions that would have waited on each other
+        PostgresException { SqlState: "57P01" or "57P02" or "57P03" or "25006" } => Trouble.Lost,
+        PostgresException { SqlState: "40001" or "40P01" } => Trouble.Slow,
+        PostgresException => Trouble.None,
+        NpgsqlException n when n.InnerException is TimeoutException && n.Message.Contains("pool", StringComparison.OrdinalIgnoreCase) => Trouble.Full,
+        NpgsqlException n when n.InnerException is TimeoutException => Trouble.Slow,
+        NpgsqlException or System.IO.IOException or System.Net.Sockets.SocketException => Trouble.Lost,
+        TimeoutException => Trouble.Slow,
+        _ => Trouble.None,
+    };
+
+    /// <summary>
+    /// Whether the statement certainly did nothing: Postgres said it was going away, wasn't ready or undid it (two transactions
+    /// in each other's way), or there was no connection to send it on. A connection lost part-way might have done it, so that's
+    /// never tried again by itself unless it changes nothing.
+    /// </summary>
+    public static bool NothingDone(Exception e) => e switch
+    {
+        PostgresException { SqlState: "57P01" or "57P02" or "57P03" or "53300" or "53400" or "40001" or "40P01" or "25006" } => true,
+        PostgresException => false,
+        NpgsqlException n => n.InnerException is System.Net.Sockets.SocketException { SocketErrorCode: System.Net.Sockets.SocketError.ConnectionRefused or System.Net.Sockets.SocketError.HostUnreachable or System.Net.Sockets.SocketError.HostNotFound or System.Net.Sockets.SocketError.NetworkUnreachable },
+        _ => false,
+    };
+}
+
+/// <summary>
+/// After five calls in a row that couldn't reach the database, a second of answering "busy" straight away instead of
+/// leaving everyone waiting on it, then one call at a time to see if it's back.
+/// </summary>
+public sealed class Breaker
+{
+    private const int Most = 5;
+    private const int PauseMs = 1000;
+    private int failures;
+    private long until;
+
+    public void Check()
+    {
+        var u = Volatile.Read(ref until);
+        if (u == 0) return;
+        var now = Environment.TickCount64;
+        // the pause is over: this call goes to see, and everyone else waits for another
+        if (now >= u && Interlocked.CompareExchange(ref until, now + PauseMs, u) == u) return;
+        throw new DbBusyException(Trouble.Lost);
+    }
+
+    public void Failed()
+    {
+        if (Interlocked.Increment(ref failures) >= Most) Volatile.Write(ref until, Environment.TickCount64 + PauseMs);
+    }
+
+    public void Fine()
+    {
+        if (Volatile.Read(ref failures) == 0) return;
+        Volatile.Write(ref failures, 0);
+        Volatile.Write(ref until, 0);
     }
 }

@@ -6,26 +6,30 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, InjectionToken, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import type { Fees, Lot } from '@/lib/types';
+import type { ListLot } from '@/lib/cardFields';
 import type { SearchFilters, Facets } from '@/lib/search';
 import type { SellerCard } from '@/lib/feedback';
 import type { ListingSpin } from '@/lib/spins';
 import { Site } from './site';
 
-/** A listing as the API sends it for a card: the listing and its cover photo's address. */
+/** A whole listing as the API sends it, with its cover photo's address: its own page, Compare, the watchlist, My listings. */
 export type CardLot = Lot & { cover_url?: string | null };
 
+/** A listing in a list of them (search, the home page, a store's page): only what its card shows. */
+export type { ListLot };
+
 export interface HomeData {
-  ending: CardLot[];
-  featured: CardLot | null;
-  fresh: CardLot[];
+  ending: ListLot[];
+  featured: ListLot | null;
+  fresh: ListLot[];
   /** listings whose sellers paid for Premium (migration 47) */
-  promoted: CardLot[];
+  promoted: ListLot[];
   cats: Record<string, number>;
   total: number;
 }
 
 export interface SearchResult {
-  lots: CardLot[];
+  lots: ListLot[];
   hasMore: boolean;
   page: number;
   facets: Facets | null;
@@ -45,9 +49,9 @@ export interface LotBundle {
   questions: LotQuestion[];
   corrections: LotCorrection[];
   watchers: number;
-  similar: CardLot[];
+  similar: ListLot[];
   /** the seller's other live listings, while they have a store on show (migration 85: the reference site's dealer's other listings) */
-  more?: CardLot[];
+  more?: ListLot[];
   /** its 360° spin, while it shows one (migration 88: second in its photos) */
   spin?: ListingSpin | null;
   seller: SellerCard | null;

@@ -11,7 +11,7 @@ import {
 } from '@/lib/newCars';
 import { searchHref } from '@/lib/search';
 import { breadcrumbJsonLd, itemListJsonLd } from '@/lib/seo';
-import type { Lot } from '@/lib/types';
+import type { ListLot } from '@/lib/cardFields';
 import { STATE_NAMES, kindLabel } from '@/lib/vehicles';
 import { Api } from '../core/api';
 import { pageMeta } from '../core/meta';
@@ -35,9 +35,9 @@ const SHARED = `
 
 interface DealerRow { slug: string; name: string; logo_url: string | null; colour: string; suburb: string | null; state: string | null }
 interface Beside { make: string; used: number; dealers: { total: number; items: DealerRow[] }; articles: Card[] }
-interface HomeDoc { makes: ShowroomMake[]; new: number; demo: number; kinds: { kind: string; n: number }[]; latest: Lot[] }
-interface MakeDoc extends Beside { slug: string; new: number; demo: number; models: ShowroomModel[]; latest: Lot[] }
-interface ModelDoc extends Beside { make_slug: string; slug: string; model: string; new: number; demo: number; items: Lot[]; versions?: NewCarVersions }
+interface HomeDoc { makes: ShowroomMake[]; new: number; demo: number; kinds: { kind: string; n: number }[]; latest: ListLot[] }
+interface MakeDoc extends Beside { slug: string; new: number; demo: number; models: ShowroomModel[]; latest: ListLot[] }
+interface ModelDoc extends Beside { make_slug: string; slug: string; model: string; new: number; demo: number; items: ListLot[]; versions?: NewCarVersions }
 
 /** Beside a make's or model's new cars: who our team has checked is authorised to sell it (migration 111), what there is to read about it, and used ones. */
 @Component({

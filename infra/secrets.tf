@@ -4,8 +4,10 @@
 # (README.md, step 4), so none of those is ever in this repository or in Terraform's state.
 locals {
   secrets = {
-    # the API's database connection, as its own login, and the database jobs' as postgres (both made from the cluster)
+    # the API's database connection, as its own login, its read copies', and the database jobs' as postgres (all made from
+    # the cluster). How many connections each server keeps is the API's to say (Data/DbPools.cs; run.tf's precondition)
     "database-url"       = "api"
+    "database-reads-url" = "api"
     "database-admin-url" = "jobs"
     # Supabase's database (its session pooler's connection string, with VerifyFull) and its certificate, for the move
     # from Supabase (README.md, "Moving the data across"; "none" until then)
@@ -119,7 +121,14 @@ resource "google_secret_manager_secret_version" "watch_secret" {
 
 resource "google_secret_manager_secret_version" "database_url" {
   secret      = google_secret_manager_secret.all["database-url"].id
-  secret_data = "Host=${google_alloydb_instance.primary.ip_address};Username=${google_alloydb_user.api.user_id};Password=${random_password.database_api.result};Database=tyrebiter;SSL Mode=Require;Maximum Pool Size=50"
+  secret_data = "Host=${google_alloydb_instance.primary.ip_address};Username=${google_alloydb_user.api.user_id};Password=${random_password.database_api.result};Database=tyrebiter;SSL Mode=Require"
+}
+
+# the same login on the read copies, once there are some (read_pool_nodes): "none" until then, and everything's read from
+# the database itself
+resource "google_secret_manager_secret_version" "database_reads_url" {
+  secret      = google_secret_manager_secret.all["database-reads-url"].id
+  secret_data = var.read_pool_nodes > 0 ? "Host=${google_alloydb_instance.reads[0].ip_address};Username=${google_alloydb_user.api.user_id};Password=${random_password.database_api.result};Database=tyrebiter;SSL Mode=Require" : "none"
 }
 
 resource "google_secret_manager_secret_version" "database_admin_url" {

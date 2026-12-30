@@ -9,10 +9,12 @@ resource "google_service_account" "clock" {
   display_name = "Tyrebiter clock"
 }
 
-# Two jobs a minute, as the website's clock runs: the clock's steps, and the outbox sender. Paused until they're switched
-# over from the website (docs/rebuild-plan.md); every step is safe to run twice at once, so the two clocks can overlap.
+# Three jobs a minute: what people are waiting for (listings that close, sales, reminders), what can wait for them (the
+# nightly work, tidying up, the reports), each never held up by the other, and the outbox sender. Paused until they're
+# switched over from the website (docs/rebuild-plan.md); every step is safe to run twice at once, so the two clocks can
+# overlap.
 resource "google_cloud_scheduler_job" "clock" {
-  for_each         = { clock = "/api/cron/process", sender = "/api/cron/send" }
+  for_each         = { clock = "/api/cron/process?lane=prompt", chores = "/api/cron/process?lane=chores", sender = "/api/cron/send" }
   name             = each.key
   region           = var.region
   schedule         = "* * * * *"

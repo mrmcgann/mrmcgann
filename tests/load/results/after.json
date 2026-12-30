@@ -1,0 +1,657 @@
+[
+ {
+  "title": "Only: a search",
+  "people": 16,
+  "seconds": 8,
+  "requests": 2832,
+  "perSecond": 353,
+  "megabytes": 16,
+  "apiMs": 4.6,
+  "databaseMs": 0.89,
+  "kinds": [
+   {
+    "what": "a search",
+    "n": 2832,
+    "p50": 41.4,
+    "p95": 84.7,
+    "p99": 107.8,
+    "max": 174.3,
+    "answers": "200: 2832"
+   }
+  ]
+ },
+ {
+  "title": "Only: a listing",
+  "people": 16,
+  "seconds": 8,
+  "requests": 1842,
+  "perSecond": 229,
+  "megabytes": 9,
+  "apiMs": 3.51,
+  "databaseMs": 4.86,
+  "kinds": [
+   {
+    "what": "a listing",
+    "n": 1842,
+    "p50": 66.3,
+    "p95": 108.3,
+    "p99": 137,
+    "max": 177.2,
+    "answers": "200: 1842"
+   }
+  ]
+ },
+ {
+  "title": "Only: a live price",
+  "people": 16,
+  "seconds": 8,
+  "requests": 98338,
+  "perSecond": 12291,
+  "megabytes": 46,
+  "apiMs": 0.06,
+  "databaseMs": 0.06,
+  "kinds": [
+   {
+    "what": "a live price",
+    "n": 98338,
+    "p50": 1.2,
+    "p95": 2.1,
+    "p99": 3.1,
+    "max": 48.1,
+    "answers": "200: 98338"
+   }
+  ]
+ },
+ {
+  "title": "Only: the home page",
+  "people": 16,
+  "seconds": 8,
+  "requests": 99738,
+  "perSecond": 12467,
+  "megabytes": 390,
+  "apiMs": 0.11,
+  "databaseMs": 0,
+  "kinds": [
+   {
+    "what": "the home page",
+    "n": 99738,
+    "p50": 1.2,
+    "p95": 2,
+    "p99": 2.7,
+    "max": 28.8,
+    "answers": "200: 99738"
+   }
+  ]
+ },
+ {
+  "title": "Only: who I am",
+  "people": 16,
+  "seconds": 8,
+  "requests": 14774,
+  "perSecond": 1846,
+  "megabytes": 31,
+  "apiMs": 0.3,
+  "databaseMs": 0.66,
+  "kinds": [
+   {
+    "what": "who I am",
+    "n": 14774,
+    "p50": 8.5,
+    "p95": 11.7,
+    "p99": 14.4,
+    "max": 23,
+    "answers": "200: 14774"
+   }
+  ]
+ },
+ {
+  "title": "Only: my side of a listing",
+  "people": 16,
+  "seconds": 8,
+  "requests": 31494,
+  "perSecond": 3936,
+  "megabytes": 13,
+  "apiMs": 0.1,
+  "databaseMs": 0.35,
+  "kinds": [
+   {
+    "what": "my side of a listing",
+    "n": 31494,
+    "p50": 3.9,
+    "p95": 6.2,
+    "p99": 7.6,
+    "max": 18.9,
+    "answers": "200: 31494"
+   }
+  ]
+ },
+ {
+  "title": "Only: a look counted",
+  "people": 16,
+  "seconds": 8,
+  "requests": 103137,
+  "perSecond": 12889,
+  "megabytes": 0,
+  "apiMs": 0.06,
+  "databaseMs": 0.05,
+  "kinds": [
+   {
+    "what": "a look counted",
+    "n": 103137,
+    "p50": 1,
+    "p95": 2.7,
+    "p99": 4.7,
+    "max": 11,
+    "answers": "204: 103137"
+   }
+  ]
+ },
+ {
+  "title": "Only: my watchlist",
+  "people": 16,
+  "seconds": 8,
+  "requests": 2976,
+  "perSecond": 370,
+  "megabytes": 110,
+  "apiMs": 0.8,
+  "databaseMs": 4.34,
+  "kinds": [
+   {
+    "what": "my watchlist",
+    "n": 2976,
+    "p50": 41.9,
+    "p95": 63.7,
+    "p99": 73.7,
+    "max": 96.1,
+    "answers": "200: 2976"
+   }
+  ]
+ },
+ {
+  "title": "Only: my notifications",
+  "people": 16,
+  "seconds": 8,
+  "requests": 40440,
+  "perSecond": 5054,
+  "megabytes": 38,
+  "apiMs": 0.1,
+  "databaseMs": 0.23,
+  "kinds": [
+   {
+    "what": "my notifications",
+    "n": 40440,
+    "p50": 2.9,
+    "p95": 5.5,
+    "p99": 7.9,
+    "max": 23,
+    "answers": "200: 40440"
+   }
+  ]
+ },
+ {
+  "title": "Only: watch it",
+  "people": 16,
+  "seconds": 8,
+  "requests": 14211,
+  "perSecond": 1775,
+  "megabytes": 0,
+  "apiMs": 0.17,
+  "databaseMs": 0.85,
+  "kinds": [
+   {
+    "what": "watch it",
+    "n": 14211,
+    "p50": 8.5,
+    "p95": 14.4,
+    "p99": 19.7,
+    "max": 38,
+    "answers": "200: 14211"
+   }
+  ]
+ },
+ {
+  "title": "Only: bids",
+  "people": 16,
+  "seconds": 8,
+  "requests": 4486,
+  "perSecond": 558,
+  "megabytes": 3,
+  "apiMs": 0.47,
+  "databaseMs": 2.98,
+  "kinds": [
+   {
+    "what": "a live price",
+    "n": 2243,
+    "p50": 8.1,
+    "p95": 23.1,
+    "p99": 31.6,
+    "max": 48.2,
+    "answers": "200: 2243"
+   },
+   {
+    "what": "a bid",
+    "n": 2243,
+    "p50": 45.4,
+    "p95": 74.8,
+    "p99": 91.4,
+    "max": 179.4,
+    "answers": "200: 2239, 400: 4"
+   }
+  ]
+ },
+ {
+  "title": "People looking round, not logged in",
+  "people": 48,
+  "seconds": 20.1,
+  "requests": 10033,
+  "perSecond": 499,
+  "megabytes": 41,
+  "apiMs": 2.1,
+  "databaseMs": 1.75,
+  "kinds": [
+   {
+    "what": "a search",
+    "n": 3944,
+    "p50": 74.6,
+    "p95": 117.8,
+    "p99": 159.7,
+    "max": 212.5,
+    "answers": "200: 3944"
+   },
+   {
+    "what": "a listing",
+    "n": 3210,
+    "p50": 167.9,
+    "p95": 255.7,
+    "p99": 288.8,
+    "max": 335.9,
+    "answers": "200: 3210"
+   },
+   {
+    "what": "a live price",
+    "n": 2166,
+    "p50": 81.5,
+    "p95": 106.6,
+    "p99": 124.9,
+    "max": 155.9,
+    "answers": "200: 2166"
+   },
+   {
+    "what": "search suggestions",
+    "n": 420,
+    "p50": 15.4,
+    "p95": 28,
+    "p99": 35.9,
+    "max": 58.6,
+    "answers": "200: 420"
+   },
+   {
+    "what": "the home page",
+    "n": 293,
+    "p50": 14.3,
+    "p95": 28.8,
+    "p99": 48.7,
+    "max": 257.8,
+    "answers": "200: 293"
+   }
+  ]
+ },
+ {
+  "title": "Members: looking, watching and bidding",
+  "people": 48,
+  "seconds": 20.4,
+  "requests": 15767,
+  "perSecond": 771,
+  "megabytes": 46,
+  "apiMs": 0.78,
+  "databaseMs": 1.7,
+  "kinds": [
+   {
+    "what": "a listing",
+    "n": 4180,
+    "p50": 92.5,
+    "p95": 209.9,
+    "p99": 262.6,
+    "max": 357,
+    "answers": "200: 4180"
+   },
+   {
+    "what": "my side of a listing",
+    "n": 4180,
+    "p50": 49.9,
+    "p95": 77.2,
+    "p99": 94.7,
+    "max": 114.8,
+    "answers": "200: 4180"
+   },
+   {
+    "what": "a look counted",
+    "n": 4180,
+    "p50": 13.2,
+    "p95": 26.4,
+    "p99": 32.7,
+    "max": 50.8,
+    "answers": "204: 4180"
+   },
+   {
+    "what": "who I am",
+    "n": 1406,
+    "p50": 132.4,
+    "p95": 186.4,
+    "p99": 214,
+    "max": 241.6,
+    "answers": "200: 1406"
+   },
+   {
+    "what": "my watchlist",
+    "n": 497,
+    "p50": 99,
+    "p95": 140.9,
+    "p99": 157.4,
+    "max": 180.5,
+    "answers": "200: 497"
+   },
+   {
+    "what": "a live price",
+    "n": 415,
+    "p50": 26.6,
+    "p95": 93.7,
+    "p99": 119.5,
+    "max": 138.3,
+    "answers": "200: 415"
+   },
+   {
+    "what": "a bid",
+    "n": 415,
+    "p50": 66.8,
+    "p95": 97.4,
+    "p99": 114.8,
+    "max": 129.9,
+    "answers": "200: 412, 400: 3"
+   },
+   {
+    "what": "my notifications",
+    "n": 285,
+    "p50": 51.3,
+    "p95": 80.4,
+    "p99": 86.8,
+    "max": 100.1,
+    "answers": "200: 285"
+   },
+   {
+    "what": "watch it",
+    "n": 209,
+    "p50": 51.7,
+    "p95": 82.4,
+    "p99": 95.5,
+    "max": 110.7,
+    "answers": "200: 209"
+   }
+  ]
+ },
+ {
+  "title": "300 members bidding on one listing in its last seconds (listing 1025775)",
+  "people": 300,
+  "seconds": 15.4,
+  "requests": 42106,
+  "perSecond": 2737,
+  "megabytes": 11,
+  "apiMs": 0.22,
+  "databaseMs": 0.21,
+  "kinds": [
+   {
+    "what": "a live price",
+    "n": 21053,
+    "p50": 0.5,
+    "p95": 1.4,
+    "p99": 39.7,
+    "max": 50.2,
+    "answers": "200: 21053"
+   },
+   {
+    "what": "a bid",
+    "n": 21053,
+    "p50": 8.7,
+    "p95": 57.1,
+    "p99": 116.6,
+    "max": 175.9,
+    "answers": "200: 99, 400: 20954"
+   }
+  ],
+  "lot": 1025775,
+  "accepted": 99
+ },
+ {
+  "title": "While 3,000 auctions close: people looking round",
+  "people": 24,
+  "seconds": 20,
+  "requests": 6581,
+  "perSecond": 328,
+  "megabytes": 27,
+  "apiMs": 2.51,
+  "databaseMs": 3.34,
+  "kinds": [
+   {
+    "what": "a search",
+    "n": 2662,
+    "p50": 54.4,
+    "p95": 103.4,
+    "p99": 151.3,
+    "max": 201,
+    "answers": "200: 2662"
+   },
+   {
+    "what": "a listing",
+    "n": 2041,
+    "p50": 113.4,
+    "p95": 193.3,
+    "p99": 272.3,
+    "max": 397.1,
+    "answers": "200: 2041"
+   },
+   {
+    "what": "a live price",
+    "n": 1413,
+    "p50": 57.1,
+    "p95": 94.8,
+    "p99": 140.3,
+    "max": 197.6,
+    "answers": "200: 1413"
+   },
+   {
+    "what": "search suggestions",
+    "n": 270,
+    "p50": 24.2,
+    "p95": 45,
+    "p99": 70.3,
+    "max": 180,
+    "answers": "200: 270"
+   },
+   {
+    "what": "the home page",
+    "n": 195,
+    "p50": 20.5,
+    "p95": 46,
+    "p99": 122.6,
+    "max": 128.6,
+    "answers": "200: 195"
+   }
+  ]
+ },
+ {
+  "title": "3,000 auctions closing at the same moment",
+  "closings": 3000,
+  "allClosedSeconds": 16.2,
+  "promptSeconds": 39.6,
+  "everyoneToldSeconds": 49,
+  "messages": 12477,
+  "choresSeconds": 0.6,
+  "status": [
+   200,
+   200
+  ],
+  "said": {
+   "ok": true,
+   "failed": [],
+   "closed": 3001,
+   "live": 0,
+   "afterSales": 0,
+   "charged": 1560,
+   "statusNotices": 3001,
+   "flawCorrections": 0,
+   "reminders": 94,
+   "transferNudges": 0,
+   "fellThrough": 0,
+   "salesEnded": 0,
+   "fixedOffers": 0,
+   "priceOffers": 0,
+   "chat": {
+    "team": 0,
+    "ended": 0,
+    "buyers": 0
+   },
+   "dealers": {
+    "down": 0,
+    "kept": 0,
+    "changed": 0,
+    "renewed": 0
+   },
+   "boosts": {
+    "again": 0,
+    "ended": 0,
+    "changed": 0,
+    "started": 0
+   },
+   "looks": 6837,
+   "viewings": 0,
+   "inspections": 0,
+   "payoutsReady": 0,
+   "health": 0,
+   "sent": 5000,
+   "sendFailed": 0,
+   "ms": 39488,
+   "took": {
+    "close auctions": 16012,
+    "charge winners": 6416,
+    "status alerts": 7576,
+    "looks": 1804,
+    "send messages": 7440
+   }
+  },
+  "databaseMsEach": 12.5
+ },
+ {
+  "title": "Far too many at once: 1,500 people",
+  "people": 1500,
+  "seconds": 22.3,
+  "requests": 10592,
+  "perSecond": 475,
+  "megabytes": 44,
+  "apiMs": 2.11,
+  "databaseMs": 1.75,
+  "kinds": [
+   {
+    "what": "a search",
+    "n": 4286,
+    "p50": 2460.1,
+    "p95": 3250.4,
+    "p99": 4549.7,
+    "max": 7116.4,
+    "answers": "200: 4286"
+   },
+   {
+    "what": "a listing",
+    "n": 3408,
+    "p50": 5420.7,
+    "p95": 8560.4,
+    "p99": 9944.9,
+    "max": 12382.9,
+    "answers": "200: 3408"
+   },
+   {
+    "what": "a live price",
+    "n": 2152,
+    "p50": 2686.7,
+    "p95": 3340.3,
+    "p99": 4363.5,
+    "max": 4604.9,
+    "answers": "200: 2152"
+   },
+   {
+    "what": "search suggestions",
+    "n": 425,
+    "p50": 24,
+    "p95": 1467.9,
+    "p99": 2517,
+    "max": 2598.5,
+    "answers": "200: 425"
+   },
+   {
+    "what": "the home page",
+    "n": 321,
+    "p50": 17.7,
+    "p95": 4943.6,
+    "p99": 4951.9,
+    "max": 4954.5,
+    "answers": "200: 321"
+   }
+  ]
+ },
+ {
+  "title": "Two seconds later, back to normal",
+  "people": 8,
+  "seconds": 5,
+  "requests": 2527,
+  "perSecond": 504,
+  "megabytes": 10,
+  "apiMs": 1.98,
+  "databaseMs": 1.7,
+  "kinds": [
+   {
+    "what": "a search",
+    "n": 988,
+    "p50": 14.4,
+    "p95": 33.6,
+    "p99": 51,
+    "max": 136.6,
+    "answers": "200: 988"
+   },
+   {
+    "what": "a listing",
+    "n": 776,
+    "p50": 22.3,
+    "p95": 41.3,
+    "p99": 58,
+    "max": 217.4,
+    "answers": "200: 776"
+   },
+   {
+    "what": "a live price",
+    "n": 569,
+    "p50": 6.7,
+    "p95": 17.3,
+    "p99": 22.5,
+    "max": 44.5,
+    "answers": "200: 569"
+   },
+   {
+    "what": "search suggestions",
+    "n": 115,
+    "p50": 8.2,
+    "p95": 18.1,
+    "p99": 23.9,
+    "max": 40.3,
+    "answers": "200: 115"
+   },
+   {
+    "what": "the home page",
+    "n": 79,
+    "p50": 5,
+    "p95": 15.2,
+    "p99": 27,
+    "max": 27,
+    "answers": "200: 79"
+   }
+  ]
+ }
+]

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using Tyrebiter.Api.Data;
 
 namespace Tyrebiter.Api.Services;
 
@@ -215,6 +216,11 @@ public static class Totp
 /// <summary>
 /// Passwords, kept as bcrypt (cost 12; Supabase's are bcrypt at cost 10, and carry over as they are). bcrypt reads 72
 /// bytes at most, so a longer password is refused rather than cut short.
+/// <para>
+/// Working one out takes a quarter of a second of a processor, on purpose. So only half of a server's work on them at once,
+/// however many people log in together, and everyone else's bids and searches carry on; the rest wait their turn, and past
+/// a few seconds' worth they're told we're busy.
+/// </para>
 /// </summary>
 public static class PasswordHashes
 {
@@ -226,9 +232,40 @@ public static class PasswordHashes
 
     public static bool TooLong(string password) => Encoding.UTF8.GetByteCount(password) > MaxBytes;
 
-    public static string Hash(string password) => BCrypt.Net.BCrypt.HashPassword(password, Cost);
+    private static readonly int AtOnce = Math.Max(1, Environment.ProcessorCount / 2);
+    private static readonly SemaphoreSlim Room = new(AtOnce);
+    private static int waiting;
 
-    public static bool Verify(string password, string? hash)
+    private static async Task<T> InTurnAsync<T>(Func<T> work, CancellationToken ct)
+    {
+        if (Interlocked.Increment(ref waiting) > AtOnce * 30)
+        {
+            Interlocked.Decrement(ref waiting);
+            throw new DbBusyException(Trouble.Line);
+        }
+        try
+        {
+            await Room.WaitAsync(ct);
+            try
+            {
+                return await Task.Run(work, ct);
+            }
+            finally
+            {
+                Room.Release();
+            }
+        }
+        finally
+        {
+            Interlocked.Decrement(ref waiting);
+        }
+    }
+
+    public static Task<string> HashAsync(string password, CancellationToken ct = default) => InTurnAsync(() => BCrypt.Net.BCrypt.HashPassword(password, Cost), ct);
+
+    public static Task<bool> VerifyAsync(string password, string? hash, CancellationToken ct = default) => InTurnAsync(() => Verify(password, hash), ct);
+
+    private static bool Verify(string password, string? hash)
     {
         if (TooLong(password)) return false;
         try

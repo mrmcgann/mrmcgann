@@ -147,6 +147,24 @@ public static partial class HealthChecks
             Add(new("clock.finishing", AreaClock, procAge is null ? "off" : "ok", procAge is null ? "No clock runs yet" : "Every clock run in the last hour finished"));
         }
 
+        // the clock's other half (migration 175): the night's sums and anything that asks another company, once it runs apart
+        var chores = (s["clock"] as JsonObject)?["chores"] as JsonObject;
+        if (Since(chores?["started_at"], now) is { } choresAge)
+        {
+            const double Min = 60_000;
+            var part = Js.Truthy(chores!["failed"]) ? chores["failed"] as JsonArray : null;
+            Add(choresAge > 60 * Min
+                ? new("clock.chores", AreaClock, "fail", $"The clock's longer jobs have stopped (last ran {Ago(choresAge)} ago)",
+                    "Listings still close and alerts still go out, but emails about saved searches, invoices, checks and the night's numbers don't.", W("clockStopped"), Value: Js.Round(choresAge / 1000))
+                : choresAge > 20 * Min
+                    ? new("clock.chores", AreaClock, "warn", $"The clock's longer jobs are late (last ran {Ago(choresAge)} ago)", null,
+                        "One of them is taking a long time, which is usual in the early morning. If this stays, ask Claude.", Value: Js.Round(choresAge / 1000))
+                    : part is { Count: > 0 }
+                        ? new("clock.chores", AreaClock, "warn", $"Part of the clock's longer jobs failed: {Join(part, ", ")}", "The rest of them carried on.",
+                            "The error is listed under Errors (source: Clock). Ask Claude about it, or send it to Claude Code to fix.")
+                        : new("clock.chores", AreaClock, "ok", $"The clock's longer jobs are running (last ran {Ago(choresAge)} ago)", Value: Js.Round(choresAge / 1000)));
+        }
+
         var overdue = Num(s["auctions_overdue"]);
         var overdueFor = Since(s["auctions_overdue_since"], now);
         Add(overdue > 0

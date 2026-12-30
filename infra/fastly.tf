@@ -110,6 +110,8 @@ resource "fastly_service_vcl" "site" {
     healthcheck        = "web"
     shield             = var.fastly_shield == "" ? null : var.fastly_shield
     first_byte_timeout = 30000
+    # each of its machines may ask for this many things at once (it's 200 unless it's said): a rush asks for more
+    max_conn = 1000
   }
 
   backend {
@@ -124,6 +126,7 @@ resource "fastly_service_vcl" "site" {
     request_condition  = "to-api"
     shield             = var.fastly_shield == "" ? null : var.fastly_shield
     first_byte_timeout = 30000
+    max_conn           = 1000
   }
 
   backend {

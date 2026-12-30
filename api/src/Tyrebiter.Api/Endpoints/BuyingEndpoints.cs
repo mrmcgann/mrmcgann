@@ -50,7 +50,7 @@ public static class BuyingEndpoints
             with w as (select lot_id, remind, remind_hours, note, created_at from watchlist where user_id = auth.uid() order by created_at desc limit 500),
                  b as (select lot_id, max_amount, max_amount > coalesce(plain_amount, 0) as auto, updated_at from max_bids where bidder_id = auth.uid() order by updated_at desc limit 300),
                  -- their offers still going (migration 150): with the seller, or a counter-offer to answer
-                 o as (select (x->>'lot_id')::bigint as lot_id, x as doc from jsonb_array_elements(price_offers_waiting()) x),
+                 o as materialized (select (x->>'lot_id')::bigint as lot_id, x as doc from jsonb_array_elements(price_offers_waiting()) x),
                  ids as (select lot_id from w union select lot_id from b union select lot_id from o)
             select jsonb_build_object(
               'items', coalesce((select jsonb_agg({Mine}
@@ -103,7 +103,7 @@ public static class BuyingEndpoints
         if (key.Length is 0 or > 40) return Members.Fail("We couldn't find that member.", 404);
         var json = await cache.GetAsync($"member:{key}:{page}", TimeSpan.FromSeconds(60), () => db.ScalarAsync(Caller.Anon, $"""
             select case when x.m is null then null else (x.m || jsonb_build_object('lots', coalesce((
-              select jsonb_agg({PublicEndpoints.Card("l")} order by l.ends_at)
+              select jsonb_agg({PublicEndpoints.ListCard("l")} order by l.ends_at)
                 from (select * from lots where status = 'live' and id in (select jsonb_array_elements_text(x.m->'listings')::bigint) order by ends_at limit 48) l), '[]'::jsonb)))::text end
               from (select member_profile($2, 20, $3) m) x
             """, [site.Value.PhotoBase, name, (page - 1) * 20]));

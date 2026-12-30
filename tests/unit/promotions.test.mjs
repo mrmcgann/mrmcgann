@@ -40,8 +40,9 @@ const fnText = (sql, name) => {
   if (start < 0) return null;
   return sql.slice(start, sql.indexOf('end $$;', start) + 'end $$;'.length);
 };
-const later = files.filter((f) => f > m148file && /function public\.(suggest_email_pick|recent_view)\(/.test(read(MIG + f)));
-ok('copies: nothing after migration 148 changes them again (or this test moves on with it)', later.length === 0, later);
+// (migration 175 keeps a member's looks a second's worth at a time: recent_view_core(), the same rules for whoever it's told looked, which the database test holds)
+const later = files.filter((f) => f > m148file && !f.includes('000175_') && /function public\.(suggest_email_pick|recent_view)\(/.test(read(MIG + f)));
+ok('copies: nothing after migration 148 changes them again but migration 175 (or this test moves on with it)', later.length === 0, later);
 const undo = (text, pairs) => pairs.reduce((t, [a, b]) => (t !== null && t.split(a).length === 2 ? t.replace(a, b) : null), text);
 const pick = undo(fnText(m148, 'suggest_email_pick'), [
   [`  v_closing interval := make_interval(hours => (v_rules->>'closing')::int);

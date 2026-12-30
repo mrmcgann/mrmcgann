@@ -203,6 +203,7 @@ export function clockCases() {
   const afr = rng(168);
   const ncr = rng(1681);
   const mer = rng(172);
+  const chr = rng(175);
   const monthMarks = [{ used: true, open: null, days: null, changed: [] }, { used: true, open: '2026-11', days: 3, changed: [] }, { used: true, open: '2026-11', days: 15, changed: [] }, { used: true, open: '2026-10', days: 41, changed: [] },
     { used: true, open: '2026-11', days: 20, changed: ['2026-09'] }, { used: true, changed: ['2026-08', '2026-09', '2026-10'] }, { used: false, open: '2026-11', days: 60, changed: [] }, { used: 'true', open: '2026-11', days: 60 },
     { used: true, open: '2026-13', days: '16' }, { used: true, open: 7, days: 'x', changed: 'x' }, { used: true, changed: [null, 3] }, { used: true, open: '2026-01', days: 1, changed: null }, { used: true, open: '', days: 90 }, {}, 'x', [], null];
@@ -434,6 +435,7 @@ export function clockCases() {
   const clocks = [{ day: '2026-12-17', hour: 2, minute: 0 }, { day: '2026-12-17', hour: 5, minute: 10 }, { day: '2026-12-17', hour: 8, minute: 30 }, { day: '2026-12-17', hour: 20, minute: 0 }];
   for (let i = 0; i < 140; i++) {
     const s = snapshot(), setup = setupOf(), probe = pick(probes), clock = pick(clocks);
+    if (chr() < 0.6) s.clock = { ...(s.clock || {}), chores: { started_at: iso([30_000, 8 * 60_000, 20 * 60_000 + 1, 45 * 60_000, 60 * 60_000 + 1, 5 * 3600_000][Math.floor(chr() * 6)]), ms: 4000, ok: chr() < 0.7, failed: chr() < 0.7 ? [] : ['invoicing', 'pattern sweep'].slice(0, 1 + Math.floor(chr() * 2)) } };
     if (wr() < 0.5) setup.watch = wr() < 0.7;
     const rx = rr();
     if (rx < 0.3) setup.replies = true; else if (rx < 0.5) setup.replies = false; else if (rx < 0.55) setup.replies = 'true';

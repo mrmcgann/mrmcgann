@@ -1,12 +1,15 @@
-import { AngularNodeAppEngine, createNodeRequestHandler, isMainModule, writeResponseToNodeResponse } from '@angular/ssr/node';
+import { AngularNodeAppEngine, createNodeRequestHandler, isMainModule } from '@angular/ssr/node';
 import express from 'express';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
+import cluster from 'node:cluster';
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { directorySitemap, marketSitemap, readingSitemap, robotsTxt, sitemapXml, type SitemapRows, vehicleSitemap } from '@/lib/sitemap';
 import { SECURITY_HEADERS, contentSecurityPolicy, inlineScripts } from '@/lib/webSecurity';
 import { appleAppSiteAssociation, assetLinks, securityTxt } from '@/lib/appLinks';
+import { KeptPages, squeezed, type Page } from './kept';
 
 // The website's server (Cloud Run, behind Fastly). It renders every page on the server and says how long Fastly may
 // keep it; /api never reaches it in production (Fastly sends that to the API), except where API_PROXY is set for a
@@ -134,42 +137,95 @@ export const PRIVATE_PAGES = /^\/(?:signin|join|forgot|reset|auth|oauth|account|
 // Public, but kept out of search engines: a member's profile (member names can be people's own).
 export const NOINDEX_PAGES = /^\/members\//;
 
-app.use((req, res, next) => {
-  angularApp.handle(req)
-    .then(async (response) => {
-      if (!response) return next();
-      // Pages are the same for everyone (members' own parts load in the browser): Fastly keeps them for 15 seconds and
-      // serves the old copy for a minute while it fetches a new one; browsers always ask again.
-      const ok = response.status === 200;
-      if (PRIVATE_PAGES.test(req.path)) {
-        response.headers.set('Cache-Control', 'private, no-store');
-        response.headers.delete('Surrogate-Control');
-      } else {
-        response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
-        response.headers.set('Surrogate-Control', ok ? 'max-age=15, stale-while-revalidate=60, stale-if-error=86400' : 'max-age=5');
-      }
-      if (NOINDEX_PAGES.test(req.path)) response.headers.set('X-Robots-Tag', 'noindex, follow');
-      response.headers.set('X-Content-Type-Options', 'nosniff');
-      response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-      // a page's content security policy: our own address, and this page's own inline scripts by fingerprint
-      if ((response.headers.get('content-type') || '').includes('text/html')) {
-        const html = await response.text();
-        const hashes = inlineScripts(html).map((code) => createHash('sha256').update(code, 'utf8').digest('base64'));
-        response.headers.set('Content-Security-Policy', contentSecurityPolicy(hashes, { https: publicOrigin.startsWith('https://'), media: [photoBase] }));
-        response.headers.delete('content-length');
-        return writeResponseToNodeResponse(new Response(html, { status: response.status, statusText: response.statusText, headers: response.headers }), res);
-      }
-      return writeResponseToNodeResponse(response, res);
-    })
-    .catch(next);
+// Drawn a moment ago, a page is given again as it is (kept.ts). One of the pages only for the person on them is the same for
+// everyone too, as nothing of theirs is drawn here: those with nothing in their address but where to go next are kept in this
+// server's memory a minute (everyone logs in or joins at once when it matters most), never at the edge or in a browser.
+const kept = new KeptPages();
+const PLAIN = /^[^?]*(?:\?(?:(?:next|as)=[^&]*&?)*)?$/;
+
+async function draw(req: express.Request): Promise<Page | null> {
+  const response = await angularApp.handle(req);
+  if (!response) return null;
+  // Pages are the same for everyone (members' own parts load in the browser): Fastly keeps them for 15 seconds and
+  // serves the old copy for a minute while it fetches a new one; browsers always ask again.
+  const ok = response.status === 200;
+  if (PRIVATE_PAGES.test(req.path)) {
+    response.headers.set('Cache-Control', 'private, no-store');
+    response.headers.delete('Surrogate-Control');
+  } else {
+    response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+    response.headers.set('Surrogate-Control', ok ? 'max-age=15, stale-while-revalidate=60, stale-if-error=86400' : 'max-age=5');
+  }
+  if (NOINDEX_PAGES.test(req.path)) response.headers.set('X-Robots-Tag', 'noindex, follow');
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  const html = await response.text();
+  // a page's content security policy: our own address, and this page's own inline scripts by fingerprint
+  if ((response.headers.get('content-type') || '').includes('text/html')) {
+    const hashes = inlineScripts(html).map((code) => createHash('sha256').update(code, 'utf8').digest('base64'));
+    response.headers.set('Content-Security-Policy', contentSecurityPolicy(hashes, { https: publicOrigin.startsWith('https://'), media: [photoBase] }));
+  }
+  response.headers.delete('content-length');
+  return { status: response.status, headers: [...response.headers], html: Buffer.from(html, 'utf8') };
+}
+
+app.use(async (req, res, next) => {
+  try {
+    const mine = PRIVATE_PAGES.test(req.path);
+    const seconds = req.method !== 'GET' && req.method !== 'HEAD' ? 0 : !mine ? 10 : PLAIN.test(req.originalUrl) ? 60 : 0;
+    const page = seconds > 0 ? await kept.get(`${req.headers['x-forwarded-host'] || req.headers.host} ${req.originalUrl}`, seconds, () => draw(req)) : await draw(req);
+    if (!page) return next();
+    const { body, encoding } = await squeezed(page, String(req.headers['accept-encoding'] || ''));
+    res.status(page.status);
+    for (const [k, v] of page.headers) res.setHeader(k, v);
+    res.setHeader('Vary', 'Accept-Encoding');
+    if (encoding) res.setHeader('Content-Encoding', encoding);
+    res.setHeader('Content-Length', body.length);
+    res.end(req.method === 'HEAD' ? undefined : body);
+  } catch (e) {
+    next(e);
+  }
 });
 
-if (isMainModule(import.meta.url) || process.env['pm_id']) {
+function listen() {
   const port = process.env['PORT'] || 4000;
-  app.listen(port, (error) => {
+  const server = app.listen(port, (error) => {
     if (error) throw error;
     console.log(`Tyrebiter website listening on http://localhost:${port}`);
   });
+  // told to stop (a new version, or fewer needed): what's being drawn is finished first
+  process.on('SIGTERM', () => {
+    server.close(() => process.exit(0));
+    server.closeIdleConnections();
+    setTimeout(() => process.exit(0), 9_000).unref();
+  });
+}
+
+if (isMainModule(import.meta.url) || process.env['pm_id']) {
+  // Drawing a page is all processor, and a process only ever uses one: so there's one for each the machine has. One that
+  // stops is started again; if they keep stopping, all of it does, and Cloud Run starts a new one
+  const processes = Number(process.env['WEB_PROCESSES']) || availableParallelism();
+  if (processes > 1 && cluster.isPrimary) {
+    const stopped: number[] = [];
+    let ending = false;
+    for (let i = 0; i < processes; i++) cluster.fork();
+    cluster.on('exit', (_worker, code, signal) => {
+      if (ending) {
+        if (!Object.keys(cluster.workers ?? {}).length) process.exit(0);
+        return;
+      }
+      console.error(`One of the website's processes stopped (${signal || code})`);
+      stopped.push(Date.now());
+      if (stopped.filter((at) => Date.now() - at < 60_000).length > 5 * processes) process.exit(1);
+      cluster.fork();
+    });
+    process.on('SIGTERM', () => {
+      ending = true;
+      for (const w of Object.values(cluster.workers ?? {})) w?.kill('SIGTERM');
+    });
+  } else {
+    listen();
+  }
 }
 
 export const reqHandler = createNodeRequestHandler(app);

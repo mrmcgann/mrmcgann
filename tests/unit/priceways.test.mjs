@@ -100,9 +100,10 @@ for (const [name, changes] of COPIES) {
 }
 const written = [...sql.matchAll(/create or replace function public\.([a-z_0-9]+)\(/g)].map((m) => m[1]);
 same('copies: every function it writes out again is one of these', written.filter((n) => functionBefore(n, file)).sort(), COPIES.map(([n]) => n).sort());
-// (migration 165 puts boosts in the default order: boosts.test.mjs holds its search_lots() to this one)
-const later = writtenAgain(COPIES.map(([n]) => n), file).filter((f) => !f.includes('000165_'));
-ok('copies: nothing after migration 164 changes them again but migration 165 (or this list moves on)', later.length === 0, later.join(', '));
+// (migration 165 puts boosts in the default order: boosts.test.mjs holds its search_lots() to this one; migration 175 only reads from somewhere quicker:
+// rush.test.mjs and the database test)
+const later = writtenAgain(COPIES.map(([n]) => n), file).filter((f) => !/000(165|175)_/.test(f));
+ok('copies: nothing after migration 164 changes them again but migrations 165 and 175 (or this list moves on)', later.length === 0, later.join(', '));
 
 // ---------- what each way is for, and the refusals ----------
 const listed = (s) => s.replace(/'/g, '').split(',').map((x) => x.trim());
