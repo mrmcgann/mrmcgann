@@ -42,7 +42,7 @@ await check('the reserve is said to be met exactly when it is', `
 await check('everything sold here has one invoice, to its winner, at its price', `
   select l.id from hot join lots l on l.id = hot.id left join lateral (select count(*) n, min(i.price) price, (array_agg(i.buyer_id))[1] buyer from invoices i where i.lot_id = l.id and i.status <> 'cancelled') i on true
    where l.status = 'sold' and l.method = 'auction' and l.sold_price is not null and (i.n <> 1 or i.price <> l.sold_price or i.buyer is distinct from l.winner_id)`);
-await check('nothing that should have closed is still open', "select id from lots where status = 'live' and ends_at < now() - interval '3 minutes'");
+await check('nothing that should have closed is still open', "select id from lots where status = 'live' and ends_at < now() - interval '1 minute'");
 await check('nobody is told the same thing twice', "select dedupe_key from outbox where dedupe_key is not null group by dedupe_key having count(*) > 1");
 
 // what's kept in step

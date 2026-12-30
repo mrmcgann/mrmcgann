@@ -1671,7 +1671,7 @@
     },
     "live": {
       "most": 60,
-      "wait": 30,
+      "wait": 26,
       "gap": 0.5,
       "near": 120,
       "close": 2,

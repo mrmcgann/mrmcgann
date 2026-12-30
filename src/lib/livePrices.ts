@@ -10,7 +10,7 @@ export const LIVE = {
   /** the most listings followed in one go (the API's LiveEndpoints.Most) */
   most: 60,
   /** an answer that hasn't come in this long (seconds) isn't coming: we answer within twenty, whether or not anything's happened */
-  wait: 30,
+  wait: 26,
   /** at least this long (seconds) from one answer to asking again: a price going up ten times a second is shown twice a second */
   gap: 0.5,
   /** looking for itself: every `close` seconds for one that closes within `near`, else every `else` */
@@ -79,6 +79,12 @@ export const askAgainIn = (tries: number, random: number): number => LIVE.again[
 /** And how long until it next looks for itself meanwhile (seconds), by what's closing soonest. */
 export const lookAgainIn = (list: readonly Followable[], now: number): number =>
   list.some((l) => l.ends_at && Date.parse(l.ends_at) - now < LIVE.near * 1000) ? LIVE.close : LIVE.else;
+
+/**
+ * Whether it looks for itself as well (every `else` seconds) while it waits to be told: in an auction's last two minutes, since a live
+ * service that's stuck, or a connection that's gone without a word, can't say that it is; and once it couldn't be told, until it has been again (`tries`).
+ */
+export const lookAsWell = (list: readonly Followable[], now: number, tries: number): boolean => tries > 0 || lookAgainIn(list, now) <= LIVE.close;
 
 /** How many of its last bids come with a listing (lot_live_doc()). */
 const LAST = 10;

@@ -1388,7 +1388,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   r = await c.query(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute') order by 1`);
   const ANON_OK = new Set(['auction_calendar', 'bid_history', 'deposit_for', 'is_admin', 'lot_facets', 'lot_videos_public', 'lot_watchers', 'pay_mode', 'price_estimate', 'sale_stats', 'search_lots',
-    'member_profile', 'lot_seller_card', 'store_page', 'status_page', 'ad_served', 'lot_background', 'lot_ratings', 'lot_report', 'lot_listing_offers_shown']);
+    'member_profile', 'lot_seller_card', 'store_page', 'status_page', 'ad_served', 'lot_background', 'lot_ratings', 'lot_report', 'lot_listing_offers_shown', 'live_docs', 'lot_names']);
   const extra = r.rows.map((x) => x.proname).filter((n) => !ANON_OK.has(n));
   ok('functions open to the public are only the reviewed ones', extra.length === 0, 'review and add to ANON_OK if safe: ' + [...new Set(extra)].join(', '));
   r = await c.query(`select public_function_allowlist() l`);
@@ -16053,8 +16053,9 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   const shown = async (id) => (await c.query(`select lot_live_payload(l) p from lots l where l.id = $1`, [id])).rows[0].p;
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   let v = await rev(LV); await c.query(`update lots set views = views + 1 where id = $1`, [LV]);
-  ok('newer copies: any change to a listing makes its number one more', await rev(LV) === v + 1);
-  await c.query(`update lots set rev = 0 where id = $1`, [LV]); ok('newer copies: and nothing puts it back', await rev(LV) === v + 2);
+  ok("newer copies: a look at a listing isn't a change to it (migration 177)", await rev(LV) === v);
+  await c.query(`update lots set ends_at = ends_at + interval '1 minute' where id = $1`, [LV]); ok('newer copies: anything a screen shows makes its number one more', await rev(LV) === v + 1);
+  await c.query(`update lots set rev = 0 where id = $1`, [LV]); ok('newer copies: and nothing puts it back', await rev(LV) === v + 1);
   v = await rev(LV); r = await bid('BRA', LV, 200);
   ok('newer copies: a bid\'s answer is the listing as the bid left it', r.live && same(r.live, await shown(LV)) && r.live.rev > v && r.live.leader_id === U.BRA && r.live.current_bid === 200 && r.live.bid_count === 1 && r.live.buy_now_price === 800, JSON.stringify([v, r]));
   v = r.live.rev; r = await bid('BRA', LV, 250);
@@ -19309,7 +19310,9 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
 
   // ---- the functions every page, look and bid goes through keep their plans: a later migration that writes one again in SQL loses that
   const text = fs.readFileSync(M + 'migrations/20261231000175_launch_day_rush.sql', 'utf8');
-  const hot = [...text.slice(text.lastIndexOf('select unnest(array[')).split(']) n loop')[0].matchAll(/'([a-z_0-9]+)'/g)].map((x) => x[1]);
+  const hot = [...[...text.slice(text.lastIndexOf('select unnest(array[')).split(']) n loop')[0].matchAll(/'([a-z_0-9]+)'/g)].map((x) => x[1]),
+    // (and live prices': migration 177)
+    'received_at', 'lot_rev', 'bidder_names', 'lot_live_doc', 'live_docs', 'live_tell', 'my_mask', 'lot_names', 'bid_live', 'withdraw_live', 'close_wait', 'close_ended'];
   q = (await c.query(`select n, count(p.oid) filter (where p.oid is not null)::int there, count(p.oid) filter (where l.lanname = 'sql' and (p.prosecdef or p.proconfig is not null) and not p.proretset and p.prorettype <> 'void'::regtype)::int slow
     from unnest($1::text[]) n left join pg_proc p on p.proname = n and p.pronamespace = 'public'::regnamespace left join pg_language l on l.oid = p.prolang group by n`, [hot])).rows;
   ok('rush: the functions every page goes through keep their plans', hot.length > 60 && q.every((x) => x.there > 0 && x.slow === 0), JSON.stringify(q.filter((x) => x.there === 0 || x.slow > 0)));
@@ -19536,6 +19539,151 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('outbox: with nothing in the way, all of it', same(await claimed('10'), queued.slice(0, 2)));
   await c.query('delete from outbox where id = any($1)', [queued]);
   await c.query('delete from site_minutes'); await c.query(`delete from health_marks where key in ('site_minutes', 'outside')`); await c.query('delete from outages');
+}
+
+// ---------- live prices (migration 177): a listing that changes is told to every screen, an auction closes on the second, and nobody's account number goes out with a price ----------
+{
+  Object.assign(U, { LPS: 'a1770000-0000-4000-8000-000000000001', LPA: 'a1770000-0000-4000-8000-000000000002', LPB: 'a1770000-0000-4000-8000-000000000003' });
+  await c.query(`insert into auth.users (id, email) values ($1, 'sue.177@x.example'), ($2, 'ann.177@x.example'), ($3, 'bob.177@x.example')`, [U.LPS, U.LPA, U.LPB]);
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  for (const [k, first, mobile] of [['LPS', 'Sue', '0491570177'], ['LPA', 'Ann', '0491570178'], ['LPB', 'Bob', '0491570179']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Prices', mobile = $3, mobile_verified = true, authenticated_at = now(), terms_version = $4 where id = $1`, [U[k], first, mobile, TERMS]);
+  }
+  let r; let q;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const one = async (sql, params = []) => Object.values((await c.query(sql, params)).rows[0] ?? {})[0];
+  const svc = async (sql, params = []) => { const x = await as('service', sql, params); return x.error ? { error: x.error } : Object.values(x.rows[0] ?? {})[0]; };
+  const mine = async (who, sql, params = []) => { const x = await as(who, sql, params); return x.error ? { error: x.error } : Object.values(x.rows[0] ?? {})[0]; };
+  const lotOf = async (title, { left = '5 days', status = 'live', method = 'auction', buy = null, published = true } = {}) => {
+    const id = Number(await one(`select nextval('lot_number_seq')::bigint`));
+    await c.query(`set session_replication_role = replica`);
+    await c.query(`insert into lots (id, status, title, category, state, start_price, current_bid, bid_count, method, seller_id, starts_at, ends_at, published_at, has_reserve, reserve_met, collect_from, fees, buy_now_price)
+      values ($1, $2, $3, 'car-parts', 'QLD', 100, 0, 0, $4, $5, now() - interval '3 days', now() + $6::interval, case when $8 then now() - interval '3 days' end, false, true, 'seller', '{"pay_mode": "direct"}', $7)`,
+    [id, status, title, method, U.LPS, left, buy, published]);
+    await c.query(`insert into lot_private (lot_id) values ($1)`, [id]);
+    await c.query(`set session_replication_role = origin`);
+    return id;
+  };
+  const lot = async (id) => (await c.query('select status, current_bid::float bid, bid_count n, leader_id, winner_id, ends_at, rev::int rev from lots where id = $1', [id])).rows[0];
+  const doc = async (id) => JSON.parse((await as('anon', `select d from live_docs(array[$1::bigint]) d`, [id])).rows[0]?.d ?? 'null');
+  // as somebody whose press reached the edge that long ago
+  const pressed = async (who, ago, sql, params = []) => {
+    await c.query('begin');
+    try {
+      await c.query('set local role authenticated');
+      await c.query(`select set_config('request.jwt.claims', $1, true), set_config('tyrebiter.at', $2, true)`, [JSON.stringify({ sub: U[who], role: 'authenticated', aal: 'aal1' }), typeof ago === 'number' ? String(Date.now() - ago) : ago]);
+      const x = await c.query(sql, params); await c.query('commit'); return Object.values(x.rows[0] ?? {})[0];
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+  const count = (id) => one('select count(*)::int from bids where lot_id = $1', [id]);
+  // (the same, whatever order what's in it comes in)
+  const inOrder = (x) => (Array.isArray(x) ? x.map(inOrder) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, inOrder(v)])) : x);
+  const alike = (a, b) => same(inOrder(a), inOrder(b));
+
+  // ---- when a press reached us: the edge says, and never later than now or long ago
+  const at = async (ago) => {
+    await c.query('begin'); await c.query(`select set_config('tyrebiter.at', $1, true)`, [typeof ago === 'number' ? String(Date.now() - ago) : ago]);
+    const x = await one('select round(extract(epoch from now() - received_at()) * 1000)::int'); await c.query('commit'); return x;
+  };
+  const near = (x, want) => Math.abs(x - want) <= 60;
+  q = [await at(3000), await at(60_000), await at(-60_000), await at('soon'), await at('')];
+  ok('when it reached us: what the edge said, no longer ago than ten seconds, never later than now, and now when nobody said', near(q[0], 3000) && q[1] === 10_000 && q.slice(2).every((x) => x === 0), JSON.stringify(q));
+
+  // ---- a bid counts if it reached us before the close, however long the rest of the way took it
+  const L1 = await lotOf('Live: in time', { left: '-2 seconds' });
+  r = await mine('LPA', `select bid_live(null, ${L1}, 150, false)`); ok("on the second: a bid after the close doesn't count", r?.error === 'auction_closed' && (await count(L1)) === 0, JSON.stringify(r));
+  r = await pressed('LPA', 1500, `select bid_live(null, ${L1}, 150, false)`); ok("on the second: nor one that reached us half a second after it", r?.error === 'auction_closed', JSON.stringify(r));
+  const was = (await lot(L1)).ends_at.getTime();
+  r = await pressed('LPA', 2500, `select bid_live(null, ${L1}, 150, false)`); q = await lot(L1);
+  ok('on the second: one that reached us half a second before it does, and adds its two minutes', r?.status === 'leading' && q.n === 1 && q.ends_at.getTime() - was === 120_000, JSON.stringify([r, q]));
+  await c.query(`update lots set ends_at = now() - interval '2 seconds' where id = $1`, [L1]);
+  r = await mine('LPA', `select withdraw_live(${L1})`); ok('on the second: withdrawing goes by the same moment', r?.error === 'auction_closed' || /clos/.test(r?.error ?? ''), JSON.stringify(r));
+  r = await pressed('LPA', 2500, `select withdraw_live(${L1})`); ok('on the second: in time, it comes off', !r?.error && (await lot(L1)).n === 0 && r.live?.bid_count === 0 && r.live?.leader === null, JSON.stringify(r));
+  const L2 = await lotOf('Live: Buy Now', { left: '-2 seconds', buy: 900 });
+  r = await mine('LPB', `select buy_now(${L2})`); ok("on the second: Buy Now after it is refused", !!r?.error, JSON.stringify(r));
+  r = await pressed('LPB', 2500, `select buy_now(${L2})`); ok('on the second: Buy Now in time is theirs', typeof r === 'string' && (await lot(L2)).status === 'sold', JSON.stringify(r));
+
+  // ---- closing: a second after it says, so whatever reached us in time has been put in first
+  await c.query(`update lots set ends_at = now() + interval '9 days' where status = 'live' and ends_at < now() + interval '1 hour' and live_state is null`);
+  await c.query('delete from lot_failures');
+  const L3 = await lotOf('Live: closing', { left: '500 milliseconds' });
+  q = Number(await svc('select close_wait()')); ok('closing: how long until the next one', q > 900 && q <= 1500, String(q));
+  await c.query(`update lots set ends_at = clock_timestamp() where id = $1`, [L3]);
+  ok("closing: not within a second of it, while a bid could still be on its way in", (await svc('select close_ended()')) === 0 && (await lot(L3)).status === 'live');
+  await c.query(`update lots set ends_at = now() - interval '1 second' where id = $1`, [L3]);
+  ok('closing: then it does', (await svc('select close_ended()')) === 1 && (await lot(L3)).status === 'passed');
+  // three at once at the most, from every server together: a fourth is told so, and looks again
+  const others = []; for (let i = 0; i < 3; i++) { const x = new pg.Client({ ...PG, database: c.database }); await x.connect(); await x.query('begin'); await x.query('select close_ended()'); others.push(x); }
+  ok('closing: three at a time', (await svc('select close_ended()')) === -1);
+  for (const x of others) { await x.query('rollback'); await x.end(); }
+  ok('closing: and the next once one has finished', (await svc('select close_ended()')) === 0);
+
+  // ---- one that can't be closed never stops the others, is tried again a little later each time, and Site health hears
+  const [B1, B2, B3] = [await lotOf('Live: before it', { left: '-3 seconds' }), await lotOf('Live: the one that fails', { left: '-3 seconds' }), await lotOf('Live: after it', { left: '-3 seconds' })];
+  await c.query(`create function pg_temp.stop_177() returns trigger language plpgsql as $f$ begin raise exception 'something wrong with it 12345'; end $f$`);
+  await c.query(`create trigger stop_177 before update on lots for each row when (new.id = ${B2} and new.status <> 'live') execute function pg_temp.stop_177()`);
+  ok('failing: the rest close', (await svc('select close_ended()')) === 2 && (await lot(B1)).status === 'passed' && (await lot(B2)).status === 'live' && (await lot(B3)).status === 'passed');
+  q = (await c.query(`select tries, error, extract(epoch from again_at - now())::float again from lot_failures where what = 'close' and lot_id = $1`, [B2])).rows[0];
+  ok("failing: it's noted, to try again in a couple of seconds", q?.tries === 1 && /something wrong with it/.test(q.error) && q.again > 0 && q.again <= 2, JSON.stringify(q));
+  ok('failing: not tried again until then', (await svc('select close_ended()')) === 0 && Number(await svc('select close_wait()')) <= 2000);
+  for (let i = 0; i < 3; i++) { await c.query(`update lot_failures set again_at = now() where lot_id = $1`, [B2]); await svc('select close_ended()'); }
+  q = (await c.query(`select tries, extract(epoch from again_at - now())::float again from lot_failures where lot_id = $1`, [B2])).rows[0]; ok('failing: a little longer each time', q.tries === 4 && q.again > 8 && q.again <= 16, JSON.stringify(q));
+  q = (await c.query(`select name, count::int n, message from app_errors where fingerprint like 'lot:close:%'`)).rows;
+  ok('failing: one line in Site health, however many times', q.length === 1 && q[0].name === "A listing couldn't be closed" && q[0].n === 4 && q[0].message.includes(`Listing ${B2}: `), JSON.stringify(q));
+  await c.query('drop trigger stop_177 on lots'); await c.query(`update lot_failures set again_at = now() where lot_id = $1`, [B2]);
+  ok('failing: put right, it closes and is forgotten', (await svc('select close_ended()')) === 1 && (await lot(B2)).status === 'passed' && Number(await one('select count(*) from lot_failures')) === 0);
+
+  // ---- a listing's number goes up when something a screen shows of it changes, and only then
+  const L4 = await lotOf('Live: numbers', { buy: 900 });
+  const change = async (set) => { const a = (await lot(L4)).rev; await c.query(`update lots set ${set} where id = ${L4}`); return (await lot(L4)).rev - a; };
+  q = [await change('views = views + 1'), await change(`title = 'Live: numbers, again'`), await change('rev = 0'), await change(`ends_at = ends_at + interval '1 minute'`), await change('start_price = 110')];
+  ok('its number: not for a look or a change to its words; one more for its close or its price; and nothing puts it back', same(q, [0, 0, 0, 1, 1]), JSON.stringify(q));
+  // and which ones changed is there for whoever changed them to tell
+  await c.query('begin'); await c.query(`update lots set views = views + 1 where id = ${L4}`); q = [await one(`select coalesce(current_setting('tyrebiter.lots', true), '')`)];
+  await c.query(`update lots set start_price = 120 where id in (${L4}, ${L1})`); await c.query(`update lots set start_price = 130 where id = ${L4}`); q.push((await one(`select current_setting('tyrebiter.lots', true)`)).split(',').map(Number)); await c.query('commit');
+  ok('its number: what changed is said, for that change only', q[0] === '' && q[1].length === 3 && q[1].filter((x) => x === L4).length === 2 && q[1].includes(L1) && !(await one(`select current_setting('tyrebiter.lots', true)`)), JSON.stringify(q));
+
+  // ---- what every screen is given: the listing as it is now, and made-up names in place of account numbers
+  await c.query('update lots set rev = rev where id = $1', [L4]);
+  r = await mine('LPA', `select bid_live(null, ${L4}, 200, false)`); const first = r;
+  ok("a bid's answer: how it went, the listing as it left it, and the name it goes by", r?.status === 'leading' && r.live?.current_bid === 200 && r.live.bid_count === 1 && r.mask && r.mask === r.live.leader && r.told === false && alike(r.live, await doc(L4)), JSON.stringify(r));
+  r = await mine('LPB', `select bid_live(null, ${L4}, 300, false)`);
+  ok('outbid: somebody else is told, and nothing says who', r?.status === 'leading' && r.told === true && r.mask !== first.mask && r.live.leader === r.mask && !['outbid_user', 'previous_leader', 'leader_id'].some((k) => k in r || k in r.live), JSON.stringify(r));
+  const text = JSON.stringify([first, r, await doc(L4)]);
+  ok("nobody's account number is in any of it", ![U.LPA, U.LPB, U.LPS].some((id) => text.includes(id)) && !/[0-9a-f]{8}-[0-9a-f]{4}-/.test(text));
+  const history = (await as('anon', `select bidder_mask, amount::float a from bid_history(${L4}, 10)`)).rows;
+  ok('the names are the ones the bid history has', same((await doc(L4)).bids.map((b) => [b.bidder_mask, b.amount]), history.map((b) => [b.bidder_mask, b.a])) && history.length === 2, JSON.stringify(history));
+  q = await one(`select bidder_names($1, array[$2, $3]::uuid[])`, [L4, U.LPA, U.LPB]);
+  ok('and the same one by one', q[U.LPA] === (await one('select bidder_mask($1, $2)', [U.LPA, L4])) && q[U.LPB] === (await one('select bidder_mask($1, $2)', [U.LPB, L4])) && q[U.LPA] !== (await one('select bidder_mask($1, $2)', [U.LPA, L1])), JSON.stringify(q));
+  const theirs = (await as('anon', `select lot_names(${L4}) n`)).rows[0].n, own = (await as('LPA', `select lot_names(${L4}) n`)).rows[0].n;
+  ok('and on its page, and in a list of theirs', same(Object.keys(theirs).sort(), ['leader', 'winner']) && theirs.leader === (await doc(L4)).leader && theirs.winner === null && own.leader === theirs.leader && own.mask === first.mask, JSON.stringify([theirs, own]));
+  ok("a member's own", (await mine('LPA', `select my_mask(${L4})`)) === first.mask && (await mine('LPB', `select my_mask(${L4})`)) === r.mask);
+  q = await lot(L4);
+  const newer = async (rev) => (await as('anon', `select d from live_docs(array[$1::bigint, $2::bigint], array[$3::bigint, null]) d`, [L4, L1, rev])).rows.map((x) => JSON.parse(x.d).id);
+  ok('only those that have changed since the one they have', same(await newer(q.rev), [L1]) && same((await newer(q.rev - 1)).sort(), [L1, L4].sort()));
+  const L5 = await lotOf('Live: a draft', { status: 'draft', published: false }), L6 = await lotOf('Live: to come', { status: 'scheduled', published: false }), L7 = await lotOf('Live: given up on', { status: 'cancelled', published: false }), L8 = await lotOf('Live: taken down', { status: 'cancelled' });
+  ok("never a draft's, or one that was never up", same((await as('anon', `select d from live_docs($1::bigint[]) d`, [[L5, L6, L7, L8]])).rows.map((x) => JSON.parse(x.d).id), [L8]));
+
+  // ---- everyone who's listening hears, several at a time, each message as long as one can be
+  const ear = new pg.Client({ ...PG, database: c.database }); await ear.connect(); const heard = []; ear.on('notification', (m) => heard.push(m.payload)); await ear.query('listen tyrebiter_live');
+  const many = []; for (let i = 0; i < 30; i++) many.push(await lotOf(`Live: many ${i}`));
+  ok('told: how many', (await svc('select live_tell($1)', [[L4, L5, ...many]])) === 31);
+  for (let i = 0; i < 20 && heard.reduce((n, x) => n + JSON.parse(x).length, 0) < 31; i++) { await ear.query('select 1'); await new Promise((ok) => setTimeout(ok, 50)); }
+  q = heard.flatMap((x) => JSON.parse(x));
+  ok('told: each as it is, never one nobody can see, in as few messages as they fit in', q.length === 31 && same(q.find((x) => x.id === L4), await doc(L4)) && !q.some((x) => x.id === L5) && heard.length >= 2 && heard.length <= 3 && heard.every((x) => Buffer.byteLength(x) < 8000), JSON.stringify(heard.map((x) => x.length)));
+  await ear.end();
+
+  // ---- an auction moved for an outage still closes on a minute
+  q = (await c.query(`select extract(epoch from extend_by('2027-06-01 10:00:00+10', 1, '2027-06-01 10:00:00+10'))::int a, extract(epoch from extend_by('2027-06-01 10:00:00+10', 1, '2027-06-01 10:20:07+10'))::int b, extract(epoch from extend_by('2027-06-01 10:00:00+10', 24, '2027-06-01 10:20:07+10'))::int c`)).rows[0];
+  ok("moved auctions: by whole minutes, and at least an hour from now", q.a === 3600 && q.b === 81 * 60 && q.c === 86_400, JSON.stringify(q));
+
+  // ---- the server's own, and what anyone can ask
+  for (const f of [`close_ended()`, `close_wait()`, `live_tell('{1}')`, `lot_failed('close', 1, 'x', 'y')`, `close_or_note(${L4})`, `bidder_names(${L4}, '{}')`, `lot_live_doc((select l from lots l where l.id = ${L4}))`]) {
+    for (const who of ['anon', 'LPA']) { r = await as(who, `select ${f}`); ok(`${who} can't call ${f.split('(')[0]}()`, /permission denied/.test(r.error ?? ''), JSON.stringify(r)); }
+  }
+  for (const who of ['anon', 'LPA']) { r = await as(who, 'select * from lot_failures'); ok(`${who} can't read what failed`, !!r.error || r.rows.length === 0, JSON.stringify(r)); }
+  r = await as('anon', `select bid_live(null, ${L4}, 400, false)`); ok("a visitor can't bid", !!r.error, JSON.stringify(r));
+  await c.query(`update lots set ends_at = now() + interval '9 days' where seller_id = $1 and status = 'live'`, [U.LPS]);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

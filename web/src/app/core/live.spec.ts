@@ -109,6 +109,37 @@ describe('Live prices, as a page follows them', () => {
     expect(told.asked).toHaveLength(2);
   });
 
+  it("once it couldn't be told, it looks as well until it has been again", async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(1);
+    let have = lot(1, 5), now: LiveDoc[] = [];
+    const { live, told, looked } = open({ looks: () => of({ lots: now }) });
+    const news: number[] = [];
+    live.follow({ lots: () => [have], own: true, news: (docs) => { news.push(docs[0].rev); have = { ...have, rev: docs[0].rev }; } });
+    await pass(12_000);
+    // (half an hour to go, and nothing says it isn't being told: it only waits)
+    expect([looked.length, told.asked.length]).toEqual([0, 1]);
+    told.away();
+    await pass(5_100);
+    expect([looked.length, told.asked.length, told.waiting()]).toEqual([1, 2, true]);
+    // it's waiting to be told again, but whoever's to tell it is stuck: what's new is found all the same, each time
+    now = [doc(1, 6)];
+    await pass(5_100);
+    expect(news).toEqual([6]);
+    now = [doc(1, 7)];
+    await pass(5_100);
+    expect(news).toEqual([6, 7]);
+    expect(told.waiting()).toBe(true);
+    // told again: that's enough, and it stops looking
+    told.tell(doc(1, 8));
+    await pass(1_000);
+    expect(news).toEqual([6, 7, 8]);
+    const before = looked.length;
+    now = [doc(1, 9)];
+    await pass(16_000);
+    expect([looked.length, told.waiting()]).toEqual([before, true]);
+    expect(news).toEqual([6, 7, 8]);
+  });
+
   it('"nothing new" at once is nobody keeping it waiting: it looks for itself, never asks again and again', async () => {
     const { live, told, looked } = open();
     live.follow({ lots: () => [lot(1, 5)], own: true, news: () => undefined });

@@ -1,6 +1,6 @@
 import { Injectable, inject, signal, type Signal, type WritableSignal } from '@angular/core';
 import { firstValueFrom, fromEvent, takeUntil } from 'rxjs';
-import { LIVE, askAgainIn, canMove, liveAddress, livePick, lookAddress, lookAgainIn, toFollow, type Followable, type LiveDoc } from '@/lib/livePrices';
+import { LIVE, askAgainIn, canMove, liveAddress, livePick, lookAddress, lookAgainIn, lookAsWell, toFollow, type Followable, type LiveDoc } from '@/lib/livePrices';
 import { Api } from './api';
 import { Steady } from './steady';
 
@@ -42,7 +42,8 @@ export class Held {
 
   async ask(path: string, stop: AbortSignal): Promise<News> {
     const sent = performance.now();
-    const r = await fetch(path, { cache: 'no-store', signal: AbortSignal.any([stop, AbortSignal.timeout(LIVE.wait * 1000)]) });
+    // (nobody's name is on it, their sign-in's cookie included: it's the same question from everyone, and that's all we need to know)
+    const r = await fetch(path, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.any([stop, AbortSignal.timeout(LIVE.wait * 1000)]) });
     if (!r.ok) throw new Error(`${r.status}`);
     const news = (await r.json()) as News;
     this.steady.heard(r, `GET ${path}`, sent);
@@ -53,8 +54,8 @@ export class Held {
 /**
  * Live prices (src/lib/livePrices.ts): a bid is on the page as soon as it's made. Each part of a page that shows prices follows them here,
  * one question at a time: it's kept waiting until something's changed, gives the page the news, and asks again. When it can't be told, it
- * looks for itself every few seconds, and tries again to be told in a while. In an auction's last two minutes it does both: a live
- * service that's stuck can't say that it is. Never while nobody's looking at the page.
+ * looks for itself every few seconds, and tries again to be told in a while, looking as well until it has been. In an auction's last
+ * two minutes it always does both: a live service that's stuck can't say that it is. Never while nobody's looking at the page.
  */
 @Injectable({ providedIn: 'root' })
 export class Live {
@@ -64,7 +65,7 @@ export class Live {
 
   /** From the first render on (never on the server), until it's stopped. `changed`: what there is to follow isn't what it was. */
   follow(f: Following): { changed: () => void; stop: () => void } {
-    let over = false, asked = '', waiting = false;
+    let over = false, asked = '', waiting = false, tries = 0;
     let nudge = () => undefined as void;
     const which = () => toFollow(f.lots(), this.steady.now(), !!f.own);
     const key = (list: readonly Followable[]) => list.map((l) => l.id).join();
@@ -85,7 +86,7 @@ export class Live {
     };
 
     const run = async () => {
-      let tries = 0, hearAt = 0, looked = false;
+      let hearAt = 0, looked = false;
       while (!over) {
         if (document.hidden) {
           await rest(3600);
@@ -132,7 +133,7 @@ export class Live {
     }, 2_000);
     const twice = setInterval(() => {
       const list = which();
-      if (!waiting || document.hidden || lookAgainIn(list, this.steady.now()) > LIVE.close) return;
+      if (!waiting || document.hidden || !lookAsWell(list, this.steady.now(), tries)) return;
       look(list).then((a) => {
         const have = new Map(which().map((l) => [l.id, Number(l.rev ?? 0)])), missed = a.lots.filter((d) => d.rev > (have.get(d.id) ?? d.rev));
         if (over || !missed.length) return;

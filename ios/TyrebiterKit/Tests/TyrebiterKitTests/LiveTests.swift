@@ -3,7 +3,7 @@ import Testing
 @testable import TyrebiterKit
 
 /// Live prices and our clock (build 25), held to the website's own answers (app.json's toFollow, liveAddress, askAgainIn,
-/// lookAgainIn, bidsNow, inFront, bidSaid and ourClock).
+/// lookAgainIn, lookAsWell, bidsNow, inFront, bidSaid and ourClock).
 struct LiveRulesTests {
     static func list(_ key: String) -> [JSON] { MemberWordsTests.list(key) }
     static func rules() throws -> LiveRules { try #require(try Fixture.shared().words.live) }
@@ -22,7 +22,7 @@ struct LiveRulesTests {
 
     @Test func whatsFollowedAndAskedIsTheWebsites() throws {
         let rules = try Self.rules()
-        #expect(rules.most == 60 && rules.wait == 30 && rules.otherwise == 5 && rules.close == 2 && rules.again == [2, 5, 15, 30])
+        #expect(rules.most == 60 && rules.wait == 26 && rules.otherwise == 5 && rules.close == 2 && rules.again == [2, 5, 15, 30])
         #expect(Self.list("toFollow").count == 12 && Self.list("liveAddress").count == 12)
         for c in Self.list("toFollow") {
             let got = rules.toFollow(Self.lots(c["list"]), now: Self.date(c["now"]), own: c["own"] == .bool(true))
@@ -38,6 +38,7 @@ struct LiveRulesTests {
             #expect(abs(got - (c["out"]?.number ?? -1)) < 1e-9, "\(c)")
         }
         for c in Self.list("lookAgainIn") { #expect(rules.lookAgain(Self.lots(c["list"]), now: Self.date(c["now"])) == c["out"]?.number) }
+        for c in Self.list("lookAsWell") { #expect(rules.looksAsWell(Self.lots(c["list"]), now: Self.date(c["now"]), tries: Int(c["tries"]?.number ?? 0)) == c["out"]?.bool) }
     }
 
     @Test func theBidsAndWhosInFrontAreTheWebsites() throws {
@@ -114,6 +115,8 @@ private final class LiveAnswers: Transport, @unchecked Sendable {
     /// How many questions it's keeping waiting now, and how many were let go of.
     let holding = Box(0)
     let dropped = Box(0)
+    /// Looking says nothing's new, whatever is: only being told does.
+    let blind = Box(false)
 
     init(_ mode: Mode) { self.mode = Box(mode) }
 
@@ -130,7 +133,7 @@ private final class LiveAnswers: Transport, @unchecked Sendable {
 
     func send(_ request: APIRequest) async throws -> (Data, Int) {
         asked.value.append(request.path)
-        if request.url.path == "/api/lots/live" { return (body(request.url), 200) }
+        if request.url.path == "/api/lots/live" { return (blind.value ? Data(#"{"now":1,"lots":[]}"#.utf8) : body(request.url), 200) }
         holding.value += 1
         defer { holding.value -= 1 }
         do {
@@ -211,7 +214,7 @@ struct LivePricesTests {
     @Test func itLooksForItselfWhileItCantBeTold() async {
         let service = LiveAnswers(.away)
         let looks = { service.count("/api/lots/live") }, asks = { service.count("/api/live") }
-        var step = 0, before = 0
+        var step = 0, before = 0, since = ContinuousClock.now
         let told = await follow(service) { got in
             switch step {
             case 0 where looks() >= 3:
@@ -220,7 +223,8 @@ struct LivePricesTests {
             case 1 where got.last?.rev == 2:
                 #expect(asks() == 1)
                 steady.value += 10_000
-            case 2 where asks() == 2:
+            // (it's looking again, so when it's next to ask has been settled)
+            case 2 where asks() == 2 && service.paths.last?.hasPrefix("/api/lots/live") == true:
                 before = looks()
                 steady.value += 10_000
             case 3 where looks() >= before + 3:
@@ -228,9 +232,12 @@ struct LivePricesTests {
                 service.mode.value = .told
                 steady.value += 10_000
             case 4 where service.holding.value == 1:
-                before = looks()
+                service.blind.value = true
                 service.rev.value = 3
-            case 5 where got.last?.rev == 3:
+            case 5 where got.last?.rev == 3 && asks() == 4:
+                before = looks()
+                since = .now
+            case 6 where ContinuousClock.now - since > .milliseconds(250):
                 return true
             default:
                 return false
@@ -238,7 +245,29 @@ struct LivePricesTests {
             step += 1
             return false
         }
-        #expect(told.map(\.rev) == [1, 2, 3] && asks() >= 3 && looks() == before, "step \(step)")
+        #expect(told.map(\.rev) == [1, 2, 3] && asks() == 4 && looks() == before, "step \(step)")
+    }
+
+    /// Once it couldn't be told it looks as well while it waits, until it has been again: whoever's keeping it waiting may be stuck.
+    @Test func onceItCouldntBeToldItLooksAsWell() async {
+        let service = LiveAnswers(.away)
+        let asks = { service.count("/api/live") }
+        var step = 0
+        let told = await follow(service) { got in
+            switch step {
+            case 0 where got.count == 1:
+                service.mode.value = .stuck
+                steady.value += 10_000
+            // (waiting to be told again, by something that never will: each new price is found all the same)
+            case 1 where asks() == 2 && service.holding.value == 1: service.rev.value = 2
+            case 2 where got.last?.rev == 2 && asks() == 3 && service.holding.value == 1: service.rev.value = 3
+            case 3 where got.last?.rev == 3: return true
+            default: return false
+            }
+            step += 1
+            return false
+        }
+        #expect(told.map(\.rev) == [1, 2, 3], "step \(step)")
     }
 
     /// "Nothing new" at once isn't being kept waiting for news: whoever's saying so isn't who should be.

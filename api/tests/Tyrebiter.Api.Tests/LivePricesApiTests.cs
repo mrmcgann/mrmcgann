@@ -407,6 +407,12 @@ public sealed class LivePricesApiTests(ApiFactory api)
         // and once it's closed it's closed
         await api.Database.RunAsync("update lots set ends_at = now() - interval '2 seconds' where id = $1", lot);
         await api.Services.GetRequiredService<Closer>().PassAsync();
+        Task<object?> ReportsAsync() => api.Database.RunAsync("select count(*)::int from app_errors where message like $1", $"Listing {lot}: it reached us%");
+        Assert.Equal(HttpStatusCode.BadRequest, (await Bid(client, lot, 900, Ago(1_000))).StatusCode);
+        Assert.Equal(0, await ReportsAsync());
+        // (even one that was in time, if we took too long to put it in: which our team hears about)
         Assert.Equal(HttpStatusCode.BadRequest, (await Bid(client, lot, 900, Ago(4_000))).StatusCode);
+        for (var i = 0; i < 50 && await ReportsAsync() is 0; i++) await Task.Delay(100);
+        Assert.Equal(1, await ReportsAsync());
     }
 }

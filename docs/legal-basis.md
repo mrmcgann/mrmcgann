@@ -3640,3 +3640,29 @@ Sources:
 
 Not done yet: a second city to carry on from if Sydney goes (build 27 of the comparison), and the first website and the Expo app, which are
 being replaced.
+
+## 130. Live prices, and closing on the second (31 December 2026)
+
+A bid is on every screen that's showing the auction as it's made, and an auction closes on the second it says. Trade Me adds two minutes to an
+auction for a bid in its last two, as ours does (section 101); nothing public says how its prices reach its pages, or what it does with a bid sent
+at the very end. eBay counts a bid if it has it before the last second is up. Migration 177.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| An auction closes on the second, by our own clock, and a bid counts if it reaches us before then, whenever it was sent. That's the law's own starting point (a communication is received once it can be retrieved at the address it was sent to, and is presumed to be when it gets there), and the terms say it, so it's agreed as well. "Reaches us" is the moment our edge has it, not when our servers get round to it. | `received_at()` (believed only from the edge, and never more than ten seconds back), `EdgeGuard`; terms s 5, seller terms s 5, Help "Can I leave my bid to the last second?" | Electronic Transactions (Queensland) Act 2001 s 24 (and each state's own) |
+| So that's true in practice, nothing's settled for a second after the close: a bid that was in time and is still being put in goes first, and like any late bid it gives everyone two more minutes. If we ever took longer than that over one, Site health says so, with the listing. | `close_pause()`, `close_ended()`; `TradeEndpoints.InTimeAsync` | ACL ss 18, 29 (what the terms promise is what happens) |
+| Every countdown goes by our clock, on the website and in both apps, however wrong the device's own is, and part of a second left is shown as a second left. A screen never says an auction's over while it's open, or open once it's over. | `src/lib/serverClock.ts`, the kits' `ServerClock` | ACL ss 18, 29 |
+| Nothing closes while people can't bid, or until the auctions due then have been given their extra time (section 129): closing on the second changed nothing about that. | `Closer.HeldAsync()` | |
+| A bid still goes in by a step of its own, with the amount said back first, and can be withdrawn until the close, so a slip of the finger can be put right before it binds. | Section 103's confirm step, `withdraw_live()` | Electronic Transactions (Queensland) Act 2001 s 26D; Sale of Goods Act 1896 (Qld) s 59 |
+| Nobody's account number goes out with a listing. Until this was built, whoever was in front of an auction, and whoever won it, went out by their account number with the listing's data (never on a page). It's the same number on every listing, and the same as the seller's on what they sell, so somebody reading the data could have followed one person from auction to auction. Now it's the made-up name their bids go by on that listing alone. Nothing was live, so nobody's information was ever exposed and there's nothing to notify. | `lot_live_doc()`, `lot_names()`, `PublicEndpoints.Card()`; `liveprices.test.mjs` and the DB test's live prices block hold it | APPs 6 and 11; Privacy Act 1988 Pt IIIC |
+| Live prices know which listings are being asked about, never by whom: the question has nothing about the member on it, not even their sign-in's cookie, and nothing about it is kept. | `core/live.ts` (`credentials: 'omit'`), the kits' `hear()`, `LiveHub` | APP 3 |
+| Members are told: the terms and seller terms (section 5 of each), and Help's two questions. Privacy is unchanged: nothing new is collected. | `src/content/marketplace.ts` | |
+
+Sources:
+- Electronic Transactions (Queensland) Act 2001, ss 24, 26B to 26E: https://www.legislation.qld.gov.au/view/whole/html/inforce/current/act-2001-042
+- Trade Me on bids in the last two minutes: https://help.trademe.co.nz/hc/en-us/articles/360007001132 and https://help.trademe.co.nz/hc/en-us/articles/360007263411
+- eBay on bidding at the end of an auction: https://community.ebay.com/forum/ask-a-mentor-57913/topic/bidding-and-real-time-auction-242849/ and https://www.ebay.com/help/buying/bidding/bidding?id=4003
+- How it's done: Fastly, Request collapsing: https://www.fastly.com/documentation/guides/concepts/cache/request-collapsing; GoDaddy on going from asking to being told: https://www.godaddy.com/resources/news/how-we-eliminated-ddos-false-positives-with-server-sent-events; PostgreSQL's notifications under load: https://recall.ai/blog/postgres-listen-notify-does-not-scale and https://dbos.dev/blog/postgres-listen-notify-scalability; Cloud Run's requests at once: https://docs.cloud.google.com/run/docs/about-concurrency
+
+Not done yet: the same proven on Google Cloud and through Fastly itself before launch, and the first website and the Expo app, which still ask every few seconds
+(they're being replaced).

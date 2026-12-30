@@ -20,7 +20,7 @@ import java.time.Instant
  * Live prices (build 25): a screen that's showing a listing asks what's newer than what it has, and is kept waiting until there's
  * something, so a bid is on it as soon as it's made (GET /api/live). When it can't be told it looks for itself every few seconds.
  * The numbers are shared.json's words.live and the rules the website's (src/lib/livePrices.ts), held to its answers by app.json's
- * toFollow, liveAddress, askAgainIn, lookAgainIn, bidsNow and inFront. The iPhone app's LivePrices.
+ * toFollow, liveAddress, askAgainIn, lookAgainIn, lookAsWell, bidsNow and inFront. The iPhone app's LivePrices.
  */
 @Serializable
 data class LiveRules(
@@ -55,6 +55,10 @@ data class LiveRules(
     /** lookAgainIn(): and how long until it next looks for itself meanwhile, by what's closing soonest. */
     fun lookAgain(list: List<Followed>, now: Instant): Double =
         if (list.any { l -> l.endsAt != null && l.endsAt.toEpochMilli() - now.toEpochMilli() < near * 1_000 }) close else otherwise
+
+    /** lookAsWell(): whether it looks for itself as well while it waits to be told: in an auction's last two minutes, and once it
+     *  couldn't be told ([tries]), until it has been again. */
+    fun looksAsWell(list: List<Followed>, now: Instant, tries: Int): Boolean = tries > 0 || lookAgain(list, now) <= close
 
     companion object {
         /** liveAddress(): each listing's number and the copy the screen has. [bids]: with its last ten; [extra]: something the screen
@@ -98,8 +102,9 @@ internal data class LiveNews(val lots: List<LiveState>)
 
 /**
  * Follows what a screen shows, as the website does (web/src/app/core/live.ts): one question at a time, kept waiting until something's
- * changed, then asked again. When it can't be told it looks for itself every few seconds, and tries again to be told in a while; in
- * an auction's last two minutes it does both, since a live service that's stuck can't say that it is.
+ * changed, then asked again. When it can't be told it looks for itself every few seconds, and tries again to be told in a while,
+ * looking as well until it has been; in an auction's last two minutes it always does both, since a live service that's stuck can't
+ * say that it is.
  */
 class LivePrices(private val api: TyrebiterApi, val rules: LiveRules, private val random: () -> Double = Math::random) {
     private class Away(val tries: Int, val until: Double)
@@ -127,15 +132,15 @@ class LivePrices(private val api: TyrebiterApi, val rules: LiveRules, private va
             val hear = may && (sure || looked)
             looked = !sure
             try {
-                val docs = if (hear) heard(list, bids, extra) else api.look(LiveRules.look(list, bids))
+                val (docs, told) = if (hear) heard(list, bids, extra) else api.look(LiveRules.look(list, bids)) to false
                 currentCoroutineContext().ensureActive()
                 if (docs.isNotEmpty()) news(docs)
                 val took = (clock.steady() - began) / 1_000
                 if (!hear) {
                     rest(if (may) rules.gap else rules.lookAgain(rules.toFollow(lots(), clock.now(), own), clock.now()))
-                } else if (docs.isNotEmpty() || took >= rules.gap) {
-                    // told: not more often than anyone could read
-                    away.remove(extra)
+                } else if (!told || docs.isNotEmpty() || took >= rules.gap) {
+                    // told (or found by looking while it waited): not more often than anyone could read
+                    if (told) away.remove(extra)
                     rest(rules.gap - took)
                 } else {
                     // "nothing new" at once isn't being kept waiting for news: whoever's saying it isn't who should be
@@ -159,14 +164,15 @@ class LivePrices(private val api: TyrebiterApi, val rules: LiveRules, private va
 
     private suspend fun rest(seconds: Double) = delay((maxOf(0.0, seconds) * 1_000).toLong())
 
-    /** Told what's changed; or, in an auction's last two minutes, found by looking while it waits. */
-    private suspend fun heard(list: List<Followed>, bids: Boolean, extra: Boolean): List<LiveState> = coroutineScope {
+    /** Told what's changed (true with it); or, when it looks as well (lookAsWell()), found by looking while it waits. */
+    private suspend fun heard(list: List<Followed>, bids: Boolean, extra: Boolean): Pair<List<LiveState>, Boolean> = coroutineScope {
+        val tries = away[extra]?.tries ?: 0
         val told = async { runCatching { api.hear(LiveRules.address(list, bids, extra), rules.wait) } }
         val looking = async {
             var found = emptyList<LiveState>()
             while (found.isEmpty()) {
                 rest(rules.otherwise)
-                if (rules.lookAgain(list, api.clock.now()) > rules.close) continue
+                if (!rules.looksAsWell(list, api.clock.now(), tries)) continue
                 found = try {
                     api.look(LiveRules.look(list, bids))
                 } catch (c: CancellationException) {
@@ -177,7 +183,7 @@ class LivePrices(private val api: TyrebiterApi, val rules: LiveRules, private va
             }
             found
         }
-        val got = select { told.onAwait { it }; looking.onAwait { Result.success(it) } }
+        val got = select { told.onAwait { a -> a.map { it to true } }; looking.onAwait { Result.success(it to false) } }
         told.cancel()
         looking.cancel()
         got.getOrThrow()

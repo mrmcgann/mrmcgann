@@ -16,6 +16,8 @@ export const DB = {
 
 /** Where the API being tested answers. */
 export const API = process.env.LOAD_API || 'http://127.0.0.1:5080';
+/** And live prices, on servers of their own (api.sh live), or the stand-in edge in front of them (tests/breaks/edge.mjs). */
+export const LIVE = process.env.LOAD_LIVE || 'http://127.0.0.1:5090';
 
 /** How big the made-up Tyrebiter is. Every count can be changed from outside, e.g. LIVE=20000. */
 const n = (name, fallback) => Number(process.env[name] || fallback);

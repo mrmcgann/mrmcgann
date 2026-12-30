@@ -44,17 +44,18 @@ filled).
 
    ```sh
    bash tests/load/api.sh
-   node --experimental-strip-types tests/load/rush.mjs look members snipe closing flood --save after
+   bash tests/load/api.sh live     # and live prices, in another
+   node --experimental-strip-types tests/load/rush.mjs look members snipe watching closing flood --save after
    node --experimental-strip-types tests/load/check.mjs
    ```
 
-Other places: `LOAD_PGHOST`, `LOAD_PGPORT`, `LOAD_PGUSER`, `LOAD_PGDATABASE`, `LOAD_API`, `LOAD_SITE`.
+Other places: `LOAD_PGHOST`, `LOAD_PGPORT`, `LOAD_PGUSER`, `LOAD_PGDATABASE`, `LOAD_API`, `LOAD_LIVE`, `LOAD_SITE`.
 
 ## What each one does
 
 | | |
 | --- | --- |
-| `rush.mjs` | the rush itself. `look`: people browsing; `members`: people logged in, watching and bidding; `snipe`: hundreds bidding on one listing in its last seconds; `closing`: thousands of auctions closing at the same moment while people look round; `flood`: many more people than one server can take, then whether it recovers; `break`: its database gone, stuck and slow in the middle of it, with the API on a cable (`tests/breaks/README.md`); `each`: what one of each kind of page costs. Its first twelve seconds aren't counted, as a server that's just started costs several times as much (`--cold yes` counts them). `--seconds`, `--people`, `--bidders`, `--closings`, `--flood`, `--save name` |
+| `rush.mjs` | the rush itself. `look`: people browsing; `members`: people logged in, watching and bidding; `snipe`: hundreds bidding on one listing in its last seconds; `watching`: hundreds of people with one auction open while others bid on it, and how long until each bid is on every one of their screens (`--watching`, `--every`, or `--rush 8` for that many of them bidding at once; with `LOAD_LIVE` at the stand-in edge, `tests/breaks/edge.mjs`, thousands of them); `closing`: thousands of auctions closing on the same second while people look round, and how long after it each is closed on every screen; `flood`: many more people than one server can take, then whether it recovers; `break`: its database gone, stuck and slow in the middle of it, with the API on a cable (`tests/breaks/README.md`); `each`: what one of each kind of page costs. Its first twelve seconds aren't counted, as a server that's just started costs several times as much (`--cold yes` counts them). `--seconds`, `--people`, `--bidders`, `--closings`, `--flood`, `--save name` |
 | `check.mjs` | afterwards, every auction anybody bid on is held to the rules: the right person leads, nobody paid more than they said they would, each sale has one invoice, nobody's told twice, what searches read is what's for sale |
 | `site.mjs` | the website's own server (`cd web && npx ng build`, then `API_ORIGIN=http://127.0.0.1:5080 PORT=4300 node web/dist/web/server/server.mjs`) |
 | `pages.mjs` | every page's data, one at a time: which are slow, and which have grown too big. Run it after adding a page |

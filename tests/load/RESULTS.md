@@ -78,8 +78,43 @@ as a fault, 13.6 MB of it in 40 seconds from one server; it says so once now, an
 
 The rest was run again with it, and costs the same as above.
 
+## Live prices, and closing on the second (31 December 2026)
+
+Everyone with an auction open is asking what's new and is kept waiting until something is. The same small machine, now with the server
+that answers them on it as well ([results/live.json](results/live.json)):
+
+| | Half of them had it after | 95 in 100 | The last of them |
+| --- | --- | --- | --- |
+| 900 people watching one auction, each asking for themselves, a bid every 0.4 seconds | 48 thousandths of a second | 77 | 108 |
+| The same, with 8 of them bidding on it at once, two or three times a second each | 45 | 82 | 130 |
+| 600 watching, 60 of them bidding at once | 36 | 59 | 100 |
+| 5,000 people watching through the stand-in edge, which asks once for all of them | 182 | 354 | 508 |
+
+That's from the bidder pressing the button to the price on somebody else's screen, everything between them on this one machine but the
+internet itself. Everybody had the right price at the end, every time. Through the edge a bid costs live prices 4 thousandths of a second
+of processor however many people are watching; without it, 0.08 for each of them.
+
+With everybody's price a moment old instead of up to a second, more bids go in: of 8 people pressing "Place bid" at once, 6 in 10 bids were
+taken and the rest were told it had just gone up. With 60 at once it's 15 in 100, since only one of them can be next.
+
+Auctions that all close on the same second, and how long after it each was closed on every screen (the first second is on purpose, so a bid
+that reached us in time is in first):
+
+| | Half after | The last after | Everyone emailed or told |
+| --- | --- | --- | --- |
+| 200, while people search as fast as this machine can answer them | 1.9 s | 2.1 s | 5 s |
+| 3,000, with nothing else going on | 4.5 s | 7.1 s | 29 s |
+| 3,000, while people search as fast as this machine can answer them | 9.2 s | 15.6 s | 42 s |
+
+It was the clock's next minute before, up to a minute late, and then 16 seconds for the 3,000. The ones with bids on them go first. On this
+machine the database closes about 400 a second with both processors to itself; production's has at least twice as many.
+
+Two things made it slow at first and were put right: each few it closed began by looking through everything that was due for a kind of sale
+we don't have, and one at a time was closing them where the database can take three.
+
+The rest of the rush was run again with live prices on: each answer costs within a tenth of what it did, and the machine gave about a tenth
+fewer of them a second, since it had one more server to run.
+
 ## What's left
 
-- An auction closes at the clock's next minute, not on the second it's due (build 25).
-- A live price is kept for a second, so in a listing's last seconds most bids are told the price has moved (build 25).
 - The same test on the real thing, in Google Cloud, before launch: this machine can't say how many people production takes.

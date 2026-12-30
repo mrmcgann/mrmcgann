@@ -4,7 +4,7 @@ import Observation
 /// Live prices (build 25): a screen that's showing a listing asks what's newer than what it has, and is kept waiting until
 /// there's something, so a bid is on it as soon as it's made (GET /api/live). When it can't be told it looks for itself every few
 /// seconds. The numbers are shared.json's words.live and the rules the website's (src/lib/livePrices.ts), held to its answers by
-/// app.json's toFollow, liveAddress, askAgainIn, lookAgainIn, bidsNow and inFront.
+/// app.json's toFollow, liveAddress, askAgainIn, lookAgainIn, lookAsWell, bidsNow and inFront.
 public struct LiveRules: Decodable, Sendable, Hashable {
     /// The most listings followed in one go.
     public var most: Int
@@ -57,6 +57,10 @@ public struct LiveRules: Decodable, Sendable, Hashable {
     public func lookAgain(_ list: [Followed], now: Date) -> Double {
         list.contains { l in l.endsAt.map { $0.timeIntervalSince(now) < near } ?? false } ? close : otherwise
     }
+
+    /// lookAsWell(): whether it looks for itself as well while it waits to be told: in an auction's last two minutes, and once it
+    /// couldn't be told (`tries`), until it has been again.
+    public func looksAsWell(_ list: [Followed], now: Date, tries: Int) -> Bool { tries > 0 || lookAgain(list, now: now) <= close }
 
     /// bidsNow(): a listing's bids as they are now: the last ten, as we're told them, then the older ones the screen has.
     public static func bidsNow(_ last: [BidRow], had: [BidRow]) -> [BidRow] {
@@ -135,7 +139,8 @@ extension TyrebiterAPI {
 
 /// Follows what a screen shows, as the website does (web/src/app/core/live.ts): one question at a time, kept waiting until
 /// something's changed, then asked again. When it can't be told it looks for itself every few seconds, and tries again to be told in
-/// a while; in an auction's last two minutes it does both, since a live service that's stuck can't say that it is.
+/// a while, looking as well until it has been; in an auction's last two minutes it always does both, since a live service that's stuck
+/// can't say that it is.
 @MainActor
 public final class LivePrices {
     private let api: TyrebiterAPI
@@ -168,15 +173,15 @@ public final class LivePrices {
             let hear = may && (sure || looked)
             looked = !sure
             do {
-                let docs = hear ? try await heard(list, bids: bids, extra: extra) : try await api.look(LiveRules.look(list, bids: bids))
+                let (docs, told) = hear ? try await heard(list, bids: bids, extra: extra) : (try await api.look(LiveRules.look(list, bids: bids)), false)
                 if Task.isCancelled { return }
                 if !docs.isEmpty { news(docs) }
                 let took = (clock.steady() - began) / 1000
                 if !hear {
                     await rest(may ? rules.gap : rules.lookAgain(rules.toFollow(lots(), now: clock.now, own: own), now: clock.now))
-                } else if !docs.isEmpty || took >= rules.gap {
-                    // told: not more often than anyone could read
-                    away[extra] = nil
+                } else if !told || !docs.isEmpty || took >= rules.gap {
+                    // told (or found by looking while it waited): not more often than anyone could read
+                    if told { away[extra] = nil }
                     await rest(rules.gap - took)
                 } else {
                     // "nothing new" at once isn't being kept waiting for news: whoever's saying it isn't who should be
@@ -199,20 +204,20 @@ public final class LivePrices {
 
     private func rest(_ seconds: Double) async { try? await Task.sleep(for: .seconds(max(0, seconds))) }
 
-    /// Told what's changed; or, in an auction's last two minutes, found by looking while it waits.
-    private func heard(_ list: [Followed], bids: Bool, extra: Bool) async throws -> [LiveState] {
-        let api = api, rules = rules
-        return try await withThrowingTaskGroup(of: [LiveState].self) { either in
-            either.addTask { try await api.hear(LiveRules.address(list, bids: bids, extra: extra), within: rules.wait) }
+    /// Told what's changed; or, when it looks as well (lookAsWell()), found by looking while it waits.
+    private func heard(_ list: [Followed], bids: Bool, extra: Bool) async throws -> (docs: [LiveState], told: Bool) {
+        let api = api, rules = rules, tries = away[extra]?.tries ?? 0
+        return try await withThrowingTaskGroup(of: (docs: [LiveState], told: Bool).self) { either in
+            either.addTask { (try await api.hear(LiveRules.address(list, bids: bids, extra: extra), within: rules.wait), true) }
             either.addTask {
                 while true {
                     try await Task.sleep(for: .seconds(rules.otherwise))
-                    if rules.lookAgain(list, now: api.clock.now) > rules.close { continue }
-                    if let found = try? await api.look(LiveRules.look(list, bids: bids)), !found.isEmpty { return found }
+                    if !rules.looksAsWell(list, now: api.clock.now, tries: tries) { continue }
+                    if let found = try? await api.look(LiveRules.look(list, bids: bids)), !found.isEmpty { return (found, false) }
                 }
             }
             defer { either.cancelAll() }
-            return try await either.next() ?? []
+            return try await either.next() ?? ([], true)
         }
     }
 }

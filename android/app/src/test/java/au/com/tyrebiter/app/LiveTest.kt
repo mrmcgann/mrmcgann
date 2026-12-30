@@ -64,7 +64,7 @@ import kotlin.math.abs
 
 /**
  * Live prices and our clock (build 25), held to the website's own answers (app.json's toFollow, liveAddress, askAgainIn,
- * lookAgainIn, bidsNow, inFront, bidSaid and ourClock); and following what's on a screen, with the network pretended and the waits made
+ * lookAgainIn, lookAsWell, bidsNow, inFront, bidSaid and ourClock); and following what's on a screen, with the network pretended and the waits made
  * small. How long things take is by a clock the test moves ([steady]), so a busy machine changes nothing. The iPhone app's LiveTests are
  * the same.
  */
@@ -84,7 +84,7 @@ class LiveTest {
 
     @Test fun whatsFollowedAndAskedIsTheWebsites() {
         val rules = shared.words.live
-        assertEquals(LiveRules(most = 60, wait = 30.0, gap = 0.5, near = 120.0, close = 2.0, otherwise = 5.0, again = listOf(2.0, 5.0, 15.0, 30.0), soon = 60.0), rules)
+        assertEquals(LiveRules(most = 60, wait = 26.0, gap = 0.5, near = 120.0, close = 2.0, otherwise = 5.0, again = listOf(2.0, 5.0, 15.0, 30.0), soon = 60.0), rules)
         assertTrue(list("toFollow").size == 12 && list("liveAddress").size == 12)
         for (c in list("toFollow")) {
             val got = rules.toFollow(lots(c["list"]), c.at("now"), c.bool("own"))
@@ -96,6 +96,7 @@ class LiveTest {
         }
         for (c in list("askAgainIn")) assertEquals("$c", c.num("out")!!, rules.askAgain(c.num("tries")!!.toInt(), c.num("random")!!), 1e-9)
         for (c in list("lookAgainIn")) assertEquals("$c", c.num("out")!!, rules.lookAgain(lots(c["list"]), c.at("now")), 0.0)
+        for (c in list("lookAsWell")) assertEquals("$c", c.bool("out"), rules.looksAsWell(lots(c["list"]), c.at("now"), c.num("tries")!!.toInt()))
     }
 
     @Test fun theBidsAndWhosInFrontAreTheWebsites() {
@@ -188,6 +189,8 @@ class LiveTest {
         val paths: MutableList<String> = Collections.synchronizedList(mutableListOf())
         /** How many questions it's keeping waiting now. */
         val holding = AtomicInteger()
+        /** Looking says nothing's new, whatever is: only being told does. */
+        @Volatile var blind = false
         fun count(start: String) = synchronized(paths) { paths.count { it.startsWith(start) } }
 
         /** One listing's asked about in these: news when there's a newer copy than theirs. */
@@ -202,7 +205,7 @@ class LiveTest {
             val theirs = r.url.queryParameter("l")!!.substringAfter('.').substringBefore(',').toLong()
             fun say(lots: String) = Response.Builder().request(r).protocol(Protocol.HTTP_2).code(200).message("")
                 .body("""{"now":1,"lots":[$lots]}""".toResponseBody("application/json".toMediaType())).build()
-            if (r.url.encodedPath == "/api/lots/live") return say(lots(theirs))
+            if (r.url.encodedPath == "/api/lots/live") return say(if (blind) "" else lots(theirs))
             holding.incrementAndGet()
             try {
                 while (true) {
@@ -279,14 +282,36 @@ class LiveTest {
         fun looks() = service.count("/api/lots/live")
         fun asks() = service.count("/api/live")
         var before = 0
+        var since = 0L
         val steps = listOf<(List<LiveState>) -> Boolean>(
             { got ->
                 (looks() >= 3).also { if (it) assertTrue("${service.paths}", asks() == 1 && service.paths.first() == "/api/live?l=7.0" && got.map { l -> l.rev } == listOf(1L)); if (it) service.rev.set(2) }
             },
             { got -> (got.last().rev == 2L).also { if (it) { assertEquals(1, asks()); steady += 10_000 } } },
-            { (asks() == 2).also { if (it) { before = looks(); steady += 10_000 } } },
+            // (it's looking again, so when it's next to ask has been settled)
+            { (asks() == 2 && service.paths.last().startsWith("/api/lots/live")).also { if (it) { before = looks(); steady += 10_000 } } },
             { (looks() >= before + 3).also { if (it) { assertEquals(2, asks()); service.mode = Answers.Mode.Told; steady += 10_000 } } },
-            { (service.holding.get() == 1).also { if (it) { before = looks(); service.rev.set(3) } } },
+            { (service.holding.get() == 1).also { if (it) { service.blind = true; service.rev.set(3) } } },
+            { got -> (got.last().rev == 3L && asks() == 4).also { if (it) { before = looks(); since = System.nanoTime() } } },
+            { System.nanoTime() - since > 250_000_000 },
+        )
+        var step = 0
+        val told = follow(service) { got ->
+            if (steps[step](got)) step++
+            step == steps.size
+        }
+        assertTrue("step $step: ${service.paths}", told.map { it.rev } == listOf(1L, 2L, 3L) && asks() == 4 && looks() == before)
+    }
+
+    /** Once it couldn't be told it looks as well while it waits, until it has been again: whoever's keeping it waiting may be stuck. */
+    @Test fun onceItCouldntBeToldItLooksAsWell() {
+        val service = Answers(Answers.Mode.Away)
+        fun asks() = service.count("/api/live")
+        val steps = listOf<(List<LiveState>) -> Boolean>(
+            { got -> (got.size == 1).also { if (it) { service.mode = Answers.Mode.Stuck; steady += 10_000 } } },
+            // (waiting to be told again, by something that never will: each new price is found all the same)
+            { (asks() == 2 && service.holding.get() == 1).also { if (it) service.rev.set(2) } },
+            { got -> (got.last().rev == 2L && asks() == 3 && service.holding.get() == 1).also { if (it) service.rev.set(3) } },
             { got -> got.last().rev == 3L },
         )
         var step = 0
@@ -294,7 +319,7 @@ class LiveTest {
             if (steps[step](got)) step++
             step == steps.size
         }
-        assertTrue("step $step: ${service.paths}", told.map { it.rev } == listOf(1L, 2L, 3L) && asks() >= 3 && looks() == before)
+        assertTrue("step $step: ${service.paths}", told.map { it.rev } == listOf(1L, 2L, 3L))
     }
 
     /** "Nothing new" at once isn't being kept waiting for news: whoever's saying so isn't who should be. */

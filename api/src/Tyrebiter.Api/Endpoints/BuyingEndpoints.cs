@@ -26,7 +26,7 @@ public static class BuyingEndpoints
     /// made-up names their bids go by on it (<c>leader</c>, <c>winner</c>, <c>mask</c>).
     /// </summary>
     internal static string Mine => $"""
-        {PublicEndpoints.Card("l")} || lot_names(l) || jsonb_build_object(
+        {PublicEndpoints.Card("l")} || lot_names(l.id) || jsonb_build_object(
                   'watched', w.lot_id is not null, 'remind', coalesce(w.remind, false), 'remind_hours', w.remind_hours, 'note', w.note,
                   'added_at', coalesce(w.created_at, b.updated_at), 'my_max', b.max_amount, 'my_auto', b.auto, 'is_seller', l.seller_id is not distinct from auth.uid(),
                   'invoice_id', case when l.winner_id = auth.uid() then (select i.id from invoices i where i.lot_id = l.id and i.buyer_id = auth.uid() order by i.created_at desc limit 1) end,

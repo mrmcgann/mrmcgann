@@ -382,7 +382,8 @@ language plpgsql security definer set search_path = public as $$
 declare l record; n int := 0;
   v_offer_days int := setting_num('auction','offer_days')::int;
 begin
-  perform reveal_tenders(p_limit);
+  -- (the marketplace takes none, and looking for them goes through everything that's due)
+  if not platform_mode() then perform reveal_tenders(p_limit); end if;
   for l in select lots.id from lots
            where status = 'live' and ends_at <= now() and (ends_at <= now() - close_pause() or live_state is not null or method = 'tender')
              and live_state is distinct from 'waiting' and not exists (select 1 from lot_failures f where f.what = 'close' and f.lot_id = lots.id and f.again_at > now())
@@ -420,7 +421,7 @@ begin
 end $$;
 
 -- Some of the auctions that are due, closed: how many, or -1 when enough servers are closing them already. On the hour there can
--- be thousands: three servers at a time do them, a few in each transaction, so whoever's bidding elsewhere never waits on it
+-- be thousands: three at a time from every server together, a few in each transaction, so whoever's bidding elsewhere never waits
 -- and each one is on its bidders' screens as soon as it's done.
 create or replace function public.close_ended(p_limit int default 20) returns int
 language plpgsql security definer set search_path = public as $$
@@ -551,11 +552,12 @@ comment on column public.lots.rev is 'Goes up by one when something a screen sho
 
 -- The made-up names some members' bids go by on a listing: bidder_mask()'s, all of them at once.
 create or replace function public.bidder_names(p_lot bigint, p_who uuid[]) returns jsonb
-language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_object_agg(w, initcap(translate(substr(h, 1, 4 + get_byte(decode(h, 'hex'), 0) % 4), '0123456789abcdef', 'aeiourstnlmkdbch'))
+language plpgsql stable security definer set search_path = public as $$
+begin
+  return (select coalesce(jsonb_object_agg(w, initcap(translate(substr(h, 1, 4 + get_byte(decode(h, 'hex'), 0) % 4), '0123456789abcdef', 'aeiourstnlmkdbch'))
       || ' ' || initcap(translate(substr(h, 9, 5 + get_byte(decode(h, 'hex'), 1) % 4), '0123456789abcdef', 'naeltroiskmhduvy'))), '{}'::jsonb)
-  from (select w, md5(s.value || ':' || w::text || ':' || p_lot::text) h from unnest(p_who) w, app_secrets s where s.key = 'bidder_salt' and w is not null) x;
-$$;
+    from (select w, md5(s.value || ':' || w::text || ':' || p_lot::text) h from unnest(p_who) w, app_secrets s where s.key = 'bidder_salt' and w is not null) x);
+end $$;
 
 -- What a screen shows of a listing as it changes, and its last ten bids. Who's in front, and who won, are the made-up names the
 -- bid history has for them on this listing (a member's own is my_mask()): an account number would be the same on every listing
@@ -613,12 +615,15 @@ begin
   return bidder_names(p_lot, array[auth.uid()]) ->> auth.uid()::text;
 end $$;
 
-create or replace function public.lot_names(l public.lots) returns jsonb
+-- Who's in front and who won, by those names, on a listing's page and in a member's own lists; and the member's own name on it.
+create or replace function public.lot_names(p_lot bigint) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare v_names jsonb := bidder_names(l.id, array[l.leader_id, l.winner_id, auth.uid()]);
+declare v_leader uuid; v_winner uuid; v_me uuid := auth.uid(); v_names jsonb := '{}';
 begin
-  return jsonb_build_object('leader', v_names ->> l.leader_id::text, 'winner', case when l.sold_via in ('auction', 'buy_now') then v_names ->> l.winner_id::text end,
-    'mask', v_names ->> auth.uid()::text);
+  select leader_id, case when sold_via in ('auction', 'buy_now') then winner_id end into v_leader, v_winner from lots where id = p_lot;
+  if coalesce(v_leader, v_winner, v_me) is not null then v_names := bidder_names(p_lot, array[v_leader, v_winner, v_me]); end if;
+  return jsonb_build_object('leader', v_names ->> v_leader::text, 'winner', v_names ->> v_winner::text)
+    || case when v_me is null then '{}' else jsonb_build_object('mask', v_names ->> v_me::text) end;
 end $$;
 
 -- A bid, and a bid withdrawn, answered with the listing as it left it, as everyone's told of it. (told: somebody else was
@@ -640,16 +645,16 @@ begin
 end $$;
 
 revoke all on function public.received_at(), public.close_pause(), public.lot_failed(text, bigint, text, text), public.close_or_note(bigint), public.close_wait(), public.close_ended(int), public.bidder_names(bigint, uuid[]), public.lot_live_doc(public.lots),
-  public.live_docs(bigint[], bigint[]), public.live_tell(bigint[]), public.my_mask(bigint), public.lot_names(public.lots), public.bid_live(text, bigint, numeric, boolean), public.withdraw_live(bigint) from public, anon, authenticated;
+  public.live_docs(bigint[], bigint[]), public.live_tell(bigint[]), public.my_mask(bigint), public.lot_names(bigint), public.bid_live(text, bigint, numeric, boolean), public.withdraw_live(bigint) from public, anon, authenticated;
 grant execute on function public.received_at(), public.close_pause(), public.lot_failed(text, bigint, text, text), public.close_or_note(bigint), public.close_wait(), public.close_ended(int), public.bidder_names(bigint, uuid[]), public.lot_live_doc(public.lots),
   public.live_docs(bigint[], bigint[]), public.live_tell(bigint[]) to service_role;
-grant execute on function public.live_docs(bigint[], bigint[]) to anon, authenticated;
-grant execute on function public.my_mask(bigint), public.lot_names(public.lots), public.bid_live(text, bigint, numeric, boolean), public.withdraw_live(bigint) to authenticated, service_role;
+grant execute on function public.live_docs(bigint[], bigint[]), public.lot_names(bigint) to anon, authenticated, service_role;
+grant execute on function public.my_mask(bigint), public.bid_live(text, bigint, numeric, boolean), public.withdraw_live(bigint) to authenticated, service_role;
 
 -- What the public may call without logging in, reviewed: the listings as they change are what anyone looking at them sees.
 create or replace function public.public_function_allowlist() returns text[]
 language sql immutable set search_path = public as $$
   select array['auction_calendar', 'bid_history', 'deposit_for', 'is_admin', 'lot_facets', 'lot_videos_public', 'lot_watchers', 'pay_mode',
     'price_estimate', 'sale_stats', 'search_lots', 'member_profile', 'lot_seller_card', 'store_page', 'status_page', 'ad_served', 'lot_background', 'lot_ratings', 'lot_report',
-    'lot_listing_offers_shown', 'live_docs']
+    'lot_listing_offers_shown', 'live_docs', 'lot_names']
 $$;

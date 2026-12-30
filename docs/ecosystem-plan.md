@@ -45,7 +45,7 @@ wait for it, parts 34, 36 and 37), with who to work with for inspections and mec
 6. **Trade Me's standard, every row** (built, but for what waits on a company or a price: each part says).
 7. **As solid as Trade Me's, or better** (now, to June 2027). Twelve builds, numbered on from the comparison's:
    23, a launch-day rush (built: part 1); 24, when something breaks, the rest keeps working (built: part 2); 25, live prices the moment
-   they change; 26, safe updates that undo themselves; 27, a backup city; 28, knowing before members do; 29, security,
+   they change, and closing on the second (built: part 3); 26, safe updates that undo themselves; 27, a backup city; 28, knowing before members do; 29, security,
    ready for an outside test; 30, accessibility; 31, robot testers on every change (and on other days: `tests/another-day.sh`); 32, our own numbers, asked in plain
    English; 33, market data and online ad booking, ready for a company and prices; 34, the move, rehearsed (the data and
    photos, the clocks and sign-in switched over). Then Zendesk, and the launch gate.
@@ -1752,7 +1752,7 @@ could take, through the real API and the real website, before anything was chang
 On one small shared machine: a search costs under 6 thousandths of a second of processor where it cost 457, 48 people looking round get 499 answers a second where
 they got 8, 3,000 auctions closing together are all closed in 16 seconds with everyone told in 49, and every auction was right afterwards.
 
-Not yet: the same test in Google Cloud before launch; closing on the second and live prices (build 25).
+Not yet: the same test in Google Cloud before launch.
 
 ## Stage 7, part 2: when something breaks (built)
 
@@ -1782,4 +1782,26 @@ the website's would have failed between January and March; they hold on any day 
 
 Not yet: a second city (build 27).
 
-Next: build 25, live prices the moment they change, and closing on the second.
+## Stage 7, part 3: live prices, and closing on the second (built)
+
+Rory (31 December 2026 in Auckland): "Okay next please". Migration 177; register section 130; CLAUDE.md, "Live prices, and closing on the
+second"; what a crowd and a breakage showed is in `tests/load/RESULTS.md` and `tests/breaks/README.md`.
+
+- **A bid is on every screen as it's made**: the listing's page, the watchlist, the seller's own listings, and cards in search that close within
+  the hour; on the website, the iPhone, the iPad, the Apple Watch and Android. Nobody refreshes, and nothing asks over and over: each screen asks
+  what's new and is kept waiting until something is, and Fastly asks us once for everyone looking at the same auction. With 900 people watching
+  one auction on one small shared machine, half have each bid within 48 thousandths of a second of the button being pressed, and the last of
+  them within 108. 5,000 through a stand-in for Fastly: half a second for the last.
+- **Auctions close on the second they say**, by our own clock, which every countdown goes by too, however wrong a device's own is. They were closed at
+  the clock's next minute before. 200 on the same second are closed on every screen in 2.1 seconds, 3,000 in 7 to 16 on that machine. A bid
+  counts if it reaches us before the close, and the terms and Help say so.
+- **On its own**: live prices run on small servers of their own, which can't take a payment or read a member's details. With them gone, stuck or
+  not hearing of bids, every page looks for itself, as it always did, and is told straight away again once they're back.
+- **A hole in privacy, closed.** Whoever was in front of an auction, and whoever won it, went out with the listing's data by their account number, the
+  same on every listing, so somebody reading it could have followed one person from auction to auction. It's now the made-up name their bids go by
+  on that listing alone.
+- **Site health** says if auctions aren't closing on the second or live prices aren't getting round.
+
+Not yet: the same on Google Cloud, through Fastly itself, before launch.
+
+Next: build 26, putting a new version up without anybody noticing.

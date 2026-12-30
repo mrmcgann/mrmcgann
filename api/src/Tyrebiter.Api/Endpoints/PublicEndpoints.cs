@@ -33,7 +33,7 @@ public static class PublicEndpoints
     /// name and logo, under the listing on its card, as the reference site's dealer logo "appears under your vehicles on the search
     /// cards" (<c>store</c>, null otherwise). Never who's in front or who won: an account number is the same on every listing, so
     /// anyone could follow somebody's bids from one to the next. They're the made-up names the bid history has for them there
-    /// (<c>lot_live_doc()</c>, and <c>lot_names()</c> in a member's own lists: migration 177).
+    /// (<c>lot_live_doc()</c>, and <c>lot_names()</c> on its page and in a member's own lists: migration 177).
     /// </summary>
     internal static string Card(string alias) =>
         $"(to_jsonb({alias}) - '{{ordinality,leader_id,winner_id}}'::text[] || jsonb_build_object('cover_url', {Photo(alias + ".cover_path")}, 'subtitle', lot_subtitle({alias}.subtitle, {alias}.seller_id), " +
@@ -219,7 +219,7 @@ public static class PublicEndpoints
         if (id <= 0) return NotFound(ctx);
         var json = await cache.GetBytesAsync($"lot:{id}", TimeSpan.FromSeconds(15), async () => await WholeAsync(await WithPartnersAsync(await db.ScalarAsync(Caller.Anon, $"""
             select case when l.id is null then null else jsonb_build_object(
-              'lot', {Card("l")} || coalesce((select d::jsonb - 'bids' from live_docs(array[l.id]) d), jsonb_build_object()),
+              'lot', {Card("l")} || lot_names(l.id),
               'photos', coalesce((select jsonb_agg(to_jsonb(p) || jsonb_build_object('url', {Photo("p.path")}) order by p.sort) from lot_photos p where p.lot_id = l.id), '[]'),
               'flaws', coalesce((select jsonb_agg(to_jsonb(f) || jsonb_build_object('url', {Photo("f.photo_path")}) order by f.sort) from lot_flaws f where f.lot_id = l.id), '[]'),
               'questions', coalesce((select jsonb_agg(jsonb_build_object('question', q.question, 'answer', q.answer, 'answered_at', q.answered_at) order by q.created_at)

@@ -3,7 +3,7 @@
 // following listings and telling the time, which the website and both apps share.
 import fs from 'fs';
 import { functionBefore, withChanges, fnText, migration, writtenAgain } from './copies.mjs';
-import { LIVE, LIVE_FIELDS, askAgainIn, canMove, isLeading, isWinner, liveAddress, livePick, lookAddress, lookAgainIn, toFollow } from '../../src/lib/livePrices.ts';
+import { LIVE, LIVE_FIELDS, askAgainIn, canMove, isLeading, isWinner, liveAddress, livePick, lookAddress, lookAgainIn, lookAsWell, toFollow } from '../../src/lib/livePrices.ts';
 import { clockAhead, clockSaid, clockTuned } from '../../src/lib/serverClock.ts';
 
 let pass = 0; const fails = [];
@@ -21,7 +21,8 @@ const copies = {
     ["and status = 'live' and ends_at > now() and late_bid_close(ends_at) > ends_at", "and status = 'live' and ends_at > received_at() and late_bid_close(ends_at) > ends_at"]],
   buy_now: [["if l.status <> 'live' or l.ends_at <= now() or", "if l.status <> 'live' or l.ends_at <= received_at() or"]],
   extend_by: [["p_made + interval '1 hour' - p_from)", "date_trunc('minute', p_made + interval '1 hour' - p_from + interval '59.999999 seconds'))"]],
-  close_due_lots: [["where status = 'live' and ends_at <= now() and live_state is distinct from 'waiting'\n           order by ends_at limit p_limit",
+  close_due_lots: [['  perform reveal_tenders(p_limit);\n', "  -- (the marketplace takes none, and looking for them goes through everything that's due)\n  if not platform_mode() then perform reveal_tenders(p_limit); end if;\n"],
+    ["where status = 'live' and ends_at <= now() and live_state is distinct from 'waiting'\n           order by ends_at limit p_limit",
     "where status = 'live' and ends_at <= now() and (ends_at <= now() - close_pause() or live_state is not null or method = 'tender')\n             and live_state is distinct from 'waiting' and not exists (select 1 from lot_failures f where f.what = 'close' and f.lot_id = lots.id and f.again_at > now())\n           order by (bid_count > 0) desc, ends_at limit p_limit"],
   ['    perform close_one_lot(l.id);\n    n := n + 1;\n', '    if close_or_note(l.id) then n := n + 1; end if;\n']],
   queue_status_notices: [['and notified_status is distinct from status\n           order by id limit p_limit for update skip locked loop\n',
@@ -92,6 +93,7 @@ ok('and the API answers the same question at once', lookAddress([{ id: 9, rev: 2
 ok('only what changes is taken from an answer', JSON.stringify(livePick({ id: 5, title: 'x', status: 'sold', rev: 3, leader: null, leader_id: 'x', bids: [] })) === '{"status":"sold","leader":null,"rev":3}');
 ok('asked again later each time, never all at once', askAgainIn(1, 0) === 1.5 && askAgainIn(1, 1) === 2.5 && askAgainIn(4, 0.5) === 30 && askAgainIn(40, 0.5) === 30 && askAgainIn(0, 0.5) === 2);
 ok('and looked at for itself meanwhile, more often near the close', lookAgainIn([l(1, { ends_at: ends(1) }), l(2)], now) === 2 && lookAgainIn([l(2)], now) === 5 && lookAgainIn([l(1, { ends_at: ends(-3) })], now) === 2 && lookAgainIn([], now) === 5);
+ok("as well as waiting: in an auction's last two minutes, and once it couldn't be told, until it has been", !lookAsWell([l(2)], now, 0) && lookAsWell([l(2)], now, 1) && lookAsWell([l(1, { ends_at: ends(1) }), l(2)], now, 0) && !lookAsWell([], now, 0));
 ok('an answer is waited for longer than we keep anyone', LIVE.wait * 1000 > Number(/HoldMs \{ get; set; \} = ([\d_]+);/.exec(read('api/src/Tyrebiter.Api/Data/LiveTeller.cs'))[1].replaceAll('_', '')) + 5000);
 ok('in front, by the name their own bids go by', isLeading({ leader: 'Lusa Tino', mask: 'Lusa Tino' }) && !isLeading({ leader: 'Oure Snavi', mask: 'Lusa Tino' }) && !isLeading({ leader: null, mask: null }) && !isLeading({ leader: 'Lusa Tino' }));
 ok('and theirs once it\'s sold, by that or by their purchase', isWinner({ winner: 'Lusa Tino', mask: 'Lusa Tino' }) && isWinner({ winner: null, mask: 'Lusa Tino', invoice_id: 'x' }) && !isWinner({ winner: null, mask: 'Lusa Tino', invoice_id: null }) && !isWinner({ winner: null, mask: null }));

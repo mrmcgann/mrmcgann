@@ -18,11 +18,12 @@ public sealed class CloserOptions
 /// clock, and is there as it closes; whichever gets to it first closes it, so there's no one server it all hangs on. A bid that
 /// reached us in time but is still being worked out is in first (<c>close_pause()</c>), and moves the close like any late bid.
 /// <para>
-/// On the hour there can be thousands: the ones with bids on them first, a few in each transaction and three servers at a time
-/// (<c>close_ended()</c>), each on its bidders' screens as it's done (<see cref="LiveTeller"/>). Then the sales are finished and
-/// everyone's told, as the clock does. Nothing closes while people can't bid, nor until the auctions that were due while they
-/// couldn't have been given more time (<c>outage_check()</c>, migration 176); and when even that can't be asked it's left to the
-/// clock, which comes round each minute and closes anything that's been missed.
+/// On the hour there can be thousands: the ones with bids on them first, a few in each transaction, two of those at once from a
+/// server and three from all of them together (<c>close_ended()</c>), each on its bidders' screens as it's done
+/// (<see cref="LiveTeller"/>). Then the sales are finished and everyone's told, as the clock does. Nothing closes while people
+/// can't bid, nor until the auctions that were due while they couldn't have been given more time (<c>outage_check()</c>,
+/// migration 176); and when even that can't be asked it's left to the clock, which comes round each minute and closes anything
+/// that's been missed.
 /// </para>
 /// </summary>
 public sealed class Closer(Db db, Sales sales, Sender sender, HealthMarks marks, IOptions<CloserOptions> options, ErrorReports reports, ILogger<Closer> log) : BackgroundService
@@ -74,13 +75,10 @@ public sealed class Closer(Db db, Sales sales, Sender sender, HealthMarks marks,
         if (wait > 0) return Math.Min(wait, LongestMs);
         if (await HeldAsync()) return 5_000;
         var from = Environment.TickCount64 + wait;
-        long closed = 0, n = 0;
-        while (!ct.IsCancellationRequested)
-        {
-            n = long.Parse(await db.ScalarAsync(Caller.Service, "select close_ended($1)::text", [AtATime], CancellationToken.None) ?? "0", CultureInfo.InvariantCulture);
-            if (n <= 0) break;
-            closed += n;
-        }
+        var some = await SomeAsync();
+        var closed = Math.Max(0L, some);
+        // a lot of them, as there are on the hour: two at it from here on
+        if (some == AtATime) closed += (await Task.WhenAll(RestAsync(ct), RestAsync(ct))).Sum();
         if (closed > 0)
         {
             var late = Environment.TickCount64 - from;
@@ -88,8 +86,20 @@ public sealed class Closer(Db db, Sales sales, Sender sender, HealthMarks marks,
             await marks.MarkAsync("closed", new JsonObject { ["closed"] = closed, ["ms"] = late });
             Finish();
         }
-        // -1: as many servers as should be are closing them already. None: one that's due but busy with a bid is there again in a moment
-        return n < 0 ? 1_000 : closed > 0 ? 0 : 100;
+        // -1: as many as should be are closing them already. None: one that's due but busy with a bid is there again in a moment
+        return some < 0 ? 1_000 : closed > 0 ? 0 : 100;
+    }
+
+    /// <summary>Closes a few of what's due, in one transaction: how many, or -1 when as many as should be are closing them already.</summary>
+    private async Task<int> SomeAsync() =>
+        int.Parse(await db.ScalarAsync(Caller.Service, "select close_ended($1)::text", [AtATime], CancellationToken.None) ?? "0", CultureInfo.InvariantCulture);
+
+    /// <summary>And the rest, a few at a time, until there's nothing left for this one to do.</summary>
+    private async Task<long> RestAsync(CancellationToken ct)
+    {
+        long closed = 0;
+        while (!ct.IsCancellationRequested && await SomeAsync() is > 0 and var some) closed += some;
+        return closed;
     }
 
     /// <summary>

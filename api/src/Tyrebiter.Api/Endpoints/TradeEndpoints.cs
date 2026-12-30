@@ -106,10 +106,10 @@ public static partial class TradeEndpoints
         if (ctx.Member() is not { } who) return Members.Fail("Log in to bid.", 401);
         var amount = Js.Round(b.Number("max"));
         if (!double.IsFinite(amount) || amount <= 0) return Members.Fail("Enter a whole-dollar amount.");
+        var lot = Js.Id(b.Number("lotId"));
         try
         {
             string? json;
-            var lot = Js.Id(b.Number("lotId"));
             using (await turns.TakeAsync(lot ?? 0, ctx.RequestAborted))
                 // (a bid with a name of its own is one bid however many times it's sent, and each gets the first one's answer: migration 176)
                 json = await db.ScalarAsync(who, "select bid_live($1, $2, $3::numeric, $4)::text", [Once.Bid, lot, amount, !b.IsFalse("auto")]);
@@ -119,8 +119,23 @@ public static partial class TradeEndpoints
         }
         catch (PostgresException e)
         {
+            if (e.MessageText == "auction_closed") await InTimeAsync(db, lot);
             return Members.FailBid(e, Log(ctx));
         }
+    }
+
+    /// <summary>
+    /// A bid that reached us before the close counts (the Terms), and the close waits a second for it (<c>close_pause()</c>). If we
+    /// ever took longer than that to put one in, our team hears of it in Site health, with the listing it was on.
+    /// </summary>
+    private static async Task InTimeAsync(Db db, long? lot)
+    {
+        var early = await db.ScalarAsync(Caller.Service, """
+            select round(extract(epoch from ends_at - received_at()) * 1000)::text from lots
+             where id = $1 and status in ('sold', 'passed', 'referred', 'offers') and coalesce(sold_via, 'auction') = 'auction' and ends_at > received_at()
+            """, [lot]);
+        if (early is not null)
+            ErrorReports.Later(new ErrorReport("server", "A bid that was in time didn't go in", $"Listing {lot}: it reached us {early} ms before the close, and had closed before we'd put it in", null, "/api/bid", "bidding at the close"));
     }
 
     /// <summary>Withdraw a bid before the close: the price is worked out again as if this bidder had never bid.</summary>

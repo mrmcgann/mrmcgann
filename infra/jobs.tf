@@ -45,7 +45,8 @@ moved {
   to   = google_cloud_scheduler_job.clock["clock"]
 }
 
-# Alerts (email, SMS, push) and listing events go through queues, so a rush never slows bidding down.
+# Queues for what's sent on elsewhere (the numbers below). Alerts wait in the database's own outbox, and live prices come from the
+# database itself (live.tf), so neither goes through these.
 resource "google_pubsub_topic" "all" {
   for_each                   = toset(["outbox", "lot-events"])
   name                       = each.value

@@ -1,10 +1,12 @@
 // A launch-day rush through the real API, on the full-size database (README.md).
-//   node tests/load/rush.mjs look members snipe closing flood [--seconds 20] [--people 48] [--save name]
+//   node tests/load/rush.mjs look members snipe watching closing flood [--seconds 20] [--people 48] [--save name]
 //
 //   look      people browsing without logging in: searches, listings, live prices, the home page
 //   members   members with the app or the website open: their pages, watchlists, and bids all over the site
 //   snipe     hundreds of members bidding on one listing in its last seconds
-//   closing   thousands of auctions closing at the same moment
+//   watching  hundreds of people with one auction open while others bid on it: how long until it's on every screen
+//             (live prices running too: api.sh live)
+//   closing   thousands of auctions closing on the same second: how long after it each one's closed on every screen
 //   flood     far more people at once than the machine can serve: what do they get, and does it recover?
 //   break     the database gone, stuck and slow in the middle of it (the API on tests/breaks/cable.mjs: README.md)
 //   each      each kind of page by itself: what one costs the API and the database
@@ -15,7 +17,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import zlib from 'node:zlib';
-import { API, LOT0, ROOT, SIZE, chance, client, pick, popular, stats, tokenFor, uid } from './lib.mjs';
+import { API, LIVE, LOT0, ROOT, SIZE, chance, client, pick, popular, stats, tokenFor, uid } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
@@ -27,12 +29,13 @@ const CRON = process.env.LOAD_CRON_SECRET || 'look-at-the-clock-here';
 const wanted = args.filter((a) => /^[a-z]+$/.test(a) && a !== option('save', ''));
 const target = new URL(API);
 const agent = new http.Agent({ keepAlive: true, maxSockets: 4096 });
+const waiting = new http.Agent({ keepAlive: true, maxSockets: 20_000 }); // everyone being kept waiting for the next price
 
 // ------------------------------------------------------------------ one request, as Fastly would send it
 
 const address = () => `${1 + pick(222)}.${pick(256)}.${pick(256)}.${1 + pick(254)}`;
 
-function call(method, path, { member, body, visitor, secret, timeout = 60_000 } = {}) {
+function call(method, path, { member, body, visitor, secret, timeout = 60_000, at = target, through = agent } = {}) {
   return new Promise((done) => {
     const text = body === undefined ? null : JSON.stringify(body);
     const headers = { 'Fastly-Client-IP': visitor || address(), Accept: 'application/json' };
@@ -43,13 +46,13 @@ function call(method, path, { member, body, visitor, secret, timeout = 60_000 } 
     // (every press carries a key of its own, as the website and both apps send one: Endpoints/Once.cs)
     if (member && method === 'POST' && !path.endsWith('/view')) headers['Idempotency-Key'] = randomUUID();
     const from = performance.now();
-    const req = http.request({ host: target.hostname, port: target.port, method, path, headers, agent, timeout }, (res) => {
+    const req = http.request({ host: at.hostname, port: at.port, method, path, headers, agent: through, timeout }, (res) => {
       const parts = [];
       res.on('data', (d) => parts.push(d));
       res.on('end', () => {
         const buffer = Buffer.concat(parts);
         const text = () => ({ br: zlib.brotliDecompressSync, gzip: zlib.gunzipSync }[res.headers['content-encoding']]?.(buffer) ?? buffer).toString('utf8');
-        done({ status: res.statusCode, ms: performance.now() - from, bytes: buffer.length, after: res.headers['retry-after'], json: () => JSON.parse(text() || 'null') });
+        done({ status: res.statusCode, ms: performance.now() - from, bytes: buffer.length, after: res.headers['retry-after'], text, json: () => JSON.parse(text() || 'null') });
       });
       res.on('error', () => done({ status: 0, ms: performance.now() - from, bytes: 0, json: () => null }));
     });
@@ -64,7 +67,7 @@ function call(method, path, { member, body, visitor, secret, timeout = 60_000 } 
 
 const TICKS = 100; // Linux counts a process's time in hundredths of a second
 function cpu() {
-  const used = { api: 0, database: 0 };
+  const used = { api: 0, live: 0, database: 0 };
   let master = 0;
   try {
     master = Number(fs.readFileSync(process.env.LOAD_PGPID || '/tmp/pgscale/postmaster.pid', 'utf8').split('\n')[0]);
@@ -79,12 +82,12 @@ function cpu() {
       const own = Number(f[11]) + Number(f[12]);
       if (Number(pid) === master) used.database += own + Number(f[13]) + Number(f[14]); // with its finished connections'
       else if (Number(f[1]) === master && master) used.database += own;
-      else if (line.includes('(dotnet)') && fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes('Tyrebiter.Api.dll')) used.api += own;
+      else if (line.includes('(dotnet)') && fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes('Tyrebiter.Api.dll')) used[fs.readFileSync(`/proc/${pid}/environ`, 'utf8').includes('Server__Only=live') ? 'live' : 'api'] += own;
     } catch {
       // it ended while we looked
     }
   }
-  return { api: (used.api * 1000) / TICKS, database: (used.database * 1000) / TICKS };
+  return { api: (used.api * 1000) / TICKS, live: (used.live * 1000) / TICKS, database: (used.database * 1000) / TICKS };
 }
 
 /** Runs `people` people doing `act` one thing after another for `seconds`, and says how it went. */
@@ -266,16 +269,109 @@ if (run('snipe')) {
   results.push(r);
 }
 
+if (run('watching')) {
+  // Everyone with an auction open is asking what's new and kept waiting until something is (src/lib/livePrices.ts). Straight at one
+  // server each of them is a question of its own, as members' own watchlists are; through the edge (LOAD_LIVE=http://127.0.0.1:8090,
+  // tests/breaks/edge.mjs) everyone on the same auction is one question, as they are in production.
+  const from = new URL(LIVE);
+  const people = Number(option('watching', 900));
+  const every = Number(option('every', 400)); // a bid each this many thousandths of a second
+  const lot = auctions[Number(option('lot', pick(auctions.length)))];
+  await db.query('set session_replication_role = replica');
+  await db.query(`update lots set ends_at = now() + interval '2 days', buy_now_price = null, has_reserve = false, reserve_met = true where id = $1`, [lot]);
+  await db.query('set session_replication_role = origin');
+  const start = (await db.query('select rev, current_bid, start_price, bid_count from lots where id = $1', [lot])).rows[0];
+  const heard = Array.from({ length: people }, () => []); // each one's: which copy of the listing, and when
+  const shows = new Array(people).fill(Number(start.current_bid)); // the price on each one's screen
+  const answers = {};
+  let going = true;
+  let asked = 0;
+  const watch = async (i) => {
+    let rev = Number(start.rev);
+    const visitor = address();
+    while (going) {
+      asked++;
+      const r = await call('GET', `/api/live?l=${lot}.${rev}&h=1`, { visitor, at: from, through: waiting });
+      answers[r.status || r.why] = (answers[r.status || r.why] ?? 0) + 1;
+      if (r.status !== 200) { await new Promise((next) => setTimeout(next, 1000)); continue; }
+      const text = r.text(), now = Number(/"rev":(\d+)/.exec(text)?.[1] ?? 0);
+      if (now > rev) { rev = now; heard[i].push([now, performance.now()]); shows[i] = Number(/"current_bid":([\d.]+)/.exec(text)[1]); }
+    }
+  };
+  const all = Array.from({ length: people }, (_, i) => new Promise((next) => setTimeout(next, (i / people) * 2000)).then(() => watch(i)));
+  await new Promise((next) => setTimeout(next, 4000));
+  const before = cpu();
+  const began = performance.now();
+  const bids = [];
+  const over = () => performance.now() - began >= SECONDS * 1000;
+  const next = (price) => price + (price < 200 ? 1 : price < 1000 ? 5 : price < 5000 ? 10 : price < 25000 ? 50 : 100);
+  let price = Number(start.current_bid) || Number(start.start_price), any = Number(start.bid_count) > 0, refused = 0;
+  // everybody at once: this many of them bidding on what's on their own screen, two or three times a second each
+  const rush = Number(option('rush', 0));
+  if (rush > 0) {
+    await Promise.all(Array.from({ length: rush }, async (_, i) => {
+      while (!over()) {
+        await new Promise((done) => setTimeout(done, 200 + pick(400)));
+        const sent = performance.now();
+        const r = await call('POST', '/api/bid', { member: member(SIZE.STORES + 100 + i * 7), body: { lotId: lot, max: next(shows[i]), auto: false } });
+        const said = r.status === 200 ? r.json() : null;
+        if (said?.live) bids.push({ rev: Number(said.live.rev), sent, answered: performance.now() }); else refused++;
+      }
+    }));
+    bids.sort((a, b) => a.rev - b.rev);
+  }
+  // or somebody bids, the next bid up, then somebody else
+  while (!over()) {
+    const sent = performance.now();
+    const r = await call('POST', '/api/bid', { member: member(SIZE.STORES + 100 + (bids.length % 40) * 7), body: { lotId: lot, max: any ? next(price) : price, auto: false } });
+    const said = r.status === 200 ? r.json() : null;
+    if (said?.live) { bids.push({ rev: Number(said.live.rev), sent, answered: performance.now() }); price = Number(said.live.current_bid); any = true; } else refused++;
+    await new Promise((next) => setTimeout(next, Math.max(0, every - (performance.now() - sent))));
+  }
+  await new Promise((next) => setTimeout(next, 1500));
+  const after = cpu();
+  going = false;
+  // how long after it was sent, and after whoever made it had their answer, each bid (or a later one) was on each screen
+  const since = { sent: [], answered: [] };
+  let last = 0;
+  for (const mine of heard) {
+    let k = 0;
+    for (const b of bids) {
+      while (k < mine.length && mine[k][0] < b.rev) k++;
+      if (k === mine.length) break;
+      since.sent.push(mine[k][1] - b.sent);
+      since.answered.push(mine[k][1] - b.answered);
+    }
+    if (mine.at(-1)?.[0] === bids.at(-1)?.rev) last++;
+  }
+  const r = { title: `${people.toLocaleString()} people watching one auction, ${rush ? `${rush} of them bidding on it at once` : `a bid on it every ${every / 1000} s`}`, lot, bids: bids.length, refused, onEveryScreen: stats(since.sent), afterTheBidder: stats(since.answered), rightAtTheEnd: `${last} of ${people}`, answers, asked,
+    apiMsEachBid: Math.round((after.api - before.api) / bids.length * 100) / 100, liveMsEachBid: Math.round((after.live - before.live) / bids.length * 100) / 100, databaseMsEachBid: Math.round((after.database - before.database) / bids.length * 100) / 100 };
+  console.log(`\n${r.title}: ${bids.length} bids (${refused} refused)`);
+  console.table([{ from: 'when it was sent', ...r.onEveryScreen }, { from: "when the bidder had their answer", ...r.afterTheBidder }]);
+  console.log(`  ${r.rightAtTheEnd} had the last price at the end; ${asked.toLocaleString()} asked, answers ${JSON.stringify(answers)}`);
+  console.log(`  each bid cost the API ${r.apiMsEachBid} ms, live prices ${r.liveMsEachBid} ms and the database ${r.databaseMsEachBid} ms`);
+  results.push(r);
+  waiting.destroy();
+  await Promise.all(all);
+}
+
 if (run('closing')) {
   const many = Number(option('closings', 3000));
-  // A Sunday evening: thousands of auctions picked to close at the same o'clock (a moment ago, so once the last bid's older than that)
-  await new Promise((next) => setTimeout(next, 1500));
-  await db.query(`set session_replication_role = replica`);
-  const due = (await db.query(`update lots set ends_at = now() - interval '1 second' where id in (select id from lots where status = 'live' and id > $1 and method = 'auction' and bid_count > 0 and ends_at > now() + interval '1 day' order by id desc limit $2) returning id`, [LOT0, many])).rowCount;
-  await db.query(`set session_replication_role = origin`);
+  // A Sunday evening: thousands of auctions that all close on the same second, a quarter of a minute from now (every server looks at
+  // when the next one's due at least every ten seconds). What every screen's told is heard as the live service hears it.
+  const ear = await client();
+  const told = new Map();
+  ear.on('notification', (m) => { const now = performance.now(); for (const x of JSON.parse(m.payload)) if (x.status !== 'live' && !told.has(x.id)) told.set(x.id, now); });
+  await ear.query('listen tyrebiter_live');
   const [{ at: queuedFrom }] = (await db.query('select coalesce(max(id), 0) at from outbox')).rows;
+  const [{ at }] = (await db.query(`select date_trunc('second', now()) + interval '15 seconds' as at`)).rows;
+  await db.query(`set session_replication_role = replica`);
+  const closing = (await db.query(`update lots set ends_at = $3 where id in (select id from lots where status = 'live' and id > $1 and method = 'auction' and bid_count > 0 and ends_at > now() + interval '1 day' order by id desc limit $2) returning id`, [LOT0, many, at])).rows.map((x) => Number(x.id));
+  await db.query(`set session_replication_role = origin`);
+  const due = closing.length;
+  const from = performance.now() + Number((await db.query('select (extract(epoch from $1::timestamptz - clock_timestamp()) * 1000)::float8 ms', [at])).rows[0].ms);
+  await new Promise((next) => setTimeout(next, Math.max(0, from - performance.now())));
   const before = cpu();
-  const from = performance.now();
   const seconds = () => Math.round((performance.now() - from) / 100) / 10;
   // the clock's minute as production starts it (infra/jobs.tf): what people are waiting for, what can wait, and the sender
   const jobs = Object.fromEntries(['process?lane=prompt', 'process?lane=chores', 'send'].map((path) => [path, call('POST', `/api/cron/${path}`, { secret: CRON, timeout: 600_000 }).then((answer) => ({ answer, took: seconds() }))]));
@@ -288,22 +384,24 @@ if (run('closing')) {
     }
     return null;
   };
-  const closed = await until(`select count(*) n from lots where status = 'live' and ends_at <= now()`);
+  const closed = await until(`select count(*) n from lots where status = 'live' and id = any($1)`, [closing]);
   const prompt = await jobs['process?lane=prompt'];
   // the next minute's sender takes what was queued after this one looked
   await jobs.send;
   await call('POST', '/api/cron/send', { secret: CRON, timeout: 600_000 });
-  const told = await until(`select count(*) n from outbox where id > $1 and status in ('queued', 'sending') and run_after <= now()`, [queuedFrom]);
+  const everyone = await until(`select count(*) n from outbox where id > $1 and status in ('queued', 'sending') and run_after <= now()`, [queuedFrom]);
   const [{ n: messages }] = (await db.query('select count(*)::int n from outbox where id > $1', [queuedFrom])).rows;
   const chores = await jobs['process?lane=chores'];
   const after = cpu();
   if (busy) results.push(await busy);
   const said = prompt.answer.status === 200 ? prompt.answer.json() : null;
-  const r = { title: `${due.toLocaleString()} auctions closing at the same moment`, closings: due, allClosedSeconds: closed, promptSeconds: prompt.took, everyoneToldSeconds: told, messages, choresSeconds: chores.took, status: [prompt.answer.status, chores.answer.status], said,
-    databaseMsEach: Math.round((after.database - before.database) / due * 10) / 10 };
-  console.log(`\n${r.title}: all closed after ${closed} s; the clock's minute took ${prompt.took} s, and its chores ${chores.took} s; ${messages.toLocaleString()} messages all sent after ${told} s (answers ${r.status.join(', ')})`);
+  const onScreen = stats(closing.filter((id) => told.has(id)).map((id) => told.get(id) - from));
+  const r = { title: `${due.toLocaleString()} auctions closing on the same second`, closings: due, onScreenMs: onScreen, notTold: due - onScreen.n, allClosedSeconds: closed, promptSeconds: prompt.took, everyoneToldSeconds: everyone, messages, choresSeconds: chores.took,
+    status: [prompt.answer.status, chores.answer.status], said, apiMsEach: Math.round((after.api - before.api) / due * 10) / 10, databaseMsEach: Math.round((after.database - before.database) / due * 10) / 10 };
+  console.log(`\n${r.title}: half were closed on every screen ${onScreen.p50} ms after it, 95% after ${onScreen.p95} ms and the last after ${onScreen.max} ms${r.notTold ? ` (${r.notTold} NOT TOLD)` : ''}; the clock's minute took ${prompt.took} s, and its chores ${chores.took} s; ${messages.toLocaleString()} messages all sent after ${everyone} s (answers ${r.status.join(', ')})`);
   console.log(`  ${JSON.stringify(said)?.slice(0, 900)}`);
   results.push(r);
+  await ear.end();
 }
 
 if (run('flood')) {

@@ -118,7 +118,7 @@ import { STATUS_SITE, serverNow } from '../../src/lib/statusSite.ts';
 import { OUTSIDE, OUTSIDE_TROUBLE, outsidePosts } from '../../src/lib/outside.ts';
 import { APP_STATUS, APP_STATUS_TIMES, appBanner, appReach, appTop, statusPageFor, troubled } from '../../src/lib/appStatus.ts';
 import { STEADY, TROUBLE, fromLine as steadyFrom, noAnswer, oldBy, pressAgain, pressSaid, saysNothing, waitBefore } from '../../src/lib/steady.ts';
-import { LIVE, askAgainIn, bidsNow, isLeading, isWinner, liveAddress, lookAddress, lookAgainIn, toFollow } from '../../src/lib/livePrices.ts';
+import { LIVE, askAgainIn, bidsNow, isLeading, isWinner, liveAddress, lookAddress, lookAgainIn, lookAsWell, toFollow } from '../../src/lib/livePrices.ts';
 import { clockAhead, clockHeard } from '../../src/lib/serverClock.ts';
 import { readHealth } from '../../src/lib/watchWords.ts';
 import { WATCH_LIMITS } from '../../src/lib/watchLimits.ts';
@@ -516,7 +516,7 @@ const apps = {
       topUp: OUTSIDE_TROUBLE.topUp,
     },
     // live prices (livePrices.ts, build 25): how long an answer's waited for, how often it's asked again, and which listings a list
-    // follows; the rules are held by app.json's toFollow, liveAddress, askAgainIn, lookAgainIn, bidsNow, inFront and ourClock
+    // follows; the rules are held by app.json's toFollow, liveAddress, askAgainIn, lookAgainIn, lookAsWell, bidsNow, inFront and ourClock
     live: { most: LIVE.most, wait: LIVE.wait, gap: LIVE.gap, near: LIVE.near, close: LIVE.close, else: LIVE.else, again: LIVE.again, soon: LIVE.soon },
     // stores (pageWords.ts, stores.ts): the list and a store's page; the lines with a name or a number in them are the
     // apps' own, held by app.json (storeMeta(), storeRecord(), storePlace(), STORE_PAGE's sentences, storeSearch())
@@ -1201,6 +1201,7 @@ const appCases = {
   liveAddress: LIVE_LISTS.slice(0, 3).flatMap((list) => [{}, { bids: true }, { extra: true }, { bids: true, extra: true }].map((o) => ({ list, bids: !!o.bids, extra: !!o.extra, out: liveAddress(list, o), look: lookAddress(list, o) }))),
   askAgainIn: [0, 1, 2, 3, 4, 5, 40].flatMap((tries) => [0, 0.5, 1].map((random) => ({ tries, random, out: askAgainIn(tries, random) }))),
   lookAgainIn: LIVE_LISTS.map((list) => ({ list, now: LIVE_NOW, out: lookAgainIn(list, LIVE_NOW) })),
+  lookAsWell: LIVE_LISTS.flatMap((list) => [0, 1, 4].map((tries) => ({ list, now: LIVE_NOW, tries, out: lookAsWell(list, LIVE_NOW, tries) }))),
   bidsNow: [[0, 0], [3, 3], [10, 10], [10, 14], [10, 3], [9, 20]].map(([last, had]) => {
     const row = (i, from) => ({ amount: 5000 - i * 50, created_at: new Date(LIVE_NOW - (i + from) * 1000).toISOString(), is_auto: i % 3 === 1, bidder_mask: `Bidder ${i % 4}` });
     const a = Array.from({ length: last }, (_, i) => row(i, 0)), b = Array.from({ length: had }, (_, i) => row(i, 4));
