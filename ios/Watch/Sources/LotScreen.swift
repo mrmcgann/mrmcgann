@@ -157,7 +157,12 @@ private struct LotPage: View {
     private func figures(_ label: String, _ amount: String, under: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if !label.isEmpty { Text(label).font(Txt.small).foregroundStyle(Palette.muted) }
-            Text(amount).font(Txt.jakarta("ExtraBold", 26, .title)).foregroundStyle(Palette.ink).lineLimit(2).minimumScaleFactor(0.6)
+            // smaller before it's broken over two lines, and never cut short
+            ViewThatFits(in: .horizontal) {
+                Text(amount).font(Txt.jakarta("ExtraBold", 26, .title))
+                Text(amount).font(Txt.jakarta("ExtraBold", 21, .title))
+            }
+            .foregroundStyle(Palette.ink)
             if let under { Text(under).font(Txt.small).foregroundStyle(Palette.muted) }
         }
         .accessibilityElement(children: .combine)

@@ -61,8 +61,14 @@ private struct Easel: View {
             if let wrist {
                 picture.screen(wrist).environment(wrist).task {
                     try? await Task.sleep(for: .milliseconds(500))
-                    let to = stops(wrist)
-                    if page > 0, page <= to.count { to[page - 1](reader) }
+                    // a row that's never been on the screen isn't there to go to until the ones before it have been, and each
+                    // moves a little as it's drawn
+                    for go in stops(wrist).prefix(page) {
+                        for _ in 0..<2 {
+                            go(reader)
+                            try? await Task.sleep(for: .milliseconds(250))
+                        }
+                    }
                 }
             }
         }

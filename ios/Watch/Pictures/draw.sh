@@ -39,7 +39,7 @@ while read -r _ n name; do
   for ((page = 0; page < ${PAGES:-4}; page++)); do
     xcrun simctl terminate "$device" "$app" 2>/dev/null || true
     pid=$(xcrun simctl launch "$device" "$app" "$n" "$page" < /dev/null | grep -oE '[0-9]+$' || true)
-    sleep "${WAIT:-3}"
+    sleep "${WAIT:-4}"
     xcrun simctl io "$device" screenshot "$out/$name, $((page + 1)).png" < /dev/null 2> /dev/null || true
     # a simulator's apps are the Mac's own processes
     if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then echo "\"$name\" stopped the app."; stopped=1; break; fi
