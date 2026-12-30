@@ -143,8 +143,9 @@ struct Screen: View {
             SearchView()
         case let .results(query, title):
             ResultsView(query: query, title: title)
-        case let .listing(id):
-            ListingView(id: id)
+        case let .listing(id, step):
+            // opened at a step from an alert, it's a page of its own: never one that's open with the step skipped
+            ListingView(id: id, step: step).id(step)
         case .signIn, .join, .forgot:
             // these open over the top (Navigator.go); a restored stack lands here
             SignedOutView(kind: .account)
@@ -200,8 +201,8 @@ struct Screen: View {
             members(.selling) { ListItemView(draftId: id, start: start) }
         case let .myListings(tab):
             members(.selling) { MyListingsView(tab: tab) }
-        case let .myListing(id):
-            members(.selling) { MyListingView(id: id) }
+        case let .myListing(id, step):
+            members(.selling) { MyListingView(id: id, step: step).id(step) }
         case .shippingTemplates:
             members(.selling) { ShippingTemplatesView() }
         case .dealerSpins:

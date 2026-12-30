@@ -31,6 +31,8 @@ struct ListingView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     let id: Int64
+    /// What an alert's button asked for (migration 174): its next bid ready to check, or an offer's answer asked.
+    var step: AlertStep?
     @State private var model = ListingModel()
 
     var body: some View {
@@ -46,7 +48,7 @@ struct ListingView: View {
             case .failed:
                 CantReach { Task { await model.load(app.api, id) } }.padding(Metrics.gutter)
             case let .ready(listing):
-                ListingBody(listing: listing, now: app.now()) { await model.load(app.api, id) }
+                ListingBody(listing: listing, now: app.now(), step: step) { await model.load(app.api, id) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -84,10 +86,10 @@ struct ListingBody: View {
     @State private var slide: Slide?
     @State private var full: PhotoNumber?
 
-    init(listing: Listing, now: Date, reload: @escaping () async -> Void = {}) {
+    init(listing: Listing, now: Date, step: AlertStep? = nil, reload: @escaping () async -> Void = {}) {
         self.listing = listing
         self.reload = reload
-        _bid = State(initialValue: BidModel(listing, now: now))
+        _bid = State(initialValue: BidModel(listing, now: now, step: step?.press))
     }
 
     private var lot: CardLot { listing.lot }
@@ -136,10 +138,17 @@ struct ListingBody: View {
                 if next != nil && !window.paired { withAnimation { reader.scrollTo("asking", anchor: .top) } }
             }
             .onChange(of: toCheck) { withAnimation { reader.scrollTo("background", anchor: .top) } }
+            // an offer's answer, asked for from its alert: where it's asked
+            .onChange(of: bid.asked) { _, step in
+                if let step, step != .bid, !window.paired { withAnimation { reader.scrollTo("offer", anchor: .top) } }
+            }
         }
         .task(id: lot.id) { if !lot.isAsking { await bid.run(app.api, clock: app.now) } }
         .task { await app.loadAds() }
-        .task(id: member.signedIn) { await bid.loadMe(app.api, signedIn: member.signedIn) }
+        .task(id: member.state) {
+            await bid.loadMe(app.api, signedIn: member.signedIn)
+            if member.state != .unknown { await bid.ask(app.api) }
+        }
         .onChange(of: listing.lot) { _, _ in bid.seed(listing) }
         .onChange(of: bid.box.live.status) { before, now in
             if before != now { Task { await reload() } }
@@ -163,7 +172,7 @@ struct ListingBody: View {
             if app.shared.category(lot.category)?.parts != true { CompareTick(id: lot.id, title: lot.title).padding(.top, 6) }
         }
         // a seller's Fixed Price Offer for the member, or asking for one, once it's closed (migration 131)
-        if !lot.isAsking { FixedOfferBox(listing: listing, model: bid) { await reload() } }
+        if !lot.isAsking { FixedOfferBox(listing: listing, model: bid) { await reload() }.id(open ? "fixed" : "offer") }
         // what its background check says, where they're about to bid or buy (the check itself is further down)
         if open && !stolen, let check = listing.background, check.state == "done" { BackgroundLine(check: check) { toCheck += 1 } }
         if stolen {
@@ -180,7 +189,7 @@ struct ListingBody: View {
         // something extra from its business for whoever buys it while it's on (migration 163), under its price
         if let special = offers?.special { SpecialOfferBox(offer: special, ask: askOffer) }
         // making an offer on a private seller's listing that takes them, and where theirs is up to (migration 150)
-        if !stolen && bid.me?.isSeller != true && (lot.takesOffers || bid.me?.priceOffer != nil) { OfferBox(listing: listing, model: bid) { await reload() } }
+        if !stolen && bid.me?.isSeller != true && (lot.takesOffers || bid.me?.priceOffer != nil) { OfferBox(listing: listing, model: bid) { await reload() }.id("offer") }
     }
 
     /// Everything else about it.

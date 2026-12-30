@@ -124,6 +124,15 @@ struct GlanceTests {
         #expect([at(48 * 3600), at(71 * 3600), at(9.9 * 86_400)] == ["in 2 days", "in 2 days", "in 9 days"])
     }
 
+    @Test func theListingsShownWithIt() throws {
+        let s = try Self.spoken(), g = try Self.glance()
+        #expect(s.bidRows(g) == [SpokenRow(id: 10432, title: "2009 Toyota Corolla Ascent", line: "Outbid · $620", closes: "Closes in 3 hours and 10 minutes"),
+                                 SpokenRow(id: 10611, title: "2012 Mazda2 Neo", line: "Winning · $1,710", closes: "Closes in 26 hours")])
+        let months = try Self.items { id, l in id == 10590 ? l : nil }, none = try Self.items { _, _ in nil }
+        #expect(s.closingRows(g).map(\.line) == ["$1,000", "$620"] && s.closingRows(months).map(\.closes) == ["Closes in 71 days"])
+        #expect(s.listingRows(g).map(\.title) == ["2016 Jayco Starcraft Pop-top"] && s.closingRows(none).isEmpty && s.bidRows(none).isEmpty)
+    }
+
     @Test func whyItCouldntSay() throws {
         let s = try Self.spoken()
         #expect(s.why(APIFailure.signedOut) == "Open Tyrebiter and log in, then ask again." && s.why(APIFailure.offline) == "Tyrebiter couldn't be reached. Try again in a moment.")
@@ -145,8 +154,11 @@ struct GlanceTests {
         #expect(AlertAct(.offers, lot: 5, offer: 9).route(.counter) == .myListing(id: 5, step: AlertStep(.counter, offer: 9)))
         // what's typed is sent, not opened; and a button only does what its alert's about
         #expect(AlertAct(.answer, question: "q").route(.write) == nil && AlertAct(.again, lot: 5).route(.accept) == nil && AlertAct(.offers, lot: 5).route(.accept) == nil && AlertAct(.bid).route(.bid) == nil)
-        // the listing without a step is the same page as before
+        // the listing without a step is the same page as before, and the same step asked for again is asked again
         #expect(Route.fromLink("/lot/5") == .listing(id: 5) && Route.listing(id: 5) == .listing(id: 5, step: nil))
+        let again = Route.listing(id: 5, step: AlertStep(.bid))
+        #expect(again.page == .listing(id: 5) && again.pressed(1) != again.pressed(2) && again.pressed(2).page == .listing(id: 5) && Route.listing(id: 5).pressed(2) == .listing(id: 5))
+        #expect(Route.myListing(id: 5, step: AlertStep(.accept, offer: 9)).pressed(3).page == .myListing(id: 5) && Route.search.page == .search && Route.search.pressed(1) == .search)
     }
 
     @Test func whatsTypedInAnAlertIsSent() async throws {

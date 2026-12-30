@@ -31,6 +31,12 @@ struct FixedOfferBox: View {
                 askBox(a)
             }
         }
+        // its answer, asked for from the alert that said they'd got it
+        .onChange(of: model.asked, initial: true) { _, step in
+            guard let step, step == .accept || step == .decline, let o = model.me?.fixedOffer, FixedOffers.lines(o, zone: app.shared.zone(o.state ?? listing.lot.state), words: w).open else { return }
+            model.asked = nil
+            if step == .accept { open() } else { declining = true }
+        }
         .sheet(item: $accepting) { step in
             if let o = model.me?.fixedOffer {
                 FixedOfferAcceptSheet(title: listing.lot.title, offer: o, start: step.quantity, choices: listing.delivery,

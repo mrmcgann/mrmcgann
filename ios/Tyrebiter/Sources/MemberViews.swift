@@ -149,6 +149,7 @@ struct AlertsView: View {
                     LoadingView()
                 }
                 if let error { NoticeBox(text: error) } else if let saved = model.saved { NoticeBox(text: saved, ok: true) }
+                SiriPart()
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.vertical, 20)

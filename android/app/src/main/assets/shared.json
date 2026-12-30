@@ -9561,6 +9561,7 @@
       },
       "it": "the {title}, at {price}",
       "itOnly": "the {title}",
+      "closes": "Closes {when}",
       "when": {
         "now": "any moment now",
         "minute": "in under a minute",

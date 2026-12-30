@@ -17,7 +17,7 @@ struct TyrebiterApp: App {
     @State private var spins: SpinWork
 
     init() {
-        let app = AppModel.live()
+        let app = Running.app
         _app = State(initialValue: app)
         _member = State(initialValue: MemberSession(api: app.api))
         _comparing = State(initialValue: Comparing(max: app.words.compare?.max ?? 4))
@@ -50,6 +50,16 @@ struct TyrebiterApp: App {
                 .task { spins.watch() }
                 // whoever's logged in now, and any spins of theirs on this device that haven't been sent
                 .task(id: member.state) { if member.state != .unknown { await spins.wake() } }
+                // and who that is, for the watch app and Siri's saved searches
+                .task(id: member.me?.user?.id ?? "\(member.state)") {
+                    switch member.state {
+                    case .unknown: return
+                    case .signedOut: WristLink.shared.tell(nil)
+                    // (offline, it isn't known who yet)
+                    case .signedIn: if let id = member.me?.user?.id { WristLink.shared.tell(id) }
+                    }
+                    TyrebiterShortcuts.updateAppShortcutParameters()
+                }
                 .onChange(of: phase) { _, now in
                     // back to the front: what's new since (the unread count, the balance)
                     let member = member

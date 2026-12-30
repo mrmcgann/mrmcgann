@@ -65,6 +65,12 @@ struct OfferBox: View {
                 makeBox
             }
         }
+        // a counter-offer's answer, asked for from its alert
+        .onChange(of: model.asked, initial: true) { _, step in
+            guard let step, step == .accept || step == .decline, mine?.offer?.status == "countered" else { return }
+            model.asked = nil
+            if step == .accept { openAccept() } else { asking = .decline }
+        }
         .sheet(item: $sheet) { which in
             switch which {
             case .making:
@@ -455,6 +461,8 @@ struct SellerOffersBox: View {
     @Environment(Navigator.self) private var nav
     let listing: MyListing
     let offers: ListingOffers
+    /// An offer's answer asked for from its alert (migration 174): asked here once, and gone.
+    var asked: Binding<AlertStep?> = .constant(nil)
     /// Something changed: My listing read again (one accepted is a sale, so its page says so).
     var changed: () async -> Void = {}
     @State private var step: Step?
@@ -511,6 +519,20 @@ struct SellerOffersBox: View {
         .filled(Palette.panel, radius: Metrics.soft)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("seller-offers")
+        .onAppear { take() }
+    }
+
+    /// The offer an alert's button was for, with that answer asked: nothing when it's been answered or has run out since.
+    private func take() {
+        guard let wanted = asked.wrappedValue else { return }
+        asked.wrappedValue = nil
+        guard let o = offers.open.first(where: { Int64($0.id) == wanted.offer && $0.status == "open" }) else { return }
+        switch wanted.press {
+        case .accept: start(o, .accept)
+        case .decline: start(o, .decline)
+        case .counter where offers.max.map({ $0 > o.amount }) ?? true: start(o, .counter)
+        default: break
+        }
     }
 
     private func one(_ o: PriceOffer) -> some View {

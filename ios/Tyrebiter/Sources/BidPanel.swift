@@ -45,15 +45,31 @@ final class BidModel {
     /// The most the member's bid (or will: an auto-bid): from their side of it, then from their own bids.
     var myMax: Double? = nil
     var myAuto = false
+    /// A step of it an alert's button asked for (migration 174): held till the price and their side of it are read, then asked
+    /// for once, of the box it's in (which takes it).
+    var asked: AlertPress? = nil
+    private var wanted: AlertPress?
     private var lastCount: Int
 
-    init(_ listing: Listing, now: Date) {
+    init(_ listing: Listing, now: Date, step: AlertPress? = nil) {
         lotId = listing.lot.id
         box = BidBox(live: LiveState(listing.lot, listing.trade), startPrice: listing.lot.startPrice ?? 0)
         history = listing.history
         lastCount = listing.lot.bidCount
         self.now = now
+        wanted = step
         suggestOffer()
+    }
+
+    /// The step an alert's button is for, once everything it goes by is current: a bid's checked at the price now. The box
+    /// it's in takes it there and then, or nobody does (it's closed since, or they're in front again).
+    func ask(_ api: TyrebiterAPI) async {
+        guard let step = wanted else { return }
+        wanted = nil
+        await sync(api)
+        asked = step
+        try? await Task.sleep(for: .seconds(1))
+        asked = nil
     }
 
     /// The auction as it is now, with this member's side of it.
@@ -183,6 +199,12 @@ struct BidPanel: View {
         .overlay(RoundedRectangle(cornerRadius: Metrics.card, style: .continuous).stroke(Palette.line, lineWidth: 1))
         // as bids come in, an amount they've passed gives way to the next one (never while they're confirming it)
         .onChange(of: side) { _, now in model.draft.keep(now) }
+        // "Bid again" on an alert: their next bid, to check, while there's one to make
+        .onChange(of: model.asked, initial: true) { _, step in
+            guard step == .bid else { return }
+            model.asked = nil
+            if !model.ended && !side.leading { review() }
+        }
         .sheet(item: Bindable(model).sheet) {
             model.draft.back(side)
         } content: { sheet in

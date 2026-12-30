@@ -244,6 +244,7 @@ struct WatchlistsView: View {
             Task {
                 do {
                     try await app.api.deleteSearch(s.id)
+                    TyrebiterShortcuts.updateAppShortcutParameters()
                     model.data?.searches.removeAll { $0.id == s.id }
                 } catch {
                     say(member.words(error))

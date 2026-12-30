@@ -12,6 +12,8 @@ struct MyListingView: View {
     @Environment(Navigator.self) private var nav
     @Environment(\.dismiss) private var dismiss
     let id: Int64
+    /// An offer's answer asked for from its alert (migration 174).
+    @State private var asked: AlertStep?
 
     @State private var listing: MyListing?
     @State private var missing = false
@@ -42,6 +44,11 @@ struct MyListingView: View {
         var action: String
         var offerId: String?
         var text: String
+    }
+
+    init(id: Int64, step: AlertStep? = nil) {
+        self.id = id
+        _asked = State(initialValue: step)
     }
 
     private var w: MineWords? { app.words.mine }
@@ -90,7 +97,7 @@ struct MyListingView: View {
                         ReserveBox(lotId: l.id, currentBid: l.currentBid, bidCount: l.bidCount) { await load() }
                     }
                     // the offers on it (migration 150): whether it takes them, the ones to answer, and the earlier ones
-                    if let offers = l.priceOffers { SellerOffersBox(listing: l, offers: offers) { await load() } }
+                    if let offers = l.priceOffers { SellerOffersBox(listing: l, offers: offers, asked: $asked) { await load() }.id("offers") }
                     // a vehicle's background check (migration 157): what buyers see, and what its seller can do about it
                     if l.status == "live" || l.status == "scheduled", let check = l.background {
                         SellerBackgroundBox(lotId: l.id, view: check) {
@@ -115,6 +122,8 @@ struct MyListingView: View {
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.vertical, 20)
             }
+            // the offers box has taken what an alert's button asked for: down to it
+            .onChange(of: asked) { was, _ in if was != nil { withAnimation { reader.scrollTo("offers", anchor: .top) } } }
         }
         .scrollDismissesKeyboard(.interactively)
         .refreshing { await load() }

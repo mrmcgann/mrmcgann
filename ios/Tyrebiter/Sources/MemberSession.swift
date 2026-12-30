@@ -171,20 +171,29 @@ enum Push {
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     private weak var member: MemberSession?
     private weak var nav: Navigator?
-    /// A link from an alert tapped before the screens were ready.
-    private var waiting: String?
+    /// Where an alert (or Siri) led before the screens were ready.
+    private var waiting: Opening?
+
+    /// Where one leads: its link, or a listing at the step its button is for.
+    private enum Opening { case link(String), step(Route) }
 
     func connect(member: MemberSession, nav: Navigator) {
         self.member = member
         self.nav = nav
-        if let link = waiting {
+        if let next = waiting {
             waiting = nil
-            nav.open(link: link)
+            open(next)
         }
+        SiriDoor.connect(nav)
     }
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        UNUserNotificationCenter.current().delegate = self
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        // the buttons under each kind of alert (migration 174)
+        if let words = Running.app.words.acts { center.setNotificationCategories(AlertButtons.categories(words)) }
+        // and the watch app, which may have opened this one to ask for a pass
+        WristLink.shared.start()
         return true
     }
 
@@ -203,13 +212,26 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         [.banner, .list, .sound, .badge]
     }
 
-    /// Tapping an alert opens what it's about.
+    /// Tapping an alert opens what it's about, one of its buttons the step it's for; what's typed in one is sent from here,
+    /// whether or not the app's open.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard let link = response.notification.request.content.userInfo["link"] as? String, !link.isEmpty else { return }
-        await MainActor.run { self.open(link) }
+        let info = response.notification.request.content.userInfo
+        let link = info["link"] as? String ?? "", act = AlertAct(info: info["act"]), press = AlertPress(rawValue: response.actionIdentifier)
+        if let act, press == .write {
+            return await AlertButtons.send(act, (response as? UNTextInputNotificationResponse)?.userText ?? "", link: link)
+        }
+        if let act, let press, let route = act.route(press) {
+            await MainActor.run { self.open(.step(route)) }
+        } else if !link.isEmpty {
+            await MainActor.run { self.open(.link(link)) }
+        }
     }
 
-    private func open(_ link: String) {
-        if let nav { nav.open(link: link) } else { waiting = link }
+    private func open(_ to: Opening) {
+        guard let nav else { waiting = to; return }
+        switch to {
+        case let .link(link): nav.open(link: link)
+        case let .step(route): nav.open(step: route)
+        }
     }
 }

@@ -179,6 +179,7 @@ final class ResultsModel {
         do {
             try await api.saveSearch(filters, label: label)
             savedFor = filters
+            TyrebiterShortcuts.updateAppShortcutParameters()   // Siri knows them by name
         } catch {
             saveError = (error as? APIFailure)?.message ?? APIFailure.offline.message
         }

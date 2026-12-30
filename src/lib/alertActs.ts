@@ -38,9 +38,10 @@ export const ALERT_SAID = {
   empty: "There was nothing to send.",
 } as const;
 
-/** What an alert says when what was typed in it didn't go: the title, and why with what they wrote. */
+/** What an alert says when what was typed in it didn't go: the title, and why with what they wrote (if they wrote anything). */
 export function alertFailed(act: "answer" | "reply", why: string, text: string): { title: string; body: string } {
+  const wrote = text.trim();
   // each blank once, whatever's in them
-  const body = ALERT_SAID.failedLine.replace(/\{(why|text)\}/g, (_, blank: string) => (blank === "why" ? why : text.trim()));
+  const body = wrote ? ALERT_SAID.failedLine.replace(/\{(why|text)\}/g, (_, blank: string) => (blank === "why" ? why : wrote)) : why;
   return { title: act === "answer" ? ALERT_SAID.answerFailed : ALERT_SAID.replyFailed, body };
 }

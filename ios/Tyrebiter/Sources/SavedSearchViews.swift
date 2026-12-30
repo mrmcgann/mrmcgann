@@ -153,6 +153,7 @@ struct SavedSearchesView: View {
     private func delete(_ s: SavedSearch) async {
         do {
             try await app.api.deleteSearch(s.id)
+            TyrebiterShortcuts.updateAppShortcutParameters()
             items?.removeAll { $0.id == s.id }
             error = nil
         } catch {

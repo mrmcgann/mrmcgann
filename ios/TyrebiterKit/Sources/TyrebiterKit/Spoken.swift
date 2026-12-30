@@ -14,10 +14,12 @@ public struct SiriWords: Decodable, Sendable, Hashable {
     /// A listing by its name and price, or by its name alone; and what's said to someone logged out, or when Tyrebiter can't be reached.
     public var it: String
     public var itOnly: String
+    /// Under a listing shown with an answer: "Closes {when}".
+    public var closes: String
     public var logIn: String
     public var offline: String
 
-    enum CodingKeys: String, CodingKey { case page, asks, bids, closing, listings, when, it, itOnly, logIn, offline }
+    enum CodingKeys: String, CodingKey { case page, asks, bids, closing, listings, when, it, itOnly, closes, logIn, offline }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -29,9 +31,18 @@ public struct SiriWords: Decodable, Sendable, Hashable {
         when = c.or(.when, WordSet())
         it = c.or(.it, "{title}")
         itOnly = c.or(.itOnly, "{title}")
+        closes = c.or(.closes, "{when}")
         logIn = c.or(.logIn, "")
         offline = c.or(.offline, "")
     }
+}
+
+/// A listing shown with what's said: its name, its price with how they're going on it, and when it closes.
+public struct SpokenRow: Sendable, Hashable, Identifiable {
+    public var id: Int64
+    public var title: String
+    public var line: String
+    public var closes: String
 }
 
 public struct Spoken: Sendable {
@@ -111,6 +122,27 @@ public struct Spoken: Sendable {
         }
         return said.joined(separator: " ")
     }
+
+    // ---- the listings shown with each answer: three at most
+
+    private func row(_ lot: CardLot, _ tag: String? = nil) -> SpokenRow {
+        let asking = lot.askingView(buy), price = lot.isAsking ? (asking.onApplication ? nil : asking.short) : Words.money(lot.price)
+        return SpokenRow(id: lot.id, title: lot.title, line: [tag, price].compactMap(\.self).joined(separator: " · "), closes: Words.fill(words.closes, ["when": when(lot.endsAt)]))
+    }
+
+    /// The ones they've been outbid on, then the ones they're winning.
+    public func bidRows(_ g: Glance) -> [SpokenRow] {
+        let board = GlanceBoard(g, now: now), out = board.outbid
+        return (out + board.bids.filter { !out.contains($0) }).prefix(3).map { row($0.lot, buy?.bidding[board.state($0)]) }
+    }
+
+    /// What closes in the next day, else what closes next.
+    public func closingRows(_ g: Glance) -> [SpokenRow] {
+        let open = GlanceBoard(g, now: now).open, soon = open.filter { WatchBoard.ends($0) - now.timeIntervalSince1970 < Self.soon }
+        return (soon.isEmpty ? open.prefix(1) : soon.prefix(3)).map { row($0.lot) }
+    }
+
+    public func listingRows(_ g: Glance) -> [SpokenRow] { g.selling.live == 0 ? [] : g.selling.next.map { [row($0)] } ?? [] }
 
     /// Why it couldn't say: logged out, or Tyrebiter couldn't be reached; anything else the API said, in its words.
     public func why(_ error: Error) -> String {

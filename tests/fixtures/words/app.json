@@ -3399,6 +3399,15 @@
         "title": "Your answer didn't go",
         "body": "An answer can't have {text} or $& in it. You wrote: “Mine has {why} and $1”"
       }
+    },
+    {
+      "act": "reply",
+      "why": "There was nothing to send.",
+      "text": " \n ",
+      "out": {
+        "title": "Your message didn't go",
+        "body": "There was nothing to send."
+      }
     }
   ],
   "savedNew": [

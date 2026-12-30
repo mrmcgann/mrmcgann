@@ -134,6 +134,13 @@ final class AppModel {
     }
 }
 
+/// The app's own model, made once whoever asks first: its screens, or what runs without them (an answer typed in an alert while
+/// the app's closed, and Siri: AlertButtons.swift, Siri.swift).
+@MainActor
+enum Running {
+    static let app = AppModel.live()
+}
+
 /// Signing in, joining and a forgotten password: shown over whatever's on screen, the way the reference site's app does.
 enum AuthSheet: Identifiable, Hashable {
     case signIn, join(step: Int), forgot
@@ -272,6 +279,15 @@ final class Navigator {
 
     func open(link url: URL) { open(link: url.absoluteString) }
 
+    private var presses = 0
+
+    /// A listing at the step an alert's button asked for: in its own place when it's what's on screen already.
+    func open(step route: Route) {
+        presses += 1
+        if case .listing = route, tab == .account, sheet == nil { tab = .discover }
+        if stack(tab).last?.page == route.page { back() }
+        go(route.pressed(presses))
+    }
 
     /// A link to Help or a legal document on our own website (in their copy, or from a page that points at them): read
     /// in the app; any other link opens in Safari as usual.

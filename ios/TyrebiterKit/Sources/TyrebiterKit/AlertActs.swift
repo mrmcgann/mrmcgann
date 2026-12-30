@@ -59,6 +59,8 @@ public struct AlertStep: Codable, Sendable, Hashable {
     public var press: AlertPress
     /// Which offer, on the seller's own listing.
     public var offer: Int64?
+    /// Which press of a button it was: outbid twice, "Bid again" asks twice, though it's the same step of the same listing.
+    public var time = 0
 
     public init(_ press: AlertPress, offer: Int64? = nil) { self.press = press; self.offer = offer }
 }
@@ -87,11 +89,11 @@ public struct AlertActWords: Decodable, Sendable, Hashable {
 
     public func of(_ kind: AlertAct.Kind) -> [AlertButton] { buttons[kind.rawValue] ?? [] }
 
-    /// What an alert says when what was typed in it didn't go (alertFailed()): why, in the API's words, and what they wrote, so
-    /// it isn't lost.
+    /// What an alert says when what was typed in it didn't go (alertFailed()): why, in the API's words, and what they wrote (if
+    /// they wrote anything), so it isn't lost.
     public func failed(_ kind: AlertAct.Kind, why: String, text: String) -> (title: String, body: String) {
-        (said[kind == .answer ? "answerFailed" : "replyFailed"],
-         Words.fill(said["failedLine"], ["why": why, "text": text.trimmingCharacters(in: .whitespacesAndNewlines)]))
+        let wrote = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (said[kind == .answer ? "answerFailed" : "replyFailed"], wrote.isEmpty ? why : Words.fill(said["failedLine"], ["why": why, "text": wrote]))
     }
 }
 

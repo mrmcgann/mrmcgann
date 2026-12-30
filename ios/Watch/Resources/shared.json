@@ -1377,6 +1377,7 @@
       },
       "it": "the {title}, at {price}",
       "itOnly": "the {title}",
+      "closes": "Closes {when}",
       "when": {
         "now": "any moment now",
         "minute": "in under a minute",
@@ -1485,7 +1486,6 @@
         "setup": "Finish joining on your iPhone, then you can bid from here.",
         "terms": "The Terms have changed. Accept them on your iPhone, then you can bid from here."
       },
-      "closes": "Closes {when}",
       "closed": "Closed",
       "watch": "Watch",
       "unwatch": "Stop watching",

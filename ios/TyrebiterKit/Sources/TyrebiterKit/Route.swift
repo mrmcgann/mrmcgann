@@ -86,6 +86,25 @@ public enum Route: Hashable, Codable, Sendable {
     /// The legal documents' pages on the website, by the document each shows (LEGAL_PAGES' paths).
     static let legalDocs = ["terms": "terms", "seller-agreement": "seller-terms", "website-terms": "website-terms", "privacy": "privacy"]
 
+    /// The page itself, whichever step of it an alert's button opens (`step`): the same listing isn't put on top of itself.
+    public var page: Route {
+        switch self {
+        case let .listing(id, _): .listing(id: id)
+        case let .myListing(id, _): .myListing(id: id)
+        default: self
+        }
+    }
+
+    /// Opened at a step for the `n`th time (AlertStep.time): asked for again, it's asked again.
+    public func pressed(_ n: Int) -> Route {
+        func at(_ step: AlertStep) -> AlertStep { var s = step; s.time = n; return s }
+        switch self {
+        case let .listing(id, step?): return .listing(id: id, step: at(step))
+        case let .myListing(id, step?): return .myListing(id: id, step: at(step))
+        default: return self
+        }
+    }
+
     /// Help or a legal document: read in the app, whatever's on screen (the links in their copy, and to them).
     public var isReading: Bool {
         switch self {

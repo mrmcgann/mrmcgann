@@ -578,7 +578,7 @@ const apps = {
     // Siri on the iPhone and iPad (glanceWords.ts): its part of the Alerts page and what it answers, its sentences with their
     // blanks (the kit's Spoken.swift fills them). What a member says to it is written out in the app's own code
     // (Siri.swift), since Apple reads it from there as it's built; unit alertacts holds the two together
-    siri: { page: SIRI.page, asks: SIRI.asks, bids: SIRI.bids, closing: SIRI.closing, listings: SIRI.listings, it: SIRI.it, itOnly: SIRI.itOnly, when: SIRI.when, logIn: SIRI.logIn, offline: SIRI.offline },
+    siri: { page: SIRI.page, asks: SIRI.asks, bids: SIRI.bids, closing: SIRI.closing, listings: SIRI.listings, it: SIRI.it, itOnly: SIRI.itOnly, closes: SIRI.closes, when: SIRI.when, logIn: SIRI.logIn, offline: SIRI.offline },
     // Listings you might like (migration 134; suggestWords.ts; register section 83): Discover's row (how many it asks for,
     // its heading, what they're picked from, and the way to their switch) and the switch on Recently viewed
     suggest: { limits: SUGGEST_LIMITS, row: SUGGESTIONS, switch: SUGGEST_SWITCH },
@@ -926,7 +926,7 @@ const appCases = {
   savedCounts: [null, 0, 1, 2, 47, 99, 100, 1234].map((n) => ({ n, count: newCount(n), line: newLine(n) })),
   // what an alert says when an answer typed in it didn't go (migration 174): why, in the API's words, and what they wrote
   alertFailed: [['answer', 'That question has been answered already.', 'It does, yes.'], ['reply', 'We couldn\'t reach Tyrebiter. Check your connection and try again.', '  Is Saturday at 10 all right? \n'],
-    ['answer', 'An answer can\'t have {text} or $& in it.', 'Mine has {why} and $1']].map(([act, why, text]) => ({ act, why, text, out: alertFailed(act, why, text) })),
+    ['answer', 'An answer can\'t have {text} or $& in it.', 'Mine has {why} and $1'], ['reply', 'There was nothing to send.', ' \n ']].map(([act, why, text]) => ({ act, why, text, out: alertFailed(act, why, text) })),
   savedNew: [['2026-12-27T01:02:03.456789+00:00', '2026-12-26T01:02:03.456789+00:00'], ['2026-12-26T01:02:03+00:00', '2026-12-26T01:02:03+00:00'], ['2026-12-25T23:59:59.9+00:00', '2026-12-26T00:00:00+00:00'],
     ['2026-12-27T10:00:00+10:00', '2026-12-27T00:00:01+00:00'], ['2026-12-27T10:00:02+10:00', '2026-12-27T00:00:01+00:00'], [null, '2026-12-26T01:02:03+00:00'], ['2026-12-27T01:02:03+00:00', null], ['soon', '2026-12-26T01:02:03+00:00']]
     .map(([published, since]) => ({ published, since, out: isNew(published, since) })),

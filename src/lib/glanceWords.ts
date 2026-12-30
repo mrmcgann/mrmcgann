@@ -71,6 +71,8 @@ export const SIRI = {
   /** a listing ({it}) by its name and price, or its name alone while its price is on application */
   it: "the {title}, at {price}",
   itOnly: "the {title}",
+  /** under each listing shown with an answer */
+  closes: "Closes {when}",
   /** how long till it closes: never longer than it is */
   when: { now: "any moment now", minute: "in under a minute", minutes: "in {m}", hours: "in {h}", both: "in {h} and {m}", days: "in {d}" },
   logIn: "Open Tyrebiter and log in, then ask again.",
@@ -105,7 +107,6 @@ export const WRIST = {
     terms: "The Terms have changed. Accept them on your iPhone, then you can bid from here.",
   },
   // a listing
-  closes: "Closes {when}",
   closed: "Closed",
   watch: "Watch",
   unwatch: "Stop watching",
