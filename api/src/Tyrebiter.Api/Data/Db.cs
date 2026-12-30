@@ -43,16 +43,14 @@ public sealed class Db(DbPools pools)
         var pool = pools.For(who);
         for (var tries = 1; ; tries++)
         {
+            var again = tries > 1;
             try
             {
-                pool.Breaker.Check();
-                var value = await OnceAsync(pool.Source, who, sql, given, tries > 1, read, ct);
-                pool.Breaker.Fine();
-                return value;
+                return await pool.AskAsync((source) => OnceAsync(source, who, sql, given, again, read, ct));
             }
             catch (DbBusyException) when (changesNothing && pool.Fallback is not null)
             {
-                // the read copy's being left alone a moment (the breaker)
+                // the read copy's stopped answering, or is being left alone a moment (the breaker)
                 pool = pool.Fallback;
             }
             // (one the breaker turned away never tried, so it's no sign the database's still gone: counted as one, a busy server's own visitors would
@@ -61,10 +59,16 @@ public sealed class Db(DbPools pools)
             {
                 var trouble = DbTrouble.Of(e);
                 if (trouble == Trouble.Lost) pool.Breaker.Failed();
-                if (trouble == Trouble.None) throw;
+                if (trouble == Trouble.None)
+                {
+                    // it said no, which is an answer
+                    pool.Breaker.Fine();
+                    throw;
+                }
                 // the read copy is away: the database itself answers instead
                 if (changesNothing && pool.Fallback is { } main && trouble != Trouble.Slow) pool = main;
-                else if (tries >= 3 || !(DbTrouble.NothingDone(e) || (changesNothing && trouble == Trouble.Lost))) throw new DbBusyException(trouble, e);
+                else if (tries >= 3 || !(DbTrouble.NothingDone(e) || (changesNothing && trouble == Trouble.Lost)))
+                    throw new DbBusyException(trouble, e) { MayBeDone = !changesNothing && DbTrouble.MayBeDone(e, trouble) };
                 else await Task.Delay(Random.Shared.Next(15, 60) * tries, ct);
             }
         }
@@ -76,11 +80,13 @@ public sealed class Db(DbPools pools)
         // two statements in one message are one transaction to Postgres, committed when it's read to its end
         await using var batch = new NpgsqlBatch(conn);
         // tyrebiter.staff: a staff request the API has checked against the caller's roles (migration 128's is_admin()),
-        // for this transaction only; empty for everyone and everything else
-        var set = new NpgsqlBatchCommand("select set_config('role', $1, true), set_config('request.jwt.claims', $2, true), set_config('tyrebiter.staff', $3, true)");
+        // for this transaction only; empty for everyone and everything else. tyrebiter.once: which press this is (Endpoints/Once.cs),
+        // so what it makes is never made twice (migration 176)
+        var set = new NpgsqlBatchCommand("select set_config('role', $1, true), set_config('request.jwt.claims', $2, true), set_config('tyrebiter.staff', $3, true), set_config('tyrebiter.once', $4, true)");
         set.Parameters.Add(new NpgsqlParameter { Value = who.DbRole });
         set.Parameters.Add(new NpgsqlParameter { Value = who.Claims });
         set.Parameters.Add(new NpgsqlParameter { Value = who.Staff && who.UserId is { } staff ? staff.ToString() : "" });
+        set.Parameters.Add(new NpgsqlParameter { Value = Press.Now ?? "" });
         batch.BatchCommands.Add(set);
         var cmd = new NpgsqlBatchCommand(sql);
         foreach (var a in args)
@@ -91,7 +97,7 @@ public sealed class Db(DbPools pools)
         {
             try
             {
-                await batch.PrepareAsync(ct);
+                await batch.PrepareAsync(CancellationToken.None);
             }
             catch (PostgresException)
             {
@@ -100,7 +106,8 @@ public sealed class Db(DbPools pools)
                 AskedOften.Never();
             }
         }
-        // once it's been sent it's left to finish (the server's own time limit ends it): stopping one takes another connection
+        // once it's been sent it's left to finish (the server's own time limit ends it): stopping one takes another connection.
+        // (One that gets no answer at all is given up on by DbPool, and left here.)
         await using var reader = await batch.ExecuteReaderAsync(CancellationToken.None);
         T value;
         if (await reader.NextResultAsync(CancellationToken.None)) value = await read(reader);
@@ -151,6 +158,9 @@ public sealed class DbBusyException(Trouble trouble, Exception? inner = null) : 
 } + (inner is null ? "" : $": {inner.Message}"), inner)
 {
     public Trouble Trouble { get; } = trouble;
+
+    /// <summary>It was sent, and we never heard: it may have been done.</summary>
+    public bool MayBeDone { get; init; }
 }
 
 internal static class DbTrouble
@@ -183,21 +193,79 @@ internal static class DbTrouble
         NpgsqlException n => n.InnerException is System.Net.Sockets.SocketException { SocketErrorCode: System.Net.Sockets.SocketError.ConnectionRefused or System.Net.Sockets.SocketError.HostUnreachable or System.Net.Sockets.SocketError.HostNotFound or System.Net.Sockets.SocketError.NetworkUnreachable },
         _ => false,
     };
+
+    /// <summary>
+    /// How loudly something says it couldn't be done. That the database is away is said once as it goes and once as it's back
+    /// (<see cref="DbPulse"/>), never by everything that needed it: hundreds a second would hide the one line that matters.
+    /// </summary>
+    public static LogLevel Level(Exception e) => e is DbBusyException ? LogLevel.Debug : LogLevel.Warning;
+
+    /// <summary>Whether it was sent and we don't know how it went. (Anything Postgres itself says is a no: it's all undone; and with no connection free, nothing was sent.)</summary>
+    public static bool MayBeDone(Exception e, Trouble trouble) => trouble != Trouble.Full && e is not PostgresException && !NothingDone(e);
+}
+
+/// <summary>
+/// Which press this is (the name its page or app gave it: Endpoints/Once.cs), for everything done while it's being answered.
+/// </summary>
+public static class Press
+{
+    private static readonly AsyncLocal<string?> Current = new();
+
+    public static string? Now
+    {
+        get => Current.Value;
+        set => Current.Value = value;
+    }
 }
 
 /// <summary>
 /// After five calls in a row that couldn't reach the database, a second of answering "busy" straight away instead of
-/// leaving everyone waiting on it, then one call at a time to see if it's back.
+/// leaving everyone waiting on it, then one call at a time to see if it's back. And while the pulse says it isn't answering
+/// (<see cref="DbPulse"/>), nobody asks it at all.
 /// </summary>
-public sealed class Breaker
+public sealed class Breaker : IDisposable
 {
     private const int Most = 5;
     private const int PauseMs = 1000;
     private int failures;
     private long until;
+    private long answered;
+    private volatile bool held;
+    private CancellationTokenSource lost = new();
+
+    public void Dispose() => lost.Dispose();
+
+    /// <summary>The pulse has had no answer: it isn't being asked.</summary>
+    public bool Held => held;
+
+    /// <summary>When a call last had an answer (Environment.TickCount64).</summary>
+    public long Answered => Volatile.Read(ref answered);
+
+    /// <summary>Goes off as the database is found to have stopped answering, for whoever's waiting on it.</summary>
+    public CancellationToken Lost => Volatile.Read(ref lost).Token;
+
+    /// <summary>Leaves it alone, and tells whoever's waiting: true when it wasn't already.</summary>
+    public bool Hold()
+    {
+        if (held) return false;
+        held = true;
+        _ = Interlocked.Exchange(ref lost, new CancellationTokenSource()).CancelAsync();
+        return true;
+    }
+
+    /// <summary>It's answering again: true when it had been left alone.</summary>
+    public bool Release()
+    {
+        if (!held) return false;
+        Volatile.Write(ref failures, 0);
+        Volatile.Write(ref until, 0);
+        held = false;
+        return true;
+    }
 
     public void Check()
     {
+        if (held) throw new DbBusyException(Trouble.Lost);
         var u = Volatile.Read(ref until);
         if (u == 0) return;
         var now = Environment.TickCount64;
@@ -213,6 +281,7 @@ public sealed class Breaker
 
     public void Fine()
     {
+        Volatile.Write(ref answered, Environment.TickCount64);
         if (Volatile.Read(ref failures) == 0) return;
         Volatile.Write(ref failures, 0);
         Volatile.Write(ref until, 0);

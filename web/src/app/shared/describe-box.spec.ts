@@ -6,6 +6,7 @@ import { DESCRIBE_SAID, DESCRIBE_WORDS } from '@/lib/describe';
 import { BLANK_LISTING, type ListingForm } from '@/lib/listItem';
 import { Api } from '../core/api';
 import { DescribeBox } from './describe-box';
+import { fakeApi } from '../../testing/fake-api';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const ute = (over: Partial<ListingForm> = {}): ListingForm => ({
@@ -15,10 +16,10 @@ const ute = (over: Partial<ListingForm> = {}): ListingForm => ({
 async function box(on: boolean, post: (body: unknown) => Observable<unknown>, form = ute()) {
   const sent: unknown[] = [];
   TestBed.configureTestingModule({
-    providers: [{ provide: Api, useValue: {
+    providers: [{ provide: Api, useValue: fakeApi({
       get: (path: string) => (path === '/api/app/config' ? of({ describe: on }) : throwError(() => new Error(path))),
       post: (path: string, body: unknown) => { sent.push({ path, body }); return post(body); },
-    } }],
+    }) }],
   });
   const fixture = TestBed.createComponent(DescribeBox);
   fixture.componentRef.setInput('form', form);

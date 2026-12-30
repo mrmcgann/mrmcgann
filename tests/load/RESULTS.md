@@ -68,9 +68,18 @@ each one, at the right price, nothing's sold twice, nobody's told the same thing
     everything else says it's very busy for a moment, and it's all back a second after the database is.
 11. **The website drew every page for every visitor.** One that's the same for everyone is drawn once.
 
+## When the database goes away in the middle of it
+
+Tried with `break` once everything in build 24 was in ([results/break.json](results/break.json)): 48 people looking round, watching and
+bidding, and the database gone, stuck, then slow for 20 seconds each. Gone or stuck, everyone was answered or told within 31 thousandths
+of a second, and more than nine searches in ten were still answered. Slow (0.3 seconds more each way), nearly everyone was answered, half
+the searches within 2.3 seconds. Each time, everybody was answered again the moment it was mended. It used to log every one of those people
+as a fault, 13.6 MB of it in 40 seconds from one server; it says so once now, and how many.
+
+The rest was run again with it, and costs the same as above.
+
 ## What's left
 
 - An auction closes at the clock's next minute, not on the second it's due (build 25).
 - A live price is kept for a second, so in a listing's last seconds most bids are told the price has moved (build 25).
-- A database that hangs, rather than going away (build 24).
 - The same test on the real thing, in Google Cloud, before launch: this machine can't say how many people production takes.

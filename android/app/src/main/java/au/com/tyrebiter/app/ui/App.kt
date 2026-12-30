@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,7 +45,9 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import au.com.tyrebiter.app.data.AppConfig
 import au.com.tyrebiter.app.data.Reach
+import au.com.tyrebiter.app.data.ReachTop
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.Steady
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.data.appConfig
@@ -83,6 +84,8 @@ fun TyrebiterApp(
     version: String = "1.0.0",
     /** Whether Tyrebiter can be reached, as the app finds out from its own calls (none in the screenshots). */
     reach: Reach? = null,
+    /** How old what's on the screen is, when it isn't new. */
+    steady: Steady? = null,
     /** Keeps where the status page is on this phone, for the next time the app opens without reaching Tyrebiter. */
     keepStatusPage: (String) -> Unit = {},
     onLinkHandled: () -> Unit = {},
@@ -221,13 +224,22 @@ fun TyrebiterApp(
         before.addAll(there)
     }
 
-    // while Tyrebiter can't be reached but its status page can: the banner across the top, on every screen
-    val reached = reach?.state?.collectAsState()?.value
-    val outage = (reached as? Reach.State.Down)?.banner
+    // Tyrebiter can't be reached, they're offline, or what's on the screen isn't new: said across the top, on every screen
+    val top = rememberTop(reach, steady, shared.words)
+    // it can be again: who's logged in, and the app's settings if they never came
+    val backs = rememberBacks(reach)
+    LaunchedEffect(backs) {
+        if (backs == 0) return@LaunchedEffect
+        if (member.signedIn) member.load()
+        if (config == null) keep(loadConfig(api))
+    }
+    // which screen's showing, before anything on it is asked for (so not in an effect): what isn't new on it is its own
+    val showing = "$tab ${stack.size} ${stack.last().key}"
+    remember(showing) { showing.also { steady?.turned(it) } }
 
     CompositionLocalProvider(
         LocalMember provides member, LocalAppConfig provides config, LocalComparing provides comparing, LocalDeliverTo provides deliverTo,
-        LocalAds provides ads, LocalPhotoNotes provides photoNotes,
+        LocalAds provides ads, LocalPhotoNotes provides photoNotes, LocalBacks provides backs,
     ) {
         Box(Modifier.fillMaxSize()) {
             AppFrame(
@@ -235,9 +247,13 @@ fun TyrebiterApp(
                 onTab = { t -> if (t == tab) home(t) else tab = t }, onList = { go(Route.ListItem()) },
                 top = {
                     // nothing here otherwise, so the screens sit under the status bar as before
-                    if (outage != null) {
-                        val page = reach.statusPage
-                        OutageBanner(outage, shared.words.status.link.takeIf { page != null && it.isNotEmpty() }) { page?.let { Browser.open(context, it) } }
+                    if (top != null) when (top.press) {
+                        ReachTop.Press.Status -> {
+                            val page = reach?.statusPage
+                            OutageBanner(top, shared.words.status.link.takeIf { page != null }) { page?.let { Browser.open(context, it) } }
+                        }
+                        ReachTop.Press.Reload -> OutageBanner(top, shared.words.status.reload) { Shortcut.press(Shortcut.Refresh) }
+                        null -> OutageBanner(top, null) {}
                     }
                 },
                 // the listings picked to compare, at the foot of every screen but Compare's own

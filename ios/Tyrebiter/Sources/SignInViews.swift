@@ -121,6 +121,8 @@ struct SecondStepView: View {
     private var by: String? { sentBy ?? (method == check.methods.first ? check.channel : nil) }
     /// The other way a code to their mobile can go, while both are on offer.
     private var other: String? { check.other(than: by) }
+    /// No code went as they logged in, and why: said until one has gone or they've picked another way, which is there to pick.
+    private var trouble: String? { chosen == nil && to == nil ? check.trouble : nil }
 
     private func label(_ key: String) -> String { app.words.label(key) }
 
@@ -151,7 +153,7 @@ struct SecondStepView: View {
                 }
                 PillButton(title: busy ? label("checking") : label("continue"), wide: true, height: 58) { Task { await submit() } }.disabled(busy)
             }
-            if let error { NoticeBox(text: error) }
+            if let error { NoticeBox(text: error) } else if let trouble { NoticeBox(text: trouble) }
             if let notice { NoticeBox(text: notice, ok: true) }
             if method == "email" || (method == "sms" && to != nil) {
                 Button(label("sendCode")) { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
@@ -161,7 +163,7 @@ struct SecondStepView: View {
                     .font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity).disabled(busy)
             }
             if !others.isEmpty {
-                if choosing {
+                if choosing || trouble != nil {
                     ForEach(others, id: \.self) { m in
                         PillButton(title: way(m), kind: .soft, wide: true) { Task { await pick(m) } }
                     }

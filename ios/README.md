@@ -96,6 +96,27 @@ cookies instead). The access token goes with each member's call; when the API sa
 actor refreshes it once (`/api/auth/refresh`), however many calls noticed, and the calls are made again. The session
 is kept in the Keychain (this device only, after first unlock).
 
+## When there's no answer
+
+The rules and words are the website's (`src/lib/steady.ts`, `src/lib/appStatus.ts`; CLAUDE.md, "When something breaks"), held by
+`tests/fixtures/words/app.json`. Everything the app asks goes through the kit's `SteadyTransport` (`Steady.swift`):
+
+- What a screen shows is asked for again a couple of times. What anyone can see (the API's answer says `public`) is kept in the app's
+  own cache for up to a day (`tyrebiter-copies`, 60 MB at most), and shown if a new one doesn't come. Never anything of a member's.
+- Something pressed is sent again under the same name (`Idempotency-Key`) until there's an answer, so it's only ever done once. If
+  there's still none, the app says it can't say yet, and pressing it again is safe. `APIFailure.unanswered` is that: a bid then looks
+  for itself in the price and says whether it went through (`BidModel.find`).
+- `once: true` is for a call that's made again in a moment anyway (a live price) or that nobody pressed (a look counted); `beside: true`
+  for one no screen shows (the app's settings, the ads).
+
+Across the top of every screen (`OutageBanner`): that we can't be reached, with the status page; that they're offline; and when what's on
+the screen is from, once that's 3 minutes ago, with "Load it again". `Reach` checks as soon as a call goes unanswered, and carries on by
+itself once the device has a network again (`NWPathMonitor`).
+
+When adding a screen: show `CantReach` when it couldn't load, and say "We can't find that" only when the API said so (404). One that
+reads what anyone can see gets `.refreshing { … }`, so "Load it again" works on it, but never one where asking again costs us (a number
+plate's value). Where cards or codes aren't working just now, `/api/me`'s `config.trouble` says so and `CardsDown` offers another way to pay.
+
 ## Alerts (push)
 
 Alerts come through Apple's push service (APNs), sent by the API itself with the team's `.p8` key (`infra/README.md`,

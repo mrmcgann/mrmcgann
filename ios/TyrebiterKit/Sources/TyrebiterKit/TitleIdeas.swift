@@ -107,7 +107,7 @@ extension Words {
 extension TyrebiterAPI {
     /// The categories a listing's title could go in, and what else it says. Asked as it's typed; the title isn't kept.
     public func titleCategory(_ title: String) async throws -> TitleSays {
-        var says = try decode(TitleSays.self, try await call("POST", "/api/listings/category", body: ["title": .string(title)]))
+        var says = try decode(TitleSays.self, try await call("POST", "/api/listings/category", body: ["title": .string(title)], once: true))
         says.title = title
         return says
     }

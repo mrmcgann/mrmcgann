@@ -65,8 +65,14 @@ struct BidScreen: View {
             model.placed(answer, max: most, auto: auto)
             let how = wrist.bidding.done(answer, max: most, auto: auto)
             page = .went(Say(ok: how.ok, text: how.text))
-        } catch let f as APIFailure where f.status == 409 {
+        } catch let f as APIFailure where f.isTerms {
             page = .went(Say(ok: false, text: wrist.w.map("stop")["terms"] ?? f.message))
+        } catch let f as APIFailure where f.unanswered {
+            page = .went(Say(ok: false, text: f.message))
+            // their side of it says whether it's in, once it comes
+            if let words = wrist.words.steady, let mine = await wrist.api.sideWhenItComes(listing.lot.id), case .went = page {
+                page = .went(mine.myMax == most ? Say(ok: true, text: words.bidIn) : Say(ok: false, text: words.bidOut))
+            }
         } catch {
             page = .went(Say(ok: false, text: await wrist.why(error)))
         }

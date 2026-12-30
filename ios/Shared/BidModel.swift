@@ -53,6 +53,8 @@ final class BidModel {
     /// for once, of the box it's in (which takes it).
     var asked: AlertPress? = nil
     private var wanted: AlertPress?
+    /// Which unanswered bid is being looked for, by its turn.
+    private var looking = 0
     /// Whether the bids are read again as they come in (the watch doesn't show them).
     private let bids: Bool
     private var lastCount: Int
@@ -149,6 +151,25 @@ final class BidModel {
             // offline for a moment: the page works without it
         }
     }
+
+    /// A bid nobody answered: their side of the listing is asked for until it comes, and says whether it's in.
+    func find(_ api: TyrebiterAPI, max: Double, words: SteadyWords?) {
+        looking += 1
+        let mine = looking
+        Task {
+            guard let state = await api.sideWhenItComes(lotId), mine == looking else { return }
+            let isIn = state.myMax == max
+            me = state
+            myMax = state.myMax
+            myAuto = state.myAuto
+            if isIn { draft = BidDraft() }
+            if let words { msg = Say(ok: isIn, text: isIn ? words.bidIn : words.bidOut) }
+            await sync(api)
+        }
+    }
+
+    /// They're on to another one, so the last one's end isn't said over it.
+    func stopLooking() { looking += 1 }
 
     /// A bid went in: the listing exactly as it left it, and who leads, straight away.
     func placed(_ answer: BidAnswer, max: Double, auto: Bool) {

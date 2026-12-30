@@ -190,8 +190,18 @@ public struct MeConfig: Decodable, Sendable, Equatable {
     public var signin: String
     /// Apple Pay's merchant id in Stripe's card sheet (migration 132), while it's set up; nil: no Apple Pay.
     public var applePay: String?
+    /// The companies we ask things of that aren't answering us, for longer than a moment, each with what to say (migration 176).
+    public var trouble: [Trouble]
 
-    enum CodingKeys: String, CodingKey { case stripe, stripeKey, testMode, sms, payMode, bank, signin, applePay }
+    public struct Trouble: Decodable, Sendable, Hashable {
+        public var key: String
+        public var line: String
+    }
+
+    /// Why cards can't be taken just now, while they can't.
+    public var cardsDown: String? { trouble.first { $0.key == "stripe" }?.line }
+
+    enum CodingKeys: String, CodingKey { case stripe, stripeKey, testMode, sms, payMode, bank, signin, applePay, trouble }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -203,6 +213,7 @@ public struct MeConfig: Decodable, Sendable, Equatable {
         bank = c.maybe(.bank)
         signin = c.or(.signin, "supabase")
         applePay = (c.maybe(.applePay) as String?).flatMap { $0.hasPrefix("merchant.") ? $0 : nil }
+        trouble = c.or(.trouble, [])
     }
 
     /// Our own sign-in is on: passkeys and Log-in and security are offered.
@@ -644,7 +655,7 @@ extension TyrebiterAPI {
 
     public func notifications() async throws -> [Notice] { try decode([Notice].self, try await call("GET", "/api/notifications")) }
 
-    public func markNotificationsRead() async throws { _ = try await call("POST", "/api/notifications/read", body: [:]) }
+    public func markNotificationsRead() async throws { _ = try await call("POST", "/api/notifications/read", body: [:], once: true) }
 
     public func notifySettings() async throws -> NotifySettings { try decode(NotifySettings.self, try await call("GET", "/api/notify-settings")) }
 

@@ -82,6 +82,7 @@ import au.com.tyrebiter.app.data.LotMe
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.ShipTo
+import au.com.tyrebiter.app.data.SteadyWords
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
 import java.time.Instant
@@ -162,6 +163,26 @@ class BidModel(
         myAuto = me?.myAuto ?: false
         suggestOffer()
     }
+
+    /** Which unanswered bid is being looked for, by its turn. */
+    private var looking = 0
+
+    /** A bid nobody answered: their side of the listing is asked for until it comes, and says whether it's in. */
+    suspend fun find(max: Double, words: SteadyWords) {
+        val mine = ++looking
+        val state = api.sideWhenItComes(lotId) ?: return
+        if (mine != looking) return
+        val isIn = state.myMax == max
+        me = state
+        myMax = state.myMax
+        myAuto = state.myAuto
+        if (isIn) draft = BidDraft()
+        msg = Say(isIn, if (isIn) words.bidIn else words.bidOut)
+        sync()
+    }
+
+    /** They're on to another one, so the last one's end isn't said over it. */
+    fun stopLooking() { looking++ }
 
     /** The listing read again (it closed, or changed): its parts, never from an older copy. */
     fun seed(listing: Listing) {
@@ -317,6 +338,7 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
         val now = model.side(uid)
         val max = model.draft.typed(now)
         val isAuto = model.draft.auto(now)
+        model.stopLooking()
         model.busy = true
         try {
             val answer = model.api.bid(lot.id, max, isAuto)
@@ -330,10 +352,12 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
             throw c
         } catch (x: Exception) {
             unconfirm()
-            if (x is ApiFailure && x.status == 409) {
+            if (x is ApiFailure && x.terms) {
                 model.sheet = BidSheet.Terms
             } else {
                 model.msg = Say(false, member.words(x))
+                // never answered: their side of it says whether it's in, once it comes
+                if (x is ApiFailure && x.unanswered) scope.launch { model.find(max, shared.words.steady) }
                 model.sync()
             }
         } finally {
@@ -528,7 +552,7 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
             } catch (c: CancellationException) {
                 throw c
             } catch (x: Exception) {
-                if (x is ApiFailure && x.status == 409) {
+                if (x is ApiFailure && x.terms) {
                     model.sheet = BidSheet.Terms
                     null
                 } else {

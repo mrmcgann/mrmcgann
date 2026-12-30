@@ -250,7 +250,7 @@ fun OfferBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
                 } catch (c: CancellationException) {
                     throw c
                 } catch (x: Exception) {
-                    if (x is ApiFailure && x.status == 409) {
+                    if (x is ApiFailure && x.terms) {
                         sheet = OfferSheet.Terms
                         null
                     } else {
@@ -278,7 +278,7 @@ fun OfferBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
                         throw c
                     } catch (x: Exception) {
                         when {
-                            x is ApiFailure && x.status == 409 -> {
+                            x is ApiFailure && x.terms -> {
                                 sheet = OfferSheet.Terms
                                 null
                             }

@@ -1,6 +1,7 @@
 package au.com.tyrebiter.app.data
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -42,37 +43,53 @@ class TyrebiterApi(
     /** This phone's key for our own sign-in (KeystoreTokenStore.deviceKey()), sent as X-Device on /api/auth calls, so a
      *  phone the member has logged in on before isn't asked for an emailed code. Null: none sent. */
     private val device: String? = null,
+    /** Keeping on when an answer doesn't come (src/lib/steady.ts), with the last good copies kept on this device and whether we
+     *  already know that nothing's answering; null: each call's made once. */
+    steady: Steady? = null,
+    copies: Copies? = null,
+    away: () -> Boolean = { false },
 ) {
     private val client: OkHttpClient by lazy { http ?: OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build() }
+    private val calls = SteadyCalls({ client }, steady, copies, away)
     /** The same, for what takes longer than an answer does: a spin's pictures sent (several megabytes), its background blurred. */
     private val patient: OkHttpClient by lazy { client.newBuilder().callTimeout(6, TimeUnit.MINUTES).writeTimeout(60, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build() }
 
     /** An address on the website for a path the API gave ("/lot-photos/…"), or the address as it is. */
     fun address(path: String): String = if (path.startsWith("/") && !path.startsWith("//")) siteUrl.trimEnd('/') + path else path
 
-    private suspend fun get(path: String, token: String? = null): String = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(siteUrl.trimEnd('/') + path).header("Accept", "application/json")
-            .apply { if (token != null) header("Authorization", "Bearer $token") }.build()
-        client.newCall(request).execute().use { res ->
-            if (res.code == 404) throw NotFound()
-            if (!res.isSuccessful) throw IOException("HTTP ${res.code}")
-            res.body.string()
-        }
+    /** A public read: no token, so the edge can keep it. [once]: it's asked for again in a moment anyway (a live price).
+     *  [beside]: it isn't what's on the screen (the app's settings, the ads). */
+    private suspend fun get(path: String, once: Boolean = false, beside: Boolean = false): String {
+        val a = calls.send(Ask(Request.Builder().url(siteUrl.trimEnd('/') + path).header("Accept", "application/json").build(), once = once, beside = beside))
+        if (a.status == 404) throw NotFound()
+        if (a.status !in 200..299) throw IOException("HTTP ${a.status}")
+        return a.text
     }
 
-    /** One request as it is (no Origin header, so the API treats it as an app): what came back, or offline. */
-    private suspend fun raw(method: String, path: String, body: JsonElement?, token: String?): Pair<String, Int> =
-        rawBody(method, path, (body ?: if (method == "GET") null else JsonObject(emptyMap()))?.let { json.encodeToString(JsonElement.serializer(), it).toRequestBody(JSON_TYPE) }, token)
+    /** What's sent, as it's written; nothing with a GET. */
+    private fun written(method: String, body: JsonElement?): String? =
+        (body ?: if (method == "GET") null else JsonObject(emptyMap()))?.let { json.encodeToString(JsonElement.serializer(), it) }
 
-    private suspend fun rawBody(method: String, path: String, body: RequestBody?, token: String?, long: Boolean = false): Pair<String, Int> = withContext(Dispatchers.IO) {
+    /** One request as it is (no Origin header, so the API treats it as an app): what came back, or offline. [once]: nobody
+     *  pressed it, or it's sent again in a moment anyway. */
+    private suspend fun raw(method: String, path: String, body: JsonElement?, token: String?, once: Boolean = false): Pair<String, Int> {
+        val text = written(method, body)
+        return rawBody(method, path, text?.toRequestBody(JSON_TYPE), text, token, once = once)
+    }
+
+    /** [text]: the body, when it's JSON: something pressed, then, unless it's [once] or carries a password. [within]: all the seconds there are for it. */
+    private suspend fun rawBody(
+        method: String, path: String, body: RequestBody?, text: String?, token: String?, long: Boolean = false, once: Boolean = false, within: Double? = null,
+    ): Pair<String, Int> {
         val request = Request.Builder().url(siteUrl.trimEnd('/') + path).header("Accept", "application/json")
             .apply { if (token != null) header("Authorization", "Bearer $token") }
             .apply { if (device != null && path.startsWith("/api/auth/")) header("X-Device", device) }
             .method(method, body)
             .build()
-        try {
-            if (long) patient.newCall(request).answer { it.body.string() to it.code }
-            else client.newCall(request).execute().use { res -> res.body.string() to res.code }
+        val press = if (method == "GET" || text == null || path.startsWith("/api/auth/")) null else "$method $path $text"
+        return try {
+            if (long) withContext(Dispatchers.IO) { patient.newCall(request).answer { it.body.string() to it.code } }
+            else calls.send(Ask(request, press, once, within = within)).let { it.text to it.status }
         } catch (_: IOException) {
             throw ApiFailure.offline()
         }
@@ -82,17 +99,21 @@ class TyrebiterApi(
      * A call as the member signed in (or as nobody when no one is): the answer, or the API's refusal in its words. A
      * token that's run out is refreshed once and the call made again; a session that's over signs the member out.
      */
-    suspend fun call(method: String, path: String, body: JsonElement? = null): String =
-        callBody(method, path, (body ?: if (method == "GET") null else JsonObject(emptyMap()))?.let { json.encodeToString(JsonElement.serializer(), it).toRequestBody(JSON_TYPE) })
+    suspend fun call(method: String, path: String, body: JsonElement? = null, once: Boolean = false, within: Double? = null): String {
+        val text = written(method, body)
+        return callBody(method, path, text?.toRequestBody(JSON_TYPE), json = text, once = once, within = within)
+    }
 
     /** A call with a body of its own kind (a photo, as multipart form data), refreshed the same way. [long]: one that may take
-     *  minutes, not seconds. */
-    suspend fun callBody(method: String, path: String, body: RequestBody?, long: Boolean = false): String {
+     *  minutes, not seconds. [json]: the body, when that's what it is. */
+    suspend fun callBody(
+        method: String, path: String, body: RequestBody?, long: Boolean = false, json: String? = null, once: Boolean = false, within: Double? = null,
+    ): String {
         val token = auth.tokens?.access
-        var (text, status) = rawBody(method, path, body, token, long)
+        var (text, status) = rawBody(method, path, body, json, token, long, once, within)
         if (status == 401 && token != null) {
             when (val answer = auth.refresh(token) { refreshed(it) }) {
-                is RefreshAnswer.Fresh -> rawBody(method, path, body, answer.tokens.access, long).let { text = it.first; status = it.second }
+                is RefreshAnswer.Fresh -> rawBody(method, path, body, json, answer.tokens.access, long, once, within).let { text = it.first; status = it.second }
                 RefreshAnswer.SignedOut -> throw ApiFailure.signedOut()
                 RefreshAnswer.Offline -> throw ApiFailure.offline()
             }
@@ -116,11 +137,11 @@ class TyrebiterApi(
         return bytes
     }
 
-    private suspend fun rawBytes(path: String, token: String?): Pair<ByteArray, Int> = withContext(Dispatchers.IO) {
+    private suspend fun rawBytes(path: String, token: String?): Pair<ByteArray, Int> {
         val request = Request.Builder().url(siteUrl.trimEnd('/') + path)
             .apply { if (token != null) header("Authorization", "Bearer $token") }.build()
-        try {
-            client.newCall(request).execute().use { res -> res.body.bytes() to res.code }
+        return try {
+            calls.send(Ask(request)).let { it.body to it.status }
         } catch (_: IOException) {
             throw ApiFailure.offline()
         }
@@ -145,10 +166,10 @@ class TyrebiterApi(
     }
 
     /** A public read (no token, so the edge can keep it). */
-    internal suspend fun publicGet(path: String): String = get(path)
+    internal suspend fun publicGet(path: String, once: Boolean = false, beside: Boolean = false): String = get(path, once, beside)
 
-    /** A public POST as it is, with no token (an ad's view or tap counted, migration 121): what came back, or offline. */
-    internal suspend fun publicPost(path: String, body: JsonElement): Pair<String, Int> = raw("POST", path, body, null)
+    /** A public POST as it is, just the once and with no token (an ad's view or tap counted, migration 121): what came back, or offline. */
+    internal suspend fun publicPost(path: String, body: JsonElement): Pair<String, Int> = raw("POST", path, body, null, once = true)
 
     suspend fun home(): Home = parseHome(get("/api/home"))
 
@@ -169,7 +190,7 @@ class TyrebiterApi(
             val t = auth.tokens
             val ends = t?.expiresAt
             if (t != null && ends != null && ends - 30 <= now) auth.refresh(t.access) { refreshed(it) }
-            raw("POST", "/api/lots/$id/view", null, auth.tokens?.access)
+            raw("POST", "/api/lots/$id/view", null, auth.tokens?.access, once = true)
         }
     }
 
@@ -245,7 +266,7 @@ class TyrebiterApi(
 
     suspend fun notifications(): List<Notice> = decode(ListSerializer(Notice.serializer()), call("GET", "/api/notifications"))
 
-    suspend fun markNotificationsRead() { call("POST", "/api/notifications/read", JsonObject(emptyMap())) }
+    suspend fun markNotificationsRead() { call("POST", "/api/notifications/read", JsonObject(emptyMap()), once = true) }
 
     suspend fun notifySettings(): NotifySettings = decode(NotifySettings.serializer(), call("GET", "/api/notify-settings"))
 
@@ -305,10 +326,22 @@ class TyrebiterApi(
     // ---- a listing's bidding
 
     /** The listing's changing parts, from the edge (no token, so it's shared). */
-    suspend fun live(lotId: Long): LiveState = decode(LiveState.serializer(), get("/api/lots/$lotId/live"))
+    suspend fun live(lotId: Long): LiveState = decode(LiveState.serializer(), get("/api/lots/$lotId/live", once = true))
 
     /** The latest bids, made-up names only. */
-    suspend fun history(lotId: Long): List<BidRow> = decode(ListSerializer(BidRow.serializer()), get("/api/lots/$lotId/history"))
+    suspend fun history(lotId: Long): List<BidRow> = decode(ListSerializer(BidRow.serializer()), get("/api/lots/$lotId/history", once = true))
+
+    /** Their side of a listing, asked for until it comes: a bid on it was never answered, and it says whether it's in. Null once it's been long enough. */
+    suspend fun sideWhenItComes(lotId: Long, waits: List<Double> = listOf(1.0, 2.0, 4.0, 8.0, 15.0, 30.0), times: Int = 30): LotMe? {
+        repeat(times) { i ->
+            try {
+                lotState(lotId)?.let { return it }
+            } catch (_: IOException) {
+            }
+            delay((waits[minOf(i, waits.size - 1)] * 1000).toLong())
+        }
+        return null
+    }
 
     /** The member's own side of a listing (nothing when signed out). */
     suspend fun lotState(lotId: Long): LotMe? = decode(LotMeAnswer.serializer(), call("GET", "/api/lots/$lotId/me")).state
@@ -473,8 +506,12 @@ class ApiFailure(
     val due: Double? = null,
     /** And that it goes on the business's monthly account (migration 82), not off the balance. */
     val account: Boolean = false,
+    /** Something pressed that was never answered, however often it was sent: it may have been done (SteadyCalls). */
+    val unanswered: Boolean = false,
 ) : IOException(message) {
     val offline: Boolean get() = status == 0
+    /** The Terms have to be agreed to first: a 409 that's about nothing else (one still being done, or done already, says so by its code). */
+    val terms: Boolean get() = status == 409 && code == null
     /** Not signed in (or not any more): the member signs in again. */
     val signedOut: Boolean get() = status == 401 && code != "two_step"
 
@@ -494,7 +531,8 @@ class ApiFailure(
             val blockers = (o?.get("blockers") as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
             val due = (o?.get("due") as? JsonPrimitive)?.let { it.doubleOrNull ?: it.contentOrNull?.toDoubleOrNull() }?.takeIf { it.isFinite() }
             val account = (o?.get("account") as? JsonPrimitive)?.booleanOrNull == true
-            return ApiFailure(status, message, (o?.get("code") as? JsonPrimitive)?.contentOrNull, fields, blockers, due, account)
+            val unanswered = (o?.get("unanswered") as? JsonPrimitive)?.booleanOrNull == true
+            return ApiFailure(status, message, (o?.get("code") as? JsonPrimitive)?.contentOrNull, fields, blockers, due, account, unanswered)
         }
     }
 }

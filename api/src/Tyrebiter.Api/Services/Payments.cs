@@ -117,9 +117,13 @@ public sealed record SheetPayment(string IntentId, string ClientSecret);
 
 /// <summary>
 /// How paying with a saved card went: "paid"; "action" (the bank wants to check it's them: the website goes to Redirect,
-/// an app's Stripe SDK takes ClientSecret); "processing"; "failed" (and Stripe's words why); or "error" (Stripe didn't answer).
+/// an app's Stripe SDK takes ClientSecret); "processing"; "failed" (and Stripe's words why); "down" (Stripe isn't answering, and
+/// was never asked: the card wasn't charged); "unknown" (asked, and it never answered: nobody knows yet); or "error".
 /// </summary>
 public sealed record SavedCardPayment(string Status, string? IntentId, string? ClientSecret, string? Redirect, string? Failure);
+
+/// <summary>A payment found at Stripe by our own name for it: its id, where it's up to, and all of it as Stripe sent it.</summary>
+public sealed record FoundPayment(string IntentId, string Status, JsonObject Json);
 
 /// <summary>
 /// A saved card checked with the member's bank for later charges (AutoPay, migration 133): a SetupIntent off session on
@@ -249,6 +253,15 @@ public interface IPayments
     /// <summary>Pays for something of ours with a saved card, the member there to answer their bank's check.</summary>
     Task<SavedCardPayment> PayWithSavedCardAsync(SavedCardCharge charge);
 
+    /// <summary>
+    /// The payment one of our tries made, found by our own name for it (its idempotency key, which it carries): null when Stripe
+    /// has none. Throws <see cref="StripeNoAnswerException"/> when Stripe can't say.
+    /// </summary>
+    Task<FoundPayment?> FindPaymentAsync(string customerId, string key, DateTimeOffset since);
+
+    /// <summary>Gives up on a payment that hasn't gone through, so it never can: false when Stripe won't (it has).</summary>
+    Task<bool> CancelPaymentAsync(string intentId);
+
     /// <summary>Takes a saved card off its customer: true once it's off (or Stripe never had it on), false if Stripe didn't answer.</summary>
     Task<bool> DetachCardAsync(string paymentMethodId);
 
@@ -333,6 +346,10 @@ public sealed class StripePayments(StripeClient client) : IPayments
             var s = await new SessionService(client).GetAsync(sessionId);
             return new(s.PaymentStatus == "paid", s.Metadata ?? [], s.PaymentIntentId ?? s.Id, s.AmountTotal ?? 0);
         }
+        catch (StripeNoAnswerException e)
+        {
+            throw e.WhileLooking();
+        }
         catch (StripeException)
         {
             return null;
@@ -345,6 +362,10 @@ public sealed class StripePayments(StripeClient client) : IPayments
         {
             var pi = await new PaymentIntentService(client).GetAsync(intentId);
             return new(pi.Status == "succeeded", pi.Metadata ?? [], pi.Id, pi.AmountReceived > 0 ? pi.AmountReceived : pi.Amount);
+        }
+        catch (StripeNoAnswerException e)
+        {
+            throw e.WhileLooking();
         }
         catch (StripeException)
         {
@@ -540,6 +561,10 @@ public sealed class StripePayments(StripeClient client) : IPayments
         {
             return Raw(await new SessionService(client).GetAsync(sessionId));
         }
+        catch (StripeNoAnswerException e)
+        {
+            throw e.WhileLooking();
+        }
         catch (StripeException)
         {
             return null;
@@ -631,7 +656,7 @@ public sealed class StripePayments(StripeClient client) : IPayments
             }, new RequestOptions { IdempotencyKey = $"billing-customer-{userId}" });
             return c.Id;
         }
-        catch (StripeException)
+        catch (StripeException e) when (e is not StripeNoAnswerException)
         {
             return null;
         }
@@ -667,6 +692,10 @@ public sealed class StripePayments(StripeClient client) : IPayments
             return new(s.Status == "complete" && si?.Status == "succeeded", s.Metadata ?? [], s.CustomerId, pm?.Id ?? si?.PaymentMethodId,
                 becs ? "direct_debit" : "card", becs ? null : pm?.Card?.Brand, becs ? pm?.AuBecsDebit?.Last4 : pm?.Card?.Last4,
                 si?.MandateId ?? si?.Mandate?.Id, si?.Mandate?.PaymentMethodDetails?.AuBecsDebit?.Url);
+        }
+        catch (StripeNoAnswerException e)
+        {
+            throw e.WhileLooking();
         }
         catch (StripeException)
         {
@@ -781,7 +810,7 @@ public sealed class StripePayments(StripeClient client) : IPayments
             }, new RequestOptions { IdempotencyKey = $"member-customer-{userId}" });
             return c.Id;
         }
-        catch (StripeException)
+        catch (StripeException e) when (e is not StripeNoAnswerException)
         {
             return null;
         }
@@ -799,7 +828,7 @@ public sealed class StripePayments(StripeClient client) : IPayments
             }, new RequestOptions { IdempotencyKey = idempotencyKey });
             return string.IsNullOrEmpty(si.ClientSecret) ? null : new(si.Id, si.ClientSecret);
         }
-        catch (StripeException)
+        catch (StripeException e) when (e is not StripeNoAnswerException)
         {
             return null;
         }
@@ -856,7 +885,8 @@ public sealed class StripePayments(StripeClient client) : IPayments
                 ReturnUrl = charge.App ? null : charge.ReturnUrl,
                 UseStripeSdk = charge.App ? true : null,
                 Description = charge.Description,
-                Metadata = new Dictionary<string, string>(charge.Metadata),
+                // (our own name for it goes with it, so it can be found again if its answer never comes: PaymentWaits)
+                Metadata = new Dictionary<string, string>(charge.Metadata) { [PaymentWaits.KeyName] = charge.IdempotencyKey },
                 ReceiptEmail = string.IsNullOrEmpty(charge.Email) ? null : charge.Email,
             }, new RequestOptions { IdempotencyKey = charge.IdempotencyKey });
             return pi.Status switch
@@ -875,9 +905,45 @@ public sealed class StripePayments(StripeClient client) : IPayments
         {
             return new("failed", e.StripeError?.PaymentIntent?.Id, null, null, null);
         }
+        // never sent: their card wasn't charged. Sent, with no answer (or Stripe's own trouble as the answer): nobody knows yet
+        catch (StripeNoAnswerException e) when (!e.Sent)
+        {
+            return new("down", null, null, null, null);
+        }
+        catch (StripeException e) when (e is StripeNoAnswerException || e.HttpStatusCode >= System.Net.HttpStatusCode.InternalServerError)
+        {
+            return new("unknown", null, null, null, null);
+        }
         catch (StripeException)
         {
             return new("error", null, null, null, null);
+        }
+    }
+
+    public async Task<FoundPayment?> FindPaymentAsync(string customerId, string key, DateTimeOffset since)
+    {
+        // theirs since a moment before we asked, the newest first: one with our own name on it is the one
+        var list = await new PaymentIntentService(client).ListAsync(new PaymentIntentListOptions
+        {
+            Customer = customerId,
+            Created = new DateRangeOptions { GreaterThanOrEqual = since.AddMinutes(-2).UtcDateTime },
+            Limit = 100,
+        });
+        if (list.Data.FirstOrDefault((p) => p.Metadata is { } m && m.GetValueOrDefault(PaymentWaits.KeyName) == key) is not { } found) return null;
+        var pi = await new PaymentIntentService(client).GetAsync(found.Id);
+        return new(pi.Id, pi.Status, Raw(pi) ?? []);
+    }
+
+    public async Task<bool> CancelPaymentAsync(string intentId)
+    {
+        try
+        {
+            await new PaymentIntentService(client).CancelAsync(intentId, new PaymentIntentCancelOptions { CancellationReason = "abandoned" });
+            return true;
+        }
+        catch (StripeException e) when (e is not StripeNoAnswerException)
+        {
+            return false;
         }
     }
 
@@ -1002,6 +1068,8 @@ public sealed class NoPayments : IPayments
     public Task<CardSetupSheet?> CardSetupSheetAsync(string customerId, IReadOnlyDictionary<string, string> metadata, string idempotencyKey) => Task.FromResult<CardSetupSheet?>(null);
     public Task<SavedCardFacts?> SavedCardAsync(string id) => Task.FromResult<SavedCardFacts?>(null);
     public Task<SavedCardPayment> PayWithSavedCardAsync(SavedCardCharge charge) => Task.FromResult(new SavedCardPayment("error", null, null, null, null));
+    public Task<FoundPayment?> FindPaymentAsync(string customerId, string key, DateTimeOffset since) => Task.FromResult<FoundPayment?>(null);
+    public Task<bool> CancelPaymentAsync(string intentId) => Task.FromResult(false);
     public Task<bool> DetachCardAsync(string paymentMethodId) => Task.FromResult(true);
     public Task<CardCheckResult> CheckCardForLaterAsync(CardCheck check) => Task.FromResult(new CardCheckResult("error", null, null, null));
 }

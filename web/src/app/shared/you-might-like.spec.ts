@@ -7,6 +7,7 @@ import { SUGGESTIONS } from '@/lib/suggestWords';
 import { Api } from '../core/api';
 import { Session } from '../core/session';
 import { YouMightLike } from './you-might-like';
+import { fakeApi } from '../../testing/fake-api';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const ends = () => new Date(Date.now() + 86_400_000 * 5).toISOString();
@@ -20,7 +21,7 @@ async function row(loggedIn: boolean, get: () => Observable<unknown>) {
   TestBed.configureTestingModule({
     providers: [provideRouter([]),
       { provide: Session, useValue: { hasCookie: () => loggedIn } },
-      { provide: Api, useValue: { get: (path: string, params?: Record<string, string>) => { asked.push({ path, params }); return get(); } } }],
+      { provide: Api, useValue: fakeApi({ get: (path: string, params?: Record<string, string>) => { asked.push({ path, params }); return get(); } }) }],
   });
   const fixture = TestBed.createComponent(YouMightLike);
   fixture.detectChanges();

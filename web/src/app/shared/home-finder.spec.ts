@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { Api } from '../core/api';
 import { HomeFinder } from './home-finder';
+import { fakeApi } from '../../testing/fake-api';
 
 const wait = (ms = 50) => new Promise((r) => setTimeout(r, ms));
 
@@ -12,7 +13,7 @@ async function finder() {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: Api, useValue: { get: (_path: string, params: Record<string, string> = {}) => { asked.push(params); return of({ total: params['make'] ? 3 : 21 }); } } },
+      { provide: Api, useValue: fakeApi({ get: (_path: string, params: Record<string, string> = {}) => { asked.push(params); return of({ total: params['make'] ? 3 : 21 }); } }) },
     ],
   });
   const f = TestBed.createComponent(HomeFinder);

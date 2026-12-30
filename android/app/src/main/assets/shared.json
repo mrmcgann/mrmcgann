@@ -487,6 +487,8 @@
       "signInFresh": "Log in again first: it's been a while since you did.",
       "tooMany": "Too many tries. Wait a few minutes, then try again.",
       "down": "Logging in isn't working right now. Try again in a minute.",
+      "mailDown": "We can't send emails just now, so we can't send your code. Try again in a few minutes.",
+      "codesDown": "We can't send or check codes to mobiles just now. There's nothing wrong with your number. Try again in a few minutes.",
       "crossSite": "This request didn't come from the Tyrebiter site.",
       "locked": "Too many wrong passwords. Wait 15 minutes, or reset your password.",
       "longPassword": "Use a password of 72 characters or fewer.",
@@ -8613,6 +8615,10 @@
       "unreachable": "We can't reach Tyrebiter right now",
       "tryAgain": "Try again in a few minutes.",
       "link": "See what's happening ›",
+      "offline": "You're offline",
+      "offlineLine": "We'll carry on once you're connected again.",
+      "from": "What you can see is from {time}, so prices may have moved on.",
+      "reload": "Load it again",
       "staleState": "Tyrebiter may not be working properly",
       "pageStates": {
         "ok": "Everything's working",
@@ -8655,11 +8661,42 @@
         ]
       },
       "times": {
-        "gap": 30,
-        "again": 60,
+        "gap": 10,
+        "again": [
+          1,
+          2,
+          4,
+          8,
+          15,
+          30
+        ],
         "timeout": 10
       },
       "staleMinutes": 15
+    },
+    "steady": {
+      "header": "Idempotency-Key",
+      "presses": [
+        0.5,
+        1,
+        2,
+        4
+      ],
+      "enough": 20,
+      "same": 10,
+      "old": 3,
+      "press": 35,
+      "reads": [
+        1,
+        2
+      ],
+      "copy": 6,
+      "known": 2,
+      "keep": 24,
+      "unsure": "We didn't hear back, so we can't say yet whether that went through. Press it again: it's only ever done once.",
+      "bidIn": "Your bid did go through.",
+      "bidOut": "Your bid didn't go through. Press it again.",
+      "topUp": "Top up by PayID or bank transfer ›"
     },
     "stores": {
       "list": {

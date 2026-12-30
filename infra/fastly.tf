@@ -43,6 +43,66 @@ locals {
       set bereq.url = regsub(req.url.path, "^/media/", "/${google_storage_bucket.media.name}/");
     }
   VCL
+
+  # ---- when something breaks (build 24; CLAUDE.md, "When something breaks")
+  # Everybody gets the last good copy of what they asked for, told that's what it is; only what was never kept gets a page of
+  # ours, which opens the one they wanted as soon as it can. All of it runs at the edge and again at the shield.
+
+  # With a good copy to fall back on, nobody waits long for a new one. (Not one being fetched behind the scenes: nobody's waiting.)
+  away_miss = <<-VCL
+    if (stale.exists && !req.is_background_fetch && req.url.path !~ "^/media/") {
+      set bereq.first_byte_timeout = 6s;
+    }
+  VCL
+
+  # The website or the API answered that it couldn't. Without a good copy, what our own two servers say for themselves goes on
+  # as it is (they say they're ours); anything else is somebody's words between us and them, and never reaches anybody.
+  away_fetch = <<-VCL
+    if (beresp.status >= 500 || (beresp.status == 429 && !beresp.http.X-Tyrebiter)) {
+      if (stale.exists) {
+        return(deliver_stale);
+      }
+      if (!beresp.http.X-Tyrebiter && req.url.path !~ "^/media/") {
+        error 601 "away";
+      }
+    }
+  VCL
+
+  # They couldn't be reached at all (Fastly's own errors are always 503), or the above.
+  away_error = <<-VCL
+    if (obj.status == 601 || obj.status == 503) {
+      if (stale.exists) {
+        return(deliver_stale);
+      }
+      set obj.status = 503;
+      set obj.response = "Service Unavailable";
+      set obj.http.X-Tyrebiter = "edge";
+      set obj.http.Cache-Control = "no-store";
+      set obj.http.Retry-After = "10";
+      set obj.http.X-Robots-Tag = "noindex";
+      set obj.http.X-Content-Type-Options = "nosniff";
+      set obj.http.X-Frame-Options = "DENY";
+      set obj.http.Referrer-Policy = "strict-origin-when-cross-origin";
+      if (req.url.path ~ "^/api/" && req.http.Accept !~ "text/html") {
+        set obj.http.Content-Type = "application/json; charset=utf-8";
+        synthetic {"{ "error": "Tyrebiter isn't answering just now. Try again in a minute or two.", "code": "unreached" }"};
+      } else if (req.url.path ~ "^/media/") {
+        synthetic {""};
+      } else {
+        set obj.http.Content-Type = "text/html; charset=utf-8";
+        synthetic {"${replace(file("${path.module}/trouble.html"), "__STATUS__", "https://status.${var.domain}")}"};
+      }
+      return(deliver);
+    }
+  VCL
+
+  # A last good copy says that's what it is, and (Age) how old, so a page can say so (web/src/app/core/steady.ts). The API
+  # says the same of its own while its database is away: how old it was already when we got it.
+  away_deliver = <<-VCL
+    if (resp.stale.is_error && !resp.http.X-Old-Copy) {
+      set resp.http.X-Old-Copy = "1";
+    }
+  VCL
 }
 
 # The web application firewall's rules and thresholds live in this workspace (blocking, not just logging).
@@ -57,9 +117,11 @@ resource "fastly_ngwaf_workspace" "site" {
 }
 
 resource "fastly_service_vcl" "site" {
-  name           = "tyrebiter"
-  http3          = true
-  stale_if_error = true
+  name  = "tyrebiter"
+  http3 = true
+  # each answer says for itself how long its last good copy may be given while we can't be reached (Surrogate-Control's
+  # stale-if-error): never set here for all of them, since a live price is never given old
+  stale_if_error = false
 
   domain {
     name = var.domain
@@ -100,16 +162,17 @@ resource "fastly_service_vcl" "site" {
   }
 
   backend {
-    name               = "web"
-    address            = local.web_host
-    port               = 443
-    use_ssl            = true
-    ssl_cert_hostname  = local.web_host
-    ssl_sni_hostname   = local.web_host
-    override_host      = local.web_host
-    healthcheck        = "web"
-    shield             = var.fastly_shield == "" ? null : var.fastly_shield
-    first_byte_timeout = 30000
+    name              = "web"
+    address           = local.web_host
+    port              = 443
+    use_ssl           = true
+    ssl_cert_hostname = local.web_host
+    ssl_sni_hostname  = local.web_host
+    override_host     = local.web_host
+    healthcheck       = "web"
+    shield            = var.fastly_shield == "" ? null : var.fastly_shield
+    # it gives up on a page itself after 10 seconds (web/src/server.ts)
+    first_byte_timeout = 15000
     # each of its machines may ask for this many things at once (it's 200 unless it's said): a rush asks for more
     max_conn = 1000
   }
@@ -235,16 +298,42 @@ resource "fastly_service_vcl" "site" {
     content = local.media_origin
   }
 
+  # (600 to 699 are ours to use; Fastly's own redirect to https is 801)
   snippet {
     name    = "www-to-apex"
     type    = "recv"
-    content = "if (req.http.host == \"www.${var.domain}\") { error 801 \"www\"; }"
+    content = "if (req.http.host == \"www.${var.domain}\") { error 600 \"www\"; }"
   }
 
   snippet {
     name    = "www-to-apex-redirect"
     type    = "error"
-    content = "if (obj.status == 801) { set obj.status = 301; set obj.response = \"Moved Permanently\"; set obj.http.Location = \"https://${var.domain}\" req.url; return(deliver); }"
+    content = "if (obj.status == 600) { set obj.status = 301; set obj.response = \"Moved Permanently\"; set obj.http.Location = \"https://${var.domain}\" req.url; return(deliver); }"
+  }
+
+  # when we can't be reached, or can't say (locals above)
+  snippet {
+    name    = "away-miss"
+    type    = "miss"
+    content = local.away_miss
+  }
+
+  snippet {
+    name    = "away-fetch"
+    type    = "fetch"
+    content = local.away_fetch
+  }
+
+  snippet {
+    name    = "away-error"
+    type    = "error"
+    content = local.away_error
+  }
+
+  snippet {
+    name    = "away-deliver"
+    type    = "deliver"
+    content = local.away_deliver
   }
 
   gzip {

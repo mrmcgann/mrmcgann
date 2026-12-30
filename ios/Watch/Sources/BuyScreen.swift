@@ -214,7 +214,7 @@ struct BuyScreen: View {
             case .counter: try await wrist.api.replyToOffer(id, op: "accept")
             }
             bought = true
-        } catch let f as APIFailure where f.status == 409 {
+        } catch let f as APIFailure where f.isTerms {
             problem = wrist.w.map("stop")["terms"] ?? f.message
         } catch {
             problem = await wrist.why(error)

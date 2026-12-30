@@ -12,23 +12,38 @@ namespace Tyrebiter.Api.Data;
 /// shared locks, two keys that happened to share one deadlocked it, and everything else that used it, for good.
 /// <para>
 /// What's kept is counted in bytes (the server gives the cache so many megabytes: Cache:Megabytes). An answer that's out
-/// of date is still kept a while, and served if the database can't be reached or is too busy to give a new one: a price a
-/// minute old on a page that loads beats no page.
+/// of date is still kept a while, and served if the database can't be reached or is too busy to give a new one, or hasn't
+/// in the time anyone would wait (the new one's kept for whoever asks next, whenever it comes): a price a minute old on a
+/// page that loads beats no page. Whoever's given one is told how old it is (<see cref="OldCopy"/>).
 /// </para>
 /// </summary>
 public sealed class PublicCache(IMemoryCache cache)
 {
     /// <summary>How long an answer that's out of date is kept for when there's no getting a new one.</summary>
-    private static readonly TimeSpan Spare = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan Spare = TimeSpan.FromHours(2);
+
+    /// <summary>How long a new one's waited for while there's an old one to give.</summary>
+    private const int SoonMs = 700;
 
     /// <summary>How long after something's forgotten it's read from the database itself, never from a copy that may be a moment behind.</summary>
     private const long ChangedMs = 5_000;
 
-    /// <summary>An answer (text or bytes; null: there's nothing there), and until when it's up to date.</summary>
-    private sealed record Kept(object? Value, long Until);
+    /// <summary>How far past its time an answer is before whoever's given it is told: what a slow moment makes late isn't old.</summary>
+    private const long LateMs = 5_000;
+
+    /// <summary>An answer (text or bytes; null: there's nothing there), until when it's up to date, and when it was so.</summary>
+    private sealed record Kept(object? Value, long Until, long From);
+
+    /// <summary>One load, and when it began.</summary>
+    private sealed class Flight(Func<Task<Kept>> load)
+    {
+        public Lazy<Task<Kept>> Load { get; } = new(load, LazyThreadSafetyMode.ExecutionAndPublication);
+
+        public long Began { get; } = Environment.TickCount64;
+    }
 
     /// <summary>The loads under way, one a key: whoever asks while one is running waits for its answer.</summary>
-    private readonly ConcurrentDictionary<string, Lazy<Task<object?>>> loading = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, Flight> loading = new(StringComparer.Ordinal);
 
     /// <summary>How many times each family of keys has been forgotten.</summary>
     private readonly ConcurrentDictionary<string, int> families = new(StringComparer.Ordinal);
@@ -61,37 +76,61 @@ public sealed class PublicCache(IMemoryCache cache)
 
     private async Task<object?> KeptAsync(string key, TimeSpan life, Func<Task<object?>> load)
     {
-        if (cache.TryGetValue(key, out Kept? hit) && hit!.Until > Environment.TickCount64) return hit.Value;
-        var mine = new Lazy<Task<object?>>(() => LoadAsync(key, life, load), LazyThreadSafetyMode.ExecutionAndPublication);
-        var flight = loading.GetOrAdd(key, mine);
+        if (cache.TryGetValue(key, out Kept? hit) && hit!.Until > Environment.TickCount64) return Given(hit, life);
+        var flight = loading.GetOrAdd(key, (k) => new Flight(() => RunAsync(k, life, load)));
+        var task = flight.Load.Value;
+        if (hit is null || task.IsCompleted) return Given(await task, life);
+        // there's an old one, so nobody waits long for the new: the time's from when the load began, whoever began it
+        var left = SoonMs - (Environment.TickCount64 - flight.Began);
+        if (left > 0) await ((Task)task).WaitAsync(TimeSpan.FromMilliseconds(left)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        if (task.IsCompleted) return Given(await task, life);
+        // (if it fails after all, somebody's seen that it did)
+        _ = task.ContinueWith(static (t) => t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        return Given(hit, life);
+    }
+
+    /// <summary>The answer, and how old it is if that's older than it should ever be.</summary>
+    private static object? Given(Kept kept, TimeSpan life)
+    {
+        var age = Environment.TickCount64 - kept.From;
+        if (age > (long)life.TotalMilliseconds + LateMs) OldCopy.Given(age);
+        return kept.Value;
+    }
+
+    private async Task<Kept> RunAsync(string key, TimeSpan life, Func<Task<object?>> load)
+    {
         try
         {
-            return await flight.Value;
+            return await LoadAsync(key, life, load);
         }
         finally
         {
-            // the load this call started is done (or failed: the next read tries again)
-            if (ReferenceEquals(flight, mine)) loading.TryRemove(KeyValuePair.Create(key, mine));
+            // done (or it failed: the next read tries again)
+            loading.TryRemove(key, out _);
         }
     }
 
-    private async Task<object?> LoadAsync(string key, TimeSpan life, Func<Task<object?>> load)
+    private async Task<Kept> LoadAsync(string key, TimeSpan life, Func<Task<object?>> load)
     {
-        if (cache.TryGetValue(key, out Kept? hit) && hit!.Until > Environment.TickCount64) return hit.Value;
-        object? value;
+        if (cache.TryGetValue(key, out Kept? hit) && hit!.Until > Environment.TickCount64) return hit;
+        Kept now;
+        // (what's old in the answer being made goes with it, not with whoever happened to ask first)
+        using var old = OldCopy.Making();
         try
         {
             using var fresh = JustChanged(key) ? DbPools.AsChanged() : null;
-            value = await load();
+            var value = await load();
+            now = new Kept(value, Environment.TickCount64 + (long)life.TotalMilliseconds, Environment.TickCount64 - old.Ms);
         }
         catch (DbBusyException) when (hit is not null)
         {
             // the last answer a little longer, and nobody asks again for a moment
-            Keep(key, new Kept(hit.Value, Environment.TickCount64 + 2_000), Spare);
-            return hit.Value;
+            now = hit with { Until = Environment.TickCount64 + 2_000 };
+            Keep(key, now, Spare);
+            return now;
         }
-        Keep(key, new Kept(value, Environment.TickCount64 + (long)life.TotalMilliseconds), life + Spare);
-        return value;
+        Keep(key, now, life + Spare);
+        return now;
     }
 
     private void Keep(string key, Kept kept, TimeSpan life) => cache.Set(key, kept, new MemoryCacheEntryOptions

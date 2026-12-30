@@ -7,6 +7,7 @@ import { Api, type LotBundle } from '../core/api';
 import { Session } from '../core/session';
 import { financeView, offerSums, specialView, type OfferContext } from '@/lib/listingOffers';
 import { LotPage } from './lot';
+import { fakeApi } from '../../testing/fake-api';
 
 const days = (n: number) => new Date(Date.now() + 86_400_000 * n).toISOString();
 const card = (id: number, title: string, rank = 0) => ({
@@ -53,10 +54,10 @@ async function page(bundle: LotBundle) {
     providers: [
       provideRouter([]),
       {
-        provide: Api, useValue: {
+        provide: Api, useValue: fakeApi({
           lot: () => of(bundle), post: () => of({}),
           get: (path: string) => of(path === '/api/ads' ? { settings: { spots: { lot: true }, placeholder: { lot: true } }, banners: [] } : { state: null }),
-        },
+        }),
       },
       { provide: Session, useValue: { hasCookie: () => false, signedIn: signal(false), me: signal(null), profile: signal(null), load: () => Promise.resolve({}) } },
       { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '10716' })), snapshot: { queryParamMap: convertToParamMap({}) } } },

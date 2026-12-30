@@ -116,6 +116,6 @@ extension TyrebiterAPI {
 
     /// They opened one, and its results are on screen.
     public func savedSearchSeen(_ id: String) async throws -> SavedSeen {
-        try decode(SavedSeen.self, try await call("POST", "/api/saved-searches/\(TyrebiterAPI.enc(id))/seen", body: [:]))
+        try decode(SavedSeen.self, try await call("POST", "/api/saved-searches/\(TyrebiterAPI.enc(id))/seen", body: [:], once: true))
     }
 }

@@ -17,6 +17,9 @@ interface SiteStatusData {
   now: string; open: StatusPost[]; recent: StatusPost[];
   extensions: { id: number; from: string; to: string; hours: number; reason: string; why: string; post: number | null; listings: number; by: string | null; at: string }[];
   incident: { id: number; title: string; status: string } | null;
+  /** admin_outages() (migration 176): auctions that get more time by themselves, and the companies that aren't answering */
+  outages?: { on: boolean; least: number; after: number; recent: { id: number; from: string; to: string; minutes: number; hours: number; listings: number; done: boolean }[];
+    away: { company: string; from: string; name?: string; stops?: string }[] };
   /** the page kept apart from the site (status.<domain>): where, when status.json was last written, a notice from GitHub */
   apart?: { ready: boolean; url: string | null; updated: string | null; notice: { title: string; body: string; at: string | null } | null; unread?: boolean };
 }
@@ -28,7 +31,8 @@ type Checked = { listings: number; first: { id: number; title: string; was: stri
  * tell members), add updates as it goes, and close it. More time to bid: the auctions due to close in a window, checked
  * first, then moved later (their bidders, watchers and sellers are told; the post chosen says so). The page kept apart from
  * the site (status.<domain>): where it is and when it was last updated, and a notice put up from GitHub while the site
- * couldn't be used, to take down once it can.
+ * couldn't be used, to take down once it can. When something stops working (migration 176): whether auctions get more time by
+ * themselves when nobody can bid, the times they have, and which companies aren't answering.
  */
 @Component({
   selector: 'tb-admin-site-status',
@@ -194,6 +198,31 @@ type Checked = { listings: number; first: { id: number; title: string; was: stri
           }
         </ul>
       </div>
+
+      @if (d.outages; as o) {
+        <div class="admin-card ss-card" role="region" aria-labelledby="ss-out-h" data-testid="site-status-outages">
+          <h2 id="ss-out-h">{{ w.outagesTitle }}</h2>
+          <span class="muted">{{ w.outagesLede(o.least, o.after) }}</span>
+          <b data-testid="outages-on">{{ o.on ? w.outagesOn : w.outagesOff }}</b>
+          <div>
+            @if (o.on) { <tb-staff-action action="outages" [payload]="{ on: false }" [label]="w.outagesTurnOff" tone="soft" [confirmText]="w.outagesConfirm" testid="outages-off" (done)="after($event)" /> }
+            @else { <tb-staff-action action="outages" [payload]="{ on: true }" [label]="w.outagesTurnOn" tone="blue" testid="outages-turn-on" (done)="after($event)" /> }
+          </div>
+          @if (!o.recent.length) { <span class="muted">{{ w.outagesNone }}</span> }
+          @else {
+            <ul class="ss-ups" data-testid="outages-recent">
+              @for (x of o.recent; track x.id) { <li>{{ w.outageRecord(x.minutes, statusWhen(x.from), x.listings, x.hours) }}@if (!x.done) { ({{ w.outageMoving }})}</li> }
+            </ul>
+          }
+          <h3 style="font-size:16px;font-weight:800;margin:6px 0 0">{{ w.awayTitle }}</h3>
+          @if (!o.away.length) { <span class="muted" data-testid="outages-away-none">{{ w.awayNone }}</span> }
+          @else {
+            <ul class="ss-ups" data-testid="outages-away">
+              @for (x of o.away; track x.company) { <li>{{ w.awayLine(x.name ?? x.company, statusWhen(x.from), x.stops ?? '') }}</li> }
+            </ul>
+          }
+        </div>
+      }
 
       @if (d.apart; as a) {
         <div class="admin-card ss-card" role="region" aria-labelledby="ss-apart-h" data-testid="site-status-apart">

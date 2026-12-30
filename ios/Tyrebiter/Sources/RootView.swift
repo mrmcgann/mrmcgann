@@ -17,8 +17,8 @@ struct RootView: View {
             UpdateView()
         } else {
             VStack(spacing: 0) {
-                // Tyrebiter can't be reached, though its status page can: what the page says, over every screen
-                if let banner = app.outage { OutageBanner(banner: banner) }
+                // Tyrebiter can't be reached, they're offline, or what's on the screen isn't new
+                if let top = app.top { OutageBanner(top: top) }
                 HStack(spacing: 0) {
                     // the four tabs down the side of a wide window, where the phone's own bar along the bottom is hidden
                     if window.side { SideMenu(window: window) }

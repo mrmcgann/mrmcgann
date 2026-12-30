@@ -148,6 +148,8 @@ fun SecondStep(check: SecondStepCheck, shared: Shared, done: (reset: Boolean) ->
     // the other way a code to their mobile can go, while both are on offer
     val other = check.other(by)
     val whatsApp = check.mine == "whatsapp"
+    // no code went as they logged in, and why: said until one has gone or they've picked another way, which is there to pick
+    val trouble = check.trouble.takeIf { chosen == null && to == null }
 
     fun fail(x: Throwable) {
         if (x is ApiFailure && x.code == "check_expired") restart(x.message.orEmpty()) else error = member.words(x)
@@ -240,7 +242,7 @@ fun SecondStep(check: SecondStepCheck, shared: Shared, done: (reset: Boolean) ->
                 PillButton(w.label(if (busy) "checking" else "continue"), ::submit, Modifier.fillMaxWidth(), enabled = !busy, height = 58.dp)
             }
         }
-        error?.let { Notice(it) }
+        (error ?: trouble)?.let { Notice(it) }
         notice?.let { Notice(it, ok = true) }
         if (method == "email" || (method == "sms" && to != null)) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextLink(w.label("sendCode"), { send() }) }
@@ -251,7 +253,7 @@ fun SecondStep(check: SecondStepCheck, shared: Shared, done: (reset: Boolean) ->
             }
         }
         if (others.isNotEmpty()) {
-            if (choosing) {
+            if (choosing || trouble != null) {
                 others.forEach { m ->
                     val way = when (m) {
                         "passkey" -> "checkPasskey"

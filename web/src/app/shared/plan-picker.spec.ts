@@ -9,6 +9,7 @@ import { PAY_AUTOPAY } from '@/lib/autopay';
 import type { SavedCard } from '@/lib/savedCards';
 import { PRICE_TEST_WORDS } from '@/lib/priceTests';
 import { Api } from '../core/api';
+import { Session } from '../core/session';
 import { PlanPicker, type PlanView } from './plan-picker';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
@@ -18,10 +19,10 @@ const view = (more: Partial<PlanView> = {}): PlanView => ({
 });
 const due = planPrice({ package: 'basic', extras: [] }, 1, {});
 
-async function open(v: PlanView, answer: Record<string, unknown> = { live: true }) {
+async function open(v: PlanView, answer: Record<string, unknown> = { live: true }, cardsDown: string | null = null) {
   const sent: Record<string, unknown>[] = [];
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), { provide: Api, useValue: { get: () => of(v), post: (_: string, body: Record<string, unknown>) => { sent.push(body); return of(answer); } } }],
+    providers: [provideRouter([]), { provide: Session, useValue: { cardsDown: () => cardsDown, noticed: () => undefined } }, { provide: Api, useValue: { get: () => of(v), post: (_: string, body: Record<string, unknown>) => { sent.push(body); return of(answer); } } }],
   });
   const f = TestBed.createComponent(PlanPicker);
   f.componentRef.setInput('lotId', 7);
@@ -92,6 +93,12 @@ describe('PlanPicker, with saved cards (migration 132)', () => {
     (q('pay-listing-7') as HTMLButtonElement).click();
     await settle();
     expect(sent[0]).toMatchObject({ method: 'card', card: 9 });
+  });
+
+  it("while cards can't be taken, says so beside them, with where to top up another way (build 24)", async () => {
+    const { q } = await open(view({ cards }), { live: true }, "Card payments aren't working just now.");
+    expect(q('cards-down')!.textContent).toContain("Card payments aren't working just now.");
+    expect(q('cards-down')!.querySelector('a')!.getAttribute('href')).toContain('/account/balance');
   });
 
   it("goes to Stripe's page for a new card", async () => {

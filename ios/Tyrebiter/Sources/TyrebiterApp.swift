@@ -36,6 +36,8 @@ struct TyrebiterApp: App {
                 .tint(Palette.blue)
                 .task {
                     nav.site = app.site
+                    let steady = app.steady
+                    nav.turned = { steady?.turned(to: $0) }
                     // the API's settings for the app (an update it needs, a notice), alongside signing in
                     let app = app
                     Task { await app.loadConfig() }
@@ -43,9 +45,14 @@ struct TyrebiterApp: App {
                     await member.start()
                     await Push.refresh()
                 }
-                .task {
-                    // the banner while Tyrebiter can't be reached (its status page can)
-                    await app.watchReach()
+                // what's across the top while Tyrebiter can't be reached, or what's on the screen isn't new
+                .task { app.watchReach() }
+                // it can be again: who's logged in and the app's settings, if they never came
+                .onChange(of: app.backs) {
+                    let member = member
+                    let app = app
+                    if member.signedIn { Task { await member.load() } }
+                    if app.config == nil { Task { await app.loadConfig() } }
                 }
                 .task { spins.watch() }
                 // whoever's logged in now, and any spins of theirs on this device that haven't been sent

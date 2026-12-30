@@ -104,8 +104,12 @@ internal sealed class FakeMobileCheck(bool whatsApp, bool whatsAppDown = false) 
 
     public bool WhatsApp => whatsApp;
 
+    /// <summary>Whoever sends the codes isn't answering.</summary>
+    public bool Gone { get; set; }
+
     public Task<bool> StartAsync(string mobile, string channel = CodeChannels.Sms)
     {
+        if (Gone) throw MobileCheckException.Down();
         var by = channel == CodeChannels.WhatsApp && whatsApp ? CodeChannels.WhatsApp : CodeChannels.Sms;
         if (by == CodeChannels.WhatsApp && whatsAppDown) throw new MobileCheckException("We couldn't send a code to that number. Check it and try again.");
         lock (Sent) Sent.Add((mobile, by));
@@ -377,13 +381,49 @@ public sealed class OwnSignInTests(ApiFactory api)
             Assert.NotEqual(m.Refresh, second);
             // two tabs refreshing at once: the same token again within seconds is fine
             Assert.Equal(HttpStatusCode.OK, (await Post(c, "/api/auth/refresh", new JsonObject { ["refresh_token"] = m.Refresh }, ip, m.Device)).StatusCode);
-            // used again later means someone else has a copy: the session ends for everyone holding it
-            await api.Database.RunAsync("update signin.refresh_tokens set used_at = now() - interval '1 minute' where token_hash = $1", SHA256.HashData(Encoding.UTF8.GetBytes(m.Refresh)));
+            // used again later, once what it was traded for has been used, means someone else has a copy: the session ends for
+            // everyone holding it
+            res = await Post(c, "/api/auth/refresh", new JsonObject { ["refresh_token"] = second }, ip, m.Device);
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+            var third = (await Json(res))["session"]!["refresh_token"]!.ToString();
+            await UsedAsync(m.Refresh, "1 minute");
             res = await Post(c, "/api/auth/refresh", new JsonObject { ["refresh_token"] = m.Refresh }, ip, m.Device);
             Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
             Assert.Equal("signed_out", (await Json(res))["code"]!.ToString());
-            Assert.Equal(HttpStatusCode.Unauthorized, (await Post(c, "/api/auth/refresh", new JsonObject { ["refresh_token"] = second }, ip, m.Device)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Post(c, "/api/auth/refresh", new JsonObject { ["refresh_token"] = third }, ip, m.Device)).StatusCode);
             Assert.Equal("reused", await api.Database.RunAsync("select ended_why from signin.sessions where user_id = $1 order by created_at limit 1", m.Id));
+        }
+    }
+
+    private Task<object?> UsedAsync(string token, string ago) =>
+        api.Database.RunAsync($"update signin.refresh_tokens set used_at = now() - interval '{ago}' where token_hash = $1", SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    [Fact]
+    public async Task ARefreshWhoseAnswerNeverCameDoesntLogAnyoneOut()
+    {
+        var (host, mail) = Own();
+        using (host)
+        {
+            var c = host.CreateClient();
+            var ip = NewIp();
+            var m = await JoinAsync(c, mail, ip);
+            // we traded it, and its answer never reached them (a phone going out of range, or us going down): ten minutes later
+            // the same device has only the old one, and what it was traded for has never been used
+            var lost = (await Json(await Post(c, "/api/auth/refresh", new JsonObject { ["refresh_token"] = m.Refresh }, ip, m.Device)))["session"]!["refresh_token"]!.ToString();
+            await UsedAsync(m.Refresh, "10 minutes");
+            var res = await Post(c, "/api/auth/refresh", new JsonObject { ["refresh_token"] = m.Refresh }, ip, m.Device);
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+            var kept = (await Json(res))["session"]!["refresh_token"]!.ToString();
+            // the lost one turning up after all is somebody else's copy: the session ends
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Post(c, "/api/auth/refresh", new JsonObject { ["refresh_token"] = lost }, ip, m.Device)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Post(c, "/api/auth/refresh", new JsonObject { ["refresh_token"] = kept }, ip, m.Device)).StatusCode);
+
+            // and never for another device: someone with a copy of the old one, and not the device's own key
+            var n = await JoinAsync(c, mail, ip);
+            Assert.Equal(HttpStatusCode.OK, (await Post(c, "/api/auth/refresh", new JsonObject { ["refresh_token"] = n.Refresh }, ip, n.Device)).StatusCode);
+            await UsedAsync(n.Refresh, "10 minutes");
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Post(c, "/api/auth/refresh", new JsonObject { ["refresh_token"] = n.Refresh }, ip, m.Device)).StatusCode);
+            Assert.Equal("reused", await api.Database.RunAsync("select ended_why from signin.sessions where user_id = $1 order by created_at limit 1", n.Id));
         }
     }
 
@@ -531,6 +571,67 @@ public sealed class OwnSignInTests(ApiFactory api)
     private static string? LastNotice(FakeEmail mail, string to)
     {
         lock (mail.Sent) return mail.Sent.LastOrDefault((s) => string.Equals(s.To, to, StringComparison.OrdinalIgnoreCase) && s.Subject == AuthWords.Mail("noticeMailSubject")).Text;
+    }
+
+    [Fact]
+    public async Task WhileCodesCantBeSentNobodyWaitsForOneOrIsToldItsTheirMistake()
+    {
+        var phone = new FakeMobileCheck(whatsApp: false);
+        var (host, mail) = Own(phone);
+        using (host)
+        {
+            var c = host.CreateClient();
+            var ip = NewIp();
+            var outside = host.Services.GetRequiredService<Outside>();
+
+            // texts: asked for first, and there's another way in, so that's asked for instead and they're told why
+            var m = await JoinAsync(c, mail, ip);
+            var (key, step, _) = await AddAppAsync(c, mail, m, ip);
+            await api.Database.RunAsync("update profiles set mobile = '0412345678', mobile_verified = true where id = $1", m.Id);
+            Assert.NotNull((await Op(c, m, ip, new JsonObject { ["op"] = "sms-start" }))["to"]);
+            await Op(c, m, ip, new JsonObject { ["op"] = "sms-verify", ["code"] = TestMobileCheck.Code });
+            await Op(c, m, ip, new JsonObject { ["op"] = "first", ["kind"] = "sms" });
+            Assert.Equal("sms", Texts((await SignInAsync(c, m.Email, ip, m.Device))["check"]!["methods"])[0]);
+            phone.Gone = true;
+            var check = (await SignInAsync(c, m.Email, ip, m.Device))["check"]!.AsObject();
+            Assert.Equal(["totp", "sms", "recovery"], Texts(check["methods"]));
+            Assert.Equal(AuthWords.Word("codesDown"), (string?)check["trouble"]);
+            Assert.Null(check["to"]);
+            var res = await Post(c, "/api/auth/check/send", new JsonObject { ["ticket"] = check["ticket"]!.ToString(), ["method"] = "sms" }, ip, m.Device);
+            Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+            var said = await Json(res);
+            Assert.Equal($"codes_down|{AuthWords.Word("codesDown")}", $"{said["code"]}|{Error(said)}");
+            res = await Post(c, "/api/auth/check", new JsonObject { ["ticket"] = check["ticket"]!.ToString(), ["method"] = "totp", ["code"] = Totp.Code(key, step + 1) }, ip, m.Device);
+            Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+            phone.Gone = false;
+
+            // emails: nothing's started that only an emailed code can finish, for an address we know and one we don't alike
+            var n = await JoinAsync(c, mail, ip);
+            outside.Shared = [new JsonObject { ["company"] = "resend" }];
+            var fresh = $"own-{Guid.NewGuid():N}@example.com";
+            foreach (var (path, body) in new[]
+            {
+                ("/api/auth/join", new JsonObject { ["email"] = fresh, ["password"] = Password, ["terms"] = true }),
+                ("/api/auth/forgot", new JsonObject { ["email"] = n.Email }),
+                ("/api/auth/forgot", new JsonObject { ["email"] = fresh }),
+            })
+            {
+                res = await Post(c, path, body, ip, m.Device);
+                Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+                said = await Json(res);
+                Assert.Equal($"mail_down|{AuthWords.Word("mailDown")}", $"{said["code"]}|{Error(said)}");
+            }
+            Assert.Equal(0L, await api.Database.RunAsync("select count(*) from signin.accounts a join auth.users u on u.id = a.user_id where u.email = $1", fresh));
+            outside.Shared = [];
+
+            // a new device's code that didn't go is said, and a change to how they log in is told once emails go again
+            mail.Gone = true;
+            res = await Post(c, "/api/auth/signin", new JsonObject { ["email"] = n.Email, ["password"] = Password }, ip, SignInCodes.Token());
+            Assert.Equal("mail_down", (string?)(await Json(res))["code"]);
+            Assert.Equal(10, Texts((await Op(c, m, ip, new JsonObject { ["op"] = "recovery-new" }))["recoveryCodes"]).Count);
+            Assert.Equal(AuthWords.Mail("noticeMailSubject"), (string?)await api.Database.RunAsync("select title from outbox where to_addr = $1 and channel = 'email' and status = 'queued'", m.Email));
+            await api.Database.RunAsync("update outbox set status = 'skipped' where to_addr = $1", m.Email);
+        }
     }
 
     [Fact]

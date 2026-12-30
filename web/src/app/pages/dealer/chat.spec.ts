@@ -5,6 +5,7 @@ import { BehaviorSubject, of } from 'rxjs';
 import { DEALER_CHAT_PAGE, type DealerChats } from '@/lib/chatWords';
 import { Api } from '../../core/api';
 import { DealerChatPage } from './chat';
+import { fakeApi } from '../../../testing/fake-api';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const page = (o: Partial<DealerChats> = {}): DealerChats => ({
@@ -28,10 +29,10 @@ function open(o: { query?: Record<string, string>; data?: DealerChats } = {}) {
   TestBed.configureTestingModule({
     providers: [provideRouter([]),
       { provide: ActivatedRoute, useValue: { queryParamMap: query, snapshot: { queryParamMap: query.value, paramMap: convertToParamMap({}) } } },
-      { provide: Api, useValue: {
+      { provide: Api, useValue: fakeApi({
         get: (path: string, params?: Record<string, string>) => { gets.push([path, params]); return of(o.data ?? page()); },
         post: (path: string, body: Record<string, unknown>) => { posts.push([path, body]); return of(path === '/api/dealer/chat-settings' ? { on: body['on'], greeting: body['greeting'] } : { available: body['available'] }); },
-      } }],
+      }) }],
   });
   const fixture = TestBed.createComponent(DealerChatPage);
   fixture.detectChanges();

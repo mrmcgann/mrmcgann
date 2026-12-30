@@ -147,6 +147,10 @@ fun FinanceScreen(route: Route.Finance, api: TyrebiterApi, shared: Shared, nav: 
     val list by partners.state.collectAsState()
     val lotState by lotLoad.state.collectAsState()
     val lot = (lotState as? Load.Ready)?.value
+    OnRefresh {
+        partners.reload()
+        lotLoad.reload()
+    }
     LaunchedEffect(lotState) { if (lotState !is Load.Loading) form.seedPrice(lot, route.price) }
     LaunchedEffect(list) { (list as? Load.Ready)?.value?.let { form.seedRate(lowest(it)?.rateFrom) } }
     FinanceContent(lot, (list as? Load.Ready)?.value, list is Load.Failed || list is Load.Missing, form, shared.words.finance, nav, partners::reload)
@@ -373,6 +377,10 @@ fun InsuranceScreen(route: Route.Insurance, api: TyrebiterApi, shared: Shared, n
     val list by partners.state.collectAsState()
     val lotState by lotLoad.state.collectAsState()
     val lot = (lotState as? Load.Ready)?.value
+    OnRefresh {
+        partners.reload()
+        lotLoad.reload()
+    }
     val w = shared.words.finance
     LaunchedEffect(Unit) { if (form.cover.isEmpty()) form.cover = w.covers.firstOrNull().orEmpty() }
     LaunchedEffect(lotState) { if (lotState !is Load.Loading) form.seedVehicle(lot, route.make, route.model, route.year) }

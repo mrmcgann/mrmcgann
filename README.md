@@ -235,6 +235,9 @@ Then add the Stripe keys (test keys first) for ID checks, Twilio, and your bank 
 ## Launch-day test
 `tests/load` makes a copy of Tyrebiter the size of a busy one (150,000 listings for sale, 600,000 members) and sends it far more people than it should ever get, through the rebuilt API and website: people looking round, members bidding, hundreds bidding on one listing in its last seconds, thousands of auctions closing at the same moment, and a flood. Then it checks every auction is still right. How to run it is in [`tests/load/README.md`](tests/load/README.md), and what it found, before and after, in [`tests/load/RESULTS.md`](tests/load/RESULTS.md).
 
+## Breaking it on purpose
+`tests/breaks` cuts, jams and slows the lines between the database, the API, the website and the edge while the site's running, to see what somebody using it gets. How to do it, and what each part being away costs now, is in [`tests/breaks/README.md`](tests/breaks/README.md).
+
 ## Phone apps (iPhone and Android)
 The `mobile/` folder is the Tyrebiter app for the App Store and Google Play. It uses this website's database and API, so deploy the website first. Step-by-step store setup, costs and the listing copy are in [`mobile/README.md`](mobile/README.md) and [`mobile/store/LISTING.md`](mobile/store/LISTING.md).
 

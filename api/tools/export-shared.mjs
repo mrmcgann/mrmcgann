@@ -115,7 +115,9 @@ import { MONTH_END } from '../../src/lib/monthEnd.ts';
 import { BEFORE_YOU_BUY, INSPECTIONS_PAGE, MECHANICS_PAGE, PARTNER_CARD, inspectorFacts, nearState, partnerFrom, partnerPlaces, partnersFor, reportGo, workshopAway, workshopsFound } from '../../src/lib/beforeYouBuy.ts';
 import { PAGE_STATES, POST_STATUSES, STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
 import { STATUS_SITE, serverNow } from '../../src/lib/statusSite.ts';
-import { APP_STATUS, APP_STATUS_TIMES, appBanner, appReach, statusPageFor, troubled } from '../../src/lib/appStatus.ts';
+import { OUTSIDE, OUTSIDE_TROUBLE, outsidePosts } from '../../src/lib/outside.ts';
+import { APP_STATUS, APP_STATUS_TIMES, appBanner, appReach, appTop, statusPageFor, troubled } from '../../src/lib/appStatus.ts';
+import { STEADY, TROUBLE, fromLine as steadyFrom, noAnswer, oldBy, pressAgain, pressSaid, saysNothing, waitBefore } from '../../src/lib/steady.ts';
 import { readHealth } from '../../src/lib/watchWords.ts';
 import { WATCH_LIMITS } from '../../src/lib/watchLimits.ts';
 import { DISPUTE_ERRORS, DISPUTE_LIMITS, DISPUTE_OUTCOMES, DISPUTE_REASONS, DISPUTE_WORDS, disputeFacts, disputeFrom, disputeLine, disputeTextProblem, disputeWhen, partyName, reasonWhy } from '../../src/lib/disputes.ts';
@@ -171,7 +173,7 @@ import {
 } from '../../src/lib/balance.ts';
 import { DELETE_PAGE } from '../../src/lib/pageWords.ts';
 import { PHOTO_RESIZABLE, PHOTO_WIDTHS, photoPixels, sizedPhoto } from '../../src/lib/photoSizes.ts';
-import { BUSY } from '../../src/lib/errorWords.ts';
+import { BUSY, ONCE } from '../../src/lib/errorWords.ts';
 import { CARD_FIELDS } from '../../src/lib/cardFields.ts';
 import { LATE_BID_MINUTES, ago, dateLong, dateTime, maskMobile, money, moneyAuto, timeLeft } from '../../src/lib/format.ts';
 
@@ -501,6 +503,15 @@ const apps = {
       ...APP_STATUS, staleState: STATUS_SITE.staleState, pageStates: PAGE_STATES,
       postStatuses: Object.fromEntries(Object.entries(POST_STATUSES).map(([kind, list]) => [kind, list.map(([key, label]) => ({ key, label }))])),
       times: { ...APP_STATUS_TIMES }, staleMinutes: STATUS_SITE_TIMES.staleMinutes,
+    },
+    // keeping on when an answer doesn't come (steady.ts, build 24): how often something's asked for again, what a press is
+    // called, and what's said; its rules are held by app.json's noAnswer, waitBefore, pressSaid, oldBy, fromLine and appTop
+    steady: {
+      header: STEADY.header, presses: STEADY.presses, enough: STEADY.enough, same: STEADY.same, old: STEADY.old, press: STEADY.tries.press, reads: STEADY.app.reads,
+      copy: STEADY.app.copy, known: STEADY.app.known, keep: STEADY.app.keep,
+      unsure: TROUBLE.unsure, bidIn: TROUBLE.bidIn, bidOut: TROUBLE.bidOut,
+      // beside paying by card while Stripe isn't answering us (outside.ts): the way to pay without it
+      topUp: OUTSIDE_TROUBLE.topUp,
     },
     // stores (pageWords.ts, stores.ts): the list and a store's page; the lines with a name or a number in them are the
     // apps' own, held by app.json (storeMeta(), storeRecord(), storePlace(), STORE_PAGE's sentences, storeSearch())
@@ -835,6 +846,17 @@ const bidding = statusPost('incident', "Bidding isn't working", 'investigating')
 const upkeep = statusPost('maintenance', 'Planned maintenance on payments', 'in_progress');
 const later = statusPost('maintenance', 'Planned maintenance next week', 'scheduled');
 const noticeJson = { title: 'Tyrebiter is down for maintenance', body: 'We are moving to a new database. Your bids are safe.', at: '2026-12-22T14:00:00Z' };
+// answers that didn't come, or don't say anything (steady.ts): the status, and what came with it as it was read
+const STEADY_ANSWERS = [[0, null], [502, null], [502, '<html>Bad gateway</html>'], [503, null], [504, {}], [503, { error: '' }], [503, { error: 'Tyrebiter is very busy right now.', code: 'busy' }],
+  [503, { error: 'Still waiting.', code: 'stripe_waiting' }], [503, { error: 'Not reached.', code: 'unreached' }], [503, { error: "Searching with a photo isn't on.", code: 'off' }], [503, { error: 'Off.' }],
+  [500, { error: 'Something went wrong.' }], [500, null], [501, null], [408, null], [429, { error: 'Too many.' }], [200, {}], [204, null], [304, null], [400, { error: 'No.' }], [401, null], [402, { error: 'Declined.' }],
+  [404, null], [409, { error: "We're still working on that.", code: 'running' }], [409, { error: "It's been done.", code: 'done' }], [409, { error: 'The Terms.' }], [409, null], [410, null]];
+/** What came back each time something was sent (pressSaid()). */
+const STEADY_BUSY = { status: 503, said: { error: 'Tyrebiter is very busy right now.', code: 'busy' } };
+const STEADY_PRESSES = [[], [{ status: 0, said: null }], [STEADY_BUSY], [STEADY_BUSY, STEADY_BUSY], [STEADY_BUSY, { status: 0, said: null }, STEADY_BUSY], [STEADY_BUSY, { status: 502, said: '<html>' }],
+  [STEADY_BUSY, { status: 503, said: { error: 'We cannot say.', code: 'busy', unsure: true } }, STEADY_BUSY], [{ status: 503, said: { error: 'Not reached.', code: 'unreached' } }],
+  [{ status: 409, said: { error: "We're still working on that.", code: 'running' } }], [{ status: 0, said: null }, { status: 409, said: { error: "We're still working on that.", code: 'running' } }],
+  [{ status: 503, said: { error: 'Still waiting.', code: 'stripe_waiting' } }], [{ status: 409, said: null }]];
 const bannerInputs = [
   [null, null], ['x', null], [{}, null], [[], null], [statusJson('soon', 'ok'), null], [statusJson(5, 'ok'), null], [statusJson('', 'ok'), null],
   [statusJson(fresh, 'ok'), null], [statusJson(fresh, 'bogus'), null], [statusJson(fresh, 'major'), null], [statusJson(fresh, 'minor'), null],
@@ -1135,6 +1157,19 @@ const appCases = {
   // the status page for an app not told yet, the time by the status page's server, /api/health read, what a check
   // found, and which answers start one
   appBanner: bannerInputs.map(([status, notice]) => ({ status, notice, now: STATUS_NOW, out: appBanner(status, notice, STATUS_NOW) })),
+  // and with how old what's on the screen is (appTop(): `at` is said as it's given here, for the test to put in)
+  appTop: ['fine', 'down', 'offline'].flatMap((found) => [null, 2, 3, 95].flatMap((minutes) => {
+    const banner = found === 'down' ? { title: 'Tyrebiter is down', line: minutes === 2 ? null : 'Looking into it.' } : null, from = minutes === null ? null : STATUS_NOW - minutes * 60_000;
+    return [{ found, banner, from, now: STATUS_NOW, said: '9:41 pm', out: appTop(found, banner, from, STATUS_NOW, () => '9:41 pm') }];
+  })),
+  // what counts as no answer (steady.ts), whether something's asked for or sent again, and how long after
+  noAnswer: STEADY_ANSWERS.map(([status, said]) => ({ status, said, out: { noAnswer: noAnswer(status, said), saysNothing: saysNothing(status, said), pressAgain: pressAgain(status, said) } })),
+  waitBefore: ['presses', 'app'].flatMap((kind) => [1, 2, 3, 4, 5].flatMap((tries) => [[0, null], [0.5, null], [1, null], [0.5, '3'], [0.5, '600'], [0.5, 'soon'], [0.5, ' 7 '], [0.25, '-1']]
+    .map(([random, retryAfter]) => ({ kind, tries, random, retryAfter, out: waitBefore(kind, tries, random, retryAfter) })))),
+  pressSaid: STEADY_PRESSES.map((heard) => ({ heard, out: pressSaid(heard) })),
+  oldBy: [[null, null], [null, '40'], ['1', null], ['1', '83'], ['600', '12'], ['0', '12'], ['', '5'], ['yes', '5'], [' 90 ', ' 5 '], ['1', 'x'], ['-4', '5'], ['1.5', '2']]
+    .map(([oldCopy, age]) => ({ oldCopy, age, out: oldBy(oldCopy, age) })),
+  steadyFrom: [null, 0, 60_000, 179_999, 180_000, 5_000_000].map((ago) => ({ at: ago === null ? null : STATUS_NOW - ago, now: STATUS_NOW, said: '9:41 pm', out: steadyFrom(ago === null ? null : STATUS_NOW - ago, STATUS_NOW, () => '9:41 pm') })),
   // ads in the apps (migration 121): what a spot shows (adFor(): its banner's id, or none: the apps never show the "Ad
   // space" card), by spot, page, time and turn, from each list of banners; where the ads go among results (feedAdSlots());
   // why one's there (adWhy()); the size a spot shows in a space (boxFor()); what a search's or a listing's page is about
@@ -2169,6 +2204,9 @@ const out = {
   // the status page kept apart from the site (src/lib/statusWords.ts; Words/StatusSiteTimes.cs): how often the API writes
   // it, and when the page and Site health say it's stopped
   statusSite: { times: { ...STATUS_SITE_TIMES } },
+  // the companies we ask things of (src/lib/outside.ts; Words/OutsideWords.cs, migration 176): who each is, what stops
+  // without it, what members are told, and what the status page says by itself
+  outside: { companies: OUTSIDE, posts: outsidePosts(), trouble: OUTSIDE_TROUBLE },
   watch: { limits: { ...WATCH_LIMITS } },
   // stores (src/lib/stores.ts; Stores.cs) and the pictures they take (imageInfo() in src/lib/ads.ts)
   stores: { states: STORE_STATES, imageExt: IMAGE_EXT, imageMime: IMAGE_MIME, categories: MARKET_CATEGORIES, promo: STORE_PROMO_SIZE, words: STORE_SERVER_WORDS,
@@ -2209,7 +2247,7 @@ const out = {
   // what a card in a list needs of its listing (src/lib/cardFields.ts; PublicEndpoints.ListCard)
   listCards: { fields: CARD_FIELDS },
   // what the apps' settings are made from (src/lib/appConfig.ts; AppConfig.cs)
-  appConfig: { defaultFees: DEFAULT_FEES, marketFees: MARKET_FEES, marketCategories: MARKET_CATEGORIES, marketStates: MARKET_STATES, lateBidMinutes: LATE_BID_MINUTES, busy: BUSY,
+  appConfig: { defaultFees: DEFAULT_FEES, marketFees: MARKET_FEES, marketCategories: MARKET_CATEGORIES, marketStates: MARKET_STATES, lateBidMinutes: LATE_BID_MINUTES, busy: BUSY, once: { ...ONCE },
     mechanicFeeDefault: MECHANIC_FEE_DEFAULT },
   // the plain-English search reader (parseQuery() in src/lib/search.ts; Search/Reader.cs): its patterns as written, the
   // words it knows (kinds, options, states, makes and their models, nicknames) and the words it leaves out
@@ -2297,7 +2335,7 @@ const out = {
 const wrist = {
   categories: apps.categories, zones: apps.zones, homeTiles: [], photos: apps.photos,
   words: {
-    ...Object.fromEntries(['pickup', 'pay', 'header', 'notifications', 'watch', 'buy', 'acts', 'siri', 'background', 'chat'].map((k) => [k, apps.words[k]])),
+    ...Object.fromEntries(['pickup', 'pay', 'header', 'notifications', 'watch', 'buy', 'acts', 'siri', 'background', 'chat', 'steady'].map((k) => [k, apps.words[k]])),
     mine: { offers: apps.words.mine.offers }, wrist: WRIST,
   },
 };

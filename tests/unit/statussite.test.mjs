@@ -12,7 +12,7 @@ let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log('FAIL', name, extra); } };
 const NOW = Date.parse('2026-12-22T03:00:00Z');
 const iso = (msAgo) => new Date(NOW - msAgo).toISOString();
-const text = (v) => typeof v === 'function' ? text(v('Tuesday 22 December, 1:00 pm (Brisbane time)')) : typeof v === 'string' ? v : v && typeof v === 'object' ? Object.values(v).map(text).join(' ') : String(v ?? '');
+const text = (v) => typeof v === 'function' ? text(v('Tuesday 22 December, 1:00 pm (Brisbane time)', 2, 3, 4)) : typeof v === 'string' ? v : v && typeof v === 'object' ? Object.values(v).map(text).join(' ') : String(v ?? '');
 
 const incident = { id: 12, kind: 'incident', title: "Bidding isn't working", impact: 'major', status: 'identified', parts: ['website', 'buying'], starts_at: iso(3600_000), ends_at: null,
   resolved_at: null, created_at: iso(3600_000), updated_at: iso(600_000), updates: [{ status: 'identified', body: 'We found the cause.', at: iso(600_000) }, { status: 'investigating', body: 'Looking.', at: iso(3600_000) }] };

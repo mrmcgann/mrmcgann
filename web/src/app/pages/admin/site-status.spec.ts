@@ -68,6 +68,33 @@ describe('Site status (migration 101)', () => {
     expect(r.q('site-status-notice')!.textContent).toContain('Taken down');
   });
 
+  it("says auctions get more time by themselves, the times they have, and who isn't answering us (build 24)", async () => {
+    const outages = { on: true, least: 2, after: 30, recent: [{ id: 3, from: '2026-12-22T01:00:00Z', to: '2026-12-22T01:12:00Z', minutes: 12, hours: 1, listings: 40, done: true }],
+      away: [{ company: 'stripe', name: 'Stripe', stops: 'card payments', from: '2026-12-22T04:20:00Z' }] };
+    const r = await open(data({ outages }), { '/api/admin/outages': { note: 'Off.' } });
+    const card = r.q('site-status-outages')!;
+    expect(card.textContent).toContain(SITE_STATUS_PAGE.outagesLede(2, 30));
+    expect(r.q('outages-on')!.textContent).toBe(SITE_STATUS_PAGE.outagesOn);
+    expect(r.q('outages-recent')!.textContent).toContain(SITE_STATUS_PAGE.outageRecord(12, 'Tuesday 22 December, 11:00 am', 40, 1));
+    expect(r.q('outages-recent')!.textContent).not.toContain(SITE_STATUS_PAGE.outageMoving);
+    expect(r.q('outages-away')!.textContent).toContain(SITE_STATUS_PAGE.awayLine('Stripe', 'Tuesday 22 December, 2:20 pm', 'card payments'));
+    // turning it off is asked on the page first
+    r.q('outages-off')!.click();
+    await r.settle();
+    expect(r.posted).toEqual([]);
+    expect(r.q('outages-off-open')!.textContent).toContain(SITE_STATUS_PAGE.outagesConfirm);
+    r.q('outages-off-open')!.querySelector('button')!.click();
+    await r.settle();
+    expect(r.posted).toEqual([{ path: '/api/admin/outages', body: { on: false } }]);
+
+    TestBed.resetTestingModule();
+    const off = await open(data({ outages: { ...outages, on: false, recent: [], away: [] } }));
+    expect(off.q('outages-on')!.textContent).toBe(SITE_STATUS_PAGE.outagesOff);
+    expect(off.q('outages-turn-on-open')!.textContent).toContain(SITE_STATUS_PAGE.outagesTurnOn);
+    expect(off.q('site-status-outages')!.textContent).toContain(SITE_STATUS_PAGE.outagesNone);
+    expect(off.q('outages-away-none')!.textContent).toBe(SITE_STATUS_PAGE.awayNone);
+  });
+
   it("says when it isn't set up, hasn't been updated, or couldn't be read", async () => {
     let r = await open(data({ apart: { ready: false, url: null, updated: null, notice: null } }));
     expect(r.q('site-apart-off')!.textContent).toBe(SITE_STATUS_PAGE.apartOff);

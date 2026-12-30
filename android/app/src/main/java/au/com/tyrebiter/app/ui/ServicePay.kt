@@ -60,6 +60,19 @@ suspend fun <T : Any> untilItsIn(ask: suspend () -> T?): T? {
     return null
 }
 
+/**
+ * Beside paying by card while Stripe isn't answering us (`MeConfig.cardsDown`): said before anyone tries, with a way that still
+ * works. [nav]: topping up without a card is on another screen.
+ */
+@Composable
+fun CardsDown(shared: Shared, nav: Nav? = null) {
+    val why = LocalMember.current.me?.config?.cardsDown ?: return
+    Column(Modifier.fillMaxWidth().testTag("cards-down"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Notice(why)
+        if (nav != null) TextLink(shared.words.steady.topUp, { nav.push(Route.Balance) })
+    }
+}
+
 /** Paying for something bought on its own (migration 159): what they can pay with, and how they've chosen to. */
 class ServicePayState(private val member: MemberSession, private val scope: CoroutineScope) {
     var ways by mutableStateOf<ServiceWays?>(null)
@@ -187,6 +200,7 @@ fun ServicePay(
             Text(w.short(max(v.balance, 0.0)), style = T.small)
             TextLink(w["topUp"], { nav.push(Route.Balance) })
         }
+        if (way.isCard) CardsDown(shared, nav)
         pay.problem?.let { Notice(it) }
         pay.note?.let { Notice(it, ok = true) }
         PillButton(

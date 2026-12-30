@@ -57,7 +57,7 @@ export class FavouriteSeller {
       this.signedIn.set(on);
       if (!on) return;
       try {
-        const d = await firstValueFrom(this.api.get<{ state: { on: boolean; self: boolean } | null }>('/api/favourites', { name: this.name() }));
+        const d = await firstValueFrom(this.api.extra<{ state: { on: boolean; self: boolean } | null }>('/api/favourites', { name: this.name() }));
         this.state.set(d.state || { on: false, self: false });
       } catch { this.state.set(null); }
     });

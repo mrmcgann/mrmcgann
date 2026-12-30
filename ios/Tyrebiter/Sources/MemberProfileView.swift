@@ -4,7 +4,7 @@ import TyrebiterKit
 @MainActor
 @Observable
 final class MemberProfileModel {
-    enum State { case loading, ready(MemberProfile), missing }
+    enum State { case loading, ready(MemberProfile), missing, failed }
     var state: State = .loading
     var page = 1
 
@@ -18,7 +18,8 @@ final class MemberProfileModel {
             state = .ready(try await api.member(clean, page: page))
         } catch {
             if case .ready = state { return }
-            state = .missing
+            // (it only couldn't be reached, unless the API says there's nobody by that name)
+            state = (error as? APIError) == .notFound ? .missing : .failed
         }
     }
 }
@@ -43,6 +44,8 @@ struct MemberProfileView: View {
                     PillButton(title: "Go back") { dismiss() }
                 }
                 .padding(Metrics.gutter)
+            case .failed:
+                CantReach { Task { await model.load(app.api, name) } }.padding(Metrics.gutter)
             case let .ready(m):
                 page(m)
             }

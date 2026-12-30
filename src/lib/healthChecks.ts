@@ -1,4 +1,5 @@
 import { scrub } from "./errorTrack.ts";
+import { OUTSIDE } from "./outside.ts";
 import { STATUS_SITE_TIMES, statusHost } from "./statusWords.ts";
 import { WATCH_LIMITS } from "./watchLimits.ts";
 
@@ -277,7 +278,13 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
 
   const overdue = s.auctions_overdue || 0;
   const overdueFor = since(s.auctions_overdue_since, now);
-  add(overdue > 0
+  // while nobody can bid, nothing's closed on purpose (outage_check(), migration 176)
+  const held = Math.max(0, Math.round(Number(s.marks?.site_minutes?.value?.bad) || 0));
+  add(held > 0
+    ? { key: "auctions.closing", area: AREA_CLOCK, status: held >= 3 ? "fail" : "warn", title: `Nothing's closing: nobody could bid for the last ${held === 1 ? "minute" : `${held.toLocaleString("en-AU")} minutes`}`,
+        detail: "That's on purpose. Auctions due to close while people can't bid, or in the half hour after, get at least an hour more by themselves once it's over, and everyone's told.",
+        fix: "See what else is failing here: once that's fixed they carry on by themselves.", value: held }
+    : overdue > 0
     ? { key: "auctions.closing", area: AREA_CLOCK, status: "fail", title: `${plural(overdue, "auction")} past ${overdue === 1 ? "its" : "their"} end time ${overdue === 1 ? "hasn't" : "haven't"} closed`,
         detail: overdueFor ? `The oldest ended ${ago(overdueFor)} ago. Bidders are waiting for a result.` : undefined, fix: "Press Run the clock now. If they still don't close, ask Claude.", action: "run-clock", value: overdue }
     : { key: "auctions.closing", area: AREA_CLOCK, status: "ok", title: "Auctions are closing on time", value: 0 });
@@ -703,6 +710,19 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           detail: `${plural(on, "member")} with it on. In the last week, ${plural(paid, "charge")} paid and ${plural(failed, "charge")} didn't go through.` });
   }
 
+  // ---- Card payments Stripe never told us the end of (migration 176): asked about each minute. Shown once there's been one.
+  const waits = s.marks?.payment_waits;
+  if (waits?.at) {
+    const open = Math.max(0, Math.round(Number(waits.value?.open) || 0));
+    const oldest = Math.max(0, Math.round(Number(waits.value?.oldest) || 0)) * 1000;
+    add(open && oldest > 15 * MIN
+      ? { key: "money.payment_waits", area: AREA_MONEY, status: oldest > 60 * MIN ? "fail" : "warn", title: `${plural(open, "card payment")} we don't know the end of, the oldest for ${ago(oldest)}`,
+          detail: "Stripe didn't answer when they were made. Whoever made them was told we'd let them know within a few minutes whether their card was charged.",
+          fix: "We ask Stripe again by ourselves. If Stripe's answering and they're still here, look each one up on Stripe's own site by the member's email.", value: open }
+      : { key: "money.payment_waits", area: AREA_MONEY, status: "ok", title: "Every card payment's accounted for",
+          detail: open ? `${plural(open, "payment")} Stripe didn't answer about ${open === 1 ? "is" : "are"} being checked with them now.` : "None are waiting for Stripe to say how they went.", value: open });
+  }
+
   // ---- Sellers' appointment form (Queensland Form 9): Part 2 prints our motor dealer licence number and its expiry.
   // Without them no seller can sign (and nothing can be listed); an expired licence means we can't act at all.
   const f9 = s.form9;
@@ -930,6 +950,24 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
       ? { key: "jobs.new_cars", area: AREA_JOBS, status: "warn", title: `New cars' prices haven't been updated for ${ago(age)}`,
           detail: "A price a week old comes off the New Car Showroom by itself. What businesses list here still shows.", fix: `Check with ${source}, and our key with them.` }
       : { key: "jobs.new_cars", area: AREA_JOBS, status: "ok", title: "New cars' prices are up to date", detail: `${plural(Math.max(0, Math.round(Number(v.models) || 0)), "model")} from ${source}.` });
+  }
+
+  // ---- The companies we ask things of (migration 176; src/lib/outside.ts): one that isn't answering is left alone, so nothing else
+  // waits on it, and tried again by itself. It can be us (a key, an account), so somebody's told once it's gone on for half an
+  // hour, when it stops something members do. Shown once any of them ever has.
+  const away = s.marks?.outside;
+  if (away?.at) {
+    const AREA_OUT = "Other companies";
+    const gone = (Array.isArray(away.value?.down) ? away.value.down : []).flatMap((x: { company?: unknown; from?: unknown; why?: unknown } | null) => {
+      const c = OUTSIDE.find((o) => o.key === x?.company);
+      return c ? [{ c, ms: Math.max(0, now - new Date(String(x?.from)).getTime()) || 0, why: typeof x?.why === "string" ? scrub(x.why, 160) : "" }] : [];
+    });
+    add(gone.length
+      ? { key: "outside.companies", area: AREA_OUT, status: gone.some((x) => x.c.members && x.ms > 30 * MIN) ? "fail" : "warn",
+          title: gone.length === 1 ? `${gone[0].c.name} isn't answering` : `${gone.length} companies we use aren't answering`,
+          detail: gone.slice(0, 4).map((x) => `${x.c.name}, for ${ago(x.ms)}${x.why ? ` (${x.why})` : ""}. What stops: ${x.c.stops}.`).join(" "),
+          fix: "We've stopped asking, so nothing else waits on it, and look every minute for it to come back. Check its own status page. If it says it's fine, it's us: check our account with it, and its key.", value: gone.length }
+      : { key: "outside.companies", area: AREA_OUT, status: "ok", title: "Every company we use is answering", value: 0 });
   }
 
   // ---- On call (migration 101): each Site health run says who's on call (oncall_tick()); nothing shows until the rota

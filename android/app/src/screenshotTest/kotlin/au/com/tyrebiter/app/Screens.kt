@@ -73,6 +73,7 @@ import au.com.tyrebiter.app.data.LotMe
 import au.com.tyrebiter.app.data.LotMeAnswer
 import au.com.tyrebiter.app.data.MakeOffer
 import au.com.tyrebiter.app.data.Me
+import au.com.tyrebiter.app.data.MeConfig
 import au.com.tyrebiter.app.data.MemberProfile
 import au.com.tyrebiter.app.data.MyListing
 import au.com.tyrebiter.app.data.Notice
@@ -86,7 +87,7 @@ import au.com.tyrebiter.app.data.PriceGuide
 import au.com.tyrebiter.app.data.PriceTestSaw
 import au.com.tyrebiter.app.data.PurchaseDetail
 import au.com.tyrebiter.app.data.PurchaseItem
-import au.com.tyrebiter.app.data.ReachBanner
+import au.com.tyrebiter.app.data.ReachTop
 import au.com.tyrebiter.app.data.RecentlyViewed
 import au.com.tyrebiter.app.data.ReportDoc
 import au.com.tyrebiter.app.data.ReportRow
@@ -355,9 +356,34 @@ fun SavedSearchesPreview() = Frame(Tab.Watchlists, now = members, member = me())
 @Preview(name = "Discover, can't reach Tyrebiter, at night", widthDp = 412, heightDp = 900, showBackground = true, uiMode = NIGHT)
 @Composable
 fun OutagePreview() = Frame(Tab.Discover, top = {
-    OutageBanner(ReachBanner("Bidding isn't working", "Looking into it."), shared.words.status.link) {}
+    OutageBanner(ReachTop("Bidding isn't working", "Looking into it.", press = ReachTop.Press.Status), shared.words.status.link) {}
 }) {
     DiscoverContent(Load.Ready(TyrebiterApi.parseHome(fixture("home.json"))), false, shared, nav) {}
+}
+
+private val fromThen get() = shared.words.status.from.replace("{time}", "9:41 pm")
+
+/** They're offline (build 24): it says so, and when what they can see is from. */
+@PreviewTest
+@Preview(name = "Discover, offline", widthDp = 412, heightDp = 900, showBackground = true)
+@Preview(name = "Discover, offline, at night", widthDp = 412, heightDp = 900, showBackground = true, uiMode = NIGHT)
+@Composable
+fun OfflinePreview() = Frame(Tab.Discover, top = {
+    OutageBanner(ReachTop(shared.words.status.offline, shared.words.status.offlineLine, fromThen), null) {}
+}) {
+    DiscoverContent(Load.Ready(TyrebiterApi.parseHome(fixture("home.json"))), false, shared, nav) {}
+}
+
+/** The last good copy of a listing (build 24): when it's from, and the way to load it again. */
+@PreviewTest
+@Preview(name = "Listing, an old copy", widthDp = 412, heightDp = 900, showBackground = true)
+@Preview(name = "Listing, an old copy, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
+@Composable
+fun OldCopyPreview() = Frame(Tab.Discover, members, me(), top = {
+    OutageBanner(ReachTop(old = fromThen, press = ReachTop.Press.Reload), shared.words.status.reload) {}
+}) {
+    val listing = TyrebiterApi.parseListing(fixture("lot-bid.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
+    ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav, rememberScrollState())
 }
 
 /** A search for cars under $40,000, as the API answered it (tests/fixtures/api/search.json). */
@@ -1117,6 +1143,18 @@ fun NotificationsPreview() = Frame(Tab.Notifications, members, me()) {
 @Composable
 fun BalancePreview() = Frame(Tab.Account, members, me(), on = listOf(Route.Account, Route.Balance)) {
     BalanceContent(TyrebiterApi.json.decodeFromString(Balance.serializer(), fixture("balance.json")), shared, nav, null, false, {}) {}
+}
+
+/** Stripe isn't answering us (build 24): said beside paying by card before anyone tries, and never the way that's chosen first. */
+@PreviewTest
+@Preview(name = "Balance, cards down", widthDp = 412, heightDp = 1500, showBackground = true)
+@Composable
+fun CardsDownPreview() = Frame(Tab.Account, members, cardsDown(), on = listOf(Route.Account, Route.Balance)) {
+    BalanceContent(TyrebiterApi.json.decodeFromString(Balance.serializer(), fixture("balance.json")), shared, nav, null, false, {}) {}
+}
+
+private fun cardsDown(): Me = me().let { m ->
+    m.copy(config = m.config?.copy(trouble = listOf(MeConfig.Trouble("stripe", "Card payments aren't working just now: Stripe, who takes them for us, isn't answering. PayID, bank transfer and your Tyrebiter balance still work."))))
 }
 
 /** Tia's saved cards (migration 132), as the API answered (tests/fixtures/api/cards.json): one in date, one expiring, one expired, its removal asked on the screen. */

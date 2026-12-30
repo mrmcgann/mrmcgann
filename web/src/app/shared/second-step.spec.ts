@@ -61,6 +61,21 @@ describe('SecondStep', () => {
     expect(s.done).toEqual([{ reset: false }]);
   });
 
+  it("says a code couldn't be sent, that it isn't them, and shows every other way (build 24)", async () => {
+    const trouble = "We can't send or check codes just now: Twilio, who does it for us, isn't answering.";
+    const s = step({ ticket: 't9', methods: ['sms', 'totp', 'recovery'], trouble }, {
+      '/api/auth/check/send': () => of({ ok: true, to: '•••• ••• 678' }), '/api/auth/check': () => of({ ok: true }),
+    });
+    expect(s.q('second-step-trouble')?.textContent).toBe(trouble);
+    expect(s.q('second-step-way-totp')).not.toBeNull();
+    expect(s.q('second-step-way-recovery')).not.toBeNull();
+    // the authenticator app needs nobody else
+    await s.click('second-step-way-totp');
+    expect(s.q('second-step-trouble')).toBeNull();
+    await s.send('123456');
+    expect(s.done).toEqual([{ reset: false }]);
+  });
+
   it('texts a code when asked, then takes it; sending again says so', async () => {
     const s = step({ ticket: 't2', methods: ['sms', 'recovery'] }, {
       '/api/auth/check/send': () => of({ ok: true, to: '•••• ••• 678' }),

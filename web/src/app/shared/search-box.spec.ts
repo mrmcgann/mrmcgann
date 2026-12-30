@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { Api } from '../core/api';
 import { SearchBox } from './search-box';
+import { fakeApi } from '../../testing/fake-api';
 
 /** What the API suggests for "bea t" (GET /api/lots/search/suggest): a kind, a make, and a store by name (migration 66). */
 const lines = [
@@ -19,7 +20,7 @@ async function box() {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: Api, useValue: { get: (path: string, params?: Record<string, string>) => { asked.push(`${path}${params?.['text'] != null ? `?text=${params['text']}` : ''}`); return of(path.endsWith('/suggest') ? lines : facets); } } },
+      { provide: Api, useValue: fakeApi({ get: (path: string, params?: Record<string, string>) => { asked.push(`${path}${params?.['text'] != null ? `?text=${params['text']}` : ''}`); return of(path.endsWith('/suggest') ? lines : facets); } }) },
     ],
   });
   const f = TestBed.createComponent(SearchBox);

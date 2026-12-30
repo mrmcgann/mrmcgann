@@ -94,7 +94,7 @@ suspend fun TyrebiterApi.savedSearches(): List<SavedSearch> = parseSavedSearches
 
 /** They opened one, and its results are on screen. */
 suspend fun TyrebiterApi.savedSearchSeen(id: String): SavedSeen =
-    decode(SavedSeen.serializer(), call("POST", "/api/saved-searches/${TyrebiterApi.enc(id)}/seen", buildJsonObject { }))
+    decode(SavedSeen.serializer(), call("POST", "/api/saved-searches/${TyrebiterApi.enc(id)}/seen", buildJsonObject { }, once = true))
 
 /** GET /api/saved-searches' answer. */
 fun parseSavedSearches(text: String): List<SavedSearch> = TyrebiterApi.json.decodeFromString(SavedAnswer.serializer(), text).items

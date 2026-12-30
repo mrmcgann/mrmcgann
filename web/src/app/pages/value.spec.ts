@@ -9,6 +9,7 @@ import { Api } from '../core/api';
 import { Session } from '../core/session';
 import { Site } from '../core/site';
 import { ValuePage } from './value';
+import { fakeApi } from '../../testing/fake-api';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const HILUX = { cat: 'cars', make: 'Toyota', model: 'HiLux', year: '2018', km: '95000' };
@@ -25,14 +26,14 @@ async function open(o: { query?: Record<string, string>; config?: Record<string,
       { provide: ActivatedRoute, useValue: { queryParamMap: query, snapshot: { queryParamMap: query.value } } },
       { provide: Site, useValue: { config: {} } },
       { provide: Session, useValue: { signedIn: signal(o.member === undefined ? null : !!o.member), profile: signal(o.member ?? null) } },
-      { provide: Api, useValue: {
+      { provide: Api, useValue: fakeApi({
         get: (path: string, params?: unknown) => {
           if (path === '/api/app/config') return of({ value: { on: true, shown: true, plates: false }, vehicle: { inspections: true, report: null }, balance: { minTopup: 10 }, ...o.config });
           asked.push(params);
           return o.worth instanceof HttpErrorResponse ? throwError(() => o.worth) : of(o.worth ?? WORTH);
         },
         post: (path: string, body: Record<string, unknown>) => { sent.push([path, body]); const a = o.plate?.(body); return a instanceof HttpErrorResponse ? throwError(() => a) : of(a); },
-      } },
+      }) },
     ],
   });
   const f = TestBed.createComponent(ValuePage);

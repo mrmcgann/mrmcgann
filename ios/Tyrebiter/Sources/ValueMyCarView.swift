@@ -84,6 +84,8 @@ struct ValueMyCarView: View {
         .navigationTitle(app.words.value?.page["name"] ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
+        // the answer they asked for, asked for again (never a number plate's: each of those costs us)
+        .refreshing { if !busy, !byPlate, worth != nil || failed, ask.ready { await look() } }
         .task {
             // what the link asks for, once: answered straight away when it says enough
             guard !opened, let w = app.words.value, let search = app.words.search else { return }

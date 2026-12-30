@@ -1,10 +1,8 @@
 import { Routes } from '@angular/router';
-import { BuildingPage } from './pages/building';
-import { NotFoundPage } from './pages/not-found';
 
 // The site's addresses match the first website's, so links, bookmarks, the apps' universal links and search engines
 // keep working as each part moves across (docs/rebuild-plan.md). Pages load on first use.
-const building = (path: string, name: string) => ({ path, component: BuildingPage, data: { name } });
+const building = (path: string, name: string) => ({ path, loadComponent: () => import('./pages/building').then((m) => m.BuildingPage), data: { name } });
 
 export const routes: Routes = [
   { path: '', loadComponent: () => import('./pages/home').then((m) => m.HomePage) },
@@ -110,5 +108,5 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/admin/shell').then((m) => m.AdminShell),
     loadChildren: () => import('./pages/admin/routes').then((m) => m.STAFF_ROUTES),
   },
-  { path: '**', component: NotFoundPage },
+  { path: '**', loadComponent: () => import('./pages/not-found').then((m) => m.NotFoundPage) },
 ];

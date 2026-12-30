@@ -214,7 +214,7 @@ struct BuyBox: View {
             await changed()
             nav.push(.purchase(id: id))
             return nil
-        } catch let f as APIFailure where f.status == 409 {
+        } catch let f as APIFailure where f.isTerms {
             sheet = .terms
             return nil
         } catch {

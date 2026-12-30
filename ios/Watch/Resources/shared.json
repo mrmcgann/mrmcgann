@@ -1645,6 +1645,30 @@
         "sharedTeam": "{buyer} shared their mobile and email."
       }
     },
+    "steady": {
+      "header": "Idempotency-Key",
+      "presses": [
+        0.5,
+        1,
+        2,
+        4
+      ],
+      "enough": 20,
+      "same": 10,
+      "old": 3,
+      "press": 35,
+      "reads": [
+        1,
+        2
+      ],
+      "copy": 6,
+      "known": 2,
+      "keep": 24,
+      "unsure": "We didn't hear back, so we can't say yet whether that went through. Press it again: it's only ever done once.",
+      "bidIn": "Your bid did go through.",
+      "bidOut": "Your bid didn't go through. Press it again.",
+      "topUp": "Top up by PayID or bank transfer ›"
+    },
     "mine": {
       "offers": {
         "take": "Let buyers make you an offer",

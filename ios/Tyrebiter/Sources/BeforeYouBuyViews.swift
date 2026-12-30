@@ -85,15 +85,16 @@ struct InspectionsView: View {
         .background(Palette.bg)
         .navigationTitle(w?.inspections["title"] ?? "")
         .navigationBarTitleDisplayMode(.inline)
+        .refreshing { await load(again: true) }
         .task { await load() }
     }
 
-    private func load() async {
+    private func load(again: Bool = false) async {
         failed = false
-        if let lotId, lot == nil { lot = (try? await app.api.lot(lotId))?.lot }
+        if let lotId, lot == nil || again, let l = try? await app.api.lot(lotId) { lot = l.lot }
         ready = true
-        guard partners == nil else { return }
-        do { partners = try await app.api.partners() } catch { if !Task.isCancelled { failed = true } }
+        guard partners == nil || again else { return }
+        do { partners = try await app.api.partners() } catch { if !Task.isCancelled, partners == nil { failed = true } }
     }
 
     private func steps(_ w: BeforeYouBuyWords) -> some View {
@@ -276,6 +277,10 @@ struct MechanicsView: View {
         .navigationTitle(w?.mechanics["title"] ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
+        .refreshing {
+            asks += 1
+            partners = (try? await app.api.partners()) ?? partners
+        }
         .task { if partners == nil { partners = try? await app.api.partners() } }
         .task(id: Ask(near: near, within: within, n: asks)) {
             found = nil

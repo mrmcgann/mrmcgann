@@ -112,7 +112,7 @@ export class DescribeBox {
 
   constructor() {
     afterNextRender(() => {
-      firstValueFrom(this.api.get<{ describe?: boolean }>('/api/app/config')).then((c) => this.ready.set(c?.describe === true), () => this.ready.set(false));
+      firstValueFrom(this.api.extra<{ describe?: boolean }>('/api/app/config')).then((c) => this.ready.set(c?.describe === true), () => this.ready.set(false));
     });
   }
 

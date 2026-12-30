@@ -2,7 +2,7 @@ import type { Background } from '@/lib/background';
 import type { CarRatings } from '@/lib/carRatings';
 import type { ListingOffers } from '@/lib/listingOffers';
 import type { DeliveryChoice } from '@/lib/shipping';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
 import { Injectable, InjectionToken, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import type { Fees, Lot } from '@/lib/types';
@@ -11,6 +11,7 @@ import type { SearchFilters, Facets } from '@/lib/search';
 import type { SellerCard } from '@/lib/feedback';
 import type { ListingSpin } from '@/lib/spins';
 import { Site } from './site';
+import { EXTRA, POLL } from './steady';
 
 /** A whole listing as the API sends it, with its cover photo's address: its own page, Compare, the watchlist, My listings. */
 export type CardLot = Lot & { cover_url?: string | null };
@@ -106,14 +107,24 @@ export class Api {
 
   home() { return this.http.get<HomeData>(this.url('/api/home'), { headers: this.headers }); }
 
-  /** A member's own request, from the browser (signed in by the cookie the API set). */
+  /** A member's own request, from the browser (signed in by the cookie the API set). Asked for again until it comes (core/steady.ts). */
   get<T>(path: string, params?: Record<string, string>) { return this.http.get<T>(this.url(path), { params, headers: this.headers }); }
+  /** Something a page does without when it doesn't come: asked once, and never waited for. */
+  extra<T>(path: string, params?: Record<string, string>) { return this.http.get<T>(this.url(path), { params, headers: this.headers, context: new HttpContext().set(EXTRA, true) }); }
+  /** Something asked again every few seconds anyway (a live price). */
+  poll<T>(path: string, params?: Record<string, string>) { return this.http.get<T>(this.url(path), { params, headers: this.headers, context: new HttpContext().set(POLL, true) }); }
+  /** Something the page sends by itself (what a title could be, that they've looked): nobody pressed it, so it's sent once and has no name. */
+  tell<T>(path: string, body: unknown = {}) { return this.http.post<T>(this.url(path), body, { headers: this.headers, context: new HttpContext().set(EXTRA, true) }); }
+  /** Something somebody pressed. Sent again under the same name when there's no answer, so it's done once (core/steady.ts). */
   post<T>(path: string, body: unknown = {}) { return this.http.post<T>(this.url(path), body, { headers: this.headers }); }
   request<T>(method: 'DELETE' | 'PUT' | 'PATCH', path: string, body: unknown = {}) { return this.http.request<T>(method, this.url(path), { body, headers: this.headers }); }
   /** A form with files, from the browser, telling how much has been sent as it goes (a 360° spin's pictures). */
   upload<T>(path: string, body: FormData) { return this.http.post<T>(this.url(path), body, { headers: this.headers, reportProgress: true, observe: 'events' }); }
   /** A picture only the member can see, from the browser (a pass that ran out is refreshed first, as an address in the page couldn't be). */
-  picture(path: string, params: Record<string, string>) { return this.http.get(this.url(path), { params, headers: this.headers, responseType: 'blob' }); }
-  search(query: Record<string, string>) { return this.http.get<SearchResult>(this.url('/api/lots/search'), { params: query, headers: this.headers }); }
+  picture(path: string, params: Record<string, string>) { return this.http.get(this.url(path), { params, headers: this.headers, responseType: 'blob', context: new HttpContext().set(EXTRA, true) }); }
+  /** `extra`: beside what a page is about (what sold lately, under what's for sale now) */
+  search(query: Record<string, string>, extra = false) {
+    return this.http.get<SearchResult>(this.url('/api/lots/search'), { params: query, headers: this.headers, context: new HttpContext().set(EXTRA, extra) });
+  }
   lot(id: number) { return this.http.get<LotBundle>(this.url(`/api/lots/${id}`), { headers: this.headers }); }
 }

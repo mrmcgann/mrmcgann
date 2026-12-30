@@ -167,7 +167,13 @@ public static partial class HealthChecks
 
         var overdue = Num(s["auctions_overdue"]);
         var overdueFor = Since(s["auctions_overdue_since"], now);
-        Add(overdue > 0
+        // while nobody can bid, nothing's closed on purpose (outage_check(), migration 176)
+        var held = WholeOf(((s["marks"] as JsonObject)?["site_minutes"] as JsonObject)?["value"] is JsonObject minutes ? minutes["bad"] : null);
+        Add(held > 0
+            ? new("auctions.closing", AreaClock, held >= 3 ? "fail" : "warn", $"Nothing's closing: nobody could bid for the last {(held == 1 ? "minute" : $"{Js.Locale(held)} minutes")}",
+                "That's on purpose. Auctions due to close while people can't bid, or in the half hour after, get at least an hour more by themselves once it's over, and everyone's told.",
+                "See what else is failing here: once that's fixed they carry on by themselves.", Value: held)
+            : overdue > 0
             ? new("auctions.closing", AreaClock, "fail", $"{Plural(overdue, "auction")} past {(overdue == 1 ? "its" : "their")} end time {(overdue == 1 ? "hasn't" : "haven't")} closed",
                 Truthy(overdueFor) ? $"The oldest ended {Ago(overdueFor!.Value)} ago. Bidders are waiting for a result." : null, "Press Run the clock now. If they still don't close, ask Claude.", "run-clock", overdue)
             : new("auctions.closing", AreaClock, "ok", "Auctions are closing on time", Value: 0));
@@ -656,6 +662,9 @@ public static partial class HealthChecks
                             $"{Plural(Count("on"), "member")} with it on. In the last week, {Plural(Count("paid"), "charge")} paid and {Plural(Count("failed"), "charge")} didn't go through."));
         }
 
+        // ---- Card payments Stripe never told us the end of (migration 176)
+        if ((s["marks"] as JsonObject)?["payment_waits"] is JsonObject pw && Js.Truthy(pw["at"])) Add(PaymentWaitsCheck(pw["value"] as JsonObject));
+
         // ---- Sellers' appointment form (Queensland Form 9, the agent model's): it prints our motor dealer licence number
         // and its expiry (the runner leaves this out in the marketplace, where we hold no licence)
         if (s["form9"] is JsonObject f9)
@@ -890,6 +899,9 @@ public static partial class HealthChecks
                         "A price a week old comes off the New Car Showroom by itself. What businesses list here still shows.", $"Check with {source}, and our key with them.")
                     : new("jobs.new_cars", AreaJobs, "ok", "New cars' prices are up to date", $"{Plural(WholeOf(v?["models"]), "model")} from {source}."));
         }
+        // ---- The companies we ask things of (migration 176)
+        if ((s["marks"] as JsonObject)?["outside"] is JsonObject away && Js.Truthy(away["at"])) Add(OutsideCheck(away["value"] as JsonObject, now));
+
         // ---- On call (migration 101): each Site health run says who's on call (oncall_tick()); nothing shows until the
         // rota has been used
         if ((s["marks"] as JsonObject)?["oncall"] is JsonObject oc && Js.Truthy(oc["at"]) && IsTrue((oc["value"] as JsonObject)?["used"]))
@@ -1006,6 +1018,37 @@ public static partial class HealthChecks
 
     // a JSON string as it is (typeof v === "string"), else null
     /// <summary>A count as the marks keep it: whole, and never under nothing (anything else is none).</summary>
+    /// <summary>Card payments Stripe never told us the end of, asked about each minute: shown once there's been one.</summary>
+    private static HealthCheck PaymentWaitsCheck(JsonObject? v)
+    {
+        double open = WholeOf(v?["open"]), oldest = WholeOf(v?["oldest"]) * 1000;
+        return open != 0 && oldest > 15 * Min
+            ? new("money.payment_waits", "Money", oldest > 60 * Min ? "fail" : "warn", $"{Plural(open, "card payment")} we don't know the end of, the oldest for {Ago(oldest)}",
+                "Stripe didn't answer when they were made. Whoever made them was told we'd let them know within a few minutes whether their card was charged.",
+                "We ask Stripe again by ourselves. If Stripe's answering and they're still here, look each one up on Stripe's own site by the member's email.", Value: open)
+            : new("money.payment_waits", "Money", "ok", "Every card payment's accounted for",
+                open != 0 ? $"{Plural(open, "payment")} Stripe didn't answer about {(open == 1 ? "is" : "are")} being checked with them now." : "None are waiting for Stripe to say how they went.", Value: open);
+    }
+
+    /// <summary>
+    /// The companies we ask things of (src/lib/outside.ts): one that isn't answering is left alone, so nothing else waits on it,
+    /// and tried again by itself. It can be us (a key, an account), so somebody's told once it's gone on for half an hour, when
+    /// it stops something members do. Shown once any of them ever has.
+    /// </summary>
+    private static HealthCheck OutsideCheck(JsonObject? v, double now)
+    {
+        const string Area = "Other companies";
+        var gone = (v?["down"] as JsonArray ?? []).OfType<JsonObject>().Select((x) => (Who: OutsideWords.Of(TextOf(x["company"])), From: now - Js.DateMs(Js.String(x["from"])), Why: TextOf(x["why"])))
+            .Where((x) => x.Who is not null).Select((x) => (x.Who!.Value.Name, x.Who.Value.Stops, x.Who.Value.Members, Ms: double.IsNaN(x.From) ? 0 : Math.Max(0, x.From), Why: x.Why is null ? "" : ErrorTrack.Scrub(x.Why, 160))).ToList();
+        return gone.Count == 0
+            ? new("outside.companies", Area, "ok", "Every company we use is answering", Value: 0)
+            : new("outside.companies", Area, gone.Any((x) => x.Members && x.Ms > 30 * Min) ? "fail" : "warn",
+                gone.Count == 1 ? $"{gone[0].Name} isn't answering" : $"{gone.Count} companies we use aren't answering",
+                string.Join(" ", gone.Take(4).Select((x) => $"{x.Name}, for {Ago(x.Ms)}{(x.Why.Length > 0 ? $" ({x.Why})" : "")}. What stops: {x.Stops}.")),
+                "We've stopped asking, so nothing else waits on it, and look every minute for it to come back. Check its own status page. If it says it's fine, it's us: check our account with it, and its key.",
+                Value: gone.Count);
+    }
+
     private static double WholeOf(JsonNode? v) => Js.Number(v) is var n && !double.IsNaN(n) ? Math.Max(0, Js.Round(n)) : 0;
 
     private static string? TextOf(JsonNode? v) => v is JsonValue j && j.GetValueKind() == System.Text.Json.JsonValueKind.String ? (string?)j : null;

@@ -87,6 +87,29 @@ cookies instead). The access token goes with each member's call; when the API sa
 (`/api/auth/refresh`) and the call made again. The session is kept encrypted with a key that never leaves the phone's
 Android Keystore and isn't backed up.
 
+## When there's no answer
+
+The rules and words are the website's (`src/lib/steady.ts`, `src/lib/appStatus.ts`; CLAUDE.md, "When something breaks"), held by
+`tests/fixtures/words/app.json`. Everything `TyrebiterApi` asks goes through `SteadyCalls` (`data/Steady.kt`):
+
+- What a screen shows is asked for again a couple of times. What anyone can see (the API's answer says `public`) is kept in the app's
+  cache folder for up to a day (`Copies`, 60 MB at most: the device clears it when it's short of room), and shown if a new one doesn't
+  come. Never anything of a member's.
+- Something pressed is sent again under the same name (`Idempotency-Key`) until there's an answer, so it's only ever done once, even if
+  the screen's gone. If there's still none, the app says it can't say yet, and pressing it again is safe. `ApiFailure.unanswered` is
+  that: a bid then looks for itself in the price and says whether it went through (`BidModel.find`).
+- `once = true` is for a call that's made again in a moment anyway (a live price) or that nobody pressed (a look counted); `beside =
+  true` for one no screen shows (the app's settings, the ads).
+
+Across the top of every screen (`ui/Outage.kt`): that we can't be reached, with the status page; that they're offline; and when what's on
+the screen is from, once that's 3 minutes ago, with "Load it again". `Reach` checks as soon as a call goes unanswered (OkHttp calls one
+that ran out of time cancelled, so its interceptor goes by how long the call had), and carries on by itself once the device has a
+network again (a network callback in `TyrebiterApplication`; photos that didn't come are asked for again too: `PhotosAgain`).
+
+When adding a screen: show `CantReach` when it couldn't load, and say "We can't find that" only when the API said so (404). One that
+reads what anyone can see gets `OnRefresh { … }`, so "Load it again" works on it, but never one where asking again costs us (a number
+plate's value). Where cards or codes aren't working just now, `/api/me`'s `config.trouble` says so and `CardsDown` offers another way to pay.
+
 ## Alerts (push)
 
 Alerts come through Firebase Cloud Messaging, sent by the API itself (not Expo). Firebase is started from four public

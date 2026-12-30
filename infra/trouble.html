@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-PL7V9kQVrwobRjkFKYRNohGtvs5SPvWbRt344dk4WfY='; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Tyrebiter isn&#39;t answering just now</title>
+<noscript><meta http-equiv="refresh" content="30"></noscript>
+<style>
+:root { color-scheme: light }
+* { box-sizing: border-box }
+body { margin: 0; background: #FFFFFF; color: #1D1D1F; font: 17px/1.55 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif }
+header { padding: 18px 20px; border-bottom: 1px solid #E3E3E8 }
+.logo { display: inline-flex; align-items: center; gap: 9px; color: inherit; text-decoration: none; font-weight: 800; font-size: 20px; letter-spacing: -.02em }
+main { max-width: 620px; margin: 0 auto; padding: 56px 20px 72px }
+h1 { font-size: clamp(30px, 6vw, 44px); line-height: 1.1; letter-spacing: -.03em; margin: 0 0 18px; text-wrap: balance }
+p { margin: 0 0 16px }
+.bid { background: #FFC93C; border-radius: 20px; padding: 16px 20px; margin: 26px 0 }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 28px }
+.btn { background: #1D1D1F; color: #FFFFFF; border-radius: 999px; padding: 13px 26px; font-weight: 700; text-decoration: none }
+.see { color: #2F5BFF; font-weight: 600 }
+a:focus-visible { outline: 3px solid #2F5BFF; outline-offset: 3px }
+</style>
+</head>
+<body>
+<header><a class="logo" href="/" aria-label="Tyrebiter home"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10" fill="none" stroke="#FF7A2F" stroke-width="5" stroke-dasharray="9.47 53.36" stroke-dashoffset="0.00"/><circle cx="13" cy="13" r="10" fill="none" stroke="#FFC93C" stroke-width="5" stroke-dasharray="9.47 53.36" stroke-dashoffset="-10.47"/><circle cx="13" cy="13" r="10" fill="none" stroke="#B8E62E" stroke-width="5" stroke-dasharray="9.47 53.36" stroke-dashoffset="-20.94"/><circle cx="13" cy="13" r="10" fill="none" stroke="#33C4F2" stroke-width="5" stroke-dasharray="9.47 53.36" stroke-dashoffset="-31.41"/><circle cx="13" cy="13" r="10" fill="none" stroke="#7A42E0" stroke-width="5" stroke-dasharray="9.47 53.36" stroke-dashoffset="-41.88"/><circle cx="13" cy="13" r="10" fill="none" stroke="#FF4F79" stroke-width="5" stroke-dasharray="9.47 53.36" stroke-dashoffset="-52.35"/></svg>tyrebiter</a></header>
+<main>
+<h1>Tyrebiter isn&#39;t answering just now</h1>
+<p>We can&#39;t show you this page just now. It opens by itself as soon as we can, so there&#39;s no need to keep trying.</p>
+<p class="bid">Bidding on something? An auction that was due to close while nobody could bid gets more time.</p>
+<p class="go"><a class="btn" href="">Try now</a><a class="see" href="__STATUS__">See what&#39;s happening</a></p>
+</main>
+<script>(function () {
+  var n = 0;
+  function later() {
+    n += 1;
+    setTimeout(look, Math.min(5 + 5 * n, 30) * 1000 * (0.75 + Math.random() / 2));
+  }
+  function look() {
+    fetch(location.href, { cache: 'no-store', headers: { Accept: 'text/html' } }).then(function (r) { if (r.status < 500) location.reload(); else later(); }, later);
+  }
+  later();
+})();</script>
+</body>
+</html>

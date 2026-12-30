@@ -60,7 +60,7 @@ export class SavedSearchesRow {
   private async load(): Promise<void> {
     if (!this.session.hasCookie()) return;
     try {
-      this.items.set(savedFirst((await firstValueFrom(this.api.get<{ items: SavedSearch[] }>('/api/saved-searches'))).items));
+      this.items.set(savedFirst((await firstValueFrom(this.api.extra<{ items: SavedSearch[] }>('/api/saved-searches'))).items));
     } catch {
       // logged out after all, or it couldn't be reached: the home page is the same without it
     }

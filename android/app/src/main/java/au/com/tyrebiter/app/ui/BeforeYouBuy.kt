@@ -96,6 +96,10 @@ fun InspectionsScreen(route: Route.Inspections, api: TyrebiterApi, shared: Share
     val list by partners.state.collectAsState()
     val lotState by lotLoad.state.collectAsState()
     var state by rememberSaveable { mutableStateOf("") }
+    OnRefresh {
+        partners.reload()
+        lotLoad.reload()
+    }
     if (lotState is Load.Loading) {
         Column(Modifier.fillMaxSize().background(C.bg)) { TopBar(shared.words.beforeYouBuy.inspections["title"], nav); Loading() }
         return
@@ -217,6 +221,10 @@ fun MechanicsScreen(route: Route.Mechanics, api: TyrebiterApi, shared: Shared, n
     var found by remember { mutableStateOf<Workshops?>(null) }
     var failed by remember { mutableStateOf(false) }
     var asks by remember { mutableIntStateOf(0) }
+    OnRefresh {
+        partners.reload()
+        asks++
+    }
     LaunchedEffect(near, within, asks) {
         found = null
         failed = false

@@ -138,6 +138,7 @@ fun CompareScreen(route: Route.Compare, api: TyrebiterApi, shared: Shared, nav: 
     val ids = route.ids.ifEmpty { comparing?.picks?.map { it.id } ?: emptyList() }
     val model = viewModel(key = "compare:${ids.joinToString(",")}") { LoadModel { api.compareCards(ids) } }
     val state by model.state.collectAsState()
+    OnRefresh(model::reload)
     var removed by rememberSaveable { mutableStateOf(listOf<Long>()) }
     when (val s = state) {
         Load.Loading -> Column(Modifier.fillMaxSize().background(C.bg)) { TopBar(shared.words.compare.page["title"] ?: "", nav); Loading() }

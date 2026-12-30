@@ -51,8 +51,10 @@ final class WristModel {
             fatalError("shared.json is missing from the watch app: run node --experimental-strip-types api/tools/export-shared.mjs")
         }
         let ask: @Sendable (String?) async -> WristReply? = { refused in await PhoneLink.ask(refused: refused) }
+        // asked again when an answer doesn't come, and a bid only ever placed once however often it's sent (src/lib/steady.ts)
+        let transport: any Transport = shared.words.steady.map { SteadyTransport(URLSessionTransport(), steady: Steady(words: $0)) } ?? URLSessionTransport()
         // its own place in the watch's Keychain, holding an hour's pass and nothing to get another with
-        let api = TyrebiterAPI(site: site, auth: Auth(store: KeychainTokenStore(service: "au.com.tyrebiter.app.watch")), renew: { failed in
+        let api = TyrebiterAPI(site: site, transport: transport, auth: Auth(store: KeychainTokenStore(service: "au.com.tyrebiter.app.watch")), renew: { failed in
             switch await ask(failed) {
             case let .pass(p)?: return .fresh(p.tokens)
             case .loggedOut?: return .signedOut
@@ -161,7 +163,7 @@ final class WristModel {
             await forget()
             return w["logInLine"]
         }
-        if !f.isOffline { return f.message }
+        if !f.isOffline || f.unanswered { return f.message }
         return await good() == nil ? w["awayLine"] : w["offline"]
     }
 

@@ -7,6 +7,7 @@ import au.com.tyrebiter.app.data.MemoryTokenStore
 import au.com.tyrebiter.app.data.Reach
 import au.com.tyrebiter.app.data.ReachBanner
 import au.com.tyrebiter.app.data.ReachLines
+import au.com.tyrebiter.app.data.ReachTop
 import au.com.tyrebiter.app.data.ReachWords
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
@@ -81,7 +82,27 @@ class ReachTest {
         assertEquals(15, w.staleMinutes)
         assertEquals("Tyrebiter isn't working properly", w.pageStates["major"])
         assertEquals("Looking into it", w.postStatuses["incident"]?.first()?.label)
-        assertEquals(ReachWords.Times(gap = 30, again = 60, timeout = 10), w.times)
+        assertEquals(ReachWords.Times(gap = 10, again = listOf(1.0, 2.0, 4.0, 8.0, 15.0, 30.0), timeout = 10), w.times)
+        assertEquals("You're offline", w.offline)
+        assertEquals("We'll carry on once you're connected again.", w.offlineLine)
+        assertEquals("Load it again", w.reload)
+        assertTrue("{time}" in w.from)
+    }
+
+    /** What's across the top: what's wrong, how old what's on the screen is, and what can be pressed. */
+    @Test fun whatsAcrossTheTopIsTheWebsites() {
+        assertEquals(12, list("appTop").size)
+        for (c in list("appTop")) {
+            val banner = (c["banner"] as? JsonObject)?.let { ReachBanner(it.str("title") ?: "", it.str("line")) }
+            val state = when (c.str("found")) {
+                "down" -> Reach.State.Down(banner!!)
+                "offline" -> Reach.State.Offline
+                else -> Reach.State.Fine
+            }
+            val got = ReachLines.top(state, (c["from"] as? JsonPrimitive)?.longOrNull, c.long("now"), shared.words.steady.old, words) { c.str("said") ?: "" }
+            val out = (c["out"] as? JsonObject)?.let { o -> ReachTop(o.str("title"), o.str("line"), o.str("old"), ReachTop.Press.entries.firstOrNull { it.key == o.str("press") }) }
+            assertEquals("$c", out, got)
+        }
     }
 
     @Test fun theConfigSaysWhereTheStatusPageIs() {
@@ -191,7 +212,7 @@ class ReachTest {
         val r = reach(net)
         runBlocking { r.check() }
         assertEquals("Bidding isn't working", (r.state.value as? Reach.State.Down)?.banner?.title)
-        // nothing answering: the phone's offline, and no banner
+        // nothing answering: the device is offline
         net.health = null
         net.status = null
         val off = reach(net)
@@ -225,13 +246,13 @@ class ReachTest {
         runBlocking { runCatching { api(503).home() } }
         until { net.count == 3 }
         assertEquals(Reach.State.Fine, r.state.value)
-        // within 30 seconds: no look
-        synchronized(this) { now = at + 29_000 }
+        // within 10 seconds: no look
+        synchronized(this) { now = at + 9_000 }
         runBlocking { runCatching { api(503).home() } }
         Thread.sleep(100)
         assertEquals(3, net.count)
         // after them, a call that couldn't connect looks again
-        synchronized(this) { now = at + 31_000 }
+        synchronized(this) { now = at + 11_000 }
         runBlocking { runCatching { api(-1).home() } }
         until { net.count == 6 }
         // and answers never look
@@ -239,5 +260,86 @@ class ReachTest {
         runBlocking { runCatching { api(404).home() } }
         Thread.sleep(100)
         assertEquals(6, net.count)
+    }
+
+    /** A call that ran out of time is cancelled by OkHttp itself, and still says that nothing answered; one the app gave up on doesn't. */
+    @Test fun aCallThatRanOutOfTimeSaysSo() {
+        val net = Net()
+        net.status = Triple(200, incident, emptyMap())
+        val r = reach(net)
+        val stuck = Interceptor { chain ->
+            while (!chain.call().isCanceled()) Thread.sleep(5)
+            throw IOException("Canceled")
+        }
+        fun client() = OkHttpClient.Builder().addInterceptor(r.interceptor).addInterceptor(stuck).build()
+        val given = client().newCall(okhttp3.Request.Builder().url("$site/api/home").build())
+        Thread { Thread.sleep(50); given.cancel() }.start()
+        assertTrue(runCatching { given.execute() }.isFailure)
+        Thread.sleep(50)
+        assertEquals(0, net.count)
+        val late = client().newCall(okhttp3.Request.Builder().url("$site/api/home").build())
+        late.timeout().timeout(120, java.util.concurrent.TimeUnit.MILLISECONDS)
+        assertTrue(runCatching { late.execute() }.isFailure)
+        until { r.state.value is Reach.State.Down }
+    }
+
+    /** While it can't be reached it's looked at again, a little later each time, until it answers. */
+    @Test fun itLooksAgainUntilItsBack() {
+        val net = Net()
+        net.health = null
+        val soon = words.copy(times = words.times.copy(again = listOf(0.02, 0.04)))
+        val r = Reach(site, page, soon, probe = OkHttpClient.Builder().addInterceptor(net).build(), clock = { at }, random = { 0.5 })
+        runBlocking { r.check() }
+        assertEquals(Reach.State.Offline, r.state.value)
+        until { net.count >= 12 } // four looks, three questions each
+        net.health = 200 to """{"ok":true}"""
+        until { r.state.value == Reach.State.Fine }
+        // and then it stops
+        Thread.sleep(100)
+        val asked = net.count
+        Thread.sleep(200)
+        assertEquals(asked, net.count)
+    }
+
+    /** Tyrebiter's own database away: what it has by heart still comes, so an answer isn't taken for everything being back
+     *  until it says so; and a last good copy never is. */
+    @Test fun whatItHasByHeartDoesntMeanItsBack() {
+        val net = Net()
+        net.health = 503 to """{"ok":false,"reason":"database"}"""
+        net.status = Triple(200, incident, emptyMap())
+        val r = reach(net)
+        runBlocking { r.check() }
+        assertTrue(r.state.value is Reach.State.Down)
+        r.saw(200)
+        until { net.count == 6 }
+        Thread.sleep(50)
+        assertTrue(r.state.value is Reach.State.Down)
+        // (a copy, or what the edge kept, says nothing new)
+        r.saw(200, old = true)
+        Thread.sleep(50)
+        assertEquals(6, net.count)
+        net.health = 200 to """{"ok":true}"""
+        r.saw(200)
+        until { net.count == 9 && r.state.value == Reach.State.Fine }
+        // all's well, and an old copy comes: it's asked how things are (once in a while)
+        val later = reach(net) { at + 60_000 }
+        later.saw(200, old = true)
+        until { net.count == 12 }
+    }
+
+    /** The device's own word: back when it was away is looked at straight away, and so is gone when it wasn't. */
+    @Test fun theDevicesOwnWordIsLookedAt() {
+        val net = Net()
+        net.health = 200 to """{"ok":true}"""
+        val r = reach(net)
+        r.network(true)
+        Thread.sleep(50)
+        assertEquals(0, net.count)
+        net.health = null
+        r.network(false)
+        until { r.state.value == Reach.State.Offline }
+        net.health = 200 to """{"ok":true}"""
+        r.network(true)
+        until { r.state.value == Reach.State.Fine }
     }
 }

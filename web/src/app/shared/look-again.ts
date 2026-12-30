@@ -39,7 +39,7 @@ export class LookAgain {
   private async load(): Promise<void> {
     if (!this.session.hasCookie()) return;
     try {
-      const r = await firstValueFrom(this.api.get<{ remember: boolean; items: ListLot[] }>('/api/recently-viewed', { open: '1', limit: String(RECENT_LIMITS.home) }));
+      const r = await firstValueFrom(this.api.extra<{ remember: boolean; items: ListLot[] }>('/api/recently-viewed', { open: '1', limit: String(RECENT_LIMITS.home) }));
       this.lots.set(r.remember ? r.items.slice(0, RECENT_LIMITS.home) : []);
     } catch {
       // logged out after all, or it couldn't be reached: the home page is the same without it

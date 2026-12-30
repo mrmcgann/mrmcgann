@@ -10,6 +10,7 @@ import type { ShippingTemplate } from '@/lib/shipTemplates';
 import { VIDEO_WORDS, youtubeWatch } from '@/lib/listingVideo';
 import { PRICE_STEP, PRICE_WAY_ERRORS } from '@/lib/priceWays';
 import { Api } from '../../core/api';
+import { fakeApi } from '../../../testing/fake-api';
 import { Session, type Me } from '../../core/session';
 import { ListItemPage } from './list-item';
 
@@ -33,11 +34,11 @@ async function open(shipTemplate: number | null = null, o: { step?: string; fres
       { provide: Session, useValue: { me: signal(me), member: async (back: string) => (o.out ? (o.out.push(back), null) : me), load: async () => me } },
       {
         provide: Api,
-        useValue: {
+        useValue: fakeApi({
           get: (path: string) => of(path === '/api/seller/shipping-templates' ? { max: 20, templates: o.templates ?? [COURIER] } : path === '/api/app/config' ? o.config ?? {}
             : { id: 501, status: 'draft', form: o.form ?? FORM, photos: [], confirmed: false, address: '', addressNotes: '', bank: null, mediaMax: 10, edit: null, shipTemplate, ...o.draft }),
           post: (path: string, body: Record<string, unknown>) => { sent.push(body); paths.push(path); return of(o.answer?.(path, body) ?? { id: 501 }); },
-        },
+        }),
       },
     ],
   });

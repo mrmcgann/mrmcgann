@@ -17,10 +17,19 @@ public sealed record ListingQuote(Plan Plan, int Band, decimal Price, decimal Pa
 /// going through at the bank (Processing: Stripe's message records it once it's through); or why it didn't (Error).
 /// </summary>
 public sealed record FeeStart(string? Url = null, bool Paid = false, string? Error = null, string? Intent = null, string? Secret = null, bool Authenticate = false,
-    bool Processing = false)
+    bool Processing = false, string? Said = null, bool Down = false)
 {
     public static FeeStart Refused(string error) => new(Error: error);
     public static readonly FeeStart Done = new(Paid: true);
+
+    /// <summary>Stripe isn't answering, so there's no paying by card: nothing was charged.</summary>
+    public static FeeStart CardsDown => new(Error: OutsideWords.Said("notCharged"), Down: true);
+
+    /// <summary>Stripe never answered: whether it went through is being found out, and they're told not to pay again.</summary>
+    public static FeeStart Checking => new(Processing: true, Said: OutsideWords.Said("checking"));
+
+    /// <summary>And pressed again before we know.</summary>
+    public static FeeStart StillChecking => new(Error: OutsideWords.Said("stillChecking"));
 }
 
 /// <summary>
@@ -152,7 +161,7 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
                 $"listing-fee-{lotId}-{NotWord().Replace(name, "-")}-{dueCents}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 600000}", email));
             return url is null ? FeeStart.Refused("Stripe didn't start the payment. Try again.") : new(Url: url);
         }
-        catch (Stripe.StripeException e)
+        catch (Stripe.StripeException e) when (e is not StripeNoAnswerException)
         {
             log.LogError(e, "Stripe refused a listing fee");
             return FeeStart.Refused("Stripe didn't start the payment. Try again.");
@@ -184,6 +193,7 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
             return t.Ok ? FeeStart.Done : FeeStart.Refused(ErrorWords.Friendly(t.Error).Text);
         }
         if (!payments.Ready || string.IsNullOrEmpty(customer)) return FeeStart.Refused(SavedCards.Said("payOff"));
+        if (await PaymentWaits.OpenAsync(db, sellerId, "listing_fee", lotId)) return FeeStart.StillChecking;
         var name = Plans.Name(want);
         var dueCents = StripePayments.Cents(q.Due);
         var meta = new Dictionary<string, string>
@@ -191,13 +201,13 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
             ["kind"] = "listing_fee", ["lot_id"] = lotId.ToString(CultureInfo.InvariantCulture), ["seller_id"] = sellerId.ToString(), ["plan"] = want.ToJson().ToJsonString(),
             ["saved_card"] = "1",
         };
+        var key = $"listing-fee-card-{lotId}-{NotWord().Replace(name, "-")}-{dueCents}-{cardId}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 600000}";
         SavedCardPayment r;
         try
         {
             r = await payments.PayWithSavedCardAsync(new SavedCardCharge(dueCents, customer, method, meta,
                 $"{(q.HasPaid ? "Listing upgrade" : "Listing")}: {title}. {name} on Tyrebiter, including GST",
-                $"{site.Value.SiteUrl}/sell/dashboard?fee={lotId}", app,
-                $"listing-fee-card-{lotId}-{NotWord().Replace(name, "-")}-{dueCents}-{cardId}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 600000}", email));
+                $"{site.Value.SiteUrl}/sell/dashboard?fee={lotId}", app, key, email));
         }
         catch (Stripe.StripeException e)
         {
@@ -216,6 +226,11 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
                 return new(Url: url);
             case "processing":
                 return new(Processing: true);
+            case "unknown":
+                await PaymentWaits.StartAsync(db, sellerId, "listing_fee", lotId, $"listing “{title}”", "/sell/dashboard", customer, dueCents, key);
+                return FeeStart.Checking;
+            case "down":
+                return FeeStart.CardsDown;
             case "failed":
                 return FeeStart.Refused(SavedCards.Declined(r.Failure));
             default:

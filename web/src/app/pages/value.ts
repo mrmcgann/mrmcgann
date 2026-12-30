@@ -215,7 +215,7 @@ export class ValuePage {
   readonly routeOf = routeOf;
 
   /** what's on: null until the API has said (on if it can't be asked, and then its answer says) */
-  private readonly config = toSignal<Config | null>(this.api.get<Config>('/api/app/config').pipe(catchError(() => of({} as Config))), { initialValue: null });
+  private readonly config = toSignal<Config | null>(this.api.extra<Config>('/api/app/config').pipe(catchError(() => of({} as Config))), { initialValue: null });
   readonly off = computed(() => this.config()?.value?.on === false || this.gone());
   readonly plates = computed(() => this.config()?.value?.plates === true);
   readonly beside = computed(() => this.config()?.vehicle ?? null);

@@ -47,6 +47,9 @@ export const AUTH_WORDS = {
   signInFresh: "Log in again first: it's been a while since you did.",
   tooMany: "Too many tries. Wait a few minutes, then try again.",
   down: "Logging in isn't working right now. Try again in a minute.",
+  // the company that sends our emails, or our codes to mobiles, isn't answering: never the member's doing
+  mailDown: "We can't send emails just now, so we can't send your code. Try again in a few minutes.",
+  codesDown: "We can't send or check codes to mobiles just now. There's nothing wrong with your number. Try again in a few minutes.",
   crossSite: CROSS_SITE,
   // our own log-in (Services/OwnSignIn.cs; docs/ecosystem-plan.md, stage 1), the reference site's way: a second step a member
   // can add (a passkey, an authenticator app, a code to their mobile by WhatsApp or text message), a code we email when

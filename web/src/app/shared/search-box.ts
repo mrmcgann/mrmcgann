@@ -121,7 +121,7 @@ export class SearchBox {
     this.open.set(true);
     this.recent.set(readRecent());
     if (!this.facets()) {
-      facetsAsked ??= firstValueFrom(this.api.get<Facets>('/api/lots/facets')).catch(() => null);
+      facetsAsked ??= firstValueFrom(this.api.extra<Facets>('/api/lots/facets')).catch(() => null);
       void facetsAsked.then((f) => this.facets.set(f));
     }
     if (this.text().trim() && !this.items().length) this.ask(this.text());
@@ -132,7 +132,7 @@ export class SearchBox {
     const n = ++this.asked;
     if (!v.trim()) { this.items.set([]); return; }
     this.timer = setTimeout(async () => {
-      const lines = await firstValueFrom(this.api.get<Suggestion[]>('/api/lots/search/suggest', { text: v })).catch(() => null);
+      const lines = await firstValueFrom(this.api.extra<Suggestion[]>('/api/lots/search/suggest', { text: v })).catch(() => null);
       if (n === this.asked && Array.isArray(lines)) this.items.set(lines);
     }, 120);
   }

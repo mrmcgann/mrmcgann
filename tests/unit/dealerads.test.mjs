@@ -194,7 +194,7 @@ ok("API: staff's ads page lists the stores on show", read('api/src/Tyrebiter.Api
 
 // ---- the website: asked for in the browser only when someone's logged in, passed to every spot; the pages
 const core = read('web/src/app/core/ads.ts');
-ok('website: the audience asked for once, in the browser, only while logged in and a running ad has one', core.includes("this.api.get<unknown>('/api/ads/mine')")
+ok('website: the audience asked for once, in the browser, only while logged in and a running ad has one', core.includes("this.api.extra<unknown>('/api/ads/mine')")
   && /if \(!this\.session\.hasCookie\(\)\) return Promise\.resolve\(\);/.test(core) && /d\.banners\.some\(\(b\) => b\.aim\?\.who\)/.test(core));
 for (const f of ['ad-slot.ts', 'native-ad.ts', 'large-ad.ts']) {
   const t = read(`web/src/app/shared/${f}`);

@@ -13,7 +13,8 @@ import {
 import { BIDDING, bidDone, bidNext, bidTag, type BidDone, type BidSide } from '@/lib/bidding';
 import { Api, type CardLot } from '../core/api';
 import type { Me } from '../core/session';
-import { errorText } from '../core/errors';
+import { TROUBLE } from '@/lib/steady';
+import { errorText, termsFirst, unanswered } from '../core/errors';
 import { Countdown } from './countdown';
 import { Modal } from './modal';
 import { WatchButton } from './watch-button';
@@ -291,6 +292,8 @@ export class BidPanel {
   readonly ack = signal(false);
   /** the most the member's bid (or will: an auto-bid) and whether they lead: from their side of it, then from their own bids */
   readonly myMax = linkedSignal<number | null>(() => this.me()?.my_max ?? null);
+  /** a bid that was sent and never answered, and their side of the listing as it was then */
+  private readonly unheard = signal<{ max: number; before: LotMe | null } | null>(null);
   private readonly myAuto = linkedSignal<boolean>(() => !!this.me()?.my_auto);
   private readonly leaderIsMe = linkedSignal<boolean | null>(() => { this.lot(); return null; });
 
@@ -334,6 +337,17 @@ export class BidPanel {
       const base = o?.amount || Number(this.live().current_bid) || 0;
       untracked(() => { if (!this.offerAmount()) this.offerAmount.set(String(base + bidIncrement(base))); });
     });
+    // a bid we never heard back about: their side of it has been read again, and says
+    effect(() => {
+      const me = this.me(), sent = this.unheard();
+      if (!sent || me === sent.before) return;
+      const isIn = Number(me?.my_max ?? 0) === sent.max;
+      untracked(() => {
+        this.unheard.set(null);
+        if (isIn) this.draft.reset();
+        this.msg.set({ ok: isIn, text: isIn ? TROUBLE.bidIn : TROUBLE.bidOut });
+      });
+    });
     // the bid history again when the count changes (the edge keeps it two seconds)
     let lastCount = -1;
     effect(() => {
@@ -370,7 +384,7 @@ export class BidPanel {
   /** The listing's changing parts from the edge (it keeps them a second or two). */
   private async sync() {
     try {
-      const next = await firstValueFrom(this.api.get<Partial<Live> & { server_time?: string }>(`/api/lots/${this.lot().id}/live`));
+      const next = await firstValueFrom(this.api.poll<Partial<Live> & { server_time?: string }>(`/api/lots/${this.lot().id}/live`));
       this.apply(next);
     } catch { /* offline for a moment: keep what we have */ }
   }
@@ -384,7 +398,7 @@ export class BidPanel {
   }
 
   private async loadHistory() {
-    try { this.hist.set(await firstValueFrom(this.api.get<HistoryRow[]>(`/api/lots/${this.lot().id}/history`))); } catch { /* next time */ }
+    try { this.hist.set(await firstValueFrom(this.api.extra<HistoryRow[]>(`/api/lots/${this.lot().id}/history`))); } catch { /* next time */ }
   }
 
   /** When a bid was made, on this browser's clock (Brisbane's until the page is in one). */
@@ -405,6 +419,7 @@ export class BidPanel {
   review(e: Event) {
     e.preventDefault();
     this.msg.set(null);
+    this.unheard.set(null);
     if (this.needsSetup()) return;
     if (this.me()?.is_seller) { this.msg.set({ ok: false, text: BID_WORDS.own }); return; }
     const why = this.draft.review();
@@ -432,8 +447,10 @@ export class BidPanel {
       void this.sync();
     } catch (x) {
       this.unconfirm();
-      if ((x as { status?: number }).status === 409) { this.termsOpen.set(true); return; }
+      if (termsFirst(x)) { this.termsOpen.set(true); return; }
       this.msg.set({ ok: false, text: errorText(x) });
+      // never heard: their side's asked for until it comes, and says if it's in
+      if (unanswered(x)) { this.unheard.set({ max, before: this.me() }); this.changed.emit(); }
       void this.sync();
     } finally {
       this.busy.set(false);
@@ -492,7 +509,7 @@ export class BidPanel {
       this.changed.emit();
       await this.router.navigate(['/account/invoices', d.invoiceId]);
     } catch (x) {
-      if ((x as { status?: number }).status === 409) { this.buying.set(null); this.termsOpen.set(true); return; }
+      if (termsFirst(x)) { this.buying.set(null); this.termsOpen.set(true); return; }
       this.msg.set({ ok: false, text: errorText(x) });
     } finally {
       this.busy.set(false);

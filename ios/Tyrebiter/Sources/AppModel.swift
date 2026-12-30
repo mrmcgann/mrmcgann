@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import Observation
 import SwiftUI
 import TyrebiterKit
@@ -17,19 +18,28 @@ final class AppModel {
     var config: AppConfig?
     /// Whether Tyrebiter can be reached, as the app finds out from its own calls (docs/legal-basis.md section 59).
     let reach: Reach?
-    /// While Tyrebiter can't be reached but its status page can: what the status page says, over every screen.
-    var outage: ReachBanner?
+    /// What keeps on when an answer doesn't come (src/lib/steady.ts): asking again, a press sent once however often, and the last
+    /// good copy of what's for sale, kept on this device.
+    let steady: Steady?
+    /// Across the top of every screen: Tyrebiter can't be reached, the device is offline, or what's on the screen isn't new.
+    var top: ReachTop?
+    /// Goes up each time Tyrebiter can be reached again, so what couldn't be loaded loads itself.
+    private(set) var backs = 0
+    private var found: Reach.State = .fine
+    private var oldest: Date?
+    private var watching = false
     /// The last search made with a photo (register section 82): its results say so while they're that search.
     var photoNote: PhotoNote?
     /// The status page kept apart from the site: where the API last said it is (kept on this phone), else
     /// status.<the site's domain>.
     private(set) var statusPage: URL?
 
-    init(api: TyrebiterAPI, shared: Shared, site: URL, reach: Reach? = nil, statusPage: URL? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
+    init(api: TyrebiterAPI, shared: Shared, site: URL, reach: Reach? = nil, steady: Steady? = nil, statusPage: URL? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
         self.api = api
         self.shared = shared
         self.site = site
         self.reach = reach
+        self.steady = steady
         self.statusPage = statusPage
         self.now = now
     }
@@ -50,17 +60,63 @@ final class AppModel {
         // Reach how it went, so the app notices when Tyrebiter can't be reached
         let page = UserDefaults.standard.string(forKey: statusKey).flatMap { URL(string: $0) } ?? ReachLines.statusPage(for: site.absoluteString)
         let reach = shared.words.status.map { Reach(site: site, statusPage: page, words: $0) }
-        let transport: any Transport
-        if let reach { transport = WatchedTransport(URLSessionTransport(), reach: reach) } else { transport = URLSessionTransport() }
+        // photos that have been looked at stay on the device, for a while after it's out of reach
+        URLCache.shared = URLCache(memoryCapacity: 24_000_000, diskCapacity: 200_000_000)
+        // and the last good copy of what's for sale, apart from them (never a member's own)
+        let copies = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first.map {
+            URLCache(memoryCapacity: 4_000_000, diskCapacity: 60_000_000, directory: $0.appendingPathComponent("tyrebiter-copies", isDirectory: true))
+        }
+        var transport: any Transport = URLSessionTransport(copies: copies)
+        if let reach { transport = WatchedTransport(transport, reach: reach) }
+        let steady = shared.words.steady.map { Steady(words: $0) }
+        if let steady { transport = SteadyTransport(transport, steady: steady, away: { if let reach { await reach.state != .fine } else { false } }) }
         // this phone's key for our own sign-in (X-Device), made once and kept in the Keychain
         let api = TyrebiterAPI(site: site, transport: transport, auth: Auth(store: KeychainTokenStore()), device: DeviceKey.keychain())
-        return AppModel(api: api, shared: shared, site: site, reach: reach, statusPage: page)
+        return AppModel(api: api, shared: shared, site: site, reach: reach, steady: steady, statusPage: page)
     }
 
-    /// The banner while Tyrebiter can't be reached, for as long as the app runs.
-    func watchReach() async {
-        guard let reach else { return }
-        for await state in reach.changes { outage = state.banner }
+    /// What's across the top, from now for as long as the app runs: whether Tyrebiter can be reached, how old what's on the screen
+    /// is, and the device's own word that its network has come or gone.
+    func watchReach() {
+        guard let reach, !watching else { return }
+        watching = true
+        Task { for await state in reach.changes { await heard(state) } }
+        if let steady { Task { for await at in steady.oldest { await old(at) } } }
+        Task { for await path in NWPathMonitor() { await reach.network(there: path.status == .satisfied) } }
+        // "from 9:41 pm" turns up when it's due
+        Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                if found != .fine || oldest != nil { await say() }
+            }
+        }
+    }
+
+    private func heard(_ state: Reach.State) async {
+        let was = found
+        found = state
+        if state == .fine {
+            if was != .fine { backs += 1 }
+        } else if was == .fine {
+            // a moment without it isn't worth saying (a lift, or from one network to another): it's back, which is heard next
+            try? await Task.sleep(for: .seconds(2))
+            if await reach?.state == .fine { return }
+        }
+        await say()
+    }
+
+    private func old(_ at: Date?) async {
+        oldest = at
+        await say()
+    }
+
+    private func say() async {
+        guard let reach, let words = shared.words.status else { return }
+        // while it can't be reached, nothing on the screen is newer than the last we heard
+        let heard = found == .fine ? nil : await reach.heardAt
+        let next = ReachLines.top(found, from: [oldest, heard].compactMap { $0 }.min(), now: now(), minutes: shared.words.steady?.old ?? 3, words: words,
+                                  zone: .current)
+        if next != top { top = next }
     }
 
     // ---- ads (migration 121; register section 69) ----
@@ -158,11 +214,19 @@ enum AuthSheet: Identifiable, Hashable {
 @MainActor
 @Observable
 final class Navigator {
-    var tab: AppTab = .discover
-    var discover: [Route] = []
-    var notifications: [Route] = []
-    var watchlists: [Route] = []
-    var account: [Route] = []
+    var tab: AppTab = .discover { didSet { turn() } }
+    var discover: [Route] = [] { didSet { turn() } }
+    var notifications: [Route] = [] { didSet { turn() } }
+    var watchlists: [Route] = [] { didSet { turn() } }
+    var account: [Route] = [] { didSet { turn() } }
+    /// Told which screen is showing, as it changes and before anything on it is asked for (how old what's on it is: `Steady`).
+    @ObservationIgnored var turned: ((String) -> Void)? { didSet { turn() } }
+
+    private func turn() {
+        let on = stack(tab)
+        turned?("\(tab) \(on.count) \(on.last.map { "\($0)" } ?? "")")
+    }
+
     /// Signing in or joining, over the top.
     var sheet: AuthSheet?
     /// Where signing in leads once it's done (a listing they were watching, say).

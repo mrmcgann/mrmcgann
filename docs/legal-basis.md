@@ -1173,9 +1173,8 @@ Migration 101.
 | The status page: staff post a problem (what it affects, how bad, where it's up to) or planned maintenance (when, up to 7 days), and updates as it goes, in members' words; anyone reads it at /status (each part of Tyrebiter, what's happening, maintenance in the next 14 days, the last 30 days), never who on our team wrote it; kept at the edge for 30 seconds, with a day-old copy if we can't answer. A post that's closed stays as it was. | `status_posts`, `status_updates`, `status_page()` (public), `admin_status_post()` (action `status-post`), `admin_status()`; `GET /api/status`; `pages/status.ts`, `pages/admin/site-status.ts`; the footer's "Site status" | Trade Me, Site status announcements; Atlassian Statuspage, "Create an incident" and "What is Statuspage?" |
 | More time to bid: when the site wasn't working properly around the time auctions closed, or before planned maintenance, staff move the close of the auctions due in a window (up to 24 hours long, from 2 days ago to 30 days ahead) later by 1 to 24 hours, the same for each and to at least an hour from then, saying why; checked first, never twice for the same window, never an auction that has closed, an asking price or a Buy Now only listing; every bidder, watcher and seller is told, and the post chosen says so. The terms say we may (buyer terms s 5, seller terms s 5) and why: a fair chance to bid, the same for everyone, and told. A term letting one party vary the contract can be unfair (ACL s 25(1)(d)), but this one is narrow, applies alike to bidders and sellers, protects the auction's fairness (a legitimate interest, s 24(1)(b)) and is transparent (s 24(3)); the late-bid extension already moves closes. Not a "sale by auction" under the Motor Dealers and Chattel Auctioneers Act 2014 (Qld): owners' own online auctions (section 25). | `closing_extensions`, `closing_extension_lots`, `extend_targets()`, `admin_extend_closing()` (action `extend-closing`); `MARKET_TERMS` s 5, `MARKET_SELLER_TERMS` s 5, Help "What if Tyrebiter isn't working when an auction closes?" (version 22 December 2026, the same day) | Trade Me, Site status announcements (2006, 2013, 2016, 2019) and Help, "Website troubleshooting" (scheduled maintenance); Australian Consumer Law ss 23 to 25 |
 
-Not done yet: a status page hosted apart from the site (it's served from our own servers, kept at the edge), saying
-you're on it by replying to the text, and moving the close automatically when the clock was down. (The status page is
-kept apart from the site in section 56.)
+Done since: the status page kept apart from the site (section 56), saying you're on it by replying to the text (section 58),
+and closes moved by themselves when nobody could bid (section 129).
 
 ## 56. The status page kept apart from the site (22 December 2026)
 
@@ -1260,8 +1259,12 @@ nothing when there isn't one). No migration.
 | Where the status page is: the API says (`/api/app/config`'s `status`, once the page is set up) and the phone keeps it, since the API can't say when it's down; until then, status.<the site's domain>. The app asks for the status page's two files and /api/health as any browser would: never with the member's sign-in, a cookie or the phone's key, so nothing about the member goes with them, and the status page keeps nothing about anyone (section 56). The Privacy policy doesn't change. | `statusPageFor()`; `appConfig()`'s `status` (= `AppConfig.cs`, from `StatusSite.Url` while it's set up); `tb-status-page` (iPhone), the `status` preferences (Android) | Privacy Act 1988 (Cth), APP 3 (nothing collected); section 56 |
 | The banner is in the site's own warning colours, above the screen's own content, and VoiceOver and TalkBack read it out when it comes up, without moving the member's place on the screen. | `OutageBanner` (`UIAccessibility.post(notification: .announcement, …)`; Compose `liveRegion` polite); screenshot "Discover, can't reach Tyrebiter" | W3C, WCAG 2.2 SC 4.1.3 Status Messages (Level AA) |
 
-Not done yet: the Expo app (it's being replaced by the two native apps), and the websites (when the site's down they can't
-load at all; /status says where the page is also kept).
+Changed with section 129 (30 December 2026): a check at most every 10 seconds, then again and again, a little later each
+time, and straight away when the device has a network again; offline now says so too ("You're offline. We'll carry on once
+you're connected again."); a call that ran out of time counts as one that couldn't connect; and what's on the screen says
+when it's from once that's more than 3 minutes ago.
+
+Not done yet: the Expo app (it's being replaced by the two native apps). The website's own strip is section 129's.
 
 ## 60. Dealer services (22 December 2026)
 
@@ -3608,3 +3611,32 @@ Sources:
 - Electronic Transactions Act 1999 (Cth): https://www.legislation.gov.au/C2004A00553/latest/text
 - Trade Me's app on the App Store (version 300.0, 14 December 2026: iPhone and iPad, with Siri Shortcuts): https://apps.apple.com/us/app/id392567559; its own page about its apps, which still names the Apple Watch: https://www.trademe.co.nz/c/promo/trade-me-apps; its watch app when it began (2019): https://medium.com/trade-me/introducing-trade-me-for-apple-watch-5b488afb2afa
 - Apple, notifications on a watch: https://developer.apple.com/documentation/watchos-apps/adding-actions-to-notifications-on-watchos and https://developer.apple.com/documentation/watchos-apps/taking-advantage-of-notification-forwarding
+
+## 129. When something breaks (30 December 2026)
+
+What members are told, and what happens to their money, their bids and their auctions, when part of Tyrebiter or a company it
+uses is slow, stuck or gone. Trade Me's own practice after an outage is to extend the auctions that were due to close in it, by hand
+and by its judgement (an hour for ten minutes, two for forty, four for an hour and a half, five for two hours); eBay's written policy was
+24 hours for anything over two. Migration 176.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Nobody's told what we don't know. "Your card hasn't been charged" is said only when it can't have been: the payment was never sent, or Stripe has said so. When it may have been, they're told that, asked not to pay again, and told how it ended, usually within minutes; if it went through, it counts, whenever it arrives, even if we'd closed the top-up. | `StripeNoAnswerException`, `payment_waits`, `PaymentFinder`, `payment_wait_close()`, `record_topup()`; `OUTSIDE_TROUBLE` in `src/lib/outside.ts`, held by `breaks.test.mjs` | Australian Consumer Law s 18 (a guess either way misleads somebody about their own money) |
+| Nobody pays, bids, buys or posts twice because an answer was lost. Each press has a name of its own, and one sent again gets the first one's answer; what it made is named after it in the same transaction. The answers are kept for a day, then deleted; never one with a password, a key or a code in it, and never what Privacy says we don't keep (where a device is, a title as it's typed, a description being written). | `Endpoints/Once.cs`, `once_answers`, `once_claims`, `bid_once()`, `once_prune()`; Privacy "How long we keep it" | Stripe, Idempotent requests (the same way, and at least a day); APPs 3.2, 11.2; Electronic Transactions Act 1999 (Cth) s 15D (input errors) |
+| When nobody could bid for two minutes or more, the auctions that were due to close then, or within half an hour after, close later by themselves: an hour for under half an hour, two for under an hour, four for under two hours, and a day for longer. The same for each, at least an hour from when it's done, told to every bidder, watcher and seller, and on the status page. Until it's done nothing closes, so none is lost while it's being worked out. An offer waiting for an answer gets as much longer, never past the listing's own close. The terms already say we may (buyer terms s 5, seller terms s 5; section 55 says why that's fair), so their version doesn't change. | `site_minutes`, `outage_check()`, `outage_hours()`, `outage_move()`, `extend_closing_lot()`; Help "What if Tyrebiter isn't working when an auction closes?"; Admin → Site status turns it off | Trade Me, Site status announcements (2006 to 2019); eBay's outage policy; Australian Consumer Law ss 23 to 25 |
+| That's a decision made by a computer program, about an auction rather than a person; Privacy says so with the others anyway, and our team can do it by hand, or undo it. | Privacy "Decisions made with computer programs" | APPs 1.7 and 1.8 |
+| A price we can't check isn't given as today's. The edge never gives an old live price. A page or a screen showing our last copy says when it's from once that's 3 minutes ago, and that prices may have moved on; a bid is always checked by the database as it's made, so nobody can be held to an old one. | `X-Old-Copy`, `OldCopy.cs`, `infra/fastly.tf`, `fromLine()` in `src/lib/steady.ts`; the strip and both apps' banner | Australian Consumer Law ss 18, 29(1)(i) |
+| Nobody's told they did something wrong because a company didn't answer us: not that their number can't get codes, that their password is wrong, or that they have to log in. What still works is said, and offered first. | `OUTSIDE`'s `line`s; the website's `session.ts`; `TROUBLE` | Australian Consumer Law s 18 |
+| A log-in isn't ended because an answer to a phone was lost. One used again later is still taken for a copied one, and ends the session, unless it comes from the same device (its own key) and what it was traded for has never been used; and if that ever turns up, the session ends. | `signin.refresh()` (`parent`, `dropped_at`) | IETF, RFC 9700 s 4.14; APP 11.1 |
+| The apps keep a copy of what anyone can see (listings and pages just looked at) on the device for up to a day, to show when there's no answer. Never anything of the member's: only answers the API itself says are public. | the kits' `Copies`, `SteadyRules.anyones()`; Privacy "How you use the site" | APPs 5, 11.1 |
+| The status page says by itself which of these isn't working once it's gone on for five minutes (naming the company only where that helps: Stripe, Twilio, Apple, Google), what still works, and that it's over. Never a time it'll be back. Our team's own post is never written over. | `outside_tell()`, `outsidePosts()` | Section 55 |
+
+Sources:
+- Trade Me, Site status announcements: https://www.trademe.co.nz/community/announcements/category/site-status/5 and https://secure.trademe.co.nz/community/announcements/category/site-status/10, https://www.trademe.co.nz/community/announcements/post/1764 and https://www.trademe.co.nz/community/announcements/archive/2012/05/1
+- The New Zealand Herald on one: https://nzherald.co.nz/business/trade-me-crash-affects-thousands-of-auctions/FNIYN2TULQEQ2DTJG2EUHK2OZY
+- eBay's outage policy: https://pages.ebay.com/outage-letter.html
+- Stripe, Idempotent requests: https://docs.stripe.com/api/idempotent_requests
+- Fastly, serving stale content: https://www.fastly.com/documentation/guides/concepts/cache/stale/ and https://www.fastly.com/documentation/guides/full-site-delivery/performance/serving-stale-content/
+
+Not done yet: a second city to carry on from if Sydney goes (build 27 of the comparison), and the first website and the Expo app, which are
+being replaced.

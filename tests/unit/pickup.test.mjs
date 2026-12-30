@@ -61,7 +61,7 @@ ok('API: the filter and its words', read('api/src/Tyrebiter.Api/Search/SearchFil
 // the API: a POST (never in an address or a log), no sign-in, never cached, 404 in words outside Australia
 ok('API: POST /api/places/nearest, private, as nobody', api.includes('app.MapPost("/api/places/nearest", Nearest);') && api.includes('Edge.Private(ctx);')
   && api.includes('Caller.Anon, "select place_nearest($1::numeric, $2::numeric)::text"') && api.includes('Members.Fail(SearchFilters.NearMe("none"), 404)'));
-ok('apps: sent with no sign-in', /raw\("POST", "\/api\/places\/nearest",[\s\S]*?token: nil\)/.test(kit) && droid.includes('publicPost("/api/places/nearest"'));
+ok('apps: sent with no sign-in', /raw\("POST", "\/api\/places\/nearest",[\s\S]*?token: nil[,)]/.test(kit) && droid.includes('publicPost("/api/places/nearest"'));
 
 // where it is: the apps only (the reference site's is), approximate location, asked when tapped; the websites keep location off
 const plist = read('ios/project.yml'), manifest = read('android/app/src/main/AndroidManifest.xml');

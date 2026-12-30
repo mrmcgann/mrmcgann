@@ -106,7 +106,7 @@ export class PriceGuideBox {
     const n = ++this.asked;
     this.loading.set(true);
     try {
-      const g = await firstValueFrom(this.api.post<PriceGuide>('/api/listings/price-guide', { id: this.lotId(), form: this.form() }));
+      const g = await firstValueFrom(this.api.tell<PriceGuide>('/api/listings/price-guide', { id: this.lotId(), form: this.form() }));
       if (n !== this.asked || key !== this.key()) return;
       this.guide.set(g);
       this.said.set(null);

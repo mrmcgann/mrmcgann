@@ -9,7 +9,9 @@ import { moneyAuto } from '@/lib/format';
 import { PAY_CARD, cardLine, payableCards, type SavedCard } from '@/lib/savedCards';
 import { SERVICE_PAY, serviceCan, serviceGo, serviceWay, type CourierWanted, type ServiceSale, type ServiceWay, type ServiceWays } from '@/lib/services';
 import { Api } from '../core/api';
-import { errorText } from '../core/errors';
+import { errorCode, errorText } from '../core/errors';
+import { Session } from '../core/session';
+import { CardsDown } from './cards-down';
 
 /** What's bought, as the API reads it: another background check for a listing of theirs; a vehicle history report on a listing,
  *  or by number plate and state, or by VIN; a courier (migration 162); or a dealer's 7-day boost, for as many listings as the page said it lifts (migration 165). */
@@ -26,7 +28,7 @@ const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}
  */
 @Component({
   selector: 'tb-service-pay',
-  imports: [RouterLink],
+  imports: [RouterLink, CardsDown],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:flex;flex-direction:column;gap:14px' },
   styles: `.chips button{height:auto;min-height:46px;padding:10px 20px}`,
@@ -37,6 +39,7 @@ const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}
         <button type="button" [attr.aria-pressed]="way() === 'balance'" [disabled]="!can('balance')" (click)="picked.set('balance')" data-testid="service-balance">{{ fromBalance() }}</button>
         @if (v.ready) { <button type="button" [attr.aria-pressed]="way() === 'card'" (click)="picked.set('card')" data-testid="service-card">{{ w.byCard }}</button> }
       </div>
+      @if (way() === 'card') { <tb-cards-down [back]="back()" /> }
       @if (way() === 'card' && v.ready && cards().length) {
         <div class="choice" role="radiogroup" [attr.aria-label]="pay.which" data-testid="service-cards">
           @for (c of cards(); track c.id) {
@@ -72,6 +75,7 @@ export class ServicePay {
   private static made = 0;
   readonly n = ++ServicePay.made;
   private readonly api = inject(Api);
+  private readonly session = inject(Session);
   readonly price = input.required<number>();
   readonly what = input.required<ServiceWhat>();
   /** what's wrong with what they typed, said instead of paying for it */
@@ -140,6 +144,7 @@ export class ServicePay {
     } catch (x) {
       this.err.set(errorText(x));
       this.busy.set(false);
+      this.session.noticed(errorCode(x));
     }
   }
 }

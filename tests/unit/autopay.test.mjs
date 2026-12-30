@@ -79,8 +79,9 @@ const copied = { topup_start: '000050_', record_topup: '000050_', my_balance: '0
   seller_edit_listing: '000090_', stock_store: '000091_' };
 // migration 145 (price tests) copies seller_edit_listing again with only the member's own price for the plan, and migration 157
 // (background checks) with the VIN, and 164 with how an asking price shows: units `pricetests`, `background` and `priceways`
-// hold each to the one before
-const movedOn = { seller_edit_listing: ['000145_', '000157_', '000164_'] };
+// hold each to the one before. Migration 176 (a card payment that arrives after its top-up was closed still counts) copies
+// record_topup: unit `breaks`
+const movedOn = { seller_edit_listing: ['000145_', '000157_', '000164_'], record_topup: ['000176_'] };
 const later = files.filter((f) => f > m133file && Object.keys(copied).some((n) => !movedOn[n]?.some((x) => f.includes(x))
   && read(MIG + f).includes(`function public.${n}(`)));
 ok('copies: nothing after migration 133 changes them again (or this test moves on with it)', later.length === 0, later);

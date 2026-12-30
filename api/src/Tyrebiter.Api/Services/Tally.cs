@@ -101,7 +101,7 @@ public sealed class Tally(Db db, IOptions<TallyOptions> options, ILogger<Tally> 
                 }
                 catch (Exception e)
                 {
-                    log.LogWarning(e, "What was counted couldn't be written just now");
+                    log.Log(DbTrouble.Level(e), e, "What was counted couldn't be written just now");
                     // the database was away: these wait. One it refused would be refused again, so those go
                     if (e is not DbBusyException) return;
                     foreach (var x in l) if (looks.Count < Most) looks.Enqueue(x);

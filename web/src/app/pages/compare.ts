@@ -65,7 +65,7 @@ export class ComparePage {
   /** the listings, in the address's order (a draft or one that's gone isn't there) */
   readonly lots = toSignal<CardLot[] | null>(inject(ActivatedRoute).queryParamMap.pipe(
     map((q) => compareIds(q.get('ids'))),
-    switchMap((ids) => (ids.length ? this.api.get<{ lots: CardLot[] }>('/api/lots/cards', { ids: ids.join(',') }).pipe(map((r) => r.lots || []), catchError(() => of([] as CardLot[]))) : of([] as CardLot[]))),
+    switchMap((ids) => (ids.length ? this.api.get<{ lots: CardLot[] }>('/api/lots/cards', { ids: ids.join(',') }).pipe(map((r) => r.lots || []), catchError(() => of(null))) : of([] as CardLot[]))),
   ), { initialValue: null });
 
   readonly rows = computed(() => marketCompareRows((this.lots() || []) as unknown as CompareLot[], (iso) => new Date(iso).toLocaleString('en-AU', {

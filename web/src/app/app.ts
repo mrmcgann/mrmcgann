@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, afterNextRender, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { SiteHeader } from './layout/site-header';
 import { SiteFooter } from './layout/site-footer';
 import { CompareTray } from './shared/compare';
+import { TroubleStrip } from './shared/trouble-strip';
+import { Steady } from './core/steady';
 import { Site } from './core/site';
 import { Session } from './core/session';
 import { Counters } from './core/counters';
@@ -10,15 +13,16 @@ import { SKIP_TO_CONTENT } from '@/lib/marketplace';
 
 @Component({
   selector: 'tb-root',
-  imports: [RouterOutlet, SiteHeader, SiteFooter, CompareTray],
+  imports: [RouterOutlet, SiteHeader, SiteFooter, CompareTray, TroubleStrip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (site.config.testMode) { <div class="demo">Test mode: <b>no real payments, SMS or ID checks.</b> Use SMS code 123456.</div> }
     <a class="skip-link" href="#main" (click)="skip($event)">{{ skipWords }}</a>
     <tb-site-header />
+    <tb-trouble-strip />
     <main class="page" id="main" tabindex="-1"><router-outlet /></main>
     <tb-site-footer />
-    <tb-compare-tray />
+    @defer (on idle) { <tb-compare-tray /> }
   `,
 })
 export class App {
@@ -38,7 +42,10 @@ export class App {
     // site's own counters start (the pages viewed and the searches made, for Insights and the dealer dashboard)
     const session = inject(Session);
     const counters = inject(Counters);
+    const steady = inject(Steady);
+    const router = inject(Router);
     afterNextRender(() => {
+      steady.start(router.events.pipe(filter((e) => e instanceof NavigationEnd)));
       session.start();
       counters.start();
     });

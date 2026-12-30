@@ -188,12 +188,15 @@ extension EmptyBox where Actions == EmptyView {
 }
 
 struct CantReach: View {
+    @Environment(AppModel.self) private var app
     let retry: () -> Void
 
     var body: some View {
         EmptyBox(title: "Can't reach Tyrebiter.", sub: "Check your connection, then try again.") {
             PillButton(title: "Try again", action: retry)
         }
+        // and by itself, once it can be
+        .onChange(of: app.backs) { retry() }
     }
 }
 

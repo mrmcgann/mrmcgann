@@ -53,8 +53,9 @@ public sealed class LiveFeed(DbPools pools, LiveIndex index, ListCards cards, IO
         {
             var started = Environment.TickCount64;
             await LookAsync(stoppingToken);
-            // a second from the start of the last look, a little longer each time it can't
-            var wait = Math.Max(50, options.Value.EveryMs * Math.Min(1 + failures, 10) - (Environment.TickCount64 - started));
+            // a second from the start of the last look, a little longer each time it can't (while the database is being left alone a look
+            // costs nothing, and the first thing wanted of it once it's back is what's changed)
+            var wait = Math.Max(50, options.Value.EveryMs * (pools.Feed(direct: false).Breaker.Held ? 1 : Math.Min(1 + failures, 10)) - (Environment.TickCount64 - started));
             try
             {
                 await Task.Delay(TimeSpan.FromMilliseconds(wait), stoppingToken);
@@ -84,13 +85,10 @@ public sealed class LiveFeed(DbPools pools, LiveIndex index, ListCards cards, IO
         try
         {
             var asOf = Environment.TickCount64;
+            var since = snapshot is null || index.Behind > Longest || asOf - wholeAt > (long)Whole.TotalMilliseconds ? null : snapshot;
+            // (read first and put in place after, so a look that's been given up on never changes anything)
             // the read copy isn't answering: the database itself
-            await using var conn = await pools.Feed(direct: failures >= 3).OpenConnectionAsync(ct);
-            await using var tx = await conn.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-            var whole = snapshot is null || index.Behind > Longest || asOf - wholeAt > (long)Whole.TotalMilliseconds;
-            if (!whole) whole = !await ChangesAsync(conn, tx, asOf, ct);
-            if (whole) await AllAsync(conn, tx, asOf, ct);
-            await tx.CommitAsync(ct);
+            Place(await pools.Feed(direct: failures >= 3).AskAsync((source) => ReadAsync(source, since, from, ct)), asOf);
             failures = 0;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -110,6 +108,44 @@ public sealed class LiveFeed(DbPools pools, LiveIndex index, ListCards cards, IO
         }
     }
 
+    /// <summary>What a look found: all of it, or what's changed since the last one; and where the database was.</summary>
+    private sealed record Found(LiveIndex.Shelf? All, List<long> Gone, List<LiveRow> Now, (string Snapshot, ulong From, bool Copy) Mark);
+
+    private static async Task<Found> ReadAsync(NpgsqlDataSource source, string? since, ulong from, CancellationToken ct)
+    {
+        await using var conn = await source.OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(IsolationLevel.RepeatableRead, CancellationToken.None);
+        var found = (since is null ? null : await ChangesAsync(conn, tx, since, from)) ?? await AllAsync(conn, tx);
+        await tx.CommitAsync(CancellationToken.None);
+        return found;
+    }
+
+    private void Place(Found found, long asOf)
+    {
+        var mark = found.Mark;
+        if (found.All is { } shelf)
+        {
+            index.Replace(shelf, asOf);
+            wholeAt = asOf;
+            log.LogInformation("What's for sale is in memory: {Count} listings in {Ms} ms", shelf.Count, Environment.TickCount64 - asOf);
+        }
+        else if (found.Gone.Count + found.Now.Count == 0)
+        {
+            index.Same(asOf);
+        }
+        else
+        {
+            index.Change((shelf) =>
+            {
+                foreach (var id in found.Gone) shelf.Remove(id);
+                foreach (var row in found.Now) row.Into(shelf);
+            }, asOf);
+            foreach (var id in found.Gone) cards.Forget(id);
+            foreach (var row in found.Now) cards.Forget(row.Row.Id);
+        }
+        (snapshot, from) = (mark.Copy ? "" : mark.Snapshot, mark.From);
+    }
+
     private static NpgsqlBatch Batch(NpgsqlConnection conn, NpgsqlTransaction tx, string rows, params NpgsqlParameter[] args)
     {
         var batch = new NpgsqlBatch(conn, tx);
@@ -122,74 +158,57 @@ public sealed class LiveFeed(DbPools pools, LiveIndex index, ListCards cards, IO
     }
 
     /// <summary>Where the database is now, from the batch's second answer; then on to the rows.</summary>
-    private static async Task<(string Snapshot, ulong From, bool Copy)> MarkAsync(NpgsqlDataReader reader, CancellationToken ct)
+    private static async Task<(string Snapshot, ulong From, bool Copy)> MarkAsync(NpgsqlDataReader reader)
     {
-        await reader.ReadAsync(ct);
+        await reader.ReadAsync();
         var mark = (reader.GetString(0), ulong.Parse(reader.GetString(1), System.Globalization.CultureInfo.InvariantCulture), reader.GetBoolean(2));
-        await reader.NextResultAsync(ct);
+        await reader.NextResultAsync();
         return mark;
     }
 
-    private async Task AllAsync(NpgsqlConnection conn, NpgsqlTransaction tx, long asOf, CancellationToken ct)
+    private static async Task<Found> AllAsync(NpgsqlConnection conn, NpgsqlTransaction tx)
     {
         var shelf = new LiveIndex.Shelf();
         (string Snapshot, ulong From, bool Copy) mark;
         await using (var batch = Batch(conn, tx, $"select {Columns} from live_lots l"))
-        await using (var reader = await batch.ExecuteReaderAsync(ct))
+        await using (var reader = await batch.ExecuteReaderAsync())
         {
-            mark = await MarkAsync(reader, ct);
-            while (await reader.ReadAsync(ct)) Read(reader, 0).Into(shelf);
+            mark = await MarkAsync(reader);
+            while (await reader.ReadAsync()) Read(reader, 0).Into(shelf);
         }
-        index.Replace(shelf, asOf);
-        (snapshot, from, wholeAt) = (mark.Copy ? "" : mark.Snapshot, mark.From, asOf);
-        log.LogInformation("What's for sale is in memory: {Count} listings in {Ms} ms", shelf.Count, Environment.TickCount64 - asOf);
+        return new Found(shelf, [], [], mark);
     }
 
-    /// <summary>What's changed since it last looked; false when all of it has to be read again.</summary>
-    private async Task<bool> ChangesAsync(NpgsqlConnection conn, NpgsqlTransaction tx, long asOf, CancellationToken ct)
+    /// <summary>What's changed since it last looked; null when all of it has to be read again.</summary>
+    private static async Task<Found?> ChangesAsync(NpgsqlConnection conn, NpgsqlTransaction tx, string since, ulong from)
     {
         // each on its own, by its number (never the whole table, whatever the planner thinks of a record that's always moving);
         // a copy can't say which transactions were still open, so there it's everything since the oldest of them
-        var seen = snapshot!.Length > 0;
+        var seen = since.Length > 0;
         var sql = $"""
             select c.id, l.* from (select distinct id from live_changes where at >= $1{(seen ? " and not pg_visible_in_snapshot(at, $2::text::pg_snapshot)" : "")}) c
               left join lateral (select {Columns} from live_lots l where l.id = c.id offset 0) l on true
             """;
         var args = new List<NpgsqlParameter> { new() { Value = from, NpgsqlDbType = NpgsqlDbType.Xid8 } };
-        if (seen) args.Add(new NpgsqlParameter { Value = snapshot });
+        if (seen) args.Add(new NpgsqlParameter { Value = since });
         var gone = new List<long>();
         var now = new List<LiveRow>();
         (string Snapshot, ulong From, bool Copy) mark;
         await using (var batch = Batch(conn, tx, sql, [.. args]))
-        await using (var reader = await batch.ExecuteReaderAsync(ct))
+        await using (var reader = await batch.ExecuteReaderAsync())
         {
-            mark = await MarkAsync(reader, ct);
-            if (mark.From < from) return false;
-            while (await reader.ReadAsync(ct))
+            mark = await MarkAsync(reader);
+            if (mark.From < from) return null;
+            while (await reader.ReadAsync())
             {
                 var id = reader.GetInt64(0);
                 // 0: all of it's changed (the data was moved in: DataMove.cs)
-                if (id == 0) return false;
+                if (id == 0) return null;
                 if (reader.IsDBNull(1)) gone.Add(id);
                 else now.Add(Read(reader, 1));
             }
         }
-        if (gone.Count + now.Count == 0)
-        {
-            index.Same(asOf);
-        }
-        else
-        {
-            index.Change((shelf) =>
-            {
-                foreach (var id in gone) shelf.Remove(id);
-                foreach (var row in now) row.Into(shelf);
-            }, asOf);
-            foreach (var id in gone) cards.Forget(id);
-            foreach (var row in now) cards.Forget(row.Row.Id);
-        }
-        (snapshot, from) = (mark.Copy ? "" : mark.Snapshot, mark.From);
-        return true;
+        return new Found(null, gone, now, mark);
     }
 
     /// <summary>A listing as it was read: its numbers, and the words still to be given theirs.</summary>

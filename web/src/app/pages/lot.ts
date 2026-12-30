@@ -25,6 +25,7 @@ import { DEALER_SERVICES, SERVICE_WORDS, type DealerServiceKey } from '@/lib/dea
 import { money } from '@/lib/format';
 import { CONDITION_WORDS, conditionWord } from '@/lib/newOrUsed';
 import { Api, type LotBundle } from '../core/api';
+import { notThere } from '../core/steady';
 import { Site } from '../core/site';
 import { pageMeta } from '../core/meta';
 import { FactIcon, LotCard } from '../shared/lot-card';
@@ -367,7 +368,7 @@ export class LotPage {
       this.fresh.set(null);
       this.me.set(null);
       if (!Number.isSafeInteger(id) || id <= 0) { this.notFound(); return of(null); }
-      return this.api.lot(id).pipe(catchError(() => { this.notFound(); return of(null); }));
+      return this.api.lot(id).pipe(catchError((e) => { if (notThere(e)) this.notFound(); return of(null); }));
     }),
     tap((b) => {
       if (!b) return;
@@ -489,11 +490,16 @@ export class LotPage {
   async loadMe() {
     const id = this.lot()?.id;
     if (!id || !this.session.hasCookie()) { this.me.set(null); return; }
+    this.askingMe++;
     try {
       const d = await firstValueFrom(this.api.get<{ state: LotMe | null }>(`/api/lots/${id}/me`));
       if (this.lot()?.id === id) this.me.set(d.state);
-    } catch { /* signed out, or offline: the page works without it */ }
+    } catch { /* signed out: the page works without it */ } finally {
+      this.askingMe--;
+    }
   }
+  /** how many of those haven't been answered yet: while one hasn't, nothing's asked for by itself again */
+  private askingMe = 0;
 
   /** They bid, watched or asked: their side read again, and the header's counts (the watchlist's heart). */
   onChanged() {
@@ -503,6 +509,7 @@ export class LotPage {
 
   /** An offer of theirs waiting on someone: their side of it read again, and the listing too once it's been answered. */
   async lookAgain() {
+    if (this.askingMe) return;
     const was = this.me()?.price_offer?.offer?.status;
     await this.loadMe();
     const now = this.me()?.price_offer?.offer?.status;

@@ -37,7 +37,7 @@ public sealed record SignInCall(string Ip, string? RedirectTo = null, string? Co
 /// ("r•••@gmail.com"), `Channel` which way a code to their mobile went, and `Channels` the ways it can go (the member's own
 /// first), when a code to their mobile is one of the steps.
 /// </summary>
-public sealed class SecondStepNeededException(string ticket, IReadOnlyList<string> methods, string? to, string? channel = null, IReadOnlyList<string>? channels = null)
+public sealed class SecondStepNeededException(string ticket, IReadOnlyList<string> methods, string? to, string? channel = null, IReadOnlyList<string>? channels = null, string? trouble = null)
     : Exception("A second step is needed")
 {
     public string Ticket { get; } = ticket;
@@ -45,6 +45,9 @@ public sealed class SecondStepNeededException(string ticket, IReadOnlyList<strin
     public string? To { get; } = to;
     public string? Channel { get; } = channel;
     public IReadOnlyList<string>? Channels { get; } = channels;
+
+    /// <summary>Why the step they'd be asked for first couldn't be (a code that couldn't be sent), in words, when there's another way.</summary>
+    public string? Trouble { get; } = trouble;
 }
 
 public sealed record TwoStepFactor(string Id, bool Verified);

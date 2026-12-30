@@ -105,6 +105,9 @@ class ValueModel(private val member: MemberSession, private val words: ValueWord
         if (byPlate) lookUp() else if (ask.ready) look(told = true) else problem = words.page["need"]
     }
 
+    /** The answer they asked for, asked for again (never a number plate's: each of those costs us). */
+    fun again() { if (!busy && !byPlate && (worth != null || failed) && ask.ready) look(told = false) }
+
     private fun look(told: Boolean) {
         val asked = ask.copy(km = ValueWords.km(ask.km))
         busy = true
@@ -148,6 +151,7 @@ fun ValueScreen(route: Route.Value, shared: Shared, nav: Nav) {
     val model = viewModel(key = "value") { ValueModel(member, shared.words.value) }
     val year = LocalNow.current().atOffset(ZoneOffset.ofHours(10)).year
     LaunchedEffect(route.key) { model.open(route, shared.words.search, year) }
+    OnRefresh(model::again)
     ValueContent(model, shared, nav)
 }
 

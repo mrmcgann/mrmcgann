@@ -44,9 +44,9 @@ wait for it, parts 34, 36 and 37), with who to work with for inspections and mec
 5. **Buyer gaps**: what Trade Me's buyers have that ours don't yet (built).
 6. **Trade Me's standard, every row** (built, but for what waits on a company or a price: each part says).
 7. **As solid as Trade Me's, or better** (now, to June 2027). Twelve builds, numbered on from the comparison's:
-   23, a launch-day rush (built: part 1); 24, when something breaks, the rest keeps working; 25, live prices the moment
+   23, a launch-day rush (built: part 1); 24, when something breaks, the rest keeps working (built: part 2); 25, live prices the moment
    they change; 26, safe updates that undo themselves; 27, a backup city; 28, knowing before members do; 29, security,
-   ready for an outside test; 30, accessibility; 31, robot testers on every change; 32, our own numbers, asked in plain
+   ready for an outside test; 30, accessibility; 31, robot testers on every change (and on other days: `tests/another-day.sh`); 32, our own numbers, asked in plain
    English; 33, market data and online ad booking, ready for a company and prices; 34, the move, rehearsed (the data and
    photos, the clocks and sign-in switched over). Then Zendesk, and the launch gate.
 8. **More data and AI**, after launch.
@@ -1752,6 +1752,34 @@ could take, through the real API and the real website, before anything was chang
 On one small shared machine: a search costs under 6 thousandths of a second of processor where it cost 457, 48 people looking round get 499 answers a second where
 they got 8, 3,000 auctions closing together are all closed in 16 seconds with everyone told in 49, and every auction was right afterwards.
 
-Not yet: the same test in Google Cloud before launch; closing on the second and live prices (build 25); a database that hangs (24).
+Not yet: the same test in Google Cloud before launch; closing on the second and live prices (build 25).
 
-Next: build 24, when something breaks.
+## Stage 7, part 2: when something breaks (built)
+
+Rory (30 December 2026 in Auckland): "Next". Migration 176; how each part is broken on purpose, and what still works, is in
+`tests/breaks` (its README); register section 129; CLAUDE.md, "When something breaks".
+
+Everything Tyrebiter leans on was cut off, stuck and slowed, one at a time and in the middle of a rush. Ten things were wrong, and each is put
+right on the website, in both apps, on the watch, in the API and at the edge:
+
+- **The companies.** One that isn't answering (Stripe, texts, email, photos, alerts, couriers…) is left alone and asked again now and then, so
+  nobody waits on it. One in trouble often still answers its front door, so that alone never counts as it being back. Members are told what isn't working and what still does, another way to pay or to log in is offered first, what's
+  queued goes once it's back, and the status page says so by itself.
+- **Money.** A card payment nobody answered about is found out about, never guessed at. Pressing twice never pays, bids or buys twice.
+- **The database.** Gone or stuck, everyone's told within a few thousandths of a second instead of waiting up to 20 seconds; what's for sale can still be
+  searched and pages still open from our last copy, which says when it's from; and it's all back the moment the database is.
+- **Auctions.** When nobody could bid for two minutes or more, the auctions due to close then get more time by themselves, an hour to a day, and
+  everyone's told. (Trade Me does this by hand, and not always.) On the full-size copy, a three-hour outage and its 994 auctions were
+  put right in 3 seconds.
+- **The website and the apps** keep trying by themselves. Nobody's logged out, told there's nothing for sale or told they did something wrong
+  because we didn't answer. The apps show what you last looked at, even with no signal.
+- **The edge** gives its last good copy of a page while we can't be reached, or a page of our own that opens the one you wanted as soon as it
+  can.
+
+The tests were run as if it were other days too (`tests/another-day.sh`: weekends, holidays, the nights the clocks change, June), as
+a test with a day written in it passes until that day comes, and then nothing can be released. Four of the database's and one of
+the website's would have failed between January and March; they hold on any day now.
+
+Not yet: a second city (build 27).
+
+Next: build 25, live prices the moment they change, and closing on the second.

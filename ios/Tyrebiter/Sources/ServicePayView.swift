@@ -32,6 +32,26 @@ func untilItsIn<Bought>(_ ask: @MainActor () async throws -> Bought?) async thro
     return nil
 }
 
+/// Beside paying by card while Stripe isn't answering us (`MeConfig.cardsDown`): said before anyone tries, with a way that still
+/// works. `topUp`: topping up without a card is on another screen.
+struct CardsDown: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(Navigator.self) private var nav
+    var topUp = true
+
+    var body: some View {
+        if let why = member.me?.config?.cardsDown {
+            VStack(alignment: .leading, spacing: 8) {
+                NoticeBox(text: why)
+                if topUp { Button(app.words.steady?.topUp ?? "") { nav.push(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue) }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("cards-down")
+        }
+    }
+}
+
 /// Paying for something bought on its own (migration 159; the website's ServicePay): how, one of the ways there are, and the
 /// button that pays it: on a business's monthly account, from the balance (and topping it up when it's short), with a saved
 /// card, or with a new one. What's bought is asked for as soon as it's paid for, never before.
@@ -97,6 +117,7 @@ struct ServicePay: View {
                 .disabled(!can)
                 .opacity(can ? 1 : 0.6)
             }
+            if way.isCard { CardsDown() }
             if let a = v.account, let account, a.hold || !able(.account, v) {
                 Text(a.hold ? account["held"] : account.full(a.room ?? 0)).font(Txt.small).foregroundStyle(Palette.muted)
             }

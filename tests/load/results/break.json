@@ -1,0 +1,740 @@
+[
+ {
+  "title": "The database gone for 20 seconds, 48 people",
+  "backToNormalSeconds": 0,
+  "rows": [
+   {
+    "phase": "before",
+    "what": "a search",
+    "n": 656,
+    "answered": "100%",
+    "p50": 131,
+    "p95": 217.5,
+    "max": 364.4,
+    "said": "200: 656"
+   },
+   {
+    "phase": "before",
+    "what": "a listing",
+    "n": 910,
+    "answered": "98%",
+    "p50": 289.9,
+    "p95": 457.4,
+    "max": 527.1,
+    "said": "200: 891, 503: 19"
+   },
+   {
+    "phase": "before",
+    "what": "a live price",
+    "n": 381,
+    "answered": "98%",
+    "p50": 121.8,
+    "p95": 168.1,
+    "max": 288.6,
+    "said": "200: 375, 503: 6"
+   },
+   {
+    "phase": "before",
+    "what": "the home page",
+    "n": 44,
+    "answered": "100%",
+    "p50": 3.8,
+    "p95": 29.3,
+    "max": 64.5,
+    "said": "200: 44"
+   },
+   {
+    "phase": "before",
+    "what": "who I am",
+    "n": 134,
+    "answered": "100%",
+    "p50": 14.5,
+    "p95": 156.7,
+    "max": 174.4,
+    "said": "200: 134"
+   },
+   {
+    "phase": "before",
+    "what": "my side of a listing",
+    "n": 375,
+    "answered": "100%",
+    "p50": 6.8,
+    "p95": 22.7,
+    "max": 46,
+    "said": "200: 375"
+   },
+   {
+    "phase": "before",
+    "what": "a look counted",
+    "n": 375,
+    "answered": "100%",
+    "p50": 3.3,
+    "p95": 16,
+    "max": 45.5,
+    "said": "204: 375"
+   },
+   {
+    "phase": "before",
+    "what": "a bid",
+    "n": 44,
+    "answered": "100%",
+    "p50": 18.3,
+    "p95": 38.4,
+    "max": 48,
+    "said": "200: 44"
+   },
+   {
+    "phase": "gone",
+    "what": "a search",
+    "n": 458,
+    "answered": "92%",
+    "p50": 5.2,
+    "p95": 13.8,
+    "max": 24.7,
+    "said": "200: 420, 503: 38"
+   },
+   {
+    "phase": "gone",
+    "what": "a listing",
+    "n": 1116,
+    "answered": "10%",
+    "p50": 0.6,
+    "p95": 4.5,
+    "max": 16.7,
+    "said": "200: 117, 503: 999"
+   },
+   {
+    "phase": "gone",
+    "what": "a live price",
+    "n": 306,
+    "answered": "8%",
+    "p50": 0.6,
+    "p95": 4.8,
+    "max": 12,
+    "said": "200: 26, 503: 280"
+   },
+   {
+    "phase": "gone",
+    "what": "the home page",
+    "n": 35,
+    "answered": "100%",
+    "p50": 0.8,
+    "p95": 5.9,
+    "max": 11.1,
+    "said": "200: 35"
+   },
+   {
+    "phase": "gone",
+    "what": "who I am",
+    "n": 272,
+    "answered": "0%",
+    "p50": 0.9,
+    "p95": 5.3,
+    "max": 8.1,
+    "said": "503: 272"
+   },
+   {
+    "phase": "gone",
+    "what": "my side of a listing",
+    "n": 797,
+    "answered": "0%",
+    "p50": 0.6,
+    "p95": 4,
+    "max": 7.4,
+    "said": "503: 797"
+   },
+   {
+    "phase": "gone",
+    "what": "a look counted",
+    "n": 797,
+    "answered": "100%",
+    "p50": 0.5,
+    "p95": 3.9,
+    "max": 19.5,
+    "said": "204: 797"
+   },
+   {
+    "phase": "gone",
+    "what": "a bid",
+    "n": 4,
+    "answered": "0%",
+    "p50": 0.4,
+    "p95": 0.5,
+    "max": 0.5,
+    "said": "503: 4"
+   },
+   {
+    "phase": "after",
+    "what": "a search",
+    "n": 1059,
+    "answered": "100%",
+    "p50": 114.3,
+    "p95": 186.8,
+    "max": 300,
+    "said": "200: 1059"
+   },
+   {
+    "phase": "after",
+    "what": "a listing",
+    "n": 1425,
+    "answered": "100%",
+    "p50": 246.2,
+    "p95": 381.4,
+    "max": 544,
+    "said": "200: 1425"
+   },
+   {
+    "phase": "after",
+    "what": "a live price",
+    "n": 629,
+    "answered": "100%",
+    "p50": 106,
+    "p95": 136.6,
+    "max": 169.7,
+    "said": "200: 629"
+   },
+   {
+    "phase": "after",
+    "what": "the home page",
+    "n": 79,
+    "answered": "100%",
+    "p50": 3.8,
+    "p95": 18.8,
+    "max": 355.9,
+    "said": "200: 79"
+   },
+   {
+    "phase": "after",
+    "what": "who I am",
+    "n": 203,
+    "answered": "100%",
+    "p50": 12.4,
+    "p95": 32.2,
+    "max": 41.4,
+    "said": "200: 203"
+   },
+   {
+    "phase": "after",
+    "what": "my side of a listing",
+    "n": 639,
+    "answered": "100%",
+    "p50": 6.1,
+    "p95": 18.5,
+    "max": 42.1,
+    "said": "200: 639"
+   },
+   {
+    "phase": "after",
+    "what": "a look counted",
+    "n": 640,
+    "answered": "100%",
+    "p50": 2.5,
+    "p95": 13.6,
+    "max": 49.4,
+    "said": "204: 640"
+   },
+   {
+    "phase": "after",
+    "what": "a bid",
+    "n": 73,
+    "answered": "100%",
+    "p50": 22.5,
+    "p95": 47,
+    "max": 74.1,
+    "said": "200: 73"
+   }
+  ]
+ },
+ {
+  "title": "The database stuck for 20 seconds, 48 people",
+  "backToNormalSeconds": 0,
+  "rows": [
+   {
+    "phase": "before",
+    "what": "a search",
+    "n": 729,
+    "answered": "100%",
+    "p50": 109.9,
+    "p95": 192.7,
+    "max": 3089.8,
+    "said": "200: 729"
+   },
+   {
+    "phase": "before",
+    "what": "a listing",
+    "n": 1093,
+    "answered": "99%",
+    "p50": 249.5,
+    "p95": 406.3,
+    "max": 3339.3,
+    "said": "200: 1079, 503: 14"
+   },
+   {
+    "phase": "before",
+    "what": "a live price",
+    "n": 401,
+    "answered": "99%",
+    "p50": 104.9,
+    "p95": 138,
+    "max": 3075.1,
+    "said": "200: 395, 503: 6"
+   },
+   {
+    "phase": "before",
+    "what": "the home page",
+    "n": 49,
+    "answered": "100%",
+    "p50": 2.7,
+    "p95": 10.5,
+    "max": 14.7,
+    "said": "200: 49"
+   },
+   {
+    "phase": "before",
+    "what": "who I am",
+    "n": 159,
+    "answered": "100%",
+    "p50": 10.2,
+    "p95": 79,
+    "max": 85.4,
+    "said": "200: 159"
+   },
+   {
+    "phase": "before",
+    "what": "my side of a listing",
+    "n": 447,
+    "answered": "99%",
+    "p50": 6.1,
+    "p95": 18,
+    "max": 2983.9,
+    "said": "200: 444, 503: 3"
+   },
+   {
+    "phase": "before",
+    "what": "a look counted",
+    "n": 444,
+    "answered": "100%",
+    "p50": 2.4,
+    "p95": 10.5,
+    "max": 31.8,
+    "said": "204: 444"
+   },
+   {
+    "phase": "before",
+    "what": "a bid",
+    "n": 38,
+    "answered": "97%",
+    "p50": 16.4,
+    "p95": 43.8,
+    "max": 2990.6,
+    "said": "200: 37, 503: 1"
+   },
+   {
+    "phase": "stuck",
+    "what": "a search",
+    "n": 415,
+    "answered": "95%",
+    "p50": 5.2,
+    "p95": 11.7,
+    "max": 30.3,
+    "said": "200: 394, 503: 21"
+   },
+   {
+    "phase": "stuck",
+    "what": "a listing",
+    "n": 1096,
+    "answered": "13%",
+    "p50": 1,
+    "p95": 5.9,
+    "max": 16.3,
+    "said": "200: 140, 503: 956"
+   },
+   {
+    "phase": "stuck",
+    "what": "a live price",
+    "n": 323,
+    "answered": "7%",
+    "p50": 0.8,
+    "p95": 7.8,
+    "max": 16,
+    "said": "200: 22, 503: 301"
+   },
+   {
+    "phase": "stuck",
+    "what": "the home page",
+    "n": 49,
+    "answered": "100%",
+    "p50": 0.9,
+    "p95": 5.4,
+    "max": 10.4,
+    "said": "200: 49"
+   },
+   {
+    "phase": "stuck",
+    "what": "who I am",
+    "n": 256,
+    "answered": "0%",
+    "p50": 1.2,
+    "p95": 7.1,
+    "max": 10.5,
+    "said": "503: 256"
+   },
+   {
+    "phase": "stuck",
+    "what": "my side of a listing",
+    "n": 774,
+    "answered": "0%",
+    "p50": 0.9,
+    "p95": 3.1,
+    "max": 10.9,
+    "said": "503: 774"
+   },
+   {
+    "phase": "stuck",
+    "what": "a look counted",
+    "n": 780,
+    "answered": "100%",
+    "p50": 0.7,
+    "p95": 2.1,
+    "max": 7.9,
+    "said": "204: 780"
+   },
+   {
+    "phase": "stuck",
+    "what": "a bid",
+    "n": 4,
+    "answered": "0%",
+    "p50": 1,
+    "p95": 1.2,
+    "max": 1.2,
+    "said": "503: 4"
+   },
+   {
+    "phase": "after",
+    "what": "a search",
+    "n": 931,
+    "answered": "100%",
+    "p50": 121.9,
+    "p95": 196.2,
+    "max": 330.7,
+    "said": "200: 931"
+   },
+   {
+    "phase": "after",
+    "what": "a listing",
+    "n": 1296,
+    "answered": "100%",
+    "p50": 282.5,
+    "p95": 437,
+    "max": 559.8,
+    "said": "200: 1296"
+   },
+   {
+    "phase": "after",
+    "what": "a live price",
+    "n": 586,
+    "answered": "100%",
+    "p50": 114.4,
+    "p95": 153.8,
+    "max": 188.9,
+    "said": "200: 586"
+   },
+   {
+    "phase": "after",
+    "what": "the home page",
+    "n": 72,
+    "answered": "100%",
+    "p50": 3.2,
+    "p95": 11.1,
+    "max": 26.5,
+    "said": "200: 72"
+   },
+   {
+    "phase": "after",
+    "what": "who I am",
+    "n": 179,
+    "answered": "100%",
+    "p50": 10.3,
+    "p95": 28.8,
+    "max": 54.8,
+    "said": "200: 179"
+   },
+   {
+    "phase": "after",
+    "what": "my side of a listing",
+    "n": 599,
+    "answered": "100%",
+    "p50": 6.3,
+    "p95": 18.5,
+    "max": 40.6,
+    "said": "200: 599"
+   },
+   {
+    "phase": "after",
+    "what": "a look counted",
+    "n": 600,
+    "answered": "100%",
+    "p50": 2.2,
+    "p95": 10.5,
+    "max": 27.4,
+    "said": "204: 600"
+   },
+   {
+    "phase": "after",
+    "what": "a bid",
+    "n": 58,
+    "answered": "100%",
+    "p50": 28.1,
+    "p95": 54.4,
+    "max": 57,
+    "said": "200: 58"
+   }
+  ]
+ },
+ {
+  "title": "The database slow (0.3 s more each way) for 20 seconds, 48 people",
+  "backToNormalSeconds": 0,
+  "rows": [
+   {
+    "phase": "before",
+    "what": "a search",
+    "n": 727,
+    "answered": "100%",
+    "p50": 119.9,
+    "p95": 196.3,
+    "max": 4273,
+    "said": "200: 727"
+   },
+   {
+    "phase": "before",
+    "what": "a listing",
+    "n": 964,
+    "answered": "100%",
+    "p50": 274.4,
+    "p95": 442.9,
+    "max": 9249.8,
+    "said": "200: 963, 503: 1"
+   },
+   {
+    "phase": "before",
+    "what": "a live price",
+    "n": 403,
+    "answered": "100%",
+    "p50": 116.4,
+    "p95": 152.2,
+    "max": 3047.4,
+    "said": "200: 403"
+   },
+   {
+    "phase": "before",
+    "what": "the home page",
+    "n": 49,
+    "answered": "100%",
+    "p50": 4.2,
+    "p95": 263.2,
+    "max": 327.7,
+    "said": "200: 49"
+   },
+   {
+    "phase": "before",
+    "what": "who I am",
+    "n": 143,
+    "answered": "100%",
+    "p50": 13.2,
+    "p95": 81.6,
+    "max": 86,
+    "said": "200: 143"
+   },
+   {
+    "phase": "before",
+    "what": "my side of a listing",
+    "n": 410,
+    "answered": "100%",
+    "p50": 7.6,
+    "p95": 20.6,
+    "max": 612.4,
+    "said": "200: 410"
+   },
+   {
+    "phase": "before",
+    "what": "a look counted",
+    "n": 408,
+    "answered": "100%",
+    "p50": 3,
+    "p95": 12.5,
+    "max": 24,
+    "said": "204: 408"
+   },
+   {
+    "phase": "before",
+    "what": "a bid",
+    "n": 28,
+    "answered": "100%",
+    "p50": 22,
+    "p95": 33.4,
+    "max": 37.1,
+    "said": "200: 28"
+   },
+   {
+    "phase": "slow (0.3 s more each way)",
+    "what": "a search",
+    "n": 45,
+    "answered": "100%",
+    "p50": 2241.3,
+    "p95": 4437.3,
+    "max": 4527.3,
+    "said": "200: 45"
+   },
+   {
+    "phase": "slow (0.3 s more each way)",
+    "what": "a listing",
+    "n": 59,
+    "answered": "90%",
+    "p50": 5939.4,
+    "p95": 13688.8,
+    "max": 14042.9,
+    "said": "200: 53, 503: 6"
+   },
+   {
+    "phase": "slow (0.3 s more each way)",
+    "what": "a live price",
+    "n": 31,
+    "answered": "97%",
+    "p50": 4299.4,
+    "p95": 4502.1,
+    "max": 4503.3,
+    "said": "200: 30, 503: 1"
+   },
+   {
+    "phase": "slow (0.3 s more each way)",
+    "what": "the home page",
+    "n": 7,
+    "answered": "100%",
+    "p50": 0.6,
+    "p95": 3.8,
+    "max": 3.8,
+    "said": "200: 7"
+   },
+   {
+    "phase": "slow (0.3 s more each way)",
+    "what": "who I am",
+    "n": 8,
+    "answered": "100%",
+    "p50": 1804.7,
+    "p95": 2507.8,
+    "max": 2507.8,
+    "said": "200: 8"
+   },
+   {
+    "phase": "slow (0.3 s more each way)",
+    "what": "my side of a listing",
+    "n": 22,
+    "answered": "100%",
+    "p50": 602,
+    "p95": 606.5,
+    "max": 1203.5,
+    "said": "200: 22"
+   },
+   {
+    "phase": "slow (0.3 s more each way)",
+    "what": "a look counted",
+    "n": 23,
+    "answered": "100%",
+    "p50": 0.6,
+    "p95": 1,
+    "max": 1.1,
+    "said": "204: 23"
+   },
+   {
+    "phase": "slow (0.3 s more each way)",
+    "what": "a bid",
+    "n": 4,
+    "answered": "100%",
+    "p50": 611.4,
+    "p95": 612.2,
+    "max": 612.2,
+    "said": "200: 4"
+   },
+   {
+    "phase": "after",
+    "what": "a search",
+    "n": 923,
+    "answered": "100%",
+    "p50": 118.3,
+    "p95": 198.3,
+    "max": 347.2,
+    "said": "200: 923"
+   },
+   {
+    "phase": "after",
+    "what": "a listing",
+    "n": 1363,
+    "answered": "100%",
+    "p50": 264.4,
+    "p95": 415.6,
+    "max": 514.7,
+    "said": "200: 1363"
+   },
+   {
+    "phase": "after",
+    "what": "a live price",
+    "n": 549,
+    "answered": "100%",
+    "p50": 113.1,
+    "p95": 148.8,
+    "max": 173.9,
+    "said": "200: 549"
+   },
+   {
+    "phase": "after",
+    "what": "the home page",
+    "n": 76,
+    "answered": "100%",
+    "p50": 3.5,
+    "p95": 16.4,
+    "max": 27.1,
+    "said": "200: 76"
+   },
+   {
+    "phase": "after",
+    "what": "who I am",
+    "n": 189,
+    "answered": "100%",
+    "p50": 15.8,
+    "p95": 38.1,
+    "max": 61.5,
+    "said": "200: 189"
+   },
+   {
+    "phase": "after",
+    "what": "my side of a listing",
+    "n": 609,
+    "answered": "100%",
+    "p50": 7.7,
+    "p95": 23.8,
+    "max": 36.8,
+    "said": "200: 609"
+   },
+   {
+    "phase": "after",
+    "what": "a look counted",
+    "n": 609,
+    "answered": "100%",
+    "p50": 3.3,
+    "p95": 16,
+    "max": 35.9,
+    "said": "204: 609"
+   },
+   {
+    "phase": "after",
+    "what": "a bid",
+    "n": 60,
+    "answered": "100%",
+    "p50": 21.7,
+    "p95": 40.1,
+    "max": 62.3,
+    "said": "200: 60"
+   }
+  ]
+ }
+]

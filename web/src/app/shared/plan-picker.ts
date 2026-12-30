@@ -15,7 +15,9 @@ import { PAY_CARD, cardLine, payableCards, type SavedCard } from '@/lib/savedCar
 import { PAY_AUTOPAY } from '@/lib/autopay';
 import { PRICE_TEST_WORDS, priceTestLine, usualLine, type PriceTestSaw } from '@/lib/priceTests';
 import { Api } from '../core/api';
-import { errorText } from '../core/errors';
+import { errorCode, errorText } from '../core/errors';
+import { Session } from '../core/session';
+import { CardsDown } from './cards-down';
 
 type Prices = Parameters<typeof packagePrice>[2];
 /** GET /api/listing-fee?lotId=: what the picker needs for one listing (its band, what's paid, what it has, how it runs). */
@@ -50,7 +52,7 @@ export interface PlanView {
  */
 @Component({
   selector: 'tb-plan-picker',
-  imports: [RouterLink],
+  imports: [RouterLink, CardsDown],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
@@ -134,6 +136,7 @@ export interface PlanView {
             <button type="button" [attr.aria-pressed]="method() === 'balance'" [disabled]="spendable() < due()" (click)="how.set('balance')" data-testid="plan-from-balance">{{ w.fromBalance(money(v.balance)) }}</button>
             <button type="button" [attr.aria-pressed]="method() === 'card'" (click)="how.set('card')" data-testid="plan-by-card">{{ w.byCard }}</button>
           </div>
+          @if (method() === 'card') { <tb-cards-down [back]="back()" /> }
           @if (method() === 'card' && cards().length) {
             <div class="choice" role="radiogroup" [attr.aria-label]="pay.which" data-testid="plan-cards">
               @for (c of cards(); track c.id) {
@@ -176,6 +179,7 @@ export interface PlanView {
 })
 export class PlanPicker {
   private readonly api = inject(Api);
+  private readonly session = inject(Session);
   readonly lotId = input.required<number>();
   /** how long it runs was chosen already (List an item's price step) */
   readonly hideRun = input(false);
@@ -346,6 +350,7 @@ export class PlanPicker {
       await this.load();
     } catch (x) {
       this.err.set(errorText(x));
+      this.session.noticed(errorCode(x));
     } finally {
       this.busy.set(false);
     }

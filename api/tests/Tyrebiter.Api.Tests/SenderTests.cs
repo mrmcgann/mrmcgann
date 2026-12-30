@@ -164,11 +164,14 @@ public sealed class SenderTests(ApiFactory api)
             Assert.StartsWith("failed|", await Row(State, old), StringComparison.Ordinal);
             var asked = email.Batches.Count;
             Assert.Equal(4, asked);
-            // left alone for a little while, not asked again for each one that's due
+            // left alone for a little while, not asked again for each one that's due: they wait where they are in the queue, and
+            // whatever goes another way, behind them, goes
             await api.Database.RunAsync("update outbox set run_after = now() where id = any($1)", mine.ToArray());
-            await sender.DrainAsync(max: 50_000, deadline: HoweverLong);
+            var behind = await QueueAsync(member, "push", member.ToString(), "updates", $"Behind {tag}", "x", "/lot/12");
+            await sender.DrainAsync(max: 1, deadline: HoweverLong);
             Assert.Equal(asked, email.Batches.Count);
-            foreach (var id in mine) Assert.StartsWith("queued|0|429 left alone", await Row(State, id), StringComparison.Ordinal);
+            Assert.Equal("sent|1|-", await Row(State, behind));
+            foreach (var id in mine) Assert.Equal("queued|0|503 Service unavailable", await Row(State, id));
         }
         await api.Database.RunAsync("update outbox set status = 'skipped' where status = 'queued'");
     }

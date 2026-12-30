@@ -19,7 +19,7 @@ import { offerWatchLine, type PriceOffer } from '@/lib/makeOffer';
 import { Api, type CardLot } from '../../core/api';
 import { Session, type Me } from '../../core/session';
 import { privatePage } from '../../core/page';
-import { errorText } from '../../core/errors';
+import { errorText, termsFirst } from '../../core/errors';
 import { AccountNav } from '../../shared/account-nav';
 import { CarArt } from '../../shared/car-art';
 import { Countdown } from '../../shared/countdown';
@@ -545,7 +545,7 @@ export class WatchlistPage {
   private check(which: (i: WatchItem) => boolean) {
     const ids = this.items().filter((i) => i.status === 'live' && which(i)).sort((a, b) => endsMs(a) - endsMs(b)).slice(0, 40).map((i) => i.id);
     for (const id of ids) {
-      void firstValueFrom(this.api.get<Live>(`/api/lots/${id}/live`)).then((v) => this.apply(id, v), () => undefined);
+      void firstValueFrom(this.api.poll<Live>(`/api/lots/${id}/live`)).then((v) => this.apply(id, v), () => undefined);
     }
   }
   private apply(id: number, next: Live) {
@@ -665,7 +665,7 @@ export class WatchlistPage {
       this.check((x) => x.id === i.id);
     } catch (x) {
       // the current Terms need accepting first: the listing's page asks for that
-      if ((x as { status?: number }).status === 409) { this.bidId.set(null); await this.router.navigate(['/lot', i.id]); return; }
+      if (termsFirst(x)) { this.bidId.set(null); await this.router.navigate(['/lot', i.id]); return; }
       this.err.set(errorText(x, "That bid didn't go through."));
       this.unconfirm();
     } finally {

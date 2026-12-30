@@ -46,6 +46,8 @@ What we test for is twice Trade Me's best day: about 5,000 pages a second at the
 - What's written while people look round is added up and written together. A bid writes one row.
 - Public reads, members and the clock each have their own few connections to the database, and there are never more
   servers than it has room for.
+- When a part of it, or a company it uses, is slow, stuck or gone, the rest keeps working (`tests/breaks`; CLAUDE.md,
+  "When something breaks"), and auctions nobody could bid on get more time by themselves. Trade Me does that by hand.
 
 What to add as it grows, in this order: more processors for the database (`database_cpus`), then copies of it that only
 answer reads (`read_pool_nodes`: the API uses them as soon as there are some), then more servers. What it costs is in

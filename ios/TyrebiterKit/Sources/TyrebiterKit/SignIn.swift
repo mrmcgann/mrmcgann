@@ -16,16 +16,19 @@ public struct SecondStepCheck: Decodable, Sendable, Equatable {
     public var channel: String?
     /// The ways a code to their mobile can go, theirs first (both while WhatsApp is on, else "sms").
     public var channels: [String]
+    /// No code went as they logged in, and why (whoever sends them isn't answering us).
+    public var trouble: String?
 
-    public init(ticket: String, methods: [String], to: String? = nil, channel: String? = nil, channels: [String] = []) {
+    public init(ticket: String, methods: [String], to: String? = nil, channel: String? = nil, channels: [String] = [], trouble: String? = nil) {
         self.ticket = ticket
         self.methods = methods
         self.to = to
         self.channel = channel
         self.channels = channels
+        self.trouble = trouble
     }
 
-    enum CodingKeys: String, CodingKey { case ticket, methods, to, channel, channels }
+    enum CodingKeys: String, CodingKey { case ticket, methods, to, channel, channels, trouble }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -34,6 +37,7 @@ public struct SecondStepCheck: Decodable, Sendable, Equatable {
         to = c.maybe(.to)
         channel = c.maybe(.channel)
         channels = c.or(.channels, [])
+        trouble = c.maybe(.trouble)
     }
 
     /// The ways this phone can do, in the API's order: a passkey only where the phone has them.

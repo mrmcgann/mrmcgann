@@ -67,7 +67,7 @@ data class NearWords(
 
 /** The suburbs and postcodes to pick as someone types (GET /api/places: a postcode typed in full first, as itself). */
 suspend fun TyrebiterApi.places(typed: String): List<Place> =
-    TyrebiterApi.json.decodeFromString(ListSerializer(Place.serializer()), publicGet("/api/places?q=${TyrebiterApi.enc(typed.take(80))}"))
+    TyrebiterApi.json.decodeFromString(ListSerializer(Place.serializer()), publicGet("/api/places?q=${TyrebiterApi.enc(typed.take(80))}", once = true))
 
 /**
  * Pick-up near me (POST /api/places/nearest, migration 125): the suburb nearest where the phone is, the point rounded to

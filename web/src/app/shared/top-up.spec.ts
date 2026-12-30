@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { PAY_CARD } from '@/lib/savedCards';
 import { Api } from '../core/api';
+import { Session } from '../core/session';
 import { TopUp } from './top-up';
 
 const bank = { name: 'Tyrebiter Pty Ltd', bsb: '064-000', account: '12345678', payId: 'pay@tyrebiter.com.au' };
@@ -46,6 +47,18 @@ describe('TopUp', () => {
     TestBed.resetTestingModule();
     const owesMore = await topUp({ settings: { min_topup: 10 }, balance: -49 });
     expect((owesMore.querySelector('[data-testid="topup-amount"]') as HTMLInputElement).value).toBe('49');
+  });
+
+  it("while cards can't be taken, says so and starts with a way that works (build 24)", async () => {
+    TestBed.configureTestingModule({ providers: [{ provide: Session, useValue: { cardsDown: () => "Card payments aren't working just now.", noticed: () => undefined } }] });
+    let el = await topUp({ bank });
+    expect(el.querySelector('[data-testid="cards-down"]')?.textContent?.trim()).toBe("Card payments aren't working just now.");
+    expect(el.querySelector('[data-testid="topup-payid"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('[data-testid="topup-card"]')?.getAttribute('aria-pressed')).toBe('false');
+    TestBed.resetTestingModule();
+    el = await topUp({ bank });
+    expect(el.querySelector('[data-testid="cards-down"]')).toBeNull();
+    expect(el.querySelector('[data-testid="topup-card"]')?.getAttribute('aria-pressed')).toBe('true');
   });
 
   it("says so when there's no way to top up", async () => {

@@ -257,7 +257,7 @@ public static partial class StoreEndpoints
     /// its place (a promo is one of the banners that take turns above the store's listings, migration 66), everything but
     /// the picture removed, stored under a new name. The store is saved separately with the path.
     /// </summary>
-    internal static async Task<IResult> Image(HttpContext ctx, Limits limits, IMediaStore media)
+    internal static async Task<IResult> Image(HttpContext ctx, Limits limits, IMediaStore media, Outside outside)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
@@ -292,7 +292,7 @@ public static partial class StoreEndpoints
         if (kind == "promo" && !Stores.PromoSizeOk(info.Width, info.Height)) return Members.Fail(Stores.ServerWords("promoSize"));
         if (ImageMetadata.Strip(bytes) is not { } clean) return Members.Fail("We couldn't read that image. Save it again and try again.");
         var path = $"{who.UserId}/{kind}-{Guid.NewGuid()}.{Stores.ImageExt(info.Kind)}";
-        if (!await media.PutAsync(ImageFolder, path, clean.Bytes, Stores.ImageMime(info.Kind), YearSeconds)) return Members.Fail("Couldn't store the image. Please try again.");
+        if (!await media.PutAsync(ImageFolder, path, clean.Bytes, Stores.ImageMime(info.Kind), YearSeconds)) return Members.Fail(outside.Said("photos") ?? "Couldn't store the image. Please try again.");
         return Results.Json(new { ok = true, path, width = info.Width, height = info.Height });
     }
 
@@ -329,13 +329,15 @@ public static partial class StoreEndpoints
     /// POST { returnTo? }: starts an ID check on Stripe's page (or, in test mode without Stripe, passes it). A flood of
     /// them is a sign of someone testing stolen documents, and each costs money: six a day.
     /// </summary>
-    internal static async Task<IResult> IdentityStart(HttpContext ctx, Db db, Limits limits, IPayments payments, IOptions<SiteOptions> site)
+    internal static async Task<IResult> IdentityStart(HttpContext ctx, Db db, Limits limits, IPayments payments, Outside outside, IOptions<SiteOptions> site)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
         var back = IsText(b["returnTo"], out var to) && to.StartsWith('/') && !to.StartsWith("//", StringComparison.Ordinal) ? to : "/join?step=5&identity=return";
         if (ctx.Member() is not { } who || JsonNode.Parse(await db.ScalarAsync(who, "select me()::text") ?? "null") is not JsonObject profile) return Members.SignInFirst();
         if (!Js.Truthy(profile["details_done"])) return Members.Fail("Add your details first.");
+        // (a try while Stripe isn't answering isn't one of their six)
+        if (outside.Down("stripe")) return Members.Fail(OutsideWords.Said("identity"));
         if (!await limits.AllowAsync($"identity:{who.UserId}", 6, 86400)) return Members.Fail("Too many ID checks today. Try again tomorrow, or call us.", 429);
         if (!payments.Ready)
         {
@@ -344,7 +346,15 @@ public static partial class StoreEndpoints
             return Results.Json(new { test = true });
         }
         var email = string.IsNullOrEmpty(who.Email) ? (Js.Truthy(profile["email"]) ? Js.String(profile["email"]) : "") : who.Email;
-        var s = await payments.IdentityStartAsync(email, who.UserId!.Value, $"{site.Value.SiteUrl}{back}");
+        IdentityStart s;
+        try
+        {
+            s = await payments.IdentityStartAsync(email, who.UserId!.Value, $"{site.Value.SiteUrl}{back}");
+        }
+        catch (StripeNoAnswerException)
+        {
+            return Members.Fail(OutsideWords.Said("identity"));
+        }
         await db.ScalarAsync(Caller.Service, "update profiles set id_status = 'pending', id_session_id = $2 where id = $1", [who.UserId, s.Id]);
         return Results.Json(new { url = s.Url });
     }

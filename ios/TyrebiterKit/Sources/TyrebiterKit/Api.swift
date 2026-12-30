@@ -24,8 +24,11 @@ public struct APIFailure: Error, Equatable, Sendable {
     public var due: Double?
     /// And that it goes on the business's monthly account (migration 82), not off the balance.
     public var account: Bool
+    /// Something pressed that was never answered, however often it was sent: it may have been done (Steady).
+    public var unanswered: Bool
 
-    public init(status: Int, message: String, code: String? = nil, fields: [String: String] = [:], blockers: [String] = [], due: Double? = nil, account: Bool = false) {
+    public init(status: Int, message: String, code: String? = nil, fields: [String: String] = [:], blockers: [String] = [], due: Double? = nil, account: Bool = false,
+                unanswered: Bool = false) {
         self.status = status
         self.message = message
         self.code = code
@@ -33,6 +36,7 @@ public struct APIFailure: Error, Equatable, Sendable {
         self.blockers = blockers
         self.due = due
         self.account = account
+        self.unanswered = unanswered
     }
 
     // not "you're offline": it may be Tyrebiter that can't be reached (Reach shows the banner then)
@@ -44,6 +48,9 @@ public struct APIFailure: Error, Equatable, Sendable {
     /// Not signed in (or not any more): the member signs in again.
     public var isSignedOut: Bool { status == 401 && code != "two_step" }
 
+    /// The Terms have to be agreed to first: a 409 that's about nothing else (one still being done, or done already, says so by its code).
+    public var isTerms: Bool { status == 409 && code == nil }
+
     /// The API's refusal as it sent it: { error, code, errors, blockers, due, account }.
     static func from(_ data: Data, status: Int) -> APIFailure {
         struct Answer: Decodable {
@@ -53,12 +60,14 @@ public struct APIFailure: Error, Equatable, Sendable {
             var blockers: [String]?
             var due: JSON?
             var account: JSON?
+            var unanswered: Bool?
         }
         let a = try? JSONDecoder().decode(Answer.self, from: data)
         let fields = a?.errors ?? [:]
         let message = a?.error ?? fields.values.sorted().first ?? fallback
         let due = a?.due.map(\.jsNumber).flatMap { $0.isFinite ? $0 : nil }
-        return APIFailure(status: status, message: message, code: a?.code, fields: fields, blockers: a?.blockers ?? [], due: due, account: a?.account?.bool ?? false)
+        return APIFailure(status: status, message: message, code: a?.code, fields: fields, blockers: a?.blockers ?? [], due: due, account: a?.account?.bool ?? false,
+                          unanswered: a?.unanswered ?? false)
     }
 }
 
@@ -73,14 +82,44 @@ public struct APIRequest: Sendable, Equatable {
     public var contentType: String?
     /// This phone's key for our own sign-in (X-Device), on /api/auth calls only.
     public var device: String?
+    /// Asked for, or sent, just the once: it's asked for again in a moment anyway (a live price), or nobody pressed it.
+    public var once = false
+    /// Beside what's on the screen (the app's settings, the ads), so it says nothing about how old that is.
+    public var beside = false
+    /// How long it gets (seconds), when that isn't the usual 20.
+    public var seconds: Double?
+    /// How long there is for all of it, however often it's sent (what's typed in an alert goes from behind the lock screen, where
+    /// an app has half a minute).
+    public var within: Double?
+    /// What a press is called (Idempotency-Key): the same however often it's sent, so it's only ever done once (Steady).
+    public var name: String?
 
-    public init(method: String, url: URL, token: String? = nil, body: Data? = nil, contentType: String? = nil, device: String? = nil) {
+    public static let nameHeader = "Idempotency-Key"
+
+    public init(method: String, url: URL, token: String? = nil, body: Data? = nil, contentType: String? = nil, device: String? = nil, once: Bool = false,
+                beside: Bool = false, within: Double? = nil) {
         self.method = method
         self.url = url
         self.token = token
         self.body = body
         self.contentType = contentType
         self.device = device
+        self.once = once
+        self.beside = beside
+        self.within = within
+    }
+}
+
+/// What came back: the body, the status and the headers (lower case names).
+public struct APIAnswer: Sendable {
+    public var data: Data
+    public var status: Int
+    public var headers: [String: String]
+
+    public init(data: Data, status: Int, headers: [String: String] = [:]) {
+        self.data = data
+        self.status = status
+        self.headers = headers
     }
 }
 
@@ -118,9 +157,22 @@ public protocol Transport: Sendable {
     /// One that's big, or takes the API a while (a spin's pictures, its background blurred): it's given minutes rather than
     /// seconds, and says how much of it has gone, from 0 to 1.
     func send(_ request: APIRequest, gone: @escaping @Sendable (Double) -> Void) async throws -> (Data, Int)
+    /// The same as sending it, with the answer's headers.
+    func answer(_ request: APIRequest) async throws -> APIAnswer
+    /// The last good answer to this that's kept on the device, and when it came.
+    func kept(_ request: APIRequest) -> (data: Data, at: Date)?
+    func keep(_ request: APIRequest, _ data: Data, at: Date)
 }
 
 extension Transport {
+    public func answer(_ request: APIRequest) async throws -> APIAnswer {
+        let (data, status) = try await send(request)
+        return APIAnswer(data: data, status: status)
+    }
+
+    public func kept(_ request: APIRequest) -> (data: Data, at: Date)? { nil }
+    public func keep(_ request: APIRequest, _ data: Data, at: Date) {}
+
     public func send(_ request: APIRequest, gone: @escaping @Sendable (Double) -> Void) async throws -> (Data, Int) {
         let answer = try await send(request)
         gone(1)
@@ -142,7 +194,11 @@ private final class Going: NSObject, URLSessionTaskDelegate {
 
 /// The network. No Origin header, so the API treats it as an app: a session comes back in the answer, never as cookies.
 public struct URLSessionTransport: Transport {
-    public init() {}
+    /// Where the last good copy of what anyone can see is kept (what's for sale, never a member's own), for when there's no
+    /// new one; nil keeps none. The device clears it when it's short of room.
+    let copies: URLCache?
+
+    public init(copies: URLCache? = nil) { self.copies = copies }
 
     private static func ready(_ request: APIRequest, seconds: TimeInterval) -> URLRequest {
         var r = URLRequest(url: request.url, timeoutInterval: seconds)
@@ -150,6 +206,7 @@ public struct URLSessionTransport: Transport {
         r.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token = request.token { r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let device = request.device { r.setValue(device, forHTTPHeaderField: "X-Device") }
+        if let name = request.name { r.setValue(name, forHTTPHeaderField: APIRequest.nameHeader) }
         if request.body != nil { r.setValue(request.contentType ?? "application/json", forHTTPHeaderField: "Content-Type") }
         return r
     }
@@ -162,15 +219,44 @@ public struct URLSessionTransport: Transport {
     #endif
 
     public func send(_ request: APIRequest) async throws -> (Data, Int) {
-        var r = Self.ready(request, seconds: 20)
+        let a = try await answer(request)
+        return (a.data, a.status)
+    }
+
+    public func answer(_ request: APIRequest) async throws -> APIAnswer {
+        var r = Self.ready(request, seconds: request.seconds ?? 20)
         r.httpBody = request.body
         let ready = r
         return try await withCheckedThrowingContinuation { done in
             URLSession.shared.dataTask(with: ready) { data, response, error in
                 if let error { done.resume(throwing: error); return }
-                done.resume(returning: (data ?? Data(), (response as? HTTPURLResponse)?.statusCode ?? 0))
+                let http = response as? HTTPURLResponse
+                var headers: [String: String] = [:]
+                for (k, v) in http?.allHeaderFields ?? [:] {
+                    if let k = k as? String, let v = v as? String { headers[k.lowercased()] = v }
+                }
+                done.resume(returning: APIAnswer(data: data ?? Data(), status: http?.statusCode ?? 0, headers: headers))
             }.resume()
         }
+    }
+
+    /// When a copy came, beside it.
+    private static let keptAt = "X-Kept-At"
+
+    /// (kept under its address alone: how it was asked for makes no difference to what anyone can see)
+    private static func key(_ request: APIRequest) -> URLRequest { URLRequest(url: request.url) }
+
+    public func kept(_ request: APIRequest) -> (data: Data, at: Date)? {
+        guard let kept = copies?.cachedResponse(for: Self.key(request)), let http = kept.response as? HTTPURLResponse, http.url == request.url,
+              let at = http.value(forHTTPHeaderField: Self.keptAt).flatMap(Double.init) else { return nil }
+        return (kept.data, Date(timeIntervalSince1970: at))
+    }
+
+    public func keep(_ request: APIRequest, _ data: Data, at: Date) {
+        guard let copies, let response = HTTPURLResponse(url: request.url, statusCode: 200, httpVersion: "HTTP/1.1",
+                                                         headerFields: ["Content-Type": "application/json", "Cache-Control": "max-age=86400",
+                                                                        Self.keptAt: String(at.timeIntervalSince1970)]) else { return }
+        copies.storeCachedResponse(CachedURLResponse(response: response, data: data), for: Self.key(request))
     }
 }
 
@@ -201,23 +287,32 @@ public struct TyrebiterAPI: Sendable {
         return url
     }
 
-    /// A public read: no token, so the edge can keep it.
-    func get(_ path: String) async throws -> Data {
-        let (data, status) = try await transport.send(APIRequest(method: "GET", url: try url(path)))
+    /// A public read: no token, so the edge can keep it. `once`: it's asked for again in a moment anyway (a live price).
+    /// `beside`: it isn't what's on the screen (the app's settings, the ads).
+    func get(_ path: String, once: Bool = false, beside: Bool = false) async throws -> Data {
+        let (data, status) = try await transport.send(APIRequest(method: "GET", url: try url(path), once: once, beside: beside))
         if status == 404 { throw APIError.notFound }
         guard (200..<300).contains(status) else { throw APIError.http(status) }
         return data
     }
 
-    /// One request as it is: what came back, or offline.
-    func raw(_ method: String, _ path: String, body: JSON?, token: String?) async throws -> (Data, Int) {
-        try await raw(method, path, data: try body.map { try JSONEncoder().encode($0) }, contentType: nil, token: token)
+    /// One request as it is: what came back, or offline. `once`: nobody pressed it, or it's sent again in a moment anyway.
+    func raw(_ method: String, _ path: String, body: JSON?, token: String?, once: Bool = false) async throws -> (Data, Int) {
+        try await raw(method, path, data: try body.map(Self.written), contentType: nil, token: token, once: once)
     }
 
-    func raw(_ method: String, _ path: String, data: Data?, contentType: String?, token: String?, gone: (@Sendable (Double) -> Void)? = nil) async throws -> (Data, Int) {
+    /// (its keys in order, so the same thing pressed twice is the same to the byte)
+    static func written(_ body: JSON) throws -> Data {
+        let e = JSONEncoder()
+        e.outputFormatting = .sortedKeys
+        return try e.encode(body)
+    }
+
+    func raw(_ method: String, _ path: String, data: Data?, contentType: String?, token: String?, once: Bool = false, within: Double? = nil,
+             gone: (@Sendable (Double) -> Void)? = nil) async throws -> (Data, Int) {
         do {
             let request = APIRequest(method: method, url: try url(path), token: token, body: data, contentType: contentType,
-                                     device: path.hasPrefix("/api/auth/") ? device : nil)
+                                     device: path.hasPrefix("/api/auth/") ? device : nil, once: once, within: within)
             if let gone { return try await transport.send(request, gone: gone) }
             return try await transport.send(request)
         } catch {
@@ -227,18 +322,20 @@ public struct TyrebiterAPI: Sendable {
 
     /// A call as the member signed in (or as nobody when no one is): the answer, or the API's refusal in its words. A
     /// token that's run out is refreshed once and the call made again; a session that's over signs the member out.
-    public func call(_ method: String, _ path: String, body: JSON? = nil) async throws -> Data {
-        try await call(method, path, data: try body.map { try JSONEncoder().encode($0) }, contentType: nil)
+    /// `once`: nobody pressed it, or it's asked for again in a moment anyway. `within`: all the seconds there are for it.
+    public func call(_ method: String, _ path: String, body: JSON? = nil, once: Bool = false, within: Double? = nil) async throws -> Data {
+        try await call(method, path, data: try body.map(Self.written), contentType: nil, once: once, within: within)
     }
 
     /// A call with a body of its own kind (a photo, as multipart form data), refreshed the same way. `gone`: it's a big one, or
     /// takes the API a while, so it's given minutes, and says how much of it has gone, from 0 to 1.
-    public func call(_ method: String, _ path: String, data body: Data?, contentType: String?, gone: (@Sendable (Double) -> Void)? = nil) async throws -> Data {
+    public func call(_ method: String, _ path: String, data body: Data?, contentType: String?, once: Bool = false, within: Double? = nil,
+                     gone: (@Sendable (Double) -> Void)? = nil) async throws -> Data {
         let token = await auth.access
-        var (data, status) = try await raw(method, path, data: body, contentType: contentType, token: token, gone: gone)
+        var (data, status) = try await raw(method, path, data: body, contentType: contentType, token: token, once: once, within: within, gone: gone)
         if status == 401, let token {
             switch await auth.refresh(failed: token, using: { refresh in await self.renewed(token, refresh) }) {
-            case let .fresh(t): (data, status) = try await raw(method, path, data: body, contentType: contentType, token: t.access, gone: gone)
+            case let .fresh(t): (data, status) = try await raw(method, path, data: body, contentType: contentType, token: t.access, once: once, within: within, gone: gone)
             case .signedOut: throw APIFailure.signedOut
             case .offline: throw APIFailure.offline
             }
@@ -286,7 +383,7 @@ public struct TyrebiterAPI: Sendable {
         if let t = await auth.current, let ends = t.expiresAt, TimeInterval(ends) - 30 <= now.timeIntervalSince1970 {
             _ = await auth.refresh(failed: t.access, using: { refresh in await self.renewed(t.access, refresh) })
         }
-        _ = try? await raw("POST", "/api/lots/\(id)/view", data: nil, contentType: nil, token: await auth.access)
+        _ = try? await raw("POST", "/api/lots/\(id)/view", data: nil, contentType: nil, token: await auth.access, once: true)
     }
 
     public static func parseHome(_ data: Data) throws -> Home { try JSONDecoder().decode(Home.self, from: data) }

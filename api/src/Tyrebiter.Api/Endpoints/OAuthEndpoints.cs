@@ -103,6 +103,7 @@ public static partial class OAuthEndpoints
                     p["terms"] = agreed ? PublicApi.TermsVersion : "";
                     var doc = await MyAsync(db, who, ctx.RequestAborted, await db.ScalarAsync(who, "select api_app_save($1::jsonb)::text", [Db.Json(p.ToJsonString())], ctx.RequestAborted));
                     doc["made"] = new JsonObject { ["id"] = doc["saved"]?.DeepClone(), ["client_id"] = clientId, ["secret"] = secret };
+                    Once.HoldsSecret(ctx);
                     return Results.Json(doc);
                 }
                 case "change":
@@ -120,6 +121,7 @@ public static partial class OAuthEndpoints
                     var doc = await MyAsync(db, who, ctx.RequestAborted, await db.ScalarAsync(who, "select api_app_secret($1, $2, $3)::text", [id, hash, hint], ctx.RequestAborted));
                     var clientId = (doc["apps"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault((a) => (long)Js.Number(a["id"]) == id)?["client_id"]?.DeepClone();
                     doc["made"] = new JsonObject { ["id"] = id, ["client_id"] = clientId, ["secret"] = secret };
+                    Once.HoldsSecret(ctx);
                     return Results.Json(doc);
                 }
                 case "delete":
@@ -237,6 +239,7 @@ public static partial class OAuthEndpoints
             var why = e.MessageText.Split("api_oauth:")[1].Split('\n')[0].Trim();
             return Results.Json(new JsonObject { ["error"] = PublicApi.Words($"oauth.{why}"), ["code"] = why }, statusCode: 400);
         }
+        Once.HoldsSecret(ctx);
         return Results.Json(new JsonObject { ["go"] = ask.Back(("code", code)) });
     }
 

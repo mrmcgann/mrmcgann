@@ -107,7 +107,7 @@ export class InspectionsPage {
     map((q) => Number(q.get('lot'))),
     switchMap((id) => (Number.isSafeInteger(id) && id > 0 ? this.api.lot(id).pipe(map((b) => b.lot), catchError(() => of(null))) : of(null))),
   ), { initialValue: null });
-  readonly partners = toSignal(this.api.get<{ partners: Partner[] }>('/api/partners').pipe(map((r) => r.partners || []), catchError(() => of([] as Partner[]))), { initialValue: null });
+  readonly partners = toSignal(this.api.get<{ partners: Partner[] }>('/api/partners').pipe(map((r) => r.partners || []), catchError(() => of(null))), { initialValue: null });
 
   readonly picked = signal('');
   readonly state = computed(() => this.lot()?.state || this.picked() || null);

@@ -178,7 +178,7 @@ export class DealerChatPage {
       if (this.listTimer) clearTimeout(this.listTimer);
       if (this.hereTimer) clearInterval(this.hereTimer);
       // leaving the page: no longer answering (it times out by itself when the browser's closed)
-      if (this.answering()) void firstValueFrom(this.api.post('/api/dealer/chats', { op: 'here', available: false })).catch(() => undefined);
+      if (this.answering()) void firstValueFrom(this.api.tell('/api/dealer/chats', { op: 'here', available: false })).catch(() => undefined);
     });
     afterNextRender(() => {
       this.zone = Intl.DateTimeFormat().resolvedOptions().timeZone || this.zone;
@@ -228,7 +228,7 @@ export class DealerChatPage {
 
   private async here(on: boolean): Promise<void> {
     try {
-      await firstValueFrom(this.api.post('/api/dealer/chats', { op: 'here', available: on }));
+      await firstValueFrom(this.api.tell('/api/dealer/chats', { op: 'here', available: on }));
     } catch (e) {
       this.said.set({ ok: false, text: errorText(e) });
     }

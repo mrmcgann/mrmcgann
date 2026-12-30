@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { of, throwError, type Observable } from 'rxjs';
 import type { Lot } from '@/lib/types';
 import { BUY_ONLY } from '@/lib/buyWords';
+import { fakeApi } from '../../testing/fake-api';
 import { Api } from '../core/api';
 import type { Me } from '../core/session';
 import { BuyBox } from './buy-box';
@@ -26,7 +27,7 @@ function open(o: { lot?: Lot; me?: LotMe | null; post?: (body: Record<string, un
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: Api, useValue: { get: () => of({}), post: (_: string, body: Record<string, unknown>) => { sent.push(body); return o.post?.(body) ?? of({ invoiceId: 'inv-1' }); } } },
+      { provide: Api, useValue: fakeApi({ get: () => of({}), post: (_: string, body: Record<string, unknown>) => { sent.push(body); return o.post?.(body) ?? of({ invoiceId: 'inv-1' }); } }) },
     ],
   });
   const router = TestBed.inject(Router);

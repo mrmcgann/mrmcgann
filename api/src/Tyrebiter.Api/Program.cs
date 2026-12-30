@@ -45,6 +45,12 @@ var config = builder.Configuration;
 builder.Services.Configure<DbOptions>(config.GetSection("Db"));
 builder.Services.AddSingleton<DbPools>();
 builder.Services.AddSingleton<Db>();
+// a look at the database a second, so one that's stuck is known at once and left alone (Data/DbPulse.cs), and the record of
+// whether people could bid that auctions are held to (Services/SiteMinutes.cs, migration 176)
+builder.Services.Configure<PulseOptions>(config.GetSection("Pulse"));
+builder.Services.AddSingleton<SiteMinutes>();
+builder.Services.AddHostedService((sp) => sp.GetRequiredService<SiteMinutes>());
+builder.Services.AddHostedService<DbPulse>();
 builder.Services.AddMemoryCache((o) => o.SizeLimit = Math.Clamp(config.GetValue("Cache:Megabytes", 192), 16, 8192) * 1024L * 1024L);
 builder.Services.AddSingleton<PublicCache>();
 builder.Services.Configure<SiteOptions>(config.GetSection("Site"));
@@ -75,20 +81,37 @@ builder.Services.AddSingleton<DiscoverEmails>();
 builder.Services.AddSingleton<ErrorReports>();
 builder.Services.AddSingleton<Partners>();
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddHttpClient("outbox", (c) => c.Timeout = TimeSpan.FromSeconds(25));
 // a secret that's set: "none" is how a service not used yet is left in Secret Manager (infra/README.md, step 4)
 static string Set(string? value) => value is { Length: > 0 } && value != "none" ? value : "";
 
+// The companies we ask things of, watched (Services/Outside.cs, migration 176): each has so long to answer and so many calls
+// at once, and one that's stopped answering is left alone, so it only ever costs what it does for us, never the rest. Every
+// client goes through it, whoever makes it; who each company is, what stops without it and what members are told are
+// src/lib/outside.ts'.
+builder.Services.AddSingleton((sp) => new Outside(OutsideCompanies.From(config), sp.GetRequiredService<ILogger<Outside>>()));
+builder.Services.AddTransient<OutsideHandler>();
+builder.Services.Configure<OutsideOptions>(config.GetSection("Outside"));
+builder.Services.AddSingleton<OutsideWatch>();
+builder.Services.AddHostedService((sp) => sp.GetRequiredService<OutsideWatch>());
+builder.Services.ConfigureHttpClientDefaults((c) => c.ConfigurePrimaryHttpMessageHandler(() => Outside.Handler()).AddHttpMessageHandler<OutsideHandler>());
+builder.Services.AddHttpClient("probe", (c) => c.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddHttpClient("outbox", (c) => c.Timeout = TimeSpan.FromSeconds(25));
+
 // card payments through Stripe (its checkout page and card sheet); without a key they're off
 var stripeKey = Set(config["Stripe:SecretKey"]);
-builder.Services.AddSingleton<IPayments>(stripeKey.Length == 0 ? new NoPayments() : new StripePayments(new Stripe.StripeClient(stripeKey)));
+builder.Services.AddHttpClient("stripe", (c) => c.Timeout = TimeSpan.FromSeconds(60));
+if (stripeKey.Length == 0) builder.Services.AddSingleton<IPayments, NoPayments>();
+else builder.Services.AddSingleton<IPayments>((sp) => new StripePayments(new Stripe.StripeClient(stripeKey, httpClient: new SteadyStripe(sp.GetRequiredService<IHttpClientFactory>().CreateClient("stripe")))));
+builder.Services.AddSingleton<PaymentFinder>();
+// Google's own library, through the same watch
+static StorageClient Storage(IServiceProvider sp) => new StorageClientBuilder { HttpClientFactory = new OutsideGoogle(sp.GetRequiredService<Outside>()) }.Build();
 // listing photos: Cloud Storage in production (the media bucket), or the Next.js site's Supabase Storage meanwhile
 var mediaBucket = config["Media:Bucket"];
 var supabaseUrl = config["Supabase:Url"];
 var supabaseKey = Set(config["Supabase:ServiceKey"]);
 if (!string.IsNullOrEmpty(mediaBucket))
 {
-    builder.Services.AddSingleton<IMediaStore>((sp) => new CloudStorageMedia(StorageClient.Create(), mediaBucket, sp.GetRequiredService<ILogger<CloudStorageMedia>>()));
+    builder.Services.AddSingleton<IMediaStore>((sp) => new CloudStorageMedia(Storage(sp), mediaBucket, sp.GetRequiredService<ILogger<CloudStorageMedia>>()));
 }
 else if (!string.IsNullOrEmpty(supabaseUrl) && !string.IsNullOrEmpty(supabaseKey))
 {
@@ -104,13 +127,13 @@ else
 // keeps it up to date (Services/StatusSite.cs)
 builder.Services.Configure<StatusSiteOptions>(config.GetSection("Status"));
 var statusBucket = config["Status:Bucket"];
-if (!string.IsNullOrEmpty(statusBucket)) builder.Services.AddSingleton<IStatusStore>((_) => new CloudStatusStore(StorageClient.Create(), statusBucket));
+if (!string.IsNullOrEmpty(statusBucket)) builder.Services.AddSingleton<IStatusStore>((sp) => new CloudStatusStore(Storage(sp), statusBucket));
 else builder.Services.AddSingleton<IStatusStore, NoStatusStore>();
 builder.Services.AddSingleton<StatusSite>();
 // our own map of Australia (Maps/), drawn for a business's page and its listings: kept in a private bucket the API reads a
 // piece at a time, or a small file on this machine in development; without either nobody's offered one
 var maps = config.GetSection("Maps").Get<MapOptions>() ?? new MapOptions();
-if (!string.IsNullOrEmpty(maps.Bucket)) builder.Services.AddSingleton<IMapShelf>((_) => new CloudMapShelf(StorageClient.Create(), maps.Bucket));
+if (!string.IsNullOrEmpty(maps.Bucket)) builder.Services.AddSingleton<IMapShelf>((sp) => new CloudMapShelf(Storage(sp), maps.Bucket));
 else if (!string.IsNullOrEmpty(maps.File)) builder.Services.AddSingleton<IMapShelf>((_) => new LocalMapShelf(maps.File));
 else builder.Services.AddSingleton<IMapShelf, NoMapShelf>();
 builder.Services.AddSingleton<Atlas>();
@@ -140,7 +163,7 @@ builder.Services.AddSingleton<ISms>((sp) => messages.TwilioAccountSid.Length > 0
 // pushes: the iPhone app's through Apple's own service (HTTP/2), the Android app's through Google's, the first app's
 // through Expo's until it's retired
 builder.Services.AddHttpClient("apns", (c) => c.Timeout = TimeSpan.FromSeconds(20))
-    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { EnableMultipleHttp2Connections = true, PooledConnectionLifetime = TimeSpan.FromMinutes(30) });
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { EnableMultipleHttp2Connections = true, ConnectTimeout = TimeSpan.FromSeconds(5), PooledConnectionLifetime = TimeSpan.FromMinutes(30) });
 builder.Services.AddSingleton<IPush>((sp) =>
 {
     var http = sp.GetRequiredService<IHttpClientFactory>();
@@ -180,13 +203,13 @@ builder.Services.Configure<GitHubOptions>((o) =>
     if (config["GitHub:Branch"] is { Length: > 0 } branch) o.Branch = branch;
     if (config["GitHub:RequiredCheck"] is { Length: > 0 } check) o.RequiredCheck = check;
 });
-builder.Services.AddHttpClient("site", (c) => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient("site", (c) => c.Timeout = TimeSpan.FromSeconds(30)).ConfigurePrimaryHttpMessageHandler(() => Outside.Handler(redirects: false));
 builder.Services.AddSingleton<ISiteFetch>((sp) => new SiteFetch(sp.GetRequiredService<IHttpClientFactory>().CreateClient("site"),
     sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>()));
 builder.Services.AddHttpClient("outside", (c) => c.Timeout = TimeSpan.FromSeconds(45));
 builder.Services.AddSingleton<IIndexNow>((sp) => new IndexNowClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient("outside")));
 // a listing's video (migration 124): YouTube's oEmbed, asked whether a seller's video plays on other sites
-builder.Services.AddHttpClient("youtube", (c) => c.Timeout = TimeSpan.FromSeconds(6)).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient("youtube", (c) => c.Timeout = TimeSpan.FromSeconds(6)).ConfigurePrimaryHttpMessageHandler(() => Outside.Handler(redirects: false));
 builder.Services.AddSingleton<IVideoCheck>((sp) => new YouTubeCheck(sp.GetRequiredService<IHttpClientFactory>().CreateClient("youtube")));
 builder.Services.AddSingleton<ISearchConsole>((sp) =>
 {
@@ -317,7 +340,7 @@ builder.Services.AddSingleton<VehicleReports>();
 // made-up answers in development.
 builder.Services.Configure<CourierOptions>(config.GetSection("Couriers"));
 builder.Services.PostConfigure<CourierOptions>((o) => o.RealMoney = stripeKey.StartsWith("sk_live", StringComparison.Ordinal));
-builder.Services.AddHttpClient("courier", (c) => c.Timeout = TimeSpan.FromSeconds(25)).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient("courier", (c) => c.Timeout = TimeSpan.FromSeconds(25)).ConfigurePrimaryHttpMessageHandler(() => Outside.Handler(redirects: false));
 builder.Services.AddSingleton<ICourier>((sp) => config["Couriers:Supplier"]?.ToUpperInvariant() switch
 {
     "TRANSDIRECT" => ActivatorUtilities.CreateInstance<TransdirectCourier>(sp),
@@ -481,40 +504,64 @@ builder.Services.AddRateLimiter((o) =>
 
 var app = builder.Build();
 ErrorReports.Attach(app.Services);
-// Every answer says what it is (no guessing a file's type), can't be shown inside another site's page, and sends no
-// address on to other sites: the website's own rules (src/lib/webSecurity.ts).
+// whether people could bid, minute by minute (Services/SiteMinutes.cs): every request but our own clock's and watchers'
+var kept = app.Services.GetRequiredService<SiteMinutes>();
 app.Use(async (ctx, next) =>
 {
-    var h = ctx.Response.Headers;
-    h.XContentTypeOptions = "nosniff";
-    h.XFrameOptions = "DENY";
-    h["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    var p = ctx.Request.Path;
     await next();
+    if (p.StartsWithSegments("/healthz") || p.StartsWithSegments("/api/cron") || p.StartsWithSegments("/api/health") || p.StartsWithSegments("/api/watcher") || p.StartsWithSegments("/api/errors")) return;
+    kept.Request(ctx.Response.StatusCode, HttpMethods.IsPost(ctx.Request.Method) && (p.StartsWithSegments("/api/bid") || p.StartsWithSegments("/api/buy-now") || p.StartsWithSegments("/api/price-offer")));
 });
+// Every answer says what it is (no guessing a file's type), can't be shown inside another site's page, and sends no
+// address on to other sites: the website's own rules (src/lib/webSecurity.ts). And it says it's ours, so the edge knows an
+// error that's our own words from one that only says we couldn't be reached (infra/fastly.tf). Put on as it's sent, so an
+// answer made after something went wrong has them too.
+app.Use((ctx, next) =>
+{
+    ctx.Response.OnStarting(static (res) =>
+    {
+        var h = ((HttpResponse)res).Headers;
+        h.XContentTypeOptions = "nosniff";
+        h.XFrameOptions = "DENY";
+        h["Referrer-Policy"] = "strict-origin-when-cross-origin";
+        h["X-Tyrebiter"] = "api";
+        return Task.CompletedTask;
+    }, ctx.Response);
+    return next(ctx);
+});
+app.UseOldCopy();
 app.UseForwardedHeaders();
 app.UseEdgeGuard(builder.Configuration["Edge:Secret"]);
 app.UseSameSiteGuard(app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.SiteUrl);
-app.UseExceptionHandler((e) => e.Run(async (ctx) =>
+// (somebody told we're busy, or that Stripe isn't answering, isn't a fault with a stack to log for each of them: Busy says it once)
+app.UseExceptionHandler(new ExceptionHandlerOptions
 {
-    // a request too big or cut off is the sender's, not a fault here; anything else is recorded for Site health, as the
-    // website's onRequestError records it
-    var failed = ctx.Features.Get<IExceptionHandlerPathFeature>();
-    if (Busy.Is(failed?.Error))
+    SuppressDiagnosticsCallback = (c) => Busy.Is(c.Exception),
+    ExceptionHandler = async (ctx) =>
     {
-        await Busy.AnswerAsync(ctx, failed!.Error);
-        return;
-    }
-    var status = failed?.Error is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError;
-    if (failed is not null && status == StatusCodes.Status500InternalServerError && !ctx.RequestAborted.IsCancellationRequested)
-        ErrorReports.Later(new ErrorReport("server", failed.Error.GetType().Name, failed.Error.Message, failed.Error.StackTrace, failed.Path, null,
-            new Dictionary<string, System.Text.Json.Nodes.JsonNode?> { ["method"] = ctx.Request.Method, ["type"] = "route" }));
-    ctx.Response.StatusCode = status;
-    ctx.Response.Headers.CacheControl = "no-store";
-    await ctx.Response.WriteAsJsonAsync(new { error = "Something went wrong. Please try again." });
-}));
+        // a request too big or cut off is the sender's, not a fault here; anything else is recorded for Site health, as the
+        // website's onRequestError records it
+        var failed = ctx.Features.Get<IExceptionHandlerPathFeature>();
+        if (Busy.Is(failed?.Error))
+        {
+            await Busy.AnswerAsync(ctx, failed!.Error);
+            return;
+        }
+        var status = failed?.Error is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError;
+        if (failed is not null && status == StatusCodes.Status500InternalServerError && !ctx.RequestAborted.IsCancellationRequested)
+            ErrorReports.Later(new ErrorReport("server", failed.Error.GetType().Name, failed.Error.Message, failed.Error.StackTrace, failed.Path, null,
+                new Dictionary<string, System.Text.Json.Nodes.JsonNode?> { ["method"] = ctx.Request.Method, ["type"] = "route" }));
+        ctx.Response.StatusCode = status;
+        ctx.Response.Headers.CacheControl = "no-store";
+        await ctx.Response.WriteAsJsonAsync(new { error = "Something went wrong. Please try again." });
+    },
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
+// a press sent again (its answer never came back) gets the first one's answer, and is never done twice (Endpoints/Once.cs)
+app.UseOnce();
 
 // A change the API made (a bid, a listing saved or paid for, a sale) reaches the search engine in a moment rather than at
 // the clock's next minute (SearchIndexer.Kick; nothing happens without an engine). Visits, errors, sign-in, the clock and

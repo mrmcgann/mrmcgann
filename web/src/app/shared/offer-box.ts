@@ -11,7 +11,7 @@ import { MAKE_OFFER, OFFER_LIMITS, myOfferLines, offerAmount, offerHint, offerMo
 import type { DeliveryChoice } from '@/lib/shipping';
 import { Api, type CardLot } from '../core/api';
 import type { Me } from '../core/session';
-import { errorCode, errorText } from '../core/errors';
+import { errorCode, errorText, termsFirst } from '../core/errors';
 import { Modal } from './modal';
 import { BidGate } from './bid-gate';
 import { DeliveryDraft, DeliveryPick, DeliveryTotal } from './delivery-pick';
@@ -273,7 +273,7 @@ export class OfferBox {
       this.changed.emit();
       return d ?? {} as MyOffer;
     } catch (x) {
-      if ((x as { status?: number }).status === 409) {
+      if (termsFirst(x)) {
         this.making.set(false);
         this.accepting.set(false);
         this.gate().askTerms();

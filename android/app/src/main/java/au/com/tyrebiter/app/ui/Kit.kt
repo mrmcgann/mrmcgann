@@ -167,6 +167,8 @@ fun Empty(title: String, sub: String, modifier: Modifier = Modifier, actions: @C
 
 @Composable
 fun CantReach(onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    // and by itself, once it can be
+    OnBack(onRetry)
     Empty("Can't reach Tyrebiter.", "Check your connection, then try again.", modifier) {
         PillButton("Try again", onRetry)
     }

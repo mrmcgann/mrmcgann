@@ -128,14 +128,14 @@ export class MechanicsPage {
   readonly found = toSignal<Found | null>(this.route.queryParamMap.pipe(
     map((q) => ({ near: cleanNear(q.get('near') ?? '') || '', within: q.get('within') ?? '' })),
     tap((q) => this.busy.set(!!q.near)),
-    switchMap((q) => (q.near ? this.api.get<Found>('/api/mechanics', q.within ? q : { near: q.near }).pipe(catchError(() => of({ within: null, workshops: [] } as Found))) : of(null))),
+    switchMap((q) => (q.near ? this.api.get<Found>('/api/mechanics', q.within ? q : { near: q.near }).pipe(catchError(() => of(null))) : of(null))),
     tap(() => this.busy.set(false)),
   ), { initialValue: null });
 
   /** the companies that book one online; those that work where they're looking, once a place is given */
-  private readonly all = toSignal(this.api.get<{ partners: Partner[] }>('/api/partners').pipe(map((r) => r.partners || []), catchError(() => of([] as Partner[]))), { initialValue: null });
+  private readonly all = toSignal(this.api.get<{ partners: Partner[] }>('/api/partners').pipe(map((r) => r.partners || []), catchError(() => of(null))), { initialValue: null });
   readonly partners = computed(() => partnersFor(this.all(), 'mechanic', nearState(this.near())));
-  private readonly on = toSignal(this.api.get<{ vehicle?: { mechanics?: boolean } }>('/api/app/config').pipe(map((c) => c.vehicle?.mechanics === true), catchError(() => of(false))), { initialValue: null });
+  private readonly on = toSignal(this.api.get<{ vehicle?: { mechanics?: boolean } }>('/api/app/config').pipe(map((c) => c.vehicle?.mechanics === true), catchError(() => of(null))), { initialValue: null });
   readonly off = computed(() => this.on() === false);
 
   constructor() {

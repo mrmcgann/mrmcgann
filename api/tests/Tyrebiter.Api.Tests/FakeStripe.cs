@@ -75,14 +75,46 @@ internal sealed class FakeStripe : IPayments
     public CardCheckResult? NextCardCheck { get; set; }
     public bool Ready => true;
 
+    /// <summary>
+    /// When something breaks (migration 176). Stripe isn't answering at all while this is set, and isn't being asked: what
+    /// the real one says then. Payments it has by our own name for each try (one whose answer never came), and those it was
+    /// asked to give up on (it won't, while <see cref="WontGiveUp"/>: they've just gone through).
+    /// </summary>
+    public bool Gone { get; set; }
+    public Dictionary<string, FoundPayment> Found { get; } = [];
+    public List<string> GivenUp { get; } = [];
+    public bool WontGiveUp { get; set; }
+
+    private void There(bool looking = false)
+    {
+        if (!Gone) return;
+        var none = new StripeNoAnswerException("it isn't answering, so it isn't being asked just now", sent: false);
+        throw looking ? none.WhileLooking() : none;
+    }
+
+    public Task<FoundPayment?> FindPaymentAsync(string customerId, string key, DateTimeOffset since)
+    {
+        There();
+        return Task.FromResult(Found.GetValueOrDefault(key));
+    }
+
+    public Task<bool> CancelPaymentAsync(string intentId)
+    {
+        There();
+        GivenUp.Add(intentId);
+        return Task.FromResult(!WontGiveUp);
+    }
+
     public Task<string?> TopupCheckoutAsync(TopupCharge t, string successUrl, string cancelUrl)
     {
+        There();
         Pages.Add((t, successUrl, cancelUrl));
         return Task.FromResult<string?>($"https://checkout.stripe.example/c/pay/cs_test_{t.TopupId}");
     }
 
     public Task<string?> TopupSheetAsync(TopupCharge t)
     {
+        There();
         Sheets.Add(t);
         return Task.FromResult<string?>($"pi_test_{t.TopupId}_secret_x");
     }
@@ -93,6 +125,7 @@ internal sealed class FakeStripe : IPayments
     public Task<SheetPayment?> PaymentSheetAsync(SheetCharge charge)
     {
         ArgumentNullException.ThrowIfNull(charge);
+        There();
         var at = PaymentSheets.FindIndex((c) => c.IdempotencyKey == charge.IdempotencyKey);
         if (at < 0)
         {
@@ -102,12 +135,21 @@ internal sealed class FakeStripe : IPayments
         return Task.FromResult<SheetPayment?>(new(SheetIntent(at + 1), $"{SheetIntent(at + 1)}_secret_x"));
     }
 
-    public Task<PaymentFacts?> CheckoutAsync(string sessionId) => Task.FromResult(Known.GetValueOrDefault(sessionId));
+    public Task<PaymentFacts?> CheckoutAsync(string sessionId)
+    {
+        There(looking: true);
+        return Task.FromResult(Known.GetValueOrDefault(sessionId));
+    }
 
-    public Task<PaymentFacts?> IntentAsync(string intentId) => Task.FromResult(Known.GetValueOrDefault(intentId));
+    public Task<PaymentFacts?> IntentAsync(string intentId)
+    {
+        There(looking: true);
+        return Task.FromResult(Known.GetValueOrDefault(intentId));
+    }
 
     public Task<string?> PaymentPageAsync(PaymentPage page)
     {
+        There();
         PaymentPages.Add(page);
         return Task.FromResult<string?>($"https://checkout.stripe.example/c/pay/cs_test_page_{PaymentPages.Count}");
     }
@@ -210,6 +252,7 @@ internal sealed class FakeStripe : IPayments
 
     public Task<string?> CardCustomerAsync(Guid userId, string? email, string? name)
     {
+        There();
         CardCustomers.Add(userId);
         return Task.FromResult<string?>($"cus_member_{userId:N}");
     }
@@ -224,6 +267,7 @@ internal sealed class FakeStripe : IPayments
 
     public Task<SavedCardPayment> PayWithSavedCardAsync(SavedCardCharge charge)
     {
+        if (Gone) return Task.FromResult(new SavedCardPayment("down", null, null, null, null));
         CardCharges.Add(charge);
         var r = NextCardPayment ?? new SavedCardPayment("paid", null, null, null, null);
         r = r with { IntentId = r.IntentId ?? CardIntent(CardCharges.Count) };

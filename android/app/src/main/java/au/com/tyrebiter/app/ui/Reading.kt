@@ -241,6 +241,7 @@ fun ReadingListScreen(route: Route.ReadingList, api: TyrebiterApi, shared: Share
         LoadModel { api.articleList(route.section, route.q, make.ifEmpty { null }, model.ifEmpty { null }, page) }
     }
     val state by asked.state.collectAsState()
+    OnRefresh(asked::reload)
     // the makes stay to choose from while the next answer's on its way
     var makes by remember(route.key) { mutableStateOf<List<ArticleListing.Make>>(emptyList()) }
     (state as? Load.Ready)?.value?.makes?.takeIf { it.isNotEmpty() }?.let { makes = it }
@@ -320,6 +321,7 @@ fun ReadingListContent(
 fun ArticleScreen(route: Route.Article, api: TyrebiterApi, shared: Shared, nav: Nav) {
     val model = viewModel(key = route.key) { LoadModel { api.article(route.slug) } }
     val state by model.state.collectAsState()
+    OnRefresh(model::reload)
     val w = shared.words.reading
     val title = w.section(route.section)?.title ?: w.page["title"]
     val pad = Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp)

@@ -9,6 +9,9 @@ import { join } from 'node:path';
 import { directorySitemap, marketSitemap, readingSitemap, robotsTxt, sitemapXml, type SitemapRows, vehicleSitemap } from '@/lib/sitemap';
 import { SECURITY_HEADERS, contentSecurityPolicy, inlineScripts } from '@/lib/webSecurity';
 import { appleAppSiteAssociation, assetLinks, securityTxt } from '@/lib/appLinks';
+import { statusPageFor } from '@/lib/steady';
+import { TROUBLE_SCRIPT, troublePage } from '@/lib/troublePage';
+import type { Drawing } from './app/core/steady';
 import { KeptPages, onlySaysWhereNext, squeezed, type Page } from './kept';
 
 // The website's server (Cloud Run, behind Fastly). It renders every page on the server and says how long Fastly may
@@ -22,8 +25,11 @@ app.disable('x-powered-by');
 // Every answer, pages and files alike: no framing by another site, no guessing what a file is, no camera, location or
 // payment access (src/lib/webSecurity.ts). Fastly adds HTTPS-only (HSTS); each page gets its content security policy
 // where it's sent, below.
+// And that it's ours, so the edge knows our own words about something going wrong from ones that only say we couldn't be
+// reached (infra/fastly.tf).
 app.use((_req, res, next) => {
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
+  res.setHeader('X-Tyrebiter', 'web');
   next();
 });
 const angularApp = new AngularNodeAppEngine({
@@ -88,8 +94,9 @@ app.get('/indexnow-key.txt', async (_req, res) => {
     const key = await (await fromApi('/api/indexnow-key.txt')).text();
     edgeFor(res, 86400);
     res.type('text/plain; charset=utf-8').send(key);
-  } catch {
-    res.status(404).setHeader('Cache-Control', 'no-store');
+  } catch (e) {
+    // (not found only when the API says there isn't one: a search engine that's told that stops trusting us)
+    res.status(String(e).endsWith(': 404') ? 404 : 503).setHeader('Cache-Control', 'no-store');
     res.end();
   }
 });
@@ -134,6 +141,8 @@ app.use(express.static(browserDistFolder, { maxAge: '1y', immutable: true, index
 // listings, a business's dealer dashboard, two-step sign-in and the staff pages): never kept at the edge or in a
 // browser's cache, so an address carrying a code (a link's, or Stripe's on the way back) isn't stored.
 export const PRIVATE_PAGES = /^\/(?:signin|join|forgot|reset|auth|oauth|account|watchlist|u|admin|security|dealer)(?:\/|$)|^\/sell\/(?:new|dashboard|agreement|shipping-templates)(?:\/|$)/;
+/** Never an old copy: what's working and what isn't, which is what an old copy would get wrong. */
+const NEVER_OLD = /^\/status\/?$/;
 // Public, but kept out of search engines: a member's profile (member names can be people's own).
 export const NOINDEX_PAGES = /^\/members\//;
 
@@ -142,8 +151,24 @@ export const NOINDEX_PAGES = /^\/members\//;
 // server's memory a minute (everyone logs in or joins at once when it matters most), never at the edge or in a browser.
 const kept = new KeptPages();
 
+// When the API didn't answer about what a page is for, the page would say that isn't there, or that there's nothing for sale. So
+// that's never sent: the edge gives its last good copy instead (infra/fastly.tf), or this page of ours, which opens the one they
+// wanted as soon as it can. Nor is anyone kept waiting: a page that isn't drawn in time gets the same.
+const LONGEST = 10_000;
+const troubleHtml = Buffer.from(troublePage({ status: statusPageFor(publicOrigin), scriptHash: createHash('sha256').update(TROUBLE_SCRIPT, 'utf8').digest('base64') }), 'utf8');
+const trouble = (status: 500 | 503): Page => ({
+  status, html: troubleHtml,
+  headers: [['content-type', 'text/html; charset=utf-8'], ['cache-control', 'no-store'], ['retry-after', '10'], ['x-robots-tag', 'noindex']],
+});
+
 async function draw(req: express.Request): Promise<Page | null> {
-  const response = await angularApp.handle(req);
+  const drawing: Drawing = { unanswered: false, behind: 0 };
+  let late: ReturnType<typeof setTimeout> | undefined;
+  const response = await Promise.race([
+    angularApp.handle(req, drawing),
+    new Promise<'late'>((ok) => { late = setTimeout(() => ok('late'), LONGEST); }),
+  ]).finally(() => clearTimeout(late));
+  if (response === 'late' || drawing.unanswered) return trouble(503);
   if (!response) return null;
   // Pages are the same for everyone (members' own parts load in the browser): Fastly keeps them for 15 seconds and
   // serves the old copy for a minute while it fetches a new one; browsers always ask again.
@@ -153,12 +178,13 @@ async function draw(req: express.Request): Promise<Page | null> {
     response.headers.delete('Surrogate-Control');
   } else {
     response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
-    response.headers.set('Surrogate-Control', ok ? 'max-age=15, stale-while-revalidate=60, stale-if-error=86400' : 'max-age=5');
+    response.headers.set('Surrogate-Control', !ok ? 'max-age=5' : NEVER_OLD.test(req.path) ? 'max-age=15, stale-while-revalidate=60' : 'max-age=15, stale-while-revalidate=60, stale-if-error=86400');
   }
   if (NOINDEX_PAGES.test(req.path)) response.headers.set('X-Robots-Tag', 'noindex, follow');
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  const html = await response.text();
+  // when what's on it was so goes with it, so one the edge gives out later can say how old it is (core/steady.ts)
+  const html = (await response.text()).replace('<html', `<html data-drawn="${new Date(Date.now() - drawing.behind * 1000).toISOString()}"`);
   // a page's content security policy: our own address, and this page's own inline scripts by fingerprint
   if ((response.headers.get('content-type') || '').includes('text/html')) {
     const hashes = inlineScripts(html).map((code) => createHash('sha256').update(code, 'utf8').digest('base64'));
@@ -182,7 +208,12 @@ app.use(async (req, res, next) => {
     res.setHeader('Content-Length', body.length);
     res.end(req.method === 'HEAD' ? undefined : body);
   } catch (e) {
-    next(e);
+    if (res.headersSent) return next(e);
+    console.error(`${req.path} couldn't be drawn`, e);
+    const page = trouble(500);
+    res.status(page.status);
+    for (const [k, v] of page.headers) res.setHeader(k, v);
+    res.end(req.method === 'HEAD' ? undefined : page.html);
   }
 });
 

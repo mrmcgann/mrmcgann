@@ -17,7 +17,7 @@ const staffRoles: string[] = ['owner'];
 const wait = () => new Promise((r) => setTimeout(r, 0));
 type Private = NonNullable<StaffStore['store_private']>;
 const store = (id: number, p: Partial<Private> = {}): StaffStore => ({
-  id, slug: `store-${id}`, name: `Store ${id}`, status: 'active', approval: 'approved', asked_at: null, paid_until: '2027-02-01T00:00:00Z', abn: '51824753556',
+  id, slug: `store-${id}`, name: `Store ${id}`, status: 'active', approval: 'approved', asked_at: null, paid_until: new Date(Date.now() + 30 * 864e5).toISOString(), abn: '51824753556',
   licence: null, owner_id: `owner-${id}`, created_at: `2026-12-0${id}T00:00:00Z`,
   store_private: { dealer_licence: null, dealer_licence_state: null, licence_checked_at: null, cancel_at: null, note: null, declined_why: null, plan: 'premium', listing_limit: 50, ...p },
 });

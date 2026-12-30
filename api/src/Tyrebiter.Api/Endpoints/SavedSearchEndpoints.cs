@@ -68,7 +68,7 @@ public static class SavedSearchEndpoints
 
     private static void Uncounted(HttpContext ctx, Exception e)
     {
-        ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.SavedSearches").LogWarning(e, "A saved search's new listings couldn't be counted");
+        ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Tyrebiter.Api.SavedSearches").Log(DbTrouble.Level(e), e, "A saved search's new listings couldn't be counted");
         ErrorReports.Later(new ErrorReport("server", "Saved searches' new listings", e.Message, e.StackTrace, "/api/saved-searches"));
     }
 

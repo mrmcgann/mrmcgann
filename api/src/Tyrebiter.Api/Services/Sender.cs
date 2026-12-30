@@ -14,7 +14,7 @@ namespace Tyrebiter.Api.Services;
 /// apart each time) and what was only too soon (sent again until it's a day old, however often a company says "not now"). A channel
 /// that isn't set up here (and isn't test mode) isn't sent from here: its messages go back to the queue.
 /// </summary>
-public sealed class Sender(Db db, IEmail email, ISms sms, IPush push, SignedLinks links, IOptions<SiteOptions> site, ILogger<Sender> log)
+public sealed class Sender(Db db, IEmail email, ISms sms, IPush push, SignedLinks links, IOptions<SiteOptions> site, Outside outside, ILogger<Sender> log)
 {
     public Business Business
     {
@@ -53,6 +53,17 @@ public sealed class Sender(Db db, IEmail email, ISms sms, IPush push, SignedLink
     private bool Resting(string company) => resting.TryGetValue(company, out var until) && until > Environment.TickCount64;
 
     /// <summary>
+    /// The ways nothing's going just now, since the company that takes it isn't answering: what's queued for them waits where it
+    /// is, so a pile of emails nobody will take never keeps an alert to a phone waiting. (Pushes go by each phone's own company.)
+    /// </summary>
+    private string[] NotNow() =>
+    [
+        .. Resting("emails") || outside.Down("resend") ? (string[])["email"] : [],
+        .. Resting("texts") || outside.Down("twilio") ? (string[])["sms"] : [],
+        .. outside.Down("apple-push") && outside.Down("google-push") ? (string[])["push"] : [],
+    ];
+
+    /// <summary>
     /// Sends what's queued, most urgent first, until there's none left, <paramref name="max"/> have gone or time's up. A company that
     /// says "not now" (or doesn't answer) is asked a few times more, then left alone a little while: its messages go back to the queue
     /// as good as they were, and everyone else's carry on.
@@ -71,8 +82,8 @@ public sealed class Sender(Db db, IEmail email, ISms sms, IPush push, SignedLink
             List<OutboxRow> rows;
             try
             {
-                rows = RowsOf(await db.ScalarAsync(Caller.Service, "select coalesce(jsonb_agg(to_jsonb(c)), '[]')::text from claim_outbox($1, null) c",
-                    [Math.Min(room, max - sent - failed)]));
+                rows = RowsOf(await db.ScalarAsync(Caller.Service, "select coalesce(jsonb_agg(to_jsonb(c)), '[]')::text from claim_outbox($1, null, $2) c",
+                    [Math.Min(room, max - sent - failed), NotNow()]));
             }
             catch (NpgsqlException e)
             {

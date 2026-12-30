@@ -7,6 +7,7 @@ import { LOOK_AGAIN } from '@/lib/recentWords';
 import { Api } from '../core/api';
 import { Session } from '../core/session';
 import { LookAgain } from './look-again';
+import { fakeApi } from '../../testing/fake-api';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const ends = () => new Date(Date.now() + 86_400_000 * 5).toISOString();
@@ -20,7 +21,7 @@ async function row(loggedIn: boolean, get: () => Observable<unknown>) {
   TestBed.configureTestingModule({
     providers: [provideRouter([]),
       { provide: Session, useValue: { hasCookie: () => loggedIn } },
-      { provide: Api, useValue: { get: (path: string, params?: Record<string, string>) => { asked.push({ path, params }); return get(); } } }],
+      { provide: Api, useValue: fakeApi({ get: (path: string, params?: Record<string, string>) => { asked.push({ path, params }); return get(); } }) }],
   });
   const fixture = TestBed.createComponent(LookAgain);
   fixture.detectChanges();

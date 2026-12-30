@@ -30,7 +30,8 @@ public sealed class DatabaseErrorException : Exception
 public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newsletter, ErrorReports reports, SeoEngine seo, Insights insights, Health health, Fixes fixes, SearchIndexer indexer,
     StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, AutoPay autopay, SuggestEmails suggestEmails,
     ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails, BackgroundChecks background, FuelFigures fuel, ArticleFeeds articles, NewCars newCars,
-    VehicleReports vehicleReports, ServiceSales services, PlateValues plateValues, CourierDesk couriers, ListingOfferDesk listingOffers, StoreMaps maps)
+    VehicleReports vehicleReports, ServiceSales services, PlateValues plateValues, CourierDesk couriers, ListingOfferDesk listingOffers, StoreMaps maps, PaymentFinder payments,
+    OutsideWatch outside)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -43,7 +44,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["entitlements"] = "what's on show check", ["offersPrune"] = "watchlist offers tidy-up", ["spinsPrune"] = "360° spins tidy-up",
         ["successDue"] = "success fees still to take", ["disputesPrune"] = "dispute reports tidy-up", ["queuePrune"] = "queue tidy-up", ["waitsPrune"] = "waiting times tidy-up", ["monthEnd"] = "month-end check", ["memberGroups"] = "who comes back", ["memberWeeksPrune"] = "who comes back tidy-up",
         ["samplesPick"] = "picking what Claude passed for a person to check",
-        ["screenPrune"] = "automatic checks tidy-up", ["patternsPrune"] = "patterns tidy-up", ["riskSweep"] = "risk scores", ["oncallPrune"] = "on call tidy-up",
+        ["screenPrune"] = "automatic checks tidy-up", ["patternsPrune"] = "patterns tidy-up", ["breaksPrune"] = "what broke tidy-up", ["riskSweep"] = "risk scores", ["oncallPrune"] = "on call tidy-up",
         ["locationsPrune"] = "other locations tidy-up",
         ["makesPrune"] = "authorised makes tidy-up",
         ["listingOffersPrune"] = "special and finance offers tidy-up",
@@ -144,7 +145,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         "close auctions", "live auctions", "after-auction sales", "charge winners", "weekly auctions", "status alerts", "flaw corrections", "ending reminders", "transfer reminders",
         "sending reminders", "offers' last days", "sales that fell through", "sale prices", "fixed price offers", "offers", "live chat", "dealer packages", "boosts", "looks", "search index",
         "status page", "viewings", "inspections", "seller payouts", "payment reminders", "prices", "health", "send messages",
+        "time to bid", "payments being checked", "outside companies",
     };
+
+    /// <summary>How many looks in a row at whether people could bid have failed on this server.</summary>
+    private int unseen;
 
     /// <summary>How long each lane is ours for before another server may take it over (each step starts the time again).</summary>
     private static int LeaseSeconds(string lane) => lane == "chores" ? 900 : 180;
@@ -223,9 +228,30 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
             }
         }
 
+        // 0. whether people could bid (migration 176). Nothing closes while they can't, nor until the auctions that were due
+        //    while they couldn't have been given more time. One look that fails holds things a minute or two, in case that's
+        //    why it failed; after that listings close whatever it says
+        var hold = false;
+        await Guard("time to bid", async () =>
+        {
+            unseen++;
+            hold = unseen <= 2;
+            var look = JsonNode.Parse(await CallAsync("outage_check") ?? "{}") as JsonObject ?? [];
+            var moving = Js.Truthy(look["moving"]);
+            for (long moved = 0; moving && Left() > 180_000;)
+            {
+                var some = JsonNode.Parse(await CallAsync("outage_move") ?? "{}") as JsonObject ?? [];
+                moving = !Js.Truthy(some["done"]);
+                s["movedLater"] = moved += (long)Js.Number(some["moved"]);
+            }
+            unseen = 0;
+            hold = moving || Js.Truthy(look["hold"]);
+            if (hold) s["held"] = true;
+        });
+
         // 1. auctions whose time is up (500 a pass)
         s["closed"] = 0;
-        await Guard("close auctions", async () =>
+        if (!hold) await Guard("close auctions", async () =>
         {
             for (long n = 1, total = 0; n > 0 && Left() > 200_000;)
             {
@@ -267,6 +293,16 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (minute % 10 == 6)
             await Guard("offers' last days", async () => s["offerReminders"] = await listingOffers.RemindAsync(now));
 
+        // 4a. the companies we ask things of (migration 176): one that isn't answering is asked whether it's back, and what members
+        //     can't do because of it goes on the status page by itself, and comes off
+        await Guard("outside companies", async () =>
+        {
+            s["companiesBack"] = await outside.LookAsync();
+            s["companiesTold"] = await CountAsync("outside_tell", "$1", Db.Json(OutsideWords.Posts));
+        });
+        // and card payments Stripe never told us the end of: found, or given up on, and whoever made it told
+        await Guard("payments being checked", async () => s["paymentsFound"] = await payments.RunAsync(now));
+
         // 4b. a sale the seller told us isn't going ahead (migration 142): cancelled once the buyer's 3 days to answer are up
         //     without an answer (the reference site's), at once when we've closed the buyer's account
         await Guard("sales that fell through", async () => s["fellThrough"] = await CountAsync("failed_sales_due", "p_now => $1", now.ToUniversalTime()));
@@ -277,9 +313,9 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         // 4b. a store's sale price that has run its time goes back to the listing's price (migration 67)
         await Guard("sale prices", async () => s["salesEnded"] = await CountAsync("end_due_sales"));
         // 4b. a Fixed Price Offer that has run its time ends, and its seller hears (migration 131)
-        await Guard("fixed price offers", async () => s["fixedOffers"] = await CountAsync("fixed_offers_sweep"));
+        if (!hold) await Guard("fixed price offers", async () => s["fixedOffers"] = await CountAsync("fixed_offers_sweep"));
         // 4b. an offer nobody answered in its 24 hours runs out, and its buyer hears; a counter-offer, its seller (migration 150)
-        await Guard("offers", async () => s["priceOffers"] = await CountAsync("price_offers_sweep"));
+        if (!hold) await Guard("offers", async () => s["priceOffers"] = await CountAsync("price_offers_sweep"));
         // 4b. live chat (migration 137): whoever's away hears about a message a minute after it's sent (the team about a
         //     buyer's, the buyer about an answer), at most every 10 minutes a chat; a chat with nothing written in it for 30
         //     days ends by itself
@@ -402,6 +438,8 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (minute == 7) await Guard("lookup clean-up", async () => s["lookupsPruned"] = await CountAsync("prune_rego_lookups"));
         if (minute == 9) await Guard("favourite alerts clean-up", async () => s["favouritesPruned"] = await CountAsync("prune_favourite_alerts", "p_limit => 50000"));
         // our own sign-in's finished codes, ended sessions and long-unused devices (migration 70)
+        // what presses were answered with (migration 176), kept a day
+        if (minute == 17) await Guard("answers tidy-up", async () => s["answersPruned"] = await CountAsync("once_prune"));
         if (minute == 11) await Guard("sign-in clean-up", async () => s["signinPruned"] = JsonNode.Parse(await CallAsync("signin.prune") ?? "null"));
         // monthly invoicing (migration 82), every five minutes: the month's invoices on the 1st, overdue accounts on hold and
         // stores renewed on their accounts, the debits due from 9 am on the 20th, and (hourly) Stripe asked about any still
@@ -742,6 +780,10 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
             if (await Step("riskSweep", async () => JsonNode.Parse(await CallAsync("risk_sweep") ?? "null"))) await Done("risk_sweep");
         }
         // on call and the status page (migration 101): problems, posts and closes moved 2 years after, shifts a year after
+        if (Due("breaks_prune", 5, 45) && Left() > 60_000)
+        {
+            if (await Step("breaksPrune", async () => await CountAsync("site_minutes_prune") + await CountAsync("outside_prune") + await CountAsync("payment_waits_prune"))) await Done("breaks_prune");
+        }
         if (Due("oncall_prune", 4, 55) && Left() > 60_000)
         {
             if (await Step("oncallPrune", async () => JsonNode.Parse(await CallAsync("oncall_prune") ?? "null"))) await Done("oncall_prune");

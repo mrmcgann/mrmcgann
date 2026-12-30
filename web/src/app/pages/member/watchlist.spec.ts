@@ -8,6 +8,7 @@ import type { SavedSearch } from '@/lib/savedSearches';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
 import { WatchlistPage, type WatchItem } from './watchlist';
+import { fakeApi } from '../../../testing/fake-api';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const days = (n: number) => new Date(Date.now() + 86_400_000 * n).toISOString();
@@ -27,7 +28,7 @@ async function open(items: WatchItem[], searches: SavedSearch[] = [], answer: Re
       provideRouter([]),
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}), fragment: null }, fragment: of(null) } },
       { provide: Session, useValue: { me: signal(me), member: async () => me, load: async () => me, hasCookie: () => true, signedIn: signal(true), profile: signal({}) } },
-      { provide: Api, useValue: { get: (path: string) => of(path === '/api/watchlist' ? { items, searches, sellers: [] } : path === '/api/ads' ? { settings: { spots: {}, placeholder: {} }, banners: [] } : {}), post: (path: string, body: unknown) => { sent.push([path, body]); return of(answer); } } },
+      { provide: Api, useValue: fakeApi({ get: (path: string) => of(path === '/api/watchlist' ? { items, searches, sellers: [] } : path === '/api/ads' ? { settings: { spots: {}, placeholder: {} }, banners: [] } : {}), post: (path: string, body: unknown) => { sent.push([path, body]); return of(answer); } }) },
     ],
   });
   const f = TestBed.createComponent(WatchlistPage);

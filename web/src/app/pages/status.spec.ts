@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { PAGE_STATES, STATUS_PAGE, type StatusPage } from '@/lib/statusWords';
+import { fakeApi } from '../../testing/fake-api';
 import { Api } from '../core/api';
 import { Site } from '../core/site';
 import { StatusPageView } from './status';
@@ -15,7 +16,7 @@ async function open(answer: StatusPage | Error) {
     providers: [
       provideRouter([]),
       { provide: Site, useValue: { config: { publicOrigin: 'https://tyrebiter.example' } } },
-      { provide: Api, useValue: { get: (path: string) => { asked.push(path); return answer instanceof Error ? throwError(() => answer) : of(answer); } } },
+      { provide: Api, useValue: fakeApi({ get: (path: string) => { asked.push(path); return answer instanceof Error ? throwError(() => answer) : of(answer); } }) },
     ],
   });
   const f = TestBed.createComponent(StatusPageView);

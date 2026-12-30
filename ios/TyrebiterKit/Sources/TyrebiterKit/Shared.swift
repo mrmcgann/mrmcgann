@@ -477,6 +477,8 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var insides: InsideRules
     /// When the app can't reach Tyrebiter (docs/legal-basis.md section 59): the banner's words and the status page's.
     public var status: ReachWords?
+    /// Keeping on when an answer doesn't come (src/lib/steady.ts).
+    public var steady: SteadyWords?
     /// Ads in the apps (migration 121; register section 69): the label, "About this ad", reporting one, and the spots' sizes.
     public var ads: AdWords?
     /// Recently viewed (migration 122): its screen's words, its limits, and Discover's Look again.
@@ -535,7 +537,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background, carRatings, condition, reading, showroom, services, beforeYouBuy, value, courier, map, spinMake, acts, siri, wrist
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, steady, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background, carRatings, condition, reading, showroom, services, beforeYouBuy, value, courier, map, spinMake, acts, siri, wrist
     }
 
     public init(from decoder: Decoder) throws {
@@ -573,6 +575,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         spins = c.or(.spins, ["tag": "360°"])
         insides = c.or(.insides, InsideRules.standard)
         status = c.maybe(.status)
+        steady = c.maybe(.steady)
         ads = c.maybe(.ads)
         recent = c.maybe(.recent)
         saved = c.maybe(.saved)

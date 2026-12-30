@@ -22,7 +22,7 @@ export interface AdsData { settings: AdSettings; banners: Banner[] }
 export class Ads {
   private readonly api = inject(Api);
   private readonly session = inject(Session);
-  readonly data = toSignal(this.api.get<{ settings?: unknown; banners?: Banner[] }>('/api/ads').pipe(
+  readonly data = toSignal(this.api.extra<{ settings?: unknown; banners?: Banner[] }>('/api/ads').pipe(
     map((r): AdsData => ({ settings: adSettings(r?.settings), banners: Array.isArray(r?.banners) ? r.banners : [] })),
     catchError(() => of<AdsData>({ settings: AD_DEFAULTS, banners: [] })),
   ), { initialValue: null });
@@ -43,7 +43,7 @@ export class Ads {
   loadMine(again = false): Promise<void> {
     if (!this.session.hasCookie()) return Promise.resolve();
     if (this.asking && !again) return this.asking;
-    this.asking = firstValueFrom(this.api.get<unknown>('/api/ads/mine'))
+    this.asking = firstValueFrom(this.api.extra<unknown>('/api/ads/mine'))
       .then((r) => this.mine.set(audienceOf(r)), () => undefined);
     return this.asking;
   }

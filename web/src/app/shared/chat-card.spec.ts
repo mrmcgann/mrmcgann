@@ -8,6 +8,7 @@ import type { StoreCard } from '@/lib/stores';
 import { Api } from '../core/api';
 import { Session } from '../core/session';
 import { ChatCard } from './chat-card';
+import { fakeApi } from '../../testing/fake-api';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const store = { slug: 'westside', name: 'Westside Trucks', logo_path: null, colour: '#2F5BFF', licence: null, chat: { greeting: 'Hi! Ask us anything.', online: true } } as StoreCard;
@@ -20,7 +21,7 @@ function open(o: { signedIn?: boolean | null; user?: boolean; state?: ChatOpen }
     providers: [
       provideRouter([]),
       { provide: Session, useValue: { signedIn: signal(o.signedIn === undefined ? true : o.signedIn), load: () => Promise.resolve(o.user === false ? { user: null } : { user: { id: 'u1' } }) } },
-      { provide: Api, useValue: { get: (path: string) => { asked.push(path); return of(o.state ?? { can: true, why: null, store: chatStore, chat: null }); }, post: () => of({}) } },
+      { provide: Api, useValue: fakeApi({ get: (path: string) => { asked.push(path); return of(o.state ?? { can: true, why: null, store: chatStore, chat: null }); }, post: () => of({}) }) },
     ],
   });
   const router = TestBed.inject(Router);

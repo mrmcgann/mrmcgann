@@ -57,7 +57,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             CompositionLocalProvider(LocalCardPayer provides cards) {
                 TyrebiterTheme {
-                    TyrebiterApp(app.api, shared, BuildConfig.SITE_URL, app.member, link, asked, version = BuildConfig.VERSION_NAME, reach = app.reach,
+                    TyrebiterApp(app.api, shared, BuildConfig.SITE_URL, app.member, link, asked, version = BuildConfig.VERSION_NAME, reach = app.reach, steady = app.steady,
                         keepStatusPage = { page -> app.statusPrefs.edit { putString("page", page) } }) {
                         link = null
                         asked = null

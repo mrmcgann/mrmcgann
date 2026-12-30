@@ -8,7 +8,7 @@ import { Passkeys } from '../core/passkeys';
 import { errorCode, errorText } from '../core/errors';
 import { CODE_STYLE, Field } from './field';
 
-/** A login's second step, as the API asks for it (`{ check: { ticket, methods, to, channel, channels } }`). */
+/** A login's second step, as the API asks for it (`{ check: { ticket, methods, to, channel, channels, trouble } }`). */
 export interface Check {
   ticket: string;
   methods: string[];
@@ -18,6 +18,8 @@ export interface Check {
   channel?: string;
   /** the ways a code to their mobile can go, their own first (both while WhatsApp is on, else "sms") */
   channels?: string[];
+  /** why no code went, when the company that sends them isn't answering */
+  trouble?: string;
 }
 
 /** The other ways under "Use another way", each a button that starts it. */
@@ -68,6 +70,7 @@ const WAYS: Record<string, string> = {
         }
       }
       @if (err()) { <div class="notice bad" role="alert" data-testid="second-step-error">{{ err() }}</div> }
+      @else if (trouble()) { <div class="notice bad" role="alert" data-testid="second-step-trouble">{{ trouble() }}</div> }
       @if (notice()) { <span class="hint">{{ notice() }}</span> }
       @if (method() === 'email' || (method() === 'sms' && to())) {
         <button type="button" class="linkbtn" style="align-self:center" (click)="sendCode()">{{ labels.sendCode }}</button>
@@ -76,7 +79,7 @@ const WAYS: Record<string, string> = {
         <button type="button" class="linkbtn" style="align-self:center" [disabled]="busy()" (click)="sendCode(o)" data-testid="second-step-switch">{{ o === 'whatsapp' ? labels.sendWhatsAppInstead : labels.sendSmsInstead }}</button>
       }
       @if (others().length) {
-        @if (choosing()) {
+        @if (choosing() || trouble()) {
           <div class="ways" style="display:flex;flex-direction:column;gap:8px">
             @for (m of others(); track m) {
               <button type="button" class="btn btn-white" style="height:48px" (click)="pick(m)" [attr.data-testid]="'second-step-way-' + m">{{ way(m) }}</button>
@@ -119,6 +122,8 @@ export class SecondStep {
   readonly to = computed(() => this.sentTo() ?? (this.method() === this.check().methods[0] ? this.check().to ?? null : null));
   /** which way a code to their mobile went: a new one's, else the API's when it sent one at login */
   readonly by = computed(() => this.sentBy() ?? (this.method() === this.check().methods[0] ? this.check().channel ?? null : null));
+  /** no code went as they logged in, and why: said until one has gone or they've picked another way, which is there to pick */
+  readonly trouble = computed(() => (this.chosen() === null && !this.to() ? this.check().trouble ?? '' : ''));
   /** the way the member chose for their codes */
   readonly mine = computed(() => this.check().channels?.[0] ?? 'sms');
   /** the other way a code to their mobile can go, when both are on offer */

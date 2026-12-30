@@ -38,7 +38,7 @@ public sealed class MemberSeen(Db db, ILogger<MemberSeen> log)
         catch (Exception e) when (e is Npgsql.NpgsqlException or TimeoutException or OperationCanceledException)
         {
             marked.TryRemove(key, out _);
-            log.LogWarning(e, "Couldn't mark that a member's here today");
+            log.Log(DbTrouble.Level(e), e, "Couldn't mark that a member's here today");
         }
     }
 }

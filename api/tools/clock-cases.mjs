@@ -204,6 +204,13 @@ export function clockCases() {
   const ncr = rng(1681);
   const mer = rng(172);
   const chr = rng(175);
+  const brk = rng(176);
+  // what's stopped (migration 176): bidding, card payments we don't know the end of, and the companies we ask
+  const outsideMarks = [{ down: [] }, { down: [{ company: 'stripe', from: iso(12 * 60_000), seen: iso(60_000), calls: 9, why: 'no answer in 10 seconds' }] }, { down: [{ company: 'stripe', from: pgIso(31 * 60_000), why: 'it answered 503' }] },
+    { down: [{ company: 'github', from: iso(9 * 3600_000), why: null }] }, { down: [{ company: 'stripe', from: iso(30 * 60_000) }, { company: 'resend', from: iso(3 * 86400_000), why: 'call 0412 345 678' }, { company: 'claude', from: 'x' }, { company: 'verify' }, { company: 'photos', from: iso(-60_000) }] },
+    { down: [{ company: 'nobody', from: iso(60_000) }, null, 'x', [], { company: 7 }] }, { down: 'x' }, {}, null, 'x', { down: [{ company: 'search', from: iso(60_000), why: 'x'.repeat(300) }, { company: 'search', from: iso(60_000), why: '' }] }];
+  const waitMarks = [{ open: 0, oldest: null }, { open: 1, oldest: 60 }, { open: 2, oldest: 900 }, { open: 2, oldest: 901 }, { open: 1300, oldest: 90_000 }, { open: 1, oldest: 3601 }, { open: '2', oldest: '1200' }, { open: 0, oldest: 5000 }, { open: -1 }, {}, null, 'x', { open: 0.4, oldest: 4000 }];
+  const minuteMarks = [{ worked: iso(60_000), bad: 0 }, { worked: iso(120_000), bad: 1 }, { bad: 2 }, { bad: 3 }, { bad: 1204 }, { bad: '4' }, { bad: -2 }, { bad: 0.4 }, {}, null, 'x', { bad: null }];
   const monthMarks = [{ used: true, open: null, days: null, changed: [] }, { used: true, open: '2026-11', days: 3, changed: [] }, { used: true, open: '2026-11', days: 15, changed: [] }, { used: true, open: '2026-10', days: 41, changed: [] },
     { used: true, open: '2026-11', days: 20, changed: ['2026-09'] }, { used: true, changed: ['2026-08', '2026-09', '2026-10'] }, { used: false, open: '2026-11', days: 60, changed: [] }, { used: 'true', open: '2026-11', days: 60 },
     { used: true, open: '2026-13', days: '16' }, { used: true, open: 7, days: 'x', changed: 'x' }, { used: true, changed: [null, 3] }, { used: true, open: '2026-01', days: 1, changed: null }, { used: true, open: '', days: 90 }, {}, 'x', [], null];
@@ -306,6 +313,11 @@ export function clockCases() {
       s.admin_mfa = chance(0.8); s.admins = pick([1, 2, 5]); s.admins_no_two_step = pick([0, 0, 1, 2]); s.admins_added_day = pick([0, 0, 0, 1]); s.admin_refused_hour = pick([0, 3, 20, 45]);
     }
     if (chance(0.6)) s.marks = { ...(chance(0.6) ? { stripe_webhook: { at: iso(pick(ages)), value: {} } } : {}), ...(chance(0.5) ? { stripe_webhook_bad: { at: iso(pick(ages)), value: {} } } : {}) };
+    if (brk() < 0.4) {
+      const kpick = (a) => a[Math.floor(brk() * a.length)];
+      s.marks = { ...(s.marks || {}), ...(brk() < 0.7 ? { outside: { at: kpick([iso(kpick(ages)), pgIso(kpick(ages)), '']), value: kpick(outsideMarks) } } : {}),
+        ...(brk() < 0.6 ? { payment_waits: { at: kpick([iso(kpick(ages)), null]), value: kpick(waitMarks) } } : {}), ...(brk() < 0.5 ? { site_minutes: { at: iso(kpick(ages)), value: kpick(minuteMarks) } } : {}) };
+    }
     // the money ledger's daily check (migration 71), from its own generator so the cases before it stay as they were
     if (lr() < 0.4) {
       const lpick = (a) => a[Math.floor(lr() * a.length)];

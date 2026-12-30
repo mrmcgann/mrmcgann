@@ -36,6 +36,7 @@ import au.com.tyrebiter.app.data.FeedbackRow
 import au.com.tyrebiter.app.data.FeedbackSummary
 import au.com.tyrebiter.app.data.MemberProfile
 import au.com.tyrebiter.app.data.MemberWords
+import au.com.tyrebiter.app.data.NotFound
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
@@ -49,22 +50,27 @@ import kotlinx.coroutines.CancellationException
 fun MemberProfileScreen(name: String, api: TyrebiterApi, shared: Shared, nav: Nav) {
     var page by remember(name) { mutableIntStateOf(1) }
     var state by remember(name) { mutableStateOf<Load<MemberProfile>>(Load.Loading) }
-    LaunchedEffect(name, page) {
+    var asks by remember { mutableIntStateOf(0) }
+    LaunchedEffect(name, page, asks) {
         val clean = name.trim()
         state = if (clean.isEmpty() || clean.length > 40) Load.Missing else try {
             Load.Ready(api.member(clean, page))
         } catch (c: CancellationException) {
             throw c
-        } catch (_: Exception) {
+        } catch (_: NotFound) {
             (state as? Load.Ready) ?: Load.Missing
+        } catch (_: Exception) {
+            (state as? Load.Ready) ?: Load.Failed
         }
     }
+    OnRefresh { asks++ }
     val favourite = rememberFavouriteState(name)
     Column(Modifier.fillMaxSize().background(C.bg)) {
         TopBar("", nav)
         when (val s = state) {
             Load.Loading -> Loading()
-            Load.Missing, Load.Failed -> Empty("We can't find that member.", "They may have changed their member name, or it's spelt differently.", Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp)) {
+            Load.Failed -> CantReach({ asks++ }, Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp))
+            Load.Missing -> Empty("We can't find that member.", "They may have changed their member name, or it's spelt differently.", Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp)) {
                 PillButton("Go back", nav.back)
             }
             is Load.Ready<MemberProfile> -> MemberProfileContent(s.value, page, favourite, shared, nav) { page = it }

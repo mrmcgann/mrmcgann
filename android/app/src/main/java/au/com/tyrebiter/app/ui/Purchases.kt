@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.FeedbackRow
 import au.com.tyrebiter.app.data.FeedbackWords
@@ -138,7 +139,7 @@ fun PurchaseScreen(id: String, shared: Shared, nav: Nav) {
         } catch (_: NotFound) {
             Load.Missing
         } catch (x: Exception) {
-            (state as? Load.Ready) ?: Load.Missing
+            (state as? Load.Ready) ?: if (x is ApiFailure && x.status == 404) Load.Missing else Load.Failed.also { member.words(x) }
         }
     }
 
@@ -147,7 +148,8 @@ fun PurchaseScreen(id: String, shared: Shared, nav: Nav) {
         TopBar(shared.words.buy.purchase["back"], nav)
         when (val s = state) {
             Load.Loading -> Loading()
-            Load.Missing, Load.Failed -> Empty("We couldn't find that purchase.", "It may be under another account. Your purchases are all in My Tyrebiter.", Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp)) {
+            Load.Failed -> CantReach({ scope.launch { load() } }, Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp))
+            Load.Missing -> Empty("We couldn't find that purchase.", "It may be under another account. Your purchases are all in My Tyrebiter.", Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp)) {
                 PillButton("Go back", nav.back)
             }
             is Load.Ready<PurchaseDetail> -> Refreshable(::load) {

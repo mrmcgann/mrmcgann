@@ -109,7 +109,7 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   // the queue (each kind its own roles, checked by the database) and "I'm on it" when the site breaks
   queue: ANYONE, "incident-ack": ANYONE,
   // keeping the site up
-  health: ["tech"], ask: ["tech"], "oncall-shift": ["tech"], "status-post": ["tech"], "extend-closing": ["tech"], "status-notice": ["tech"],
+  health: ["tech"], ask: ["tech"], "oncall-shift": ["tech"], "status-post": ["tech"], "extend-closing": ["tech"], "status-notice": ["tech"], outages: ["tech"],
   // the API for businesses (migration 140): its applications approved, declined, suspended or set going again
   "api-app": ["tech"],
   // the team itself: owners only

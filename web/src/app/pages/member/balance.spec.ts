@@ -7,6 +7,7 @@ import { AUTOPAY_BALANCE } from '@/lib/autopay';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
 import { BalancePage, type MyBalance } from './balance';
+import { fakeApi } from '../../../testing/fake-api';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const me = { profile: { first_name: 'Abe', last_name: 'Biller', authenticated: true }, config: { stripe: true, testMode: false, bank: null } };
@@ -18,8 +19,8 @@ function open(b: MyBalance, refunds: unknown[] = []) {
   TestBed.configureTestingModule({
     providers: [provideRouter([]),
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
-      { provide: Session, useValue: { me: signal(me), member: async () => me, load: async () => me } },
-      { provide: Api, useValue: { get: (path: string) => of(path === '/api/balance' ? b : path === '/api/cards' ? { cards: [] } : path === '/api/refunds' ? { refunds } : []), post: () => of({}) } }],
+      { provide: Session, useValue: { me: signal(me), member: async () => me, load: async () => me, cardsDown: () => null } },
+      { provide: Api, useValue: fakeApi({ get: (path: string) => of(path === '/api/balance' ? b : path === '/api/cards' ? { cards: [] } : path === '/api/refunds' ? { refunds } : []), post: () => of({}) }) }],
   });
   const fixture = TestBed.createComponent(BalancePage);
   fixture.detectChanges();

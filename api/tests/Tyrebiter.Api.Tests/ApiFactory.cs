@@ -66,6 +66,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Live:EveryMs", "0");
         builder.UseSetting("Tally:EveryMs", "0");
         builder.UseSetting("Db:Warm", "0");
+        // nothing's looked at by itself (whether the database answers, whether people could bid, who isn't answering): a test that's about it does
+        builder.UseSetting("Pulse:EveryMs", "0");
+        builder.UseSetting("Outside:EveryMs", "0");
         builder.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> { ["Logging:LogLevel:Default"] = "Warning" }));
         // the site's own pages (Site health's self-test, the SEO audit) answer here, never from the internet
         builder.ConfigureTestServices((s) =>

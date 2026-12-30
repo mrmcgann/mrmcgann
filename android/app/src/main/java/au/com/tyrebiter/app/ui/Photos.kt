@@ -1,10 +1,16 @@
 package au.com.tyrebiter.app.ui
 
 import au.com.tyrebiter.app.data.PhotoSizes
+import coil3.intercept.Interceptor
 import coil3.map.Mapper
+import coil3.network.HttpException
+import coil3.request.ErrorResult
+import coil3.request.ImageResult
 import coil3.request.Options
 import coil3.size.Size
 import coil3.size.pxOrElse
+import kotlinx.coroutines.delay
+import java.io.IOException
 
 /**
  * Every picture the app loads, asked for at the size Coil measured for it (data/Photos.kt; src/lib/photoSizes.ts): a
@@ -22,5 +28,27 @@ class SizedPhotoMapper(private val photos: PhotoSizes) : Mapper<String, String> 
         val h = size.height.pxOrElse { 0 }.toDouble()
         if (w <= 0 && h <= 0) return url
         return photos.sized(url, w, h) ?: url
+    }
+}
+
+/**
+ * A picture that couldn't be had is asked for again a moment later, once Tyrebiter can be reached ([reached] waits for that),
+ * for as long as it's on the screen. One that isn't there at all is given up on. The iPhone app's RemotePhoto does the same.
+ */
+class PhotosAgain(private val reached: suspend () -> Unit) : Interceptor {
+    override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
+        var result = chain.proceed()
+        repeat(3) {
+            if (!lost(result)) return result
+            delay(2_000)
+            reached()
+            result = chain.proceed()
+        }
+        return result
+    }
+
+    private fun lost(result: ImageResult): Boolean = when (val why = (result as? ErrorResult)?.throwable) {
+        is HttpException -> why.response.code >= 500
+        else -> why is IOException
     }
 }

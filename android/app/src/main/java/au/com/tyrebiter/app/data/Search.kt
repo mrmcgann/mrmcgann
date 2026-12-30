@@ -384,7 +384,7 @@ data class UpdateWords(val title: String = "Time for an update.", val line: Stri
 
 /** The search bar's suggestions for what's been typed (cached at the edge for 30 seconds). */
 suspend fun TyrebiterApi.suggest(text: String): List<Suggestion> =
-    TyrebiterApi.json.decodeFromString(ListSerializer(Suggestion.serializer()), publicGet("/api/lots/search/suggest?text=${TyrebiterApi.enc(text)}"))
+    TyrebiterApi.json.decodeFromString(ListSerializer(Suggestion.serializer()), publicGet("/api/lots/search/suggest?text=${TyrebiterApi.enc(text)}", once = true))
 
 /** Save a search, for an alert when something new matches (the API names it from its filters). */
 suspend fun TyrebiterApi.saveSearch(filters: Map<String, String>, label: String) {
@@ -395,7 +395,7 @@ suspend fun TyrebiterApi.saveSearch(filters: Map<String, String>, label: String)
 }
 
 /** What the app needs to know at start-up. */
-suspend fun TyrebiterApi.appConfig(): AppConfig = TyrebiterApi.json.decodeFromString(AppConfig.serializer(), publicGet("/api/app/config"))
+suspend fun TyrebiterApi.appConfig(): AppConfig = TyrebiterApi.json.decodeFromString(AppConfig.serializer(), publicGet("/api/app/config", beside = true))
 
 /** A search's filters as the API sent them (values as text, the way the website's links write them). */
 internal fun filtersOf(raw: Map<String, JsonElement>): Map<String, String> = raw.mapNotNull { (k, v) ->

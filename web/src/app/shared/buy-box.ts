@@ -8,7 +8,7 @@ import { consumerRights } from '@/lib/listing';
 import { BID_GATE, BID_WORDS, BUY_NOW, BUY_ONLY, CLOSED_WORDS, availableLine, boughtLine, olderCopy, payWays, soldCountLine } from '@/lib/buyWords';
 import { Api, type CardLot } from '../core/api';
 import type { Me } from '../core/session';
-import { errorText } from '../core/errors';
+import { errorText, termsFirst } from '../core/errors';
 import { Countdown } from './countdown';
 import { Modal } from './modal';
 import { WatchButton } from './watch-button';
@@ -204,7 +204,7 @@ export class BuyBox {
   /** What's left, from the edge (it keeps the listing a second or two): never from a copy older than the one shown. */
   private async sync() {
     try {
-      const next = await firstValueFrom(this.api.get<Partial<Live>>(`/api/lots/${this.lot().id}/live`));
+      const next = await firstValueFrom(this.api.poll<Partial<Live>>(`/api/lots/${this.lot().id}/live`));
       this.live.update((prev) => (olderCopy(next, prev) ? prev
         : { status: next.status ?? prev.status, ends_at: next.ends_at ?? prev.ends_at, quantity: Number(next.quantity ?? prev.quantity) || 1,
             quantity_sold: Number(next.quantity_sold ?? prev.quantity_sold) || 0, rev: next.rev ?? prev.rev }));
@@ -244,7 +244,7 @@ export class BuyBox {
       this.changed.emit();
       await this.router.navigate(['/account/invoices', d.invoiceId]);
     } catch (x) {
-      if ((x as { status?: number }).status === 409) { this.buying.set(null); this.termsOpen.set(true); return; }
+      if (termsFirst(x)) { this.buying.set(null); this.termsOpen.set(true); return; }
       this.msg.set({ ok: false, text: errorText(x) });
       void this.sync();
     } finally {

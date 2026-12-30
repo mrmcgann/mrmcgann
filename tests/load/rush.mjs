@@ -6,10 +6,12 @@
 //   snipe     hundreds of members bidding on one listing in its last seconds
 //   closing   thousands of auctions closing at the same moment
 //   flood     far more people at once than the machine can serve: what do they get, and does it recover?
+//   break     the database gone, stuck and slow in the middle of it (the API on tests/breaks/cable.mjs: README.md)
 //   each      each kind of page by itself: what one costs the API and the database
 //
 // Everything goes through HTTP as Fastly sends it, each visitor with an address of their own. Nothing is mocked but the
 // card and text companies (test mode).
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import zlib from 'node:zlib';
@@ -38,6 +40,8 @@ function call(method, path, { member, body, visitor, secret, timeout = 60_000 } 
     else if (SQUEEZE !== 'none') headers['Accept-Encoding'] = SQUEEZE; // as the edge asks, for everyone
     if (secret) headers.Authorization = `Bearer ${secret}`;
     if (text !== null) Object.assign(headers, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(text) });
+    // (every press carries a key of its own, as the website and both apps send one: Endpoints/Once.cs)
+    if (member && method === 'POST' && !path.endsWith('/view')) headers['Idempotency-Key'] = randomUUID();
     const from = performance.now();
     const req = http.request({ host: target.hostname, port: target.port, method, path, headers, agent, timeout }, (res) => {
       const parts = [];
@@ -264,7 +268,8 @@ if (run('snipe')) {
 
 if (run('closing')) {
   const many = Number(option('closings', 3000));
-  // A Sunday evening: thousands of auctions picked to close at the same o'clock
+  // A Sunday evening: thousands of auctions picked to close at the same o'clock (a moment ago, so once the last bid's older than that)
+  await new Promise((next) => setTimeout(next, 1500));
   await db.query(`set session_replication_role = replica`);
   const due = (await db.query(`update lots set ends_at = now() - interval '1 second' where id in (select id from lots where status = 'live' and id > $1 and method = 'auction' and bid_count > 0 and ends_at > now() + interval '1 day' order by id desc limit $2) returning id`, [LOT0, many])).rowCount;
   await db.query(`set session_replication_role = origin`);
@@ -306,6 +311,54 @@ if (run('flood')) {
   results.push(await crowd(`Far too many at once: ${many.toLocaleString()} people`, many, Math.min(SECONDS, 20), look));
   await new Promise((next) => setTimeout(next, 2000));
   results.push(await crowd('Two seconds later, back to normal', 8, 5, look));
+}
+
+if (run('break')) {
+  const cable = option('cable', 'http://127.0.0.1:5098/5434');
+  const [FINE, AWAY, BACK] = [8, 20, 14]; // seconds of each
+  for (const [mode, what] of [['cut', 'gone'], ['hang', 'stuck'], ['slow?ms=300', 'slow (0.3 s more each way)']]) {
+    const seen = [];
+    let going = true;
+    const from = performance.now();
+    const at = () => (performance.now() - from) / 1000;
+    const set = async (m) => { if (!(await fetch(`${cable}/${m}`, { method: 'POST' })).ok) throw new Error(`The cable (${cable}) didn't take ${m}`); };
+    const note = (kind, r) => (seen.push({ kind, at: at() - r.ms / 1000, end: at(), ok: r.status >= 200 && r.status < 300, status: r.status, ms: r.ms }), r);
+    setTimeout(() => set(mode), FINE * 1000);
+    setTimeout(() => set('ok'), (FINE + AWAY) * 1000);
+    setTimeout(() => (going = false), (FINE + AWAY + BACK) * 1000);
+    await Promise.all(Array.from({ length: PEOPLE }, async (_, i) => {
+      const visitor = address();
+      // (somebody told to wait does, for a second, as the website and the apps do)
+      while (going) {
+        await (i % 3 ? look : membersDo)((kind, r) => note(kind, r), i, visitor);
+        if (seen.at(-1)?.status === 503) await new Promise((next) => setTimeout(next, 1000));
+      }
+    }));
+    const mended = FINE + AWAY;
+    const phases = { before: seen.filter((s) => s.at < FINE), [what]: seen.filter((s) => s.at >= FINE + 3 && s.at < mended), after: seen.filter((s) => s.at >= mended + 3) };
+    // how long until (nearly) everyone asking was answered again
+    let normal = null;
+    for (let t = mended; t < mended + BACK && normal === null; t += 0.25) {
+      const some = seen.filter((s) => s.at >= t && s.at < t + 1);
+      if (some.length > 0 && some.filter((s) => s.ok || s.status === 400).length / some.length >= 0.98) normal = Math.round((t - mended) * 100) / 100;
+    }
+    const rows = [];
+    for (const [phase, list] of Object.entries(phases)) {
+      for (const kind of ['a search', 'a listing', 'a live price', 'the home page', 'who I am', 'my side of a listing', 'a look counted', 'a bid']) {
+        const some = list.filter((s) => s.kind === kind);
+        if (some.length === 0) continue;
+        const t = stats(some.map((s) => s.ms));
+        const said = {};
+        for (const s of some) said[s.status] = (said[s.status] ?? 0) + 1;
+        rows.push({ phase, what: kind, n: some.length, answered: `${Math.round((some.filter((s) => s.ok).length / some.length) * 100)}%`, p50: t.p50, p95: t.p95, max: t.max, said: Object.entries(said).map(([s, n]) => `${s}: ${n}`).join(', ') });
+      }
+    }
+    const r = { title: `The database ${what} for ${AWAY} seconds, ${PEOPLE} people`, backToNormalSeconds: normal, rows };
+    console.log(`\n${r.title}: everyone's answered again ${normal === null ? 'NOT IN TIME' : `${normal} s`} after it's back`);
+    console.table(rows.map((x) => ({ when: x.phase, what: x.what, n: x.n, answered: x.answered, 'half (ms)': x.p50, '95% (ms)': x.p95, 'worst (ms)': x.max, said: x.said })));
+    results.push(r);
+    await new Promise((next) => setTimeout(next, 3000));
+  }
 }
 
 if (option('save', null)) {

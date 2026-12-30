@@ -3,7 +3,8 @@
 // and the words (members': plain, never the agent model's).
 // node --experimental-strip-types tests/unit/appstatus.test.mjs
 import fs from 'fs';
-import { APP_STATUS, APP_STATUS_TIMES, appBanner, appReach, statusPageFor, troubled } from '../../src/lib/appStatus.ts';
+import { APP_STATUS, APP_STATUS_TIMES, appBanner, appReach, appTop, statusPageFor, troubled } from '../../src/lib/appStatus.ts';
+import { STEADY, TROUBLE } from '../../src/lib/steady.ts';
 import { STATUS_SITE } from '../../src/lib/statusSite.ts';
 import { PAGE_STATES, STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
 import { appConfig } from '../../src/lib/appConfig.ts';
@@ -53,8 +54,16 @@ ok('check: the API answering is fine, even with a check failing or its clock sto
   ['ok', 'check', 'clock'].every((h) => appReach(h, true) === 'fine' && appReach(h, false) === 'fine'));
 ok('check: the API not answering is the banner when the status page answers, else offline',
   ['database', 'unreachable'].every((h) => appReach(h, true) === 'down' && appReach(h, false) === 'offline'));
-ok('times: a check at most every 30 seconds, every minute while the banner is up, 10 seconds each',
-  APP_STATUS_TIMES.gap === 30 && APP_STATUS_TIMES.again === STATUS_SITE_TIMES.refreshSeconds && APP_STATUS_TIMES.again === 60 && APP_STATUS_TIMES.timeout === 10);
+ok("times: a check at most every 10 seconds, then a little later each time while it can't be reached (never more than half a minute), 10 seconds each",
+  APP_STATUS_TIMES.gap === 10 && same(APP_STATUS_TIMES.again, STEADY.reads) && APP_STATUS_TIMES.again.at(-1) === 30 && APP_STATUS_TIMES.again.at(-1) <= STATUS_SITE_TIMES.refreshSeconds && APP_STATUS_TIMES.timeout === 10);
+
+// ---------- across the top: what's wrong, how old what's on the screen is, and what can be pressed ----------
+const top = (found, banner, minutes) => appTop(found, banner, minutes === null ? null : NOW - minutes * 60_000, NOW, () => '9:41 pm');
+const banner = { title: 'Tyrebiter is down', line: 'Looking into it.' }, old = TROUBLE.from.replace('{time}', '9:41 pm');
+ok("top: nothing while all's well and new", top('fine', null, null) === null && top('fine', null, 2) === null);
+ok("top: us, with a way to see what's happening", same(top('down', banner, null), { ...banner, old: null, press: 'status' }) && same(top('down', banner, 5), { ...banner, old, press: 'status' }));
+ok("top: them, with nothing to press: it carries on by itself", same(top('offline', null, 5), { title: APP_STATUS.offline, line: APP_STATUS.offlineLine, old, press: null }));
+ok("top: old on its own can be loaded again", same(top('fine', null, 3), { title: null, line: null, old, press: 'reload' }));
 
 // ---------- the apps' config carries the status page, once it's set up ----------
 const env = { siteUrl: 'https://tyrebiter.com.au', phone: '', supportEmail: '', legalName: '', abn: '', testMode: false, stripe: false, sms: false, iosStore: null, androidStore: null };

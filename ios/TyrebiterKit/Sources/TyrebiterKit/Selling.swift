@@ -506,7 +506,16 @@ public struct PlanCovered: Decodable, Sendable, Hashable {
 
 /// How a plan's paid for: from the balance, on the business's monthly account, with a saved card, or a new card in Stripe's
 /// own sheet.
-public enum PlanPay: Sendable, Hashable { case balance, account, saved(card: Int64), newCard }
+public enum PlanPay: Sendable, Hashable {
+    case balance, account, saved(card: Int64), newCard
+
+    public var isCard: Bool {
+        switch self {
+        case .saved, .newCard: true
+        case .balance, .account: false
+        }
+    }
+}
 
 /// The plan picker's view of a listing (GET /api/listing-fee?lotId=): its band and the band's words, its own prices,
 /// what it has and what's been paid, how long it runs, its subtitle, and every way there is to pay.
@@ -949,7 +958,7 @@ extension TyrebiterAPI {
             struct Prices: Decodable { var classified_days: JSON? }
             var prices: Prices?
         }
-        let days = ((try? await get("/api/app/config")).flatMap { try? JSONDecoder().decode(Config.self, from: $0) })?.prices?.classified_days?.jsNumber ?? 0
+        let days = ((try? await get("/api/app/config", beside: true)).flatMap { try? JSONDecoder().decode(Config.self, from: $0) })?.prices?.classified_days?.jsNumber ?? 0
         return days > 0 && days.isFinite ? Int(days) : 90
     }
 

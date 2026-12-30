@@ -21,7 +21,7 @@ public sealed class HealthOptions
 
 /// <summary>
 /// Site health (src/lib/health.ts), every minute from the clock (and from the sender when the clock has stopped): the
-/// database's measurements, this copy's setup, and the site loaded from outside every 5 minutes, through the website's
+/// database's measurements, this copy's setup, and the site loaded from outside, through the website's
 /// rules (HealthChecks.cs, worded for Google Cloud); saved, every change logged, and admins told when something breaks
 /// or recovers (one alert per check per half hour). If the database itself can't be reached, one email goes straight out.
 /// </summary>
@@ -77,6 +77,8 @@ public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<H
         await db.ScalarAsync(Caller.Service, """
             insert into health_marks (key, at, value) values ('probe', $1, $2) on conflict (key) do update set at = excluded.at, value = excluded.value
             """, [now, Db.Json(probe.ToJsonString())], cancel);
+        // whether people could get in at all, for auctions due to close now (migration 176)
+        await db.ScalarAsync(Caller.Service, "select site_door($1)::text", [pages.All((p) => (int)p["status"]! is >= 200 and < 400)], cancel);
         return probe;
     }
 
@@ -107,7 +109,8 @@ public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<H
 
     /// <summary>
     /// runHealth() with its choice of probing our own pages from outside: always (an admin pressed Run checks now), never
-    /// (Site health opened with checks already there), or when the last probe is over 4.5 minutes old (null).
+    /// (Site health opened with checks already there), or when the last probe is most of a minute old (null): each minute, so
+    /// one that's gone on is known for what it is.
     /// </summary>
     public async Task<HealthRun> RunChecksAsync(DateTimeOffset now, bool? probe = null, CancellationToken cancel = default)
     {
@@ -152,7 +155,7 @@ public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<H
             log.LogWarning(e, "The holidays and licence checks were skipped");
         }
         var last = (snapshot["marks"] as JsonObject)?["probe"]?["value"] as JsonObject;
-        if (probe != false && (probe == true || last is null || !Js.Truthy(last["at"]) || now.ToUnixTimeMilliseconds() - Js.DateMs(Js.String(last["at"])) > 4.5 * 60_000))
+        if (probe != false && (probe == true || last is null || !Js.Truthy(last["at"]) || now.ToUnixTimeMilliseconds() - Js.DateMs(Js.String(last["at"])) > 45_000))
         {
             try
             {

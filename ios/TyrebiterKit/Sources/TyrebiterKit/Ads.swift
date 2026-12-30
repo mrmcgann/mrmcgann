@@ -447,21 +447,21 @@ public enum AdLines {
 
 extension TyrebiterAPI {
     /// GET /api/ads: the spots' settings and the banners running now (the same for everyone, a minute at the edge).
-    public func ads() async throws -> AdsData { try decode(AdsData.self, try await get("/api/ads")) }
+    public func ads() async throws -> AdsData { try decode(AdsData.self, try await get("/api/ads", beside: true)) }
 
     /// GET /api/ads/mine (migration 149): the Dealer Ads this member's in the audience of, by why; only while they're logged in.
     public func adsMine() async throws -> AdAudience { try decode(AdAudience.self, try await call("GET", "/api/ads/mine")) }
 
     /// POST /api/ads/seen: a view counted, saying it's the app; nothing comes back, and a failure is let go.
     public func adSeen(_ body: JSON) async {
-        _ = try? await raw("POST", "/api/ads/seen", body: body, token: nil)
+        _ = try? await raw("POST", "/api/ads/seen", body: body, token: nil, once: true)
     }
 
     /// POST /api/ads/click: a tap counted, and where it goes (our page on the site's address, or the advertiser's);
     /// none for an ad that isn't running any more, or when Tyrebiter can't be reached.
     public func adClick(_ body: JSON) async -> String? {
         struct Go: Decodable { var go: String? }
-        guard let (data, status) = try? await raw("POST", "/api/ads/click", body: body, token: nil), (200..<300).contains(status) else { return nil }
+        guard let (data, status) = try? await raw("POST", "/api/ads/click", body: body, token: nil, once: true), (200..<300).contains(status) else { return nil }
         return (try? JSONDecoder().decode(Go.self, from: data))?.go
     }
 

@@ -140,6 +140,7 @@
    "offer_not_found": "We couldn't find that offer.",
    "offer_not_pending": "That offer is no longer pending.",
    "offers_closed": "The offer period has closed.",
+   "once_done": "That's already gone through, so we haven't done it again. Refresh to see it.",
    "own_listing": "That's your own listing.",
    "own_vehicle": "Sellers (and anyone using the seller's mobile number) can't bid on their own vehicle.",
    "plan_cancelled": "You've stopped paying for your store, so its package can't change. Once it's ended, choose a package and pay again.",

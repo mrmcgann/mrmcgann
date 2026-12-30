@@ -105,6 +105,12 @@ public sealed class HttpSearchEngine : ISearchEngine
         return req;
     }
 
+    /// <summary>
+    /// A search is worth nothing late (the database answers instead), so it's given a little less than whoever asked waits: one
+    /// that's slow counts against the engine, and after a few it's left alone a while (Services/Outside.cs).
+    /// </summary>
+    private void Soon(HttpRequestMessage req) => req.Options.Set(Services.Outside.Within, Math.Max(150, options.SearchTimeoutMs - 100));
+
     private static StringContent Json(JsonNode body) => new(body.ToJsonString(), Encoding.UTF8, "application/json");
 
     private static async Task<JsonObject> ReadAsync(HttpResponseMessage res, string what, CancellationToken ct)
@@ -118,6 +124,7 @@ public sealed class HttpSearchEngine : ISearchEngine
     public async Task<JsonObject> SearchAsync(JsonObject body, CancellationToken ct = default)
     {
         using var req = Request(HttpMethod.Post, $"{Uri.EscapeDataString(Alias)}/_search", Json(body));
+        Soon(req);
         using var res = await http.SendAsync(req, ct);
         return await ReadAsync(res, "a search", ct);
     }
@@ -129,6 +136,7 @@ public sealed class HttpSearchEngine : ISearchEngine
         var lines = new StringBuilder();
         foreach (var body in bodies) lines.Append("{}\n").Append(body.ToJsonString()).Append('\n');
         using var req = Request(HttpMethod.Post, $"{Uri.EscapeDataString(Alias)}/_msearch", new StringContent(lines.ToString(), Encoding.UTF8, "application/x-ndjson"));
+        Soon(req);
         using var res = await http.SendAsync(req, ct);
         var answers = (await ReadAsync(res, "several searches", ct))["responses"] as JsonArray ?? [];
         if (answers.Count != bodies.Count) throw new SearchEngineException($"The search engine answered {answers.Count} of {bodies.Count} searches.");

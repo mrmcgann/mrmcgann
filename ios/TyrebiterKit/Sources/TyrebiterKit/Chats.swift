@@ -396,7 +396,7 @@ extension TyrebiterAPI {
 
     /// A chat, with only its messages after `after` (all of them without it); what they've seen is marked.
     public func readChat(_ id: Int, after: Int? = nil) async throws -> ChatDoc {
-        try decode(ChatDoc.self, try await call("GET", "/api/chats/\(id)" + (after.map { $0 > 0 ? "?after=\($0)" : "" } ?? "")))
+        try decode(ChatDoc.self, try await call("GET", "/api/chats/\(id)" + (after.map { $0 > 0 ? "?after=\($0)" : "" } ?? ""), once: (after ?? 0) > 0))
     }
 
     /// A message written in it.

@@ -4612,8 +4612,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
 
 // ---------- matching with Stripe (migration 72): each of Stripe's balance lines kept once, its fees and payouts posted, the rest matched or left for a person ----------
 {
-  const now = Number((await c.query(`select extract(epoch from now())::bigint n`)).rows[0].n);
-  let at = now - 3600;
+  // (an hour ago, or since this month began)
+  let at = Number((await c.query(`select extract(epoch from greatest(now() - interval '1 hour', date_trunc('month', now(), 'Australia/Brisbane')))::bigint n`)).rows[0].n);
   // a balance transaction as the API sends it (amounts in cents)
   const line = (id, o) => ({ id, created: (at += 60), currency: 'aud', fee: 0, fee_gst: 0, description: null, source: null, intent: null, invoice: null, ...o, net: (o.amount || 0) - (o.fee || 0) });
   const keep = async (l) => (await as('service', `select stripe_line($1::jsonb) x`, [JSON.stringify(l)]));
@@ -10568,8 +10568,9 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const E2 = r.rows?.[0]?.e;
   const after = (await c.query(`select id, ends_at, status from lots where id = any($1) order by id`, [[L1, L2, L3, L4, L5]])).rows;
   const moved = (id) => after.find((x) => x.id === id).ends_at.getTime() - before.find((x) => x.id === id).ends_at.getTime();
+  // (due ten minutes into its window, so it closes ten minutes after the first of them could: an hour from now, and ten minutes)
   ok('extend: moved later by the hours, and at least an hour from now', E?.listings === 1 && Math.abs(moved(L1) - 2 * 3600_000) < 1000 && E2?.listings === 1
-    && Math.abs(after.find((x) => x.id === L2).ends_at.getTime() - (Date.now() + 3600_000)) < 60_000, JSON.stringify([E, E2, after]));
+    && Math.abs(after.find((x) => x.id === L2).ends_at.getTime() - (Date.now() + 70 * 60_000)) < 60_000, JSON.stringify([E, E2, after]));
   ok("extend: never a sale that's closed, an asking price, or one due later", after.find((x) => x.id === L3).status === 'sold'
     && (await c.query(`select count(*) n from closing_extension_lots where lot_id = any($1)`, [[L3, L4, L5]])).rows[0].n === '0');
   q = await c.query(`select user_id, kind, title, body from outbox where dedupe_key like $1 and channel = 'email' order by id`, [`extended%:${L1}:%`]);
@@ -11073,7 +11074,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('pace: what was said about it goes with it', r.rows[0].behind_since === null && r.rows[0].behind_noted_at === null && r.rows[0].behind_note === null, JSON.stringify(r.rows));
 
   // the report, the morning after its last day: to their account (the bell and email), once
-  const told = async (id) => (await c.query(`select title, body from notifications where user_id = $1 and link = $2 order by id`, [U.A, `/account/advertising?c=${id}`])).rows;
+  const told = async (id) => (await c.query(`select title, body from notifications where user_id = $1 and link = $2 order by created_at`, [U.A, `/account/advertising?c=${id}`])).rows;
   r = await as('service', `select ad_campaign_sweep(${at(10, '8 hours')}) s`); ok('report: not before 9 am', (await told(CAMP)).length === 0, JSON.stringify(r.rows));
   r = await as('service', `select ad_campaign_sweep(${at(10, '9 hours 5 minutes')}) s`); let t = await told(CAMP);
   ok('report: from 9 am the day after its last day, to their account', r.rows?.[0]?.s?.reports >= 1 && t.length === 1 && t[0].title === `Your ad campaign ${ref(CAMP)} has finished`
@@ -12708,10 +12709,14 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const X3 = T?.[0]?.id;
   ok('autopay: the charge on its new card', T?.length === 1 && T[0].method === 'pm_ab133_two' && T[0].tries === 1, JSON.stringify(T));
   ok('autopay: Stripe didn\'t answer: tried again', await svc(`select autopay_result($1, 'error') x`, [X3]) === 'charging');
+  // (five minutes on, by the clock this is told, whenever it's run)
+  const fiveOn = () => c.query(`update autopay_charges set lease_until = '2027-01-21 09:15+10' where id = $1 and status = 'charging'`, [X3]);
+  await fiveOn();
   for (let i = 2; i <= 6; i++) {
     T = await svc(`select autopay_take($1) x`, [`2027-01-21 ${String(9 + i).padStart(2, '0')}:00+10`]);
     if (!(T?.length === 1 && T[0].tries === i)) { ok(`autopay: try ${i}`, false, JSON.stringify(T)); break; }
     await svc(`select autopay_result($1, 'error') x`, [X3]);
+    await fiveOn();
   }
   await svc(`select autopay_take('2027-01-21 17:00+10') x`);
   q = (await c.query(`select status, failure from autopay_charges where id = $1`, [X3])).rows[0];
@@ -14055,7 +14060,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   };
   const x0 = async (who, sql, params) => { const r = await as(who, sql, params); return { r, x: r.rows?.[0]?.x }; };
   const outbox = async (key) => (await c.query(`select title, body, link from outbox where dedupe_key like $1 order by id limit 1`, [key + ':%'])).rows[0] || {};
-  const note = async (who, title) => (await c.query(`select body from notifications where user_id = $1 and title = $2 order by id desc limit 1`, [U[who], title])).rows[0]?.body || '';
+  const note = async (who, title) => (await c.query(`select body from notifications where user_id = $1 and title = $2 order by created_at desc limit 1`, [U[who], title])).rows[0]?.body || '';
   const books0 = (await as('service', `select ledger_check() x`)).rows?.[0]?.x || {};
 
   // ---- a sale that falls through: Rita applies, Ben agrees, and it's cancelled at once ----
@@ -17202,7 +17207,8 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('staff: only our team', (await one('HRB', `select admin_vehicle_checks()`)).error === 'not_admin' && (await one('HRB', `select admin_vehicle_costs('{}')`)).error === 'not_admin' && (await one('HRB', `select admin_vehicle_switch('checks', false)`)).error === 'not_admin');
   q = await one('ADM', `select admin_vehicle_checks()`);
   ok('staff: what\'s on and why not, each price, two months, and the latest reports', q.checks.on === false && q.checks.off.why === 'costs' && q.reports.on === true && q.reports.off === null && q.costs.report === 12.5 && q.prices.length === 26 && q.prices.find((y) => y.product === 'service.report').covered === true
-    && q.months.length === 2 && q.months[0].reports.n === 1 && q.months[0].reports.cost === 12.5 && q.months[0].sold.find((y) => y.kind === 'report')?.refunded === 3 && q.latest.length >= 3 && q.latest.every((y) => !('content' in y)) && q.partners.mechanic >= 1, JSON.stringify(q).slice(0, 1500));
+    // (whichever of the two months it was, if one's only just begun)
+    && q.months.length === 2 && q.months.some((m) => m.reports.n === 1 && m.reports.cost === 12.5) && q.months.reduce((n, m) => n + (m.sold.find((y) => y.kind === 'report')?.refunded ?? 0), 0) === 3 && q.latest.length >= 3 && q.latest.every((y) => !('content' in y)) && q.partners.mechanic >= 1, JSON.stringify(q).slice(0, 1500));
   r = await one('ADM', `select admin_vehicle_costs('{"records": "6", "owing": "2.625", "report": "12.5"}', true)`);
   ok('staff: a cost checked first: which prices wouldn\'t cover it, and the least each could be', r.dry === true && r.checks === false && r.report === true && r.short.some((y) => y.name === 'Basic asking-price listing' && y.band_words === 'Under $5,000' && y.amount === 9 && y.least === 16.09)
     && (await c.query(`select value from settings where key = 'vehicle_costs'`)).rows[0].value.records === undefined, JSON.stringify(r));
@@ -18360,7 +18366,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   }
   r = await as('ADM', `select admin_store_pin_off(${S}, '  It is on somebody''s house. ') x`);
   ok('pins: taken off by our team', !r.error && r.rows[0].x.ok === true && r.rows[0].x.slug === 'paperbark-trucks' && (await pin()) === null, r.error);
-  q = (await c.query(`select title, body, link from notifications where user_id = $1 and title like '%pin%' order by id desc limit 1`, [U.PN1])).rows[0];
+  q = (await c.query(`select title, body, link from notifications where user_id = $1 and title like '%pin%' order by created_at desc limit 1`, [U.PN1])).rows[0];
   ok('pins: its owner told why, and how to put it back', q?.title === "We've taken your pin off the map" && q.link === '/account/store'
     && q.body === "Buyers don't see a map with Paperbark Trucks on it any more: It is on somebody's house. Your address still shows. You can put the pin where your business is on Your store.", JSON.stringify(q));
   q = (await c.query(`select actor, detail from store_activity where store_id = ${S} and action = 'pin_off'`)).rows;
@@ -18693,7 +18699,8 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('checks: a flag that was right', r.x?.cleared === true && (await one(`select cleared_right from screen_checks where id = $1`, [flagId])) === true, JSON.stringify(r));
 
   // ---- how good they are
-  await c.query(`update screen_checks set checked_at = now() - interval '2 days' where item = any ($1::text[]) and current and status = 'done'`, [[...LOTS, FLAG].map(String)]);
+  // (every one of them two days ago, whenever this is run)
+  await c.query(`update screen_checks set checked_at = now() - interval '2 days' where status = 'done'`);
   r = await staff(S.SAF, `select admin_checks()`);
   const page = r.x ?? {};
   ok('checks page: what it checked and what came of its flags', page.checked?.listing === 17 && same(page.flags, { n: 1, fine: 0, gone: 0, right: 1, waiting: 0 }), JSON.stringify([r.error, page.checked, page.flags]));
@@ -18781,6 +18788,8 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   // the spreadsheet, and the tidy-up
   r = await staff(S.SUP, `select admin_waits_csv()`);
   ok('waits: the spreadsheet, a row a month and kind, in the queue\'s words', r.x?.head?.length === 9 && r.x.rows.some((x) => x[1] === 'Message' && x[2] === 2) && !JSON.stringify(r.x).includes('Lee'), JSON.stringify(r.error ?? r.x));
+  // (the others left yesterday, whenever this is run)
+  await c.query(`update queue_waits set came = now() - interval '4 days', ready = null, due = now() - interval '2 days', left_at = now() - interval '1 day' where kind = 'apiapp' and left_at is not null`);
   await c.query(`update queue_waits set left_at = now() - interval '91 days', came = now() - interval '92 days' where item = 't1'`);
   await c.query(`update queue_waits set left_at = now() - interval '26 months', came = now() - interval '27 months' where item = 't2'`);
   r = await one(`select queue_waits_prune()`);
@@ -19308,6 +19317,225 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`delete from saved_searches where user_id = any($1)`, [[U.M175, U.N175]]);
   await put(`delete from lots where id between $1 and $2`, [LOT, LOT + 20]);
   q = await apart(); ok('rush: and still exactly what\'s for sale', q.length === 0, JSON.stringify(q.slice(0, 10)));
+}
+
+// ---------- when something breaks (migration 176): a press done once, a log-in kept, a card payment Stripe didn't answer about, auctions nobody could bid on, and who isn't answering ----------
+{
+  let r; let q;
+  const one = async (sql, params = []) => Object.values((await c.query(sql, params)).rows[0] ?? {})[0];
+  const svc = async (sql, params = []) => { const x = await as('service', sql, params); return x.error ? { error: x.error } : Object.values(x.rows[0] ?? {})[0]; };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const lotOf = async (title, { left = '5 days', status = 'live', method = 'auction', seller = U.PLS, category = 'car-parts' } = {}) => {
+    const id = Number(await one(`select nextval('lot_number_seq')::bigint`));
+    await c.query(`set session_replication_role = replica`);
+    await c.query(`insert into lots (id, status, title, category, state, start_price, current_bid, bid_count, method, seller_id, starts_at, ends_at, published_at, has_reserve, reserve_met, collect_from, fees)
+      values ($1, $2, $3, $4, 'QLD', 100, 0, 0, $5, $6, now() - interval '3 days', now() + $7::interval, now() - interval '3 days', false, true, 'seller', '{"pay_mode": "direct"}')`, [id, status, title, category, method, seller, left]);
+    await c.query(`insert into lot_private (lot_id) values ($1)`, [id]);
+    await c.query(`set session_replication_role = origin`);
+    return id;
+  };
+
+  // ---- a press, done once: the same name gets the first one's answer, for a day
+  const KEY = 'press-176-0001';
+  ok('once: the first try goes ahead', same(await svc(`select once_start('m:1', $1, 'POST /api/x abc')`, [KEY]), { go: true }));
+  ok("once: tried again while it's still being done, it waits", same(await svc(`select once_start('m:1', $1, 'POST /api/x abc')`, [KEY]), { running: true }));
+  ok("once: one name is one thing", same(await svc(`select once_start('m:1', $1, 'POST /api/x other')`, [KEY]), { other: true }));
+  ok("once: somebody else's name is their own", same(await svc(`select once_start('m:2', $1, 'POST /api/x other')`, [KEY]), { go: true }));
+  await svc(`select once_done('m:1', $1, 200, '{"ok":true}')`, [KEY]);
+  ok('once: done, a try after it gets the first answer', same(await svc(`select once_start('m:1', $1, 'POST /api/x abc')`, [KEY]), { body: '{"ok":true}', status: 200 }));
+  await svc(`select once_done('m:2', $1, null, null)`, [KEY]);
+  ok("once: nothing was done, so the next try does it", same(await svc(`select once_start('m:2', $1, 'POST /api/x other')`, [KEY]), { go: true }));
+  await c.query(`update once_answers set started_at = now() - interval '2 minutes' where who = 'm:2'`);
+  ok('once: a server that stopped part-way never holds it for good', same(await svc(`select once_start('m:2', $1, 'POST /api/x other')`, [KEY]), { go: true, again: true }));
+  ok('once: and its time starts again', same(await svc(`select once_start('m:2', $1, 'POST /api/x other')`, [KEY]), { running: true }));
+  r = await as('service', `select once_start('m:1', 'short', 'x')`); ok('once: a name is 8 to 64 letters, numbers and dashes', !!r.error);
+  // what a press makes carries its name: made twice, it's refused, whatever became of the first answer
+  const named = async (key, sql, params = []) => {
+    await c.query('begin');
+    try { await c.query(`select set_config('tyrebiter.once', $1, true)`, [key]); const x = await c.query(sql, params); await c.query('commit'); return { rows: x.rows }; } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+  const asks = `insert into lot_questions (lot_id, user_id, question) values ($1, $2, $3) returning id`;
+  const QL = await lotOf('Once sample');
+  r = await named(`${U.PLA}:q1`, asks, [QL, U.PLA, 'Does it come with the bolts?']); ok('once: made the first time', r.rows?.length === 1, r.error);
+  r = await named(`${U.PLA}:q1`, asks, [QL, U.PLA, 'Does it come with the bolts?']); ok("once: never made again under the same name", r.error === 'once_done', JSON.stringify(r));
+  r = await named(`${U.PLA}:q2`, asks, [QL, U.PLA, 'And the nuts?']); ok('once: another press is another thing', r.rows?.length === 1, r.error);
+  r = await named(`${U.PLA}:q3`, `insert into lot_questions (lot_id, user_id, question) select $1, $2, x from unnest(array['One?', 'Two?']) x returning id`, [QL, U.PLA]);
+  ok('once: one press can make two at once', r.rows?.length === 2, r.error);
+  r = await c.query(asks, [QL, U.PLA, 'No name at all?']); ok("once: what's made without a name isn't held to one", r.rows.length === 1);
+  q = (await c.query(`select tgrelid::regclass::text t from pg_trigger where tgname = 'aaa_once' order by 1`)).rows.map((x) => x.t);
+  ok('once: what costs or tells somebody something is named', same(q, ['balance_topups', 'balance_withdrawals', 'chat_messages', 'invoices', 'lot_enquiries', 'lot_questions', 'price_offers', 'service_sales', 'trade_dispute_messages']), q.join());
+  // a bid, once, with its answer kept in the bid's own transaction
+  const BL = await lotOf('Once auction');
+  const bid = (key, amount, who = 'PLA') => as(who, `select bid_once($1, $2, $3, false) b`, [key, BL, amount]);
+  r = await bid('bid-176-0001', 150); const first = r.rows?.[0]?.b;
+  ok('once: a bid', !r.error && Number(await one('select current_bid from lots where id = $1', [BL])) === 150, JSON.stringify(r));
+  r = await bid('bid-176-0001', 150);
+  ok('once: sent again, it\'s told what the first one did, and nothing more is bid', same(r.rows?.[0]?.b, first) && Number(await one('select count(*) from bids where lot_id = $1', [BL])) === 1, JSON.stringify(r));
+  r = await bid('bid-176-0002', 120, 'PLB'); ok('once: a refusal is a refusal', !!r.error && Number(await one(`select count(*) from once_claims where key = $1`, [`${U.PLB}:bid-176-0002`])) === 0, JSON.stringify(r));
+  r = await bid('bid-176-0002', 200, 'PLB'); ok('once: and leaves nothing behind, so the next try is a bid', !r.error && Number(await one('select current_bid from lots where id = $1', [BL])) === 200, JSON.stringify(r));
+  r = await as('anon', `select bid_once('bid-176-0003', $1, 300)`, [BL]); ok('once: only logged in', !!r.error);
+  for (const f of [`once_start('a', 'bbbbbbbb', 'c')`, `once_done('a', 'bbbbbbbb', 200, '')`, 'once_prune()']) { r = await as('PLA', `select ${f}`); ok(`once: a member can't call ${f.slice(0, 10)}`, !!r.error); }
+  await c.query(`update once_answers set started_at = now() - interval '25 hours'`); await c.query(`update once_claims set at = now() - interval '25 hours' where key like '%:q%'`);
+  ok('once: kept for a day', Number(await svc('select once_prune()')) === 5 && Number(await one('select count(*) from once_answers')) === 0 && Number(await one(`select count(*) from once_claims`)) === 2, String(await one('select count(*) from once_claims')));
+
+  // ---- a log-in, kept: our own sign-in's refresh token, traded again when the answer with the new one never arrived
+  const h = (s) => `\\x${Buffer.from(s.padEnd(32, '.')).toString('hex')}`;
+  const SES = 'a1760000-0000-4000-8000-0000000000aa';
+  await c.query(`insert into signin.accounts (user_id, email, email_confirmed_at) values ($1, 'ann.154@x.example', now()) on conflict do nothing`, [U.PLA]);
+  const stamp = await one(`select stamp from signin.accounts where user_id = $1`, [U.PLA]);
+  const dev = await one(`insert into signin.devices (user_id, key_hash, name) values ($1, $2, 'A phone') returning id`, [U.PLA, h('device-one')]);
+  const session = async (start) => {
+    await c.query(`delete from signin.sessions where id = $1`, [SES]);
+    await c.query(`insert into signin.sessions (id, user_id, stamp, device_id, aal, amr, ends_at) values ($1, $2, $3, $4, 'aal1', '[]', now() + interval '30 days')`, [SES, U.PLA, stamp, dev]);
+    await c.query(`insert into signin.refresh_tokens (token_hash, session_id) values ($1, $2)`, [h(start), SES]);
+  };
+  const trade = (a, b, device = 'device-one') => svc(`select signin.refresh($1, $2, 10, $3)`, [h(a), h(b), device ? h(device) : null]);
+  const late = (a) => c.query(`update signin.refresh_tokens set used_at = used_at - interval '5 minutes' where token_hash = $1`, [h(a)]);
+  const ended = () => one(`select ended_why from signin.sessions where id = $1`, [SES]);
+  await session('one'); r = await trade('one', 'two'); ok('log-in: traded', r?.session === SES, JSON.stringify(r));
+  await late('one'); r = await trade('one', 'three');
+  ok("log-in: five minutes on, on the same device, with the new one never used, it's traded again (its answer never arrived)", r?.session === SES && (await ended()) === null, JSON.stringify(r));
+  r = await trade('three', 'four'); ok('log-in: and goes on', r?.session === SES, JSON.stringify(r));
+  await late('one'); r = await trade('one', 'five'); ok('log-in: used again once the new one has been, somebody else has it, and it ends', r?.error === 'signInAgain' && (await ended()) === 'reused', JSON.stringify(r));
+  await session('six'); await trade('six', 'seven'); await late('six'); await trade('six', 'eight');
+  r = await trade('seven', 'nine'); ok('log-in: the one that was dropped turning up after all ends it too', r?.error === 'signInAgain' && (await ended()) === 'reused', JSON.stringify(r));
+  await session('ten'); await trade('ten', 'eleven'); await late('ten');
+  r = await trade('ten', 'twelve', 'device-two'); ok('log-in: never on another device', r?.error === 'signInAgain' && (await ended()) === 'reused', JSON.stringify(r));
+  await session('thirteen'); await trade('thirteen', 'fourteen'); await late('thirteen');
+  r = await trade('thirteen', 'fifteen', null); ok("log-in: nor one that doesn't say which", r?.error === 'signInAgain', JSON.stringify(r));
+  await session('sixteen'); await trade('sixteen', 'seventeen'); r = await trade('sixteen', 'eighteen');
+  ok('log-in: two at the same moment are two tabs, as ever', r?.session === SES && (await trade('seventeen', 'nineteen'))?.session === SES && (await trade('eighteen', 'twenty'))?.session === SES);
+  r = await as('PLA', `select signin.refresh('\\x00', '\\x01', 10, null)`); ok("log-in: never a member's to call", !!r.error);
+
+  // ---- a card payment Stripe didn't answer about: kept, asked about, and told what became of it
+  const TOP = (await as('PLA', `select topup_start(50, 'card') t`)).rows?.[0]?.t;
+  const wait = await svc(`select payment_wait_start($1, 'topup', $2, 'your balance', '/account/balance', 'cus_176', 5125, 'topup-card-176')`, [U.PLA, TOP.id]);
+  ok('payments: one nobody knows about yet is kept, once', Number(wait) > 0 && (await svc(`select payment_wait_start($1, 'topup', $2, 'your balance', '/account/balance', 'cus_176', 5125, 'topup-card-176')`, [U.PLA, TOP.id])) === wait, String(wait));
+  ok("payments: while we find out, they aren't let pay again", (await svc(`select payment_wait_open($1, 'topup')`, [U.PLA])) === true && (await svc(`select payment_wait_open($1, 'listing_fee', 5)`, [U.PLA])) === false && (await svc(`select payment_wait_open($1, 'topup')`, [U.PLB])) === false);
+  ok('payments: asked about after 20 seconds, not straight away', (await as('service', 'select * from payment_waits_due()')).rows.length === 0);
+  await c.query(`update payment_waits set next_at = now() where id = $1`, [wait]);
+  r = (await as('service', 'select * from payment_waits_due()')).rows; ok('payments: then by one server at a time', r.length === 1 && r[0].key === 'topup-card-176' && r[0].cents === '5125' && (await as('service', 'select * from payment_waits_due()')).rows.length === 0, JSON.stringify(r));
+  ok("payments: it never went through: the top-up's closed, and they're told their card wasn't charged", (await svc(`select payment_wait_close($1, 'not_taken')`, [wait])) === true && (await one('select status from balance_topups where id = $1', [TOP.id])) === 'cancelled');
+  q = (await c.query(`select title, body, link from notifications where user_id = $1 and title = 'Your card wasn''t charged'`, [U.PLA])).rows[0] ?? {};
+  ok('payments: in words', q.link === '/account/balance'
+    && q.body === "Stripe, who take our card payments, didn't answer when you paid $51.25 for your balance, so we checked with them: it never went through, and your card wasn't charged. Try again when you're ready.", JSON.stringify(q));
+  ok('payments: closed once', (await svc(`select payment_wait_close($1, 'paid', 'pi_x')`, [wait])) === false && (await svc(`select payment_wait_open($1, 'topup')`, [U.PLA])) === false);
+  const before = Number(await one('select balance_of($1)', [U.PLA]));
+  r = await svc(`select record_topup($1, 'pi_late_176')`, [TOP.id]);
+  ok("payments: one that turns up after all still counts, since their card was charged", Number(r?.credited) === 50 && Number(await one('select balance_of($1)', [U.PLA])) === before + 50, JSON.stringify(r));
+  ok('payments: once', (await svc(`select record_topup($1, 'pi_late_176')`, [TOP.id]))?.already === true);
+  const BANK = (await as('PLA', `select topup_start(50, 'bank') t`)).rows?.[0]?.t; await as('PLA', `select cancel_topup($1)`, [BANK.id]);
+  r = await svc(`select record_topup($1, 'bank-176')`, [BANK.id]); ok("payments: a bank payment for one that's closed is still our team's to look at", r?.error === 'topup_closed', JSON.stringify(r));
+  await c.query(`update payment_waits set closed_at = now() - interval '91 days'`); ok('payments: gone after 90 days', Number(await svc('select payment_waits_prune()')) === 1);
+  for (const who of ['anon', 'PLA']) { r = await as(who, 'select * from payment_waits'); ok(`payments: ${who} can't read them`, !!r.error); }
+
+  // ---- auctions nobody could bid on: noticed by the minutes, held, moved, and everyone told
+  await c.query('delete from site_minutes'); await c.query(`delete from health_marks where key = 'site_minutes'`);
+  const at = (mins, secs = 0) => new Date(Math.floor(Date.now() / 60_000) * 60_000 + mins * 60_000 + secs * 1000).toISOString();
+  const minutes = (from, to, m = {}) => svc('select site_minutes_save($1)', [JSON.stringify(Array.from({ length: to - from + 1 }, (_, i) => [at(from + i, 30), m.looks ?? 55, m.missed ?? 0, m.bids ?? 0, m.failed ?? 0, m.asked ?? 100]))]);
+  const check = (mins = 0) => svc('select outage_check($1)', [at(mins, 2)]);
+  ok("outages: with nothing to go by, nothing's held", same(await check(), { hold: false, moving: false }));
+  await minutes(-70, -41);
+  ok('outages: two servers\' minutes add up', !(await svc('select site_minutes_save($1)', [JSON.stringify([[at(-41, 10), 55, 1, 2, 0, 50]])]))?.error && same((await c.query('select looks, missed, bids, asked from site_minutes where minute = $1', [at(-41)])).rows[0], { looks: 110, missed: 1, bids: 2, asked: 150 }));
+  await c.query(`insert into health_marks (key, at, value) values ('site_minutes', now(), jsonb_build_object('worked', $1::text))`, [at(-60)]);
+  r = await check(-40); ok('outages: all well', r.hold === false && r.moving === false && r.bad === 0, JSON.stringify(r));
+  // from 7:20 it doesn't work, for 19 minutes, and the clock can't run either; then it's back
+  await minutes(-40, -40, { looks: 40, missed: 15 }); await minutes(-39, -21, { looks: 0, missed: 55, asked: 0 }); await minutes(-20, -1);
+  await c.query(`delete from clock_runs where started_at between $1 and $2`, [at(-39), at(-20)]);
+  r = await check(-30); ok("outages: while it's going on, nothing closes", r.hold === true && r.bad === 9 && r.noticed === 0, JSON.stringify(r));
+  // what was due: before it, in it, just after it, well after it, an asking price, and one being sold another way
+  const D = { was: await lotOf('Outage: closed before it', { left: '-41 minutes' }), start: await lotOf('Outage: as it stopped', { left: '-38 minutes' }), late: await lotOf('Outage: near its end', { left: '-22 minutes' }),
+    after: await lotOf('Outage: just after', { left: '5 minutes' }), day: await lotOf('Outage: tomorrow', { left: '1 day' }), asking: await lotOf('Outage: asking price', { left: '-30 minutes', method: 'classified' }) };
+  await c.query(`insert into bids (lot_id, bidder_id, amount) values ($1, $2, 120)`, [D.late, U.PLB]); await c.query(`insert into watchlist (user_id, lot_id) values ($1, $2) on conflict do nothing`, [U.PLA, D.late]);
+  await c.query(`set session_replication_role = replica`);
+  const OFF = Number(await one(`insert into price_offers (lot_id, buyer_id, seller_id, n, amount, delivery, ends_at) values ($1, $2, $3, 1, 90, '{}', now() - interval '30 minutes') returning id`, [D.day, U.PLB, U.PLS]));
+  await c.query(`set session_replication_role = origin`);
+  const ends = async (id) => (await c.query('select ends_at from lots where id = $1', [id])).rows[0].ends_at.getTime();
+  const was = {}; for (const k of Object.keys(D)) was[k] = await ends(D[k]);
+  r = await check(0); ok("outages: it's back, and the auctions due then are waiting to be moved", r.hold === false && r.noticed === 1 && r.moving === true, JSON.stringify(r));
+  const O = (await c.query('select * from outages order by id desc limit 1')).rows[0];
+  ok('outages: how long it was, and how much more time', O.minutes === 19 && O.hours === 1 && O.from_at.toISOString() === at(-40) && O.to_at.toISOString() === at(-20) && O.done_at === null, JSON.stringify(O));
+  // (and whatever the tests above left due then)
+  const DUE = Number(await one(`select count(*) from extend_targets($1, $2::timestamptz + interval '30 minutes')`, [O.from_at, O.to_at]));
+  r = await svc('select outage_move(2)'); ok('outages: moved some at a time', r.moved === 2 && r.done === false, JSON.stringify(r));
+  r = await svc('select outage_move(200)'); ok('outages: then the rest', DUE >= 3 && r.moved === DUE - 2 && r.listings === DUE && r.done === true, JSON.stringify(r));
+  const by = {}; for (const k of Object.keys(D)) by[k] = Math.round(((await ends(D[k])) - was[k]) / 60_000);
+  ok('outages: each later by the same, and at least an hour from now; nothing else is touched', by.start === by.late && by.late === by.after && by.start >= 60 && was.start + by.start * 60_000 >= Date.now() + 59 * 60_000 && by.was === 0 && by.day === 0 && by.asking === 0, JSON.stringify(by));
+  ok('outages: an offer that ran out in it has as much longer', Math.abs((await one('select extract(epoch from ends_at - now())::int from price_offers where id = $1', [OFF])) - (by.start - 30) * 60) < 90, String(await one('select ends_at from price_offers where id = $1', [OFF])));
+  q = (await c.query(`select user_id, title from outbox where dedupe_key like $1 and channel = 'email' order by id`, [`extended%:${D.late}:%`])).rows.map((x) => [Object.keys(U).find((k) => U[k] === x.user_id), x.title]);
+  ok('outages: its bidder, its watcher and its seller are told', q.length === 3 && q.some(([u, t]) => u === 'PLB' && t === 'More time to bid: Outage: near its end') && q.some(([u, t]) => u === 'PLA' && /closes later/.test(t)) && q.some(([u, t]) => u === 'PLS' && /^Your auction closes later/.test(t)), JSON.stringify(q));
+  const P = (await as('anon', 'select status_page() s')).rows[0].s.past.find((x) => x.id === Number(O.post_id ?? 0)) ?? (await as('anon', 'select status_page() s')).rows[0].s.past[0];
+  ok('outages: the status page says so by itself', P.title === "Tyrebiter wasn't working" && P.status === 'resolved' && P.impact === 'major'
+    && /^Tyrebiter wasn't working properly for 19 minutes, from \w+day \d{1,2} \w+, \d{1,2}:\d{2} [ap]m \(Brisbane time\)\. It's working again\. We've moved the close of \d+ auctions that were due to close then, or soon after, later by at least 1 hour, so everyone gets a fair chance to bid\.$/.test(P.updates[0].body), JSON.stringify(P));
+  ok('outages: and our team hears', Number(await one(`select count(*) from outbox where dedupe_key like $1 and kind = 'staff'`, [`outage:${O.id}%`])) >= 1);
+  r = await check(0); ok('outages: only once', r.noticed === 0 && r.moving === false && r.hold === false, JSON.stringify(r));
+  // each way a minute can be: the database answers but bids don't; the front door; no word from anyone
+  const worked = (mins) => one('select site_minute_worked($1)', [at(mins)]);
+  await c.query('delete from site_minutes'); await svc('select site_door(true, $1)', [at(-100)]);
+  await minutes(-130, -101, { asked: 90 }); await c.query(`update site_minutes set door = true`);
+  await minutes(-99, -99, { bids: 2, failed: 10 }); await minutes(-98, -98, { bids: 1, failed: 2 }); await minutes(-97, -97, { bids: 30, failed: 3 });
+  ok("outages: bids that don't go in are one, when there's enough of them to tell", (await worked(-99)) === false && (await worked(-98)) === true && (await worked(-97)) === true);
+  await minutes(-96, -96, { asked: 95 }); await minutes(-95, -95, { asked: 4 }); await svc('select site_door(false, $1)', [at(-96)]); await svc('select site_door(false, $1)', [at(-95)]);
+  ok("outages: the front door not opening counts when hardly anyone's getting in", (await worked(-96)) === true && (await worked(-95)) === false);
+  await c.query(`delete from clock_runs where started_at between $1 and $2`, [at(-94), at(-92)]); await c.query(`insert into clock_runs (job, started_at) values ('process', $1)`, [at(-93, 5)]);
+  ok("outages: no word from any server is one, unless the clock ran", (await worked(-94)) === false && (await worked(-93)) === true);
+  ok('outages: an hour, two, four, then a day', same([2, 29, 30, 59, 60, 119, 120, 900].map((m) => m).length, 8) && same((await c.query('select array_agg(outage_hours(m) order by m) a from unnest(array[2, 29, 30, 59, 60, 119, 120, 900]) m')).rows[0].a, [1, 1, 2, 2, 4, 4, 24, 24]));
+  ok('outages: how long in words', same((await c.query('select array_agg(minutes_words(m) order by m) a from unnest(array[1, 19, 60, 61, 125, 180]) m')).rows[0].a, ['1 minute', '19 minutes', '1 hour', '1 hour 1 minute', '2 hours 5 minutes', '3 hours']));
+  // our team can turn it off, and on again it starts afresh
+  await c.query('delete from site_minutes'); await minutes(-30, -11); await minutes(-10, -6, { looks: 0, missed: 50 }); await c.query(`delete from clock_runs where started_at between $1 and $2`, [at(-10), at(0)]);
+  await c.query(`update health_marks set value = jsonb_build_object('worked', $1::text) where key = 'site_minutes'`, [at(-20)]);
+  ok('outages: still down, still held', (await check(0)).hold === true);
+  await c.query(`update settings set value = '{"on": false}' where key = 'outages'`); ok('outages: turned off, nothing waits', (await check(0)).hold === false);
+  await c.query(`update settings set value = '{"on": true}' where key = 'outages'`); await minutes(-1, 0); r = await check(1); ok('outages: on again, only from then', r.hold === false && r.noticed === 0, JSON.stringify(r));
+  await c.query(`delete from site_minutes`); await svc('select site_minutes_save($1)', [JSON.stringify([['2026-01-01T00:00:00Z', 1, 0, 0, 0, 0]])]); ok('outages: minutes are kept five weeks', Number(await svc('select site_minutes_prune()')) === 1);
+  r = await as('anon', `select value from settings where key = 'outages'`); ok("outages: the switch is our team's", r.rows?.length === 0, JSON.stringify(r));
+
+  // ---- who isn't answering: one record for every server, a word on the status page after five minutes, and taken off by itself
+  const say = (x) => svc('select outside_say($1)', [JSON.stringify(x)]);
+  r = await say([{ company: 'stripe', down: true, calls: 5, why: 'no answer in 20 seconds' }]); ok('outside: said once', r.length === 1 && r[0].company === 'stripe' && r[0].calls === 5 && r[0].why === 'no answer in 20 seconds', JSON.stringify(r));
+  r = await say([{ company: 'stripe', down: true, calls: 2 }, { company: 'resend', down: true, calls: 1, why: '503' }]); ok('outside: said by another server, the same spell', r.length === 2 && r[0].calls === 7 && r[0].why === 'no answer in 20 seconds', JSON.stringify(r));
+  // still down, with nobody asking it anything: the last time it let somebody down is when it was, so the clock knows to look
+  await c.query(`update outside_spells set seen_at = now() - interval '2 minutes' where company = 'stripe'`);
+  r = await say([{ company: 'stripe', down: true, calls: 0 }, { company: 'resend', down: true, calls: 1 }]); ok("outside: quiet once nobody's been let down by it for a minute and a half", r[0].quiet === true && r[0].calls === 7 && r[1].quiet === false, JSON.stringify(r));
+  r = await say([{ company: 'stripe', down: true, calls: 1 }]); ok('outside: and not while calls to it are failing', r[0].quiet === false && r[0].calls === 8, JSON.stringify(r));
+  r = await say([{ company: 'resend', down: false }]); ok('outside: back', r.length === 1 && r[0].company === 'stripe');
+  r = await say([{ company: 'resend', down: true, calls: 1 }]); ok('outside: gone again within five minutes is the same spell', r.length === 2 && Number(await one(`select count(*) from outside_spells where company = 'resend'`)) === 1);
+  ok("outside: kept for Site health", (await one(`select jsonb_array_length(value -> 'down') from health_marks where key = 'outside'`)) === 2);
+  const WORDS = { stripe: { title: "Card payments aren't working", parts: ['payments'], body: 'Stripe, who take our card payments, isn\'t answering. PayID still works.', over: 'Card payments are working again.' } };
+  const tell = () => svc('select outside_tell($1)', [JSON.stringify(WORDS)]);
+  await c.query(`update status_posts set resolved_at = now(), status = case kind when 'incident' then 'resolved' else 'completed' end where resolved_at is null`);
+  ok('outside: a hiccup is nobody\'s news', (await tell()) === 0);
+  await c.query(`update outside_spells set from_at = now() - interval '6 minutes'`); ok("outside: after five minutes the status page says so, for what members would notice", (await tell()) === 1 && (await tell()) === 0);
+  q = (await as('anon', 'select status_page() s')).rows[0].s; ok('outside: in the words given', q.state === 'minor' && q.current.length === 1 && q.current[0].title === "Card payments aren't working" && q.parts.find((x) => x.key === 'payments').state === 'minor' && q.current[0].updates[0].body.startsWith('Stripe, who take'), JSON.stringify(q.current));
+  await say([{ company: 'stripe', down: false }]); ok('outside: back a moment, not yet', (await tell()) === 0);
+  await c.query(`update outside_spells set to_at = now() - interval '6 minutes' where company = 'stripe'`); ok('outside: back for five minutes, and it says that too', (await tell()) === 1);
+  q = (await as('anon', 'select status_page() s')).rows[0].s; ok('outside: over', q.state === 'ok' && q.past[0].title === "Card payments aren't working" && q.past[0].updates[0].body === 'Card payments are working again.', JSON.stringify(q.past[0]));
+  // one of our team's own about the same part says it, and isn't closed for them
+  await say([{ company: 'stripe', down: true, calls: 3 }]); await c.query(`update outside_spells set from_at = now() - interval '6 minutes' where to_at is null`);
+  const mine = Number(await one(`insert into status_posts (kind, title, parts, impact, status, created_by) values ('incident', 'Payments trouble', '{payments}', 'major', 'investigating', $1) returning id`, [U.ADM]));
+  ok("outside: never beside one of our team's own", (await tell()) === 0 && Number(await one(`select post_id from outside_spells where company = 'stripe' and to_at is null`)) === mine);
+  await c.query(`update outside_spells set to_at = now() - interval '6 minutes' where company = 'stripe' and to_at is null`);
+  ok("outside: which stays theirs to close", (await tell()) === 0 && (await one('select status from status_posts where id = $1', [mine])) === 'investigating');
+  await c.query(`update status_posts set status = 'resolved', resolved_at = now() where id = $1`, [mine]);
+  await c.query(`update outside_spells set to_at = now() - interval '2 years'`); ok('outside: kept a year', Number(await svc('select outside_prune()')) >= 2);
+  for (const f of [`outside_say('[]')`, 'outside_now()', `outside_tell('{}')`, 'outage_check()', 'outage_move()', `site_door(true)`]) for (const who of ['anon', 'PLA']) { r = await as(who, `select ${f}`); ok(`outside: ${who} can't call ${f.slice(0, 12)}`, !!r.error); }
+
+  // ---- what our team sees of both, and the switch
+  await say([{ company: 'courier', down: true, calls: 9, why: 'no answer in 20 seconds' }]);
+  r = await as('ADM', 'select admin_outages() o'); const AO = r.rows?.[0]?.o;
+  ok('outages: our team sees them', AO?.on === true && AO.least === 2 && AO.after === 30 && AO.recent.some((x) => x.minutes === 19 && x.listings === DUE) && AO.away.length === 1 && AO.away[0].company === 'courier' && AO.away[0].calls === 9, JSON.stringify(r));
+  r = await as('ADM', 'select admin_outages_set(false)'); ok('outages: and can turn it off', !r.error && (await as('ADM', 'select admin_outages() o')).rows[0].o.on === false, String(r.error));
+  r = await as('ADM', 'select admin_outages_set(true)'); ok('outages: and on', !r.error && (await one(`select value from settings where key = 'outages'`)).on === true, String(r.error));
+  for (const who of ['anon', 'PLA']) for (const f of ['admin_outages()', 'admin_outages_set(false)']) { r = await as(who, `select ${f}`); ok(`outages: ${who} can't call ${f}`, !!r.error); }
+
+  // ---- while one way of telling people isn't going, the rest go: what's waiting on it stays where it is in the queue
+  await c.query(`update outbox set status = 'skipped' where status = 'queued'`);
+  const queued = (await c.query(`insert into outbox (channel, to_addr, kind, title, body, priority) values ('email', 'a@example.com', 'account', 'E1', 'x', 1), ('email', 'b@example.com', 'account', 'E2', 'x', 1), ('push', 'tok', 'account', 'P1', 'x', 5), ('sms', '+61400000000', 'health', 'S1', 'x', 5) returning id`)).rows.map((x) => Number(x.id));
+  const claimed = async (args) => (await c.query(`select id from claim_outbox(${args}) order by id`)).rows.map((x) => Number(x.id));
+  ok("outbox: what isn't going stays, and the rest goes", same(await claimed(`2, null, '{email}'`), queued.slice(2)) && same((await c.query('select status, attempts from outbox where id = any($1) order by id', [queued.slice(0, 2)])).rows, [{ status: 'queued', attempts: 0 }, { status: 'queued', attempts: 0 }]));
+  ok('outbox: with nothing in the way, all of it', same(await claimed('10'), queued.slice(0, 2)));
+  await c.query('delete from outbox where id = any($1)', [queued]);
+  await c.query('delete from site_minutes'); await c.query(`delete from health_marks where key in ('site_minutes', 'outside')`); await c.query('delete from outages');
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

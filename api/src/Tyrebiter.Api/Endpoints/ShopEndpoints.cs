@@ -197,6 +197,7 @@ public static class ShopEndpoints
         var go = platform == "shopify"
             ? ShopConnect.ShopifyAuthorize(shop, shops.ShopifyClientId, shops.ShopifyCallback, state)
             : ShopConnect.WooAuthorize(shop, state, shops.WooKeys, $"{shops.Site}/dealer/shop?back=woocommerce");
+        Once.HoldsSecret(ctx);
         return Results.Json(new JsonObject { ["go"] = go, ["link"] = link });
     }
 

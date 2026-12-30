@@ -206,11 +206,18 @@ public interface IMobileCheck
     /// </summary>
     Task<bool> StartAsync(string mobile, string channel = CodeChannels.Sms);
 
+    /// <summary>Whether the code's right. Throws <see cref="MobileCheckException"/> when Twilio doesn't answer, so nobody's told theirs is wrong.</summary>
     Task<bool> CheckAsync(string mobile, string code);
 }
 
 public sealed class MobileCheckException : Exception
 {
+    /// <summary>Twilio didn't answer: nothing's wrong with the number or the code (migration 176).</summary>
+    public bool NoAnswer { get; init; }
+
+    /// <summary>The same, in words that don't blame the member.</summary>
+    public static MobileCheckException Down(Exception? inner = null) => new(Wording.OutsideWords.Line("verify"), inner!) { NoAnswer = true };
+
     public MobileCheckException() { }
 
     public MobileCheckException(string message) : base(message) { }
@@ -243,12 +250,13 @@ public sealed class TwilioVerify(HttpClient http, MessageOptions options) : IMob
         {
             var by = channel == CodeChannels.WhatsApp && WhatsApp ? CodeChannels.WhatsApp : CodeChannels.Sms;
             using var res = await PostAsync("Verifications", new() { ["To"] = E164(mobile), ["Channel"] = by });
+            if ((int)res.StatusCode >= 500) throw MobileCheckException.Down();
             if (!res.IsSuccessStatusCode) throw new MobileCheckException("We couldn't send a code to that number. Check it and try again.");
             return false;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
         {
-            throw new MobileCheckException("We couldn't send a code to that number. Check it and try again.", e);
+            throw MobileCheckException.Down(e);
         }
     }
 
@@ -257,13 +265,14 @@ public sealed class TwilioVerify(HttpClient http, MessageOptions options) : IMob
         try
         {
             using var res = await PostAsync("VerificationCheck", new() { ["To"] = E164(mobile), ["Code"] = code });
+            if ((int)res.StatusCode >= 500) throw MobileCheckException.Down();
             if (!res.IsSuccessStatusCode) return false;
             using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync());
             return doc.RootElement.TryGetProperty("status", out var s) && s.ValueKind == JsonValueKind.String && s.GetString() == "approved";
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
         {
-            return false;
+            throw MobileCheckException.Down(e);
         }
     }
 }

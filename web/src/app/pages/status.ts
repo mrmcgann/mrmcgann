@@ -1,5 +1,5 @@
-import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
+import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
@@ -95,7 +95,9 @@ export class StatusPageView {
   readonly states = PAGE_STATES;
   readonly partStates = PART_STATES;
   /** undefined while it loads, null if it couldn't be */
-  readonly data = toSignal(inject(Api).get<StatusPage>('/api/status').pipe(catchError(() => of(null))), { initialValue: undefined });
+  private readonly api = inject(Api);
+  /** (the server draws what it knows, and says so when that's nothing: this page is never an old copy) */
+  readonly data = toSignal((isPlatformBrowser(inject(PLATFORM_ID)) ? this.api.get<StatusPage>('/api/status') : this.api.extra<StatusPage>('/api/status')).pipe(catchError(() => of(null))), { initialValue: undefined });
   readonly incidents = computed(() => (this.data()?.current ?? []).filter((p: StatusPost) => p.kind === 'incident'));
   readonly planned = computed(() => (this.data()?.current ?? []).filter((p: StatusPost) => p.kind === 'maintenance'));
   readonly parts = computed(() => STATUS_PARTS.map(([key, label]) => ({

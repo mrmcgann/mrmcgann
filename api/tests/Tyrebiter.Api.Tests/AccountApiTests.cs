@@ -26,6 +26,9 @@ internal sealed class FakeEmail : IEmail
 
     public bool Real => true;
 
+    /// <summary>Whoever sends our emails isn't answering: what's sent straight away (a code, a notice) doesn't go.</summary>
+    public bool Gone { get; set; }
+
     public Task<SendResult> SendMailAsync(Wording.Mail mail)
     {
         lock (Batches) Batches.Add([mail]);
@@ -43,6 +46,7 @@ internal sealed class FakeEmail : IEmail
 
     public Task<bool> SendAsync(string to, string subject, string text, string? replyTo = null)
     {
+        if (Gone) return Task.FromResult(false);
         lock (Sent)
         {
             Sent.Add((to, subject, text));

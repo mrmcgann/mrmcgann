@@ -113,7 +113,15 @@ data class MeConfig(
     val signin: String = "supabase",
     /** Google Pay in Stripe's card sheet (migration 132): "production" or "test" while it's set up; null, none. */
     val googlePay: String? = null,
+    /** What isn't working just now, and what to say about it ("stripe": paying by card). */
+    val trouble: List<Trouble> = emptyList(),
 ) {
+    @Serializable
+    data class Trouble(val key: String = "", val line: String = "")
+
+    /** Why a card can't be taken just now; null while one can. */
+    val cardsDown: String? get() = trouble.firstOrNull { it.key == "stripe" }?.line
+
     /** Our own sign-in is on: passkeys and Log-in and security are offered. */
     val ownSignIn: Boolean get() = signin == "own"
 

@@ -217,7 +217,7 @@ struct OfferBox: View {
             sheet = nil
             await changed()
             return nil
-        } catch let f as APIFailure where f.status == 409 {
+        } catch let f as APIFailure where f.isTerms {
             sheet = .terms
             return nil
         } catch {
@@ -235,7 +235,7 @@ struct OfferBox: View {
             await reload()
             if let invoice = done.invoiceId { nav.push(.purchase(id: invoice)) }
             return nil
-        } catch let f as APIFailure where f.status == 409 {
+        } catch let f as APIFailure where f.isTerms {
             sheet = .terms
             return nil
         } catch let f as APIFailure where f.code == "background" {

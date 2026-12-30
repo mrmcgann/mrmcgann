@@ -46,7 +46,7 @@ interface StoreCard { slug: string; name: string; tagline: string | null; logo_u
 export class StoresPage {
   readonly w = STORES_PAGE;
   readonly ink = textOn;
-  private readonly served = toSignal(inject(Api).get<StoreCard[]>('/api/stores').pipe(catchError(() => of([] as StoreCard[]))), { initialValue: null });
+  private readonly served = toSignal(inject(Api).get<StoreCard[]>('/api/stores').pipe(catchError(() => of(null))), { initialValue: null });
   readonly stores = computed(() => this.served());
 
   place(s: StoreCard): string { return storePlace(s); }

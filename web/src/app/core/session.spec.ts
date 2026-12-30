@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
+import { TROUBLE } from '@/lib/steady';
+import { orAfter } from './steady';
 import { Session } from './session';
 
 const config = { stripe: false, testMode: true, sms: false, payId: false, payMode: 'direct', bank: { name: '', bsb: '', account: '', payId: null } };
@@ -62,5 +64,75 @@ describe('Session', () => {
     expect(session.signedIn()).toBe(false);
     expect(document.documentElement.classList.contains('tb-in')).toBe(false);
     expect(going).toEqual([[['/signin'], { queryParams: { next: '/account/balance' }, replaceUrl: true }]]);
+  });
+
+  it("never takes no answer for logged out: they stay signed in, and aren't sent to log in", async () => {
+    const { session, ctl, router } = setUp();
+    document.cookie = 'tb_in=1; path=/';
+    const going: unknown[] = [];
+    router.navigate = ((cmd: unknown) => { going.push(cmd); return Promise.resolve(true); }) as Router['navigate'];
+    session.start();
+    ctl.expectOne('/api/me').error(new ProgressEvent('error'));
+    await tick();
+    expect(session.signedIn()).toBe(true);
+    const member = session.member('/account');
+    ctl.expectOne('/api/me').flush({ error: 'Busy', code: 'busy' }, { status: 503, statusText: 'No' });
+    expect(await member).toBeNull();
+    expect(going).toEqual([]);
+    expect(session.signedIn()).toBe(true);
+    expect(document.documentElement.classList.contains('tb-in')).toBe(true);
+  });
+
+  it('goes on asking for a fresh pass while nobody answers, and only a refusal ends it', async () => {
+    const { session, ctl } = setUp();
+    document.cookie = 'tb_in=1; path=/';
+    const fresh = session.refresh();
+    ctl.expectOne('/api/auth/refresh').error(new ProgressEvent('error'));
+    expect(await orAfter(fresh, 20, 'still asking')).toBe('still asking');
+    expect(session.refresh()).toBe(fresh);
+    session['steady'].tryNow();
+    await tick();
+    ctl.expectOne('/api/auth/refresh').flush({ ok: true });
+    expect(await fresh).toBe(true);
+  });
+
+  it("isn't logged out until we've said so: nobody's told they are when we couldn't be reached", async () => {
+    const { session, ctl, router } = setUp();
+    document.cookie = 'tb_in=1; path=/';
+    const went: string[] = [];
+    router.navigateByUrl = ((to: string) => { went.push(to); return Promise.resolve(true); }) as Router['navigateByUrl'];
+    session.start();
+    ctl.expectOne('/api/me').flush(tia);
+    await tick();
+    // (something of ours went wrong: said at once; no answer at all is tried again for a few seconds first)
+    const out = session.signOut();
+    ctl.expectOne('/api/auth/signout').flush({ error: 'Something went wrong.' }, { status: 500, statusText: 'No' });
+    await out;
+    expect(session.stillIn()).toBe(true);
+    expect(session.me()?.user?.id).toBe('u1');
+    expect(session.signedIn()).toBe(true);
+    expect(went).toEqual([]);
+    const again = session.signOut();
+    expect(session.stillIn()).toBe(false);
+    ctl.expectOne('/api/auth/signout').flush({ ok: true });
+    await again;
+    expect(session.signedIn()).toBe(false);
+    expect(went).toEqual(['/']);
+    expect(TROUBLE.stillIn).toContain("You're still logged in on this device.");
+  });
+
+  it('knows when nobody can pay by card, and what to say', async () => {
+    const { session, ctl } = setUp();
+    document.cookie = 'tb_in=1; path=/';
+    session.start();
+    ctl.expectOne('/api/me').flush(tia);
+    await tick();
+    expect(session.cardsDown()).toBeNull();
+    session.noticed('something_else');
+    ctl.expectNone('/api/me');
+    session.noticed('cards_down');
+    ctl.expectOne('/api/me').flush({ ...tia, config: { ...config, trouble: [{ key: 'verify', line: 'Codes' }, { key: 'stripe', line: "Card payments aren't working just now." }] } });
+    await tick();
+    expect(session.cardsDown()).toBe("Card payments aren't working just now.");
   });
 });

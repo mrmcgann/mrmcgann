@@ -183,5 +183,5 @@ suspend fun TyrebiterApi.priceGuide(form: ListingForm, id: Long?): PriceGuide {
         put("id", if (id == null) JsonNull else JsonPrimitive(id))
         put("form", form.json)
     }
-    return TyrebiterApi.json.decodeFromString(PriceGuide.serializer(), call("POST", "/api/listings/price-guide", body))
+    return TyrebiterApi.json.decodeFromString(PriceGuide.serializer(), call("POST", "/api/listings/price-guide", body, once = true))
 }

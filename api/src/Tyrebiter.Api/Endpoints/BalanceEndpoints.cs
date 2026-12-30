@@ -148,7 +148,7 @@ public static partial class BalanceEndpoints
             var url = await payments.TopupCheckoutAsync(charge, $"{site.SiteUrl}{back}{sep}topup={charge.TopupId}&session={{CHECKOUT_SESSION_ID}}", $"{site.SiteUrl}{back}");
             return url is null ? Members.Fail("Stripe didn't start the payment. Try again.") : Results.Json(new { topup, url });
         }
-        catch (Stripe.StripeException e)
+        catch (Stripe.StripeException e) when (e is not StripeNoAnswerException)
         {
             log.LogError(e, "Stripe refused a top-up");
             return Members.Fail("Stripe didn't start the payment. Try again.");
@@ -169,6 +169,8 @@ public static partial class BalanceEndpoints
         var customer = (string?)card["customer"];
         var test = method.StartsWith("test_", StringComparison.Ordinal);
         if (test ? !site.TestMode : !payments.Ready || string.IsNullOrEmpty(customer)) return Members.Fail(SavedCards.Said("payOff"));
+        // one Stripe never answered about: found out about first (migration 176), so nobody pays twice
+        if (await PaymentWaits.OpenAsync(db, who.UserId!.Value, "topup")) return Members.Fail(OutsideWords.Said("stillChecking"), 409);
         var json = await db.ScalarAsync(who, "select topup_start($1::numeric, 'card')::text", [amount]);
         var topup = JsonNode.Parse(json!)!.AsObject();
         var id = (long)topup["id"]!;
@@ -213,10 +215,18 @@ public static partial class BalanceEndpoints
             case "processing":
                 await db.ScalarAsync(Caller.Service, "select saved_card_used($1)::text", [method]);
                 return Results.Json(new { topup, processing = true, said = SavedCards.Said("processing") });
+            case "unknown":
+                await PaymentWaits.StartAsync(db, who.UserId!.Value, "topup", id, "your balance", "/account/balance", customer!, StripePayments.Cents(total), $"topup-card-{id}");
+                return Results.Json(new { topup, processing = true, said = OutsideWords.Said("checking") });
         }
         // declined, or Stripe didn't take it: nothing's on the way, so the top-up isn't left waiting
         await db.ScalarAsync(who, "select cancel_topup($1)::text", [id]);
-        return r.Status == "failed" ? Members.Fail(SavedCards.Declined(r.Failure), 402) : Members.Fail(SavedCards.Said("notStarted"));
+        return r.Status switch
+        {
+            "failed" => Members.Fail(SavedCards.Declined(r.Failure), 402),
+            "down" => Members.CardsDown(),
+            _ => Members.Fail(SavedCards.Said("notStarted")),
+        };
     }
 
     /// <summary>

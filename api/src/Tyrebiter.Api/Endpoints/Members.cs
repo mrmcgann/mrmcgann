@@ -37,6 +37,9 @@ public static class Members
 
     public static IResult Fail(string message, int status = 400) => Results.Json(new { error = message }, statusCode: status);
 
+    /// <summary>Stripe isn't answering, so nobody can pay by card for now: said with what still works, and marked, so a page can offer it.</summary>
+    public static IResult CardsDown() => Results.Json(new { error = OutsideWords.Said("notCharged"), code = "cards_down" }, statusCode: 400);
+
     /// <summary>A refusal in the website's words (friendly()); an unexpected one is logged and recorded for Site health.</summary>
     public static string Friendly(PostgresException e, ILogger log)
     {

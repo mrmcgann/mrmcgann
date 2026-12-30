@@ -16,7 +16,7 @@ public sealed class Limits(Db db, ILogger<Limits> log)
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            log.LogWarning(e, "The shared rate limit didn't answer; allowing {Key}", key);
+            log.Log(DbTrouble.Level(e), e, "The shared rate limit didn't answer; allowing {Key}", key);
             return true;
         }
     }

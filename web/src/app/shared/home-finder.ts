@@ -129,7 +129,7 @@ export class HomeFinder {
   private count() {
     if (!this.ready) return;
     const params = Object.fromEntries(new URLSearchParams(toQueryString(this.f())));
-    this.api.get<Facets>('/api/lots/facets', params).subscribe({ next: (fc) => this.facets.set(fc), error: () => this.facets.set(null) });
+    this.api.extra<Facets>('/api/lots/facets', params).subscribe({ next: (fc) => this.facets.set(fc), error: () => this.facets.set(null) });
   }
 
   go(e: Event) {

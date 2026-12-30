@@ -40,6 +40,8 @@ jobs:
       - run: node --experimental-strip-types --no-warnings scripts/export-native-art.mjs --check
       # the status page kept apart from the site, as the API puts it up (from src/lib and web/status-site)
       - run: node --experimental-strip-types --no-warnings scripts/export-status-site.mjs --check
+      # the edge's page for when neither the website nor a last good copy can be had (infra/trouble.html)
+      - run: node --experimental-strip-types --no-warnings scripts/export-trouble-page.mjs --check
       # the API's error words and the cases that hold the API's words to the website's (from src/lib)
       - run: node --experimental-strip-types --no-warnings api/tools/export-error-words.mjs --check
       - run: node --experimental-strip-types --no-warnings api/tools/export-words.mjs --check

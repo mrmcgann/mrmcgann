@@ -6,6 +6,7 @@ import { brisbaneToday, campaignDays } from '@/lib/adCampaigns';
 import { ADS_PAGE } from '@/lib/staffWords';
 import { Api } from '../../core/api';
 import { AdminAdsPage } from './ads';
+import { fakeApi } from '../../../testing/fake-api';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const today = brisbaneToday();
@@ -51,10 +52,10 @@ async function open(url = '/', answers: Record<string, unknown> = {}, more: Reco
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: Api, useValue: {
+      { provide: Api, useValue: fakeApi({
         get: (path: string) => of(path.includes('/campaigns/') ? (more['view'] ?? view) : path.includes('/complaints/') ? (more['reports'] ?? reports) : { ...data, ...more }),
         post: (path: string, body: Record<string, unknown>) => { posted.push({ path, body }); return of(answers[path] ?? { ok: true }); },
-      } },
+      }) },
     ],
   });
   await TestBed.inject(Router).navigateByUrl(url);

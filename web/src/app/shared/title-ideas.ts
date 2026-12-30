@@ -119,7 +119,7 @@ export class TitleIdeas {
   private async read(title: string) {
     const ask = ++this.asked;
     try {
-      const said = await firstValueFrom(this.api.post<TitleReading>('/api/listings/category', { title }));
+      const said = await firstValueFrom(this.api.tell<TitleReading>('/api/listings/category', { title }));
       if (ask === this.asked) this.says.set({ ...said, title });
     } catch {
       // the list of categories is right there

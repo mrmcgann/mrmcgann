@@ -12063,7 +12063,7 @@
       },
       {
         "q": "What if Tyrebiter isn't working when an auction closes?",
-        "a": "We move the close of the auctions that were due to close while it wasn't working properly later, by the same time for each (and to at least an hour from when we do it), so everyone gets a fair chance to bid. We do the same before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page, and at status.tyrebiter.com.au, which stays up even when Tyrebiter doesn't) says what happened and what we're doing about it. An auction that had already closed stays closed."
+        "a": "Nobody misses out. If nobody can bid for two minutes or more, nothing closes until they can, and every auction that was due to close then, or in the half hour after, closes later by itself: an hour later after a short problem, longer after a longer one, and a day later after two hours or more, by the same time for each. We can move auctions' closes later ourselves too, when something else isn't working properly around them or before planned maintenance. Everyone who's bid on one or is watching it, and its seller, is told, and Site status (at the bottom of every page, and at status.tyrebiter.com.au, which stays up even when Tyrebiter doesn't) says what happened and what we're doing about it. An auction that had already closed stays closed."
       },
       {
         "q": "What's a 360° spin?",
@@ -16449,6 +16449,1287 @@
         "title": "Down for an hour",
         "line": null
       }
+    }
+  ],
+  "appTop": [
+    {
+      "found": "fine",
+      "banner": null,
+      "from": null,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": null
+    },
+    {
+      "found": "fine",
+      "banner": null,
+      "from": 1797951480000,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": null
+    },
+    {
+      "found": "fine",
+      "banner": null,
+      "from": 1797951420000,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": {
+        "title": null,
+        "line": null,
+        "old": "What you can see is from 9:41 pm, so prices may have moved on.",
+        "press": "reload"
+      }
+    },
+    {
+      "found": "fine",
+      "banner": null,
+      "from": 1797945900000,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": {
+        "title": null,
+        "line": null,
+        "old": "What you can see is from 9:41 pm, so prices may have moved on.",
+        "press": "reload"
+      }
+    },
+    {
+      "found": "down",
+      "banner": {
+        "title": "Tyrebiter is down",
+        "line": "Looking into it."
+      },
+      "from": null,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": {
+        "title": "Tyrebiter is down",
+        "line": "Looking into it.",
+        "old": null,
+        "press": "status"
+      }
+    },
+    {
+      "found": "down",
+      "banner": {
+        "title": "Tyrebiter is down",
+        "line": null
+      },
+      "from": 1797951480000,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": {
+        "title": "Tyrebiter is down",
+        "line": null,
+        "old": null,
+        "press": "status"
+      }
+    },
+    {
+      "found": "down",
+      "banner": {
+        "title": "Tyrebiter is down",
+        "line": "Looking into it."
+      },
+      "from": 1797951420000,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": {
+        "title": "Tyrebiter is down",
+        "line": "Looking into it.",
+        "old": "What you can see is from 9:41 pm, so prices may have moved on.",
+        "press": "status"
+      }
+    },
+    {
+      "found": "down",
+      "banner": {
+        "title": "Tyrebiter is down",
+        "line": "Looking into it."
+      },
+      "from": 1797945900000,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": {
+        "title": "Tyrebiter is down",
+        "line": "Looking into it.",
+        "old": "What you can see is from 9:41 pm, so prices may have moved on.",
+        "press": "status"
+      }
+    },
+    {
+      "found": "offline",
+      "banner": null,
+      "from": null,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": {
+        "title": "You're offline",
+        "line": "We'll carry on once you're connected again.",
+        "old": null,
+        "press": null
+      }
+    },
+    {
+      "found": "offline",
+      "banner": null,
+      "from": 1797951480000,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": {
+        "title": "You're offline",
+        "line": "We'll carry on once you're connected again.",
+        "old": null,
+        "press": null
+      }
+    },
+    {
+      "found": "offline",
+      "banner": null,
+      "from": 1797951420000,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": {
+        "title": "You're offline",
+        "line": "We'll carry on once you're connected again.",
+        "old": "What you can see is from 9:41 pm, so prices may have moved on.",
+        "press": null
+      }
+    },
+    {
+      "found": "offline",
+      "banner": null,
+      "from": 1797945900000,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": {
+        "title": "You're offline",
+        "line": "We'll carry on once you're connected again.",
+        "old": "What you can see is from 9:41 pm, so prices may have moved on.",
+        "press": null
+      }
+    }
+  ],
+  "noAnswer": [
+    {
+      "status": 0,
+      "said": null,
+      "out": {
+        "noAnswer": true,
+        "saysNothing": true,
+        "pressAgain": true
+      }
+    },
+    {
+      "status": 502,
+      "said": null,
+      "out": {
+        "noAnswer": true,
+        "saysNothing": true,
+        "pressAgain": true
+      }
+    },
+    {
+      "status": 502,
+      "said": "<html>Bad gateway</html>",
+      "out": {
+        "noAnswer": true,
+        "saysNothing": true,
+        "pressAgain": true
+      }
+    },
+    {
+      "status": 503,
+      "said": null,
+      "out": {
+        "noAnswer": true,
+        "saysNothing": true,
+        "pressAgain": true
+      }
+    },
+    {
+      "status": 504,
+      "said": {},
+      "out": {
+        "noAnswer": true,
+        "saysNothing": true,
+        "pressAgain": true
+      }
+    },
+    {
+      "status": 503,
+      "said": {
+        "error": ""
+      },
+      "out": {
+        "noAnswer": true,
+        "saysNothing": true,
+        "pressAgain": true
+      }
+    },
+    {
+      "status": 503,
+      "said": {
+        "error": "Tyrebiter is very busy right now.",
+        "code": "busy"
+      },
+      "out": {
+        "noAnswer": true,
+        "saysNothing": true,
+        "pressAgain": true
+      }
+    },
+    {
+      "status": 503,
+      "said": {
+        "error": "Still waiting.",
+        "code": "stripe_waiting"
+      },
+      "out": {
+        "noAnswer": true,
+        "saysNothing": true,
+        "pressAgain": true
+      }
+    },
+    {
+      "status": 503,
+      "said": {
+        "error": "Not reached.",
+        "code": "unreached"
+      },
+      "out": {
+        "noAnswer": true,
+        "saysNothing": true,
+        "pressAgain": true
+      }
+    },
+    {
+      "status": 503,
+      "said": {
+        "error": "Searching with a photo isn't on.",
+        "code": "off"
+      },
+      "out": {
+        "noAnswer": false,
+        "saysNothing": false,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 503,
+      "said": {
+        "error": "Off."
+      },
+      "out": {
+        "noAnswer": false,
+        "saysNothing": false,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 500,
+      "said": {
+        "error": "Something went wrong."
+      },
+      "out": {
+        "noAnswer": false,
+        "saysNothing": true,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 500,
+      "said": null,
+      "out": {
+        "noAnswer": false,
+        "saysNothing": true,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 501,
+      "said": null,
+      "out": {
+        "noAnswer": false,
+        "saysNothing": false,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 408,
+      "said": null,
+      "out": {
+        "noAnswer": false,
+        "saysNothing": true,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 429,
+      "said": {
+        "error": "Too many."
+      },
+      "out": {
+        "noAnswer": false,
+        "saysNothing": true,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 200,
+      "said": {},
+      "out": {
+        "noAnswer": false,
+        "saysNothing": false,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 204,
+      "said": null,
+      "out": {
+        "noAnswer": false,
+        "saysNothing": false,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 304,
+      "said": null,
+      "out": {
+        "noAnswer": false,
+        "saysNothing": false,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 400,
+      "said": {
+        "error": "No."
+      },
+      "out": {
+        "noAnswer": false,
+        "saysNothing": false,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 401,
+      "said": null,
+      "out": {
+        "noAnswer": false,
+        "saysNothing": false,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 402,
+      "said": {
+        "error": "Declined."
+      },
+      "out": {
+        "noAnswer": false,
+        "saysNothing": false,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 404,
+      "said": null,
+      "out": {
+        "noAnswer": false,
+        "saysNothing": false,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 409,
+      "said": {
+        "error": "We're still working on that.",
+        "code": "running"
+      },
+      "out": {
+        "noAnswer": false,
+        "saysNothing": false,
+        "pressAgain": true
+      }
+    },
+    {
+      "status": 409,
+      "said": {
+        "error": "It's been done.",
+        "code": "done"
+      },
+      "out": {
+        "noAnswer": false,
+        "saysNothing": false,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 409,
+      "said": {
+        "error": "The Terms."
+      },
+      "out": {
+        "noAnswer": false,
+        "saysNothing": false,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 409,
+      "said": null,
+      "out": {
+        "noAnswer": false,
+        "saysNothing": false,
+        "pressAgain": false
+      }
+    },
+    {
+      "status": 410,
+      "said": null,
+      "out": {
+        "noAnswer": false,
+        "saysNothing": false,
+        "pressAgain": false
+      }
+    }
+  ],
+  "waitBefore": [
+    {
+      "kind": "presses",
+      "tries": 1,
+      "random": 0,
+      "retryAfter": null,
+      "out": 0.375
+    },
+    {
+      "kind": "presses",
+      "tries": 1,
+      "random": 0.5,
+      "retryAfter": null,
+      "out": 0.5
+    },
+    {
+      "kind": "presses",
+      "tries": 1,
+      "random": 1,
+      "retryAfter": null,
+      "out": 0.625
+    },
+    {
+      "kind": "presses",
+      "tries": 1,
+      "random": 0.5,
+      "retryAfter": "3",
+      "out": 3
+    },
+    {
+      "kind": "presses",
+      "tries": 1,
+      "random": 0.5,
+      "retryAfter": "600",
+      "out": 30
+    },
+    {
+      "kind": "presses",
+      "tries": 1,
+      "random": 0.5,
+      "retryAfter": "soon",
+      "out": 0.5
+    },
+    {
+      "kind": "presses",
+      "tries": 1,
+      "random": 0.5,
+      "retryAfter": " 7 ",
+      "out": 7
+    },
+    {
+      "kind": "presses",
+      "tries": 1,
+      "random": 0.25,
+      "retryAfter": "-1",
+      "out": 0.438
+    },
+    {
+      "kind": "presses",
+      "tries": 2,
+      "random": 0,
+      "retryAfter": null,
+      "out": 0.75
+    },
+    {
+      "kind": "presses",
+      "tries": 2,
+      "random": 0.5,
+      "retryAfter": null,
+      "out": 1
+    },
+    {
+      "kind": "presses",
+      "tries": 2,
+      "random": 1,
+      "retryAfter": null,
+      "out": 1.25
+    },
+    {
+      "kind": "presses",
+      "tries": 2,
+      "random": 0.5,
+      "retryAfter": "3",
+      "out": 3
+    },
+    {
+      "kind": "presses",
+      "tries": 2,
+      "random": 0.5,
+      "retryAfter": "600",
+      "out": 30
+    },
+    {
+      "kind": "presses",
+      "tries": 2,
+      "random": 0.5,
+      "retryAfter": "soon",
+      "out": 1
+    },
+    {
+      "kind": "presses",
+      "tries": 2,
+      "random": 0.5,
+      "retryAfter": " 7 ",
+      "out": 7
+    },
+    {
+      "kind": "presses",
+      "tries": 2,
+      "random": 0.25,
+      "retryAfter": "-1",
+      "out": 0.875
+    },
+    {
+      "kind": "presses",
+      "tries": 3,
+      "random": 0,
+      "retryAfter": null,
+      "out": 1.5
+    },
+    {
+      "kind": "presses",
+      "tries": 3,
+      "random": 0.5,
+      "retryAfter": null,
+      "out": 2
+    },
+    {
+      "kind": "presses",
+      "tries": 3,
+      "random": 1,
+      "retryAfter": null,
+      "out": 2.5
+    },
+    {
+      "kind": "presses",
+      "tries": 3,
+      "random": 0.5,
+      "retryAfter": "3",
+      "out": 3
+    },
+    {
+      "kind": "presses",
+      "tries": 3,
+      "random": 0.5,
+      "retryAfter": "600",
+      "out": 30
+    },
+    {
+      "kind": "presses",
+      "tries": 3,
+      "random": 0.5,
+      "retryAfter": "soon",
+      "out": 2
+    },
+    {
+      "kind": "presses",
+      "tries": 3,
+      "random": 0.5,
+      "retryAfter": " 7 ",
+      "out": 7
+    },
+    {
+      "kind": "presses",
+      "tries": 3,
+      "random": 0.25,
+      "retryAfter": "-1",
+      "out": 1.75
+    },
+    {
+      "kind": "presses",
+      "tries": 4,
+      "random": 0,
+      "retryAfter": null,
+      "out": 3
+    },
+    {
+      "kind": "presses",
+      "tries": 4,
+      "random": 0.5,
+      "retryAfter": null,
+      "out": 4
+    },
+    {
+      "kind": "presses",
+      "tries": 4,
+      "random": 1,
+      "retryAfter": null,
+      "out": 5
+    },
+    {
+      "kind": "presses",
+      "tries": 4,
+      "random": 0.5,
+      "retryAfter": "3",
+      "out": 4
+    },
+    {
+      "kind": "presses",
+      "tries": 4,
+      "random": 0.5,
+      "retryAfter": "600",
+      "out": 30
+    },
+    {
+      "kind": "presses",
+      "tries": 4,
+      "random": 0.5,
+      "retryAfter": "soon",
+      "out": 4
+    },
+    {
+      "kind": "presses",
+      "tries": 4,
+      "random": 0.5,
+      "retryAfter": " 7 ",
+      "out": 7
+    },
+    {
+      "kind": "presses",
+      "tries": 4,
+      "random": 0.25,
+      "retryAfter": "-1",
+      "out": 3.5
+    },
+    {
+      "kind": "presses",
+      "tries": 5,
+      "random": 0,
+      "retryAfter": null,
+      "out": null
+    },
+    {
+      "kind": "presses",
+      "tries": 5,
+      "random": 0.5,
+      "retryAfter": null,
+      "out": null
+    },
+    {
+      "kind": "presses",
+      "tries": 5,
+      "random": 1,
+      "retryAfter": null,
+      "out": null
+    },
+    {
+      "kind": "presses",
+      "tries": 5,
+      "random": 0.5,
+      "retryAfter": "3",
+      "out": null
+    },
+    {
+      "kind": "presses",
+      "tries": 5,
+      "random": 0.5,
+      "retryAfter": "600",
+      "out": null
+    },
+    {
+      "kind": "presses",
+      "tries": 5,
+      "random": 0.5,
+      "retryAfter": "soon",
+      "out": null
+    },
+    {
+      "kind": "presses",
+      "tries": 5,
+      "random": 0.5,
+      "retryAfter": " 7 ",
+      "out": null
+    },
+    {
+      "kind": "presses",
+      "tries": 5,
+      "random": 0.25,
+      "retryAfter": "-1",
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 1,
+      "random": 0,
+      "retryAfter": null,
+      "out": 0.75
+    },
+    {
+      "kind": "app",
+      "tries": 1,
+      "random": 0.5,
+      "retryAfter": null,
+      "out": 1
+    },
+    {
+      "kind": "app",
+      "tries": 1,
+      "random": 1,
+      "retryAfter": null,
+      "out": 1.25
+    },
+    {
+      "kind": "app",
+      "tries": 1,
+      "random": 0.5,
+      "retryAfter": "3",
+      "out": 3
+    },
+    {
+      "kind": "app",
+      "tries": 1,
+      "random": 0.5,
+      "retryAfter": "600",
+      "out": 30
+    },
+    {
+      "kind": "app",
+      "tries": 1,
+      "random": 0.5,
+      "retryAfter": "soon",
+      "out": 1
+    },
+    {
+      "kind": "app",
+      "tries": 1,
+      "random": 0.5,
+      "retryAfter": " 7 ",
+      "out": 7
+    },
+    {
+      "kind": "app",
+      "tries": 1,
+      "random": 0.25,
+      "retryAfter": "-1",
+      "out": 0.875
+    },
+    {
+      "kind": "app",
+      "tries": 2,
+      "random": 0,
+      "retryAfter": null,
+      "out": 1.5
+    },
+    {
+      "kind": "app",
+      "tries": 2,
+      "random": 0.5,
+      "retryAfter": null,
+      "out": 2
+    },
+    {
+      "kind": "app",
+      "tries": 2,
+      "random": 1,
+      "retryAfter": null,
+      "out": 2.5
+    },
+    {
+      "kind": "app",
+      "tries": 2,
+      "random": 0.5,
+      "retryAfter": "3",
+      "out": 3
+    },
+    {
+      "kind": "app",
+      "tries": 2,
+      "random": 0.5,
+      "retryAfter": "600",
+      "out": 30
+    },
+    {
+      "kind": "app",
+      "tries": 2,
+      "random": 0.5,
+      "retryAfter": "soon",
+      "out": 2
+    },
+    {
+      "kind": "app",
+      "tries": 2,
+      "random": 0.5,
+      "retryAfter": " 7 ",
+      "out": 7
+    },
+    {
+      "kind": "app",
+      "tries": 2,
+      "random": 0.25,
+      "retryAfter": "-1",
+      "out": 1.75
+    },
+    {
+      "kind": "app",
+      "tries": 3,
+      "random": 0,
+      "retryAfter": null,
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 3,
+      "random": 0.5,
+      "retryAfter": null,
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 3,
+      "random": 1,
+      "retryAfter": null,
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 3,
+      "random": 0.5,
+      "retryAfter": "3",
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 3,
+      "random": 0.5,
+      "retryAfter": "600",
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 3,
+      "random": 0.5,
+      "retryAfter": "soon",
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 3,
+      "random": 0.5,
+      "retryAfter": " 7 ",
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 3,
+      "random": 0.25,
+      "retryAfter": "-1",
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 4,
+      "random": 0,
+      "retryAfter": null,
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 4,
+      "random": 0.5,
+      "retryAfter": null,
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 4,
+      "random": 1,
+      "retryAfter": null,
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 4,
+      "random": 0.5,
+      "retryAfter": "3",
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 4,
+      "random": 0.5,
+      "retryAfter": "600",
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 4,
+      "random": 0.5,
+      "retryAfter": "soon",
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 4,
+      "random": 0.5,
+      "retryAfter": " 7 ",
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 4,
+      "random": 0.25,
+      "retryAfter": "-1",
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 5,
+      "random": 0,
+      "retryAfter": null,
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 5,
+      "random": 0.5,
+      "retryAfter": null,
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 5,
+      "random": 1,
+      "retryAfter": null,
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 5,
+      "random": 0.5,
+      "retryAfter": "3",
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 5,
+      "random": 0.5,
+      "retryAfter": "600",
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 5,
+      "random": 0.5,
+      "retryAfter": "soon",
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 5,
+      "random": 0.5,
+      "retryAfter": " 7 ",
+      "out": null
+    },
+    {
+      "kind": "app",
+      "tries": 5,
+      "random": 0.25,
+      "retryAfter": "-1",
+      "out": null
+    }
+  ],
+  "pressSaid": [
+    {
+      "heard": [],
+      "out": "We didn't hear back, so we can't say yet whether that went through. Press it again: it's only ever done once."
+    },
+    {
+      "heard": [
+        {
+          "status": 0,
+          "said": null
+        }
+      ],
+      "out": "We didn't hear back, so we can't say yet whether that went through. Press it again: it's only ever done once."
+    },
+    {
+      "heard": [
+        {
+          "status": 503,
+          "said": {
+            "error": "Tyrebiter is very busy right now.",
+            "code": "busy"
+          }
+        }
+      ],
+      "out": "Tyrebiter is very busy right now."
+    },
+    {
+      "heard": [
+        {
+          "status": 503,
+          "said": {
+            "error": "Tyrebiter is very busy right now.",
+            "code": "busy"
+          }
+        },
+        {
+          "status": 503,
+          "said": {
+            "error": "Tyrebiter is very busy right now.",
+            "code": "busy"
+          }
+        }
+      ],
+      "out": "Tyrebiter is very busy right now."
+    },
+    {
+      "heard": [
+        {
+          "status": 503,
+          "said": {
+            "error": "Tyrebiter is very busy right now.",
+            "code": "busy"
+          }
+        },
+        {
+          "status": 0,
+          "said": null
+        },
+        {
+          "status": 503,
+          "said": {
+            "error": "Tyrebiter is very busy right now.",
+            "code": "busy"
+          }
+        }
+      ],
+      "out": "We didn't hear back, so we can't say yet whether that went through. Press it again: it's only ever done once."
+    },
+    {
+      "heard": [
+        {
+          "status": 503,
+          "said": {
+            "error": "Tyrebiter is very busy right now.",
+            "code": "busy"
+          }
+        },
+        {
+          "status": 502,
+          "said": "<html>"
+        }
+      ],
+      "out": "We didn't hear back, so we can't say yet whether that went through. Press it again: it's only ever done once."
+    },
+    {
+      "heard": [
+        {
+          "status": 503,
+          "said": {
+            "error": "Tyrebiter is very busy right now.",
+            "code": "busy"
+          }
+        },
+        {
+          "status": 503,
+          "said": {
+            "error": "We cannot say.",
+            "code": "busy",
+            "unsure": true
+          }
+        },
+        {
+          "status": 503,
+          "said": {
+            "error": "Tyrebiter is very busy right now.",
+            "code": "busy"
+          }
+        }
+      ],
+      "out": "We didn't hear back, so we can't say yet whether that went through. Press it again: it's only ever done once."
+    },
+    {
+      "heard": [
+        {
+          "status": 503,
+          "said": {
+            "error": "Not reached.",
+            "code": "unreached"
+          }
+        }
+      ],
+      "out": "We didn't hear back, so we can't say yet whether that went through. Press it again: it's only ever done once."
+    },
+    {
+      "heard": [
+        {
+          "status": 409,
+          "said": {
+            "error": "We're still working on that.",
+            "code": "running"
+          }
+        }
+      ],
+      "out": "We're still working on that."
+    },
+    {
+      "heard": [
+        {
+          "status": 0,
+          "said": null
+        },
+        {
+          "status": 409,
+          "said": {
+            "error": "We're still working on that.",
+            "code": "running"
+          }
+        }
+      ],
+      "out": "We didn't hear back, so we can't say yet whether that went through. Press it again: it's only ever done once."
+    },
+    {
+      "heard": [
+        {
+          "status": 503,
+          "said": {
+            "error": "Still waiting.",
+            "code": "stripe_waiting"
+          }
+        }
+      ],
+      "out": "Still waiting."
+    },
+    {
+      "heard": [
+        {
+          "status": 409,
+          "said": null
+        }
+      ],
+      "out": "We didn't hear back, so we can't say yet whether that went through. Press it again: it's only ever done once."
+    }
+  ],
+  "oldBy": [
+    {
+      "oldCopy": null,
+      "age": null,
+      "out": 0
+    },
+    {
+      "oldCopy": null,
+      "age": "40",
+      "out": 0
+    },
+    {
+      "oldCopy": "1",
+      "age": null,
+      "out": 1
+    },
+    {
+      "oldCopy": "1",
+      "age": "83",
+      "out": 84
+    },
+    {
+      "oldCopy": "600",
+      "age": "12",
+      "out": 612
+    },
+    {
+      "oldCopy": "0",
+      "age": "12",
+      "out": 0
+    },
+    {
+      "oldCopy": "",
+      "age": "5",
+      "out": 0
+    },
+    {
+      "oldCopy": "yes",
+      "age": "5",
+      "out": 0
+    },
+    {
+      "oldCopy": " 90 ",
+      "age": " 5 ",
+      "out": 95
+    },
+    {
+      "oldCopy": "1",
+      "age": "x",
+      "out": 1
+    },
+    {
+      "oldCopy": "-4",
+      "age": "5",
+      "out": 0
+    },
+    {
+      "oldCopy": "1.5",
+      "age": "2",
+      "out": 0
+    }
+  ],
+  "steadyFrom": [
+    {
+      "at": null,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": null
+    },
+    {
+      "at": 1797951600000,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": null
+    },
+    {
+      "at": 1797951540000,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": null
+    },
+    {
+      "at": 1797951420001,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": null
+    },
+    {
+      "at": 1797951420000,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": "What you can see is from 9:41 pm, so prices may have moved on."
+    },
+    {
+      "at": 1797946600000,
+      "now": 1797951600000,
+      "said": "9:41 pm",
+      "out": "What you can see is from 9:41 pm, so prices may have moved on."
     }
   ],
   "adLists": {

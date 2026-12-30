@@ -108,13 +108,13 @@ export class ForSalePage {
       }
       const f: Record<string, string> = { cat, ...(state ? { state } : {}) };
       return combineLatest([
-        this.api.search(f).pipe(catchError(() => of(null))),
-        this.api.search({ ...f, view: 'closed', facets: '0' }).pipe(catchError(() => of(null))),
+        this.api.search(f),
+        this.api.search({ ...f, view: 'closed', facets: '0' }, true).pipe(catchError(() => of(null))),
       ]).pipe(map(([live, sold]) => {
         const page: Page = { cat: cat as CategoryKey, state, live, sold };
         this.describe(page);
         return page;
-      }));
+      }), catchError(() => of(null)));
     }),
   ), { initialValue: null });
 

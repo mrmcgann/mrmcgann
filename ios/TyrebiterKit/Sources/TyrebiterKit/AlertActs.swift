@@ -100,9 +100,9 @@ public struct AlertActWords: Decodable, Sendable, Hashable {
 extension TyrebiterAPI {
     /// Sends what was typed in an alert: an answer to a question on their listing, or a message in a chat (a buyer's, or for
     /// a business's team). Refused in the API's own words.
-    public func send(_ act: AlertAct, text: String) async throws {
-        if act.does == .answer, let question = act.question { return try await answerQuestion(question, answer: text) }
+    public func send(_ act: AlertAct, text: String, within: Double? = nil) async throws {
+        if act.does == .answer, let question = act.question { return try await answerQuestion(question, answer: text, within: within) }
         guard act.does == .reply, let chat = act.chat else { throw APIFailure(status: 400, message: APIFailure.fallback) }
-        _ = try await call("POST", "/api/chats/\(chat)", body: ["op": "send", "body": .string(text)])
+        _ = try await call("POST", "/api/chats/\(chat)", body: ["op": "send", "body": .string(text)], within: within)
     }
 }

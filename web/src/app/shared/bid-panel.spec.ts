@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
 import type { Lot } from '@/lib/types';
 import { LATE_BID_LINE, RESERVE_BID } from '@/lib/buyWords';
+import { fakeApi } from '../../testing/fake-api';
 import { Api } from '../core/api';
 import { Session, type Me } from '../core/session';
+import { TROUBLE } from '@/lib/steady';
 import { BidPanel, type LotMe } from './bid-panel';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
@@ -23,7 +26,7 @@ const me = (o: Partial<LotMe> = {}) => ({ my_max: null, is_leader: false, is_sel
  * The bid box, its bid (or withdrawal) answered with [answer] and the listing as that left it ([live], its rev one more).
  * With [late], the edge still gives the copy it kept from before, as it can for a second or two.
  */
-async function open(o: { lot?: Partial<Lot>; me?: Partial<LotMe>; answer?: Record<string, unknown>; live?: Partial<Lot>; late?: boolean } = {}) {
+async function open(o: { lot?: Partial<Lot>; me?: Partial<LotMe>; answer?: Record<string, unknown>; live?: Partial<Lot>; late?: boolean; fails?: HttpErrorResponse } = {}) {
   const sent: [string, unknown][] = [];
   let l = lot({ rev: 5, ...o.lot });
   const first = l;
@@ -36,11 +39,11 @@ async function open(o: { lot?: Partial<Lot>; me?: Partial<LotMe>; answer?: Recor
     providers: [
       provideRouter([]),
       { provide: Session, useValue: { me: () => member, load: async () => member, member: async () => member, hasCookie: () => true } },
-      { provide: Api, useValue: {
+      { provide: Api, useValue: fakeApi({
         get: (path: string) => of(path.endsWith('/live') ? { ...(o.late ? first : l) } : []),
-        post: after,
+        post: (path: string, body: unknown) => (o.fails ? throwError(() => o.fails) : after(path, body)),
         request: (_: string, path: string, body: unknown) => after(path, body),
-      } },
+      }) },
     ],
   });
   const router = TestBed.inject(Router);
@@ -236,6 +239,49 @@ describe('BidPanel: an auto-bid while the reserve is still to meet (migration 15
     const lead = await place(1700);
     expect(lead).toContain("We'll bid for you, one step at a time, only as far as it takes to keep you in front, up to $1,700.");
     expect(q('bid-msg')!.textContent).toBe("Another bidder set an auto-bid for the same amount before you, so they're in front at $1,700. Try a higher maximum.");
+  });
+});
+
+describe('BidPanel: a bid nobody answered (build 24)', () => {
+  const never = () => new HttpErrorResponse({ status: 503, error: { error: TROUBLE.unsure, code: 'unreached', unanswered: true } });
+
+  it("says it can't say yet, asks for their side of the listing, and says when it's in", async () => {
+    const { q, f, place, settle, amount } = await open({ lot: { has_reserve: false, reserve_met: true, buy_now_price: null, current_bid: 500, bid_count: 4, leader_id: 'u2' }, fails: never() });
+    let asked = 0;
+    f.componentInstance.changed.subscribe(() => { asked++; });
+    await place(700);
+    expect(q('bid-msg')!.textContent).toBe(TROUBLE.unsure);
+    expect(asked).toBe(1);
+    expect(amount()).toBe('700');
+    // their side comes, once we're answering
+    f.componentRef.setInput('me', me({ my_max: 700, is_leader: true }));
+    await settle();
+    expect(q('bid-msg')!.textContent).toBe(TROUBLE.bidIn);
+  });
+
+  it("says when it isn't, and pressing it again is a bid like any other", async () => {
+    const { q, f, place, settle, review } = await open({ lot: { has_reserve: false, reserve_met: true, buy_now_price: null, current_bid: 500, bid_count: 4, leader_id: 'u2' }, fails: never() });
+    await place(700);
+    f.componentRef.setInput('me', me());
+    await settle();
+    expect(q('bid-msg')!.textContent).toBe(TROUBLE.bidOut);
+    await review();
+    expect(document.querySelector('tb-bid-confirm')!.textContent).toContain('Confirm your bid of $700');
+    // what comes after that's about something else
+    f.componentRef.setInput('me', me({ my_max: 700 }));
+    await settle();
+    expect(q('bid-msg')).toBeNull();
+  });
+
+  it('only a refusal about the Terms opens them: one still being done, or done already, is said', async () => {
+    const refused = (code?: string) => new HttpErrorResponse({ status: 409, error: { error: 'Said by the API.', ...(code ? { code } : {}) } });
+    for (const [code, terms] of [[undefined, true], ['running', false], ['done', false]] as const) {
+      TestBed.resetTestingModule();
+      const { f, q, place } = await open({ lot: { has_reserve: false, reserve_met: true, buy_now_price: null }, fails: refused(code) });
+      await place(500);
+      expect((f.componentInstance as unknown as { termsOpen: () => boolean }).termsOpen()).toBe(terms);
+      expect(q('bid-msg')?.textContent ?? null).toBe(terms ? null : 'Said by the API.');
+    }
   });
 });
 

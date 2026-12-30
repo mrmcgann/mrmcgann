@@ -276,10 +276,13 @@ public static partial class MemberEndpoints
     }
 
     /// <summary>The member, their profile (me()), the joining steps still to do, (with ?watched=1) what they watch, and the config joining needs.</summary>
-    internal static async Task<IResult> Me(HttpContext ctx, Db db, IOptions<SiteOptions> site, Settings settings, IPayments payments, IConfiguration config, MemberSeen seen)
+    internal static async Task<IResult> Me(HttpContext ctx, Db db, IOptions<SiteOptions> site, Settings settings, IPayments payments, IConfiguration config, MemberSeen seen, Outside outside)
     {
         Edge.Private(ctx);
         var meConfig = await MeConfigAsync(site.Value, settings, payments, config);
+        // what isn't working just now because a company we use isn't answering, in words (migration 176): said beside what it
+        // stops (paying by card, a code to a mobile, photos) before anyone tries it
+        meConfig["trouble"] = outside.Trouble();
         if (ctx.Member() is not { } who)
             return Edge.Json(new JsonObject
             {

@@ -169,9 +169,11 @@ public static partial class AccountEndpoints
         }
         catch (MobileCheckException e)
         {
-            return Members.Fail(e.Message);
+            return e.NoAnswer ? CodesDown(e) : Members.Fail(e.Message);
         }
     }
+
+    private static IResult CodesDown(MobileCheckException e) => Results.Json(new { error = e.Message, code = "codes_down" }, statusCode: StatusCodes.Status400BadRequest);
 
     /// <summary>POST { code }: the six digits from the SMS. Guessing is limited (and Twilio cancels a code after 5 wrong tries).</summary>
     internal static async Task<IResult> CheckCode(HttpContext ctx, Db db, Limits limits, IMobileCheck check)
@@ -182,7 +184,14 @@ public static partial class AccountEndpoints
         if (!await limits.AllowAsync($"verify-check:{who.UserId}", 10, 3600)) return Members.Fail("Too many tries. Wait an hour, or call us.", 429);
         var code = NotDigit().Replace(Or(b["code"]), "");
         if (code.Length != 6) return Members.Fail("Enter all 6 digits.");
-        if (!await check.CheckAsync(Js.String(profile["mobile"]), code)) return Members.Fail("That code doesn't match. Check the SMS or send a new code.");
+        try
+        {
+            if (!await check.CheckAsync(Js.String(profile["mobile"]), code)) return Members.Fail("That code doesn't match. Check the SMS or send a new code.");
+        }
+        catch (MobileCheckException e)
+        {
+            return CodesDown(e);
+        }
         await db.ScalarAsync(Caller.Service, "update profiles set mobile_verified = true where id = $1", [who.UserId]);
         return Results.Json(new { ok = true });
     }

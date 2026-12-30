@@ -12,6 +12,12 @@ public struct ReachWords: Decodable, Sendable, Hashable {
     public var tryAgain: String
     /// The link to the status page: "See what's happening ›".
     public var link: String
+    /// Nothing can be reached: "You're offline", and that we'll carry on.
+    public var offline: String
+    public var offlineLine: String
+    /// What's on the screen isn't new ({time}), and the way to load it again once it can be.
+    public var from: String
+    public var reload: String
     /// The status page once the API has stopped updating it: "Tyrebiter may not be working properly".
     public var staleState: String
     /// How the status page says Tyrebiter's going, by its state (ok, minor, major, maintenance).
@@ -27,11 +33,11 @@ public struct ReachWords: Decodable, Sendable, Hashable {
         public var label: String
     }
 
-    /// In seconds: the fewest between checks while all's well, how often to look again while the banner's up, and how
-    /// long each check waits.
+    /// In seconds: the fewest between checks while all's well, how long before each look again while Tyrebiter can't be
+    /// reached (the last of them over and over), and how long each check waits.
     public struct Times: Decodable, Sendable, Hashable {
         public var gap: Int
-        public var again: Int
+        public var again: [Double]
         public var timeout: Int
     }
 }
@@ -44,6 +50,24 @@ public struct ReachBanner: Equatable, Sendable, Hashable {
     public init(title: String, line: String?) {
         self.title = title
         self.line = line
+    }
+}
+
+/// Across the top of every screen (appTop() in src/lib/appStatus.ts): what's wrong, how old what's on the screen is when it
+/// isn't new, and what can be pressed.
+public struct ReachTop: Equatable, Sendable, Hashable {
+    public enum Press: String, Sendable { case status, reload }
+
+    public var title: String?
+    public var line: String?
+    public var old: String?
+    public var press: Press?
+
+    public init(title: String? = nil, line: String? = nil, old: String? = nil, press: Press? = nil) {
+        self.title = title
+        self.line = line
+        self.old = old
+        self.press = press
     }
 }
 
@@ -127,15 +151,31 @@ public enum ReachLines {
         if state != "ok", let said = words.pageStates[state] { return ReachBanner(title: said, line: tryAgain) }
         return ReachBanner(title: words.unreachable, line: tryAgain)
     }
+
+    /// appTop(): the banner while Tyrebiter can't be reached, that they're offline when nothing can, and with either, or on its
+    /// own, when what's on the screen is from (nil while it's all new), once that's `minutes` ago. Nil: nothing to say.
+    public static func top(_ state: Reach.State, from: Date?, now: Date, minutes: Double, words: ReachWords, said: (Date) -> String) -> ReachTop? {
+        let old = SteadyRules.fromLine(from, now: now, old: minutes, words: words.from, said: said)
+        switch state {
+        case let .down(b): return ReachTop(title: b.title, line: b.line, old: old, press: .status)
+        case .offline: return ReachTop(title: words.offline, line: words.offlineLine, old: old)
+        case .fine: return old.map { ReachTop(old: $0, press: .reload) }
+        }
+    }
+
+    /// The same, saying when as anything that happened is said ("9:41 pm", "Yesterday, 9:41 pm"), on this device's clock.
+    public static func top(_ state: Reach.State, from: Date?, now: Date, minutes: Double, words: ReachWords, zone: TimeZone) -> ReachTop? {
+        top(state, from: from, now: now, minutes: minutes, words: words) { Words.whenOn($0, zone: zone, now: now) }
+    }
 }
 
 /// Whether Tyrebiter can be reached, as the app finds out. Each call to the API tells it how it went (WatchedTransport):
 /// one that couldn't connect, or got an answer of 500 or more, starts a check (no more than one every `gap` seconds):
 /// /api/health (never kept at the edge) and the status page kept apart from the site, side by side. The API answering
 /// (even with a check failing) is all's well; not answering while the status page does is the banner, with what the
-/// status page says, looked at again every `again` seconds until it's back; neither answering, the phone's offline (no
-/// banner: each screen says it couldn't connect). Any answer from the API takes the banner away. Nothing about the
-/// member goes to the status page.
+/// status page says; neither answering, the device is offline, and the banner says that. Either way it's looked at again, a
+/// little later each time, until it's back, and any new answer from the API means it is (but while its own database is away,
+/// what it has by heart still comes: then it's asked first). Nothing about the member goes to the status page.
 public actor Reach {
     public enum Found: String, Sendable { case fine, down, offline }
 
@@ -168,13 +208,19 @@ public actor Reach {
     /// Answers from the API so far: one during a check means it's back, whatever the check found.
     private var answers = 0
     private var again: Task<Void, Never>?
+    /// The API said its own database is away.
+    private var apart = false
+    /// When the API last gave something new.
+    public private(set) var heardAt: Date?
+    private let random: @Sendable () -> Double
     private var listener: (@Sendable (State) -> Void)?
     /// Each change, for the app's banner (one listener: the newest is all that matters).
     public nonisolated let changes: AsyncStream<State>
     private let tell: AsyncStream<State>.Continuation
 
     public init(site: URL, statusPage: URL?, words: ReachWords, fetch: @escaping Fetch = Reach.network, clock: @escaping @Sendable () -> Date = { Date() },
-                lookAgain: Bool = true) {
+                lookAgain: Bool = true, random: @escaping @Sendable () -> Double = { Double.random(in: 0...1) }) {
+        self.random = random
         self.site = site
         self.statusPage = statusPage
         self.words = words
@@ -194,15 +240,31 @@ public actor Reach {
 
     public func setStatusPage(_ url: URL?) { statusPage = url }
 
-    /// How a call to the API went: its status, or 0 when it couldn't connect.
-    public func saw(status: Int) {
-        guard ReachLines.troubled(status) else {
+    /// How a call to the API went: its status, or 0 when it couldn't connect; and whether it was only a last good copy
+    /// (X-Old-Copy), which says nothing's new.
+    public func saw(status: Int, old: Bool = false) {
+        guard ReachLines.troubled(status) || old else {
+            heardAt = clock()
+            if apart {
+                if !checking {
+                    checking = true
+                    Task { await self.check() }
+                }
+                return
+            }
             answers += 1
             set(.fine)
             return
         }
-        guard state.banner == nil, !checking else { return }
+        guard state == .fine, !checking else { return }
         if let last = lastCheck, clock().timeIntervalSince(last) < Double(words.times.gap) { return }
+        checking = true
+        Task { await self.check() }
+    }
+
+    /// The device says its network has come back, or gone: it's looked at straight away when that matters.
+    public func network(there: Bool) {
+        guard !checking, there == (state != .fine) else { return }
         checking = true
         Task { await self.check() }
     }
@@ -219,6 +281,7 @@ public actor Reach {
         async let notice = Self.file(kept?.appendingPathComponent("notice.json"), timeout, fetch)
         let (saw, page, told) = await (api, status, notice)
         checking = false
+        apart = saw == .database
         let found = ReachLines.reach(saw, pageAnswered: page != nil)
         // an answer from the API while it looked: it's back
         if answers != before && found != .fine { return }
@@ -246,15 +309,19 @@ public actor Reach {
     private func set(_ next: State) {
         let changed = next != state
         state = next
-        if next.banner == nil {
+        if next == .fine {
             again?.cancel()
             again = nil
         } else if again == nil, lookAgain {
-            let wait = UInt64(max(1, words.times.again)) * 1_000_000_000
+            let waits = words.times.again, random = random
             again = Task {
+                var tries = 0
                 while !Task.isCancelled {
-                    try? await Task.sleep(nanoseconds: wait)
+                    // (never everyone's app at the same moment)
+                    let wait = (waits.isEmpty ? 30 : waits[min(tries, waits.count - 1)]) * (0.75 + 0.5 * random())
+                    try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
                     if Task.isCancelled { return }
+                    tries += 1
                     await self.check()
                 }
             }
@@ -295,16 +362,28 @@ public struct WatchedTransport: Transport {
         self.reach = reach
     }
 
-    public func send(_ request: APIRequest) async throws -> (Data, Int) { try await watched { try await inner.send(request) } }
-
-    public func send(_ request: APIRequest, gone: @escaping @Sendable (Double) -> Void) async throws -> (Data, Int) {
-        try await watched { try await inner.send(request, gone: gone) }
+    public func send(_ request: APIRequest) async throws -> (Data, Int) {
+        let a = try await answer(request)
+        return (a.data, a.status)
     }
 
-    private func watched(_ send: () async throws -> (Data, Int)) async throws -> (Data, Int) {
+    public func answer(_ request: APIRequest) async throws -> APIAnswer { try await watched { try await inner.answer(request) } }
+
+    public func send(_ request: APIRequest, gone: @escaping @Sendable (Double) -> Void) async throws -> (Data, Int) {
+        let a = try await watched {
+            let (data, status) = try await inner.send(request, gone: gone)
+            return APIAnswer(data: data, status: status)
+        }
+        return (a.data, a.status)
+    }
+
+    public func kept(_ request: APIRequest) -> (data: Data, at: Date)? { inner.kept(request) }
+    public func keep(_ request: APIRequest, _ data: Data, at: Date) { inner.keep(request, data, at: at) }
+
+    private func watched(_ send: () async throws -> APIAnswer) async throws -> APIAnswer {
         do {
             let answer = try await send()
-            await reach.saw(status: answer.1)
+            await reach.saw(status: answer.status, old: SteadyRules.oldBy(oldCopy: answer.headers["x-old-copy"], age: nil) > 0)
             return answer
         } catch {
             if !(error is CancellationError) && (error as? URLError)?.code != .cancelled { await reach.saw(status: 0) }

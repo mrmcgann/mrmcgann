@@ -79,7 +79,21 @@ public static partial class AdminEndpoints
             }
         }
         page["apart"] = apart;
+        // auctions that get more time by themselves when nobody can bid, and the companies that aren't answering (migration 176)
+        var outages = JsonNode.Parse(await db.ScalarAsync(who.Value, "select admin_outages()::text", [], ctx.RequestAborted) ?? "null") as JsonObject ?? [];
+        foreach (var x in (outages["away"] as JsonArray ?? []).OfType<JsonObject>())
+            if (OutsideWords.Of((string?)x["company"]) is { } c) (x["name"], x["stops"]) = (c.Name, c.Stops);
+        page["outages"] = outages;
         return Edge.Json(page.ToJsonString());
+    }
+
+    /// <summary>'outages' { on }: whether auctions get more time by themselves when nobody could bid (migration 176).</summary>
+    private static async Task<(int Status, JsonObject Answer)> OutagesAsync(HttpContext ctx, Db db, Caller who, Body b)
+    {
+        if (b["on"] is not System.Text.Json.Nodes.JsonValue v || v.GetValueKind() is not (System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False)) return Refuse(AdminActions.Word("outagesHow"));
+        var on = v.GetValueKind() == System.Text.Json.JsonValueKind.True;
+        await db.ScalarAsync(who, "select admin_outages_set($1)::text", [on], ctx.RequestAborted);
+        return Done(new JsonObject { ["note"] = AdminActions.Word(on ? "outagesOn" : "outagesOff") });
     }
 
     private static async Task<(int Status, JsonObject Answer)> StatusNoticeAsync(HttpContext ctx, Body b)

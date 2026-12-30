@@ -50,7 +50,7 @@ export class MakesPage {
   readonly w = MAKES_PAGE;
   readonly groups = marketMakeGroups();
   readonly path = (m: string) => makePath(m);
-  readonly counts = toSignal(inject(Api).get<Facets>('/api/lots/facets').pipe(map((f) => f?.makes || {}), catchError(() => of({} as Record<string, number>))),
+  readonly counts = toSignal(inject(Api).extra<Facets>('/api/lots/facets').pipe(map((f) => f?.makes || {}), catchError(() => of({} as Record<string, number>))),
     { initialValue: {} as Record<string, number> });
 
   constructor() {
@@ -160,15 +160,15 @@ export class MakePage {
       }
       const f: Record<string, string> = { make, ...(model ? { model } : {}) };
       return combineLatest([
-        this.api.search(f).pipe(catchError(() => of(null))),
-        this.api.search({ ...f, view: 'closed', facets: '0' }).pipe(catchError(() => of(null))),
-        model ? this.api.get<Estimate>('/api/estimate', { make, model }).pipe(catchError(() => of({ count: 0 }))) : of(null),
-        this.site.config.reading ? this.api.get<{ items: Card[] }>('/api/articles/list', { make: makeSlug(make), ...(model ? { model: makeSlug(model) } : {}) }).pipe(map((r) => r.items.slice(0, 4)), catchError(() => of([]))) : of([]),
+        this.api.search(f),
+        this.api.search({ ...f, view: 'closed', facets: '0' }, true).pipe(catchError(() => of(null))),
+        model ? this.api.extra<Estimate>('/api/estimate', { make, model }).pipe(catchError(() => of({ count: 0 }))) : of(null),
+        this.site.config.reading ? this.api.extra<{ items: Card[] }>('/api/articles/list', { make: makeSlug(make), ...(model ? { model: makeSlug(model) } : {}) }).pipe(map((r) => r.items.slice(0, 4)), catchError(() => of([]))) : of([]),
       ]).pipe(map(([live, sold, est, read]) => {
         const page: Page = { make, model, live, sold, est, read };
         this.describe(page);
         return page;
-      }));
+      }), catchError(() => of(null)));
     }),
   ), { initialValue: null });
 

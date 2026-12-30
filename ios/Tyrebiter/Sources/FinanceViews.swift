@@ -33,7 +33,7 @@ final class PartnersModel {
     func load(_ api: TyrebiterAPI, kind: String, lot id: Int64?) async {
         failed = false
         async let all = api.partners()
-        if let id, lot == nil { lot = (try? await api.lot(id))?.lot }
+        if let id, let l = try? await api.lot(id) { lot = l.lot }
         do {
             let list = try await all
             partners = list.filter { $0.kind == kind }
@@ -179,6 +179,7 @@ struct FinanceView: View {
         .navigationTitle(w?.page["title"] ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
+        .refreshing { await model.load(app.api, kind: "finance", lot: lotId) }
         .task {
             if model.partners == nil { await model.load(app.api, kind: "finance", lot: lotId) }
             guard !model.started, !Task.isCancelled else { return }
@@ -396,6 +397,7 @@ struct InsuranceView: View {
         .navigationTitle(w?.insurance["title"] ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
+        .refreshing { await model.load(app.api, kind: "insurance", lot: lotId) }
         .task {
             if cover.isEmpty { cover = w?.covers.first ?? "" }
             if model.partners == nil { await model.load(app.api, kind: "insurance", lot: lotId) }

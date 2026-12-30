@@ -43,7 +43,7 @@ public static class SecondSteps
 /// and sends the emails. Sessions are ours: a 1-hour access token (ES256, published at /api/auth/keys) and a refresh
 /// token that's traded for a new one each time (one used twice ends the session).
 /// </summary>
-public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPasswords breached, IMobileCheck mobile, Limits limits, ILogger<OwnSignIn> log) : ISignIn
+public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPasswords breached, IMobileCheck mobile, Limits limits, Outside outside, ILogger<OwnSignIn> log) : ISignIn
 {
     public const int JoinMinutes = 60;
     public const int CodeMinutes = 15;
@@ -126,18 +126,43 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
 
     // ===== the emails =====
 
-    private async Task MailAsync(string to, string kind, IReadOnlyDictionary<string, string> blanks)
+    private async Task<bool> MailAsync(string to, string kind, IReadOnlyDictionary<string, string> blanks)
     {
         var subject = AuthWords.Fill(AuthWords.Mail(kind + "MailSubject"), blanks);
         var text = AuthWords.Fill(AuthWords.Mail(kind + "MailText"), blanks);
-        if (!await mailer.SendAsync(to, subject, text)) log.LogWarning("A {Kind} email wasn't sent", kind);
+        if (await mailer.SendAsync(to, subject, text)) return true;
+        log.LogWarning("A {Kind} email wasn't sent", kind);
+        return false;
     }
 
-    private Task CodeMailAsync(string to, string kind, string code, int minutes, string device = "") =>
+    /// <summary>
+    /// Before anything that only an emailed code can finish: while the company that sends our emails isn't answering, said
+    /// straight away, and to everyone alike (so it never tells whether an address has an account).
+    /// </summary>
+    private void MailReady()
+    {
+        if (outside.Down("resend")) throw new SignInRefusedException("mailDown");
+    }
+
+    /// <summary>A code to somebody who's shown who they are already: they're told if it couldn't be sent.</summary>
+    private async Task CodeMailToThemAsync(string to, string kind, string code, string device = "")
+    {
+        if (!await CodeMailAsync(to, kind, code, CodeMinutes, device)) throw new SignInRefusedException("mailDown");
+    }
+
+    private Task<bool> CodeMailAsync(string to, string kind, string code, int minutes, string device = "") =>
         MailAsync(to, kind, new Dictionary<string, string> { ["code"] = code, ["minutes"] = minutes.ToString(System.Globalization.CultureInfo.InvariantCulture), ["device"] = device.Length > 0 ? device : DeviceNames.Unknown });
 
     /// <summary>A change to how they log in, told to the member's own email (so someone else making it can't hide it).</summary>
-    private Task NoticeAsync(string to, string what) => MailAsync(to, "notice", new Dictionary<string, string> { ["what"] = what });
+    private Task NoticeAsync(string to, string what) => TellAsync(to, "notice", new Dictionary<string, string> { ["what"] = what });
+
+    /// <summary>A notice that matters whenever it comes: one that can't go now waits with the other emails and goes once they can.</summary>
+    private async Task TellAsync(string to, string kind, IReadOnlyDictionary<string, string> blanks)
+    {
+        if (await MailAsync(to, kind, blanks)) return;
+        await db.ScalarAsync(Caller.Service, "insert into outbox (channel, to_addr, kind, title, body, priority) values ('email', $1, 'account', $2, $3, 1)",
+            [to, AuthWords.Fill(AuthWords.Mail(kind + "MailSubject"), blanks), AuthWords.Fill(AuthWords.Mail(kind + "MailText"), blanks)]);
+    }
 
     private static string MethodWords(string kind, string? channel = null) => AuthWords.Label(kind switch
     {
@@ -180,20 +205,29 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         string? code = steps.Contains(SecondSteps.Email) ? SignInCodes.SixDigits() : null;
         await db.ScalarAsync(Caller.Service, "select signin.start_check($1, $2, $3, $4, $5, $6)",
             [user, Bytes(SignInCodes.Hash(ticket)), steps.ToArray(), Bytes(code is null ? null : keys.Hmac("login", code)), reset, CodeMinutes], ct);
-        string? to = null, by = null;
+        string? to = null, by = null, trouble = null;
         var phone = steps.Contains(SecondSteps.Sms) ? await PhoneCodeAsync(user, ct) : null;
         if (code is not null)
         {
-            await CodeMailAsync(email, "check", code, CodeMinutes, call.DeviceName);
+            await CodeMailToThemAsync(email, "check", code, call.DeviceName);
             to = DeviceNames.MaskEmail(email);
         }
         else if (steps[0] == SecondSteps.Sms && phone is { } p)
         {
             by = ChannelFor(null, p.Channel);
-            await TextAsync(user, p.Phone, by);
-            to = DeviceNames.MaskPhone(p.Phone);
+            try
+            {
+                await TextAsync(user, p.Phone, by);
+                to = DeviceNames.MaskPhone(p.Phone);
+            }
+            catch (SignInRefusedException e) when (steps.Count > 1 && e.Reason is "codesDown" or "whatsAppDown" or "down")
+            {
+                // it couldn't be sent, and they have another way in: that's asked for first, and they're told why
+                (trouble, by) = (AuthWords.Word(e.Reason), null);
+                steps = [.. steps.Where((s) => s is not SecondSteps.Sms and not SecondSteps.Recovery), SecondSteps.Sms, .. steps.Where((s) => s == SecondSteps.Recovery)];
+            }
         }
-        return new SecondStepNeededException(ticket, steps, to, by, phone is { } q ? ChannelsFor(q.Channel) : null);
+        return new SecondStepNeededException(ticket, steps, to, by, phone is { } q ? ChannelsFor(q.Channel) : null, trouble);
     }
 
     /// <summary>Where the member's codes go and which way they chose (null: they haven't added codes to their mobile).</summary>
@@ -230,7 +264,8 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         catch (MobileCheckException e)
         {
             log.LogWarning(e, "A code to a mobile wasn't sent ({Channel})", channel);
-            throw new SignInRefusedException(channel == CodeChannels.WhatsApp ? "whatsAppDown" : "down");
+            // (nobody's answering: by text wouldn't go either)
+            throw new SignInRefusedException(e.NoAnswer ? "codesDown" : channel == CodeChannels.WhatsApp ? "whatsAppDown" : "down");
         }
     }
 
@@ -251,7 +286,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
                 var code = SignInCodes.SixDigits();
                 if (await db.ScalarAsync(Caller.Service, "select signin.check_send($1, $2, null, $3)", [Bytes(hash), Bytes(keys.Hmac("login", code)), MaxSends], ct) != "True")
                     throw new SignInRefusedException("tooMany");
-                await CodeMailAsync(Str(t["email"])!, "check", code, CodeMinutes, call.DeviceName);
+                await CodeMailToThemAsync(Str(t["email"])!, "check", code, call.DeviceName);
                 return new JsonObject { ["ok"] = true, ["to"] = DeviceNames.MaskEmail(Str(t["email"])!) };
             }
             case SecondSteps.Sms:
@@ -329,8 +364,9 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         }
         catch (MobileCheckException e)
         {
+            // (never one of their tries: it wasn't looked at)
             log.LogWarning(e, "A text code couldn't be checked");
-            return false;
+            throw new SignInRefusedException("codesDown");
         }
     }
 
@@ -366,6 +402,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
 
     public async Task<SignedIn?> JoinAsync(string email, string password, JsonObject data, SignInCall call, CancellationToken ct = default)
     {
+        MailReady();
         await PasswordOkAsync(password, ct);
         var code = SignInCodes.SixDigits();
         var r = await CallAsync("select signin.join($1, $2, $3, $4, $5)",
@@ -400,6 +437,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
 
     private async Task NewCodeAsync(string email, string purpose, int minutes, CancellationToken ct)
     {
+        MailReady();
         var code = SignInCodes.SixDigits();
         var r = await CallAsync("select signin.new_code($1, $2, $3, $4)", [email, purpose, Bytes(keys.Hmac(purpose, code)), minutes], ct);
         if (Str(r?["email"]) is { } to) await CodeMailAsync(to, purpose == "join" ? "join" : "reset", code, minutes);
@@ -408,7 +446,8 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
     public async Task<SignedIn> RefreshAsync(string refreshToken, SignInCall call, CancellationToken ct = default)
     {
         var next = SignInCodes.Token();
-        var s = await CallAsync("select signin.refresh($1, $2, $3)", [Bytes(SignInCodes.Hash(refreshToken)), Bytes(SignInCodes.Hash(next)), RefreshGraceSeconds], ct);
+        // (one whose answer never reached them is traded again, for the same device: migration 176)
+        var s = await CallAsync("select signin.refresh($1, $2, $3, $4)", [Bytes(SignInCodes.Hash(refreshToken)), Bytes(SignInCodes.Hash(next)), RefreshGraceSeconds, Bytes(call.Device)], ct);
         Refuse(s);
         return Issue(s!, next);
     }
@@ -438,8 +477,8 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         var code = SignInCodes.SixDigits();
         var r = await CallAsync("select signin.email_start($1, $2, $3, $4)", [user, email, Bytes(keys.Hmac("email", code)), CodeMinutes], ct);
         Refuse(r);
-        await CodeMailAsync(Str(r!["email"])!, "email", code, CodeMinutes);
-        await MailAsync(Str(r["old"])!, "emailOld", new Dictionary<string, string> { ["email"] = Str(r["email"])! });
+        await CodeMailToThemAsync(Str(r!["email"])!, "email", code);
+        await TellAsync(Str(r["old"])!, "emailOld", new Dictionary<string, string> { ["email"] = Str(r["email"])! });
     }
 
     /// <summary>The new email's code: the account moves to it. The answer is the new email.</summary>
@@ -522,7 +561,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         var (user, _) = Who(accessToken);
         var code = SignInCodes.SixDigits();
         var to = await db.ScalarAsync(Caller.Service, "select signin.manage_code($1, $2, $3)", [user, Bytes(keys.Hmac("manage", code)), CodeMinutes], ct) ?? throw new SignInRefusedException("signInAgain");
-        await CodeMailAsync(to, "manage", code, CodeMinutes);
+        await CodeMailToThemAsync(to, "manage", code);
         return to;
     }
 
@@ -624,7 +663,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         }
         catch (MobileCheckException)
         {
-            ok = false;
+            throw new SignInRefusedException("codesDown");
         }
         if (!ok) throw new SignInRefusedException("checkWrong");
         var by = ChannelFor(channel, CodeChannels.Sms);

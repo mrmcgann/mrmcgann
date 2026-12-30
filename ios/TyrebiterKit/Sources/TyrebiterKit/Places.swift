@@ -74,15 +74,15 @@ public struct NearWords: Decodable, Sendable, Hashable {
 extension TyrebiterAPI {
     /// The suburbs and postcodes to pick as someone types (GET /api/places: a postcode typed in full first, as itself).
     public func places(_ typed: String) async throws -> [Place] {
-        try JSONDecoder().decode([Place].self, from: try await get("/api/places?q=\(Self.enc(String(typed.prefix(80))))"))
+        try JSONDecoder().decode([Place].self, from: try await get("/api/places?q=\(Self.enc(String(typed.prefix(80))))", once: true))
     }
 
     /// Pick-up near me (POST /api/places/nearest, migration 125): the suburb nearest where the phone is, the point rounded
     /// to about a kilometre first and sent with no sign-in, so nobody's name is on it; the API's words when there isn't one
-    /// (a phone overseas) or it can't be read.
+    /// (a phone overseas) or it can't be read. Sent just the once, as we tell people it is.
     public func nearestPlace(lat: Double, lng: Double) async throws -> Place {
         let (data, status) = try await raw("POST", "/api/places/nearest",
-                                           body: ["lat": .number(NearWords.round(lat)), "lng": .number(NearWords.round(lng))], token: nil)
+                                           body: ["lat": .number(NearWords.round(lat)), "lng": .number(NearWords.round(lng))], token: nil, once: true)
         guard (200..<300).contains(status) else { throw APIFailure.from(data, status: status) }
         return try decode(Place.self, data)
     }

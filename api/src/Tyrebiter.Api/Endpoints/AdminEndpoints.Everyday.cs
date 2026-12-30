@@ -443,6 +443,8 @@ public static partial class AdminEndpoints
                     return await ExtendClosingAsync(ctx, db, who, b);
                 case "status-notice":
                     return await StatusNoticeAsync(ctx, b);
+                case "outages":
+                    return await OutagesAsync(ctx, db, who, b);
 
                 // ---- The Staff page: adding someone, their roles, taking access away, confirming it (migration 128; AdminEndpoints.Staff.cs) ----
                 case "staff-add" or "staff-roles" or "staff-remove" or "staff-confirm":

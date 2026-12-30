@@ -290,7 +290,7 @@ export class SearchPage {
     if (!id || this.seen()?.id === id || !this.session.hasCookie()) return;
     afterNextRender(async () => {
       try {
-        const s = await firstValueFrom(this.api.post<{ since: string; new_count: number | null }>(`/api/saved-searches/${id}/seen`, {}));
+        const s = await firstValueFrom(this.api.tell<{ since: string; new_count: number | null }>(`/api/saved-searches/${id}/seen`));
         if (this.savedOf() === id) this.seen.set({ id, since: s.since, new_count: s.new_count });
       } catch {
         // deleted since, someone else's, or it couldn't be reached: the results are the same without it

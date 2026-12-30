@@ -101,7 +101,7 @@ export class NearPlace {
   private async find(q: string, show = true): Promise<Place[]> {
     const ask = ++this.asked;
     let found: Place[] = [];
-    try { found = await firstValueFrom(this.api.get<Place[]>('/api/places', { q })); } catch { found = []; }
+    try { found = await firstValueFrom(this.api.extra<Place[]>('/api/places', { q })); } catch { found = []; }
     if (ask !== this.asked) return found;
     this.list.set(found);
     this.active.set(found.length ? 0 : -1);

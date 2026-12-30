@@ -105,7 +105,10 @@ struct TopUpBox: View {
         return m
     }
 
-    private var chosen: String? { method.flatMap { methods.contains($0) ? $0 : nil } ?? methods.first }
+    /// The way they chose, else the first there is: never a card first while cards can't be taken.
+    private var chosen: String? {
+        method.flatMap { methods.contains($0) ? $0 : nil } ?? (member.me?.config?.cardsDown == nil ? nil : methods.first { $0 != "card" }) ?? methods.first
+    }
     private var n: Double { Words.round2(JSON.string(amount.filter { "0123456789.".contains($0) }).jsNumber) }
     /// The least that can go on: what's owed when that's less than the usual least.
     private var least: Double { rules.least(balance: balance) }
@@ -148,6 +151,7 @@ struct TopUpBox: View {
                 Text("Pay by").font(Txt.label).foregroundStyle(Palette.ink)
                 ChipRow(choices: methods.map { (value: $0, label: app.words.balance?.methods[$0] ?? $0) }, selected: chosen ?? "") { method = $0 }
             }
+            if methods.contains("card") { CardsDown(topUp: false) }
             if chosen == "card" { cardChoice }
             VStack(spacing: 8) {
                 sumRow("Onto your balance", ok ? Words.moneyAuto(n) : "–")

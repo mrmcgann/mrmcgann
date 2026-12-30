@@ -136,7 +136,7 @@ export class FinancePage {
   ), { initialValue: null });
   readonly lenders = toSignal(this.api.get<{ partners: Partner[] }>('/api/partners').pipe(
     map((r) => (r.partners || []).filter((p) => p.kind === 'finance')),
-    catchError(() => of([] as Partner[])),
+    catchError(() => of(null)),
   ), { initialValue: null });
   readonly lowest = computed(() => (this.lenders() || []).filter((l) => l.rate_from != null).sort((a, b) => (a.rate_from as number) - (b.rate_from as number))[0] || null);
 

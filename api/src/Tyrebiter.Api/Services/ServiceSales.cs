@@ -53,7 +53,8 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
         var id = (long)Js.Number(sale["id"]);
         var amount = (decimal)Js.Number(sale["amount"]);
         string kind = (string)sale["kind"]!, name = ServiceWords.Name(kind), what = (string)sale["what"]!, number = id.ToString(CultureInfo.InvariantCulture);
-        if (card is { } cardId) return await SavedCardAsync(id, user, amount, $"{name}: {what}. On Tyrebiter, including GST", BackTo(kind, number), cardId, email, app);
+        if (card is { } cardId)
+            return await SavedCardAsync(id, user, amount, $"{name}: {what}", BackTo(kind, number), cardId, email, app);
         if (!payments.Ready)
         {
             if (!site.Value.TestMode) return FeeStart.Refused(ServiceWords.Said("noCard"));
@@ -72,7 +73,7 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
                 Back(kind, sale), $"service-{number}", email));
             return url is null ? FeeStart.Refused(SavedCards.Said("notStarted")) : new(Url: url);
         }
-        catch (Stripe.StripeException e)
+        catch (Stripe.StripeException e) when (e is not StripeNoAnswerException)
         {
             log.LogError(e, "Stripe refused a payment for a {Kind}", kind);
             return FeeStart.Refused(SavedCards.Said("notStarted"));
@@ -94,7 +95,7 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
         _ => $"/history-report{(sale["lot"] is { } lot ? $"?lot={Js.String(lot)}" : "")}",
     };
 
-    private async Task<FeeStart> SavedCardAsync(long id, Guid user, decimal amount, string description, string back, long cardId, string? email, bool app)
+    private async Task<FeeStart> SavedCardAsync(long id, Guid user, decimal amount, string what, string back, long cardId, string? email, bool app)
     {
         JsonObject? card;
         try
@@ -115,12 +116,14 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
             return t.Ok ? FeeStart.Done : FeeStart.Refused(ErrorWords.Friendly(t.Error).Text);
         }
         if (!payments.Ready || string.IsNullOrEmpty(customer)) return FeeStart.Refused(ServiceWords.Said("noCard"));
+        // (each press asks for one of its own, so it's any of theirs we don't know the end of)
+        if (await PaymentWaits.OpenAsync(db, user, Kind)) return FeeStart.StillChecking;
         var meta = Meta(number, user);
         meta["saved_card"] = "1";
         SavedCardPayment r;
         try
         {
-            r = await payments.PayWithSavedCardAsync(new SavedCardCharge(StripePayments.Cents(amount), customer, method, meta, description, back, app, $"service-card-{number}", email));
+            r = await payments.PayWithSavedCardAsync(new SavedCardCharge(StripePayments.Cents(amount), customer, method, meta, $"{what}. On Tyrebiter, including GST", back, app, $"service-card-{number}", email));
         }
         catch (Stripe.StripeException e)
         {
@@ -139,6 +142,11 @@ public sealed partial class ServiceSales(Db db, IPayments payments, IOptions<Sit
                 return new(Url: url);
             case "processing":
                 return new(Processing: true);
+            case "unknown":
+                await PaymentWaits.StartAsync(db, user, Kind, id, $"“{what}”", new Uri(back).AbsolutePath, customer, StripePayments.Cents(amount), $"service-card-{number}");
+                return FeeStart.Checking;
+            case "down":
+                return FeeStart.CardsDown;
             case "failed":
                 return FeeStart.Refused(SavedCards.Declined(r.Failure));
             default:

@@ -40,7 +40,7 @@ export class YouMightLike {
   private async load(): Promise<void> {
     if (!this.session.hasCookie()) return;
     try {
-      const r = await firstValueFrom(this.api.get<{ on: boolean; items: ListLot[] }>('/api/suggestions', { limit: String(SUGGEST_LIMITS.home) }));
+      const r = await firstValueFrom(this.api.extra<{ on: boolean; items: ListLot[] }>('/api/suggestions', { limit: String(SUGGEST_LIMITS.home) }));
       this.lots.set(r.on ? r.items.slice(0, SUGGEST_LIMITS.home) : []);
     } catch {
       // logged out after all, or it couldn't be reached: the home page is the same without it

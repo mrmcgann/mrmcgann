@@ -26,6 +26,8 @@ data class SecondStepCheck(
     val channel: String? = null,
     /** The ways a code to their mobile can go, theirs first (both while WhatsApp is on, else "sms"). */
     val channels: List<String> = emptyList(),
+    /** Why no code went as they logged in, when one should have (whoever sends them isn't answering us). */
+    val trouble: String? = null,
 ) {
     /** The ways this phone can do, in the API's order: a passkey only where the phone has them. */
     fun usable(passkeys: Boolean): List<String> = methods.filter { it != "passkey" || passkeys }

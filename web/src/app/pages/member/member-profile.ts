@@ -7,6 +7,7 @@ import { RATINGS, RATING_KEYS, sinceLine, summaryLine, type MemberProfile } from
 import { MEMBERSHIP_WORDS } from '@/lib/memberWords';
 import { dateLong } from '@/lib/format';
 import { Api, type ListLot } from '../../core/api';
+import { notThere } from '../../core/steady';
 import { LotCard } from '../../shared/lot-card';
 import { FavouriteSeller } from '../../shared/favourite-seller';
 
@@ -105,7 +106,7 @@ export class MemberPage {
       if (!name || name.length > 40) { this.notFound(); return of(null); }
       return this.api.get<Member>(`/api/members/${encodeURIComponent(name)}`, page > 1 ? { page: String(page) } : undefined).pipe(
         tap((m) => this.title.setTitle(`${m.name}'s feedback · Tyrebiter`)),
-        catchError(() => { this.notFound(); return of(null); }),
+        catchError((e) => { if (notThere(e)) this.notFound(); return of(null); }),
       );
     }),
   ), { initialValue: null });

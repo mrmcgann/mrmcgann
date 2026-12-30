@@ -161,6 +161,7 @@ fun ShowroomContent(state: Load<ShowroomHome>, partner: Showroom.Partner?, share
 fun ShowroomMakeScreen(route: Route.ShowroomMake, api: TyrebiterApi, shared: Shared, nav: Nav) {
     val model = viewModel(key = route.key) { LoadModel { api.showroomMake(route.slug) } }
     val state by model.state.collectAsState()
+    OnRefresh(model::reload)
     ShowroomLoad(state, shared, nav, model::reload) { ShowroomMakeContent(it, shared, nav) }
 }
 
@@ -206,6 +207,7 @@ private fun ModelTile(m: ShowroomModel, i: Int, shared: Shared, onOpen: () -> Un
 fun ShowroomModelScreen(route: Route.ShowroomModel, api: TyrebiterApi, shared: Shared, nav: Nav) {
     val model = viewModel(key = route.key) { LoadModel { api.showroomModel(route.make, route.slug) } }
     val state by model.state.collectAsState()
+    OnRefresh(model::reload)
     ShowroomLoad(state, shared, nav, model::reload) { ShowroomModelContent(it, shared, nav) }
 }
 

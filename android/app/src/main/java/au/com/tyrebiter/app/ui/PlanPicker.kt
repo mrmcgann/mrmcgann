@@ -395,6 +395,7 @@ private fun HowToPay(plan: PlanState, v: PlanView, way: PlanPay, due: Double, sh
                 plan.problem = null
             }
         }
+        if (way.isCard) CardsDown(shared, nav)
         v.account?.let { a ->
             Text(if (a.hold) account["held"] else if (!plan.can(v, PlanPay.Account)) account.full(a.room ?: 0.0) else account["note"], style = T.small)
         }

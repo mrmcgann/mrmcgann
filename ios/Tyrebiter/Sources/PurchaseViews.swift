@@ -73,7 +73,7 @@ struct PurchasesView: View {
 @MainActor
 @Observable
 final class PurchaseModel {
-    enum State { case loading, ready(PurchaseDetail), missing }
+    enum State { case loading, ready(PurchaseDetail), missing, failed }
     var state: State = .loading
 
     func load(_ api: TyrebiterAPI, _ id: String) async {
@@ -81,7 +81,8 @@ final class PurchaseModel {
             state = .ready(try await api.purchase(id))
         } catch {
             if case .ready = state { return }
-            state = .missing
+            // (it only couldn't be reached, unless the API says there isn't one)
+            state = (error as? APIFailure)?.status == 404 ? .missing : .failed
         }
     }
 }
@@ -110,6 +111,8 @@ struct PurchaseView: View {
                     PillButton(title: "Go back") { dismiss() }
                 }
                 .padding(Metrics.gutter)
+            case .failed:
+                CantReach { Task { await model.load(app.api, id) } }.padding(Metrics.gutter)
             case let .ready(d):
                 page(d)
             }

@@ -7,6 +7,7 @@ import { SAVED_SEARCHES } from '@/lib/savedSearches';
 import { Api } from '../core/api';
 import { Session } from '../core/session';
 import { SavedSearchesRow } from './saved-searches';
+import { fakeApi } from '../../testing/fake-api';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const id = (n: number) => `0d0e0f00-1111-4222-8333-44445555000${n}`;
@@ -17,7 +18,7 @@ async function row(loggedIn: boolean, get: () => Observable<unknown>) {
   TestBed.configureTestingModule({
     providers: [provideRouter([]),
       { provide: Session, useValue: { hasCookie: () => loggedIn } },
-      { provide: Api, useValue: { get: (path: string) => { asked.push(path); return get(); } } }],
+      { provide: Api, useValue: fakeApi({ get: (path: string) => { asked.push(path); return get(); } }) }],
   });
   const fixture = TestBed.createComponent(SavedSearchesRow);
   fixture.detectChanges();

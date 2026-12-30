@@ -325,6 +325,6 @@ extension TyrebiterAPI {
 
     /// The price guide for the listing as the form has it (its own number, so it isn't counted among those for sale).
     public func priceGuide(_ form: ListingForm, id: Int64?) async throws -> PriceGuide {
-        try decode(PriceGuide.self, try await call("POST", "/api/listings/price-guide", body: ["id": id.map { JSON.number(Double($0)) } ?? JSON.null, "form": form.json]))
+        try decode(PriceGuide.self, try await call("POST", "/api/listings/price-guide", body: ["id": id.map { JSON.number(Double($0)) } ?? JSON.null, "form": form.json], once: true))
     }
 }

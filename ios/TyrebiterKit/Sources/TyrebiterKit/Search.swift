@@ -591,7 +591,7 @@ public struct UpdateWords: Decodable, Sendable, Hashable {
 extension TyrebiterAPI {
     /// The search bar's suggestions for what's been typed (cached at the edge for 30 seconds).
     public func suggest(_ text: String) async throws -> [Suggestion] {
-        try JSONDecoder().decode([Suggestion].self, from: try await get("/api/lots/search/suggest?text=\(Self.enc(text))"))
+        try JSONDecoder().decode([Suggestion].self, from: try await get("/api/lots/search/suggest?text=\(Self.enc(text))", once: true))
     }
 
     /// Save a search, for an alert when something new matches (the API names it from its filters).
@@ -600,5 +600,5 @@ extension TyrebiterAPI {
     }
 
     /// What the app needs to know at start-up.
-    public func appConfig() async throws -> AppConfig { try JSONDecoder().decode(AppConfig.self, from: try await get("/api/app/config")) }
+    public func appConfig() async throws -> AppConfig { try JSONDecoder().decode(AppConfig.self, from: try await get("/api/app/config", beside: true)) }
 }

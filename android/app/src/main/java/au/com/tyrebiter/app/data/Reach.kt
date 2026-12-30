@@ -37,6 +37,12 @@ data class ReachWords(
     val tryAgain: String = "",
     /** The link to the status page: "See what's happening ›". */
     val link: String = "",
+    /** Nothing can be reached: "You're offline", and that we'll carry on. */
+    val offline: String = "",
+    val offlineLine: String = "",
+    /** What's on the screen isn't new ({time}), and the way to load it again once it can be. */
+    val from: String = "",
+    val reload: String = "",
     /** The status page once the API has stopped updating it: "Tyrebiter may not be working properly". */
     val staleState: String = "",
     /** How the status page says Tyrebiter's going, by its state (ok, minor, major, maintenance). */
@@ -50,13 +56,22 @@ data class ReachWords(
     @Serializable
     data class Label(val key: String = "", val label: String = "")
 
-    /** In seconds: the fewest between checks while all's well, how often to look again while the banner's up, and how long each check waits. */
+    /** In seconds: the fewest between checks while all's well, how long before each look again while Tyrebiter can't be reached
+     *  (the last of them over and over), and how long each check waits. */
     @Serializable
-    data class Times(val gap: Int = 30, val again: Int = 60, val timeout: Int = 10)
+    data class Times(val gap: Int = 10, val again: List<Double> = listOf(1.0, 2.0, 4.0, 8.0, 15.0, 30.0), val timeout: Int = 10)
 }
 
 /** What the banner says: a title, a line under it (or none), then the link to the status page. */
 data class ReachBanner(val title: String, val line: String?)
+
+/**
+ * Across the top of every screen (appTop() in src/lib/appStatus.ts): what's wrong, how old what's on the screen is when it
+ * isn't new, and what can be pressed.
+ */
+data class ReachTop(val title: String? = null, val line: String? = null, val old: String? = null, val press: Press? = null) {
+    enum class Press(val key: String) { Status("status"), Reload("reload") }
+}
 
 /** /api/health's answer as the outside watcher reads it (readHealth() in src/lib/watchWords.ts). */
 enum class ApiSaw(val key: String) { Ok("ok"), Check("check"), Clock("clock"), Database("database"), Unreachable("unreachable") }
@@ -139,6 +154,19 @@ object ReachLines {
         if (state != "ok") words.pageStates[state]?.let { return ReachBanner(it, tryAgain) }
         return ReachBanner(words.unreachable, tryAgain)
     }
+
+    /**
+     * appTop(): the banner while Tyrebiter can't be reached, that they're offline when nothing can, and with either, or on its
+     * own, when what's on the screen is from (null while it's all new), once that's [minutes] ago. Null: nothing to say.
+     */
+    fun top(state: Reach.State, from: Long?, now: Long, minutes: Double, words: ReachWords, said: (Long) -> String): ReachTop? {
+        val old = SteadyRules.fromLine(from, now, minutes, words.from, said)
+        return when (state) {
+            is Reach.State.Down -> ReachTop(state.banner.title, state.banner.line, old, ReachTop.Press.Status)
+            Reach.State.Offline -> ReachTop(words.offline, words.offlineLine, old)
+            Reach.State.Fine -> old?.let { ReachTop(old = it, press = ReachTop.Press.Reload) }
+        }
+    }
 }
 
 /**
@@ -146,9 +174,9 @@ object ReachLines {
  * app's own HTTP client): one that couldn't connect, or got an answer of 500 or more, starts a check (no more than one
  * every `gap` seconds): /api/health (never kept at the edge) and the status page kept apart from the site, side by side.
  * The API answering (even with a check failing) is all's well; not answering while the status page does is the banner,
- * with what the status page says, looked at again every `again` seconds until it's back; neither answering, the phone's
- * offline (no banner: each screen says it couldn't connect). Any answer from the API takes the banner away. Nothing
- * about the member goes to the status page.
+ * with what the status page says; neither answering, the device is offline, and the banner says that. Either way it's
+ * looked at again, a little later each time, until it's back, and any new answer from the API means it is (but while its own
+ * database is away, what it has by heart still comes: then it's asked first). Nothing about the member goes to the status page.
  */
 class Reach(
     private val siteUrl: String,
@@ -158,8 +186,9 @@ class Reach(
     private val probe: OkHttpClient = OkHttpClient.Builder().callTimeout(words.times.timeout.toLong(), TimeUnit.SECONDS).build(),
     private val clock: () -> Long = System::currentTimeMillis,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-    /** Looks again while the banner's up (off in the tests, which look when they choose). */
+    /** Looks again while it can't be reached (off in the tests, which look when they choose). */
     private val lookAgain: Boolean = true,
+    private val random: () -> Double = Math::random,
 ) {
     enum class Found { Fine, Down, Offline }
 
@@ -182,29 +211,41 @@ class Reach(
     /** Answers from the API so far: one during a check means it's back, whatever the check found. */
     private var answers = 0L
     private var again: Job? = null
+    /** The API said its own database is away. */
+    private var apart = false
+    /** When the API last gave something new. */
+    @Volatile var heardAt: Long? = null
+        private set
 
-    /** OkHttp's, on the app's client: tells this how each call to the API went. A call the app cancelled tells it nothing. */
+    /** OkHttp's, on the app's client: tells this how each call to the API went. A call the app cancelled tells it nothing; one
+     *  that ran out of time does (OkHttp cancels that one itself). */
     val interceptor = Interceptor { chain ->
+        val began = System.nanoTime()
         val response = try {
             chain.proceed(chain.request())
         } catch (e: IOException) {
-            if (!chain.call().isCanceled()) saw(0)
+            val limit = chain.call().timeout().timeoutNanos()
+            if (!chain.call().isCanceled() || (limit > 0 && System.nanoTime() - began >= limit * 0.95)) saw(0)
             throw e
         }
-        saw(response.code)
+        saw(response.code, old = SteadyRules.oldBy(response.header("X-Old-Copy"), null) > 0)
         response
     }
 
-    /** How a call to the API went: its status, or 0 when it couldn't connect. */
-    fun saw(status: Int) {
-        if (!ReachLines.troubled(status)) {
-            synchronized(lock) { answers++ }
-            set(State.Fine)
+    /** How a call to the API went: its status, or 0 when it couldn't connect; and whether it was only a last good copy
+     *  (X-Old-Copy), which says nothing's new. */
+    fun saw(status: Int, old: Boolean = false) {
+        if (!ReachLines.troubled(status) && !old) {
+            heardAt = clock()
+            val sure = synchronized(lock) {
+                if (apart) false else { answers++; true }
+            }
+            if (sure) set(State.Fine) else look()
             return
         }
         val start = synchronized(lock) {
             when {
-                now.value is State.Down || checking -> false
+                now.value != State.Fine || checking -> false
                 lastCheck?.let { clock() - it < words.times.gap * 1000L } == true -> false
                 else -> {
                     checking = true
@@ -212,6 +253,16 @@ class Reach(
                 }
             }
         }
+        if (start) scope.launch { check() }
+    }
+
+    /** The device says its network has come back, or gone: it's looked at straight away when that matters. */
+    fun network(there: Boolean) {
+        if (there == (now.value != State.Fine)) look()
+    }
+
+    private fun look() {
+        val start = synchronized(lock) { if (checking) false else { checking = true; true } }
         if (start) scope.launch { check() }
     }
 
@@ -233,6 +284,7 @@ class Reach(
         // an answer from the API while it looked: it's back
         val back = synchronized(lock) {
             checking = false
+            apart = saw == ApiSaw.Database
             answers != before
         }
         if (back && found != Found.Fine) return
@@ -282,13 +334,17 @@ class Reach(
     private fun set(next: State) {
         synchronized(lock) {
             now.value = next
-            if (next !is State.Down) {
+            if (next == State.Fine) {
                 again?.cancel()
                 again = null
             } else if (again == null && lookAgain) {
+                val waits = words.times.again.ifEmpty { listOf(30.0) }
                 again = scope.launch {
+                    var tries = 0
                     while (isActive) {
-                        delay(words.times.again * 1000L)
+                        // (never everyone's app at the same moment)
+                        delay((waits[minOf(tries, waits.size - 1)] * (0.75 + 0.5 * random()) * 1000).toLong())
+                        tries++
                         check()
                     }
                 }

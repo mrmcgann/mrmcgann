@@ -582,6 +582,7 @@ public static class PartnerEndpoints
                         [store, who.UserId!.Value, b.Text("name") ?? "", scopes, clientId, StockImport.KeyHash(secret), secret[^4..]], ctx.RequestAborted);
                     var answer = await ListedAsync(db, store, list, ctx.RequestAborted);
                     answer["made"] = new JsonObject { ["client_id"] = clientId, ["secret"] = secret };
+                    Once.HoldsSecret(ctx);
                     return Results.Json(answer);
                 }
                 case "switch-off":

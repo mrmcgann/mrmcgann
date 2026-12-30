@@ -54,7 +54,7 @@ Other places: `LOAD_PGHOST`, `LOAD_PGPORT`, `LOAD_PGUSER`, `LOAD_PGDATABASE`, `L
 
 | | |
 | --- | --- |
-| `rush.mjs` | the rush itself. `look`: people browsing; `members`: people logged in, watching and bidding; `snipe`: hundreds bidding on one listing in its last seconds; `closing`: thousands of auctions closing at the same moment while people look round; `flood`: many more people than one server can take, then whether it recovers; `each`: what one of each kind of page costs. Its first twelve seconds aren't counted, as a server that's just started costs several times as much (`--cold yes` counts them). `--seconds`, `--people`, `--bidders`, `--closings`, `--flood`, `--save name` |
+| `rush.mjs` | the rush itself. `look`: people browsing; `members`: people logged in, watching and bidding; `snipe`: hundreds bidding on one listing in its last seconds; `closing`: thousands of auctions closing at the same moment while people look round; `flood`: many more people than one server can take, then whether it recovers; `break`: its database gone, stuck and slow in the middle of it, with the API on a cable (`tests/breaks/README.md`); `each`: what one of each kind of page costs. Its first twelve seconds aren't counted, as a server that's just started costs several times as much (`--cold yes` counts them). `--seconds`, `--people`, `--bidders`, `--closings`, `--flood`, `--save name` |
 | `check.mjs` | afterwards, every auction anybody bid on is held to the rules: the right person leads, nobody paid more than they said they would, each sale has one invoice, nobody's told twice, what searches read is what's for sale |
 | `site.mjs` | the website's own server (`cd web && npx ng build`, then `API_ORIGIN=http://127.0.0.1:5080 PORT=4300 node web/dist/web/server/server.mjs`) |
 | `pages.mjs` | every page's data, one at a time: which are slow, and which have grown too big. Run it after adding a page |
@@ -68,5 +68,5 @@ database's own, on every one of its 150,000 listings (`LiveIndexTests`).
 
 ## When to run it
 
-Before launch, and after a change to how listings are read, searched, bid on or closed: a page that gets a few thousandths
+Before launch, and after a change to how listings are read, searched, bid on or closed, or to how the database is asked: a page that gets a few thousandths
 of a second dearer is a page the whole site can give fewer people.

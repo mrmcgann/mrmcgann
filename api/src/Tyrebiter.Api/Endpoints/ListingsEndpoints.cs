@@ -483,7 +483,7 @@ public static partial class ListingsEndpoints
         if (ImageMetadata.Strip(raw) is not { } clean) return Members.Fail("Photos must be JPEG, PNG or WebP.");
         var count = long.Parse(await db.ScalarAsync(Caller.Service, "select count(*) from lot_photos where lot_id = $1", [lotId]) ?? "0", CultureInfo.InvariantCulture);
         var path = $"{lotId}/{Guid.NewGuid()}.{ImageMetadata.Extension(clean.Kind)}";
-        if (!await media.PutAsync(PhotoFolder, path, clean.Bytes, ImageMetadata.ContentType(clean.Kind))) return Members.Fail("We couldn't store that photo. Try again.");
+        if (!await media.PutAsync(PhotoFolder, path, clean.Bytes, ImageMetadata.ContentType(clean.Kind))) return Members.Fail(ctx.RequestServices.GetRequiredService<Outside>().Said("photos") ?? "We couldn't store that photo. Try again.");
         try
         {
             var photo = await db.ScalarAsync(Caller.Service, """

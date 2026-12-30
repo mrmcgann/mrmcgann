@@ -110,7 +110,9 @@ public static partial class TradeEndpoints
             string? json;
             var lot = Js.Id(b.Number("lotId"));
             using (await turns.TakeAsync(lot ?? 0, ctx.RequestAborted))
-                json = await db.ScalarAsync(who, "select place_bid($1, $2::numeric, $3)::text", [lot, amount, !b.IsFalse("auto")]);
+                // (a bid with a name of its own is one bid however many times it's sent, and each gets the first one's answer: migration 176)
+                json = Once.Bid is { } name ? await db.ScalarAsync(who, "select bid_once($1, $2, $3::numeric, $4)::text", [name, lot, amount, !b.IsFalse("auto")])
+                    : await db.ScalarAsync(who, "select place_bid($1, $2::numeric, $3)::text", [lot, amount, !b.IsFalse("auto")]);
             var outbid = (string?)JsonNode.Parse(json ?? "{}")?["outbid_user"];
             if (outbid is not null && outbid != who.UserId.ToString()) outbox.Kick(ctx);
             return Edge.Json(json);

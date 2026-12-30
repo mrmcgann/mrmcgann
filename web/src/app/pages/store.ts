@@ -14,6 +14,7 @@ import { SERVICE_WORDS } from '@/lib/dealerServices';
 import { kindsLine, type ShownMake } from '@/lib/dealerMakes';
 import { FirstDraw } from '../core/first-draw';
 import { Api, type ListLot } from '../core/api';
+import { notThere } from '../core/steady';
 import { pageMeta } from '../core/meta';
 import { Site } from '../core/site';
 import { LotCard } from '../shared/lot-card';
@@ -201,7 +202,8 @@ export class StorePage {
         this.setMeta({ title: p.store.name, description: p.store.tagline || `${p.store.name} on Tyrebiter.`, path: `/stores/${p.store.slug}`,
           data: [businessJsonLd(p.store, this.origin)] });
       }),
-      catchError(() => {
+      catchError((e) => {
+        if (!notThere(e)) return of(null);
         this.missing.set(true);
         if (this.response) this.response.status = 404;
         this.setMeta({ title: 'Store', noindex: true });

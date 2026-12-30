@@ -377,7 +377,7 @@ object AdLines {
 }
 
 /** GET /api/ads: the spots' settings and the banners running now (the same for everyone, a minute at the edge). */
-suspend fun TyrebiterApi.ads(): AdsData = AdsData.parse(publicGet("/api/ads"))
+suspend fun TyrebiterApi.ads(): AdsData = AdsData.parse(publicGet("/api/ads", beside = true))
 
 /** GET /api/ads/mine (migration 149): the Dealer Ads this member's in the audience of, by why; only while they're logged in. */
 suspend fun TyrebiterApi.adsMine(): AdAudience = AdAudience.parse(call("GET", "/api/ads/mine"))

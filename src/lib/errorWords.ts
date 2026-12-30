@@ -9,6 +9,7 @@ import { adError } from "./ads.ts";
 import { balanceError } from "./balance.ts";
 import { editError } from "./listItem.ts";
 import { money } from "./format.ts";
+import { TROUBLE } from "./steady.ts";
 
 /** The words for a database refusal ("auction_closed", "too_low:500"), and whether it was unexpected (a database change
  *  not applied, a bug), which the server records for Admin → Site health. */
@@ -280,6 +281,7 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   }
   if (m.includes("service_gone")) return say("We couldn't find that. Start again.");
   if (m.includes("service_twice")) return say("It's been paid for already.");
+  if (m.includes("once_done")) return say(ONCE.done);
   if (m.includes("offer_not_found")) return say("We couldn't find that offer.");
   if (m.includes("member_not_found")) return say("We couldn't find that member.");
   if (m.includes("no_bids")) return say("That member hasn't bid on this listing.");
@@ -293,6 +295,18 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   }
   return say("Something went wrong. Please try again.");
 }
+
+/** A press sent again under the name it had the first time (Idempotency-Key: the API's Endpoints/Once.cs, migration 176): it's
+ *  still being done, it's been done, or the name's another request's or isn't one. */
+export const ONCE = {
+  running: "We're still working on that. Give it a moment.",
+  done: "That's already gone through, so we haven't done it again. Refresh to see it.",
+  /** it was sent to the database and we never heard: with a name of its own it's safe to send again, without one it may not be */
+  unsure: TROUBLE.unsure,
+  unknown: "We didn't hear back in time, so we can't say yet whether that went through. Have a look before you do it again.",
+  other: "That Idempotency-Key was used for a different request. Use a new one for each.",
+  bad: "An Idempotency-Key is 8 to 64 letters, numbers, dashes or underscores.",
+} as const;
 
 /** The database is too busy to answer, or can't be reached for a moment: nothing's wrong with what was asked (503). */
 export const BUSY = "Tyrebiter is very busy right now. Try again in a moment.";

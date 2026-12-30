@@ -151,6 +151,7 @@ struct CompareView: View {
         .background(Palette.bg)
         .navigationTitle(page["title"] ?? "")
         .navigationBarTitleDisplayMode(.inline)
+        .refreshing { await model.load(app.api, wanted) }
         .task { await model.load(app.api, wanted) }
     }
 

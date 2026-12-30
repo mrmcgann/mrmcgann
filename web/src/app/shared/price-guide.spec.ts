@@ -6,6 +6,7 @@ import { PRICE_GUIDE } from '@/lib/priceGuide';
 import { BLANK_LISTING, type ListingForm, type SaleKind } from '@/lib/listItem';
 import { Api } from '../core/api';
 import { PriceGuideBox } from './price-guide';
+import { fakeApi } from '../../testing/fake-api';
 
 const later = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const ute = (over: Partial<ListingForm> = {}): ListingForm => ({
@@ -18,7 +19,7 @@ const GUIDE = {
 
 async function guide(answer: () => Observable<unknown>, sale: SaleKind, form = ute()) {
   const sent: unknown[] = [];
-  TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: { post: (path: string, body: unknown) => { sent.push({ path, body }); return answer(); } } }] });
+  TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: fakeApi({ post: (path: string, body: unknown) => { sent.push({ path, body }); return answer(); } }) }] });
   const fixture = TestBed.createComponent(PriceGuideBox);
   fixture.componentRef.setInput('form', form);
   fixture.componentRef.setInput('lotId', 41);

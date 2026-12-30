@@ -321,7 +321,7 @@ export class ChatThread {
     const mine = this.asked;
     if (whole) { this.loading.set(true); this.failed.set(null); }
     try {
-      const d = await firstValueFrom(this.api.get<ChatDoc>(`/api/chats/${id}`, whole || !this.last ? {} : { after: String(this.last) }));
+      const d = await firstValueFrom(whole || !this.last ? this.api.get<ChatDoc>(`/api/chats/${id}`) : this.api.poll<ChatDoc>(`/api/chats/${id}`, { after: String(this.last) }));
       if (mine !== this.asked) return;
       this.take(d, whole);
     } catch (e) {

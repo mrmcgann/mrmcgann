@@ -85,15 +85,15 @@ data class AlertSaid(val ok: Boolean, val title: String?, val body: String)
  * Sends what was typed (or said to a watch) in an alert, as the member: an answer to a question on their listing, or a message
  * in a chat, a buyer's or for a business's team. What the alert says then.
  */
-suspend fun TyrebiterApi.answerAlert(act: AlertAct, typed: String, words: AlertActWords): AlertSaid {
+suspend fun TyrebiterApi.answerAlert(act: AlertAct, typed: String, words: AlertActWords, within: Double? = null): AlertSaid {
     val text = typed.trim()
     return try {
         if (text.isEmpty()) throw ApiFailure(400, words.said["empty"])
         val question = act.question
         val chat = act.chat
         when {
-            act.does == AlertAct.Kind.Answer && question != null -> answerQuestion(question, text)
-            act.does == AlertAct.Kind.Reply && chat != null -> call("POST", "/api/chats/$chat", buildJsonObject { put("op", "send"); put("body", text) })
+            act.does == AlertAct.Kind.Answer && question != null -> answerQuestion(question, text, within)
+            act.does == AlertAct.Kind.Reply && chat != null -> call("POST", "/api/chats/$chat", buildJsonObject { put("op", "send"); put("body", text) }, within = within)
             else -> throw ApiFailure(400, ApiFailure.FALLBACK)
         }
         AlertSaid(true, null, words.said[if (act.does == AlertAct.Kind.Answer) "answered" else "replied"])

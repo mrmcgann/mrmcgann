@@ -316,6 +316,7 @@ struct BidPanel: View {
     }
 
     private func review() {
+        model.stopLooking()
         model.msg = nil
         if needsSetup() { return }
         if model.me?.isSeller == true {
@@ -342,11 +343,13 @@ struct BidPanel: View {
             model.msg = Say(ok: went.ok, text: went.text)
             await changed()
             await model.sync(app.api)
-        } catch let f as APIFailure where f.status == 409 {
+        } catch let f as APIFailure where f.isTerms {
             model.sheet = .terms
         } catch {
             model.sheet = nil
             model.msg = Say(ok: false, text: member.words(error))
+            // never answered: their side of it says whether it's in, once it comes
+            if (error as? APIFailure)?.unanswered == true { model.find(app.api, max: max, words: app.words.steady) }
             await model.sync(app.api)
         }
     }
@@ -396,7 +399,7 @@ struct BidPanel: View {
             await changed()
             nav.push(.purchase(id: id))
             return nil
-        } catch let f as APIFailure where f.status == 409 {
+        } catch let f as APIFailure where f.isTerms {
             model.sheet = .terms
             return nil
         } catch {

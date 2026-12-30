@@ -220,6 +220,7 @@ struct PlanPickerView: View {
                 .disabled(!can)
                 .opacity(can ? 1 : 0.6)
             }
+            if way.isCard { CardsDown() }
             if let a = v.account, let account {
                 Text(a.hold ? account["held"] : !v.can(.account, due: due, byCard: byCard) ? account.full(a.room ?? 0) : account["note"])
                     .font(Txt.small).foregroundStyle(Palette.muted)

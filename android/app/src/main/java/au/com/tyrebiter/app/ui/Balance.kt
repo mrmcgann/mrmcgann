@@ -136,7 +136,8 @@ fun TopUpBox(
         if (bank != null && !bank.payId.isNullOrEmpty()) add("payid")
         if (bank != null) add("bank")
     }
-    val chosen = method?.takeIf { it in methods } ?: methods.firstOrNull()
+    // the way they chose, else the first there is: never a card first while cards can't be taken
+    val chosen = method?.takeIf { it in methods } ?: (if (config?.cardsDown != null) methods.firstOrNull { it != "card" } else null) ?: methods.firstOrNull()
     val savedCard = if (pick == 0L) null else saved.firstOrNull { it.id == pick } ?: saved.firstOrNull()
     val n = dollars(amount)
     // the least that can go on (what's owed, when that's less than the usual least), and what's owed if it fits one top-up
@@ -192,6 +193,7 @@ fun TopUpBox(
             Text("Pay by", style = T.label)
             ChipRow(methods.map { it to (shared.words.balance.methods[it] ?: it) }, chosen ?: "") { method = it }
         }
+        if ("card" in methods) CardsDown(shared)
         if (chosen == "card" && saved.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(cw.payWord("which"), style = T.label)

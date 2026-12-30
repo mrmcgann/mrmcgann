@@ -5,6 +5,8 @@ import { appConfig } from './app.config';
 import { serverRoutes } from './app.routes.server';
 import { SERVER_SITE_CONFIG, type SiteConfig } from './core/site';
 import { EDGE_SECRET } from './core/api';
+import { ON_SERVER } from './core/steady';
+import { onServer } from './core/steady.server';
 
 const env = (k: string, d = '') => process.env[k] || d;
 
@@ -63,6 +65,8 @@ const serverConfig: ApplicationConfig = {
     provideServerRendering(withRoutes(serverRoutes)),
     { provide: SERVER_SITE_CONFIG, useFactory: siteConfig },
     { provide: EDGE_SECRET, useValue: env('EDGE_SECRET') },
+    // how long a page waits for the API, and what happens when it doesn't answer
+    { provide: ON_SERVER, useValue: onServer },
     // the server calls the API directly; the browser calls the page's own origin: the same response, found again
     { provide: HTTP_TRANSFER_CACHE_ORIGIN_MAP, useFactory: () => { const c = inject(SERVER_SITE_CONFIG); return { [c.apiOrigin]: c.publicOrigin }; } },
   ],

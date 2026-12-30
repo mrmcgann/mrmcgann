@@ -101,6 +101,11 @@ struct WatchlistsView: View {
                 // the current Terms need accepting first: the listing asks for that
                 bidding = nil
                 nav.push(.listing(id: item.id))
+            } found: {
+                // it was never answered, and it's in after all
+                if bidding?.id == item.id { bidding = nil }
+                say("\(item.lot.title): \(app.words.steady?.bidIn ?? "")")
+                Task { await model.load(app.api, member) }
             } close: { bidding = nil }
         }
     }
@@ -571,6 +576,8 @@ struct QuickBidSheet: View {
     /// It went in: the answer, the amount and whether it was an auto-bid.
     let done: (BidAnswer, Double, Bool) -> Void
     let terms: () -> Void
+    /// Nobody answered when it was placed, and it's in after all.
+    let found: () -> Void
     let close: () -> Void
     @State private var draft = BidDraft()
     @State private var confirming = false
@@ -625,11 +632,16 @@ struct QuickBidSheet: View {
         do {
             let answer = try await app.api.bid(item.id, max: max, auto: auto)
             done(answer, max, auto)
-        } catch let f as APIFailure where f.status == 409 {
+        } catch let f as APIFailure where f.isTerms {
             terms()
         } catch {
             self.error = member.words(error)
             unconfirm()
+            // never answered: their side of it says whether it's in, once it comes (unless they've gone on to something else since)
+            let said = self.error
+            if (error as? APIFailure)?.unanswered == true, let mine = await app.api.sideWhenItComes(item.id), self.error == said, !confirming {
+                if mine.myMax == max { found() } else { self.error = app.words.steady?.bidOut }
+            }
         }
     }
 }

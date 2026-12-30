@@ -106,7 +106,7 @@ public sealed class ErrorReports(Db db, IConfiguration config, ILogger<ErrorRepo
         }
         catch (Exception e) when (e is NpgsqlException or ObjectDisposedException or InvalidOperationException or TimeoutException)
         {
-            log.LogWarning(e, "An error report wasn't recorded");
+            log.Log(DbTrouble.Level(e), e, "An error report wasn't recorded");
             return null;
         }
     }

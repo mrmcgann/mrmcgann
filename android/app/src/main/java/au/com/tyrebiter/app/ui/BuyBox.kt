@@ -187,7 +187,7 @@ fun BuyBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifier
             } catch (c: CancellationException) {
                 throw c
             } catch (x: Exception) {
-                if (x is ApiFailure && x.status == 409) {
+                if (x is ApiFailure && x.terms) {
                     sheet = BuySheet.Terms
                     null
                 } else {

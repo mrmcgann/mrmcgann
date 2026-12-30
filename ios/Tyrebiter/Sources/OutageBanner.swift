@@ -2,38 +2,72 @@ import SwiftUI
 import TyrebiterKit
 import UIKit
 
-/// Tyrebiter can't be reached, though its status page can (Reach, docs/legal-basis.md section 59): what the status page
-/// says, on a problem's colours, over every screen, and a link to the page (in Safari: it's kept apart from the site).
-/// It goes as soon as Tyrebiter answers again.
+/// Across the top of every screen (docs/legal-basis.md sections 59 and 129): while Tyrebiter can't be reached, what its status
+/// page says, on a problem's colours, and a link to that page (in Safari: it's kept apart from the site); that they're offline,
+/// while they are; and, with either or on its own, when what's on the screen is from, with a way to load it again once it can be.
+/// It goes by itself.
 struct OutageBanner: View {
     @Environment(AppModel.self) private var app
+    @Environment(Navigator.self) private var nav
     @Environment(\.openURL) private var openURL
-    let banner: ReachBanner
+    let top: ReachTop
+
+    /// It's us, not them: a problem's colours. Anything else is said quietly, on the dark box the app has in both its looks.
+    private var ours: Bool { top.press == .status }
+    private var ink: Color { ours ? Palette.badInk : .white }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(banner.title)
-                .font(Txt.strong)
-                .foregroundStyle(Palette.badInk)
-                .accessibilityAddTraits(.isHeader)
-            if let line = banner.line {
-                Text(line).font(Txt.small).foregroundStyle(Palette.badInk)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 16) {
+                said
+                Spacer(minLength: 0)
+                button
             }
-            if let page = app.statusPage, let link = app.words.status?.link {
-                Button { openURL(page) } label: {
-                    Text(link).font(Txt.label).underline()
-                }
-                .buttonStyle(PressStyle())
-                .foregroundStyle(Palette.badInk)
-                .padding(.top, 2)
+            VStack(alignment: .leading, spacing: 6) {
+                said
+                button
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Metrics.gutter)
         .padding(.vertical, 12)
         // the colour runs up under the status bar; the words stay below it
-        .background(Palette.badBg.ignoresSafeArea(edges: .top))
+        .background((ours ? Palette.badBg : Palette.night).ignoresSafeArea(edges: .top))
         .accessibilityElement(children: .contain)
-        .onAppear { UIAccessibility.post(notification: .announcement, argument: banner.title) }
+        .onChange(of: top.title ?? top.old, initial: true) { _, now in
+            if let now { UIAccessibility.post(notification: .announcement, argument: now) }
+        }
+    }
+
+    private var said: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let title = top.title {
+                Text(title).font(Txt.strong).accessibilityAddTraits(.isHeader)
+            }
+            if let line = top.line { Text(line).font(Txt.small) }
+            if let old = top.old { Text(old).font(Txt.small) }
+        }
+        .foregroundStyle(ink)
+        .accessibilityIdentifier("trouble")
+    }
+
+    @ViewBuilder
+    private var button: some View {
+        switch top.press {
+        case .status:
+            if let page = app.statusPage, let link = app.words.status?.link { press(link) { openURL(page) } }
+        case .reload:
+            press(app.words.status?.reload ?? "") { nav.refresh() }
+        case nil:
+            EmptyView()
+        }
+    }
+
+    private func press(_ title: String, _ go: @escaping () -> Void) -> some View {
+        Button(action: go) {
+            Text(title).font(Txt.label).underline()
+        }
+        .buttonStyle(PressStyle())
+        .foregroundStyle(ink)
     }
 }

@@ -18,6 +18,7 @@ public sealed class HeadersTests(ApiFactory factory)
             Assert.Equal("nosniff", string.Join(",", r.Headers.GetValues("X-Content-Type-Options")));
             Assert.Equal("DENY", string.Join(",", r.Headers.GetValues("X-Frame-Options")));
             Assert.Equal("strict-origin-when-cross-origin", string.Join(",", r.Headers.GetValues("Referrer-Policy")));
+            Assert.Equal("api", string.Join(",", r.Headers.GetValues("X-Tyrebiter")));
             Assert.False(r.Headers.Contains("Server"), path);
         }
     }

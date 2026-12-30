@@ -31,7 +31,8 @@ enum AlertButtons {
         let words = app.words.acts, text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
             guard !text.isEmpty else { throw APIFailure(status: 400, message: words?.said["empty"] ?? "") }
-            try await app.api.send(act, text: text)
+            // (an app that isn't open has half a minute for it)
+            try await app.api.send(act, text: text, within: 25)
         } catch {
             let failure = error as? APIFailure ?? .offline
             let why = failure.isSignedOut ? words?.said["logIn"] ?? failure.message : failure.message

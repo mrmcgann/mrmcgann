@@ -287,10 +287,11 @@ public static class SellingEndpoints
         long? card = b.Truthy("card") ? Js.Id(b.Number("card")) ?? 0 : null;
         if (card == 0) return Members.Fail(SavedCards.Said("notFound"), 404);
         var r = await fees.StartAsync(lotId, me, Plans.Clean(b["plan"]), who.Email, card, b.Truthy("app"));
+        if (r.Down) return Members.CardsDown();
         if (r.Error is not null) return Members.Fail(r.Error);
         if (r.Paid) return Paid(await fees.PublishAsync(lotId, me));
         // the bank's taking its time: Stripe tells us once it's through, and it goes live then
-        if (r.Processing) return Results.Json(new { processing = true, said = SavedCards.Said("processing") });
+        if (r.Processing) return Results.Json(new { processing = true, said = r.Said ?? SavedCards.Said("processing") });
         // in an app: its card sheet or its Stripe SDK takes it from here, then { intentId, lotId } above
         if (r.Secret is not null) return r.Authenticate ? Results.Json(new { clientSecret = r.Secret, intentId = r.Intent, authenticate = true }) : Results.Json(new { clientSecret = r.Secret, intentId = r.Intent });
         return Results.Json(new { url = r.Url });

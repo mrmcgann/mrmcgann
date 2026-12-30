@@ -171,6 +171,14 @@ fun WatchlistsScreen(shared: Shared, nav: Nav) {
                 load()
             }
         },
+        found = { item ->
+            // it was never answered, and it's in after all
+            say("${item.lot.title}: ${shared.words.steady.bidIn}")
+            scope.launch {
+                member.load()
+                load()
+            }
+        },
         unfavourite = { s ->
             scope.launch {
                 try {
@@ -223,6 +231,8 @@ class WatchActions(
     val unfavourite: (FavouriteSeller) -> Unit = {},
     /** A bid from the watchlist went in: what it came to, the amount, and whether it was an auto-bid. */
     val placed: (WatchItem, BidAnswer, Double, Boolean) -> Unit = { _, _, _, _ -> },
+    /** Nobody answered when it was placed, and it's in after all. */
+    val found: (WatchItem) -> Unit = {},
 )
 
 @Composable
@@ -308,6 +318,9 @@ private fun WatchlistPart(data: Watchlist, userId: String?, shared: Shared, nav:
             // the current Terms need accepting first: the listing asks for that
             bidding = null
             nav.go(Route.Listing(item.id))
+        }, found = {
+            if (bidding?.id == item.id) bidding = null
+            actions.found(item)
         }) { answer, max, auto ->
             bidding = null
             actions.placed(item, answer, max, auto)
@@ -517,7 +530,12 @@ private fun Sellers(list: List<FavouriteSeller>, shared: Shared, nav: Nav, actio
  * listing's. The listing's own rules (place_bid) decide.
  */
 @Composable
-fun QuickBidDialog(item: WatchItem, shared: Shared, nav: Nav, close: () -> Unit, terms: () -> Unit, done: (BidAnswer, Double, Boolean) -> Unit) {
+fun QuickBidDialog(
+    item: WatchItem, shared: Shared, nav: Nav, close: () -> Unit, terms: () -> Unit,
+    /** Nobody answered when it was placed, and it's in after all. */
+    found: () -> Unit = {},
+    done: (BidAnswer, Double, Boolean) -> Unit,
+) {
     val member = LocalMember.current
     val scope = rememberCoroutineScope()
     val buy = shared.words.buy
@@ -545,11 +563,20 @@ fun QuickBidDialog(item: WatchItem, shared: Shared, nav: Nav, close: () -> Unit,
                 } catch (c: CancellationException) {
                     throw c
                 } catch (x: Exception) {
-                    if (x is ApiFailure && x.status == 409) {
+                    if (x is ApiFailure && x.terms) {
                         terms()
                     } else {
-                        error = member.words(x)
+                        val said = member.words(x)
+                        error = said
                         unconfirm()
+                        // never answered: their side of it says whether it's in, once it comes (unless they've gone on to something else since)
+                        if (x is ApiFailure && x.unanswered) {
+                            busy = false
+                            val mine = member.api.sideWhenItComes(item.id)
+                            if (mine != null && error == said && !confirming) {
+                                if (mine.myMax == max) found() else error = shared.words.steady.bidOut
+                            }
+                        }
                     }
                 } finally {
                     busy = false

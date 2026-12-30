@@ -80,6 +80,7 @@ public sealed class SearchService(Db db, LiveIndex index, LiveFeed feed, ListCar
         catch (DbBusyException) when (q is not null && index.Loaded)
         {
             if (!await feed.ReadyAsync(anyway: true, ct: ct)) throw;
+            OldCopy.Note((long)index.Behind.TotalMilliseconds);
             return live(q);
         }
     }
@@ -152,6 +153,7 @@ public sealed class SearchService(Db db, LiveIndex index, LiveFeed feed, ListCar
         }
         catch (DbBusyException) when (index.Loaded)
         {
+            OldCopy.Note((long)index.Behind.TotalMilliseconds);
             return index.Home();
         }
     }

@@ -101,7 +101,7 @@ export class InsurancePage {
   ), { initialValue: null });
   readonly insurers = toSignal(this.api.get<{ partners: Partner[] }>('/api/partners').pipe(
     map((r) => (r.partners || []).filter((p) => p.kind === 'insurance')),
-    catchError(() => of([] as Partner[])),
+    catchError(() => of(null)),
   ), { initialValue: null });
 
   readonly make = signal('');

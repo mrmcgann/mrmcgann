@@ -94,7 +94,7 @@ export class ChatCard {
         await this.router.navigate(['/signin'], { queryParams: { next: `/lot/${this.lotId()}` } });
         return;
       }
-      this.state.set(await firstValueFrom(this.api.get<ChatOpen>(`/api/chats/lot/${this.lotId()}`)));
+      this.state.set(await firstValueFrom(this.api.extra<ChatOpen>(`/api/chats/lot/${this.lotId()}`)));
       this.opened.set(true);
     } catch (e) {
       this.error.set(errorText(e));

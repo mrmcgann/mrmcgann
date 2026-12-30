@@ -5,8 +5,9 @@ import { METHOD_LABEL, TOPUP_ARRIVES, TOPUP_CARD_HINT, balanceRules, leastTopUp,
 import { money } from '@/lib/format';
 import { PAY_CARD, cardLine, payableCards, type SavedCard } from '@/lib/savedCards';
 import { Api } from '../core/api';
-import { errorText } from '../core/errors';
-import type { Bank } from '../core/session';
+import { errorCode, errorText } from '../core/errors';
+import { Session, type Bank } from '../core/session';
+import { CardsDown } from './cards-down';
 import { PayBox } from './pay-box';
 
 type Method = 'card' | 'payid' | 'bank';
@@ -22,7 +23,7 @@ const cents = (n: number) => money(n, Math.round(n * 100) % 100 !== 0);
  */
 @Component({
   selector: 'tb-top-up',
-  imports: [PayBox, RouterLink],
+  imports: [PayBox, RouterLink, CardsDown],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
@@ -40,6 +41,7 @@ const cents = (n: number) => money(n, Math.round(n * 100) % 100 !== 0);
           </div>
           <input class="input" inputmode="decimal" [value]="amount()" (input)="amount.set($any($event.target).value)" aria-label="Amount in dollars" data-testid="topup-amount" />
         </div>
+        @if (cardOn()) { <tb-cards-down /> }
         @if (methods().length) {
           <div class="field"><span>Pay by</span>
             <div class="chips" role="group" aria-label="Pay by">
@@ -82,6 +84,7 @@ const cents = (n: number) => money(n, Math.round(n * 100) % 100 !== 0);
 })
 export class TopUp implements OnInit {
   private readonly api = inject(Api);
+  private readonly session = inject(Session);
   readonly settings = input<BalanceSettings | null>(null);
   readonly bank = input<Bank | null>(null);
   /** card payments are set up (or test mode, where they're recorded at once) */
@@ -151,8 +154,12 @@ export class TopUp implements OnInit {
     ...(this.bankOn() && this.bank()?.payId ? ['payid' as const] : []),
     ...(this.bankOn() ? ['bank' as const] : []),
   ]);
-  /** the way they chose, or the first there is */
-  readonly chosen = computed<Method | null>(() => { const m = this.method(); return m && this.methods().includes(m) ? m : this.methods()[0] ?? null; });
+  /** the way they chose, or the first there is (not a card while those aren't working, if there's another) */
+  readonly chosen = computed<Method | null>(() => {
+    const m = this.method(), all = this.methods();
+    if (m && all.includes(m)) return m;
+    return (this.session.cardsDown() ? all.find((x) => x !== 'card') : null) ?? all[0] ?? null;
+  });
 
   ngOnInit() {
     const least = this.least();
@@ -182,6 +189,7 @@ export class TopUp implements OnInit {
     } catch (x) {
       this.busy.set(false);
       this.err.set(errorText(x));
+      this.session.noticed(errorCode(x));
     }
   }
 }

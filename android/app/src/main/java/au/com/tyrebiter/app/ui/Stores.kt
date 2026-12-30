@@ -85,6 +85,7 @@ fun Modifier.nightEdge(shape: RoundedCornerShape): Modifier = if (C.look.dark) b
 fun StoresScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
     val model = viewModel(key = "stores") { LoadModel { api.stores() } }
     val state by model.state.collectAsState()
+    OnRefresh(model::reload)
     StoresContent(state, shared, nav, model::reload)
 }
 
@@ -157,6 +158,7 @@ private fun LocationTile(l: StorePage.Location, line: String, onOpen: () -> Unit
 fun StoreScreen(route: Route.Store, api: TyrebiterApi, shared: Shared, nav: Nav) {
     val model = viewModel(key = route.key) { LoadModel { api.store(route.slug) } }
     val state by model.state.collectAsState()
+    OnRefresh(model::reload)
     when (val s = state) {
         Load.Loading -> Column(Modifier.fillMaxSize().background(C.bg)) { TopBar("", nav); Loading() }
         Load.Failed -> Column(Modifier.fillMaxSize().background(C.bg)) { TopBar("", nav); CantReach(model::reload, Modifier.padding(horizontal = Shape.gutter, vertical = 20.dp)) }

@@ -42,11 +42,27 @@ struct ReachTests {
         }
     }
 
+    /// What's across the top: what's wrong, how old what's on the screen is, and what can be pressed.
+    @Test func whatsAcrossTheTopIsTheWebsites() throws {
+        let words = try Self.words(), old = try #require(try Fixture.shared().words.steady).old
+        #expect(Self.list("appTop").count == 12)
+        for c in Self.list("appTop") {
+            let banner = c["banner"]?["title"]?.string.map { ReachBanner(title: $0, line: c["banner"]?["line"]?.string) }
+            let state: Reach.State = c["found"]?.string == "down" ? .down(try #require(banner)) : c["found"]?.string == "offline" ? .offline : .fine
+            let got = ReachLines.top(state, from: c["from"]?.number.map { Date(timeIntervalSince1970: $0 / 1000) }, now: Date(timeIntervalSince1970: (c["now"]?.number ?? 0) / 1000),
+                                     minutes: old, words: words) { _ in c["said"]?.string ?? "" }
+            let out: JSON? = c["out"]?.isNull == false ? c["out"] : nil
+            #expect((got == nil) == (out == nil), "\(c)")
+            #expect(got?.title == out?["title"]?.string && got?.line == out?["line"]?.string && got?.old == out?["old"]?.string && got?.press?.rawValue == out?["press"]?.string, "\(c)")
+        }
+    }
+
     @Test func theWordsAreTheWebsites() throws {
         let w = try Self.words()
         #expect(w.unreachable == "We can't reach Tyrebiter right now" && w.tryAgain == "Try again in a few minutes." && w.link == "See what's happening ›")
         #expect(w.staleState == "Tyrebiter may not be working properly" && w.staleMinutes == 15 && w.pageStates["major"] == "Tyrebiter isn't working properly")
-        #expect(w.postStatuses["incident"]?.first?.label == "Looking into it" && w.times == ReachWords.Times(gap: 30, again: 60, timeout: 10))
+        #expect(w.postStatuses["incident"]?.first?.label == "Looking into it" && w.times == ReachWords.Times(gap: 10, again: [1, 2, 4, 8, 15, 30], timeout: 10))
+        #expect(w.offline == "You're offline" && w.offlineLine == "We'll carry on once you're connected again." && w.reload == "Load it again" && w.from.contains("{time}"))
     }
 
     @Test func theConfigSaysWhereTheStatusPageIs() throws {
@@ -156,7 +172,7 @@ struct ReachTests {
         let r = try reach(net)
         await r.check()
         #expect(await r.state.banner?.title == "Bidding isn't working")
-        // nothing answering: the phone's offline, and no banner
+        // nothing answering: the device is offline
         net.health = nil
         net.status = nil
         let off = try reach(net)
@@ -190,13 +206,13 @@ struct ReachTests {
         _ = try? await api.home()
         try await until { net.count == 3 }
         #expect(await r.state == .fine)
-        // within 30 seconds: no look
-        clock.now = Self.at.addingTimeInterval(29)
+        // within 10 seconds: no look
+        clock.now = Self.at.addingTimeInterval(9)
         _ = try? await api.home()
         try await Task.sleep(nanoseconds: 100_000_000)
         #expect(net.count == 3)
         // after them, a call that couldn't connect looks again
-        clock.now = Self.at.addingTimeInterval(31)
+        clock.now = Self.at.addingTimeInterval(11)
         let offline = TyrebiterAPI(site: Self.site, transport: WatchedTransport(FakeAPI { _ in (-1, "") }, reach: r))
         _ = try? await offline.home()
         try await until { net.count == 6 }
@@ -206,6 +222,53 @@ struct ReachTests {
         _ = try? await fine.home()
         try await Task.sleep(nanoseconds: 100_000_000)
         #expect(net.count == 6)
+    }
+
+    /// While it can't be reached it's looked at again, a little later each time, until it answers.
+    @Test func itLooksAgainUntilItsBack() async throws {
+        let net = Net()
+        net.health = nil
+        var words = try Self.words()
+        words.times.again = [0.02, 0.04]
+        let r = Reach(site: Self.site, statusPage: Self.page, words: words, fetch: { try await net.fetch($0, $1) }, clock: { Self.at }, random: { 0.5 })
+        await r.check()
+        #expect(await r.state == .offline)
+        try await until { net.count >= 12 } // four looks, three questions each
+        net.lock.withLock { net.health = (200, #"{"ok":true}"#) }
+        for _ in 0..<200 where await r.state != .fine { try await Task.sleep(nanoseconds: 10_000_000) }
+        #expect(await r.state == .fine)
+        // and then it stops
+        let asked = net.count
+        try await Task.sleep(nanoseconds: 200_000_000)
+        #expect(net.count == asked)
+    }
+
+    /// Tyrebiter's own database away: what it has by heart still comes, so an answer isn't taken for everything being back
+    /// until it says so; and a last good copy never is.
+    @Test func whatItHasByHeartDoesntMeanItsBack() async throws {
+        let net = Net()
+        net.health = (503, #"{"ok":false,"reason":"database"}"#)
+        net.status = (200, Self.incident, [:])
+        let r = try reach(net)
+        await r.check()
+        #expect(await r.state.banner != nil)
+        await r.saw(status: 200)
+        try await until { net.count == 6 }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        #expect(await r.state.banner != nil)
+        // (a copy, or what the edge kept, says nothing new)
+        await r.saw(status: 200, old: true)
+        try await Task.sleep(nanoseconds: 50_000_000)
+        #expect(net.count == 6)
+        net.lock.withLock { net.health = (200, #"{"ok":true}"#) }
+        await r.saw(status: 200)
+        try await until { net.count == 9 }
+        for _ in 0..<200 where await r.state != .fine { try await Task.sleep(nanoseconds: 10_000_000) }
+        #expect(await r.state == .fine)
+        // all's well, and an old copy comes: it's asked how things are (once in a while)
+        let later = try reach(net, clock: { Self.at.addingTimeInterval(60) })
+        await later.saw(status: 200, old: true)
+        try await until { net.count == 12 }
     }
 
     /// Waits up to two seconds for something that happens in the background.

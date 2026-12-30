@@ -67,7 +67,7 @@ public sealed partial class Invoicing(Db db, IPayments payments, IOptions<SiteOp
                 $"{site.Value.SiteUrl}/account/invoicing", $"billing-setup-{user:N}-{payBy}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 600000}"));
             return url is null ? (null, false, Billing.Said("stripePage")) : (url, false, null);
         }
-        catch (Stripe.StripeException e)
+        catch (Stripe.StripeException e) when (e is not StripeNoAnswerException)
         {
             log.LogError(e, "Stripe refused a setup page");
             return (null, false, Billing.Said("stripePage"));
@@ -114,7 +114,7 @@ public sealed partial class Invoicing(Db db, IPayments payments, IOptions<SiteOp
                 $"billing-pay-{user:N}-{cents}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 600000}", email));
             return url is null ? (null, false, Billing.Said("stripePage")) : (url, false, null);
         }
-        catch (Stripe.StripeException e)
+        catch (Stripe.StripeException e) when (e is not StripeNoAnswerException)
         {
             log.LogError(e, "Stripe refused a payment page");
             return (null, false, Billing.Said("stripePage"));

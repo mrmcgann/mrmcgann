@@ -330,6 +330,22 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       themselves after a week.
     - **A partner's showroom in place of ours**: Admin → New Car Showroom → "Send people to a partner's showroom", with its name and address.
 
+## When something here goes away
+
+What each part does about it is in CLAUDE.md, "When something breaks", and `tests/breaks/README.md` shows how it was tried. From here:
+
+- **Fastly can't reach us, or we're in trouble**: it gives the last good copy of a page for as long as the page itself allows
+  (`Surrogate-Control`: never a live price or anything of a member's), else our own page (`trouble.html`, made by
+  `node --experimental-strip-types scripts/export-trouble-page.mjs`: never edited by hand), which opens the one they wanted as soon
+  as it can. `X-Tyrebiter` on an answer says who gave it: `web`, `api` or `edge`.
+- **AlloyDB fails over** to its standby in the other zone: a minute or so. The servers leave it alone, show what they have, and carry
+  on by themselves. If nobody could bid for two minutes or more, auctions due to close then get more time by themselves (Admin → Site
+  status shows each time, and turns that off).
+- **A company isn't answering**: Admin → Site health says which, since when and what stops, and the status page says what members would
+  notice after five minutes. There's nothing to do here but wait, or see that company's own status page.
+- **All of Sydney**: build 27 (a second city). Until then the status page, which is in Melbourne too, says what our team posts from GitHub
+  (step 13).
+
 ## What it costs to run
 
 The database is the biggest cost: it starts at 4 vCPUs with a standby in a second zone and no read-only copies

@@ -212,7 +212,7 @@ suspend fun TyrebiterApi.startChat(lot: Long, body: String): ChatDoc =
 
 /** A chat, with only its messages after `after` (all of them without it); what they've seen is marked. */
 suspend fun TyrebiterApi.readChat(id: Int, after: Int? = null): ChatDoc =
-    decode(ChatDoc.serializer(), call("GET", "/api/chats/$id" + if (after != null && after > 0) "?after=$after" else ""))
+    decode(ChatDoc.serializer(), call("GET", "/api/chats/$id" + if (after != null && after > 0) "?after=$after" else "", once = after != null && after > 0))
 
 /** A message written in it. */
 suspend fun TyrebiterApi.sendChat(id: Int, body: String, after: Int): ChatDoc =

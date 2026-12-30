@@ -78,4 +78,4 @@ fun SellLines.offerTitle(title: String, year: String, make: String, model: Strin
 
 /** The categories a listing's title could go in, and what else it says. Asked as it's typed; the title isn't kept. */
 suspend fun TyrebiterApi.titleCategory(title: String): TitleSays =
-    TyrebiterApi.json.decodeFromString(TitleSays.serializer(), call("POST", "/api/listings/category", buildJsonObject { put("title", title) })).copy(title = title)
+    TyrebiterApi.json.decodeFromString(TitleSays.serializer(), call("POST", "/api/listings/category", buildJsonObject { put("title", title) }, once = true)).copy(title = title)

@@ -1,0 +1,99 @@
+// The edge, for trying things here: a small front door that keeps answers and gives out old ones as Fastly's set up to
+// (infra/fastly.tf: the same rules, in the same order), so what people get when we can't be reached can be seen without it.
+//
+//   node tests/breaks/edge.mjs            on 8090, the API at 127.0.0.1:5080 and the website at 127.0.0.1:4300
+//   EDGE=8091 API=127.0.0.1:5081 WEB=127.0.0.1:4301 node tests/breaks/edge.mjs
+//
+// What it did is in each answer: X-Edge says "kept", "kept, being renewed", "asked", "old copy" or "our page". It forgets
+// everything it's kept when it's told to:  curl -X PURGE 127.0.0.1:8090/
+import http from 'node:http';
+import fs from 'node:fs';
+
+const at = (v, d) => { const [host, port] = (v || d).split(':'); return { host, port: Number(port) }; };
+const API = at(process.env.API, '127.0.0.1:5080'), WEB = at(process.env.WEB, '127.0.0.1:4300');
+const tf = fs.readFileSync(new URL('../../infra/fastly.tf', import.meta.url), 'utf8');
+const page = fs.readFileSync(new URL('../../infra/trouble.html', import.meta.url), 'utf8').replace('__STATUS__', 'https://status.example.com');
+const words = tf.match(/synthetic \{"(\{ "error".*? \})"\};/)[1];
+const seconds = (name) => Number(tf.match(new RegExp(`name\\s+= "${name}"\\n\\s+address[\\s\\S]*?first_byte_timeout\\s+= (\\d+)`))[1]);
+const WAIT = { api: seconds('api'), web: seconds('web'), old: Number(tf.match(/bereq\.first_byte_timeout = (\d+)s/)[1]) * 1000 };
+
+const kept = new Map(); // key → { status, headers, body, at, ttl, swr, sie, age }
+const asking = new Map();
+const number = (from, name) => Number(new RegExp(`(?:^|[,\\s])${name}=(\\d+)`).exec(from || '')?.[1] ?? 0);
+
+/** One request to the website or the API. Rejects when it can't be reached or the first byte's too long coming. */
+function origin(req, body, wait) {
+  const api = /^\/(api|go|c)\//.test(req.url);
+  return new Promise((ok, no) => {
+    const headers = { ...req.headers, 'x-forwarded-proto': 'http', 'x-forwarded-host': req.headers.host };
+    const up = http.request({ ...(api ? API : WEB), path: req.url, method: req.method, headers }, (r) => {
+      clearTimeout(late);
+      const parts = [];
+      r.on('data', (d) => parts.push(d)).on('error', no).on('end', () => ok({ status: r.statusCode, headers: r.headers, body: Buffer.concat(parts) }));
+    });
+    const late = setTimeout(() => up.destroy(new Error('first byte timeout')), wait ?? (api ? WAIT.api : WAIT.web));
+    up.on('error', (e) => { clearTimeout(late); no(e); });
+    up.end(body);
+  });
+}
+
+function give(res, req, o, did, extra = {}) {
+  const headers = { ...o.headers, ...extra, 'x-edge': did };
+  delete headers['surrogate-control'];
+  delete headers['transfer-encoding'];
+  headers['content-length'] = o.body.length;
+  res.writeHead(o.status, headers);
+  res.end(req.method === 'HEAD' ? undefined : o.body);
+}
+const ageOf = (o) => Math.round(o.age + (Date.now() - o.at) / 1000);
+const old = (o) => o && ageOf(o) < o.ttl + o.sie;
+
+/** vcl_error: our own words, or our own page. */
+function away(res, req) {
+  const json = /^\/api\//.test(req.url) && !/text\/html/.test(req.headers.accept || '');
+  give(res, req, { status: 503, headers: { 'x-tyrebiter': 'edge', 'cache-control': 'no-store', 'retry-after': '10', date: new Date().toUTCString(),
+    'content-type': json ? 'application/json; charset=utf-8' : 'text/html; charset=utf-8' }, body: Buffer.from(json ? words : page) }, 'our page');
+}
+
+/** Asked for once however many are waiting for it, and kept as long as it says. */
+function ask(req, key, wait) {
+  const already = key && asking.get(key);
+  if (already) return already;
+  const mine = origin(req, undefined, wait).then((r) => {
+    const says = r.headers['surrogate-control'] || r.headers['cache-control'];
+    const ttl = number(says, 'max-age'), private_ = /private|no-store/.test(r.headers['cache-control'] || '') || r.headers['set-cookie'];
+    if (key && !private_ && r.status < 500 && r.status !== 429 && (ttl || r.headers['surrogate-control']))
+      kept.set(key, { ...r, at: Date.now(), age: Number(r.headers.age) || 0, ttl, swr: number(says, 'stale-while-revalidate'), sie: number(says, 'stale-if-error') });
+    return r;
+  }).finally(() => { if (key) asking.delete(key); });
+  if (key) asking.set(key, mine);
+  return mine;
+}
+
+http.createServer(async (req, res) => {
+  if (req.method === 'PURGE') return kept.clear(), res.end('forgotten\n');
+  const parts = [];
+  for await (const d of req) parts.push(d);
+  const get = req.method === 'GET' || req.method === 'HEAD';
+  const takes = /\bbr\b/.test(req.headers['accept-encoding'] || '') ? 'br' : /\bgzip\b/.test(req.headers['accept-encoding'] || '') ? 'gzip' : '';
+  const key = get ? `${req.headers.host} ${req.url} ${takes}` : null;
+  const o = key && kept.get(key);
+  if (o && ageOf(o) < o.ttl) return give(res, req, o, 'kept', { age: ageOf(o) });
+  if (o && ageOf(o) < o.ttl + o.swr) {
+    give(res, req, o, 'kept, being renewed', { age: ageOf(o) });
+    ask(req, key).catch(() => undefined);
+    return;
+  }
+  const copy = old(o) ? o : null;
+  try {
+    const r = key ? await ask(req, key, copy ? WAIT.old : undefined) : await origin(req, Buffer.concat(parts));
+    if (r.status >= 500 || (r.status === 429 && !r.headers['x-tyrebiter'])) {
+      if (copy) return give(res, req, copy, 'old copy', { age: ageOf(copy), 'x-old-copy': copy.headers['x-old-copy'] || '1' });
+      if (!r.headers['x-tyrebiter']) return away(res, req);
+    }
+    give(res, req, r, 'asked');
+  } catch {
+    if (copy) give(res, req, copy, 'old copy', { age: ageOf(copy), 'x-old-copy': copy.headers['x-old-copy'] || '1' });
+    else away(res, req);
+  }
+}).listen(Number(process.env.EDGE) || 8090, '127.0.0.1', () => console.log('the edge is on', process.env.EDGE || 8090));

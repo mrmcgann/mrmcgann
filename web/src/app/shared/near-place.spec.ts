@@ -5,6 +5,7 @@ import { NEAR_WORDS } from '@/lib/places';
 import type { SearchFilters } from '@/lib/search';
 import { Api } from '../core/api';
 import { NearPlace } from './near-place';
+import { fakeApi } from '../../testing/fake-api';
 
 const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 const toowoomba = { name: 'Toowoomba', state: 'QLD', postcode: '4350', label: 'Toowoomba, QLD 4350' };
@@ -14,7 +15,7 @@ const whole = { name: null, state: 'QLD', postcode: '4350', label: '4350' };
 async function box(near?: string, within?: string, answer: (q: string) => unknown[] = (q) => (/^\d/.test(q) ? [whole, toowoomba] : [toowong, toowoomba]), fails = false) {
   const asked: Record<string, string>[] = [];
   TestBed.configureTestingModule({
-    providers: [{ provide: Api, useValue: { get: (_: string, params: Record<string, string>) => { asked.push(params); return fails ? throwError(() => new Error('down')) : of(answer(params.q)); } } }],
+    providers: [{ provide: Api, useValue: fakeApi({ get: (_: string, params: Record<string, string>) => { asked.push(params); return fails ? throwError(() => new Error('down')) : of(answer(params.q)); } }) }],
   });
   const f = TestBed.createComponent(NearPlace);
   f.componentRef.setInput('near', near);

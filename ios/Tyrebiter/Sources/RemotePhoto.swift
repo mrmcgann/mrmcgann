@@ -8,6 +8,8 @@ import TyrebiterKit
 struct RemotePhoto: View {
     @Environment(AppModel.self) private var app
     @Environment(\.displayScale) private var scale
+    /// Asked for again: it couldn't be had, and Tyrebiter can be reached again.
+    @State private var tries = 0
     let url: String?
     var fit = false
     /// what shows while it loads, or when it can't
@@ -18,10 +20,13 @@ struct RemotePhoto: View {
             AsyncImage(url: address(geo.size).flatMap(URL.init(string:))) { phase in
                 if let image = phase.image {
                     if fit { image.resizable().scaledToFit() } else { image.resizable().scaledToFill() }
+                } else if phase.error != nil {
+                    placeholder.onChange(of: app.backs) { tries += 1 }
                 } else {
                     placeholder
                 }
             }
+            .id(tries)
             .frame(width: geo.size.width, height: geo.size.height)
         }
     }

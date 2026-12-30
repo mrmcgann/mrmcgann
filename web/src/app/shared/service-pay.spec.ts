@@ -5,16 +5,17 @@ import { provideRouter } from '@angular/router';
 import { of, throwError, type Observable } from 'rxjs';
 import type { ServiceWays } from '@/lib/services';
 import { Api } from '../core/api';
+import { Session } from '../core/session';
 import { ServicePay, type ServiceBought, type ServiceWhat } from './service-pay';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const visa = { id: 9, brand: 'visa', last4: '1881', exp_month: 12, exp_year: 2031, name: 'Visa ending in 1881', state: 'ok' } as unknown as NonNullable<ServiceWays['cards']>[number];
 const ways = (o: Partial<ServiceWays> = {}): ServiceWays => ({ balance: 80, autopay: null, account: null, cards: [], ready: true, ...o });
 
-async function open(w: ServiceWays, o: { what?: ServiceWhat; problem?: string | null; post?: () => Observable<unknown> } = {}) {
+async function open(w: ServiceWays, o: { what?: ServiceWhat; problem?: string | null; post?: () => Observable<unknown>; cardsDown?: string } = {}) {
   const sent: unknown[] = [], left: string[] = [], bought: ServiceBought[] = [];
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), { provide: Api, useValue: { get: () => of(w), post: (path: string, body: unknown) => { sent.push([path, body]); return (o.post ?? (() => of({ ok: true, paid: true, sale: { id: 1 }, report: { id: 'r1', status: 'waiting' } })))(); } } }],
+    providers: [provideRouter([]), { provide: Session, useValue: { cardsDown: () => o.cardsDown ?? null, noticed: () => undefined } }, { provide: Api, useValue: { get: () => of(w), post: (path: string, body: unknown) => { sent.push([path, body]); return (o.post ?? (() => of({ ok: true, paid: true, sale: { id: 1 }, report: { id: 'r1', status: 'waiting' } })))(); } } }],
   });
   const f = TestBed.createComponent(ServicePay);
   f.componentInstance.leave = (url: string) => { left.push(url); };
@@ -65,6 +66,16 @@ describe('Paying for something bought on its own (migration 159)', () => {
     x.q('service-pay')!.click();
     await x.settle();
     expect(x.sent[1]).toEqual(['/api/services', { kind: 'report', plate: 'ABC12D', state: 'QLD', method: 'card' }]);
+  });
+
+  it("while cards can't be taken, says so with where to top up another way, and the balance still pays (build 24)", async () => {
+    const down = "Card payments aren't working just now.";
+    const a = await open(ways({ balance: 0, cards: [visa] }), { cardsDown: down });
+    expect(a.q('cards-down')!.textContent).toContain(down);
+    expect(a.q('cards-down')!.querySelector('a')!.getAttribute('href')).toBe('/account/balance?back=%2Fhistory-report%3Flot%3D7');
+    TestBed.resetTestingModule();
+    const b = await open(ways({ balance: 80, cards: [visa] }), { cardsDown: down });
+    expect(b.q('cards-down')).toBeNull();
   });
 
   it('on a business\'s account while it has room, else says why not', async () => {

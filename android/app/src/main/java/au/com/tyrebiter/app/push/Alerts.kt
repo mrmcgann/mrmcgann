@@ -121,7 +121,7 @@ class AlertReply : BroadcastReceiver() {
         CoroutineScope(Dispatchers.Default).launch {
             try {
                 val words = app.shared.words.acts
-                val said = withTimeoutOrNull(LONGEST) { app.api.answerAlert(act, typed, words) } ?: words.failed(act.does, ApiFailure.OFFLINE, typed)
+                val said = withTimeoutOrNull(LONGEST) { app.api.answerAlert(act, typed, words, within = LONGEST / 1000.0 - 5) } ?: words.failed(act.does, ApiFailure.OFFLINE, typed)
                 Push.answered(app, alert, said, typed)
             } finally {
                 done.finish()

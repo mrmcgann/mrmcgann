@@ -778,10 +778,21 @@ extension TyrebiterAPI {
     // ---- a listing's bidding
 
     /// The listing's changing parts, from the edge (no token, so it's shared).
-    public func live(_ lotId: Int64) async throws -> LiveState { try decode(LiveState.self, try await get("/api/lots/\(lotId)/live")) }
+    /// Their side of a listing, asked for until it comes: a bid on it was never answered, and it says whether it's in. Nil once
+    /// they've left, or it's been long enough.
+    public func sideWhenItComes(_ lotId: Int64, waits: [Double] = [1, 2, 4, 8, 15, 30], times: Int = 30) async -> LotMe? {
+        for i in 0..<times {
+            if Task.isCancelled { return nil }
+            if let mine = try? await lotState(lotId) { return mine }
+            try? await Task.sleep(nanoseconds: UInt64((waits.isEmpty ? 30 : waits[min(i, waits.count - 1)]) * 1_000_000_000))
+        }
+        return nil
+    }
+
+    public func live(_ lotId: Int64) async throws -> LiveState { try decode(LiveState.self, try await get("/api/lots/\(lotId)/live", once: true)) }
 
     /// The latest bids, made-up names only.
-    public func history(_ lotId: Int64) async throws -> [BidRow] { try decode([BidRow].self, try await get("/api/lots/\(lotId)/history")) }
+    public func history(_ lotId: Int64) async throws -> [BidRow] { try decode([BidRow].self, try await get("/api/lots/\(lotId)/history", once: true)) }
 
     /// The member's own side of a listing (nothing when signed out).
     public func lotState(_ lotId: Int64) async throws -> LotMe? {

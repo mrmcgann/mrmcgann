@@ -110,6 +110,7 @@ private fun SunNotice(text: String) {
 fun LegalScreen(route: Route.Legal, api: TyrebiterApi, shared: Shared, nav: Nav) {
     val model = viewModel(key = "legal:${route.doc}") { LoadModel { api.legal(route.doc) } }
     val state by model.state.collectAsState()
+    OnRefresh(model::reload)
     val page = shared.words.legal.pages[route.doc] ?: LegalPageWords()
     when (val s = state) {
         Load.Loading -> Column(Modifier.fillMaxSize().background(C.bg)) { TopBar(page.title, nav); Loading() }
@@ -205,6 +206,7 @@ private fun Para(p: String, html: Boolean, nav: Nav) {
 fun HelpScreen(route: Route.Help, api: TyrebiterApi, shared: Shared, nav: Nav) {
     val model = viewModel(key = "help") { LoadModel { api.help() } }
     val state by model.state.collectAsState()
+    OnRefresh(model::reload)
     val config = LocalAppConfig.current
     val w = shared.words.legal.help
     when (val s = state) {

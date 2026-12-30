@@ -454,6 +454,8 @@ data class SharedWords(
     val insides: InsideRules = InsideRules(),
     /** When the app can't reach Tyrebiter (docs/legal-basis.md section 59): the banner's words and the status page's. */
     val status: ReachWords = ReachWords(),
+    /** Keeping on when an answer doesn't come (src/lib/steady.ts). */
+    val steady: SteadyWords = SteadyWords(),
     /** Ads in the apps (migration 121; register section 69): the label, "About this ad", reporting one, and the spots' sizes. */
     val ads: AdWords = AdWords(),
     /** Recently viewed (migration 122): its screen's words, its limits, and Discover's Look again. */

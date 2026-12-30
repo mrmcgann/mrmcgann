@@ -629,7 +629,7 @@ public struct SellingDays: Sendable, Equatable {
 extension TyrebiterAPI {
     /// The listing days from the site's settings (the usual ones if it can't be read).
     public func sellingDays() async -> SellingDays {
-        guard let data = try? await get("/api/app/config"), let config = try? JSONDecoder().decode(JSON.self, from: data) else { return SellingDays() }
+        guard let data = try? await get("/api/app/config", beside: true), let config = try? JSONDecoder().decode(JSON.self, from: data) else { return SellingDays() }
         let prices = config["prices"] ?? .null
         func days(_ key: String, _ fallback: Int) -> Int {
             let n = prices[key]?.jsNumber ?? 0
@@ -651,8 +651,8 @@ extension TyrebiterAPI {
     }
 
     /// Answers a question, for everyone to see on the listing.
-    public func answerQuestion(_ id: String, answer: String) async throws {
-        _ = try await call("POST", "/api/seller/questions", body: ["id": .string(id), "answer": .string(answer)])
+    public func answerQuestion(_ id: String, answer: String, within: Double? = nil) async throws {
+        _ = try await call("POST", "/api/seller/questions", body: ["id": .string(id), "answer": .string(answer)], within: within)
     }
 
     /// GET /api/seller/reserve?lot=: the listing's reserve (nil: none).

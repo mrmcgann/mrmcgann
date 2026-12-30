@@ -16,7 +16,8 @@ namespace Tyrebiter.Api.Tests;
 
 /// <summary>
 /// The line between the API and the database, which a test can cut and mend: everything going through it stops at once, and
-/// nothing new gets through, as when the database fails over to its standby.
+/// nothing new gets through, as when the database fails over to its standby. Or stick: every call's taken, and none is ever
+/// answered, which is worse.
 /// </summary>
 internal sealed class Cable : IAsyncDisposable
 {
@@ -24,7 +25,7 @@ internal sealed class Cable : IAsyncDisposable
     private readonly CancellationTokenSource stop = new();
     private readonly ConcurrentDictionary<Socket, bool> open = new();
     private readonly NpgsqlConnectionStringBuilder to = new(TestDatabase.ApiConnectionString);
-    private volatile bool cut;
+    private volatile bool cut, stuck;
 
     public Cable()
     {
@@ -42,7 +43,9 @@ internal sealed class Cable : IAsyncDisposable
         open.Clear();
     }
 
-    public void Mend() => cut = false;
+    public void Stick() => stuck = true;
+
+    public void Mend() => cut = stuck = false;
 
     private async Task AcceptAsync()
     {
@@ -92,13 +95,16 @@ internal sealed class Cable : IAsyncDisposable
         }
     }
 
-    private static async Task CopyAsync(Socket from, Socket to)
+    private async Task CopyAsync(Socket from, Socket to)
     {
         var buffer = new byte[64 * 1024];
         try
         {
             for (int n; (n = await from.ReceiveAsync(buffer, SocketFlags.None)) > 0;)
+            {
+                while (stuck && !stop.IsCancellationRequested) await Task.Delay(20);
                 for (var sent = 0; sent < n;) sent += await to.SendAsync(buffer.AsMemory(sent, n - sent), SocketFlags.None);
+            }
         }
         catch (Exception e) when (e is SocketException or ObjectDisposedException)
         {
@@ -317,9 +323,26 @@ public sealed class RushApiTests(ApiFactory api)
             using var res = await client.SendAsync(req);
             var said = await res.Content.ReadFromJsonAsync<JsonObject>();
             Assert.True(res.StatusCode == HttpStatusCode.ServiceUnavailable && (string?)said!["code"] == "busy", $"{path}: {(int)res.StatusCode} {said}");
-            Assert.Equal(AppConfig.Busy, (string?)said["error"]);
+            // (a bid sent on a connection that had just gone may have been done, for all we know: it says so)
+            Assert.Equal(method == HttpMethod.Post && (bool?)said["unsure"] is true ? AppConfig.Once("unknown") : AppConfig.Busy, (string?)said["error"]);
             Assert.Equal("2", res.Headers.RetryAfter?.ToString());
             Assert.Contains("no-store", res.Headers.CacheControl?.ToString() ?? "", StringComparison.Ordinal);
+        }
+        // and each says how old it is, once it's older than it should ever be: a page or an app can say when it's from (a search
+        // is answered from memory for ten seconds first, and that answer's kept a while itself)
+        foreach (var path in new[] { $"/api/lots/{lot}/live", "/api/lots/search" })
+        {
+            string? old = null;
+            for (var i = 0; i < 200 && old is null; i++, await Task.Delay(200))
+            {
+                using var res = await http.GetAsync(path);
+                Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+                old = res.Headers.TryGetValues(OldCopy.Header, out var v) ? v.Single() : null;
+                // (a price's time is this moment's, however old the price: the countdown goes by it)
+                if (path.EndsWith("/live", StringComparison.Ordinal))
+                    Assert.InRange((DateTimeOffset.UtcNow - (await res.Content.ReadFromJsonAsync<JsonObject>())!["server_time"]!.GetValue<DateTimeOffset>()).TotalSeconds, -1, 2);
+            }
+            Assert.True(int.Parse(old ?? "0", System.Globalization.CultureInfo.InvariantCulture) >= 1, $"{path}: {old}");
         }
         // looks are still taken, and wait here to be written
         using (var look = new HttpRequestMessage(HttpMethod.Post, $"/api/lots/{lot}/view"))

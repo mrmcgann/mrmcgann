@@ -272,7 +272,7 @@ public sealed class StoreMapApiTests(ApiFactory api) : IDisposable
             res = await staff.PostAsJsonAsync(At("/api/admin/store-pin-off"), new { id = store, note = "It points at the pub next door." });
             Assert.Equal(AdminActions.Word("pinOff"), (string?)(await Json(res))["note"]);
             Assert.Null((await Json(await anon.GetAsync(At($"/api/stores/{slug}"))))["store"]!["map"]);
-            Assert.Equal("We've taken your pin off the map", (string?)await api.Database.RunAsync("select title from notifications where user_id = $1 order by id desc limit 1", ownerId));
+            Assert.Equal("We've taken your pin off the map", (string?)await api.Database.RunAsync("select title from notifications where user_id = $1 order by created_at desc limit 1", ownerId));
             Assert.Equal("That business has no pin on the map.", await Error(await staff.PostAsJsonAsync(At("/api/admin/store-pin-off"), new { id = store, note = "It points at the pub next door." })));
             Assert.Equal(HttpStatusCode.Forbidden, (await Signed(app.CreateClient(), ownerId, email).PostAsJsonAsync(At("/api/admin/store-pin-off"), new { id = store, note = "It's mine." })).StatusCode);
         }

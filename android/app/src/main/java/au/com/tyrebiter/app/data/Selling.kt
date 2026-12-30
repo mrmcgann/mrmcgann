@@ -340,6 +340,8 @@ sealed interface PlanPay {
     data object Account : PlanPay
     data class Saved(val card: Long) : PlanPay
     data object NewCard : PlanPay
+
+    val isCard: Boolean get() = this is Saved || this == NewCard
 }
 
 /**
@@ -580,7 +582,7 @@ suspend fun TyrebiterApi.orderListingPhotos(lotId: Long, order: List<String>) {
 
 /** How long an asking price runs (/api/app/config's prices.classified_days): 90 if it can't be read. */
 suspend fun TyrebiterApi.classifiedDays(): Int = try {
-    val prices = TyrebiterApi.json.parseToJsonElement(call("GET", "/api/app/config")).jsonObject["prices"] as? JsonObject
+    val prices = TyrebiterApi.json.parseToJsonElement(publicGet("/api/app/config", beside = true)).jsonObject["prices"] as? JsonObject
     amount(prices?.get("classified_days"))?.takeIf { it > 0 }?.toInt() ?: 90
 } catch (c: kotlinx.coroutines.CancellationException) {
     throw c

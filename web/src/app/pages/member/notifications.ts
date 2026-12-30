@@ -55,7 +55,7 @@ export class NotificationsPage {
     if (!(await this.session.member('/account/notifications'))) return;
     this.list.set(await firstValueFrom(this.api.get<Notice[]>('/api/notifications')).catch(() => []));
     // seen: the unread count in the header and the menu goes back to nothing
-    await firstValueFrom(this.api.post('/api/notifications/read')).catch(() => undefined);
+    await firstValueFrom(this.api.tell('/api/notifications/read')).catch(() => undefined);
     await this.session.load(true);
   }
 }

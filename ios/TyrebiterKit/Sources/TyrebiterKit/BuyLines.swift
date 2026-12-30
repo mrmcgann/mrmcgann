@@ -320,7 +320,10 @@ extension Words {
     /// "3:04 pm" today ("3:04:17 pm" with `seconds`), "Yesterday, 3:04 pm", "22 Dec, 3:04 pm" this year, "22 Dec 2025, 3:04 pm"
     /// before: whenOn() in src/lib/when.ts, for a chat's messages and a listing's bids.
     static func whenOn(_ iso: String?, zone: TimeZone, now: Date, seconds: Bool = false) -> String {
-        guard let t = instant(iso) else { return "" }
+        instant(iso).map { whenOn($0, zone: zone, now: now, seconds: seconds) } ?? ""
+    }
+
+    static func whenOn(_ t: Date, zone: TimeZone, now: Date, seconds: Bool = false) -> String {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = zone
         let a = cal.dateComponents([.year, .month, .day, .hour, .minute, .second], from: t)

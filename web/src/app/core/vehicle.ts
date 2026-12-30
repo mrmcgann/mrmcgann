@@ -8,8 +8,7 @@ import { Api } from './api';
 export interface VehicleConfig { check: number | null; report: number | null; inspections: boolean; mechanics: boolean }
 const NONE: VehicleConfig = { check: null, report: null, inspections: false, mechanics: false };
 
-/** What's on now, for a page that shows it: null until the API has answered (nothing's on if it can't be asked). Call in a
- *  page's constructor or a field of it. */
+/** What's on now, for a page that shows it: null until the API has answered. Call in a page's constructor or a field of it. */
 export function vehicleConfig(): Signal<VehicleConfig | null> {
-  return toSignal(inject(Api).get<{ vehicle?: VehicleConfig }>('/api/app/config').pipe(map((c) => c?.vehicle ?? NONE), catchError(() => of(NONE))), { initialValue: null });
+  return toSignal(inject(Api).get<{ vehicle?: VehicleConfig }>('/api/app/config').pipe(map((c) => c?.vehicle ?? NONE), catchError(() => of(null))), { initialValue: null });
 }

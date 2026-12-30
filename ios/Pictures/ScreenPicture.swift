@@ -142,12 +142,22 @@ struct ScreenPicture {
     static let all: [ScreenPicture] = [
         .link("Discover"),
         .link("Discover, for a member", member: true) { $0.app.config = reads },
-        .link("Discover, can't reach Tyrebiter") { $0.app.outage = ReachBanner(title: "We're looking into a problem with logging in.", line: "Investigating.") },
+        .link("Discover, can't reach Tyrebiter") { room in
+            room.app.top = ReachTop(title: "We're looking into a problem with logging in.", line: "Investigating.", press: .status)
+        },
+        .link("Discover, offline") { room in
+            let words = room.app.words.status
+            room.app.top = ReachTop(title: words?.offline, line: words?.offlineLine, old: words?.from.replacingOccurrences(of: "{time}", with: "9:41 pm"))
+        },
         .link("Categories") { $0.nav.go(.categories) },
         .link("Search") { $0.nav.go(.search) },
         .link("Search results", "/auctions?cat=cars&max=40000", answers: ["/api/ads": "ads.json"]),
         .sheet("Search filters") { room in FilterPicture(room: room) },
         .link("Listing, bidding", "/lot/10599", at: members, member: true, answers: ["/api/lots/10599": "lot-bid.json", "/api/lots/10599/me": "lot-me.json"]),
+        // it isn't new (build 24): when it's from, and the way to load it again
+        .link("Listing, an old copy", "/lot/10599", at: members, member: true, answers: ["/api/lots/10599": "lot-bid.json", "/api/lots/10599/me": "lot-me.json"]) { room in
+            room.app.top = ReachTop(old: room.app.words.status?.from.replacingOccurrences(of: "{time}", with: "9:41 pm"), press: .reload)
+        },
         .sheet("Confirm a bid") { _ in
             ConfirmBidSheet(title: "Warn 12V winch", sellerType: "private", side: BidSide(bid: 500, bids: 4, start: 100), typed: 1100, auto: false,
                             place: {}, makeAuto: {}, close: {})

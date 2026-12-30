@@ -421,7 +421,7 @@ data class SellingDays(val classified: Int = 90, val renew: Int = 30, val renewW
 
 /** The listing days from the site's settings (the usual ones if it can't be read). */
 suspend fun TyrebiterApi.sellingDays(): SellingDays = try {
-    val prices = TyrebiterApi.json.parseToJsonElement(call("GET", "/api/app/config")).jsonObject["prices"] as? JsonObject
+    val prices = TyrebiterApi.json.parseToJsonElement(publicGet("/api/app/config", beside = true)).jsonObject["prices"] as? JsonObject
     fun days(key: String, fallback: Int) = ((prices?.get(key) as? JsonPrimitive)?.doubleOrNull ?: (prices?.get(key) as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull())
         ?.takeIf { it > 0 && it.isFinite() }?.toInt() ?: fallback
     SellingDays(days("classified_days", 90), days("renew_days", 30), days("renew_window_days", 45))
@@ -438,8 +438,8 @@ suspend fun TyrebiterApi.sellerListings(): List<MyListing> = decode(ListingsAnsw
 suspend fun TyrebiterApi.sellerQuestions(): List<SellerQuestion> = decode(QuestionsAnswer.serializer(), call("GET", "/api/seller/questions")).questions
 
 /** Answers a question, for everyone to see on the listing. */
-suspend fun TyrebiterApi.answerQuestion(id: String, answer: String) {
-    call("POST", "/api/seller/questions", buildJsonObject { put("id", id); put("answer", answer) })
+suspend fun TyrebiterApi.answerQuestion(id: String, answer: String, within: Double? = null) {
+    call("POST", "/api/seller/questions", buildJsonObject { put("id", id); put("answer", answer) }, within = within)
 }
 
 /** GET /api/seller/reserve?lot=: the listing's reserve (null: none). */

@@ -119,6 +119,7 @@ public static class StockEndpoints
                     if (store["cant"] is JsonValue c && Js.String(c) is "no_store" or "not_live") return Members.Fail(Stock.Words($"cant.{Js.String(c)}"), 403);
                     var key = await stock.NewKeyAsync(seller, ctx.RequestAborted);
                     await ActivityAsync(db, storeId, who, "feed_key", ctx);
+                    Once.HoldsSecret(ctx);
                     return Results.Json(new { ok = true, key, hint = key[^4..] });
                 }
                 case "key-remove":

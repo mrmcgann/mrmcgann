@@ -144,6 +144,7 @@ public static partial class AuthEndpoints
     {
         var check = new JsonObject { ["ticket"] = e.Ticket, ["methods"] = new JsonArray([.. e.Methods.Select((m) => (JsonNode?)m)]) };
         if (e.To is not null) check["to"] = e.To;
+        if (e.Trouble is not null) check["trouble"] = e.Trouble;
         if (e.Channel is not null) check["channel"] = e.Channel;
         if (e.Channels is not null) check["channels"] = new JsonArray([.. e.Channels.Select((c) => (JsonNode?)c)]);
         return Edge.Json(new JsonObject { ["ok"] = true, ["check"] = check }.ToJsonString());
@@ -196,6 +197,9 @@ public static partial class AuthEndpoints
             "manageFirst" => (StatusCodes.Status403Forbidden, "manage_first"),
             "linkElsewhere" => (StatusCodes.Status400BadRequest, "link_elsewhere"),
             "down" => (StatusCodes.Status503ServiceUnavailable, null),
+            // (the company that sends them: asking again at once won't help, so it isn't a 503, which is asked again by itself)
+            "mailDown" => (StatusCodes.Status400BadRequest, "mail_down"),
+            "codesDown" => (StatusCodes.Status400BadRequest, "codes_down"),
             _ => (StatusCodes.Status400BadRequest, (string?)null),
         };
         if (code == "signed_out" && FromBrowser(ctx.Request)) Forget(ctx, env);
@@ -361,7 +365,7 @@ public static partial class AuthEndpoints
         {
             await signIn.ResendAsync(email, Call(ctx, Back(site, "/join")), ctx.RequestAborted);
         }
-        catch (SignInRefusedException e) when (e.Reason is "tooMany" or "down")
+        catch (SignInRefusedException e) when (e.Reason is "tooMany" or "down" or "mailDown")
         {
             return Refused(ctx, env, e);
         }
@@ -383,7 +387,7 @@ public static partial class AuthEndpoints
         {
             await signIn.ForgotAsync(email, Call(ctx, Back(site, "/reset"), Challenge(ctx, env)), ctx.RequestAborted);
         }
-        catch (SignInRefusedException e) when (e.Reason is "tooMany" or "down")
+        catch (SignInRefusedException e) when (e.Reason is "tooMany" or "down" or "mailDown")
         {
             return Refused(ctx, env, e);
         }

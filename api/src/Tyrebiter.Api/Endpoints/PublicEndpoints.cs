@@ -329,12 +329,14 @@ public static class PublicEndpoints
 
     /// <summary>
     /// One listing's live price: edge-cached for a second, so thousands watching it cost one read a second. <c>rev</c> goes up
-    /// by one each time the listing changes (migration 152), so a screen can tell an older copy from the one it has.
+    /// by one each time the listing changes (migration 152), so a screen can tell an older copy from the one it has. The time
+    /// is this server's as it's sent, never when the price was read: with the database away the last price is given (nobody
+    /// can bid, so it's still the price), and every countdown would go back to when that was.
     /// </summary>
     internal static async Task<IResult> Live(long id, HttpContext ctx, Db db, PublicCache cache)
     {
         var json = await cache.GetAsync($"live:{id}", TimeSpan.FromSeconds(1), () => db.ScalarAsync(Caller.Anon, """
-            select (to_jsonb(x) || jsonb_build_object('server_time', now()))::text from (
+            select to_jsonb(x)::text from (
               select id, status, current_bid, bid_count, ends_at, reserve_met, reserve_near, has_reserve, leader_id, decision_by, sold_price, sold_via,
                      winner_id, buy_now_price, method, live_state, tender_count, quantity, quantity_sold, rev
                 from lots where id = $1 and status not in ('draft', 'cancelled')) x
@@ -342,7 +344,7 @@ public static class PublicEndpoints
         if (json is null) return NotFound(ctx);
         ctx.Response.Headers.CacheControl = "public, max-age=0, s-maxage=1, stale-while-revalidate=2";
         ctx.Response.Headers["Surrogate-Control"] = "max-age=1, stale-while-revalidate=2";
-        return Edge.Json(json);
+        return Edge.Json($"{json[..^1]}, \"server_time\": \"{DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'+00:00'", System.Globalization.CultureInfo.InvariantCulture)}\"}}");
     }
 
     /// <summary>The address's values, a key given twice keeping its last (Object.fromEntries(searchParams), as the website reads them).</summary>

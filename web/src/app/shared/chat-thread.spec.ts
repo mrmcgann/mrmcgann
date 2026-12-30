@@ -6,6 +6,7 @@ import { of, throwError, type Observable } from 'rxjs';
 import { CHAT_WORDS, DEALER_CHAT_PAGE, type ChatDoc, type ChatMessage } from '@/lib/chatWords';
 import { Api } from '../core/api';
 import { ChatThread, type ChatStore } from './chat-thread';
+import { fakeApi } from '../../testing/fake-api';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const store = { name: 'Westside Trucks', slug: 'westside', logo_path: null, logo_url: null, colour: '#2F5BFF', online: false, greeting: 'Hi! Ask us anything.', on: true };
@@ -25,10 +26,10 @@ function open(o: { side?: 'buyer' | 'team'; chatId?: number | null; lotId?: numb
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: Api, useValue: {
+      { provide: Api, useValue: fakeApi({
         get: (path: string, params?: Record<string, string>) => { calls.push({ method: 'get', path, params }); return o.get?.(path, params) ?? of(doc()); },
         post: (path: string, body: Record<string, unknown>) => { calls.push({ method: 'post', path, body }); return o.post?.(path, body) ?? of(doc()); },
-      } },
+      }) },
     ],
   });
   const fixture = TestBed.createComponent(ChatThread);
