@@ -81,14 +81,15 @@ for (const [name, edits] of Object.entries(COPIES)) {
 }
 
 // ---- which copy of a listing is the newer
-ok('newer copies: a number that only goes up, on every change', /alter table public\.lots add column if not exists rev bigint not null default 0;/.test(m152) && fnText(m152, 'lot_rev').includes('new.rev := old.rev + 1;')
+// (since migration 177 it goes up only when something a screen shows of it as people bid does: liveprices.test.mjs)
+ok('newer copies: a number that only goes up', /alter table public\.lots add column if not exists rev bigint not null default 0;/.test(m152) && fnText(m152, 'lot_rev').includes('new.rev := old.rev + 1;')
   && /create trigger zzz_lot_rev before update on public\.lots for each row execute function public\.lot_rev\(\);/.test(m152));
 ok('newer copies: an older one is known by it, never by how many bids there are', olderCopy({ rev: 4 }, { rev: 5 }) && !olderCopy({ rev: 5 }, { rev: 5 }) && !olderCopy({ rev: 6 }, { rev: 5 }) && olderCopy({}, { rev: 1 }) && !olderCopy({ rev: 1 }, {}) && !olderCopy({}, {}));
 for (const [p, need, never] of [
-  ['api/src/Tyrebiter.Api/Endpoints/PublicEndpoints.cs', ['tender_count, quantity, quantity_sold, rev'], []],
-  ['web/src/app/shared/bid-panel.ts', ['if (olderCopy(next, this.live())) return;', 'if (d.live) this.apply(d.live);', 'if (d?.live) this.apply(d.live);'], ['bid_count + 1', '< prev.bid_count']],
-  ['web/src/app/shared/buy-box.ts', ['olderCopy(next, prev) ? prev'], ['< prev.quantity_sold']],
-  ['web/src/app/pages/member/watchlist.ts', ['if (olderCopy(next, i)) return i;', 'if (d.live) this.apply(i.id, d.live);'], ['bid_count + 1', '< i.bid_count']],
+  ['api/src/Tyrebiter.Api/Endpoints/PublicEndpoints.cs', ['live_docs('], ['leader_id, ', 'winner_id, ']],
+  ['web/src/app/shared/bid-panel.ts', ['olderCopy(next, was)) return;', 'if (d.live) this.apply(d.live);', 'if (d?.live) this.apply(d.live);'], ['bid_count + 1', '< prev.bid_count']],
+  ['web/src/app/shared/buy-box.ts', ['olderCopy(next, this.live())) return;'], ['< prev.quantity_sold']],
+  ['web/src/app/pages/member/watchlist.ts', ['if (olderCopy(next, i)) return i;', 'if (d.live) this.apply([d.live]);'], ['bid_count + 1', '< i.bid_count']],
   ['ios/TyrebiterKit/Sources/TyrebiterKit/BuyLines.swift', ['public func older(_ next: LiveState) -> Bool { next.rev < live.rev }', 'if older(next) { return false }'], ['next.bidCount < live.bidCount']],
   // (the iPhone's bid box and the watch's go by the one model)
   ['ios/Shared/BidModel.swift', ['if !box.older(next) { leaderIsMe = nil }'], ['bidCount += 1']],

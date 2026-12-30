@@ -39,6 +39,18 @@ variable "api_max_instances" {
   default     = 40
 }
 
+variable "live_min_instances" {
+  description = "Servers kept warm for live prices (live.tf): more than one, so one failing isn't an outage."
+  type        = number
+  default     = 2
+}
+
+variable "live_max_instances" {
+  description = "The most servers for live prices. Each keeps 950 different questions waiting (one for each auction being watched, however many are watching it, and one for each member's own watchlist that's open), and 4 connections to the database (run.tf)."
+  type        = number
+  default     = 40
+}
+
 variable "web_min_instances" {
   description = "Website instances kept warm at all times."
   type        = number

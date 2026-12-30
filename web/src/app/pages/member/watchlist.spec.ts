@@ -9,26 +9,30 @@ import { Api } from '../../core/api';
 import { Session } from '../../core/session';
 import { WatchlistPage, type WatchItem } from './watchlist';
 import { fakeApi } from '../../../testing/fake-api';
+import { quietLive } from '../../../testing/live';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const days = (n: number) => new Date(Date.now() + 86_400_000 * n).toISOString();
 /** A listing on the watchlist (GET /api/watchlist), with the member's offer on it (migration 150). */
 const item = (o: Record<string, unknown> = {}) => ({
   id: 901, title: 'Holden VN bonnet', status: 'live', method: 'auction', category: 'car-parts', state: 'QLD', suburb: 'Eagle Farm', backdrop: 'sky', vehicle_type: null, cover_url: null,
-  start_price: 100, current_bid: 150, bid_count: 2, buy_now_price: null, has_reserve: true, reserve_met: false, leader_id: null, winner_id: null, sold_price: null, ends_at: days(5), fees: { pay_mode: 'direct' },
+  start_price: 100, current_bid: 150, bid_count: 2, buy_now_price: null, has_reserve: true, reserve_met: false, leader: null, winner: null, mask: 'Lusa Tino', sold_price: null, ends_at: days(5), fees: { pay_mode: 'direct' },
   watched: false, remind: false, remind_hours: null, note: null, added_at: null, my_max: null, is_seller: false, invoice_id: null, ...o,
 }) as unknown as WatchItem;
 const offer = (o: Record<string, unknown> = {}) => ({ id: 7, n: 1, amount: 250, quantity: 1, sent_at: '2026-12-27T00:00:00Z', ends_at: '2026-12-28T00:00:00Z', status: 'open', ...o });
 
 async function open(items: WatchItem[], searches: SavedSearch[] = [], answer: Record<string, unknown> = {}) {
   const sent: [string, unknown][] = [];
+  const read: string[] = [];
+  const told = quietLive();
   const me = { user: { id: 'u1' }, missing: [], profile: {} };
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      told.provider,
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}), fragment: null }, fragment: of(null) } },
       { provide: Session, useValue: { me: signal(me), member: async () => me, load: async () => me, hasCookie: () => true, signedIn: signal(true), profile: signal({}) } },
-      { provide: Api, useValue: fakeApi({ get: (path: string) => of(path === '/api/watchlist' ? { items, searches, sellers: [] } : path === '/api/ads' ? { settings: { spots: {}, placeholder: {} }, banners: [] } : {}), post: (path: string, body: unknown) => { sent.push([path, body]); return of(answer); } }) },
+      { provide: Api, useValue: fakeApi({ get: (path: string) => (read.push(path), of)(path === '/api/watchlist' ? { items, searches, sellers: [] } : path === '/api/ads' ? { settings: { spots: {}, placeholder: {} }, banners: [] } : {}), post: (path: string, body: unknown) => { sent.push([path, body]); return of(answer); } }) },
     ],
   });
   const f = TestBed.createComponent(WatchlistPage);
@@ -36,7 +40,7 @@ async function open(items: WatchItem[], searches: SavedSearch[] = [], answer: Re
   for (let i = 0; i < 5; i++) { await wait(); f.detectChanges(); }
   const el = f.nativeElement as HTMLElement;
   const settle = async () => { for (let i = 0; i < 3; i++) { await wait(); f.detectChanges(); } };
-  return { el, q: (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null, settle, sent };
+  return { el, q: (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null, settle, sent, read, told };
 }
 
 describe('Watchlist: how an asking price shows (migration 164)', () => {
@@ -68,7 +72,7 @@ describe('Watchlist: offers (migration 150)', () => {
   });
 
   it('one sold by an offer: never for how much', async () => {
-    const { q, el } = await open([item({ id: 904, status: 'sold', sold_via: 'offer', winner_id: 'someone', ends_at: days(-1), my_max: 200, watched: true })]);
+    const { q, el } = await open([item({ id: 904, status: 'sold', sold_via: 'offer', ends_at: days(-1), my_max: 200, watched: true })]);
     expect(q('wl-fin-904')!.textContent).toContain('Sold: the seller accepted an offer');
     expect(q('wl-status-904')!.textContent).toBe("Didn't win");
     expect(el.textContent).not.toContain('$0');
@@ -100,9 +104,9 @@ describe('Watchlist: bidding from it (migrations 152 and 154)', () => {
 
   it("says whether theirs is a bid or an auto-bid, and changes the auto-bid of one they're winning", async () => {
     const { q, el, sent, settle } = await open([
-      item({ watched: true, my_max: 120, my_auto: false, leader_id: 'someone', bid_count: 3 }),
-      item({ id: 906, title: 'Winch', watched: true, current_bid: 400, bid_count: 5, leader_id: 'u1', my_max: 900, my_auto: true }),
-      item({ id: 907, title: 'Canopy', watched: true, current_bid: 400, bid_count: 5, leader_id: 'u1', my_max: 400, my_auto: false }),
+      item({ watched: true, my_max: 120, my_auto: false, leader: 'Bilohi Trkuoduo', bid_count: 3 }),
+      item({ id: 906, title: 'Winch', watched: true, current_bid: 400, bid_count: 5, leader: 'Lusa Tino', my_max: 900, my_auto: true }),
+      item({ id: 907, title: 'Canopy', watched: true, current_bid: 400, bid_count: 5, leader: 'Lusa Tino', my_max: 400, my_auto: false }),
     ], [], { status: 'leading', current_bid: 400, max: 650, auto: true, extended: false, reserve_met: true });
     expect(el.textContent).toContain('your bid $120');
     expect(el.textContent).toContain('your auto-bid $900');
@@ -128,6 +132,31 @@ describe('Watchlist: bidding from it (migrations 152 and 154)', () => {
     expect(sent).toEqual([['/api/bid', { lotId: 906, max: 650, auto: true }]]);
     expect(q('wl-toast')!.textContent).toContain("Winch: You're the highest bidder at $400. We'll bid for you up to $650.");
     expect(el.textContent).toContain('your auto-bid $650');
+  });
+});
+
+describe('Watchlist: live prices (build 25)', () => {
+  it('follows everything on it that can move, all in one question, and pulls an outbid to the top as it happens', async () => {
+    const { el, q, settle, told, read } = await open([
+      item({ watched: true, rev: 3, my_max: 150, leader: 'Lusa Tino', bid_count: 2 }),
+      item({ id: 880, title: 'Winch', watched: true, rev: 9, ends_at: days(9) }),
+      item({ id: 902, title: 'Truck', method: 'classified', watched: true, rev: 1, asking_price: 9000, start_price: 9000, ends_at: days(30) }),
+      item({ id: 903, title: 'Badge', status: 'sold', sold_price: 80, watched: true, rev: 4, ends_at: days(-1) }),
+    ]);
+    expect(told.asked).toEqual(['/api/live?l=880.9,901.3']);
+    expect(q('wl-status-901')!.textContent).toBe("You're winning");
+    told.tell({ id: 901, rev: 4, status: 'live', current_bid: 165, bid_count: 3, leader: 'Bilohi Trkuoduo', ends_at: days(5) });
+    await settle();
+    expect(q('wl-status-901')!.textContent).toBe('Outbid');
+    expect(el.textContent).toContain('$165');
+    expect(read.filter((p) => p === '/api/watchlist')).toHaveLength(1);
+    // it closes, and they'd bid on it: what they've bought, or can do next, is read again
+    await new Promise((r) => setTimeout(r, 520));
+    expect(told.asked[1]).toBe('/api/live?l=880.9,901.4');
+    told.tell({ id: 901, rev: 5, status: 'sold', current_bid: 165, bid_count: 3, winner: 'Bilohi Trkuoduo', sold_price: 165, sold_via: 'auction', ends_at: days(-0.001) });
+    await new Promise((r) => setTimeout(r, 560));
+    await settle();
+    expect(read.filter((p) => p === '/api/watchlist')).toHaveLength(2);
   });
 });
 

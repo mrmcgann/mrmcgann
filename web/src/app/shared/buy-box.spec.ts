@@ -6,6 +6,7 @@ import { of, throwError, type Observable } from 'rxjs';
 import type { Lot } from '@/lib/types';
 import { BUY_ONLY } from '@/lib/buyWords';
 import { fakeApi } from '../../testing/fake-api';
+import { quietLive } from '../../testing/live';
 import { Api } from '../core/api';
 import type { Me } from '../core/session';
 import { BuyBox } from './buy-box';
@@ -24,9 +25,11 @@ const me = (o: Partial<LotMe> = {}) => ({ my_max: null, is_leader: false, is_sel
 function open(o: { lot?: Lot; me?: LotMe | null; post?: (body: Record<string, unknown>) => Observable<unknown> } = {}) {
   const sent: Record<string, unknown>[] = [];
   const went: unknown[] = [];
+  const told = quietLive();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      told.provider,
       { provide: Api, useValue: fakeApi({ get: () => of({}), post: (_: string, body: Record<string, unknown>) => { sent.push(body); return o.post?.(body) ?? of({ invoiceId: 'inv-1' }); } }) },
     ],
   });
@@ -40,10 +43,30 @@ function open(o: { lot?: Lot; me?: LotMe | null; post?: (body: Record<string, un
   const el = fixture.nativeElement as HTMLElement;
   const q = (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
   const settle = async () => { await wait(); fixture.detectChanges(); await wait(); fixture.detectChanges(); };
-  return { fixture, el, q, sent, went, settle };
+  return { fixture, el, q, sent, went, settle, told };
 }
 
 describe('Buy Now only box', () => {
+  it("somebody else buys some: what's left is less at once, and never more are asked for than that", async () => {
+    const { fixture, q, settle, told } = open({ lot: lot({ rev: 3 }) });
+    const states: string[] = [];
+    fixture.componentInstance.statusChanged.subscribe((s) => states.push(s));
+    await settle();
+    expect(told.asked).toEqual(['/api/live?l=801.3']);
+    for (let i = 0; i < 5; i++) q('buy-more')!.click();
+    await settle();
+    expect((q('buy-qty') as HTMLInputElement).value).toBe('6');
+    told.tell({ id: 801, rev: 4, status: 'live', quantity: 12, quantity_sold: 10, ends_at: ends });
+    await settle();
+    expect(q('buy-left')!.textContent).toBe('2 available');
+    expect((q('buy-qty') as HTMLInputElement).value).toBe('2');
+    await new Promise((r) => setTimeout(r, 520));
+    told.tell({ id: 801, rev: 5, status: 'sold', quantity: 12, quantity_sold: 12, ends_at: ends });
+    await settle();
+    expect(q('buy-sold-out')).not.toBeNull();
+    expect(states).toEqual(['sold']);
+  });
+
   it('shows the price each and how many are left, and buys as many as the member chooses', async () => {
     const { q, sent, went, settle } = open();
     expect(q('buy-price')!.textContent).toBe('$35');

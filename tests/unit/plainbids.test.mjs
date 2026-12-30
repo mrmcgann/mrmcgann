@@ -126,7 +126,7 @@ ok('words: never "vehicle", as it can be anything', !/vehicle/i.test(JSON.string
 
 // ---- the pages and the APIs
 for (const [p, need] of [
-  ['api/src/Tyrebiter.Api/Endpoints/TradeEndpoints.cs', ['select place_bid($1, $2::numeric, $3)::text', '!b.IsFalse("auto")']],
+  ['api/src/Tyrebiter.Api/Endpoints/TradeEndpoints.cs', ['select bid_live($1, $2, $3::numeric, $4)::text', '!b.IsFalse("auto")']],
   ['src/app/api/bid/route.ts', ['p_auto: auto !== false']],
   ['api/src/Tyrebiter.Api/Endpoints/BuyingEndpoints.cs', ["'my_auto', b.auto", 'max_amount > coalesce(plain_amount, 0) as auto']],
   ['web/src/app/shared/bid-panel.ts', ['{ lotId: this.lot().id, max, auto }', 'this.draft.review()', 'tb-bid-amount']],

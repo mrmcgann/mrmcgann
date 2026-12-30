@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { DOCUMENT, Location, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -8,11 +8,13 @@ import { MARKET_RELIST_LINE } from '@/lib/marketplace';
 import { EDIT_WORDS, editState, isPartsCategory } from '@/lib/listItem';
 import { classifiedDays, planName, renewDays, renewWindowDays, runLine } from '@/lib/listingPlans';
 import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, myListingsTab } from '@/lib/sellWords';
-import { leftOf } from '@/lib/buyWords';
+import { leftOf, olderCopy } from '@/lib/buyWords';
+import { bidsNow, livePick, type LiveDoc } from '@/lib/livePrices';
 import { ACCOUNT_PAY } from '@/lib/billing';
 import { TEMPLATES_PAGE } from '@/lib/shipTemplates';
 import { sendByLine, toSendList, type ToSend } from '@/lib/shipping';
 import { Api, type CardLot } from '../../core/api';
+import { Live } from '../../core/live';
 import { Session } from '../../core/session';
 import { Site } from '../../core/site';
 import { privatePage } from '../../core/page';
@@ -411,7 +413,30 @@ export class MyListingsPage {
 
   constructor() {
     privatePage('My listings');
-    afterNextRender(() => void this.start());
+    const gone = inject(DestroyRef), prices = inject(Live);
+    afterNextRender(() => {
+      this.following = prices.follow({ lots: () => this.listings() || [], own: true, bids: true, news: (docs) => this.apply(docs) });
+      void this.start();
+      gone.onDestroy(() => { this.following?.stop(); clearTimeout(this.reading); });
+    });
+  }
+
+  // ---- bids as they come in (core/live.ts)
+  private following: { changed: () => void; stop: () => void } | null = null;
+  private reading: ReturnType<typeof setTimeout> | undefined;
+  private apply(docs: LiveDoc[]) {
+    let more = false;
+    this.listings.update((all) => all?.map((l) => {
+      const next = docs.find((d) => d.id === l.id);
+      if (!next || olderCopy(next, l)) return l;
+      // it's closed, some have sold, or a bid's gone past an offer: who to, and what's next, are read with the rest of the page
+      more ||= next.status !== l.status || next.quantity_sold !== (Number(l.quantity_sold) || 0) || (!!l.price_offers?.open?.length && next.bid_count !== l.bid_count);
+      return { ...l, ...livePick(next), bids: next.bids ? bidsNow(next.bids, l.bids ?? []) : l.bids };
+    }) ?? null);
+    if (more) {
+      clearTimeout(this.reading);
+      this.reading = setTimeout(() => void this.load(), 500);
+    }
   }
 
   private async start() {
@@ -450,6 +475,7 @@ export class MyListingsPage {
     try {
       const d = await firstValueFrom(this.api.get<{ listings: MyListing[]; store?: boolean }>('/api/seller/listings'));
       this.listings.set(d.listings);
+      this.following?.changed();
       this.store.set(d.store === true);
     } catch (x) {
       this.listings.set(this.listings() ?? []);

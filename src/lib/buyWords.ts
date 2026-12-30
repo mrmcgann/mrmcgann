@@ -5,6 +5,7 @@
 import { LATE_BID_MINUTES, dateLong, money, moneyAuto } from "./format.ts";
 import { dayKeyIn, enquiryDay, hasHours, hoursLine, zoneCity, type StoreHours } from "./enquiries.ts";
 import { whenOn } from "./when.ts";
+import { isLeading, isWinner } from "./livePrices.ts";
 import { PRICE_WAYS } from "./priceWays.ts";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -163,8 +164,11 @@ export const BID_WORDS = {
 /** Whether bidding still has a reserve to meet. */
 export const reserveOpen = (l: { has_reserve?: boolean | null; reserve_met?: boolean | null }) => !!l.has_reserve && !l.reserve_met;
 /** A copy of a listing from before the one on screen (the edge keeps one for a second or two): never shown over it, so
- *  neither the price nor who leads goes backwards. A listing's rev goes up by one each time it changes (migration 152). */
+ *  neither the price nor who leads goes backwards. A listing's rev goes up each time something a screen shows of it does (migration 177). */
 export const olderCopy = (next: { rev?: number | null }, shown: { rev?: number | null }) => Number(next.rev ?? 0) < Number(shown.rev ?? 0);
+/** What's said aloud as bids come in, for who can't see the price move: what it is now, how many bids, and where theirs stands (bidTag()). */
+export const bidSaid = (l: { current_bid: number; bid_count: number }, tag: string | null): string =>
+  `${BID_WORDS.current} ${money(l.current_bid)}, ${l.bid_count} ${l.bid_count === 1 ? "bid" : "bids"}.${tag ? ` ${tag.replace(" · ", ", ")}.` : ""}`;
 /** When a bid was made, on the reader's own clock: to the second today (a close finish is seconds apart), else its day too. */
 export const bidWhen = (iso: string | null | undefined, zone: string, now: number = Date.now()): string => whenOn(iso, zone, now, true);
 export const bidHelp = (min: number, reserve = false) =>
@@ -302,12 +306,15 @@ export const QUESTION = {
 /** The watchlist: each listing's state for this member, and its result once it's closed. */
 export type WatchState = "winning" | "outbid" | "watch" | "won" | "lost" | "sold" | "referred" | "offers" | "passed" | "ended";
 export type WatchLot = {
-  status: string; ends_at: string | null; my_max: number | null; leader_id: string | null; winner_id: string | null;
-  current_bid: number; sold_price: number | null;
+  status: string; ends_at: string | null; my_max: number | null; current_bid: number; sold_price: number | null;
+  /** who's in front and who won, by the made-up names the bid history has for them there, and the member's own (`mask`: src/lib/livePrices.ts) */
+  leader?: string | null; winner?: string | null; mask?: string | null;
+  /** their purchase of it, when it's theirs */
+  invoice_id?: string | null;
   /** an asking price (migration 64): nobody bids, so it's listed, then it ends or its seller takes it down */
   method?: string | null;
 };
-export function watchState(i: WatchLot, userId: string, now: number): { k: WatchState; t: string; tone: string } {
+export function watchState(i: WatchLot, now: number): { k: WatchState; t: string; tone: string } {
   if (i.method === "buynow") {
     const listed = i.status === "live" && (!i.ends_at || new Date(i.ends_at).getTime() > now);
     return listed ? { k: "watch", t: BUY_ONLY.label, tone: "#FFFFFF" }
@@ -316,18 +323,18 @@ export function watchState(i: WatchLot, userId: string, now: number): { k: Watch
   if (i.method === "classified") {
     const listed = i.status === "live" && (!i.ends_at || new Date(i.ends_at).getTime() > now);
     // an asking price sells here only by an offer (migration 150)
-    if (i.status === "sold") return i.winner_id === userId ? { k: "won", t: "You bought it", tone: "var(--mint)" } : { k: "sold", t: "Sold", tone: "var(--panel2)" };
+    if (i.status === "sold") return isWinner(i) ? { k: "won", t: "You bought it", tone: "var(--mint)" } : { k: "sold", t: "Sold", tone: "var(--panel2)" };
     return listed ? { k: "watch", t: ASKING_WORDS.label, tone: "#FFFFFF" } : { k: "passed", t: i.status === "cancelled" ? "Taken down" : "Ended", tone: "var(--panel2)" };
   }
   const bid = i.my_max != null;
-  if (i.status === "sold") return i.winner_id === userId ? { k: "won", t: i.sold_price ? "You won" : "You bought it", tone: "var(--mint)" } : { k: bid ? "lost" : "sold", t: bid ? "Didn't win" : "Sold", tone: "var(--panel2)" };
-  if (i.status === "referred") return i.leader_id === userId ? { k: "referred", t: "Your bid is with the seller", tone: "var(--sun)" } : { k: bid ? "lost" : "referred", t: "Referred to the seller", tone: "var(--panel2)" };
+  if (i.status === "sold") return isWinner(i) ? { k: "won", t: i.sold_price ? "You won" : "You bought it", tone: "var(--mint)" } : { k: bid ? "lost" : "sold", t: bid ? "Didn't win" : "Sold", tone: "var(--panel2)" };
+  if (i.status === "referred") return isLeading(i) ? { k: "referred", t: "Your bid is with the seller", tone: "var(--sun)" } : { k: bid ? "lost" : "referred", t: "Referred to the seller", tone: "var(--panel2)" };
   if (i.status === "offers") return { k: "offers", t: "Offers open", tone: "var(--sun)" };
   if (i.status === "passed" || i.status === "cancelled") return { k: bid ? "lost" : "passed", t: i.status === "cancelled" ? "Withdrawn" : "Passed in", tone: "var(--panel2)" };
   const live = i.status === "live" && (!i.ends_at || new Date(i.ends_at).getTime() > now);
   if (!live) return { k: "ended", t: "Closing", tone: "var(--panel2)" };
   if (!bid) return { k: "watch", t: "Not bid yet", tone: "#FFFFFF" };
-  return i.leader_id === userId ? { k: "winning", t: "You're winning", tone: "var(--mint)" } : { k: "outbid", t: "Outbid", tone: "var(--berry)" };
+  return isLeading(i) ? { k: "winning", t: "You're winning", tone: "var(--mint)" } : { k: "outbid", t: "Outbid", tone: "var(--berry)" };
 }
 export const watchResult = (i: WatchLot, k: WatchState) =>
   i.method === "buynow" ? (i.status === "cancelled" ? "Its seller took it down" : i.status === "live" ? BUY_ONLY.type : i.status === "sold" ? "It sold" : BUY_ONLY.ranTime)

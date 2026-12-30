@@ -14,7 +14,7 @@ const pad = (n: number) => (n < 10 ? "0" : "") + n;
 
 export function countdown(ms: number) {
   if (ms <= 0) return "Ended";
-  const s = Math.floor(ms / 1000);
+  const s = Math.ceil(ms / 1000); // (part of a second left is a second left: never none while it's open)
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
   if (d > 0) return `${d}d ${pad(h)}h ${pad(m)}m`;
   if (h > 0) return `${h}h ${pad(m)}m ${pad(sec)}s`;
@@ -25,7 +25,7 @@ export function countdown(ms: number) {
  *  under a day "5 hours, 3 minutes, 9 seconds"; under an hour "3 minutes, 9 seconds". */
 export function timeLeft(ms: number) {
   if (ms <= 0) return "Closed";
-  const s = Math.floor(ms / 1000);
+  const s = Math.ceil(ms / 1000);
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
   const n = (v: number, w: string) => `${v} ${w}${v === 1 ? "" : "s"}`;
   if (d > 0) return `${n(d, "day")}, ${n(h, "hour")}, ${n(m, "minute")}`;

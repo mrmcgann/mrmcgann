@@ -69,8 +69,9 @@ const fastly = read('infra/fastly.tf'), edge = JSON.parse(/synthetic \{"(\{ "err
 ok('what the edge says for us is in our words, and worth asking again', edge.error === TROUBLE.away && noAnswer(503, edge) && pressSaid([{ status: 503, said: edge }]) === TROUBLE.unsure);
 ok('it says how old its own copies are, and nobody else\'s', fastly.includes('if (resp.stale.is_error && !resp.http.X-Old-Copy) {') && fastly.includes('set resp.http.X-Old-Copy = "1";'));
 ok('each answer says for itself how long its last copy may be given', /^ {2}stale_if_error = false$/m.test(fastly) && !/stale_if_error_ttl/.test(fastly));
-const timeouts = [...fastly.matchAll(/first_byte_timeout\s*=\s*(\d+)\b/g)].map((m) => Number(m[1]));
-ok('the edge gives up on the API before whoever pressed something does', timeouts.includes(30000) && Math.max(...timeouts) / 1000 < STEADY.tries.press, timeouts.join());
+const timeouts = Object.fromEntries([...fastly.matchAll(/^ {4}name\s+= "(\w+)"\n\s+address[\s\S]*?first_byte_timeout\s*=\s*(\d+)\b/gm)].map((m) => [m[1], Number(m[2])]));
+// (live prices are waited for on purpose, and nobody presses anything for them: liveprices.test.mjs)
+ok('the edge gives up on the API before whoever pressed something does', timeouts.api === 30000 && Object.entries(timeouts).every(([k, ms]) => k === 'live' || ms / 1000 < STEADY.tries.press), JSON.stringify(timeouts));
 ok('and with a copy to give, long before anybody would', /bereq\.first_byte_timeout = 6s/.test(fastly) && 6 < STEADY.tries.read);
 ok('a photo, or a person\'s own, is never given our page', fastly.includes('req.url.path !~ "^/media/"') && fastly.includes('set obj.http.Cache-Control = "no-store";'));
 const page = read('infra/trouble.html');

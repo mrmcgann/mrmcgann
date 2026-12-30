@@ -796,28 +796,28 @@ const settingsVariants = [null, {}, { min_topup: 20, topup_fee_rate: 0.03, topup
   { min_topup: '12.5', withdrawal_fee: '4.10' }, { min_topup: '', topup_fee_rate: null, withdrawal_fee: 'nope' }, { min_withdrawal: 2, withdrawal_fee: 4.1 }];
 const watchLots = [];
 for (const status of ['live', 'sold', 'referred', 'offers', 'passed', 'cancelled', 'draft']) {
-  for (const [mine, lead, win] of [[null, null, null], [500, 'me', null], [500, 'them', null], [700, 'me', 'me'], [700, 'them', 'them'], [null, 'them', 'them']]) {
+  for (const [mine, lead, win] of [[null, null, null], [500, 'Lusa Tino', null], [500, 'Oure Snavi', null], [700, 'Lusa Tino', 'Lusa Tino'], [700, 'Oure Snavi', 'Oure Snavi'], [null, 'Oure Snavi', 'Oure Snavi']]) {
     for (const ends of ['2026-12-18T07:00:00Z', '2026-12-18T05:00:00Z', null]) {
-      watchLots.push({ status, ends_at: ends, my_max: mine, leader_id: lead, winner_id: win, current_bid: 650, sold_price: status === 'sold' ? 720 : null });
+      watchLots.push({ status, ends_at: ends, my_max: mine, leader: lead, winner: win, mask: 'Lusa Tino', invoice_id: null, current_bid: 650, sold_price: status === 'sold' ? 720 : null });
     }
   }
 }
 // Buy Now only (migration 89): listed, sold, unsold or taken down by its seller
 for (const status of ['live', 'sold', 'passed', 'cancelled']) {
   for (const ends of ['2026-12-18T07:00:00Z', '2026-12-18T05:00:00Z', null]) {
-    watchLots.push({ status, ends_at: ends, my_max: null, leader_id: null, winner_id: null, current_bid: 0, sold_price: status === 'sold' ? 35 : null, method: 'buynow' });
+    watchLots.push({ status, ends_at: ends, my_max: null, leader: null, winner: null, mask: 'Lusa Tino', invoice_id: null, current_bid: 0, sold_price: status === 'sold' ? 35 : null, method: 'buynow' });
   }
 }
-// sold by an offer (migration 150): what it sold for stays private, whoever's looking
+// sold by an offer (migration 150): what it sold for stays private, whoever's looking, and so does who to: its buyer has their purchase
 for (const method of [null, 'classified', 'buynow']) {
-  for (const [mine, win] of [[null, null], [null, 'me'], [500, 'them'], [500, 'me']]) {
-    watchLots.push({ status: 'sold', ends_at: '2026-12-18T05:00:00Z', my_max: mine, leader_id: null, winner_id: win, current_bid: 0, sold_price: null, method });
+  for (const [mine, bought] of [[null, null], [null, 'inv-1'], [500, null], [500, 'inv-1']]) {
+    watchLots.push({ status: 'sold', ends_at: '2026-12-18T05:00:00Z', my_max: mine, leader: null, winner: null, mask: 'Lusa Tino', invoice_id: bought, current_bid: 0, sold_price: null, method });
   }
 }
 // an asking price (migration 64): listed, ended, or taken down by its seller
 for (const status of ['live', 'passed', 'cancelled']) {
   for (const ends of ['2026-12-18T07:00:00Z', '2026-12-18T05:00:00Z', null]) {
-    watchLots.push({ status, ends_at: ends, my_max: null, leader_id: null, winner_id: null, current_bid: 0, sold_price: null, method: 'classified' });
+    watchLots.push({ status, ends_at: ends, my_max: null, leader: null, winner: null, mask: 'Lusa Tino', invoice_id: null, current_bid: 0, sold_price: null, method: 'classified' });
   }
 }
 // the filter sheet's cases: the groups each category shows, the makes and models in their order (counts from a search's
@@ -1232,7 +1232,7 @@ const appCases = {
   ].map(([p, missing, min]) => ({ profile: p, missing, min, ...accountStatus(p, missing, min) })),
   suspended: [null, '', 'unpaid sale', 'Didn’t pay for listing #10432'].map((reason) => ({ reason, out: suspendedLine(reason) })),
   joinSteps: [10, 12.5, 20].map((min) => ({ min, steps: joinStepList(min).map(([n, title, detail]) => ({ n, title, detail })) })),
-  watchState: watchLots.map((l) => ({ lot: l, ...watchState(l, 'me', nowMs) })).map((c) => ({ ...c, result: watchResult(c.lot, c.k) })),
+  watchState: watchLots.map((l) => ({ lot: l, ...watchState(l, nowMs) })).map((c) => ({ ...c, result: watchResult(c.lot, c.k) })),
   watchSummary: [
     { total: 0, live: 0, soon: 0, winning: 0, outbid: 0 }, { total: 1, live: 1, soon: 0, winning: 0, outbid: 0 }, { total: 5, live: 3, soon: 2, winning: 1, outbid: 1 },
     { total: 12, live: 0, soon: 0, winning: 0, outbid: 0 }, { total: 0, live: 0, soon: 1, winning: 0, outbid: 2 },

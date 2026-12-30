@@ -126,8 +126,8 @@ ok('sold: other bidders are told how, never for how much', /The seller was takin
 ok('sold: a listing, a card and the watchlist say so without a price', soldLine(false, null) === 'Sold. The seller accepted an offer. What it sold for is between them and the buyer.' && soldLine(true, null) === 'You bought it.' && soldLine(false, 900) === 'Sold for $900.'
   && comparePrice({ id: 1, status: 'sold', sold_price: null }) === 'Sold' && comparePrice({ id: 1, status: 'sold', sold_price: 900 }) === '$900 (sold)');
 for (const method of ['auction', 'classified']) {
-  const w = { status: 'sold', method, ends_at: '2026-12-26T00:00:00Z', my_max: null, leader_id: null, winner_id: 'me', current_bid: 50, sold_price: null };
-  const a = watchState(w, 'me', now), b = watchState(w, 'you', now), c = watchState({ ...w, my_max: 60 }, 'you', now);
+  const w = { status: 'sold', method, ends_at: '2026-12-26T00:00:00Z', my_max: null, leader: null, winner: null, mask: 'Lusa Tino', current_bid: 50, sold_price: null };
+  const a = watchState({ ...w, invoice_id: 'inv-1' }, now), b = watchState(w, now), c = watchState({ ...w, my_max: 60 }, now);
   ok(`sold: the watchlist, ${method}`, a.k === 'won' && a.t === 'You bought it' && watchResult(w, a.k) === 'You bought it with an offer' && b.k === 'sold' && b.t === 'Sold' && watchResult(w, b.k) === 'Sold: the seller accepted an offer'
     && (method === 'classified' || (c.k === 'lost' && watchResult(w, c.k) === 'Sold: the seller accepted an offer')), [a, b, c]);
 }

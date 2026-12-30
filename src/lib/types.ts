@@ -94,7 +94,7 @@ export interface Lot {
   buy_now_price: number | null;
   /** an auction's Buy Now price while it can't be used (migration 152) */
   buy_now_was?: number | null;
-  /** goes up by one each time the listing changes, so an older copy of it is never shown over a newer one (migration 152) */
+  /** goes up by one each time something a screen shows of it as it changes does, so an older copy is never shown over a newer one (migrations 152 and 177) */
   rev?: number;
   /** how many, and how many have sold: a Buy Now only listing's (migration 89); one otherwise */
   quantity?: number;
@@ -102,6 +102,10 @@ export interface Lot {
   start_price: number;
   current_bid: number;
   bid_count: number;
+  /** who's in front and who it went to, by the made-up names the bid history has for them (src/lib/livePrices.ts): what the new website and the apps are given */
+  leader?: string | null;
+  winner?: string | null;
+  /** and their account numbers, which only this first website has: they never go out with a listing (migration 177) */
   leader_id: string | null;
   starts_at: string | null;
   ends_at: string | null;

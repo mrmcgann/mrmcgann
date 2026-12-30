@@ -60,20 +60,25 @@ public static class LiveServer
     /// <summary>
     /// Every answer says what it is (no guessing a file's type), can't be shown inside another site's page, and sends no
     /// address on to other sites: the website's own rules (src/lib/webSecurity.ts). And it says it's ours, so the edge knows an
-    /// error that's our own words from one that only says we couldn't be reached (infra/fastly.tf). Put on as it's sent, so an
-    /// answer made after something went wrong has them too.
+    /// error that's our own words from one that only says we couldn't be reached (infra/fastly.tf). And when it was asked for and
+    /// when it's sent, to the thousandth of a second, so every countdown goes by our clock and never the device's
+    /// (src/lib/serverClock.ts; the edge says its own as it sends each one on, so an answer it's kept a while never says an old
+    /// time). Put on as it's sent, so an answer made after something went wrong has them too.
     /// </summary>
     public static IApplicationBuilder UseOurHeaders(this IApplicationBuilder app) => app.Use((ctx, next) =>
     {
-        ctx.Response.OnStarting(static (res) =>
+        ctx.Response.OnStarting(static (one) =>
         {
-            var h = ((HttpResponse)res).Headers;
+            var (h, came) = ((IHeaderDictionary, long))one;
             h.XContentTypeOptions = "nosniff";
             h.XFrameOptions = "DENY";
             h["Referrer-Policy"] = "strict-origin-when-cross-origin";
             h["X-Tyrebiter"] = "api";
+            h["X-Now"] = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{came} {Math.Max(came, Now())}");
             return Task.CompletedTask;
-        }, ctx.Response);
+        }, (ctx.Response.Headers, Now()));
         return next(ctx);
     });
+
+    private static long Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 }

@@ -3,6 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { LotCard } from './lot-card';
 import { DeliverTo } from '../core/deliver-to';
+import { Api } from '../core/api';
+import { fakeApi } from '../../testing/fake-api';
+import { quietLive } from '../../testing/live';
+import { of } from 'rxjs';
 
 const lot = {
   id: 10716, title: '2018 Toyota HiLux SR5 dual cab', status: 'live', category: 'cars', kind: 'ute', vehicle_type: 'ute', backdrop: 'sky',
@@ -12,6 +16,36 @@ const lot = {
 } as never;
 
 describe('LotCard', () => {
+  it("one that closes within the hour changes on the card as people bid, and says what it sold for; one that doesn't is left as it is (build 25)", async () => {
+    const told = quietLive();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), told.provider, { provide: Api, useValue: fakeApi({ get: () => of({ lots: [] }) }) }] });
+    const f = TestBed.createComponent(LotCard);
+    const q = (id: string) => (f.nativeElement as HTMLElement).querySelector(`[data-testid="${id}"]`);
+    const settle = async () => { await new Promise((r) => setTimeout(r, 70)); f.detectChanges(); };
+    f.componentRef.setInput('lot', { ...(lot as object), rev: 7 });
+    f.detectChanges();
+    await settle();
+    expect(told.asked).toEqual([]);
+    const ends_at = new Date(Date.now() + 20 * 60_000).toISOString();
+    f.componentRef.setInput('lot', { ...(lot as object), id: 10717, rev: 7, ends_at });
+    f.detectChanges();
+    await settle();
+    expect(told.asked).toEqual(['/api/live?l=10717.7&x=1']);
+    told.tell({ id: 10717, rev: 8, status: 'live', current_bid: 21500, bid_count: 2, reserve_met: true, buy_now_price: null, ends_at });
+    await settle();
+    expect(q('card-price')!.textContent).toBe('$21,500');
+    expect(q('card-reserve')!.textContent).toBe('Reserve met');
+    expect(q('card-buynow')).toBeNull();
+    // the list is read again, from a copy kept from before: nothing goes back
+    f.componentRef.setInput('lot', { ...(lot as object), id: 10717, rev: 7, ends_at });
+    f.detectChanges();
+    expect(q('card-price')!.textContent).toBe('$21,500');
+    await new Promise((r) => setTimeout(r, 480));
+    told.tell({ id: 10717, rev: 9, status: 'sold', current_bid: 21500, sold_price: 21500, sold_via: 'auction', bid_count: 2, ends_at });
+    await settle();
+    expect((f.nativeElement as HTMLElement).textContent).toContain('Sold for');
+  });
+
   it('plus GST: the full price under it, drawn the same, on both cards; on application: no price at all (migration 164)', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const f = TestBed.createComponent(LotCard);

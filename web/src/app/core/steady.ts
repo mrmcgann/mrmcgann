@@ -4,6 +4,7 @@ import { DestroyRef, Injectable, InjectionToken, PLATFORM_ID, REQUEST_CONTEXT, c
 import type { NavigationError } from '@angular/router';
 import { NEVER, Observable, Subject, catchError, defer, filter, finalize, firstValueFrom, fromEvent, merge, mergeMap, of, race, switchMap, take, takeWhile, tap, throwError, timer } from 'rxjs';
 import { STEADY, noAnswer, oldBy, pressAgain, pressSaid, saysNothing, waitBefore } from '@/lib/steady';
+import { clockAhead, clockSaid, clockTuned, type ClockRange } from '@/lib/serverClock';
 
 /** Something a page does without when it doesn't come (a row of extras, what's on in a menu): asked once, and no page is held up or given up on for it. */
 export const EXTRA = new HttpContextToken<boolean>(() => false);
@@ -32,8 +33,11 @@ const ours = (url: string): string | null => {
 /** Whether we said there's no such thing, rather than that we couldn't say: only then is a page "not found", or a list empty. */
 export const notThere = (e: unknown): boolean => e instanceof HttpErrorResponse && (e.status === 404 || e.status === 410 || e.status === 400);
 
+/** An answer's headers, however it was asked for. */
+type Answered = { headers: { get(name: string): string | null } | null };
+
 /** How old an answer is (seconds) when it's a last good copy: src/lib/steady.ts. */
-export const agedBy = (res: HttpResponse<unknown> | HttpErrorResponse): number => oldBy(res.headers?.get('X-Old-Copy'), res.headers?.get('Age'));
+export const agedBy = (res: Answered): number => oldBy(res.headers?.get('X-Old-Copy'), res.headers?.get('Age'));
 
 /**
  * Whether Tyrebiter's answering, as this page has found: what the strip across the top says (shared/trouble-strip.ts), and when
@@ -71,8 +75,11 @@ export class Steady {
 
   private pageAt: number | null = null;
   private heardAt: number | null = null;
-  /** how far the server's clock is ahead of this one */
-  private ahead = 0;
+  /** how far our clock is ahead of the browser's steady one, whether that's from more than an ordinary date (to the second), and
+   *  how far apart the device's own clock and its steady one were then */
+  private clock: ClockRange | null = null;
+  private exact = false;
+  private apart = 0;
   private looking: ReturnType<typeof setTimeout> | null = null;
   private checking = false;
   private round = 0;
@@ -90,9 +97,19 @@ export class Steady {
     });
   }
 
-  /** The time, by the server's clock. */
+  /** The time by our clock, whatever the device's says (src/lib/serverClock.ts): every countdown goes by it. */
   now(): number {
-    return Date.now() + this.ahead;
+    return this.clock ? performance.now() + clockAhead(this.clock) + (this.slept() ? this.missed() : 0) : Date.now();
+  }
+  /** Whether that's to a few thousandths of a second: not before we've said, nor since the device has been asleep, when its steady clock stops. */
+  sure(): boolean {
+    return this.exact && !this.slept();
+  }
+  private slept(): boolean {
+    return this.clock !== null && this.missed() > 2_000;
+  }
+  private missed(): number {
+    return Date.now() - performance.now() - this.apart;
   }
 
   /** Once, after the first render in the browser (the app's root). `turns`: each time another page is opened. */
@@ -129,9 +146,10 @@ export class Steady {
 
   /** Something tiny, asked for to find out whether we're answering at all: no, when we say our own database is away; null when nothing comes back. */
   private async answering(): Promise<boolean | null> {
+    const sent = performance.now();
     try {
       const r = await fetch('/api/health', { cache: 'no-store', signal: AbortSignal.timeout(STEADY.look * 1000) });
-      this.told(r.headers.get('Date'));
+      this.told(r.headers, sent);
       const why = r.ok ? 'fine' : /"reason":"(\w+)"/.exec(await r.text())?.[1];
       return why ? why !== 'database' : null;
     } catch {
@@ -139,13 +157,18 @@ export class Steady {
     }
   }
 
-  /** What time it is, by the server's clock. */
-  private told(date: string | null | undefined): number | null {
-    const said = Date.parse(date ?? '');
-    if (Number.isNaN(said)) return null;
-    this.ahead = said - Date.now();
+  /** What an answer says the time is, to a question sent at `sent` (performance.now()). */
+  private told(headers: { get(name: string): string | null }, sent: number): number | null {
+    const said = clockSaid(headers.get('X-Now'), headers.get('Date'));
+    if (!said) return null;
+    // (once one's said it exactly, an ordinary date adds nothing; and one the browser's let keep may be its own, from a while ago)
+    if ((said.exact || !this.exact) && !/max-age=[1-9]/.test(headers.get('Cache-Control') ?? '')) {
+      this.clock = clockTuned(said.exact !== this.exact || this.slept() ? null : this.clock, sent, performance.now(), said);
+      this.apart = Date.now() - performance.now();
+      this.exact = said.exact;
+    }
     this.aged();
-    return said;
+    return said.left;
   }
 
   /** Something got no answer, or hasn't had one for a while. Nobody's told unless nothing else gets one either: something tiny is asked for first. */
@@ -188,17 +211,16 @@ export class Steady {
     this.soon.next();
   }
 
-  /** `asked` was answered: with something new, or (its header says) with the last good copy the edge or we ourselves had. */
-  heard(res: HttpResponse<unknown> | HttpErrorResponse, asked: string): void {
+  /** `asked` (sent at `sent`) was answered: with something new, or (its header says) with the last good copy the edge or we ourselves had. */
+  heard(res: Answered, asked: string, sent = performance.now()): void {
     const behind = agedBy(res);
     const old = behind >= STEADY.old * 60;
     if (old || this.copies().has(asked))
       this.copies.update((c) => { const now = new Map(c); if (old) now.set(asked, this.now() - behind * 1000); else now.delete(asked); return now; });
     if (behind) return this.doubt();
     // (what the server drew the page with is given to it again as it starts: no date, and it says nothing about now)
-    const date = res.headers?.get('Date');
-    if (!date) return;
-    if ((Number(res.headers.get('Age')) || 0) <= 60) this.heardAt = this.told(date) ?? this.heardAt;
+    if (!res.headers?.get('Date')) return;
+    if ((Number(res.headers.get('Age')) || 0) <= 60) this.heardAt = this.told(res.headers, sent) ?? this.heardAt;
     if (this.lost()) void this.check();
   }
 
@@ -267,14 +289,15 @@ export const within = (req: HttpRequest<unknown>, next: HttpHandlerFn, ms: numbe
 function tried(req: HttpRequest<unknown>, next: HttpHandlerFn, keep: Steady, seconds: number | null, slow?: () => void): Observable<HttpEvent<unknown>> {
   const asked = `${req.method} ${req.urlWithParams}`;
   return defer(() => {
+    const sent = performance.now();
     const long = setTimeout(() => { keep.doubt(); slow?.(); }, STEADY.slow * 1000);
     return (seconds === null ? next(req) : within(req, next, seconds * 1000)).pipe(
       tap({
-        next: (e) => { if (e instanceof HttpResponse) keep.heard(e, asked); },
+        next: (e) => { if (e instanceof HttpResponse) keep.heard(e, asked, sent); },
         error: (e: unknown) => {
           if (!(e instanceof HttpErrorResponse)) return;
           if (noAnswer(e.status, e.error)) keep.doubt();
-          else keep.heard(e, asked);
+          else keep.heard(e, asked, sent);
         },
       }),
       finalize(() => clearTimeout(long)),

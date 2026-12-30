@@ -16,7 +16,8 @@ namespace Tyrebiter.Api.Services;
 /// What each listing is now is kept here while anybody's following it, and nowhere else: heard from the database as it changes
 /// (<c>live_tell()</c>, migration 177: <see cref="LiveTeller"/>), and checked with it every few seconds whatever's been heard, so a
 /// telling that never came is a moment late, never missed. This server says something to itself the same way with each check: when
-/// it doesn't hear it, the line's dead, and it's opened again.
+/// it doesn't hear it, the line's dead, and it's opened again. And when it can't ask either, it says so: "nothing's changed" from
+/// a server that can't know would leave everyone looking at an old price.
 /// </para>
 /// <para>
 /// A listing's number (<c>rev</c>) goes up when something a screen shows of it as it changes does, and for nothing else, so everyone
@@ -78,7 +79,8 @@ public sealed class LiveHub(DbPools pools, IOptions<PriceOptions> options, IHost
     private readonly string name = $"\"{Guid.NewGuid():N}\"";
     private int people;
     private long said, heard, spokeMs, marked = -MarkMs, deafFrom = Environment.TickCount64;
-    private volatile bool hearing, dead;
+    private long sure = Environment.TickCount64;
+    private volatile bool hearing, dead, going;
     private SomeToAsk? next;
 
     /// <summary>How many are waiting here, how many listings are being followed, whether changes are being heard, and how long one takes to get round.</summary>
@@ -90,23 +92,28 @@ public sealed class LiveHub(DbPools pools, IOptions<PriceOptions> options, IHost
         }
     }
 
+    /// <summary>Whether it's been too long since the database last answered here to say that nothing's changed.</summary>
+    private bool Lost => going && Environment.TickCount64 - Interlocked.Read(ref sure) > options.Value.LostMs;
+
     // ---- whoever's asking
 
     /// <summary>
     /// What's newer than what they have, as soon as there's any of it: <c>{"now": …, "lots": […]}</c>, each listing as it is now, with
-    /// its last ten bids when <paramref name="bids"/>. None after <see cref="PriceOptions.HoldMs"/> means nothing's changed; null, that as
-    /// many as this server takes are waiting already.
+    /// its last ten bids when <paramref name="bids"/>. None after <see cref="PriceOptions.HoldMs"/> means nothing's changed; null, that this
+    /// server can't say: as many as it takes are waiting already (or nearly, for an <paramref name="extra"/>), or the database isn't
+    /// answering it.
     /// </summary>
-    public async Task<(byte[] Json, bool Any)?> FollowAsync(IReadOnlyList<(long Id, long Rev)> asked, bool bids, CancellationToken ct)
+    public async Task<(byte[] Json, bool Any)?> FollowAsync(IReadOnlyList<(long Id, long Rev)> asked, bool bids, bool extra, CancellationToken ct)
     {
         var o = options.Value;
         wanted.TrySetResult();
+        if (Lost) return null;
         var me = new Waiter();
         var mine = new Listing[asked.Count];
         List<long>? unknown = null;
         lock (gate)
         {
-            if (people >= o.Most) return null;
+            if (people >= (extra ? o.Most * 7 / 10 : o.Most)) return null;
             people++;
             for (var i = 0; i < mine.Length; i++)
             {
@@ -128,6 +135,7 @@ public sealed class LiveHub(DbPools pools, IOptions<PriceOptions> options, IHost
                     for (var i = 0; i < mine.Length; i++)
                         if (mine[i].Now is { } now && now.Rev > asked[i].Rev) newer.Add(bids ? now.Whole : now.Prices);
                 var left = until - Environment.TickCount64;
+                if (newer.Count == 0 && Lost) return null;
                 if (newer.Count > 0 || left <= 0 || life.ApplicationStopping.IsCancellationRequested) return (Answer(newer), newer.Count > 0);
                 try
                 {
@@ -179,18 +187,22 @@ public sealed class LiveHub(DbPools pools, IOptions<PriceOptions> options, IHost
     private void Hear(string doc)
     {
         if (!Read(doc, out var id, out var rev)) return;
-        var whole = Encoding.UTF8.GetBytes(doc);
-        // (the bids are always the last thing in it)
-        var bids = whole.AsSpan().LastIndexOf(",\"bids\":["u8);
         Waiter[] waiting;
         lock (gate)
         {
             if (!listings.TryGetValue(id, out var l) || rev <= l.Rev) return;
             l.Known = true;
-            l.Now = new Told(rev, bids < 0 ? whole : [.. whole.AsSpan(0, bids), (byte)'}'], whole);
+            l.Now = new Told(rev, Encoding.UTF8.GetBytes(JustPrices(doc)), Encoding.UTF8.GetBytes(doc));
             waiting = [.. l.Waiting];
         }
         foreach (var w in waiting) w.Changed();
+    }
+
+    /// <summary>Without its last ten bids, which are always the last thing in it.</summary>
+    internal static string JustPrices(string doc)
+    {
+        var bids = doc.LastIndexOf(",\"bids\":[", StringComparison.Ordinal);
+        return bids < 0 ? doc : string.Concat(doc.AsSpan(0, bids), "}");
     }
 
     /// <summary>Its number, and how many times it's changed.</summary>
@@ -335,22 +347,27 @@ public sealed class LiveHub(DbPools pools, IOptions<PriceOptions> options, IHost
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         // whoever's waiting is told there's nothing new as this server stops, and asks another
-        await using var stopping = life.ApplicationStopping.Register(() =>
-        {
-            Waiter[] all;
-            lock (gate) all = [.. listings.Values.SelectMany((l) => l.Waiting).Distinct()];
-            foreach (var w in all) w.Changed();
-        });
+        await using var stopping = life.ApplicationStopping.Register(Wake);
         try
         {
             // (an API server only listens once somebody's following something, which in production nobody does there)
             if (!options.Value.Always) await wanted.Task.WaitAsync(stoppingToken);
+            Interlocked.Exchange(ref sure, Environment.TickCount64);
+            going = true;
             await Task.WhenAll(ListenAsync(stoppingToken), CheckAsync(stoppingToken));
         }
         catch (OperationCanceledException)
         {
             // the server's stopping
         }
+    }
+
+    /// <summary>Everyone who's waiting looks again at whether there's anything to tell them.</summary>
+    private void Wake()
+    {
+        Waiter[] all;
+        lock (gate) all = [.. listings.Values.SelectMany((l) => l.Waiting).Distinct()];
+        foreach (var w in all) w.Changed();
     }
 
     private async Task ListenAsync(CancellationToken stop)
@@ -405,10 +422,12 @@ public sealed class LiveHub(DbPools pools, IOptions<PriceOptions> options, IHost
                     foreach (var doc in await ReadAsync([.. some.Select((x) => x.Id)], [.. some.Select((x) => x.Rev)], first, first ? Mark(began) : null)) Hear(doc);
                     first = false;
                 }
+                Interlocked.Exchange(ref sure, Environment.TickCount64);
             }
             catch (Exception e) when (e is NpgsqlException or IOException or System.Net.Sockets.SocketException or TimeoutException or InvalidOperationException)
             {
                 if (e is not DbBusyException) log.LogInformation(e, "What's being followed couldn't be checked just now");
+                if (Lost) Wake();
             }
             var left = every - (Environment.TickCount64 - began);
             if (left > 0) await Task.Delay(TimeSpan.FromMilliseconds(left), stop).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);

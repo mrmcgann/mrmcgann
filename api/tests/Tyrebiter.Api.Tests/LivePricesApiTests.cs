@@ -47,8 +47,8 @@ public sealed class LivePricesApiTests(ApiFactory api)
 
     private static async Task<JsonObject> Json(HttpResponseMessage res) => JsonNode.Parse(await res.Content.ReadAsStringAsync())!.AsObject();
 
-    private static Task<HttpResponseMessage> Ask(HttpClient client, string follow, bool bids = false) =>
-        client.GetAsync(new Uri($"/api/live?l={follow}{(bids ? "&h=1" : "")}", UriKind.Relative));
+    private static Task<HttpResponseMessage> Ask(HttpClient client, string follow, bool bids = false, bool extra = false) =>
+        client.GetAsync(new Uri($"/api/live?l={follow}{(bids ? "&h=1" : "")}{(extra ? "&x=1" : "")}", UriKind.Relative));
 
     private static Task<HttpResponseMessage> Bid(HttpClient client, long lot, int max, long? received = null)
     {
@@ -95,6 +95,8 @@ public sealed class LivePricesApiTests(ApiFactory api)
         var mask = (string?)(await Json(await amyClient.GetAsync(new Uri($"/api/lots/{one}/me", UriKind.Relative))))["state"]!["mask"];
         Assert.Equal(mask, (string?)doc["leader"]);
         Assert.Equal(mask, (string?)doc["bids"]![0]!["bidder_mask"]);
+        // (which their bid's answer says too, so the page knows without asking)
+        Assert.Equal(mask, (string?)bid["mask"]);
         // another name on another listing, so nobody's followed from one to the next
         Assert.Equal(HttpStatusCode.OK, (await Bid(amyClient, two, 500)).StatusCode);
         // (somebody who already has the first is only told of the other)
@@ -173,10 +175,80 @@ public sealed class LivePricesApiTests(ApiFactory api)
         Assert.Equal("30", Assert.Single(res.Headers.GetValues("Retry-After")));
         Assert.Equal("busy", (string?)(await Json(res))["code"]);
         await Task.WhenAll(waiting);
+        // what a page can do without is the first to go
+        waiting = [Ask(anon, $"{lot}.0")];
+        await Task.Delay(100);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await Ask(anon, $"{lot}.0", extra: true)).StatusCode);
+        waiting = [.. waiting, Ask(anon, $"{lot}.0")];
+        Assert.All(await Task.WhenAll(waiting), (r) => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
         Assert.Equal((0, HttpStatusCode.OK), (host.Services.GetRequiredService<LiveHub>().Now.People, (await Ask(anon, $"{lot}.0")).StatusCode));
         // and what isn't a list of listings is said to be nothing
         foreach (var l in new[] { "", "x", "5", "5.", ".5", "5.x", "-5.1", "5.1,5.2", "0.1", string.Join(',', Enumerable.Range(1, 61).Select((n) => $"{n}.0")) })
             Assert.Equal(HttpStatusCode.BadRequest, (await Ask(anon, l)).StatusCode);
+    }
+
+    /// <summary>What a screen asks every few seconds while it can't be told: the same question, answered at once and for everyone.</summary>
+    [Fact]
+    public async Task AScreenThatCantBeToldLooksForItself()
+    {
+        long one = await ListingAsync("Test Look One"), two = await ListingAsync("Test Look Two");
+        var anon = api.CreateClient();
+        Task<HttpResponseMessage> Look(string what) => anon.GetAsync(new Uri($"/api/lots/live?l={what}", UriKind.Relative));
+        Assert.Equal(HttpStatusCode.OK, (await Bid(api.MemberClient(await MemberAsync()), one, 500)).StatusCode);
+        var before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var res = await Look($"{one}.0,{two}.0&h=1");
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var doc = Assert.Single((await Json(res))["lots"]!.AsArray())!;
+        Assert.Equal((one, 1L), ((long)doc["id"]!, (long)doc["rev"]!));
+        Assert.Single(doc["bids"]!.AsArray());
+        Assert.True(JsonNode.DeepEquals(doc, Assert.Single((await Json(await Ask(anon, $"{one}.0,{two}.0", bids: true)))["lots"]!.AsArray())));
+        // kept a second for everyone, by the edge and never by a browser
+        Assert.True(res.Headers.CacheControl is { Public: true, MaxAge.TotalSeconds: 0, SharedMaxAge.TotalSeconds: 1 });
+        Assert.Null(res.Headers.Age);
+        Assert.StartsWith("max-age=1", Assert.Single(res.Headers.GetValues("Surrogate-Control")), StringComparison.Ordinal);
+        // when it was asked and when it was answered, by our clock, so the page's countdown goes by it too
+        var said = Assert.Single(res.Headers.GetValues("X-Now")).Split(' ').Select((x) => long.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+        Assert.Equal(2, said.Length);
+        Assert.InRange(said[0], before - 50, said[1]);
+        Assert.InRange(said[1], said[0], DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 50);
+        // nothing new, just the price for a list, and what isn't a list of listings
+        Assert.Empty((await Json(await Look($"{one}.1,{two}.0&h=1")))["lots"]!.AsArray());
+        Assert.Null(Assert.Single((await Json(await Look($"{one}.0")))["lots"]!.AsArray())!["bids"]);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Look("5")).StatusCode);
+    }
+
+    /// <summary>
+    /// "Nothing's changed" from a live server the database isn't answering would leave everyone it's telling on an old price: it says
+    /// it can't say, and they look for themselves until it can.
+    /// </summary>
+    [Fact]
+    public async Task AServerThatCantKnowSaysSo()
+    {
+        var lot = await ListingAsync("Test Live Cut Off");
+        await using var cable = new Cable();
+        using var host = api.WithWebHostBuilder((b) => b.UseSetting("ConnectionStrings:Database", cable.ConnectionString).UseSetting("Prices:CheckMs", "300").UseSetting("Prices:LostMs", "1500").UseSetting("Pulse:EveryMs", "0"));
+        var anon = host.CreateClient();
+        var hub = host.Services.GetRequiredService<LiveHub>();
+        var waiting = Ask(anon, $"{lot}.0");
+        for (var i = 0; i < 100 && !hub.Now.Hearing; i++) await Task.Delay(50);
+        Assert.True(hub.Now.Hearing);
+        cable.Cut();
+        var timer = Stopwatch.StartNew();
+        var res = await waiting.WaitAsync(TimeSpan.FromSeconds(15));
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, res.StatusCode);
+        Assert.InRange(timer.ElapsedMilliseconds, 1_000, 8_000);
+        Assert.Equal("busy", (string?)(await Json(res))["code"]);
+        timer.Restart();
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await Ask(anon, $"{lot}.0")).StatusCode);
+        Assert.InRange(timer.ElapsedMilliseconds, 0, 900);
+        // back: whoever asks is kept waiting for news again
+        cable.Mend();
+        for (var i = 0; i < 100 && !hub.Now.Hearing; i++) await Task.Delay(50);
+        waiting = Ask(anon, $"{lot}.0");
+        await Task.Delay(500);
+        Assert.False(waiting.IsCompleted);
+        Assert.Equal(HttpStatusCode.OK, (await Bid(api.MemberClient(await MemberAsync()), lot, 500)).StatusCode);
+        Assert.Equal(1L, (long)Assert.Single((await Json(await waiting.WaitAsync(TimeSpan.FromSeconds(10))))["lots"]!.AsArray())!["rev"]!);
     }
 
     /// <summary>The live service on its own, as it runs in production: it does this and nothing else, and hears what the API's servers did.</summary>

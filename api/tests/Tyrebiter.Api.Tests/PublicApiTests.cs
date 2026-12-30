@@ -119,7 +119,7 @@ public sealed class PublicApiTests(ApiFactory api)
     {
         var res = await api.CreateClient().GetAsync(new Uri("/api/app/config", UriKind.Relative));
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
-        Assert.Equal("public, max-age=60, s-maxage=300, stale-while-revalidate=600", res.Headers.CacheControl!.ToString());
+        Assert.Equal("public, max-age=60, s-maxage=300", res.Headers.CacheControl!.ToString());
         var config = JsonNode.Parse(await res.Content.ReadAsStringAsync())!.AsObject();
         Assert.True((bool)config["marketplace"]!);
         Assert.Equal("own", (string?)config["auctionFormat"]);

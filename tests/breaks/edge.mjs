@@ -1,8 +1,8 @@
 // The edge, for trying things here: a small front door that keeps answers and gives out old ones as Fastly's set up to
 // (infra/fastly.tf: the same rules, in the same order), so what people get when we can't be reached can be seen without it.
 //
-//   node tests/breaks/edge.mjs            on 8090, the API at 127.0.0.1:5080 and the website at 127.0.0.1:4300
-//   EDGE=8091 API=127.0.0.1:5081 WEB=127.0.0.1:4301 node tests/breaks/edge.mjs
+//   node tests/breaks/edge.mjs            on 8090, the API at 127.0.0.1:5080, the website at :4300 and live prices at :5090
+//   EDGE=8091 API=127.0.0.1:5081 WEB=127.0.0.1:4301 LIVE=127.0.0.1:5091 node tests/breaks/edge.mjs
 //
 // What it did is in each answer: X-Edge says "kept", "kept, being renewed", "asked", "old copy" or "our page". It forgets
 // everything it's kept when it's told to:  curl -X PURGE 127.0.0.1:8090/
@@ -10,35 +10,36 @@ import http from 'node:http';
 import fs from 'node:fs';
 
 const at = (v, d) => { const [host, port] = (v || d).split(':'); return { host, port: Number(port) }; };
-const API = at(process.env.API, '127.0.0.1:5080'), WEB = at(process.env.WEB, '127.0.0.1:4300');
+const API = at(process.env.API, '127.0.0.1:5080'), WEB = at(process.env.WEB, '127.0.0.1:4300'), LIVE = at(process.env.LIVE, '127.0.0.1:5090');
 const tf = fs.readFileSync(new URL('../../infra/fastly.tf', import.meta.url), 'utf8');
 const page = fs.readFileSync(new URL('../../infra/trouble.html', import.meta.url), 'utf8').replace('__STATUS__', 'https://status.example.com');
 const words = tf.match(/synthetic \{"(\{ "error".*? \})"\};/)[1];
 const seconds = (name) => Number(tf.match(new RegExp(`name\\s+= "${name}"\\n\\s+address[\\s\\S]*?first_byte_timeout\\s+= (\\d+)`))[1]);
-const WAIT = { api: seconds('api'), web: seconds('web'), old: Number(tf.match(/bereq\.first_byte_timeout = (\d+)s/)[1]) * 1000 };
+const WAIT = { api: seconds('api'), web: seconds('web'), live: seconds('live'), old: Number(tf.match(/bereq\.first_byte_timeout = (\d+)s/)[1]) * 1000 };
 
+const SECRET = process.env.EDGE_SECRET || ''; // what the API and live prices know a request that came through here by
 const kept = new Map(); // key → { status, headers, body, at, ttl, swr, sie, age }
 const asking = new Map();
 const number = (from, name) => Number(new RegExp(`(?:^|[,\\s])${name}=(\\d+)`).exec(from || '')?.[1] ?? 0);
 
-/** One request to the website or the API. Rejects when it can't be reached or the first byte's too long coming. */
+/** One request to the website, the API or live prices. Rejects when it can't be reached or the first byte's too long coming. */
 function origin(req, body, wait) {
-  const api = /^\/(api|go|c)\//.test(req.url);
+  const to = /^\/api\/live(\?|$)/.test(req.url) ? 'live' : /^\/(api|go|c)\//.test(req.url) ? 'api' : 'web';
   return new Promise((ok, no) => {
-    const headers = { ...req.headers, 'x-forwarded-proto': 'http', 'x-forwarded-host': req.headers.host };
-    const up = http.request({ ...(api ? API : WEB), path: req.url, method: req.method, headers }, (r) => {
+    const headers = { ...req.headers, 'x-forwarded-proto': 'http', 'x-forwarded-host': req.headers.host, 'x-received': String(req.received), ...(SECRET ? { 'x-edge-secret': SECRET } : {}) };
+    const up = http.request({ ...{ api: API, web: WEB, live: LIVE }[to], path: req.url, method: req.method, headers }, (r) => {
       clearTimeout(late);
       const parts = [];
       r.on('data', (d) => parts.push(d)).on('error', no).on('end', () => ok({ status: r.statusCode, headers: r.headers, body: Buffer.concat(parts) }));
     });
-    const late = setTimeout(() => up.destroy(new Error('first byte timeout')), wait ?? (api ? WAIT.api : WAIT.web));
+    const late = setTimeout(() => up.destroy(new Error('first byte timeout')), wait ?? WAIT[to]);
     up.on('error', (e) => { clearTimeout(late); no(e); });
     up.end(body);
   });
 }
 
 function give(res, req, o, did, extra = {}) {
-  const headers = { ...o.headers, ...extra, 'x-edge': did };
+  const headers = { ...o.headers, ...extra, 'x-edge': did, ...(req.url.startsWith('/api/') ? { 'x-now': `${req.received} ${Date.now()}` } : {}) };
   delete headers['surrogate-control'];
   delete headers['transfer-encoding'];
   headers['content-length'] = o.body.length;
@@ -71,6 +72,7 @@ function ask(req, key, wait) {
 }
 
 http.createServer(async (req, res) => {
+  req.received = Date.now();
   if (req.method === 'PURGE') return kept.clear(), res.end('forgotten\n');
   const parts = [];
   for await (const d of req) parts.push(d);

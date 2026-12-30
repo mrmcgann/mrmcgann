@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, RESPONSE_INIT, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, RESPONSE_INIT, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -17,7 +17,8 @@ import { sinceLine, summaryLine } from '@/lib/feedback';
 import { MARKET_SAFE_LINE, isMarketLot } from '@/lib/marketplace';
 import { breadcrumbJsonLd, lotCrumbs, lotJsonLd, lotSeoDescription, lotSeoTitle } from '@/lib/seo';
 import { lotFees, priceBreakdown } from '@/lib/fees';
-import { ASKING_WORDS, BID_WORDS, LOT_WORDS, QUESTION, gstLine, listedAgo, locatedLine, moreFromLine, noFeesLine, seeAllLine, watchedLine } from '@/lib/buyWords';
+import { ASKING_WORDS, BID_WORDS, LOT_WORDS, QUESTION, gstLine, listedAgo, locatedLine, moreFromLine, noFeesLine, olderCopy, seeAllLine, watchedLine } from '@/lib/buyWords';
+import type { LiveDoc } from '@/lib/livePrices';
 import { storePromoHref, textOn, type StorePromo } from '@/lib/stores';
 import { FINANCE_BOX } from '@/lib/finance';
 import { listingContext } from '@/lib/ads';
@@ -43,6 +44,7 @@ import { QuestionBox } from '../shared/question-box';
 import { FavouriteSeller } from '../shared/favourite-seller';
 import { ReportButton } from '../shared/report-button';
 import { Session } from '../core/session';
+import { newest } from '../core/live';
 import { AdSlot } from '../shared/ad-slot';
 import { CompareTick } from '../shared/compare';
 import { DealerBox } from '../shared/dealer-box';
@@ -261,9 +263,9 @@ function details(lot: Lot, checked: boolean): [string, string][] {
             } @else if (asking()) {
               <tb-asking-box [lot]="lot" [me]="me()" [listed]="listed()" [forms]="b.seller?.store?.forms ?? null" [finance]="!!b.offers?.finance" (changed)="onChanged()"><ng-container [ngTemplateOutlet]="special" /></tb-asking-box>
             } @else if (buyOnly()) {
-              <tb-buy-box [lot]="lot" [me]="me()" [member]="session.me()" [choices]="b.delivery ?? []" (changed)="onChanged()" (statusChanged)="reload()" />
+              <tb-buy-box [lot]="lot" [me]="me()" [member]="session.me()" [choices]="b.delivery ?? []" (changed)="onChanged()" (news)="news.set($event)" (statusChanged)="onStatus()" />
             } @else {
-              <tb-bid-panel [lot]="lot" [history]="b.history" [me]="me()" [member]="session.me()" [relist]="b.relist ?? null" [choices]="b.delivery ?? []" (changed)="onChanged()" (statusChanged)="reload()" />
+              <tb-bid-panel [lot]="lot" [history]="b.history" [me]="me()" [member]="session.me()" [relist]="b.relist ?? null" [choices]="b.delivery ?? []" (changed)="onChanged()" (news)="news.set($event)" (statusChanged)="onStatus()" />
             }
             <!-- something extra from its business for whoever buys it while it's on (migration 163): with its price, whichever way it's sold -->
             @if (!asking()) { <ng-container [ngTemplateOutlet]="special" /> }
@@ -398,7 +400,8 @@ export class LotPage {
   readonly adCtx = computed(() => (this.lot() ? listingContext(this.lot()) : null));
   readonly open = computed(() => ['live', 'scheduled', 'referred', 'offers'].includes(this.lot()?.status));
   readonly where = computed(() => [this.lot()?.suburb, this.lot()?.state].filter(Boolean).join(', '));
-  readonly closes = computed(() => (this.lot()?.ends_at ? closesLine(this.lot().ends_at!, this.lot().state) : ''));
+  /** (a late bid moves it) */
+  readonly closes = computed(() => (this.current()?.ends_at ? closesLine(this.current().ends_at!, this.current().state) : ''));
   /** "Seller located in Dandenong, VIC · 40 views", the reference site's line above a listing */
   readonly located = computed(() => locatedLine(this.where(), this.lot()?.views));
   /** "18 others watchlisted": everyone watching it but this member */
@@ -419,11 +422,11 @@ export class LotPage {
   readonly stolen = computed(() => this.open() && !!this.bundle()?.background?.stolen);
   /** Buy Now only, one or several the same (migration 89): bought, not bid on */
   readonly buyOnly = computed(() => this.lot()?.method === 'buynow');
-  /** the bid box or the Buy Now box, which keep the listing's price, bids and what's left current; and the listing with
-   *  them in it, for what an offer can be and whether it still takes one (migration 150) */
+  /** what the bid box or the Buy Now box, which follow it, last heard of the listing; and the listing with that in it: when it
+   *  closes, what an offer can be and whether it still takes one (migration 150) */
+  readonly news = signal<LiveDoc | null>(null);
+  readonly current = computed(() => (this.lot() ? newest(this.lot(), this.news()) : this.lot()));
   private readonly bidPanel = viewChild(BidPanel);
-  private readonly buyBox = viewChild(BuyBox);
-  readonly current = computed(() => ({ ...this.lot(), ...(this.bidPanel()?.live() ?? this.buyBox()?.live() ?? {}) }) as Lot);
   /** the asking box, so a business's services can fill in the email to it (migration 107) */
   private readonly askingBox = viewChild(AskingBox);
   /** a business's services can be asked about here: an asking price that's live, to a member who isn't its seller */
@@ -469,10 +472,13 @@ export class LotPage {
   }
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => { this.gone = true; });
     // in the browser, once the page is on screen: the view counted (once a page view) and the member's own side asked for
     afterNextRender(() => this.ready.set(true));
+    // (once for each listing the page shows, not each time there's more of it to show)
+    const showing = computed(() => this.lot()?.id ?? null);
     effect(() => {
-      const id = this.lot()?.id;
+      const id = showing();
       if (!id || !this.ready()) return;
       untracked(() => {
         const me = this.loadMe();
@@ -516,7 +522,33 @@ export class LotPage {
     if (was !== now && now === 'accepted') void this.reload();
   }
 
-  /** It closed or changed state: the listing read again (the edge keeps it 15 seconds). */
+  /**
+   * It closed, sold or changed state: shown so everywhere on the page at once, and read again once the edge has caught up (it keeps a
+   * copy a little while). Everyone who's looking hears of it in the same moment, so whoever it's about asks for their own side of it
+   * straight away, a member watching it a while later, and nobody else at all.
+   */
+  async onStatus() {
+    const id = this.lot()?.id, b = this.bundle(), m = this.me();
+    if (!id || !b) return;
+    this.fresh.set({ ...b, lot: this.current(), history: this.bidPanel()?.hist().rows ?? b.history });
+    const theirs = !!m?.is_seller || m?.my_max != null;
+    if (theirs) void this.loadMe();
+    const still = () => !this.gone && this.lot()?.id === id;
+    const later = (seconds: number) => new Promise((ok) => setTimeout(ok, seconds * (1 + Math.random()) * 1000));
+    for (const wait of [theirs ? 0 : 1, 4, 10, 20, 40]) {
+      await later(wait);
+      if (!still()) return;
+      const next = await firstValueFrom(this.api.extra<LotBundle>(`/api/lots/${id}`)).catch(() => null);
+      if (!still()) return;
+      if (next && !olderCopy(next.lot, this.current())) { this.fresh.set(next); break; }
+    }
+    if (theirs || !(m?.watched || m?.price_offer)) return;
+    await later(10);
+    if (still()) void this.loadMe();
+  }
+  private gone = false;
+
+  /** Something they did changed it: the listing read again (the edge keeps it 15 seconds). */
   async reload() {
     const id = this.lot()?.id;
     if (!id) return;

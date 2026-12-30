@@ -71,9 +71,9 @@ for (const [name, changes] of COPIES) {
 }
 const written = [...sql.matchAll(/create or replace function public\.([a-z_0-9]+)\(/g)].map((m) => m[1]);
 same('copies: every function it writes out again is one of these', written.filter((n) => functionBefore(n, file)).sort(), COPIES.map(([n]) => n).sort());
-// (migration 170 adds the listings Claude passed that a person looks at: checks.test.mjs)
-const later = writtenAgain(COPIES.map(([n]) => n), file).filter((f) => !f.includes('000170_'));
-ok('copies: nothing after migration 163 changes them again but migration 170 (or this list moves on)', later.length === 0, later.join(', '));
+// (migration 170 adds the listings Claude passed that a person looks at: checks.test.mjs; migration 177 how a listing changes: liveprices.test.mjs)
+const later = writtenAgain(COPIES.map(([n]) => n), file).filter((f) => !/000(170|177)_/.test(f));
+ok('copies: nothing after migration 163 changes them again but migrations 170 and 177 (or this list moves on)', later.length === 0, later.join(', '));
 
 // ---------- the limits, the packages, the terms ----------
 const json = (name) => JSON.parse(/'(\{[\s\S]*?\})'::jsonb/.exec(fnText(sql, name))[1]);

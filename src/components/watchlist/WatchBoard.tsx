@@ -64,7 +64,9 @@ export function statusOf(i: WatchItem, userId: string, now: number): Status {
     return { k: "watch", t: bid ? `Your tender ${money(i.my_max || 0)} is in` : "Tender", tone: bid ? "var(--lilac)" : "#FFFFFF" };
   }
   // a vehicle waiting for its live auction still takes early bids, whatever its estimated time (the agent model's)
-  return watchState(i.live_state === "waiting" && i.status === "live" ? { ...i, ends_at: null } : i, userId, now);
+  // (this website reads the listing itself, which has whose bid it is; everywhere else that's a made-up name: src/lib/livePrices.ts)
+  const mine = { ...i, leader: i.leader_id, winner: i.winner_id, mask: userId };
+  return watchState(i.live_state === "waiting" && i.status === "live" ? { ...mine, ends_at: null } : mine, now);
 }
 
 const reserveChip = reserveTag;
@@ -383,7 +385,7 @@ function Row({ i, fees, status, now, can, onBid, onRemove, comparing, onCompare,
 }
 
 function Finished({ i, status, onRemove }: { i: WatchItem; status: Status; onRemove: () => void }) {
-  const result = watchResult(i, status.k);
+  const result = watchResult({ ...i, leader: null, winner: null, mask: null }, status.k);
   return (
     <article className="wl-fin" data-testid={`wl-fin-${i.id}`}>
       <Link href={`/lot/${i.id}`} className={`stage bg-${i.backdrop}`} aria-label={i.title} tabIndex={-1}>

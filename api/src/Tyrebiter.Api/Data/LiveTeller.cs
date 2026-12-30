@@ -16,6 +16,9 @@ public sealed class PriceOptions
     /// <summary>How often what's being followed is checked with the database, whatever's been heard: this when we're hearing of changes, and a second when we aren't.</summary>
     public int CheckMs { get; set; } = 3_000;
 
+    /// <summary>How long this server goes without an answer from the database before it stops saying "nothing's changed": it can't know, so whoever's following is sent to look for themselves.</summary>
+    public int LostMs { get; set; } = 5_000;
+
     /// <summary>How many can be waiting here at once: past it they're asked to come back, and look every few seconds meanwhile.</summary>
     public int Most { get; set; } = 950;
 

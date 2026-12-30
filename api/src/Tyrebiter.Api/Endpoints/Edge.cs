@@ -5,10 +5,13 @@ namespace Tyrebiter.Api.Endpoints;
 /// <summary>How long Fastly (the edge) and browsers may keep an answer.</summary>
 public static class Edge
 {
-    /// <summary>The same for everyone: Fastly keeps it for a few seconds and serves the old copy while it fetches a new one.</summary>
+    /// <summary>
+    /// The same for everyone: Fastly keeps it for a few seconds and serves the old copy while it fetches a new one. Only Fastly is
+    /// told that: a browser that hears it gives a page its own old copy first, and a price from a minute ago with it.
+    /// </summary>
     public static void Public(HttpContext ctx, int seconds, int stale)
     {
-        ctx.Response.Headers.CacheControl = $"public, max-age=0, s-maxage={seconds}, stale-while-revalidate={stale}";
+        ctx.Response.Headers.CacheControl = $"public, max-age=0, s-maxage={seconds}";
         ctx.Response.Headers["Surrogate-Control"] = $"max-age={seconds}, stale-while-revalidate={stale}, stale-if-error=86400";
     }
 

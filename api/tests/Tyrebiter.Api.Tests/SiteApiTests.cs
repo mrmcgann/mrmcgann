@@ -456,7 +456,7 @@ public sealed class SiteApiTests(ApiFactory api)
         await Sold(2020, 31000);
         var two = await Estimate($"make={make}&model=pro&year=2020");
         Assert.Equal(2, (int)JsonNode.Parse(two.Body)!["count"]!);
-        Assert.Equal("public, max-age=0, s-maxage=3600, stale-while-revalidate=86400", two.Cache);
+        Assert.Equal("public, max-age=0, s-maxage=3600", two.Cache);
 
         // a third sale isn't seen for an hour by the same question (the make and model in any case)
         await Sold(2021, 32000);

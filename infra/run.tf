@@ -484,12 +484,14 @@ resource "google_cloud_run_v2_service" "api" {
   lifecycle {
     ignore_changes = [template[0].containers[0].image, client, client_version]
 
-    # every API server there could be, each with all its connections open, still leaves the database room for the clock's
+    # every server there could be, each with all its connections open, still leaves the database room for the clock's
     # own (a dozen) and for our jobs: past this a rush would have servers turned away by the database just when they're
-    # needed. A server's most is Data/DbPools.cs' ReadPool 6 + Pool 8 + 1 to follow what's for sale
+    # needed. An API server's most is Data/DbPools.cs' ReadPool 6 + Pool 8, and one each to follow what's for sale, to look
+    # whether the database's answering, to tell the live service what's changed and to close auctions; a live one's is
+    # LivePool 2, one that listens and one that looks
     precondition {
-      condition     = var.api_max_instances * 15 + 50 <= local.database_connections
-      error_message = "Too many API servers for the database's connections: lower api_max_instances, or raise max_connections (database.tf) with a bigger database."
+      condition     = var.api_max_instances * 18 + var.live_max_instances * 4 + 50 <= local.database_connections
+      error_message = "Too many servers for the database's connections: lower api_max_instances or live_max_instances, or raise max_connections (database.tf) with a bigger database."
     }
   }
 
@@ -614,10 +616,10 @@ resource "google_cloud_run_v2_service" "web" {
   depends_on = [google_secret_manager_secret_iam_member.web, google_secret_manager_secret_version.edge_secret]
 }
 
-# Fastly reaches both over the internet, so they take requests from anyone; the edge secret (secrets.tf) is how
+# Fastly reaches them all over the internet, so they take requests from anyone; the edge secret (secrets.tf) is how
 # they tell Fastly's requests from the rest.
 resource "google_cloud_run_v2_service_iam_member" "public" {
-  for_each = { api = google_cloud_run_v2_service.api.name, web = google_cloud_run_v2_service.web.name }
+  for_each = { api = google_cloud_run_v2_service.api.name, web = google_cloud_run_v2_service.web.name, live = google_cloud_run_v2_service.live.name }
   name     = each.value
   location = var.region
   role     = "roles/run.invoker"

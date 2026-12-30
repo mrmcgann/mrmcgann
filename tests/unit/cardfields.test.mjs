@@ -30,7 +30,7 @@ ok('both apps read the same', JSON.stringify([...ios].sort()) === JSON.stringify
 
 // the website's card is typed by them, so one that asks for anything else doesn't compile
 const lotCard = read('web/src/app/shared/lot-card.ts');
-ok("the website's card is typed by them", /lot = input\.required<ListLot>\(\)/.test(lotCard) && !/input(?:\.required)?<Lot\b/.test(lotCard));
+ok("the website's card is typed by them", /given = input\.required<ListLot>\(\{ alias: 'lot' \}\)/.test(lotCard) && !/input(?:\.required)?<Lot\b/.test(lotCard));
 ok('nothing private is ever one of them', !CARD_FIELDS.some((k) => /seller_id|email|phone$|address|reserve_price|leader|winner/.test(k) && k !== 'show_phone'));
 
 console.log(`card fields: ${pass} passed, ${fail} failed`);

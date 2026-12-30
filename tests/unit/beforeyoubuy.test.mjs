@@ -49,8 +49,8 @@ same('copies: every function it writes out again is one of these', written.filte
 // (migration 162 adds couriers to some of them, and 163 offers to what the public can read: courier.test.mjs and
 // listingoffers.test.mjs hold their copies to these; 168 adds its two staff pages: articles.test.mjs; and 170 the
 // last of the staff tools' pages: checks.test.mjs)
-const later = writtenAgain(Object.keys(COPIES), file).filter((f) => !/000(162|163|168|170)_/.test(f));
-ok('copies: nothing after migration 160 changes them again but migrations 162, 163, 168 and 170 (or this test moves on with it)', later.length === 0, later);
+const later = writtenAgain(Object.keys(COPIES), file).filter((f) => !/000(162|163|168|170|177)_/.test(f));
+ok('copies: nothing after migration 160 changes them again but migrations 162, 163, 168, 170 and 177 (or this test moves on with it)', later.length === 0, later);
 
 // ---------- the limits and refusals ----------
 same('limits: as report_limits()', JSON.parse(/select '(\{[^']+\})'::jsonb/.exec(fnText(sql, 'report_limits'))[1]), REPORT_LIMITS);

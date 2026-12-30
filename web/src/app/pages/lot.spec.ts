@@ -8,6 +8,7 @@ import { Session } from '../core/session';
 import { financeView, offerSums, specialView, type OfferContext } from '@/lib/listingOffers';
 import { LotPage } from './lot';
 import { fakeApi } from '../../testing/fake-api';
+import { quietLive } from '../../testing/live';
 
 const days = (n: number) => new Date(Date.now() + 86_400_000 * n).toISOString();
 const card = (id: number, title: string, rank = 0) => ({
@@ -49,17 +50,22 @@ const serviced = (status = 'live') => ({
     services: [{ kind: 'workshop', link: 'https://westsidetrucks.example/service' }, { kind: 'trade_ins', link: null }, { kind: 'finance', link: null }, { kind: 'warranties', link: null }] } },
 }) as unknown as LotBundle;
 
-async function page(bundle: LotBundle) {
+async function page(bundle: LotBundle, o: { me?: Record<string, unknown>; again?: () => LotBundle } = {}) {
+  const told = quietLive(), read: string[] = [];
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      told.provider,
       {
         provide: Api, useValue: fakeApi({
           lot: () => of(bundle), post: () => of({}),
-          get: (path: string) => of(path === '/api/ads' ? { settings: { spots: { lot: true }, placeholder: { lot: true } }, banners: [] } : { state: null }),
+          get: (path: string) => {
+            read.push(path);
+            return of(path === '/api/ads' ? { settings: { spots: { lot: true }, placeholder: { lot: true } }, banners: [] } : path === '/api/lots/10716' && o.again ? o.again() : { state: o.me ?? null });
+          },
         }),
       },
-      { provide: Session, useValue: { hasCookie: () => false, signedIn: signal(false), me: signal(null), profile: signal(null), load: () => Promise.resolve({}) } },
+      { provide: Session, useValue: { hasCookie: () => !!o.me, signedIn: signal(!!o.me), me: signal(null), profile: signal(null), load: () => Promise.resolve({}) } },
       { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '10716' })), snapshot: { queryParamMap: convertToParamMap({}) } } },
     ],
   });
@@ -69,7 +75,7 @@ async function page(bundle: LotBundle) {
   await f.whenStable();
   f.detectChanges();
   const el = f.nativeElement as HTMLElement;
-  return { el, f, q: (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null };
+  return { el, f, told, read, q: (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null };
 }
 
 /** Its special offer and its finance offer (migration 163), as the API says them. */
@@ -376,5 +382,48 @@ describe('LotPage: having a vehicle checked first (migration 160)', () => {
       expect(el.querySelector('tb-before-you-buy')).toBeNull();
       expect(q('lot-beside')).toBeNull();
     }
+  });
+});
+
+describe('LotPage: an auction as it closes (build 25)', () => {
+  const auction = { ...privately, lot: { ...privately.lot, method: 'auction', asking_price: null, start_price: 500, current_bid: 800, bid_count: 3, rev: 9, has_reserve: false, reserve_met: true, leader: 'Bilohi Trkuoduo', ends_at: new Date(Date.now() + 60_000).toISOString() } } as unknown as LotBundle;
+  const sold = { id: 10716, rev: 12, status: 'sold' as const, current_bid: 850, start_price: 500, bid_count: 4, sold_price: 850, sold_via: 'auction', winner: 'Lusa Tino', leader: 'Lusa Tino', ends_at: new Date(Date.now() - 1000).toISOString(),
+    bids: [{ amount: 850, created_at: new Date().toISOString(), is_auto: false, bidder_mask: 'Lusa Tino' }] };
+  const mine = { my_max: 850, mask: 'Lusa Tino', is_seller: false, watched: false, questions: [], purchases: [], invoice_id: null };
+  const settle = async (f: { detectChanges: () => void }, ms = 30) => { await new Promise((r) => setTimeout(r, ms)); f.detectChanges(); };
+
+  it("shows it's sold everywhere on the page at once, and whoever bought it their purchase straight away", async () => {
+    const { el, f, q, told, read } = await page(auction, { me: mine, again: () => auction });
+    const asked = () => read.filter((p) => p === '/api/lots/10716/me').length;
+    expect(told.asked[0]).toBe('/api/live?l=10716.9&h=1');
+    const before = asked();
+    told.tell(sold);
+    await settle(f);
+    expect(q('sold-box')!.textContent).toContain('You bought it.');
+    expect(q('bid-history')!.textContent).toContain('$850');
+    expect(asked()).toBe(before + 1);
+    // read again from the edge, which still has it from before: the page goes on showing what it's been told
+    expect(read).toContain('/api/lots/10716');
+    expect(q('sold-box')).not.toBeNull();
+    expect(el.textContent).not.toContain('Place bid');
+  });
+
+  it("somebody who only looked asks for nothing of their own", async () => {
+    const { f, q, told, read } = await page(auction, { me: { ...mine, my_max: null, mask: null }, again: () => auction });
+    const before = read.filter((p) => p === '/api/lots/10716/me').length;
+    told.tell(sold);
+    await settle(f);
+    expect(q('sold-box')).not.toBeNull();
+    expect(read.filter((p) => p === '/api/lots/10716/me')).toHaveLength(before);
+    expect(read).not.toContain('/api/lots/10716');   // not in the same moment as everybody else
+  });
+
+  it('a late bid moves the close at the top of the page too', async () => {
+    const { el, f, told } = await page(auction, {});
+    const top = () => /Closes: [^·]*? time/.exec(el.querySelector('.mlot')!.textContent!)![0];
+    const was = top();
+    told.tell({ ...sold, status: 'live', winner: null, sold_price: null, ends_at: new Date(Date.now() + 3 * 3_600_000).toISOString() });
+    await settle(f);
+    expect(top()).not.toBe(was);
   });
 });

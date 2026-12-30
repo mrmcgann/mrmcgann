@@ -58,9 +58,9 @@ for (const [code, words] of [['buy_now_left:there are only 3 left', 'There are o
   ['buy_now_only:it\'s Buy Now only, so there\'s no bidding or offers. Choose how many and buy it', "It's Buy Now only, so there's no bidding or offers. Choose how many and buy it."]]) {
   ok(`buy: the database's refusal in its words (${code.split(':')[0]})`, errorWords(code).text === words && !errorWords(code).unexpected, errorWords(code).text);
 }
-const watched = { status: 'live', ends_at: '2099-01-01T00:00:00Z', my_max: null, leader_id: null, winner_id: null, current_bid: 0, sold_price: null, method: 'buynow' };
-ok('watchlist: Buy Now only, then sold or ended', watchState(watched, 'me', Date.now()).t === 'Buy Now' && watchResult(watched, 'watch') === 'Buy Now only'
-  && watchState({ ...watched, status: 'sold' }, 'me', Date.now()).t === 'Sold' && watchResult({ ...watched, status: 'passed' }, 'passed') === 'Its listing ran its time');
+const watched = { status: 'live', ends_at: '2099-01-01T00:00:00Z', my_max: null, leader: null, winner: null, mask: 'Lusa Tino', current_bid: 0, sold_price: null, method: 'buynow' };
+ok('watchlist: Buy Now only, then sold or ended', watchState(watched, Date.now()).t === 'Buy Now' && watchResult(watched, 'watch') === 'Buy Now only'
+  && watchState({ ...watched, status: 'sold' }, Date.now()).t === 'Sold' && watchResult({ ...watched, status: 'passed' }, 'passed') === 'Its listing ran its time');
 
 // the seller's words, and the database sends the same
 // buy_now()'s notice is sale_seller_text() and what's left (migration 90), held word for word by the database test

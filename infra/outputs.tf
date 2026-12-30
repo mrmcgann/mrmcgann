@@ -18,6 +18,11 @@ output "web_url" {
   value       = google_cloud_run_v2_service.web.uri
 }
 
+output "live_url" {
+  description = "Live prices on Cloud Run (reached through Fastly at https://<domain>/api/live)."
+  value       = google_cloud_run_v2_service.live.uri
+}
+
 output "image_repository" {
   description = "Where CI pushes the images."
   value       = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.apps.repository_id}"

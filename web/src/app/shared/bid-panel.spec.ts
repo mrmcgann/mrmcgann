@@ -6,41 +6,42 @@ import { of, throwError } from 'rxjs';
 import type { Lot } from '@/lib/types';
 import { LATE_BID_LINE, RESERVE_BID } from '@/lib/buyWords';
 import { fakeApi } from '../../testing/fake-api';
+import { quietLive } from '../../testing/live';
 import { Api } from '../core/api';
 import { Session, type Me } from '../core/session';
 import { TROUBLE } from '@/lib/steady';
 import { BidPanel, type LotMe } from './bid-panel';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
+/** the names the member's own bids go by on it, and somebody else's */
+const ME = 'Lusa Tino', OTHER = 'Bilohi Trkuoduo';
 const ends = new Date(Date.now() + 5 * 86_400_000).toISOString();
 const lot = (o: Partial<Lot> = {}) => ({
   id: 901, title: 'Ford diff', status: 'live', method: 'auction', start_price: 100, current_bid: 0, bid_count: 0, buy_now_price: 1500, has_reserve: true, reserve_met: false, reserve_near: false,
-  ends_at: ends, state: 'QLD', category: 'car-parts', pay_methods: ['bank'], pickup: 'allowed', suburb: 'Eagle Farm', seller_type: 'private', gst_status: 'private', leader_id: null, winner_id: null,
+  ends_at: ends, state: 'QLD', category: 'car-parts', pay_methods: ['bank'], pickup: 'allowed', suburb: 'Eagle Farm', seller_type: 'private', gst_status: 'private', leader: null, winner: null,
   sold_price: null, sold_via: null, decision_by: null, ...o,
 }) as unknown as Lot;
 const member = { user: { id: 'u1' }, profile: { suspended: false, terms_current: true }, missing: [] } as unknown as Me;
-const me = (o: Partial<LotMe> = {}) => ({ my_max: null, is_leader: false, is_seller: false, watched: false, remind_hours: null, favourite_seller: false, invoice_id: null,
+const me = (o: Partial<LotMe> = {}) => ({ my_max: null, mask: ME, is_leader: false, is_seller: false, watched: false, remind_hours: null, favourite_seller: false, invoice_id: null,
   last_offer: null, questions: [], purchases: [], ...o }) as LotMe;
 
-/**
- * The bid box, its bid (or withdrawal) answered with [answer] and the listing as that left it ([live], its rev one more).
- * With [late], the edge still gives the copy it kept from before, as it can for a second or two.
- */
-async function open(o: { lot?: Partial<Lot>; me?: Partial<LotMe>; answer?: Record<string, unknown>; live?: Partial<Lot>; late?: boolean; fails?: HttpErrorResponse } = {}) {
+/** The bid box, its bid (or withdrawal) answered with [answer] and the listing as that left it ([live], its rev one more). What anybody else does to it, `told` says. */
+async function open(o: { lot?: Partial<Lot>; me?: Partial<LotMe>; answer?: Record<string, unknown>; live?: Partial<Lot>; fails?: HttpErrorResponse } = {}) {
   const sent: [string, unknown][] = [];
+  const told = quietLive();
   let l = lot({ rev: 5, ...o.lot });
-  const first = l;
   const after = (path: string, body: unknown) => {
     sent.push([path, body]);
     l = { ...l, ...o.live, rev: Number(l.rev) + 1 } as Lot;
-    return of({ ...o.answer, live: l });
+    return of({ ...o.answer, mask: ME, live: { ...l, bids: [] } });
   };
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      told.provider,
       { provide: Session, useValue: { me: () => member, load: async () => member, member: async () => member, hasCookie: () => true } },
       { provide: Api, useValue: fakeApi({
-        get: (path: string) => of(path.endsWith('/live') ? { ...(o.late ? first : l) } : []),
+        get: () => of([]),
         post: (path: string, body: unknown) => (o.fails ? throwError(() => o.fails) : after(path, body)),
         request: (_: string, path: string, body: unknown) => after(path, body),
       }) },
@@ -92,15 +93,15 @@ async function open(o: { lot?: Partial<Lot>; me?: Partial<LotMe>; answer?: Recor
   };
   const hint = () => el.querySelector('#bidhelp')!.textContent;
   const amount = () => (q('bid-amount') as HTMLInputElement).value;
-  return { f, el, q, sent, settle, type, auto, review, confirm, place, hint, amount };
+  return { f, el, q, sent, settle, type, auto, review, confirm, place, hint, amount, told };
 }
 
 describe('BidPanel: a bid, and an auto-bid (migration 154)', () => {
-  const open500 = { has_reserve: false, reserve_met: true, buy_now_price: null, current_bid: 500, bid_count: 4, leader_id: 'u2' };
+  const open500 = { has_reserve: false, reserve_met: true, buy_now_price: null, current_bid: 500, bid_count: 4, leader: OTHER };
 
   it('a plain bid to start with: all of it goes in, up to the most it can be at this price', async () => {
     const { el, q, hint, amount, type, review, place, sent } = await open({
-      lot: open500, answer: { status: 'leading', current_bid: 700, max: 700, auto: false, extended: false, reserve_met: true }, live: { current_bid: 700, bid_count: 5, leader_id: 'u1' },
+      lot: open500, answer: { status: 'leading', current_bid: 700, max: 700, auto: false, extended: false, reserve_met: true }, live: { current_bid: 700, bid_count: 5, leader: ME },
     });
     expect(q('bid-label')!.textContent).toBe('Your bid');
     expect((q('bid-auto') as HTMLInputElement).checked).toBe(false);
@@ -138,7 +139,7 @@ describe('BidPanel: a bid, and an auto-bid (migration 154)', () => {
 
   it('an auto-bid: no limit, a step above, then changed up or down', async () => {
     const { q, auto, place, hint, amount, sent, type, review } = await open({
-      lot: open500, answer: { status: 'leading', current_bid: 505, max: 9000, auto: true, extended: false, reserve_met: true }, live: { current_bid: 505, bid_count: 5, leader_id: 'u1' },
+      lot: open500, answer: { status: 'leading', current_bid: 505, max: 9000, auto: true, extended: false, reserve_met: true }, live: { current_bid: 505, bid_count: 5, leader: ME },
     });
     await auto(true);
     expect(q('bid-label')!.textContent).toBe('Your maximum bid');
@@ -169,7 +170,7 @@ describe('BidPanel: a bid, and an auto-bid (migration 154)', () => {
   });
 
   it('Buy Now still there: never a bid of its price', async () => {
-    const { q, type, review } = await open({ lot: { reserve_met: false, has_reserve: true, buy_now_price: 1500, current_bid: 500, bid_count: 4, leader_id: 'u2' } });
+    const { q, type, review } = await open({ lot: { reserve_met: false, has_reserve: true, buy_now_price: 1500, current_bid: 500, bid_count: 4, leader: OTHER } });
     await type(1500);
     await review();
     expect(q('bid-msg')!.textContent).toBe('Buy Now is $1,500, so buy it now for that, or bid less.');
@@ -199,7 +200,7 @@ describe('BidPanel: a bid, and an auto-bid (migration 154)', () => {
 describe('BidPanel: an auto-bid while the reserve is still to meet (migration 152)', () => {
   it("says how it goes in before it's placed, and that all of it's in after", async () => {
     const { q, auto, place, hint, sent } = await open({
-      answer: { status: 'leading', current_bid: 600, max: 600, ends_at: ends, extended: false, reserve_met: false }, live: { current_bid: 600, bid_count: 1, leader_id: 'u1' },
+      answer: { status: 'leading', current_bid: 600, max: 600, ends_at: ends, extended: false, reserve_met: false }, live: { current_bid: 600, bid_count: 1, leader: ME },
     });
     expect(hint()).toBe(`Minimum $100. All of your bid goes in. The most you can bid right now is $1,000. ${LATE_BID_LINE}`);
     await auto(true);
@@ -218,7 +219,7 @@ describe('BidPanel: an auto-bid while the reserve is still to meet (migration 15
   it('meeting the reserve: we bid from there, and Buy Now goes', async () => {
     const { el, q, auto, place, hint } = await open({
       answer: { status: 'leading', current_bid: 1000, max: 1700, ends_at: ends, extended: true, reserve_met: true },
-      live: { current_bid: 1000, bid_count: 1, leader_id: 'u1', reserve_met: true, buy_now_price: null },
+      live: { current_bid: 1000, bid_count: 1, leader: ME, reserve_met: true, buy_now_price: null },
     });
     expect(q('buy-now')).not.toBeNull();
     await auto(true);
@@ -231,7 +232,7 @@ describe('BidPanel: an auto-bid while the reserve is still to meet (migration 15
 
   it('without a reserve, or once it is met, an auto-bid bids only what it needs', async () => {
     const { q, auto, place, hint } = await open({
-      lot: { has_reserve: false, reserve_met: true, buy_now_price: null, current_bid: 200, bid_count: 1, leader_id: 'u2' },
+      lot: { has_reserve: false, reserve_met: true, buy_now_price: null, current_bid: 200, bid_count: 1, leader: OTHER },
       answer: { status: 'outbid', current_bid: 1700, max: 1700, ends_at: ends, extended: false, reserve_met: true }, live: { current_bid: 1700, bid_count: 3 },
     });
     await auto(true);
@@ -246,7 +247,7 @@ describe('BidPanel: a bid nobody answered (build 24)', () => {
   const never = () => new HttpErrorResponse({ status: 503, error: { error: TROUBLE.unsure, code: 'unreached', unanswered: true } });
 
   it("says it can't say yet, asks for their side of the listing, and says when it's in", async () => {
-    const { q, f, place, settle, amount } = await open({ lot: { has_reserve: false, reserve_met: true, buy_now_price: null, current_bid: 500, bid_count: 4, leader_id: 'u2' }, fails: never() });
+    const { q, f, place, settle, amount } = await open({ lot: { has_reserve: false, reserve_met: true, buy_now_price: null, current_bid: 500, bid_count: 4, leader: OTHER }, fails: never() });
     let asked = 0;
     f.componentInstance.changed.subscribe(() => { asked++; });
     await place(700);
@@ -260,7 +261,7 @@ describe('BidPanel: a bid nobody answered (build 24)', () => {
   });
 
   it("says when it isn't, and pressing it again is a bid like any other", async () => {
-    const { q, f, place, settle, review } = await open({ lot: { has_reserve: false, reserve_met: true, buy_now_price: null, current_bid: 500, bid_count: 4, leader_id: 'u2' }, fails: never() });
+    const { q, f, place, settle, review } = await open({ lot: { has_reserve: false, reserve_met: true, buy_now_price: null, current_bid: 500, bid_count: 4, leader: OTHER }, fails: never() });
     await place(700);
     f.componentRef.setInput('me', me());
     await settle();
@@ -287,13 +288,15 @@ describe('BidPanel: a bid nobody answered (build 24)', () => {
 
 describe('BidPanel: an older copy of the listing, and a withdrawal (migration 152)', () => {
   it("never says outbid to the member who's leading, or takes the price back, from a copy kept from before their bid", async () => {
-    const { el, q, auto, place } = await open({
-      late: true, lot: { has_reserve: false, reserve_met: true, buy_now_price: 260 },
-      answer: { status: 'leading', current_bid: 100, max: 150, extended: false, reserve_met: true }, live: { current_bid: 100, bid_count: 1, leader_id: 'u1', buy_now_price: null },
+    const { el, q, auto, place, told, settle } = await open({
+      lot: { has_reserve: false, reserve_met: true, buy_now_price: 260 },
+      answer: { status: 'leading', current_bid: 100, max: 150, extended: false, reserve_met: true }, live: { current_bid: 100, bid_count: 1, leader: ME, buy_now_price: null },
     });
     expect(q('buy-now')).not.toBeNull();
     await auto(true);
     await place(150);
+    told.tell({ ...lot({ rev: 5, ...{ has_reserve: false, reserve_met: true, buy_now_price: 260 } }), bids: [] } as never);
+    await settle();
     expect(q('bid-msg')!.textContent).toBe("You're the highest bidder at $100. We'll bid for you up to $150.");
     expect(el.textContent).toContain('Winning · your auto-bid $150');
     expect(el.textContent).not.toContain('Outbid');
@@ -303,8 +306,8 @@ describe('BidPanel: an older copy of the listing, and a withdrawal (migration 15
 
   it('a withdrawal shows at once: a lower price, fewer bids, and Buy Now back', async () => {
     const { el, q, sent, settle } = await open({
-      late: true, lot: { current_bid: 1000, bid_count: 3, reserve_met: true, buy_now_price: null, buy_now_was: 1500, leader_id: 'u1' }, me: { my_max: 1700, my_auto: true, is_leader: true },
-      answer: { ok: true, current_bid: 700 }, live: { current_bid: 700, bid_count: 1, reserve_met: false, buy_now_price: 1500, buy_now_was: null, leader_id: 'u2' },
+      lot: { current_bid: 1000, bid_count: 3, reserve_met: true, buy_now_price: null, buy_now_was: 1500, leader: ME }, me: { my_max: 1700, my_auto: true, is_leader: true },
+      answer: { ok: true, current_bid: 700 }, live: { current_bid: 700, bid_count: 1, reserve_met: false, buy_now_price: 1500, buy_now_was: null, leader: OTHER },
     });
     expect(q('bid-price')!.textContent).toBe('$1,000');
     expect(el.textContent).toContain('Winning · your auto-bid $1,700');
@@ -314,6 +317,7 @@ describe('BidPanel: an older copy of the listing, and a withdrawal (migration 15
     await settle();
     expect(sent).toEqual([['/api/bid', { lotId: 901 }]]);
     expect(q('bid-price')!.textContent).toBe('$700');
+    expect(q('bid-msg')!.textContent).toBe("Your bid has been withdrawn. You won't buy it unless you bid again.");
     expect(el.textContent).toContain('Reserve not met');
     expect(el.textContent).not.toContain('Winning');
     expect(q('buy-now')).not.toBeNull();
@@ -340,5 +344,85 @@ describe('BidPanel: an older copy of the listing, and a withdrawal (migration 15
     const [now, before] = [...q('bid-history')!.querySelectorAll('div > span:last-child')].map((x) => x.textContent);
     expect(now).toMatch(/^\d{1,2}:\d\d(:\d\d)? [ap]m$|^Yesterday/);
     expect(before).toMatch(/^\d{1,2} [A-Z][a-z]{2}( \d{4})?, \d{1,2}:\d\d [ap]m$/);
+  });
+});
+
+describe('BidPanel: live prices (build 25)', () => {
+  const bids = (...rows: [number, string, boolean?][]) => rows.map(([amount, bidder_mask, is_auto = false], i) => ({ amount, bidder_mask, is_auto, created_at: new Date(Date.now() - i * 1000).toISOString() }));
+  const doc = (rev: number, o: Record<string, unknown> = {}) => ({ id: 901, rev, status: 'live', current_bid: 0, start_price: 100, bid_count: 0, ends_at: ends, reserve_met: true, reserve_near: false, has_reserve: false,
+    leader: null, winner: null, decision_by: null, sold_price: null, sold_via: null, buy_now_price: null, quantity: 1, quantity_sold: 0, bids: [], ...o }) as never;
+  const winning = { lot: { has_reserve: false, reserve_met: true, buy_now_price: null, current_bid: 500, bid_count: 4, leader: ME }, me: { my_max: 500 } };
+
+  it("somebody else's bid is on the page as it's made: the price, how many, who's in front and the history", async () => {
+    const { el, q, settle, told, amount } = await open(winning);
+    expect(told.asked).toEqual(['/api/live?l=901.5&h=1']);
+    expect(q('bid-mine')!.textContent).toBe('Winning · your bid $500');
+    expect(q('bid-price')!.className).toBe('v');
+    told.tell(doc(6, { current_bid: 550, bid_count: 5, leader: OTHER, bids: bids([550, OTHER, true], [500, ME]) }));
+    await settle();
+    expect(q('bid-price')!.textContent).toBe('$550');
+    expect(q('bid-price')!.className).toBe('v moved');
+    expect(q('bid-count')!.textContent).toBe('5');
+    expect(q('bid-mine')!.textContent).toBe('Outbid · your bid $500');
+    expect(amount()).toBe('555');
+    expect([...q('bid-history')!.querySelectorAll('b')].map((b) => b.textContent)).toEqual(['$550', '$500']);
+    expect(el.textContent).not.toContain('u1');
+    // on to whatever's next
+    await new Promise((r) => setTimeout(r, 520));
+    expect(told.asked[1]).toBe('/api/live?l=901.6&h=1');
+  });
+
+  it("\"You're the highest bidder\" goes once they aren't", async () => {
+    const { q, settle, told, place } = await open({ lot: { ...winning.lot, leader: OTHER }, answer: { status: 'leading', current_bid: 600, max: 600, auto: false, extended: false, reserve_met: true }, live: { current_bid: 600, bid_count: 5, leader: ME } });
+    await place(600);
+    expect(q('bid-msg')!.textContent).toBe("You're the highest bidder at $600.");
+    told.tell(doc(7, { current_bid: 650, bid_count: 6, leader: OTHER }));
+    await settle();
+    expect(q('bid-msg')).toBeNull();
+    expect(q('bid-mine')!.textContent).toBe('Outbid · your bid $600');
+  });
+
+  it("they bid from their phone with this open: their side of it is asked for again, once", async () => {
+    const { q, f, settle, told } = await open(winning);
+    let asked = 0;
+    f.componentInstance.changed.subscribe(() => asked++);
+    told.tell(doc(6, { current_bid: 550, bid_count: 5, leader: OTHER, bids: bids([550, OTHER], [500, ME]) }));
+    await settle();
+    expect(asked).toBe(0);
+    await new Promise((r) => setTimeout(r, 520));
+    told.tell(doc(7, { current_bid: 700, bid_count: 6, leader: ME, bids: bids([700, ME], [550, OTHER], [500, ME]) }));
+    await settle();
+    expect(q('bid-mine')!.textContent).toContain('Winning');
+    expect(asked).toBe(1);
+    await new Promise((r) => setTimeout(r, 520));
+    told.tell(doc(8, { current_bid: 750, bid_count: 7, leader: OTHER, bids: bids([750, OTHER], [700, ME], [550, OTHER], [500, ME]) }));
+    await settle();
+    expect(asked).toBe(1);
+  });
+
+  it("it's said aloud, for who can't see it change", async () => {
+    const { q, settle, told } = await open(winning);
+    expect(q('bid-said')!.getAttribute('role')).toBe('status');
+    expect(q('bid-said')!.textContent).toBe('');
+    told.tell(doc(6, { current_bid: 550, bid_count: 5, leader: OTHER }));
+    await new Promise((r) => setTimeout(r, 350));
+    await settle();
+    expect(q('bid-said')!.textContent).toBe('Current bid $550, 5 bids. Outbid, your bid $500.');
+  });
+
+  it('it closes on the second, shows who it went to once we say, and reads the listing again once', async () => {
+    const { f, q, el, settle, told } = await open({ ...winning, lot: { ...winning.lot, ends_at: new Date(Date.now() + 1200).toISOString() } });
+    const states: string[] = [];
+    f.componentInstance.statusChanged.subscribe((s) => states.push(s));
+    expect(q('bid-form')).not.toBeNull();
+    await new Promise((r) => setTimeout(r, 2300));
+    await settle();
+    expect(q('bid-form')).toBeNull();
+    expect(q('sold-box')).toBeNull();
+    told.tell(doc(7, { status: 'sold', current_bid: 500, bid_count: 4, leader: ME, winner: ME, sold_price: 500, sold_via: 'auction', ends_at: new Date(Date.now() - 1000).toISOString() }));
+    await settle();
+    expect(q('sold-box')!.textContent).toBe('You bought it.');
+    expect(el.textContent).toContain('Sold for$500');
+    expect(states).toEqual(['sold']);
   });
 });

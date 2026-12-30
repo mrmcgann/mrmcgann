@@ -399,6 +399,12 @@ begin
   return n;
 end $$;
 
+-- An auction moved later (an outage, or planned maintenance: outage_move(), admin_extend_closing()) closes on a whole minute too,
+-- the one its page says: it moved to an hour from that moment, to the thousandth of a second.
+create or replace function public.extend_by(p_from timestamptz, p_hours int, p_made timestamptz) returns interval language sql immutable as $$
+  select greatest(make_interval(hours => p_hours), date_trunc('minute', p_made + interval '1 hour' - p_from + interval '59.999999 seconds'))
+$$;
+
 -- How long until the next one's due to close, in thousandths of a second by the database's own clock: a minute at most, less
 -- than nothing when it's late already, and null when nothing's for sale. Every API server asks, and is there as it closes.
 create or replace function public.close_wait() returns int
@@ -616,14 +622,14 @@ begin
 end $$;
 
 -- A bid, and a bid withdrawn, answered with the listing as it left it, as everyone's told of it. (told: somebody else was
--- outbid, so there's an alert to send.)
+-- outbid, so there's an alert to send; mask: the name the member's own bids go by on it.)
 create or replace function public.bid_live(p_key text, p_lot bigint, p_max numeric, p_auto boolean default true) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare a jsonb;
 begin
   if p_key is null then a := place_bid(p_lot, p_max, p_auto); else a := bid_once(p_key, p_lot, p_max, p_auto); end if;
   return a - 'outbid_user' - 'previous_leader' - 'live'
-    || jsonb_build_object('told', coalesce((a ->> 'outbid_user')::uuid <> auth.uid(), false), 'live', (select d::jsonb from live_docs(array[p_lot]) d));
+    || jsonb_build_object('told', coalesce((a ->> 'outbid_user')::uuid <> auth.uid(), false), 'mask', my_mask(p_lot), 'live', (select d::jsonb from live_docs(array[p_lot]) d));
 end $$;
 
 create or replace function public.withdraw_live(p_lot bigint) returns jsonb

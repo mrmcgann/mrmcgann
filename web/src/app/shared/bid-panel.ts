@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, effect, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import type { Lot } from '@/lib/types';
@@ -8,10 +8,13 @@ import { deliveryLines, paymentLines } from '@/lib/listItem';
 import { MARKET_RESERVE_NOTE } from '@/lib/marketplace';
 import { consumerRights } from '@/lib/listing';
 import {
-  BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, OFFER, SEE_PURCHASE, bidUntilClose, bidWhen, olderCopy, payWays, referredLine, reserveOpen, soldLine, type WatchOfferView,
+  BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, OFFER, SEE_PURCHASE, bidSaid, bidUntilClose, bidWhen, olderCopy, payWays, referredLine, reserveOpen, soldLine, type WatchOfferView,
 } from '@/lib/buyWords';
 import { BIDDING, bidDone, bidNext, bidTag, type BidDone, type BidSide } from '@/lib/bidding';
+import { isLeading, isWinner, livePick, type LiveDoc } from '@/lib/livePrices';
 import { Api, type CardLot } from '../core/api';
+import { Live } from '../core/live';
+import { Tick } from '../core/tick';
 import type { Me } from '../core/session';
 import { TROUBLE } from '@/lib/steady';
 import { errorText, termsFirst, unanswered } from '../core/errors';
@@ -28,6 +31,8 @@ import { BidConfirm } from './bid-confirm';
 /** A member's own side of a listing (my_lot_state()). */
 export interface LotMe {
   my_max: number | null;
+  /** the made-up name their own bids go by on this listing, as its history and who's in front say it (migration 177) */
+  mask?: string | null;
   /** whether that's an auto-bid with more to go than what they've bid in full themselves (migration 154) */
   my_auto?: boolean | null;
   is_leader: boolean | null; is_seller: boolean | null; watched: boolean; remind_hours: number | null;
@@ -49,20 +54,16 @@ export interface LotMe {
 }
 export interface HistoryRow { amount: number; created_at: string; bidder_mask?: string; bidder_tag?: string; is_auto: boolean }
 
-type Live = Pick<Lot, 'status' | 'current_bid' | 'bid_count' | 'ends_at' | 'reserve_met' | 'reserve_near' | 'leader_id' | 'decision_by' | 'winner_id' | 'sold_price' | 'sold_via' | 'buy_now_price' | 'rev'>;
-const LIVE_KEYS = ['status', 'current_bid', 'bid_count', 'ends_at', 'reserve_met', 'reserve_near', 'leader_id', 'decision_by', 'winner_id', 'sold_price', 'sold_via', 'buy_now_price', 'rev'] as const;
-const pick = (x: Partial<Live>): Partial<Live> => {
-  const o: Record<string, unknown> = {};
-  for (const k of LIVE_KEYS) if (x[k] !== undefined) o[k] = x[k];
-  return o as Partial<Live>;
-};
+type Now = Pick<Lot, 'status' | 'current_bid' | 'bid_count' | 'ends_at' | 'reserve_met' | 'reserve_near' | 'leader' | 'decision_by' | 'winner' | 'sold_price' | 'sold_via' | 'buy_now_price' | 'rev'>;
+/** Said aloud at most every so often (milliseconds), as it is by then: nobody can listen to a price going up every second. */
+const SAY_EVERY = 10_000;
 const digits = (s: string) => Number(String(s).replace(/[^0-9]/g, '')) || 0;
-/** POST /api/bid (place_bid()): how it went, and the listing exactly as the bid left it. */
-export interface BidAnswer extends BidDone { live?: Partial<Live> }
+/** POST /api/bid (place_bid()): how it went, the name the member's bids go by on it, and the listing exactly as the bid left it. */
+export interface BidAnswer extends BidDone { mask?: string | null; live?: LiveDoc }
 
 /**
- * A listing's price, bidding, Buy Now and offers, the reference site's way: the price and time left stay current (the edge's
- * one-second copy of the listing, asked every few seconds, faster near the close), a bid or an auto-bid (migration 154) is
+ * A listing's price, bidding, Buy Now and offers, the reference site's way: a bid anybody makes is here as soon as it's made
+ * (core/live.ts), and the time left goes by our clock (core/tick.ts); a bid or an auto-bid (migration 154) is
  * reviewed before it's placed, and it can be withdrawn until the close. The rules are the database's; the words both websites'
  * (src/lib/buyWords.ts). No buyer fees: the buyer pays the seller directly.
  */
@@ -71,6 +72,14 @@ export interface BidAnswer extends BidDone { live?: Partial<Live> }
   imports: [RouterLink, Countdown, Modal, WatchButton, BidAmount, BidConfirm, DeliveryPick, DeliveryTotal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
+  // the price, just after it's moved: a colour behind it that goes
+  styles: `
+    .moved,.again{width:fit-content;margin:0 -8px;padding:0 8px;border-radius:10px;animation:moved 1.6s ease-out}
+    .again{animation-name:again}
+    @keyframes moved{0%,30%{background:var(--sun)}}
+    @keyframes again{0%,30%{background:var(--sun)}}
+    @media (prefers-reduced-motion:reduce){.moved,.again{animation:none}}
+  `,
   template: `
     @let l = lot();
     @let v = live();
@@ -85,7 +94,8 @@ export interface BidAnswer extends BidDone { live?: Partial<Live> }
       @if (l.has_reserve && !v.reserve_met && !ended()) { <span class="reserve-note" data-testid="reserve-note">{{ reserveNote }}</span> }
       @if (v.status !== 'sold' || shownPrice()) {
       <div class="big2">
-        <div><div class="k">{{ v.status === 'sold' ? bidWords.soldFor : v.bid_count ? bidWords.current : bidWords.start }}</div><div class="v" data-testid="bid-price">{{ money(shownPrice()) }}</div></div>
+        <!-- (one, then the other, as it moves: each starts what shows it's moved again) -->
+        <div><div class="k">{{ v.status === 'sold' ? bidWords.soldFor : v.bid_count ? bidWords.current : bidWords.start }}</div><div class="v" [class.moved]="moves() % 2 === 1" [class.again]="moves() > 0 && moves() % 2 === 0" data-testid="bid-price">{{ money(shownPrice()) }}</div></div>
         @if (v.status !== 'sold') { <div><div class="k">Bids</div><div class="v" data-testid="bid-count">{{ v.bid_count || 0 }}</div></div> }
       </div>
       }
@@ -94,10 +104,11 @@ export interface BidAnswer extends BidDone { live?: Partial<Live> }
         @if (v.status === 'sold') { <span>{{ v.bid_count }} {{ v.bid_count === 1 ? 'bid' : 'bids' }}</span> }
         @if (!ended() && v.ends_at) {
           <span class="closes" data-testid="bid-closes">{{ closes() }}</span>
-          <tb-countdown style="color:var(--urgent);font-weight:800" [endsAt]="endsAdjusted()" [words]="true" data-testid="bid-left" />
+          <tb-countdown style="color:var(--urgent);font-weight:800" [endsAt]="v.ends_at" [words]="true" data-testid="bid-left" />
         }
         @if (ended()) { <span><b>Closed</b></span> }
       </div>
+      <span class="sr-only" role="status" data-testid="bid-said">{{ said() }}</span>
 
       @if (!ended()) {
         @if (buyNow(); as bn) {
@@ -185,8 +196,8 @@ export interface BidAnswer extends BidDone { live?: Partial<Live> }
     <div class="soft">
       <b style="font-size:17px;margin-bottom:8px">Bid history</b>
       <div class="hist" data-testid="bid-history">
-        @if (!hist().length) { <span class="muted">{{ words.noBids }}</span> }
-        @for (h of hist(); track $index) {
+        @if (!hist().rows.length) { <span class="muted">{{ words.noBids }}</span> }
+        @for (h of hist().rows; track $index) {
           <div>
             <span><span class="blurname" aria-hidden="true">{{ h.bidder_mask || h.bidder_tag }}</span><span class="sr-only">Bidder (name hidden)</span>@if (h.is_auto) {<span class="muted" style="font-size:13px"> · auto</span>}</span>
             <b>{{ money(h.amount) }}</b>
@@ -255,6 +266,8 @@ export class BidPanel {
   readonly changed = output<void>();
   /** the listing closed, sold or changed state: the page reads it again */
   readonly statusChanged = output<string>();
+  /** the listing as it is now, each time it changes, for the rest of the page */
+  readonly news = output<LiveDoc>();
 
   readonly words = BID_WORDS;
   readonly gateWords = BID_GATE;
@@ -269,17 +282,24 @@ export class BidPanel {
   readonly soldLine = soldLine;
   readonly referredLine = referredLine;
 
-  /** the listing's changing parts, kept current from the edge */
-  readonly live = linkedSignal<Lot, Live>({
+  /** the listing's changing parts, as they are now, and its last ten bids with them */
+  readonly live = linkedSignal<Lot, Now>({
     source: () => this.lot(),
-    computation: (lot, was) => (was && was.source.id === lot.id && olderCopy(lot, was.value) ? was.value : (pick(lot) as Live)),
+    computation: (lot, was) => (was && was.source.id === lot.id && olderCopy(lot, was.value) ? was.value : (livePick(lot) as Now)),
   });
-  readonly hist = linkedSignal<HistoryRow[]>(() => this.history());
-  private readonly skew = signal(0);
-  private readonly now = signal(Date.now());
+  readonly hist = linkedSignal<{ id: number; rows: HistoryRow[]; rev: number }, { rev: number; rows: HistoryRow[] }>({
+    source: () => ({ id: this.lot().id, rows: this.history(), rev: Number(this.lot().rev ?? 0) }),
+    computation: (given, was) => (was && was.source.id === given.id && given.rev < was.value.rev ? was.value : given),
+  });
+  /** how many times the price has moved since the page was opened */
+  readonly moves = signal(0);
+  /** what's said aloud as bids come in */
+  readonly said = signal('');
+  private readonly tick = inject(Tick);
   private readonly zone = signal('Australia/Brisbane');
   readonly offerAmount = signal('');
-  readonly msg = signal<{ ok: boolean; text: string } | null>(null);
+  /** (`lead`: it says they're the highest bidder) */
+  readonly msg = signal<{ ok: boolean; text: string; lead?: boolean } | null>(null);
   readonly busy = signal(false);
   readonly gate = signal(false);
   readonly termsOpen = signal(false);
@@ -295,7 +315,7 @@ export class BidPanel {
   /** a bid that was sent and never answered, and their side of the listing as it was then */
   private readonly unheard = signal<{ max: number; before: LotMe | null } | null>(null);
   private readonly myAuto = linkedSignal<boolean>(() => !!this.me()?.my_auto);
-  private readonly leaderIsMe = linkedSignal<boolean | null>(() => { this.lot(); return null; });
+  private readonly mask = linkedSignal<string | null>(() => this.me()?.mask ?? null);
 
   /** the listing as it is now with their side of it, and what they're putting in the box */
   readonly side = computed<BidSide>(() => {
@@ -308,16 +328,9 @@ export class BidPanel {
   /** what winning costs, worded as the confirming step words it (the amount said once, beside it) */
   readonly payLabel = computed(() => (this.draft.auto() ? BIDDING.payAuto : BIDDING.pay));
   readonly previewPrice = computed(() => this.draft.typed() || bidNext(this.side()));
-  readonly endsMs = computed(() => (this.live().ends_at ? new Date(this.live().ends_at!).getTime() - this.skew() : 0));
-  readonly endsAdjusted = computed(() => (this.live().ends_at ? new Date(this.endsMs()).toISOString() : null));
-  readonly ended = computed(() => this.live().status !== 'live' || (this.live().ends_at ? this.endsMs() <= this.now() : false));
-  readonly leading = computed(() => {
-    const mine = this.leaderIsMe();
-    if (mine !== null) return mine;
-    const uid = this.member()?.user?.id;
-    return !!uid && this.live().leader_id === uid;
-  });
-  readonly mine = computed(() => { const uid = this.member()?.user?.id; return (!!uid && this.live().winner_id === uid) || !!this.me()?.invoice_id; });
+  readonly ended = computed(() => { const v = this.live(); return v.status !== 'live' || (!!v.ends_at && Date.parse(v.ends_at) <= this.tick.now()); });
+  readonly leading = computed(() => isLeading({ leader: this.live().leader, mask: this.mask() }));
+  readonly mine = computed(() => isWinner({ winner: this.live().winner, mask: this.mask(), invoice_id: this.me()?.invoice_id }));
   readonly shownPrice = computed(() => { const v = this.live(); return v.status === 'sold' ? Number(v.sold_price) || 0 : Math.max(Number(v.current_bid) || 0, v.bid_count ? 0 : Number(this.lot().start_price) || 0); });
   readonly buyNow = computed(() => { const v = this.live(); const bn = Number(v.buy_now_price) || 0; return bn && Number(v.current_bid) < bn ? bn : null; });
   readonly closes = computed(() => (this.live().ends_at ? closesLine(this.live().ends_at!, this.lot().state) : ''));
@@ -348,14 +361,12 @@ export class BidPanel {
         this.msg.set({ ok: isIn, text: isIn ? TROUBLE.bidIn : TROUBLE.bidOut });
       });
     });
-    // the bid history again when the count changes (the edge keeps it two seconds)
-    let lastCount = -1;
+    // outbid: "You're the highest bidder" isn't so any more
+    let wasLeading = false;
     effect(() => {
-      const n = this.live().bid_count;
-      if (lastCount === -1) { lastCount = n; return; }
-      if (n === lastCount) return;
-      lastCount = n;
-      setTimeout(() => void this.loadHistory(), 600);
+      const now = this.leading();
+      if (wasLeading && !now) untracked(() => { if (this.msg()?.lead) this.msg.set(null); });
+      wasLeading = now;
     });
     // a change of state (closed, sold, referred): the page reads the listing again
     let lastStatus = '';
@@ -364,46 +375,49 @@ export class BidPanel {
       if (lastStatus && s !== lastStatus) untracked(() => this.statusChanged.emit(s));
       lastStatus = s;
     });
-    const destroyed = inject(DestroyRef);
+    const gone = inject(DestroyRef), prices = inject(Live), injector = inject(Injector);
     afterNextRender(() => {
       this.zone.set(Intl.DateTimeFormat().resolvedOptions().timeZone || this.zone());
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const tick = async () => {
-        if (document.visibilityState === 'visible') await this.sync();
-        this.now.set(Date.now());
-        const left = this.endsMs() - Date.now();
-        timer = setTimeout(tick, this.live().status === 'live' ? (left < 120_000 ? 2_000 : 5_000) : 30_000);
-      };
-      void tick();
-      const onVis = () => { if (document.visibilityState === 'visible') void this.sync(); };
-      document.addEventListener('visibilitychange', onVis);
-      destroyed.onDestroy(() => { clearTimeout(timer); document.removeEventListener('visibilitychange', onVis); });
+      this.tick.use(gone);
+      const following = prices.follow({ lots: () => [{ ...this.live(), id: this.lot().id }], own: true, bids: true, news: (docs) => { for (const d of docs) this.apply(d); } });
+      effect(() => { this.lot().id; untracked(() => { this.moves.set(0); this.said.set(''); following.changed(); }); }, { injector });
+      gone.onDestroy(() => { following.stop(); clearTimeout(this.saying); });
     });
   }
-
-  /** The listing's changing parts from the edge (it keeps them a second or two). */
-  private async sync() {
-    try {
-      const next = await firstValueFrom(this.api.poll<Partial<Live> & { server_time?: string }>(`/api/lots/${this.lot().id}/live`));
-      this.apply(next);
-    } catch { /* offline for a moment: keep what we have */ }
+  /** News of the listing: never a copy from before the one shown, which would take the price back, or who leads. */
+  private apply(next: LiveDoc) {
+    const was = this.live();
+    if (next.id !== this.lot().id || olderCopy(next, was)) return;
+    if (Number(next.current_bid) !== Number(was.current_bid)) this.moves.update((n) => n + 1);
+    this.live.set({ ...was, ...livePick(next) });
+    this.news.emit(next);
+    if (next.bids) this.hist.set({ rev: next.rev, rows: next.bids });
+    // they've bid from somewhere else (their phone, with this open on a laptop): their side of it is asked for again, once
+    const mask = this.mask(), top = mask ? Math.max(0, ...(next.bids ?? []).filter((b) => b.bidder_mask === mask).map((b) => Number(b.amount))) : 0;
+    if (top > Math.max(this.myMax() ?? 0, this.elsewhere) && !this.busy()) {
+      this.elsewhere = top;
+      this.changed.emit();
+    }
+    if (next.status === 'live' && next.bid_count !== was.bid_count) this.saySoon();
   }
 
-  private apply(next: Partial<Live> & { server_time?: string }) {
-    if (next.server_time) this.skew.set(new Date(next.server_time).getTime() - Date.now());
-    // a copy from before the one shown never takes the price back, or who leads
-    if (olderCopy(next, this.live())) return;
-    this.live.update((prev) => ({ ...prev, ...pick(next) }));
-    if (next.leader_id !== undefined) this.leaderIsMe.set(null);
-  }
+  private elsewhere = 0;
 
-  private async loadHistory() {
-    try { this.hist.set(await firstValueFrom(this.api.extra<HistoryRow[]>(`/api/lots/${this.lot().id}/history`))); } catch { /* next time */ }
+  private saying: ReturnType<typeof setTimeout> | undefined;
+  private saidAt = -SAY_EVERY;
+  /** The price as it is now, for who can't see it change. */
+  private saySoon() {
+    clearTimeout(this.saying);
+    this.saying = setTimeout(() => {
+      const v = this.live();
+      this.saidAt = performance.now();
+      if (!this.ended()) this.said.set(bidSaid({ current_bid: Number(v.current_bid) || 0, bid_count: v.bid_count }, this.tag()));
+    }, Math.max(300, this.saidAt + SAY_EVERY - performance.now()));
   }
 
   /** When a bid was made, on this browser's clock (Brisbane's until the page is in one). */
   time(iso: string) {
-    return bidWhen(iso, this.zone(), this.now());
+    return bidWhen(iso, this.zone(), this.tick.now());
   }
 
   /** Signed out, not set up, suspended or the Terms have changed: say so (or send them to join) and stop. */
@@ -439,19 +453,17 @@ export class BidPanel {
       this.confirming.set(false);
       this.myMax.set(max);
       this.myAuto.set(auto);
+      if (d.mask) this.mask.set(d.mask);
       if (d.live) this.apply(d.live);
-      this.leaderIsMe.set(d.status === 'leading');
       this.draft.reset();
-      this.msg.set(bidDone({ ...d, current_bid: Number(d.current_bid), max, auto }));
+      this.msg.set({ ...bidDone({ ...d, current_bid: Number(d.current_bid), max, auto }), lead: d.status === 'leading' });
       this.changed.emit();
-      void this.sync();
     } catch (x) {
       this.unconfirm();
       if (termsFirst(x)) { this.termsOpen.set(true); return; }
       this.msg.set({ ok: false, text: errorText(x) });
       // never heard: their side's asked for until it comes, and says if it's in
       if (unanswered(x)) { this.unheard.set({ max, before: this.me() }); this.changed.emit(); }
-      void this.sync();
     } finally {
       this.busy.set(false);
     }
@@ -461,14 +473,12 @@ export class BidPanel {
     this.busy.set(true);
     this.msg.set(null);
     try {
-      const d = await firstValueFrom(this.api.request<{ live?: Partial<Live> }>('DELETE', '/api/bid', { lotId: this.lot().id }));
+      const d = await firstValueFrom(this.api.request<{ live?: LiveDoc }>('DELETE', '/api/bid', { lotId: this.lot().id }));
       if (d?.live) this.apply(d.live);
       this.myMax.set(null);
-      this.leaderIsMe.set(false);
       this.withdrawing.set(false);
       this.msg.set({ ok: true, text: BID_WORDS.withdrawn });
       this.changed.emit();
-      void this.sync();
     } catch (x) {
       this.msg.set({ ok: false, text: errorText(x) });
     } finally {

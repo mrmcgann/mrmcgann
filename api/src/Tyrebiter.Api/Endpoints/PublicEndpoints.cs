@@ -80,6 +80,7 @@ public static class PublicEndpoints
         app.MapGet("/api/lots/search/suggest", SuggestSearch);
         app.MapGet("/api/lots/{id:long}", Lot);
         app.MapGet("/api/lots/{id:long}/live", Live);
+        app.MapGet("/api/lots/live", LiveEndpoints.Look);
         app.MapGet("/api/lots/{id:long}/history", History);
         app.MapGet("/api/lots/facets", Facets);
         app.MapGet("/api/lots/cards", Cards);
@@ -340,7 +341,7 @@ public static class PublicEndpoints
     {
         var json = await cache.GetAsync($"live:{id}", TimeSpan.FromSeconds(1), () => db.ScalarAsync(Caller.Anon, "select live_docs(array[$1::bigint])", [id]));
         if (json is null) return NotFound(ctx);
-        ctx.Response.Headers.CacheControl = "public, max-age=0, s-maxage=1, stale-while-revalidate=2";
+        ctx.Response.Headers.CacheControl = "public, max-age=0, s-maxage=1";
         ctx.Response.Headers["Surrogate-Control"] = "max-age=1, stale-while-revalidate=2";
         return Edge.Json($"{json[..^1]}, \"server_time\": \"{DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'+00:00'", System.Globalization.CultureInfo.InvariantCulture)}\"}}");
     }
@@ -466,7 +467,7 @@ public static class PublicEndpoints
             Background: on.Checks, Owing: on.Owing, Check: on.CheckPrice, Report: on.ReportPrice, Inspections: on.Inspections, Mechanics: on.Mechanics,
             Value: on.Value, ValueShown: on.ValueShown, ValuePlates: on.ValuePlates, Couriers: on.Couriers,
             Reading: read.Reading, Showroom: read.Showroom);
-        ctx.Response.Headers.CacheControl = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
+        ctx.Response.Headers.CacheControl = "public, max-age=60, s-maxage=300";
         ctx.Response.Headers["Surrogate-Control"] = "max-age=300, stale-while-revalidate=600, stale-if-error=86400";
         return Edge.Json(AppConfig.Build(await settings.AllAsync(), env).ToJsonString());
     }

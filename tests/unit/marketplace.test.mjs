@@ -239,7 +239,7 @@ const LP = await import('../../src/lib/listingPlans.ts');
     && !/vehicle/i.test(FINDER_WORDS.heading(null)));
   ok('time left: in words, as the reference site counts it down', timeLeft(((13 * 24 + 23) * 60 + 56) * 60_000 + 30_000) === '13 days, 23 hours, 56 minutes'
     && timeLeft(((24 + 1) * 60 + 1) * 60_000) === '1 day, 1 hour, 1 minute' && timeLeft((5 * 3600 + 3 * 60 + 9) * 1000) === '5 hours, 3 minutes, 9 seconds'
-    && timeLeft((3 * 60 + 1) * 1000) === '3 minutes, 1 second' && timeLeft(999) === '0 minutes, 0 seconds' && timeLeft(0) === 'Closed' && timeLeft(-5) === 'Closed');
+    && timeLeft((3 * 60 + 1) * 1000) === '3 minutes, 1 second' && timeLeft(999) === '0 minutes, 1 second' && timeLeft(1001) === '0 minutes, 2 seconds' && timeLeft(0) === 'Closed' && timeLeft(-5) === 'Closed');
   ok('close: the hour in words', LP.hourLabel(0) === '12am' && LP.hourLabel(12) === '12pm' && LP.hourLabel(19) === '7pm' && LP.runLine(null, null) === 'Runs 14 days, closing at 7pm');
   ok('options: the seller\'s choices are checked', LP.optionsProblem({ run_days: 31 }) && LP.optionsProblem({ run_days: 1 }) && LP.optionsProblem({ end_hour: 24 }) && !LP.optionsProblem({ run_days: 2, end_hour: 0, subtitle: 'One owner' })
     && /phone number/.test(LP.optionsProblem({ subtitle: 'Call 0412 345 678' }) || '') && /website/.test(LP.optionsProblem({ subtitle: 'see www.trucks.com' }) || '') && LP.optionsProblem({ subtitle: 'x'.repeat(71) }));

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, afterNextRender, computed, effect, inject, input, signal, untracked, type Signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import type { ListLot } from '@/lib/cardFields';
@@ -13,6 +13,9 @@ import { ASKING_WORDS, BUY_ONLY, ON_SALE, SOLD_BY_OFFER, availableLine, leftOf, 
 import { PRICE_WAYS, askingView } from '@/lib/priceWays';
 import { Site } from '../core/site';
 import { DeliverTo } from '../core/deliver-to';
+import { Live, newest } from '../core/live';
+import { Tick } from '../core/tick';
+import { canMove, type LiveDoc } from '@/lib/livePrices';
 import { CarArt } from './car-art';
 import { Countdown } from './countdown';
 import { CompareTick } from './compare';
@@ -145,7 +148,10 @@ export class FactIcon {
 })
 export class LotCard {
   /** a card as the API gives it: the cover's address, and on a live Premium listing in search its next two photos (`more`) */
-  readonly lot = input.required<ListLot>();
+  readonly given = input.required<ListLot>({ alias: 'lot' });
+  /** and as it is now: an auction that's closing within the hour changes on the card as people bid (core/live.ts) */
+  private readonly news = signal<Signal<LiveDoc | null> | null>(null);
+  readonly lot = computed(() => newest(this.given(), this.news()?.()));
   /** a search result's card, laid out as the reference site's (above) */
   readonly wide = input(false);
   /** the business's name and logo under it: not where every card is the same seller's (its store, its member page, "More from") */
@@ -158,6 +164,19 @@ export class LotCard {
   /** the 360° tag on a listing with a spin (migration 88: the reference site's "360° tag on your listings") */
   readonly spinTag = SPIN_TAG;
   readonly freeShip = SHIP_WORDS.freeTag;
+
+  constructor() {
+    const live = inject(Live), drawn = signal(false);
+    afterNextRender(() => drawn.set(true));
+    const id = computed(() => this.given().id);
+    effect((done) => {
+      id();
+      if (!drawn() || !canMove(untracked(this.given))) return;
+      const card = untracked(() => live.card(() => this.given()));
+      this.news.set(card.now);
+      done(() => { this.news.set(null); card.stop(); });
+    });
+  }
 
   readonly parts = computed(() => isParts(this.lot().category));
   private readonly deliverTo = inject(DeliverTo);
@@ -197,9 +216,10 @@ export class LotCard {
     if (this.buyOnly() && l.status === 'sold' && leftOf(l) === 0) return BUY_ONLY.soldOut.replace(/\.$/, '');
     return l.status === 'sold' ? 'Sold' : l.status === 'offers' ? 'Make an offer' : l.status === 'referred' ? 'Under offer' : 'Closed';
   });
+  private readonly tick = inject(Tick);
   readonly soon = computed(() => {
     const l = this.lot();
-    return l.status === 'live' && !!l.ends_at && new Date(l.ends_at).getTime() - Date.now() < 86_400_000;
+    return l.status === 'live' && !!l.ends_at && new Date(l.ends_at).getTime() - this.tick.now() < 86_400_000;
   });
   readonly reserve = computed(() => {
     const l = this.lot();

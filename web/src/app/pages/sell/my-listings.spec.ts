@@ -7,6 +7,7 @@ import { Api } from '../../core/api';
 import { Session } from '../../core/session';
 import { booking } from '../../../testing/courier';
 import { MyListingsPage, type MyListing } from './my-listings';
+import { quietLive } from '../../../testing/live';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
 const ends = () => new Date(Date.now() + 86_400_000 * 6).toISOString();
@@ -24,15 +25,17 @@ const PLAN = { lotId: 10717, status: 'live', state: 'NSW', band: 1, bandText: '$
   subtitle: null, balance: 50, authenticated: true, background: { owing: true, pays: null, price: 6.6 } };
 
 async function open(listings: MyListing[], tab = 'active', posted: unknown[] = [], query: Record<string, string> = {}, answer: (path: string) => unknown = () => ({}), store = false) {
+  const told = quietLive(), read: string[] = [];
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      told.provider,
       { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ tab, ...query }) } } },
       { provide: Session, useValue: { me: signal(null), member: async () => true, load: async () => null } },
       {
         provide: Api,
         useValue: {
-          get: (path: string) => of(path === '/api/seller/listings' ? { listings, store } : path === '/api/seller/questions' ? { questions: [] } : path === '/api/listing-fee' ? PLAN : { prices: null }),
+          get: (path: string) => (read.push(path), of)(path === '/api/seller/listings' ? { listings, store } : path === '/api/seller/questions' ? { questions: [] } : path === '/api/listing-fee' ? PLAN : { prices: null }),
           post: (path: string, body: unknown) => { posted.push([path, body]); return of(answer(path)); },
         },
       },
@@ -43,8 +46,31 @@ async function open(listings: MyListing[], tab = 'active', posted: unknown[] = [
   for (let i = 0; i < 4; i++) { await wait(); f.detectChanges(); }
   const el = f.nativeElement as HTMLElement;
   const q = (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
-  return Object.assign(q, { settle: async () => { for (let i = 0; i < 4; i++) { await wait(); f.detectChanges(); } } });
+  return Object.assign(q, { told, read, settle: async () => { for (let i = 0; i < 4; i++) { await wait(); f.detectChanges(); } } });
 }
+
+describe('My listings: bids as they come in (build 25)', () => {
+  it("shows each one as it's made, under the ones before it, and reads who it went to once it's closed", async () => {
+    const at = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
+    const bid = (amount: number, n: number, bidder_mask = 'Bilohi Trkuoduo') => ({ amount, created_at: at(n), bidder_mask, is_auto: false });
+    const before = Array.from({ length: 10 }, (_, i) => bid(1000 - i * 50, 10 + i));
+    const q = await open([{ ...live([]), bids: before, rev: 12, bid_count: 10, current_bid: 1000, ends_at: new Date(Date.now() + 600_000).toISOString() } as unknown as MyListing]);
+    expect(q.told.asked).toEqual(['/api/live?l=10717.12&h=1']);
+    const rows = () => [...document.querySelectorAll('.bidlist b')].map((b) => b.textContent);
+    expect(rows()).toHaveLength(10);
+    q.told.tell({ id: 10717, rev: 13, status: 'live', quantity_sold: 0, current_bid: 1050, bid_count: 11, ends_at: new Date(Date.now() + 600_000).toISOString(), bids: [bid(1050, 0, 'Lusa Tino'), ...before.slice(0, 9)] });
+    await q.settle();
+    expect(document.body.textContent).toContain('$1,050');
+    expect(rows()).toHaveLength(11);
+    expect(rows()[0]).toBe('$1,050');
+    expect(q.read.filter((p) => p === '/api/seller/listings')).toHaveLength(1);
+    await new Promise((r) => setTimeout(r, 520));
+    q.told.tell({ id: 10717, rev: 14, status: 'sold', quantity_sold: 0, current_bid: 1050, bid_count: 11, sold_price: 1050, sold_via: 'auction', ends_at: at(0) });
+    await new Promise((r) => setTimeout(r, 560));
+    await q.settle();
+    expect(q.read.filter((p) => p === '/api/seller/listings')).toHaveLength(2);
+  });
+});
 
 describe('My listings: how an asking price shows (migration 164)', () => {
   const ask = (o: Record<string, unknown>) => ({ ...live([]), method: 'classified', category: 'trucks', has_reserve: false, bid_count: 0, current_bid: 0, bids: [], ...o }) as unknown as MyListing;

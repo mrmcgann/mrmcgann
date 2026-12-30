@@ -3,8 +3,9 @@
 # The services say what may be cached and for how long (Surrogate-Control), so a rush of buyers on one listing is
 # served from the edge and never reaches the database.
 locals {
-  web_host = trimprefix(google_cloud_run_v2_service.web.uri, "https://")
-  api_host = trimprefix(google_cloud_run_v2_service.api.uri, "https://")
+  web_host  = trimprefix(google_cloud_run_v2_service.web.uri, "https://")
+  api_host  = trimprefix(google_cloud_run_v2_service.api.uri, "https://")
+  live_host = trimprefix(google_cloud_run_v2_service.live.uri, "https://")
 
   # The widths a photo can be asked for (src/lib/photoSizes.ts PHOTO_WIDTHS, held together by tests/unit/photosizes.test.mjs)
   photo_widths = [160, 320, 480, 640, 960, 1280, 1920]
@@ -96,6 +97,25 @@ locals {
     }
   VCL
 
+  # Live prices (live.tf): an answer comes when there's something to say, or after twenty seconds. Said for each hop, the one to
+  # the shield and the one to the service; everyone who's asked the same thing meanwhile is waiting for the same answer.
+  live_wait = <<-VCL
+    if (req.url.path == "/api/live") {
+      set bereq.first_byte_timeout = 35s;
+    }
+  VCL
+
+  # Every answer of the API's says when it was asked for and when it leaves for whoever asked, however long it's been kept here,
+  # to the thousandth of a second: what every countdown goes by (src/lib/serverClock.ts)
+  clock_deliver = <<-VCL
+    if (req.url.path ~ "^/api/") {
+      declare local var.now INTEGER;
+      set var.now = std.atoi(time.start.msec);
+      set var.now += std.atoi(time.elapsed.msec);
+      set resp.http.X-Now = time.start.msec + " " + var.now;
+    }
+  VCL
+
   # A last good copy says that's what it is, and (Age) how old, so a page can say so (web/src/app/core/steady.ts). The API
   # says the same of its own while its database is away: how old it was already when we got it.
   away_deliver = <<-VCL
@@ -131,12 +151,20 @@ resource "fastly_service_vcl" "site" {
     name = "www.${var.domain}"
   }
 
-  # /api, /go and a creator's link (/c/) go to the API; /media to the photo bucket; everything else to the website
+  # /api, /go and a creator's link (/c/) go to the API, but live prices to their own service; /media to the photo bucket;
+  # everything else to the website
   condition {
     name      = "to-api"
     type      = "REQUEST"
     priority  = 10
-    statement = "req.url.path ~ \"^/(api|go|c)/\""
+    statement = "req.url.path ~ \"^/(api|go|c)/\" && req.url.path != \"/api/live\""
+  }
+
+  condition {
+    name      = "to-live"
+    type      = "REQUEST"
+    priority  = 10
+    statement = "req.url.path == \"/api/live\""
   }
 
   condition {
@@ -192,6 +220,22 @@ resource "fastly_service_vcl" "site" {
     max_conn           = 1000
   }
 
+  # (one waiting here is one everybody looking at the same thing is waiting on)
+  backend {
+    name               = "live"
+    address            = local.live_host
+    port               = 443
+    use_ssl            = true
+    ssl_cert_hostname  = local.live_host
+    ssl_sni_hostname   = local.live_host
+    override_host      = local.live_host
+    healthcheck        = "live"
+    request_condition  = "to-live"
+    shield             = var.fastly_shield == "" ? null : var.fastly_shield
+    first_byte_timeout = 35000
+    max_conn           = 1000
+  }
+
   backend {
     name              = "media"
     address           = "storage.googleapis.com"
@@ -224,6 +268,16 @@ resource "fastly_service_vcl" "site" {
     window         = 5
   }
 
+  healthcheck {
+    name           = "live"
+    host           = local.live_host
+    path           = "/healthz"
+    check_interval = 15000
+    timeout        = 5000
+    threshold      = 3
+    window         = 5
+  }
+
   # the proof a request came through Fastly (the services refuse the rest: secrets.tf)
   header {
     name              = "edge-secret"
@@ -242,6 +296,17 @@ resource "fastly_service_vcl" "site" {
     type              = "request"
     destination       = "http.Fastly-Client-IP"
     source            = "client.ip"
+    request_condition = "from-visitor"
+  }
+
+  # when it reached Fastly, in thousandths of a second: a bid counts from then, however long the rest of the way takes it
+  # (Edge.cs, which believes it only from Fastly)
+  header {
+    name              = "received"
+    action            = "set"
+    type              = "request"
+    destination       = "http.X-Received"
+    source            = "time.start.msec"
     request_condition = "from-visitor"
   }
 
@@ -334,6 +399,25 @@ resource "fastly_service_vcl" "site" {
     name    = "away-deliver"
     type    = "deliver"
     content = local.away_deliver
+  }
+
+  # live prices, and what time it is (locals above)
+  snippet {
+    name    = "live-wait-miss"
+    type    = "miss"
+    content = local.live_wait
+  }
+
+  snippet {
+    name    = "live-wait-pass"
+    type    = "pass"
+    content = local.live_wait
+  }
+
+  snippet {
+    name    = "clock-deliver"
+    type    = "deliver"
+    content = local.clock_deliver
   }
 
   gzip {

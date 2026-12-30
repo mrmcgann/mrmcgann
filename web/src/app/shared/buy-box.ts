@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, effect, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { money } from '@/lib/format';
@@ -6,7 +6,10 @@ import { closesLine } from '@/lib/listingPlans';
 import { deliveryLines, paymentLines } from '@/lib/listItem';
 import { consumerRights } from '@/lib/listing';
 import { BID_GATE, BID_WORDS, BUY_NOW, BUY_ONLY, CLOSED_WORDS, availableLine, boughtLine, olderCopy, payWays, soldCountLine } from '@/lib/buyWords';
+import { livePick, type LiveDoc } from '@/lib/livePrices';
 import { Api, type CardLot } from '../core/api';
+import { Live } from '../core/live';
+import { Tick } from '../core/tick';
 import type { Me } from '../core/session';
 import { errorText, termsFirst } from '../core/errors';
 import { Countdown } from './countdown';
@@ -16,13 +19,13 @@ import type { LotMe } from './bid-panel';
 import { DeliveryDraft, DeliveryPick, DeliveryTotal } from './delivery-pick';
 import type { DeliveryChoice } from '@/lib/shipping';
 
-type Live = { status: string; ends_at: string | null; quantity: number; quantity_sold: number; rev?: number };
+type Now = { status: string; ends_at: string | null; quantity: number; quantity_sold: number; rev?: number };
 
 /**
  * A Buy Now only listing's box (migration 89; the reference site's multiple-quantity listings, for parts and gear): its
  * price each, how many are left, how many the member wants (as many as are left), and Buy Now, reviewed before it's
- * bought. Each purchase is a sale of its own, paid to the seller directly; what's left stays current from the edge's
- * copy of the listing, and it closes once they've all sold. The rules are the database's (buy_now()); the words both
+ * bought. Each purchase is a sale of its own, paid to the seller directly; what's left changes as anybody buys one
+ * (core/live.ts), and it closes once they've all sold. The rules are the database's (buy_now()); the words both
  * websites' and both apps' (BUY_ONLY in src/lib/buyWords.ts).
  */
 @Component({
@@ -138,6 +141,8 @@ export class BuyBox {
   readonly choices = input<DeliveryChoice[]>([]);
   readonly changed = output<void>();
   readonly statusChanged = output<string>();
+  /** the listing as it is now, each time it changes, for the rest of the page */
+  readonly news = output<LiveDoc>();
 
   readonly w = BUY_ONLY;
   readonly buyNow = BUY_NOW;
@@ -147,13 +152,13 @@ export class BuyBox {
   readonly money = money;
   readonly boughtLine = boughtLine;
 
-  /** what changes as people buy, kept current from the edge */
-  readonly live = linkedSignal<CardLot, Live>({
+  /** what changes as people buy, as it is now */
+  readonly live = linkedSignal<CardLot, Now>({
     source: () => this.lot(),
     computation: (l, was) => (was && was.source.id === l.id && olderCopy(l, was.value) ? was.value
       : { status: l.status, ends_at: l.ends_at, quantity: Number(l.quantity) || 1, quantity_sold: Number(l.quantity_sold) || 0, rev: l.rev }),
   });
-  private readonly now = signal(Date.now());
+  private readonly tick = inject(Tick);
   readonly qty = signal(1);
   readonly msg = signal<{ ok: boolean; text: string } | null>(null);
   readonly busy = signal(false);
@@ -166,7 +171,7 @@ export class BuyBox {
 
   readonly price = computed(() => Number(this.lot().buy_now_price ?? this.lot().start_price) || 0);
   readonly left = computed(() => Math.max(this.live().quantity - this.live().quantity_sold, 0));
-  readonly ended = computed(() => { const v = this.live(); return v.status !== 'live' || this.left() <= 0 || (!!v.ends_at && new Date(v.ends_at).getTime() <= this.now()); });
+  readonly ended = computed(() => { const v = this.live(); return v.status !== 'live' || this.left() <= 0 || (!!v.ends_at && Date.parse(v.ends_at) <= this.tick.now()); });
   readonly available = computed(() => availableLine(this.left()));
   readonly soldCount = computed(() => soldCountLine(this.live().quantity_sold));
   readonly total = computed(() => this.qty() * this.price());
@@ -188,27 +193,20 @@ export class BuyBox {
       if (lastStatus && s !== lastStatus) untracked(() => this.statusChanged.emit(s));
       lastStatus = s;
     });
-    const destroyed = inject(DestroyRef);
+    const gone = inject(DestroyRef), stock = inject(Live), injector = inject(Injector);
     afterNextRender(() => {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const tick = async () => {
-        if (document.visibilityState === 'visible') await this.sync();
-        this.now.set(Date.now());
-        timer = setTimeout(tick, this.live().status === 'live' ? 10_000 : 60_000);
-      };
-      void tick();
-      destroyed.onDestroy(() => clearTimeout(timer));
+      this.tick.use(gone);
+      const following = stock.follow({ lots: () => [{ ...this.live(), id: this.lot().id }], own: true, news: (docs) => { for (const d of docs) this.apply(d); } });
+      effect(() => { this.lot().id; untracked(() => following.changed()); }, { injector });
+      gone.onDestroy(() => following.stop());
     });
   }
 
-  /** What's left, from the edge (it keeps the listing a second or two): never from a copy older than the one shown. */
-  private async sync() {
-    try {
-      const next = await firstValueFrom(this.api.poll<Partial<Live>>(`/api/lots/${this.lot().id}/live`));
-      this.live.update((prev) => (olderCopy(next, prev) ? prev
-        : { status: next.status ?? prev.status, ends_at: next.ends_at ?? prev.ends_at, quantity: Number(next.quantity ?? prev.quantity) || 1,
-            quantity_sold: Number(next.quantity_sold ?? prev.quantity_sold) || 0, rev: next.rev ?? prev.rev }));
-    } catch { /* offline for a moment: keep what we have */ }
+  /** What's left now: never from a copy older than the one shown. */
+  private apply(next: LiveDoc) {
+    if (next.id !== this.lot().id || olderCopy(next, this.live())) return;
+    this.live.update((prev) => ({ ...prev, ...livePick(next) }));
+    this.news.emit(next);
   }
 
   setQty(n: number) { this.qty.set(Math.min(Math.max(Math.round(n) || 1, 1), Math.max(this.left(), 1))); }
@@ -246,7 +244,6 @@ export class BuyBox {
     } catch (x) {
       if (termsFirst(x)) { this.buying.set(null); this.termsOpen.set(true); return; }
       this.msg.set({ ok: false, text: errorText(x) });
-      void this.sync();
     } finally {
       this.busy.set(false);
     }

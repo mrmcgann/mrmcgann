@@ -337,3 +337,64 @@ describe("somebody else's address", () => {
     ctl.verify();
   });
 });
+
+describe('what time it is (build 25)', () => {
+  const asked = async (o: ReturnType<typeof setUp>, headers: Record<string, string>, took = 0) => {
+    void o.get('/api/lots/1');
+    await vi.advanceTimersByTimeAsync(took);
+    o.ctl.expectOne('/api/lots/1').flush({}, { headers });
+    await vi.advanceTimersByTimeAsync(0);
+  };
+  const said = (at: number, came = at) => ({ Date: new Date(at).toUTCString(), 'X-Now': `${Math.round(came)} ${Math.round(at)}` });
+
+  it("is by our clock, whatever the device's says, to a few thousandths of a second", async () => {
+    const o = setUp();
+    expect(o.keep.now()).toBe(Date.now());
+    ahead = -190_000; // a device three minutes fast
+    // forty thousandths there and back: what we said was true somewhere in the middle
+    await asked(o, said(Date.now() + ahead + 20), 40);
+    expect(Math.abs(o.keep.now() - (Date.now() + ahead))).toBeLessThanOrEqual(21);
+    await asked(o, said(Date.now() + ahead + 4), 8);
+    expect(Math.abs(o.keep.now() - (Date.now() + ahead))).toBeLessThanOrEqual(5);
+    // one with only an ordinary date, to the second, takes nothing from that
+    await asked(o, { Date: new Date(Date.now() + ahead).toUTCString() });
+    expect(Math.abs(o.keep.now() - (Date.now() + ahead))).toBeLessThanOrEqual(5);
+  });
+
+  it('is as near when the answer was kept waiting', async () => {
+    const o = setUp();
+    ahead = 90_000;
+    // three seconds before we had anything to say, and ten thousandths each way
+    await asked(o, said(Date.now() + ahead + 3_010, Date.now() + ahead + 10), 3_020);
+    expect(Math.abs(o.keep.now() - (Date.now() + ahead))).toBeLessThanOrEqual(11);
+    expect(o.keep.sure()).toBe(true);
+  });
+
+  it("isn't taken from an answer the browser may have kept, or an old copy", async () => {
+    const o = setUp();
+    await asked(o, { ...said(Date.now() - 45_000), 'Cache-Control': 'public, max-age=60, s-maxage=300' });
+    expect(o.keep.now()).toBe(Date.now());
+    await asked(o, { ...said(Date.now() - 300_000), Age: '300' });
+    expect(o.keep.now()).toBe(Date.now());
+    await asked(o, { ...said(Date.now() + 5_000), 'Cache-Control': 'public, max-age=0, s-maxage=15' });
+    expect(Math.abs(o.keep.now() - Date.now() - 5_000)).toBeLessThan(2);
+  });
+
+  it("a device that's been asleep knows it only guesses, until it's told again", async () => {
+    const o = setUp();
+    expect(o.keep.sure()).toBe(false);
+    await asked(o, { Date: new Date(Date.now()).toUTCString() });
+    expect(o.keep.sure()).toBe(false);
+    await asked(o, said(Date.now()));
+    expect(o.keep.sure()).toBe(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(o.keep.sure()).toBe(true);
+    // ten minutes go by with its steady clock stopped
+    vi.setSystemTime(Date.now() + 600_000);
+    expect(o.keep.sure()).toBe(false);
+    expect(Math.abs(o.keep.now() - Date.now())).toBeLessThan(5);
+    await asked(o, said(Date.now()));
+    expect(o.keep.sure()).toBe(true);
+    expect(Math.abs(o.keep.now() - Date.now())).toBeLessThan(5);
+  });
+});

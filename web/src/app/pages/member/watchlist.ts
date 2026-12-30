@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { isLeading, livePick, type LiveDoc } from '@/lib/livePrices';
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -17,6 +18,8 @@ import { bidButton, bidDone, bidYours, type BidSide } from '@/lib/bidding';
 import { fixedOfferWatchLine, type FixedOfferView } from '@/lib/fixedOffers';
 import { offerWatchLine, type PriceOffer } from '@/lib/makeOffer';
 import { Api, type CardLot } from '../../core/api';
+import { Live } from '../../core/live';
+import { Tick } from '../../core/tick';
 import { Session, type Me } from '../../core/session';
 import { privatePage } from '../../core/page';
 import { errorText, termsFirst } from '../../core/errors';
@@ -37,6 +40,8 @@ import { Photo } from '../../shared/photo';
 export type WatchItem = CardLot & {
   watched: boolean; remind: boolean; remind_hours: number | null; note: string | null; added_at: string | null;
   my_max: number | null; my_auto?: boolean | null; is_seller: boolean; invoice_id: string | null;
+  /** the made-up name their own bids go by on it, as who's in front and who won are said (migration 177) */
+  mask?: string | null;
   /** a seller's Fixed Price Offer sent to them on a listing that closed without selling (migration 131) */
   fixed_offer?: FixedOfferView | null;
   /** their offer on it that's still going, or the seller's counter-offer (migration 150) */
@@ -44,16 +49,14 @@ export type WatchItem = CardLot & {
 };
 type Fav = { name: string; added: string; summary: FeedbackSummary; live: number };
 type Watchlist = { items: WatchItem[]; searches: SavedSearch[]; sellers: Fav[] };
-type Live = Partial<Pick<WatchItem, 'status' | 'ends_at' | 'current_bid' | 'bid_count' | 'reserve_met' | 'leader_id' | 'winner_id' | 'sold_price' | 'decision_by' | 'buy_now_price' | 'rev'>>;
 type Status = { k: WatchState; t: string; tone: string };
 
-const LIVE_KEYS = ['status', 'ends_at', 'current_bid', 'bid_count', 'reserve_met', 'leader_id', 'winner_id', 'sold_price', 'decision_by', 'buy_now_price', 'rev'] as const;
 const COLOURS = ['sun', 'sky', 'lime', 'berry', 'mint', 'lilac'];
 const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0);
 
 /**
  * The watchlist, the reference site's way (the first website's /watchlist, marketplace branch): everything the member watches or
- * has bid on, with prices and times kept up to date, the listing closing next in the big card, outbids pulled to the top,
+ * has bid on, each price as it is now (core/live.ts), the listing closing next in the big card, outbids pulled to the top,
  * a bid or an auto-bid without leaving the page, each listing's reminder and private note, then their saved
  * searches and favourite sellers. Everything is read and written through the API.
  */
@@ -416,7 +419,8 @@ export class WatchlistPage {
   readonly data = signal<Watchlist | null>(null);
   readonly tab = signal(this.pick(this.query.get('f'), WATCH_TABS, 'all'));
   readonly sort = signal(this.pick(this.query.get('sort'), WATCH_SORTS, 'ending'));
-  readonly now = signal(Date.now());
+  private readonly tick = inject(Tick);
+  readonly now = this.tick.now;
   readonly compare = signal<number[]>([]);
   readonly compareOpen = signal(false);
   readonly toast = signal<{ text: string; undo?: () => Promise<void> } | null>(null);
@@ -432,7 +436,6 @@ export class WatchlistPage {
   private readonly items = computed(() => this.data()?.items ?? []);
   // what they watch, have bid on, or have an offer on that's still going (migration 150)
   readonly visible = computed(() => this.items().filter((i) => i.watched || i.my_max != null || !!i.price_offer));
-  private readonly userId = computed(() => this.me()?.user?.id ?? '');
 
   readonly counts = computed(() => {
     const v = this.visible();
@@ -460,23 +463,14 @@ export class WatchlistPage {
 
   constructor() {
     privatePage('Watchlist');
-    const destroy = inject(DestroyRef);
+    const gone = inject(DestroyRef), prices = inject(Live);
     afterNextRender(() => {
+      this.tick.use(gone);
+      this.following = prices.follow({ lots: () => this.items(), own: true, news: (docs) => this.apply(docs) });
       void this.start();
-      // the clock for "ending today" and the closing order, and the prices, kept up to date while the page is open
-      let round = 0;
-      const tick = setInterval(() => {
-        this.now.set(Date.now());
-        if (document.visibilityState !== 'visible') return;
-        round += 1;
-        // the last hour every 15 seconds, everything else every minute
-        this.check((i) => round % 4 === 0 || endsMs(i) - Date.now() < 3_600_000);
-      }, 15_000);
-      const onVis = () => { if (document.visibilityState === 'visible') this.check(() => true); };
-      document.addEventListener('visibilitychange', onVis);
-      destroy.onDestroy(() => {
-        clearInterval(tick);
-        document.removeEventListener('visibilitychange', onVis);
+      gone.onDestroy(() => {
+        this.following?.stop();
+        clearTimeout(this.reading);
         if (this.toastTimer) clearTimeout(this.toastTimer);
       });
     });
@@ -497,6 +491,7 @@ export class WatchlistPage {
   async load() {
     try {
       this.data.set(await firstValueFrom(this.api.get<Watchlist>('/api/watchlist')));
+      this.following?.changed();
     } catch (x) {
       this.say(errorText(x));
       this.data.set(this.data() ?? { items: [], searches: [], sellers: [] });
@@ -506,7 +501,7 @@ export class WatchlistPage {
   // ---- what's shown
   isLive(i: WatchItem) { return i.status === 'live' && (!i.ends_at || endsMs(i) > this.now()); }
   private soon(i: WatchItem) { return this.isLive(i) && endsMs(i) - this.now() < 86_400_000; }
-  status(i: WatchItem): Status { return watchState(i, this.userId(), this.now()); }
+  status(i: WatchItem): Status { return watchState(i, this.now()); }
   private price(i: WatchItem) {
     if (i.method === 'buynow') return Number(i.buy_now_price ?? i.start_price ?? 0);
     return i.status === 'sold' ? Number(i.sold_price || 0) : i.method === 'classified' ? Number(i.asking_price ?? i.start_price ?? 0) : Number(i.current_bid || 0);
@@ -541,21 +536,22 @@ export class WatchlistPage {
     this.location.replaceState('/watchlist', q);
   }
 
-  // ---- the prices, from the listing's live endpoint (kept a second at the edge)
-  private check(which: (i: WatchItem) => boolean) {
-    const ids = this.items().filter((i) => i.status === 'live' && which(i)).sort((a, b) => endsMs(a) - endsMs(b)).slice(0, 40).map((i) => i.id);
-    for (const id of ids) {
-      void firstValueFrom(this.api.poll<Live>(`/api/lots/${id}/live`)).then((v) => this.apply(id, v), () => undefined);
-    }
-  }
-  private apply(id: number, next: Live) {
-    this.patch(id, (i) => {
-      if (olderCopy(next, i)) return i;   // from before the one shown (the edge keeps a copy a second or two)
-      const merged = { ...i } as Record<string, unknown>;
-      for (const k of LIVE_KEYS) if (next[k] !== undefined) merged[k] = next[k];
-      if (next.current_bid != null) merged['current_bid'] = Number(next.current_bid);
-      return merged as unknown as WatchItem;
+  // ---- the prices, as they change
+  private following: { changed: () => void; stop: () => void } | null = null;
+  private apply(docs: LiveDoc[]) {
+    let theirs = false;
+    for (const next of docs) this.patch(next.id, (i) => {
+      if (olderCopy(next, i)) return i;   // from before the one shown
+      // one they've bid on has closed: what they've bought, or can do next, is read with the rest of the page
+      theirs ||= i.status === 'live' && next.status !== 'live' && i.my_max != null;
+      return { ...i, ...livePick(next) };
     });
+    if (theirs) this.readAgain();
+  }
+  private reading: ReturnType<typeof setTimeout> | undefined;
+  private readAgain() {
+    clearTimeout(this.reading);
+    this.reading = setTimeout(() => void this.load(), 500);
   }
   private patch(id: number, change: (i: WatchItem) => WatchItem) {
     const d = this.data();
@@ -630,7 +626,7 @@ export class WatchlistPage {
   side(i: WatchItem | null): BidSide {
     const buyNow = Number(i?.buy_now_price) || 0, bid = Number(i?.current_bid) || 0;
     return { bid, bids: i?.bid_count ?? 0, start: Number(i?.start_price) || 0, reserve: !!i && reserveOpen(i), buyNow: buyNow > bid ? buyNow : null,
-      leading: !!i?.leader_id && i.leader_id === this.userId(), max: i?.my_max ?? null, auto: !!i?.my_auto };
+      leading: !!i && isLeading(i), max: i?.my_max ?? null, auto: !!i?.my_auto };
   }
   /** "your bid $505", "your auto-bid $1,000" */
   yours(i: WatchItem) { return i.my_max == null ? '' : bidYours(Number(i.my_max), !!i.my_auto); }
@@ -657,12 +653,11 @@ export class WatchlistPage {
     this.busy.set(true);
     try {
       const d = await firstValueFrom(this.api.post<BidAnswer>('/api/bid', { lotId: i.id, max, auto }));
-      if (d.live) this.apply(i.id, d.live);
-      this.patch(i.id, (x) => ({ ...x, my_max: max, my_auto: auto }));
+      this.patch(i.id, (x) => ({ ...x, my_max: max, my_auto: auto, mask: d.mask ?? x.mask }));
+      if (d.live) this.apply([d.live]);
       this.bidId.set(null);
       this.counted();
       this.say(`${i.title}: ${bidDone({ ...d, current_bid: Number(d.current_bid), max, auto }).text}`);
-      this.check((x) => x.id === i.id);
     } catch (x) {
       // the current Terms need accepting first: the listing's page asks for that
       if (termsFirst(x)) { this.bidId.set(null); await this.router.navigate(['/lot', i.id]); return; }
