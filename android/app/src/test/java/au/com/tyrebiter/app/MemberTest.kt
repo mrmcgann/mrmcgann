@@ -1,6 +1,7 @@
 package au.com.tyrebiter.app
 
 import au.com.tyrebiter.app.data.Balance
+import au.com.tyrebiter.app.data.LiveState
 import au.com.tyrebiter.app.data.Me
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.Notice
@@ -28,7 +29,6 @@ import java.io.File
 class MemberTest {
     private fun fixture(name: String) = File("../../tests/fixtures/api/$name").readText()
     private val json = TyrebiterApi.json
-    private val me = "00000000-0000-4000-8000-00000000f1a5"
 
     @Test fun readsMe() {
         val m = json.decodeFromString(Me.serializer(), fixture("me.json"))
@@ -52,7 +52,7 @@ class MemberTest {
         assertTrue(noted.side.note == "Ask about the tow bar" && noted.reminder == 12 && noted.side.watched)
         assertTrue(w.items.any { !it.side.remind && it.reminder == null })
         val bid = w.items.first { it.side.myMax != null }
-        assertTrue(bid.side.leaderId == me && bid.lot.status == "live" && (bid.lot.currentBid ?: 0.0) > 0)
+        assertTrue(bid.side.leader == bid.side.mask && bid.bidSide().leading && bid.lot.status == "live" && (bid.lot.currentBid ?: 0.0) > 0)
         assertEquals("Toyota · Cars · Under $30,000", w.searches.first().label)
         assertEquals("cat=cars&make=Toyota&max=30000", w.searches.first().queryString)
         assertTrue(w.sellers.first().live == 1 && w.sellers.first().summary.total == 0)
@@ -114,7 +114,7 @@ class MemberTest {
     /** The watchlist laid out as the website's watchlist page does it. */
     @Test fun watchBoard() {
         val w = TyrebiterApi.parseWatchlist(fixture("watchlist.json"))
-        val board = WatchBoard(w.items, me, Words.instant("2026-12-18T06:00:00Z")!!)
+        val board = WatchBoard(w.items, Words.instant("2026-12-18T06:00:00Z")!!)
         assertEquals(3, board.visible.size)
         val c = board.counts
         assertEquals(mapOf("all" to 3, "soon" to c["soon"], "winning" to 1, "outbid" to 0, "won" to 0, "lost" to 0), c)
@@ -128,12 +128,16 @@ class MemberTest {
         assertEquals(w.items.first().id, board.live("all", "added").first().id)
         assertTrue(board.shown("winning").size == 1 && board.shown("won").isEmpty() && board.finished("all", "ending").isEmpty())
         // after they've all closed: nothing's live, and their results
-        val later = WatchBoard(w.items, me, Words.instant("2027-01-30T00:00:00Z")!!)
+        val later = WatchBoard(w.items, Words.instant("2027-01-30T00:00:00Z")!!)
         assertTrue(later.live("all", "ending").isEmpty() && later.finished("all", "ending").size == 3)
         assertEquals("Closing", later.state(w.items[0]).t)
         assertTrue(later.result(w.items[0]).startsWith("Closed at $"))
-        // signed in as someone else, the bid's leader isn't them
-        val other = WatchBoard(w.items, "someone-else", board.now)
+        // someone's bid past them (news of it), and an older copy changes nothing
+        val led = w.items.first { it.side.myMax != null }
+        val news = LiveState(status = "live", currentBid = 6250.0, bidCount = 5, endsAt = led.lot.endsAt, leader = "Lusa Tino", id = led.id, rev = led.lot.rev + 1)
+        assertTrue(!led.closes(news) && led.now(news.copy(rev = led.lot.rev - 1)) == led && led.now(news.copy(id = 1)) == led)
+        assertTrue(led.now(news).lot.currentBid == 6250.0 && led.closes(news.copy(status = "sold")) && !w.items.first { it.side.myMax == null }.let { it.closes(news.copy(id = it.id, status = "sold", rev = it.lot.rev + 1)) })
+        val other = WatchBoard(w.items.map { it.now(news) }, board.now)
         assertTrue(other.counts["outbid"] == 1 && other.outbid.size == 1)
         assertNotNull(other.outbid.first().side.myMax)
     }

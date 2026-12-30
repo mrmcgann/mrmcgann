@@ -125,9 +125,9 @@ class BiddingTest {
 
     @Test fun fromTheWatchlist() {
         val item = TyrebiterApi.parseWatchlist(
-            """{"items":[{"id":901,"title":"Winch","status":"live","method":"auction","start_price":100,"current_bid":400,"bid_count":5,"has_reserve":true,"reserve_met":false,"buy_now_price":900,"leader_id":"me","my_max":450,"my_auto":true,"watched":true}]}""",
+            """{"items":[{"id":901,"title":"Winch","status":"live","method":"auction","start_price":100,"current_bid":400,"bid_count":5,"has_reserve":true,"reserve_met":false,"buy_now_price":900,"leader":"Lusa Tino","mask":"Lusa Tino","my_max":450,"my_auto":true,"watched":true}]}""",
         ).items.single()
-        assertEquals(BidSide(400.0, 5, 100.0, reserve = true, buyNow = 900.0, leading = true, max = 450.0, auto = true), item.bidSide("me"))
-        assertTrue(!item.bidSide(null).leading && !item.bidSide("you").leading)
+        assertEquals(BidSide(400.0, 5, 100.0, reserve = true, buyNow = 900.0, leading = true, max = 450.0, auto = true), item.bidSide())
+        assertTrue(!item.copy(side = item.side.copy(mask = null)).bidSide().leading && !item.copy(side = item.side.copy(leader = "Oure Snavi")).bidSide().leading)
     }
 }

@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -48,11 +49,16 @@ class TyrebiterApi(
     steady: Steady? = null,
     copies: Copies? = null,
     away: () -> Boolean = { false },
+    /** What time it is by the API's clock, as its answers say (told by its interceptor on [http]). */
+    val clock: ServerClock = ServerClock(),
 ) {
     private val client: OkHttpClient by lazy { http ?: OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build() }
     private val calls = SteadyCalls({ client }, steady, copies, away)
     /** The same, for what takes longer than an answer does: a spin's pictures sent (several megabytes), its background blurred. */
     private val patient: OkHttpClient by lazy { client.newBuilder().callTimeout(6, TimeUnit.MINUTES).writeTimeout(60, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build() }
+
+    /** And for what's kept waiting on purpose, until there's something to say (LivePrices). */
+    private val waiting: OkHttpClient by lazy { client.newBuilder().callTimeout(0, TimeUnit.SECONDS).readTimeout(0, TimeUnit.SECONDS).build() }
 
     /** An address on the website for a path the API gave ("/lot-photos/…"), or the address as it is. */
     fun address(path: String): String = if (path.startsWith("/") && !path.startsWith("//")) siteUrl.trimEnd('/') + path else path
@@ -328,6 +334,21 @@ class TyrebiterApi(
     /** The listing's changing parts, from the edge (no token, so it's shared). */
     suspend fun live(lotId: Long): LiveState = decode(LiveState.serializer(), get("/api/lots/$lotId/live", once = true))
 
+    /** Asked, and kept waiting until something's changed (GET /api/live): none when nothing has for twenty seconds. */
+    internal suspend fun hear(path: String, within: Double): List<LiveState> {
+        val request = Request.Builder().url(siteUrl.trimEnd('/') + path).header("Accept", "application/json").tag(HeldAsk::class.java, HeldAsk).build()
+        return withTimeoutOrNull((within * 1_000).toLong()) { waiting.newCall(request).news() } ?: throw IOException("nothing came")
+    }
+
+    /** The same question, answered at once (GET /api/lots/live); let go of as soon as nobody's waiting for it. */
+    internal suspend fun look(path: String): List<LiveState> =
+        client.newCall(Request.Builder().url(siteUrl.trimEnd('/') + path).header("Accept", "application/json").build()).news()
+
+    private suspend fun Call.news(): List<LiveState> = answer {
+        if (it.code != 200) throw IOException("HTTP ${it.code}")
+        json.decodeFromString(LiveNews.serializer(), it.body.string()).lots
+    }
+
     /** The latest bids, made-up names only. */
     suspend fun history(lotId: Long): List<BidRow> = decode(ListSerializer(BidRow.serializer()), get("/api/lots/$lotId/history", once = true))
 
@@ -487,6 +508,10 @@ private suspend fun <V> Call.answer(read: (Response) -> V): V = suspendCancellab
         }
     })
 }
+
+/** Marks a question that's kept waiting on purpose until there's something to say: one that doesn't come says nothing about whether
+ *  we're answering ([Reach]). */
+internal object HeldAsk
 
 /** The listing (or page) isn't there: taken down, or never was. */
 class NotFound : IOException("not found")

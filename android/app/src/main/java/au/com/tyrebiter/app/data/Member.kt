@@ -166,8 +166,10 @@ data class WatchSide(
     @SerialName("my_auto") val myAuto: Boolean = false,
     @SerialName("is_seller") val isSeller: Boolean = false,
     @SerialName("invoice_id") val invoiceId: String? = null,
-    @SerialName("leader_id") val leaderId: String? = null,
-    @SerialName("winner_id") val winnerId: String? = null,
+    /** Who's in front, and who it went to, by the made-up names their bids go by on it, and the one the member's own do. */
+    val leader: String? = null,
+    val winner: String? = null,
+    val mask: String? = null,
     @SerialName("decision_by") val decisionBy: String? = null,
     /** A private owner or a business: the consumer-rights line when bidding from the watchlist. */
     @SerialName("seller_type") val sellerType: String? = null,
@@ -180,14 +182,21 @@ data class WatchSide(
 /** A listing on the watchlist: its card, and the member's side of it. */
 data class WatchItem(val lot: CardLot, val side: WatchSide) {
     val id: Long get() = lot.id
-    /** The auction as it is on the list, with their side of it ([userId]: who they are), for bidding from here. */
-    fun bidSide(userId: String?): BidSide {
+    /** The auction as it is on the list, with their side of it, for bidding from here. */
+    fun bidSide(): BidSide {
         val bid = lot.currentBid ?: 0.0
         return BidSide(
             bid, lot.bidCount, lot.startPrice ?: 0.0, lot.hasReserve && !lot.reserveMet, lot.buyNowPrice?.takeIf { it > bid },
-            leading = userId != null && side.leaderId == userId, max = side.myMax, auto = side.myAuto,
+            leading = LiveRules.leading(side.leader, side.mask), max = side.myMax, auto = side.myAuto,
         )
     }
+
+    /** The listing as it is now, from news of it: never an older copy than the one shown. */
+    fun now(live: LiveState): WatchItem =
+        if (live.id != id || live.rev < lot.rev) this else WatchItem(lot.now(live), side.copy(leader = live.leader, winner = live.winner, decisionBy = live.decisionBy))
+
+    /** Whether that's it closed, on something they've bid on: what they've bought, or can do next, is read with the rest of the list. */
+    fun closes(live: LiveState): Boolean = live.id == id && live.rev >= lot.rev && lot.status == "live" && live.status != "live" && side.myMax != null
 
     /** The reminder as the picker shows it: the hours, or none. */
     val reminder: Int? get() = if (side.remind) side.remindHours ?: 1 else null

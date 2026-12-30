@@ -238,7 +238,25 @@ data class MyListing(
     @SerialName("price_offers") val priceOffers: ListingOffers? = null,
     /** A vehicle's background check, with its seller's side of it (migration 157: seller_background()). */
     val background: SellerBackground? = null,
+    /** Which copy of it this is: up by one each time something a screen shows of it changes (migration 177). */
+    val rev: Long = 0,
 ) {
+    /** The copy this screen has, for following it. */
+    val followed: Followed get() = Followed(id, rev, status, method, Words.instant(endsAt))
+
+    /** The listing as it is now, from news of it: never an older copy than the one shown. */
+    fun now(live: LiveState): MyListing = if (live.id != id || live.rev < rev) this else copy(
+        status = live.status, currentBid = live.currentBid, bidCount = live.bidCount, endsAt = live.endsAt ?: endsAt,
+        hasReserve = live.hasReserve, reserveMet = live.reserveMet, soldPrice = live.soldPrice, decisionBy = live.decisionBy,
+        buyNowPrice = live.buyNowPrice, quantity = live.quantity, quantitySold = live.quantitySold,
+        bids = live.bids?.let { LiveRules.bidsNow(it, bids) } ?: bids, rev = live.rev,
+    )
+
+    /** Whether that's it closed, or some sold, or a bid gone past an offer: who to, and what's next, are read with the rest of the
+     *  page. */
+    fun more(live: LiveState): Boolean = live.id == id && live.rev >= rev &&
+        (live.status != status || live.quantitySold != quantitySold || (priceOffers?.open.orEmpty().isNotEmpty() && live.bidCount != bidCount))
+
     /** An asking price (migration 64): its price, marked sold or taken down by its seller, renewed when it runs its time. */
     val asking: Boolean get() = method == "classified"
     /** Buy Now only (migration 89): bought at its price, as many as are left; each purchase is a sale of its own. */

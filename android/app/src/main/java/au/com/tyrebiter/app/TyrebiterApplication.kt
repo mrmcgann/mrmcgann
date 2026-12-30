@@ -9,6 +9,7 @@ import au.com.tyrebiter.app.data.Copies
 import au.com.tyrebiter.app.data.KeystoreTokenStore
 import au.com.tyrebiter.app.data.Reach
 import au.com.tyrebiter.app.data.ReachLines
+import au.com.tyrebiter.app.data.ServerClock
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Steady
 import au.com.tyrebiter.app.data.TyrebiterApi
@@ -42,13 +43,16 @@ class TyrebiterApplication : Application(), SingletonImageLoader.Factory {
     val steady by lazy { Steady(shared.words.steady) }
     val api by lazy {
         val store = KeystoreTokenStore(this)
+        // what time it is by our clock, as every answer says (build 25)
+        val clock = ServerClock()
         // each call tells Reach how it went, so the app notices when Tyrebiter can't be reached
-        val http = OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).addInterceptor(reach.interceptor).build()
+        val http = OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
+            .addInterceptor(reach.interceptor).addNetworkInterceptor(clock.interceptor).build()
         // this phone's key for our own sign-in (X-Device), made once and kept sealed beside the session; and the last good copy of
         // what's for sale (never a member's own), in the app's cache
         TyrebiterApi(
             BuildConfig.SITE_URL, http, auth = Auth(store), device = store.deviceKey(),
-            steady = steady, copies = Copies(File(cacheDir, "copies")), away = { reach.state.value != Reach.State.Fine },
+            steady = steady, copies = Copies(File(cacheDir, "copies")), away = { reach.state.value != Reach.State.Fine }, clock = clock,
         )
     }
     val alerts by lazy { AndroidAlerts(this) }

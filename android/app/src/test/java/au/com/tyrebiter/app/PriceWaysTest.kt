@@ -124,7 +124,7 @@ class PriceWaysTest {
              {"id":2,"title":"b","status":"live","method":"classified","price_type":"plus_gst","asking_price":49500,"watched":true},
              {"id":3,"title":"c","status":"live","method":"classified","asking_price":60000,"watched":true}],"searches":[],"sellers":[]}
         """).items
-        val board = WatchBoard(items, "u", Words.instant("2026-12-29T02:00:00Z")!!)
+        val board = WatchBoard(items, Words.instant("2026-12-29T02:00:00Z")!!)
         assertEquals(listOf(2L, 3L, 1L), board.live("all", "low").map { it.id })
         assertEquals(listOf(3L, 2L, 1L), board.live("all", "high").map { it.id })
     }

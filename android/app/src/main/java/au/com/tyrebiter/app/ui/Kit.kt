@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import au.com.tyrebiter.app.data.ServerClock
 import au.com.tyrebiter.app.data.Words
 import java.time.Instant
 import java.time.ZoneId
@@ -129,20 +130,21 @@ fun PillButton(
     }
 }
 
-/** The clock the screens read (fixed in screenshots, so they never change with the time of day). */
+/** The clock the screens read: ours, not the device's ([ServerClock]), so a countdown ends when the auction does (fixed in
+ *  screenshots, so they never change with the time of day). */
 val LocalNow = staticCompositionLocalOf<() -> Instant> { { Instant.now() } }
 
 /** The phone's own time zone, for times shown "in your time zone" (fixed in screenshots, so the build machine's never shows). */
 val LocalZone = staticCompositionLocalOf<ZoneId> { ZoneId.systemDefault() }
 
-/** The time left, ticking every second: "6d 01h 13m". */
+/** The time left, drawn again as each second begins by our clock: "6d 01h 13m". */
 @Composable
 fun rememberCountdown(endsAt: String?): String {
     val now = LocalNow.current
     val text by produceState(Words.countdown(endsAt, now()), endsAt, now) {
         while (true) {
             value = Words.countdown(endsAt, now())
-            delay(1_000)
+            delay(ServerClock.untilNext(now()))
         }
     }
     return text

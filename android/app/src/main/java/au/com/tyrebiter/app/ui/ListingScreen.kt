@@ -59,12 +59,16 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import au.com.tyrebiter.app.BuildConfig
 import au.com.tyrebiter.app.data.AdLines
 import au.com.tyrebiter.app.data.AlertPress
 import au.com.tyrebiter.app.data.AlertStep
 import au.com.tyrebiter.app.data.BackgroundWords
+import au.com.tyrebiter.app.data.Bidding
 import au.com.tyrebiter.app.data.BuyLines
 import au.com.tyrebiter.app.data.CardLot
 import au.com.tyrebiter.app.data.FavouriteState
@@ -122,17 +126,26 @@ fun ListingScreen(
     }
 }
 
-/** The listing kept current while it's on screen: its bidding from the edge, the member's own side of it, and the page read again when it closes or changes. */
+/** The listing as it is now, while it's looked at: each bid as it's made, the member's own side of it, and the page read again when it closes or changes. */
 @Composable
 private fun LiveListing(listing: Listing, api: TyrebiterApi, shared: Shared, nav: Nav, step: AlertStep?, reload: () -> Unit) {
     val member = LocalMember.current
     val now = LocalNow.current
+    val prices = LocalPrices.current
+    val seen = LocalLifecycleOwner.current
     // asked once: not again when they're back on this listing, or in the app
     var asked by rememberSaveable { mutableStateOf(false) }
     val bid = remember(listing.bundle.lot.id) { BidModel(api, listing, step?.press.takeUnless { asked }, now) }
     LaunchedEffect(listing) { bid.seed(listing) }
-    // an asking price (migration 64) has no bidding to keep current
-    LaunchedEffect(bid) { if (!listing.bundle.lot.isAsking) bid.run() }
+    // each bid as it's made, while it's looked at (nobody bids on an asking price: migration 64)
+    LaunchedEffect(bid, seen) {
+        if (listing.bundle.lot.isAsking) return@LaunchedEffect
+        val buy = shared.words.buy
+        val words = Bidding(buy.bidding)
+        seen.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            bid.run(prices) { bid.box.live.let { BuyLines.bidSaid(buy.bid["current"], it.currentBid, it.bidCount, words.tag(bid.side)) } }
+        }
+    }
     LaunchedEffect(bid, member.state) {
         bid.loadMe(member.signedIn)
         if (member.state != MemberSession.State.Unknown) {
@@ -140,12 +153,13 @@ private fun LiveListing(listing: Listing, api: TyrebiterApi, shared: Shared, nav
             bid.ask()
         }
     }
-    // it closed, sold or changed state: the listing read again (the edge keeps it 15 seconds)
+    // it closed, sold or changed state: the listing read again, and their side of it (what they've bought)
     var status by remember(bid) { mutableStateOf(bid.box.live.status) }
     LaunchedEffect(bid.box.live.status) {
         if (bid.box.live.status != status) {
             status = bid.box.live.status
             reload()
+            bid.loadMe(member.signedIn)
         }
     }
     ListingBody(listing, bid, shared, nav, reload = reload)

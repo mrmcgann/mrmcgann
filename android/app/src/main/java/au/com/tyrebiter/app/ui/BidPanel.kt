@@ -31,6 +31,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,10 +42,12 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
@@ -76,17 +79,26 @@ import au.com.tyrebiter.app.data.BuyWords
 import au.com.tyrebiter.app.data.CombineWith
 import au.com.tyrebiter.app.data.DeliveryChoice
 import au.com.tyrebiter.app.data.DeliveryDraft
+import au.com.tyrebiter.app.data.Followed
 import au.com.tyrebiter.app.data.Listing
+import au.com.tyrebiter.app.data.LivePrices
+import au.com.tyrebiter.app.data.LiveRules
 import au.com.tyrebiter.app.data.LiveState
 import au.com.tyrebiter.app.data.LotMe
 import au.com.tyrebiter.app.data.MemberWords
+import au.com.tyrebiter.app.data.ServerClock
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.ShipTo
 import au.com.tyrebiter.app.data.SteadyWords
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
+import java.time.Duration
 import java.time.Instant
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
@@ -103,8 +115,8 @@ sealed interface BidSheet {
 }
 
 /**
- * A listing's bidding, kept current (the website's bid panel): the price and time left from the edge's one-second copy,
- * asked every few seconds and faster near the close, never from an older copy; the member's own side of it; the bids.
+ * A listing's bidding, as it is now (the website's bid panel): told of each bid as it's made ([LivePrices]), never from an older
+ * copy, and closed on the second by our clock ([clock]); the member's own side of it; the bids.
  * Nothing here calls the API until it's asked to (the screen runs it; a screenshot only draws it).
  */
 class BidModel(
@@ -114,11 +126,22 @@ class BidModel(
     private val clock: () -> Instant,
 ) {
     val lotId = listing.bundle.lot.id
+    private val method = listing.bundle.lot.method
     var box by mutableStateOf(BidBox(LiveState.of(listing.bundle.lot, listing.trade), listing.bundle.lot.startPrice ?: 0.0))
+        private set
     var history by mutableStateOf(listing.bundle.history)
+        private set
     /** The member's own side of it (null: signed out, or not asked yet). */
     var me by mutableStateOf<LotMe?>(null)
-    var now by mutableStateOf(clock())
+    /** Not open any more: closed, or past its close by our clock. */
+    var ended by mutableStateOf(box.ended(clock()))
+        private set
+    /** Goes up each time the price moves, to light it up. */
+    var moves by mutableIntStateOf(0)
+        private set
+    /** What TalkBack says as bids come in. */
+    var said by mutableStateOf("")
+        private set
     /** The amount they're putting in, and whether it's an auto-bid (migration 154). */
     var draft by mutableStateOf(BidDraft())
     var offerAmount by mutableStateOf("")
@@ -127,14 +150,17 @@ class BidModel(
     var sheet by mutableStateOf<BidSheet?>(null)
     var withdrawing by mutableStateOf(false)
     var offerAsk by mutableStateOf(false)
-    /** Whether this member leads, from their own bid's answer, until the next copy from the edge. */
-    var leaderIsMe by mutableStateOf<Boolean?>(null)
+    /** The made-up name their own bids go by on it: from their side of it, or from their own bid's answer. */
+    var mask by mutableStateOf<String?>(null)
+        private set
     /** The most the member's bid (or will: an auto-bid): from their side of it, then from their own bids. */
     var myMax by mutableStateOf<Double?>(null)
     var myAuto by mutableStateOf(false)
     /** That step, once it can be asked, of the box it's in (which takes it). */
     var asked by mutableStateOf<AlertPress?>(null)
-    private var lastCount = listing.bundle.lot.bidCount
+    /** The most of theirs seen that this screen didn't place. */
+    private var elsewhere = 0.0
+    private var saidAt: TimeMark? = null
 
     init { suggestOffer() }
 
@@ -150,15 +176,15 @@ class BidModel(
     }
 
     /** The auction as it is now, with this member's side of it. */
-    fun side(userId: String?): BidSide = box.side(leading(userId), myMax, myAuto)
-    val ended: Boolean get() = box.ended(now)
+    val side: BidSide get() = box.side(leading, myMax, myAuto)
+    /** Whether they're in front, and whether it went to them. */
+    val leading: Boolean get() = box.leading(mask)
+    val mine: Boolean get() = box.mine(mask, me?.invoiceId)
 
-    fun leading(userId: String?): Boolean = leaderIsMe ?: box.leading(userId)
-    fun mine(userId: String?): Boolean = box.mine(userId, me?.invoiceId)
-
-    /** As drawn for a member who's bid (the screenshots): their side of it, and whether they lead. */
+    /** Their side of it: as it was read, or as drawn for a member who's bid (the screenshots). */
     fun show(me: LotMe?) {
         this.me = me
+        mask = me?.mask ?: mask
         myMax = me?.myMax
         myAuto = me?.myAuto ?: false
         suggestOffer()
@@ -174,6 +200,7 @@ class BidModel(
         if (mine != looking) return
         val isIn = state.myMax == max
         me = state
+        mask = state.mask ?: mask
         myMax = state.myMax
         myAuto = state.myAuto
         if (isIn) draft = BidDraft()
@@ -186,8 +213,9 @@ class BidModel(
 
     /** The listing read again (it closed, or changed): its parts, never from an older copy. */
     fun seed(listing: Listing) {
-        box = box.apply(LiveState.of(listing.bundle.lot, listing.trade), clock())
-        if (listing.bundle.history.isNotEmpty()) history = listing.bundle.history
+        box = box.apply(LiveState.of(listing.bundle.lot, listing.trade))
+        if (listing.bundle.history.isNotEmpty() && listing.bundle.lot.rev >= box.live.rev) history = listing.bundle.history
+        check()
         suggestOffer()
     }
 
@@ -199,38 +227,77 @@ class BidModel(
         }
     }
 
-    /** Every few seconds while it's on screen (faster in the last two minutes), then every 30 seconds once it's closed. */
-    suspend fun run() {
+    /** While it's looked at: told of each bid as it's made, and closed on the second it closes. Until it's cancelled. [spoken]:
+     *  what TalkBack says of a bid (the screen has the words). */
+    suspend fun run(prices: LivePrices?, spoken: () -> String = { "" }): Unit = coroutineScope {
+        launch { keepTime() }
+        var saying: Job? = null
+        prices?.follow(
+            own = true, bids = true,
+            lots = { listOf(Followed(lotId, box.live.rev, box.live.status, method, box.endsAt)) },
+            news = { docs ->
+                for (d in docs) {
+                    val had = box.live.bidCount
+                    if (!heard(d)) continue
+                    // they've bid from somewhere else (their phone, with this open on their tablet): their side of it is asked for
+                    // again, once
+                    val top = LiveRules.theirs(d.bids, mask)
+                    if (!busy && top > maxOf(myMax ?: 0.0, elsewhere)) {
+                        elsewhere = top
+                        launch { loadMe(true) }
+                    }
+                    if (d.status == "live" && d.bidCount != had) {
+                        saying?.cancel()
+                        saying = launch { say(spoken) }
+                    }
+                }
+            },
+        )
+    }
+
+    /** Looked at each second (a late bid moves its close), and exactly as it closes. */
+    private suspend fun keepTime() {
         while (true) {
-            sync()
-            now = clock()
-            val left = box.endsAt?.let { it.toEpochMilli() - clock().toEpochMilli() } ?: Long.MAX_VALUE
-            delay(if (box.live.status == "live") (if (left < 120_000) 2_000 else 5_000) else 30_000)
+            check()
+            val left = box.endsAt?.let { Duration.between(clock(), it) }?.takeIf { it > Duration.ZERO }
+            delay(left?.let { minOf(it.toMillis() + 1, 1_000) } ?: 1_000)
         }
     }
 
-    /** The listing's changing parts from the edge (it keeps them a second). */
+    private fun check() {
+        ended = box.ended(clock())
+    }
+
+    /** News of it: never a copy from before the one shown, which would take the price back, or who leads. */
+    private fun heard(next: LiveState): Boolean {
+        if ((next.id != lotId && next.id != 0L) || box.older(next)) return false
+        val was = box.live
+        box = box.apply(next)
+        check()
+        if (next.currentBid != was.currentBid) moves++
+        next.bids?.let { history = LiveRules.bidsNow(it, history) }
+        return true
+    }
+
+    /** The price as it is now, for who can't see it move: soon, and not over itself. */
+    private suspend fun say(spoken: () -> String) {
+        delay(maxOf(300, 10_000 - (saidAt?.elapsedNow()?.inWholeMilliseconds ?: 10_000)))
+        if (ended) return
+        saidAt = TimeSource.Monotonic.markNow()
+        said = spoken()
+        // it's been said: not there to be come across later, once it isn't so any more
+        delay(5_000)
+        said = ""
+    }
+
+    /** The listing as it is now, asked for: before a step that goes by its price, or after it's been refused. */
     suspend fun sync() {
-        val next = try {
-            api.live(lotId)
+        try {
+            heard(api.live(lotId))
         } catch (c: CancellationException) {
             throw c
         } catch (_: Exception) {
-            return
-        }
-        // a copy from before their bid doesn't say who leads now
-        if (!box.older(next)) leaderIsMe = null
-        box = box.apply(next, Instant.now())
-        if (box.live.bidCount != lastCount) {
-            lastCount = box.live.bidCount
-            delay(600)
-            try {
-                history = api.history(lotId)
-            } catch (c: CancellationException) {
-                throw c
-            } catch (_: Exception) {
-                // next time
-            }
+            // as it was
         }
     }
 
@@ -238,6 +305,7 @@ class BidModel(
     suspend fun loadMe(signedIn: Boolean) {
         if (!signedIn) {
             me = null
+            mask = null
             myMax = null
             myAuto = false
             return
@@ -255,8 +323,8 @@ class BidModel(
     fun placed(answer: BidAnswer, max: Double, auto: Boolean) {
         myMax = max
         myAuto = auto
-        answer.live?.let { box = box.apply(it, Instant.now()) }
-        leaderIsMe = answer.leading
+        mask = answer.mask ?: mask
+        answer.live?.let { heard(it) }
         draft = BidDraft()
     }
 
@@ -264,8 +332,8 @@ class BidModel(
     fun withdrawn(live: LiveState?) {
         myMax = null
         myAuto = false
-        live?.let { box = box.apply(it, Instant.now()) }
-        leaderIsMe = false
+        elsewhere = 0.0
+        live?.let { heard(it) }
         withdrawing = false
     }
 
@@ -287,9 +355,8 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
     val lot = listing.bundle.lot
     val buy = shared.words.buy
     val v = model.box.live
-    val uid = member.me?.user?.id
     val words = remember(buy) { Bidding(buy.bidding) }
-    val side = model.side(uid)
+    val side = model.side
     val auto = model.draft.auto(side)
     val payList = BuyLines.paymentLines(listing.trade.payMethods, listing.trade.payNote, shared.words.pay)
     var watchError by remember { mutableStateOf<String?>(null) }
@@ -319,7 +386,7 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
             model.msg = Say(false, buy.bid["own"])
             return
         }
-        val now = model.side(uid)
+        val now = model.side
         words.problem(now, model.draft.typed(now), model.draft.auto(now))?.let {
             model.msg = Say(false, it)
             return
@@ -331,11 +398,11 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
     /** Back from confirming a bid, to change the amount. */
     fun unconfirm() {
         model.sheet = null
-        model.draft = model.draft.back(model.side(uid))
+        model.draft = model.draft.back(model.side)
     }
 
     suspend fun place() {
-        val now = model.side(uid)
+        val now = model.side
         val max = model.draft.typed(now)
         val isAuto = model.draft.auto(now)
         model.stopLooking()
@@ -347,7 +414,6 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
             val (ok, text) = words.done(answer, max, isAuto)
             model.msg = Say(ok, text)
             changed()
-            model.sync()
         } catch (c: CancellationException) {
             throw c
         } catch (x: Exception) {
@@ -373,7 +439,6 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
                 model.withdrawn(model.api.withdrawBid(lot.id))
                 model.msg = Say(true, buy.bid["withdrawn"])
                 changed()
-                model.sync()
             } catch (c: CancellationException) {
                 throw c
             } catch (x: Exception) {
@@ -454,7 +519,11 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
             if (v.status != "sold" || model.box.shownPrice > 0) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(buy.bid[if (v.status == "sold") "soldFor" else if (v.bidCount > 0) "current" else "start"], style = T.small)
-                    Text(Words.money(model.box.shownPrice), style = T.d2.copy(fontSize = 34.sp))
+                    LitUp(model.moves) {
+                        Text(Words.money(model.box.shownPrice), style = T.d2.copy(fontSize = 34.sp))
+                        // and for who can't see it move
+                        Box(Modifier.matchParentSize().semantics { liveRegion = LiveRegionMode.Polite; contentDescription = model.said })
+                    }
                 }
             }
             if (v.status != "sold") {
@@ -525,7 +594,7 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
                 )
             }
         } else {
-            ClosedBox(listing, model, buy, uid, nav, ::sendOffer)
+            ClosedBox(listing, model, buy, nav, ::sendOffer)
         }
 
         val watching = lot.id in member.watched
@@ -583,12 +652,12 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
 
 /** What the bid box says once it's closed: sold, with the seller, offers, passed in, withdrawn, or the result coming. */
 @Composable
-private fun ClosedBox(listing: Listing, model: BidModel, buy: BuyWords, uid: String?, nav: Nav, sendOffer: () -> Unit) {
+private fun ClosedBox(listing: Listing, model: BidModel, buy: BuyWords, nav: Nav, sendOffer: () -> Unit) {
     val v = model.box.live
     val closed = buy.closed
     when (v.status) {
         "sold" -> {
-            val mine = model.mine(uid)
+            val mine = model.mine
             SoftBox(if (mine) C.mint else C.panel) {
                 Text(BuyLines.soldLine(mine, v.soldPrice), style = T.strong)
                 model.me?.invoiceId?.takeIf { mine }?.let { invoice ->
@@ -597,7 +666,7 @@ private fun ClosedBox(listing: Listing, model: BidModel, buy: BuyWords, uid: Str
             }
         }
         "referred" -> {
-            val leading = model.leading(uid)
+            val leading = model.leading
             SoftBox(C.sun) {
                 Text(if (leading) closed["referredMine"] else closed["referred"], style = T.strong)
                 Text(BuyLines.referredLine(leading, v.currentBid, v.decisionBy), style = T.muted.copy(color = C.ink))
@@ -679,8 +748,8 @@ fun BidLine(bidder: String, auto: Boolean, amount: Double, time: String, modifie
     }
 }
 
-/** The time left to a moment on this phone's clock (the listing's close, less the gap to the server's clock), in words
- *  as the listing counts it down: "6 days, 3 hours, 0 minutes". */
+/** The time left to a moment by our clock (the listing's close), in words as the listing counts it down: "6 days, 3 hours,
+ *  0 minutes". */
 @Composable
 fun rememberCountdownTo(end: Instant?): String {
     val now = LocalNow.current
@@ -688,7 +757,7 @@ fun rememberCountdownTo(end: Instant?): String {
     androidx.compose.runtime.LaunchedEffect(end, now) {
         while (true) {
             text = end?.let { Words.timeLeft(java.time.Duration.between(now(), it)) } ?: "–"
-            delay(1_000)
+            delay(ServerClock.untilNext(now()))
         }
     }
     return text

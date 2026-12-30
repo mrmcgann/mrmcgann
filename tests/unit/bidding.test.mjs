@@ -92,12 +92,12 @@ for (const [p, need, never] of [
   ['web/src/app/pages/member/watchlist.ts', ['if (olderCopy(next, i)) return i;', 'if (d.live) this.apply([d.live]);'], ['bid_count + 1', '< i.bid_count']],
   ['ios/TyrebiterKit/Sources/TyrebiterKit/BuyLines.swift', ['public func older(_ next: LiveState) -> Bool { next.rev < live.rev }', 'if older(next) { return false }'], ['next.bidCount < live.bidCount']],
   // (the iPhone's bid box and the watch's go by the one model)
-  ['ios/Shared/BidModel.swift', ['if !box.older(next) { leaderIsMe = nil }'], ['bidCount += 1']],
-  ['ios/Tyrebiter/Sources/BidPanel.swift', ['model.withdrawn(try await app.api.withdrawBid(lot.id))'], ['bidCount += 1']],
-  ['ios/Tyrebiter/Sources/WatchlistsView.swift', ['x.lot = x.lot.now(answer.live)'], ['bidCount += 1']],
-  ['android/app/src/main/java/au/com/tyrebiter/app/data/Buying.kt', ['fun older(next: LiveState): Boolean = next.rev < live.rev', 'if (older(next)) return copy(skewMs = skew)'], ['next.bidCount < live.bidCount']],
-  ['android/app/src/main/java/au/com/tyrebiter/app/ui/BidPanel.kt', ['if (!box.older(next)) leaderIsMe = null', 'model.withdrawn(model.api.withdrawBid(lot.id))'], ['bidCount + 1']],
-  ['android/app/src/main/java/au/com/tyrebiter/app/ui/Watchlists.kt', ['x.copy(lot = x.lot.now(now)'], ['bidCount + 1']],
+  ['ios/Shared/BidModel.swift', ['guard next.id == lotId, !box.older(next) else { return }', 'if let live = answer.live { heard(live, nil, now: now) }'], ['bidCount += 1']],
+  ['ios/Tyrebiter/Sources/BidPanel.swift', ['model.withdrawn(try await app.api.withdrawBid(lot.id), now: app.now())'], ['bidCount += 1']],
+  ['ios/Tyrebiter/Sources/WatchlistsView.swift', ['if let live = answer.live { x.apply(live) }'], ['bidCount += 1']],
+  ['android/app/src/main/java/au/com/tyrebiter/app/data/Buying.kt', ['fun older(next: LiveState): Boolean = next.rev < live.rev', 'if (older(next)) this else copy(live = next.copy(bids = null))'], ['next.bidCount < live.bidCount']],
+  ['android/app/src/main/java/au/com/tyrebiter/app/ui/BidPanel.kt', ['|| box.older(next)) return false', 'answer.live?.let { heard(it) }', 'model.withdrawn(model.api.withdrawBid(lot.id))'], ['bidCount + 1']],
+  ['android/app/src/main/java/au/com/tyrebiter/app/ui/Watchlists.kt', ['answer.live?.let { theirs.now(it) } ?: theirs'], ['bidCount + 1']],
 ]) { const t = read(p); ok(`newer copies: ${p}`, need.every((x) => t.includes(x)) && never.every((x) => !t.includes(x)), [need.filter((x) => !t.includes(x)), never.filter((x) => t.includes(x))]); }
 
 // ---- Buy Now going, and coming back

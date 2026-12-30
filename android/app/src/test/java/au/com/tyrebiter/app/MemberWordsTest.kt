@@ -103,7 +103,7 @@ class MemberWordsTest {
         assertTrue(buy.buyOnly["label"] == "Buy Now" && buy.buyOnly["type"] == "Buy Now only" && asking["label"] == "Asking price")
         for (c in list("watchState")) {
             val l = c.getValue("lot").jsonObject
-            val s = MemberWords.watchState(l.str("status") ?: "", l.str("ends_at"), l.num("my_max"), l.str("leader_id"), l.str("winner_id"), "me", now,
+            val s = MemberWords.watchState(l.str("status") ?: "", l.str("ends_at"), l.num("my_max"), l.str("leader"), l.str("winner"), l.str("mask"), l.str("invoice_id"), now,
                 method = l.str("method"), soldPrice = l.num("sold_price"), askingLabel = asking["label"], buyLabel = buy.buyOnly["label"])
             assertEquals("$l", c.str("k"), s.k)
             assertEquals("$l", c.str("t"), s.t)

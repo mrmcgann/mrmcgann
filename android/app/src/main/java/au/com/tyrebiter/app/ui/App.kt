@@ -43,7 +43,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import au.com.tyrebiter.app.data.AppConfig
+import au.com.tyrebiter.app.data.CardPrices
+import au.com.tyrebiter.app.data.LivePrices
 import au.com.tyrebiter.app.data.Reach
 import au.com.tyrebiter.app.data.ReachTop
 import au.com.tyrebiter.app.data.Shared
@@ -118,6 +121,16 @@ fun TyrebiterApp(
     val photoNotes = remember { PhotoNotes() }
     // the ad spots (migration 121): what they pick from, loaded when a screen with one shows
     val ads = remember(api) { AdSpots(api, siteUrl) }
+    // prices as they change, for what's on the screen (build 25): the cards' only while somebody's looking
+    val follow = rememberCoroutineScope()
+    val prices = remember(api) { LivePrices(api, shared.words.live) }
+    val cards = remember(prices) { CardPrices(prices, follow) }
+    // what time it is by our clock, not the device's: an auction closes on the second we say
+    val ours = remember(api) { { api.clock.now() } }
+    LifecycleStartEffect(cards) {
+        cards.active = true
+        onStopOrDispose { cards.active = false }
+    }
 
     fun home(t: Tab) {
         tab = t
@@ -240,6 +253,7 @@ fun TyrebiterApp(
     CompositionLocalProvider(
         LocalMember provides member, LocalAppConfig provides config, LocalComparing provides comparing, LocalDeliverTo provides deliverTo,
         LocalAds provides ads, LocalPhotoNotes provides photoNotes, LocalBacks provides backs,
+        LocalNow provides ours, LocalPrices provides prices, LocalCardPrices provides cards,
     ) {
         Box(Modifier.fillMaxSize()) {
             AppFrame(

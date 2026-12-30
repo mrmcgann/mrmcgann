@@ -46,8 +46,9 @@ data class ShipOption(val label: JsonElement? = null, val cost: JsonElement? = n
 /** The parts of a listing bidding and the buying words need, beyond its card. */
 @Serializable
 data class ListingTrade(
-    @SerialName("leader_id") val leaderId: String? = null,
-    @SerialName("winner_id") val winnerId: String? = null,
+    /** Who's in front, and who it went to, by the made-up names their bids go by on it (never who they are). */
+    val leader: String? = null,
+    val winner: String? = null,
     @SerialName("decision_by") val decisionBy: String? = null,
     @SerialName("reserve_near") val reserveNear: Boolean = false,
     @SerialName("sold_via") val soldVia: String? = null,
@@ -70,7 +71,8 @@ data class ListingTrade(
     @SerialName("pay_note") val payNote: String? = null,
 )
 
-/** The parts of a listing that change as people bid (GET /api/lots/{id}/live), with the server's clock. */
+/** The parts of a listing that change as people bid, as they are now (the database's lot_live_doc(): GET /api/live, /api/lots/live
+ *  and /api/lots/{id}/live, and a bid's own answer). */
 @Serializable
 data class LiveState(
     val status: String = "live",
@@ -80,28 +82,31 @@ data class LiveState(
     @SerialName("reserve_met") val reserveMet: Boolean = false,
     @SerialName("reserve_near") val reserveNear: Boolean = false,
     @SerialName("has_reserve") val hasReserve: Boolean = false,
-    @SerialName("leader_id") val leaderId: String? = null,
-    @SerialName("winner_id") val winnerId: String? = null,
+    /** Who's in front, and who it went to, by the made-up names their bids go by on it (a member's own is [LotMe.mask]). */
+    val leader: String? = null,
+    val winner: String? = null,
     @SerialName("decision_by") val decisionBy: String? = null,
     @SerialName("sold_price") val soldPrice: Double? = null,
     @SerialName("sold_via") val soldVia: String? = null,
     @SerialName("buy_now_price") val buyNowPrice: Double? = null,
-    @SerialName("server_time") val serverTime: String? = null,
     /** A Buy Now only listing's (migration 89): how many, and how many have sold. */
     val quantity: Int = 1,
     @SerialName("quantity_sold") val quantitySold: Int = 0,
-    /** Goes up by one each time the listing changes (migration 152): which of two copies of it is the newer. */
+    /** Goes up by one each time any of this changes (migrations 152 and 177): which of two copies of it is the newer. */
     val rev: Long = 0,
+    val id: Long = 0,
+    /** Its last ten bids, newest first, when they were asked for. */
+    val bids: List<BidRow>? = null,
 ) {
     /** How many can still be bought. */
     val left: Int get() = maxOf(maxOf(quantity, 1) - quantitySold, 0)
 
     companion object {
-        /** What the page loaded, before the first copy from the edge. */
+        /** What the page loaded, before anything's changed. */
         fun of(lot: CardLot, trade: ListingTrade) = LiveState(
             lot.status, lot.currentBid ?: 0.0, lot.bidCount, lot.endsAt, lot.reserveMet, trade.reserveNear, lot.hasReserve,
-            trade.leaderId, trade.winnerId, trade.decisionBy, lot.soldPrice, trade.soldVia, lot.buyNowPrice,
-            quantity = lot.quantity, quantitySold = lot.quantitySold, rev = lot.rev,
+            trade.leader, trade.winner, trade.decisionBy, lot.soldPrice, trade.soldVia, lot.buyNowPrice,
+            quantity = lot.quantity, quantitySold = lot.quantitySold, rev = lot.rev, id = lot.id,
         )
     }
 }
@@ -122,6 +127,8 @@ data class LotMe(
     @SerialName("my_max") val myMax: Double? = null,
     @SerialName("my_auto") val myAuto: Boolean = false,
     @SerialName("is_leader") val isLeader: Boolean? = null,
+    /** The made-up name their own bids go by on it, so the app knows when it's them in front (migration 177). */
+    val mask: String? = null,
     @SerialName("is_seller") val isSeller: Boolean = false,
     val watched: Boolean = false,
     @SerialName("remind_hours") val remindHours: Int? = null,
@@ -202,6 +209,8 @@ data class BidAnswer(
     @SerialName("reserve_met") val reserveMet: Boolean = true,
     /** The listing exactly as the bid left it. */
     val live: LiveState? = null,
+    /** The name the member's own bids go by on it. */
+    val mask: String? = null,
 ) {
     val leading: Boolean get() = status == "leading"
 }
@@ -748,15 +757,20 @@ object BuyLines {
         }
     }
 
+    /** What TalkBack says as bids come in, for who can't see the price move: what it is now, how many bids, and where theirs
+     *  stands (bidSaid(); [label]: shared.json's bid words' "current", [tag]: [Bidding.tag]). */
+    fun bidSaid(label: String, bid: Double, bids: Int, tag: String?): String =
+        "$label ${money(bid)}, $bids ${if (bids == 1) "bid" else "bids"}.${tag?.takeIf { it.isNotEmpty() }?.let { " ${it.replace(" · ", ", ")}." }.orEmpty()}"
+
     /** When a bid was made: to the second today (a close finish is seconds apart), else its day too (bidWhen()). */
     fun bidWhen(iso: String?, zone: ZoneId = ZoneId.systemDefault(), now: Instant = Instant.now()): String = whenOn(iso, zone, now, seconds = true)
 }
 
 /**
  * A listing's bid box as the website's works it out (BidPanel in web/src/app/shared/bid-panel.ts): the price shown, the
- * next bid, Buy Now while it's there and bidding hasn't passed it, whether it's closed on the server's clock, and who leads.
+ * next bid, Buy Now while it's there and bidding hasn't passed it, whether it's closed by our clock ([ServerClock]), and who leads.
  */
-data class BidBox(val live: LiveState, val startPrice: Double, val skewMs: Long = 0) {
+data class BidBox(val live: LiveState, val startPrice: Double) {
     /** Bidding still has a reserve to meet (reserveOpen()): how an auto-bid goes in is said first (migration 152). */
     val reserveOpen: Boolean get() = live.hasReserve && !live.reserveMet
 
@@ -772,27 +786,24 @@ data class BidBox(val live: LiveState, val startPrice: Double, val skewMs: Long 
     fun side(leading: Boolean, max: Double?, auto: Boolean) =
         BidSide(live.currentBid, live.bidCount, startPrice, reserveOpen, buyNow, leading, max, auto)
 
-    /** When it closes, on this phone's clock. */
-    val endsAt: Instant? get() = Words.instant(live.endsAt)?.minusMillis(skewMs)
+    /** When it closes, by our clock. */
+    val endsAt: Instant? get() = Words.instant(live.endsAt)
 
-    /** Closed: not live any more, or past its close on the server's clock. */
+    /** Closed: not live any more, or past its close by our clock ([now]: [ServerClock]'s). */
     fun ended(now: Instant): Boolean = live.status != "live" || (endsAt?.let { !it.isAfter(now) } ?: false)
 
-    fun leading(userId: String?): Boolean = userId != null && live.leaderId == userId
+    /** Whether the member's in front, by the name their own bids go by on it. */
+    fun leading(mask: String?): Boolean = LiveRules.leading(live.leader, mask)
 
     /** Bought by this member (they won it, or they have its purchase). */
-    fun mine(userId: String?, invoiceId: String?): Boolean = (userId != null && live.winnerId == userId) || invoiceId != null
+    fun mine(mask: String?, invoiceId: String?): Boolean = LiveRules.won(live.winner, mask, invoiceId)
 
     /** A copy from before the one shown (the edge keeps one for a second or two), by the listing's change number
      *  (olderCopy(), migration 152): never shown over it, so neither the price nor who leads goes backwards. */
     fun older(next: LiveState): Boolean = next.rev < live.rev
 
-    /** A newer copy from the edge (or a bid's answer), never an older one. */
-    fun apply(next: LiveState, now: Instant): BidBox {
-        val skew = Words.instant(next.serverTime)?.let { it.toEpochMilli() - now.toEpochMilli() } ?: skewMs
-        if (older(next)) return copy(skewMs = skew)
-        return copy(live = next.copy(serverTime = null), skewMs = skew)
-    }
+    /** News of it (or a bid's answer), never an older copy. */
+    fun apply(next: LiveState): BidBox = if (older(next)) this else copy(live = next.copy(bids = null))
 }
 
 /** What would be traded in, as the member types it (the API checks it: enquiry_trade_clean()). */

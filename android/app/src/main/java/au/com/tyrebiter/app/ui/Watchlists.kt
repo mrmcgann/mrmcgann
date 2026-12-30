@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -62,7 +63,7 @@ import au.com.tyrebiter.app.data.WatchItem
 import au.com.tyrebiter.app.data.Watchlist
 import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.data.askingView
-import au.com.tyrebiter.app.data.now
+import au.com.tyrebiter.app.data.followed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -162,12 +163,13 @@ fun WatchlistsScreen(shared: Shared, nav: Nav) {
         },
         placed = { item, answer, max, auto ->
             // a bid from the watchlist went in: the listing as it left it, straight away; then the list and counts again
-            val now = answer.live
-            update(item.id) { x -> x.copy(lot = x.lot.now(now), side = x.side.copy(myMax = max, myAuto = auto, leaderId = if (now != null) now.leaderId else x.side.leaderId)) }
+            update(item.id) { x ->
+                val theirs = x.copy(side = x.side.copy(myMax = max, myAuto = auto, mask = answer.mask ?: x.side.mask))
+                answer.live?.let { theirs.now(it) } ?: theirs
+            }
             say("${item.lot.title}: ${Bidding(shared.words.buy.bidding).done(answer, max, auto).second}")
             scope.launch {
                 member.load()
-                delay(1_000)
                 load()
             }
         },
@@ -193,14 +195,20 @@ fun WatchlistsScreen(shared: Shared, nav: Nav) {
         },
     )
 
-    // each time it's shown, and back in the app: prices, and what's new on their saved searches, have moved on
+    // each time it's shown, and back in the app: what's new on their saved searches has moved on, and what's closed
     LifecycleResumeEffect(Unit) {
         val job = scope.launch { load() }
         onPauseOrDispose { job.cancel() }
     }
+    // each price as it changes; once one they've bid on closes, what they've bought or can do next is read with the rest
+    FollowPrices(lots = { data?.items.orEmpty().map { it.lot.followed } }) { docs ->
+        val closed = docs.any { d -> data?.items.orEmpty().any { it.closes(d) } }
+        docs.forEach { d -> update(d.id) { it.now(d) } }
+        if (closed) scope.launch { load() }
+    }
     Box(Modifier.fillMaxSize()) {
         Refreshable(::load) {
-            WatchlistsContent(data, failed, member.me?.user?.id, shared, nav, actions) { scope.launch { load() } }
+            WatchlistsContent(data, failed, shared, nav, actions) { scope.launch { load() } }
         }
         toast?.let { text ->
             Row(
@@ -236,7 +244,7 @@ class WatchActions(
 )
 
 @Composable
-fun WatchlistsContent(data: Watchlist?, failed: Boolean, userId: String?, shared: Shared, nav: Nav, actions: WatchActions, retry: () -> Unit) {
+fun WatchlistsContent(data: Watchlist?, failed: Boolean, shared: Shared, nav: Nav, actions: WatchActions, retry: () -> Unit) {
     var part by rememberSaveable { mutableIntStateOf(0) }
     Column(
         Modifier.fillMaxSize().background(C.bg).verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
@@ -252,7 +260,7 @@ fun WatchlistsContent(data: Watchlist?, failed: Boolean, userId: String?, shared
             data != null -> when (part) {
                 1 -> SavedSearchList(data.searches, shared, nav, actions.deleteSearch)
                 2 -> Sellers(data.sellers, shared, nav, actions)
-                else -> WatchlistPart(data, userId, shared, nav, actions)
+                else -> WatchlistPart(data, shared, nav, actions)
             }
             failed -> CantReach(retry)
             else -> Loading()
@@ -262,10 +270,10 @@ fun WatchlistsContent(data: Watchlist?, failed: Boolean, userId: String?, shared
 }
 
 @Composable
-private fun WatchlistPart(data: Watchlist, userId: String?, shared: Shared, nav: Nav, actions: WatchActions) {
+private fun WatchlistPart(data: Watchlist, shared: Shared, nav: Nav, actions: WatchActions) {
     val words = shared.words.watch
     val now = LocalNow.current
-    val board = WatchBoard(data.items, userId, now())
+    val board = WatchBoard(data.items, now())
     val counts = board.counts
     var tab by rememberSaveable { mutableStateOf("all") }
     var sort by rememberSaveable { mutableStateOf("ending") }
@@ -313,7 +321,8 @@ private fun WatchlistPart(data: Watchlist, userId: String?, shared: Shared, nav:
     LoadAds()
     AdSpot("watch", shared, nav)
     noting?.let { item -> NoteDialog(item, shared, { noting = null }) { text -> actions.noted(item, text) } }
-    bidding?.let { item ->
+    // (as it is now: its price moves while they're choosing)
+    bidding?.let { picked -> data.items.firstOrNull { it.id == picked.id } ?: picked }?.let { item ->
         QuickBidDialog(item, shared, nav, close = { bidding = null }, terms = {
             // the current Terms need accepting first: the listing asks for that
             bidding = null
@@ -412,7 +421,7 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
             when {
                 item.side.isSeller -> Text("Your listing", style = T.small)
                 !canBid -> PillButton("Place bid", { nav.go(Route.Listing(item.id)) }, height = 44.dp)
-                state.k == "winning" -> PillButton(Bidding(shared.words.buy.bidding).button(item.bidSide(member.me?.user?.id), true), bid, kind = ButtonKind.White, height = 44.dp, modifier = Modifier.border(1.dp, C.line, RoundedCornerShape(50)))
+                state.k == "winning" -> PillButton(Bidding(shared.words.buy.bidding).button(item.bidSide(), true), bid, kind = ButtonKind.White, height = 44.dp, modifier = Modifier.border(1.dp, C.line, RoundedCornerShape(50)))
                 else -> PillButton("Bid ${Words.money(BuyLines.nextBid(lot.currentBid ?: 0.0, lot.bidCount, lot.startPrice ?: 0.0))}", bid, height = 44.dp)
             }
         } else if (state.k == "won") {
@@ -541,7 +550,7 @@ fun QuickBidDialog(
     val buy = shared.words.buy
     val words = remember(buy) { Bidding(buy.bidding) }
     val lot = item.lot
-    val side = item.bidSide(member.me?.user?.id)
+    val side = item.bidSide()
     var draft by remember(item.id) { mutableStateOf(BidDraft()) }
     var confirming by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -552,6 +561,9 @@ fun QuickBidDialog(
         confirming = false
         draft = draft.back(side)
     }
+
+    // an amount bidding's passed gives way to the next one (never while they're confirming it)
+    LaunchedEffect(side) { draft = draft.keep(side) }
 
     if (confirming) {
         ConfirmBidDialog(lot.title, item.side.sellerType, side, draft.typed(side), auto, buy, nav, busy = busy, place = {

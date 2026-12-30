@@ -58,7 +58,9 @@ fun Stage(lot: CardLot, shared: Shared, modifier: Modifier = Modifier, artWidth:
  * in the words of the screen it's on: "New listing" in a saved search's results (migration 153).
  */
 @Composable
-fun LotCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false, brand: Boolean = true, mark: String? = null) {
+fun LotCard(shown: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false, brand: Boolean = true, mark: String? = null) {
+    // one that's closing within the hour changes as people bid on it
+    val lot = asItIsNow(shown)
     val live = lot.status == "live"
     val featured = live && lot.featured
     val highlighted = live && lot.highlighted
@@ -193,7 +195,8 @@ fun TimeChip(lot: CardLot, modifier: Modifier = Modifier) {
 
 /** A small card for the rows on Discover (featured, just listed, similar). */
 @Composable
-fun MiniCard(lot: CardLot, shared: Shared, onOpen: (Long) -> Unit, featured: Boolean = false) {
+fun MiniCard(shown: CardLot, shared: Shared, onOpen: (Long) -> Unit, featured: Boolean = false) {
+    val lot = asItIsNow(shown)
     val bid = lot.bidCount > 0 && !lot.isAsking
     val buyNowOnly = lot.buyNowPrice != null && !bid && !lot.isAsking
     val askingLabel = shared.words.buy.asking["label"]

@@ -111,6 +111,8 @@ private final class LiveAnswers: Transport, @unchecked Sendable {
     /// Each listing's copy as it is now.
     let rev = Box<Int64>(1)
     let asked = Box<[String]>([])
+    /// How many questions it's keeping waiting now, and how many were let go of.
+    let holding = Box(0)
     let dropped = Box(0)
 
     init(_ mode: Mode) { self.mode = Box(mode) }
@@ -129,6 +131,8 @@ private final class LiveAnswers: Transport, @unchecked Sendable {
     func send(_ request: APIRequest) async throws -> (Data, Int) {
         asked.value.append(request.path)
         if request.url.path == "/api/lots/live" { return (body(request.url), 200) }
+        holding.value += 1
+        defer { holding.value -= 1 }
         do {
             while true {
                 switch mode.value {
@@ -146,18 +150,24 @@ private final class LiveAnswers: Transport, @unchecked Sendable {
     }
 }
 
-/// Following what's on a screen, with the numbers made small.
+/// Following what's on a screen, with the waits made small. How long things take is by a clock the test moves (`steady`), so a busy
+/// machine changes nothing.
 @MainActor
 @Suite(.serialized)
 struct LivePricesTests {
-    /// (kept as a person would: `near` in seconds, everything else in thousandths)
-    private static let quick = LiveRules(most: 60, wait: 5, gap: 0.02, near: 120, close: 0.03, otherwise: 0.06, again: [0.1, 0.2], soon: 60)
+    private static let quick = LiveRules(most: 60, wait: 60, gap: 0.02, near: 120, close: 0.03, otherwise: 0.06, again: [10, 20], soon: 60)
+    private let steady = Box(50_000.0)
+
+    private func api(_ service: any Transport, sure: Bool = true) -> TyrebiterAPI {
+        let steady = steady, clock = ServerClock(steady: { steady.value }, device: { Date() })
+        if sure { clock.heard(["x-now": Self.now], sent: steady.value) }
+        return TyrebiterAPI(site: URL(string: "https://tyrebiter.test")!, transport: service, clock: clock)
+    }
 
     /// Follows one listing until `enough`, and says what it was told.
-    private func follow(_ service: LiveAnswers, sure: Bool = true, own: Bool = true, extra: Bool = false, endsIn: TimeInterval = 3600, seconds: Double = 4,
+    private func follow(_ service: LiveAnswers, sure: Bool = true, own: Bool = true, extra: Bool = false, endsIn: TimeInterval = 3600, seconds: Double = 60,
                         until enough: @escaping ([LiveState]) -> Bool) async -> [LiveState] {
-        let api = TyrebiterAPI(site: URL(string: "https://tyrebiter.test")!, transport: service)
-        if sure { api.clock.heard(["x-now": Self.now], sent: api.clock.steady()) }
+        let api = api(service, sure: sure)
         let live = LivePrices(api: api, rules: Self.quick, random: { 0.5 })
         let told = Box<[LiveState]>([])
         let ends = api.clock.now.addingTimeInterval(endsIn)
@@ -196,30 +206,46 @@ struct LivePricesTests {
         #expect(told.first?.rev == 1 && service.paths.first == "/api/lots/live?l=7.0" && service.paths.dropFirst().first == "/api/live?l=7.1")
     }
 
-    /// It can't be told: it looks for itself every little while, and asks again to be told less and less often.
+    /// It can't be told: it looks for itself every little while, and asks again to be told in ten seconds, then twenty. Once it's told
+    /// again it stops looking.
     @Test func itLooksForItselfWhileItCantBeTold() async {
         let service = LiveAnswers(.away)
+        let looks = { service.count("/api/lots/live") }, asks = { service.count("/api/live") }
+        var step = 0, before = 0
         let told = await follow(service) { got in
-            if got.count == 1 { service.rev.value = 2 }
-            return got.count >= 2 && service.count("/api/live") >= 3
+            switch step {
+            case 0 where looks() >= 3:
+                #expect(asks() == 1 && service.paths.first == "/api/live?l=7.0" && got.map(\.rev) == [1])
+                service.rev.value = 2
+            case 1 where got.last?.rev == 2:
+                #expect(asks() == 1)
+                steady.value += 10_000
+            case 2 where asks() == 2:
+                before = looks()
+                steady.value += 10_000
+            case 3 where looks() >= before + 3:
+                #expect(asks() == 2)
+                service.mode.value = .told
+                steady.value += 10_000
+            case 4 where service.holding.value == 1:
+                before = looks()
+                service.rev.value = 3
+            case 5 where got.last?.rev == 3:
+                return true
+            default:
+                return false
+            }
+            step += 1
+            return false
         }
-        #expect(told.map(\.rev) == [1, 2] && service.paths.first == "/api/live?l=7.0" && service.paths.dropFirst().first == "/api/lots/live?l=7.0")
-        #expect(service.count("/api/lots/live") > service.count("/api/live"))
-        // back: told again, and it stops looking
-        let back = LiveAnswers(.away)
-        _ = await follow(back) { _ in
-            if back.count("/api/lots/live") == 1 { back.mode.value = .told }
-            return back.count("/api/live") >= 2
-        }
-        let looks = back.count("/api/lots/live")
-        #expect(looks >= 1 && back.count("/api/live") >= 2)
+        #expect(told.map(\.rev) == [1, 2, 3] && asks() >= 3 && looks() == before, "step \(step)")
     }
 
     /// "Nothing new" at once isn't being kept waiting for news: whoever's saying so isn't who should be.
     @Test func anAnswerThatDidntWaitIsntBeingTold() async {
         let service = LiveAnswers(.empty)
         _ = await follow(service) { _ in service.count("/api/lots/live") >= 3 }
-        #expect(service.count("/api/live") <= 2 && service.count("/api/lots/live") >= 3)
+        #expect(service.count("/api/live") == 1 && service.count("/api/lots/live") >= 3)
     }
 
     /// In an auction's last two minutes it looks as well as waiting, since a live service that's stuck can't say that it is.
@@ -247,9 +273,7 @@ struct LivePricesTests {
     /// nobody's looking.
     @Test func theCardsOnAScreen() async throws {
         let service = LiveAnswers(.told)
-        let api = TyrebiterAPI(site: URL(string: "https://tyrebiter.test")!, transport: service)
-        api.clock.heard(["x-now": Self.now], sent: api.clock.steady())
-        let cards = CardPrices(LivePrices(api: api, rules: Self.quick, random: { 0.5 }))
+        let cards = CardPrices(LivePrices(api: api(service), rules: Self.quick, random: { 0.5 }))
         let soon = { (id: Int64, minutes: Double) -> CardLot in
             var l = CardLot(id: id, title: "x", status: "live", category: "cars")
             l.method = "auction"
@@ -266,8 +290,9 @@ struct LivePricesTests {
         service.rev.value = 2
         await until { seven.live?.rev == 2 }
         #expect(seven.live?.rev == 2)
+        await until { service.holding.value == 1 }
         cards.active = false
-        try await Task.sleep(for: .milliseconds(120))
+        await until { service.holding.value == 0 }
         let quiet = service.paths.count
         service.rev.value = 3
         try await Task.sleep(for: .milliseconds(120))
@@ -275,9 +300,10 @@ struct LivePricesTests {
         cards.active = true
         await until { seven.live?.rev == 3 }
         #expect(seven.live?.rev == 3)
+        await until { service.holding.value == 1 }
         cards.hide(7)
         cards.hide(9)
-        try await Task.sleep(for: .milliseconds(120))
+        await until { service.holding.value == 0 }
         let over = service.paths.count
         try await Task.sleep(for: .milliseconds(120))
         #expect(service.paths.count == over)
@@ -285,7 +311,7 @@ struct LivePricesTests {
 
     private func until(_ so: () -> Bool) async {
         let began = ContinuousClock.now
-        while !so(), ContinuousClock.now - began < .seconds(4) { try? await Task.sleep(for: .milliseconds(5)) }
+        while !so(), ContinuousClock.now - began < .seconds(60) { try? await Task.sleep(for: .milliseconds(5)) }
     }
 
     /// A seller's own listing: its price, bids and close as they change, and when the rest of the page is worth reading again.

@@ -383,7 +383,7 @@ fun OldCopyPreview() = Frame(Tab.Discover, members, me(), top = {
     OutageBanner(ReachTop(old = fromThen, press = ReachTop.Press.Reload), shared.words.status.reload) {}
 }) {
     val listing = TyrebiterApi.parseListing(fixture("lot-bid.json")).let { it.copy(bundle = it.bundle.copy(photos = emptyList())) }
-    ListingBody(listing, remember { BidModel(api, listing) { members } }, shared, nav, rememberScrollState())
+    ListingBody(listing, remember { BidModel(api, listing) { members }.also { it.show(LotMe(mask = "Seelh Nvmtem")) } }, shared, nav, rememberScrollState())
 }
 
 /** A search for cars under $40,000, as the API answered it (tests/fixtures/api/search.json). */
@@ -1124,7 +1124,7 @@ fun MyTyrebiterPreview() {
 fun WatchlistPreview() {
     val me = me()
     Frame(Tab.Watchlists, members, me) {
-        WatchlistsContent(TyrebiterApi.parseWatchlist(fixture("watchlist.json")), false, me.user?.id, shared, nav, WatchActions()) {}
+        WatchlistsContent(TyrebiterApi.parseWatchlist(fixture("watchlist.json")), false, shared, nav, WatchActions()) {}
     }
 }
 

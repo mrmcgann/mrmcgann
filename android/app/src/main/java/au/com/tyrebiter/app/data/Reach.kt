@@ -220,6 +220,8 @@ class Reach(
     /** OkHttp's, on the app's client: tells this how each call to the API went. A call the app cancelled tells it nothing; one
      *  that ran out of time does (OkHttp cancels that one itself). */
     val interceptor = Interceptor { chain ->
+        // (one that's kept waiting on purpose says nothing when it doesn't come: LivePrices)
+        if (chain.request().tag(HeldAsk::class.java) != null) return@Interceptor chain.proceed(chain.request())
         val began = System.nanoTime()
         val response = try {
             chain.proceed(chain.request())

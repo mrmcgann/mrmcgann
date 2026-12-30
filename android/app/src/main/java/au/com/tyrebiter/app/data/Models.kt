@@ -456,6 +456,8 @@ data class SharedWords(
     val status: ReachWords = ReachWords(),
     /** Keeping on when an answer doesn't come (src/lib/steady.ts). */
     val steady: SteadyWords = SteadyWords(),
+    /** Following what's on the screen as it changes (src/lib/livePrices.ts): how many at once, how long to wait, when to look instead. */
+    val live: LiveRules = LiveRules(),
     /** Ads in the apps (migration 121; register section 69): the label, "About this ad", reporting one, and the spots' sizes. */
     val ads: AdWords = AdWords(),
     /** Recently viewed (migration 122): its screen's words, its limits, and Discover's Look again. */

@@ -260,10 +260,10 @@ object MakeOffer {
         }.sortedWith(compareBy({ it.offer.endsAt }, { it.offer.id }))
 }
 
-/** The listing with its price, bids and what's left as they are now (the edge's one-second copy), for what an offer can be
- *  and whether it still takes one. */
-fun CardLot.now(live: LiveState?): CardLot = if (live == null) this else copy(
+/** The listing with its price, bids and what's left as they are now (news of it: [LivePrices]), unless this copy's newer. */
+fun CardLot.now(live: LiveState?): CardLot = if (live == null || (live.id != id && live.id != 0L) || live.rev < rev) this else copy(
     status = live.status, currentBid = live.currentBid, bidCount = live.bidCount, endsAt = live.endsAt ?: endsAt, reserveMet = live.reserveMet,
+    hasReserve = live.hasReserve, soldPrice = live.soldPrice,
     buyNowPrice = live.buyNowPrice, quantity = live.quantity, quantitySold = live.quantitySold, rev = live.rev,
 )
 

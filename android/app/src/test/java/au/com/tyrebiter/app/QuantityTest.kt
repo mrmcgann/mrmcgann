@@ -83,15 +83,15 @@ class QuantityTest {
         assertTrue(lot.isBuyOnly && !lot.isAsking && lot.quantity == 12 && lot.quantitySold == 2 && lot.left == 10)
         assertTrue(lot.price == 289.0 && lot.shownPrice == 289.0 && lot.buyNow == null && lot.reserveLabel == null)
         assertEquals("Buy Now · 10 available", lot.priceLabel)
-        // the box's copy of it, before the first from the edge, and the edge's own
+        // the box's copy of it, and the live one
         var box = BidBox(LiveState.of(lot, l.trade), lot.startPrice ?: 0.0)
         assertTrue(box.live.quantity == 12 && box.live.left == 10)
         val live = json.decodeFromString(LiveState.serializer(), fixture("live-buynow.json"))
         assertTrue(live.quantity == 12 && live.quantitySold == 2 && live.status == "live")
         // what's sold never goes backwards from an older copy
-        box = box.apply(live.copy(quantitySold = 5, rev = live.rev + 1), Instant.now())
+        box = box.apply(live.copy(quantitySold = 5, rev = live.rev + 1))
         assertEquals(7, box.live.left)
-        box = box.apply(live, Instant.now())
+        box = box.apply(live)
         assertEquals(5, box.live.quantitySold)
         // sold out: the card says so
         val gone = lot.copy(status = "sold", quantitySold = 12)

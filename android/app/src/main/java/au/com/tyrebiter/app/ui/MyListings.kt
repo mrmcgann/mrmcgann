@@ -236,6 +236,12 @@ fun MyListingsScreen(tab: String?, shared: Shared, nav: Nav) {
     }
 
     LaunchedEffect(Unit) { load() }
+    // bids as they're made; and once one's closed, or sold, the rest of it
+    FollowPrices(lots = { listings.orEmpty().map { it.followed } }) { docs ->
+        val more = docs.any { d -> listings.orEmpty().any { it.more(d) } }
+        listings = listings?.map { l -> docs.fold(l) { at, d -> at.now(d) } }
+        if (more) scope.launch { load() }
+    }
     Column(Modifier.fillMaxSize().background(C.bg)) {
         TopBar(shared.words.mine.words["eyebrow"], nav)
         Refreshable(::load) {
@@ -464,6 +470,12 @@ fun MyListingScreen(
     }
 
     LaunchedEffect(id) { load() }
+    // its bids as they're made; and once it's closed, or some have sold, the rest of it
+    FollowPrices(bids = true, lots = { listOfNotNull((state as? Load.Ready<MyListing>)?.value?.followed) }) { docs ->
+        val l = (state as? Load.Ready<MyListing>)?.value ?: return@FollowPrices
+        state = Load.Ready(docs.fold(l) { at, d -> at.now(d) })
+        if (docs.any { l.more(it) }) scope.launch { load() }
+    }
     Column(Modifier.fillMaxSize().background(C.bg)) {
         TopBar(shared.words.mine.words["eyebrow"], nav)
         when (val s = state) {

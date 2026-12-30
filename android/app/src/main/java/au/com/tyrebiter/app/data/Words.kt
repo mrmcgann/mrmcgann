@@ -12,10 +12,13 @@ object Words {
     /** Whole dollars, the Australian way: $20,000. */
     fun money(n: Double?): String = MemberWords.money(n, cents = false)
 
+    /** The seconds in what's left: part of one is one, so it never says there's none while it's open. */
+    private fun seconds(left: Duration): Long = left.seconds + if (left.nano > 0) 1 else 0
+
     /** Time left, as the website's countdown(): "6d 01h 13m", "3h 05m 09s", "9m 04s", or "Ended". */
     fun countdown(left: Duration): String {
         if (left.isNegative || left.isZero) return "Ended"
-        val s = left.seconds
+        val s = seconds(left)
         val d = s / 86400; val h = (s % 86400) / 3600; val m = (s % 3600) / 60; val sec = s % 60
         fun pad(v: Long) = v.toString().padStart(2, '0')
         return when {
@@ -66,7 +69,7 @@ object Words {
      *  "13 days, 23 hours, 56 minutes"; under a day with the seconds; "Closed" once it's over. */
     fun timeLeft(left: Duration): String {
         if (left.isNegative || left.isZero) return "Closed"
-        val s = left.seconds
+        val s = seconds(left)
         val d = s / 86400; val h = (s % 86400) / 3600; val m = (s % 3600) / 60; val sec = s % 60
         fun n(v: Long, w: String) = "$v $w${if (v == 1L) "" else "s"}"
         return when {
