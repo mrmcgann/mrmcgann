@@ -71,11 +71,12 @@ public struct ShipOption: Decodable, Sendable, Hashable {
     }
 }
 
-/// The parts of a listing the bid box and the buying words need, beyond its card: who leads and won, when the seller
-/// decides, the reserve's nearness, the seller's kind, and how it's delivered and paid for.
+/// The parts of a listing the bid box and the buying words need, beyond its card: who leads and won (the made-up names their
+/// bids go by on it, never who they are), when the seller decides, the reserve's nearness, the seller's kind, and how it's
+/// delivered and paid for.
 public struct ListingTrade: Decodable, Sendable, Hashable {
-    public var leaderId: String?
-    public var winnerId: String?
+    public var leader: String?
+    public var winner: String?
     public var decisionBy: String?
     public var reserveNear: Bool
     public var soldVia: String?
@@ -99,8 +100,8 @@ public struct ListingTrade: Decodable, Sendable, Hashable {
     public var payNote: String?
 
     enum CodingKeys: String, CodingKey {
-        case pickup, shipping
-        case leaderId = "leader_id", winnerId = "winner_id", decisionBy = "decision_by", reserveNear = "reserve_near", soldVia = "sold_via"
+        case pickup, shipping, leader, winner
+        case decisionBy = "decision_by", reserveNear = "reserve_near", soldVia = "sold_via"
         case sellerType = "seller_type", gstStatus = "gst_status", shipArrange = "ship_arrange", payMethods = "pay_methods", payNote = "pay_note"
         case shipFree = "ship_free", shipPer = "ship_per", shipCombine = "ship_combine"
         case shipHandling = "ship_handling", shipCutoff = "ship_cutoff", shipTimes = "ship_times"
@@ -112,8 +113,8 @@ public struct ListingTrade: Decodable, Sendable, Hashable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        leaderId = c.maybe(.leaderId)
-        winnerId = c.maybe(.winnerId)
+        leader = c.maybe(.leader)
+        winner = c.maybe(.winner)
         decisionBy = c.maybe(.decisionBy)
         reserveNear = c.or(.reserveNear, false)
         soldVia = c.maybe(.soldVia)
@@ -133,9 +134,10 @@ public struct ListingTrade: Decodable, Sendable, Hashable {
     }
 }
 
-/// The parts of a listing that change as people bid (GET /api/lots/{id}/live: the edge's one-second copy), with the
-/// server's clock so the countdown agrees with the close.
+/// The parts of a listing that change as people bid, as they are now (the database's lot_live_doc(): GET /api/live,
+/// /api/lots/live and /api/lots/{id}/live, and a bid's own answer).
 public struct LiveState: Decodable, Sendable, Hashable {
+    public var id: Int64
     public var status: String
     public var currentBid: Double
     public var bidCount: Int
@@ -143,28 +145,30 @@ public struct LiveState: Decodable, Sendable, Hashable {
     public var reserveMet: Bool
     public var reserveNear: Bool
     public var hasReserve: Bool
-    public var leaderId: String?
-    public var winnerId: String?
+    /// Who's in front, and who it went to, by the made-up names their bids go by on it (a member's own is LotMe.mask).
+    public var leader: String?
+    public var winner: String?
     public var decisionBy: String?
     public var soldPrice: Double?
     public var soldVia: String?
     public var buyNowPrice: Double?
-    public var serverTime: String?
     /// A Buy Now only listing's (migration 89): how many, and how many have sold.
     public var quantity: Int
     public var quantitySold: Int
-    /// Goes up by one each time the listing changes (migration 152): which of two copies of it is the newer.
+    /// Goes up by one each time any of this changes (migrations 152 and 177): which of two copies of it is the newer.
     public var rev: Int64
+    /// Its last ten bids, newest first, when they were asked for.
+    public var bids: [BidRow]?
 
     enum CodingKeys: String, CodingKey {
-        case status, quantity, rev
+        case id, status, quantity, rev, leader, winner, bids
         case currentBid = "current_bid", bidCount = "bid_count", endsAt = "ends_at", reserveMet = "reserve_met", reserveNear = "reserve_near"
-        case hasReserve = "has_reserve", leaderId = "leader_id", winnerId = "winner_id", decisionBy = "decision_by", soldPrice = "sold_price"
-        case soldVia = "sold_via", buyNowPrice = "buy_now_price", serverTime = "server_time", quantitySold = "quantity_sold"
+        case hasReserve = "has_reserve", decisionBy = "decision_by", soldPrice = "sold_price"
+        case soldVia = "sold_via", buyNowPrice = "buy_now_price", quantitySold = "quantity_sold"
     }
 
-    public init(status: String, currentBid: Double = 0, bidCount: Int = 0, endsAt: String? = nil) {
-        self.status = status; self.currentBid = currentBid; self.bidCount = bidCount; self.endsAt = endsAt
+    public init(id: Int64 = 0, status: String, currentBid: Double = 0, bidCount: Int = 0, endsAt: String? = nil) {
+        self.id = id; self.status = status; self.currentBid = currentBid; self.bidCount = bidCount; self.endsAt = endsAt
         reserveMet = false; reserveNear = false; hasReserve = false; quantity = 1; quantitySold = 0; rev = 0
     }
 
@@ -173,6 +177,7 @@ public struct LiveState: Decodable, Sendable, Hashable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.or(.id, 0)
         status = c.or(.status, "live")
         currentBid = c.amount(.currentBid) ?? 0
         bidCount = c.or(.bidCount, 0)
@@ -180,20 +185,21 @@ public struct LiveState: Decodable, Sendable, Hashable {
         reserveMet = c.or(.reserveMet, false)
         reserveNear = c.or(.reserveNear, false)
         hasReserve = c.or(.hasReserve, false)
-        leaderId = c.maybe(.leaderId)
-        winnerId = c.maybe(.winnerId)
+        leader = c.maybe(.leader)
+        winner = c.maybe(.winner)
         decisionBy = c.maybe(.decisionBy)
         soldPrice = c.amount(.soldPrice)
         soldVia = c.maybe(.soldVia)
         buyNowPrice = c.amount(.buyNowPrice)
-        serverTime = c.maybe(.serverTime)
         quantity = c.or(.quantity, 1)
         quantitySold = c.or(.quantitySold, 0)
         rev = c.or(.rev, 0)
+        bids = c.maybe(.bids)
     }
 
-    /// What the page loaded, before the first copy from the edge.
+    /// What the page loaded, before anything's changed.
     public init(_ lot: CardLot, _ trade: ListingTrade) {
+        id = lot.id
         status = lot.status
         currentBid = lot.currentBid ?? 0
         bidCount = lot.bidCount
@@ -201,8 +207,8 @@ public struct LiveState: Decodable, Sendable, Hashable {
         reserveMet = lot.reserveMet
         reserveNear = trade.reserveNear
         hasReserve = lot.hasReserve
-        leaderId = trade.leaderId
-        winnerId = trade.winnerId
+        leader = trade.leader
+        winner = trade.winner
         decisionBy = trade.decisionBy
         soldPrice = lot.soldPrice
         soldVia = trade.soldVia
@@ -248,6 +254,8 @@ public struct LotMe: Decodable, Sendable, Hashable {
     public var myMax: Double?
     public var myAuto: Bool
     public var isLeader: Bool?
+    /// The made-up name their own bids go by on it, so the app knows when it's them in front (migration 177).
+    public var mask: String?
     public var isSeller: Bool
     public var watched: Bool
     public var remindHours: Int?
@@ -289,7 +297,7 @@ public struct LotMe: Decodable, Sendable, Hashable {
     public var priceOffer: MyPriceOffer?
 
     enum CodingKeys: String, CodingKey {
-        case watched, questions, purchases, combine
+        case watched, questions, purchases, combine, mask
         case myMax = "my_max", myAuto = "my_auto", isLeader = "is_leader", isSeller = "is_seller", remindHours = "remind_hours", favouriteSeller = "favourite_seller"
         case invoiceId = "invoice_id", lastOffer = "last_offer", shipTo = "ship_to", watchOffer = "watch_offer"
         case fixedOffer = "fixed_offer", fixedAsk = "fixed_ask", priceOffer = "price_offer"
@@ -300,6 +308,7 @@ public struct LotMe: Decodable, Sendable, Hashable {
         myMax = c.amount(.myMax)
         myAuto = c.or(.myAuto, false)
         isLeader = c.maybe(.isLeader)
+        mask = c.maybe(.mask)
         isSeller = c.or(.isSeller, false)
         watched = c.or(.watched, false)
         remindHours = c.maybe(.remindHours)
@@ -371,8 +380,10 @@ public struct BidAnswer: Decodable, Sendable, Hashable {
     /// Whether bidding has met the reserve (true without one).
     public var reserveMet: Bool
     public var live: LiveState?
+    /// The name the member's own bids go by on it.
+    public var mask: String?
 
-    enum CodingKeys: String, CodingKey { case status, extended, live, currentBid = "current_bid", endsAt = "ends_at", reserveMet = "reserve_met" }
+    enum CodingKeys: String, CodingKey { case status, extended, live, mask, currentBid = "current_bid", endsAt = "ends_at", reserveMet = "reserve_met" }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -382,6 +393,7 @@ public struct BidAnswer: Decodable, Sendable, Hashable {
         extended = c.or(.extended, false)
         reserveMet = c.or(.reserveMet, true)
         live = c.maybe(.live)
+        mask = c.maybe(.mask)
     }
 
     public var leading: Bool { status == "leading" }

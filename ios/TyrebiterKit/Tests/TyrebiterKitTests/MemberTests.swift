@@ -26,7 +26,7 @@ struct MemberTests {
         #expect(noted.note == "Ask about the tow bar" && noted.reminder == 12 && noted.watched)
         #expect(w.items.contains { !$0.remind && $0.reminder == nil })
         let bid = try #require(w.items.first { $0.myMax != nil })
-        #expect(bid.leaderId == "00000000-0000-4000-8000-00000000f1a5" && bid.lot.status == "live" && (bid.lot.currentBid ?? 0) > 0)
+        #expect(bid.leader == "Oure Snavi" && bid.mask == bid.leader && bid.winner == nil && bid.lot.status == "live" && (bid.lot.currentBid ?? 0) > 0)
         #expect(w.searches.first?.label == "Toyota · Cars · Under $30,000")
         #expect(w.searches.first?.queryString == "cat=cars&make=Toyota&max=30000")
         #expect(w.sellers.first?.live == 1 && w.sellers.first?.summary.total == 0)
@@ -83,8 +83,7 @@ struct MemberTests {
 struct WatchBoardTests {
     @Test func tabsCountsAndOrder() throws {
         let w = try JSONDecoder().decode(Watchlist.self, from: try Fixture.api("watchlist.json"))
-        let me = "00000000-0000-4000-8000-00000000f1a5"
-        let board = WatchBoard(items: w.items, userId: me, now: Words.instant("2026-12-18T06:00:00Z")!)
+        let board = WatchBoard(items: w.items, now: Words.instant("2026-12-18T06:00:00Z")!)
         #expect(board.visible.count == 3)
         let c = board.counts
         #expect(c["all"] == 3 && c["winning"] == 1 && c["outbid"] == 0 && c["won"] == 0 && c["lost"] == 0)
@@ -100,11 +99,25 @@ struct WatchBoardTests {
         #expect(board.live("all", sort: "added").first?.id == w.items.first?.id)
         #expect(board.shown("winning").count == 1 && board.shown("won").isEmpty && board.finished("all", sort: "ending").isEmpty)
         // a day later, after they've all closed: nothing's live, and their results
-        let later = WatchBoard(items: w.items, userId: me, now: Words.instant("2027-01-30T00:00:00Z")!)
+        let later = WatchBoard(items: w.items, now: Words.instant("2027-01-30T00:00:00Z")!)
         #expect(later.live("all", sort: "ending").isEmpty && later.finished("all", sort: "ending").count == 3)
         #expect(later.state(w.items[0]).t == "Closing" && later.result(w.items[0]).hasPrefix("Closed at $"))
-        // signed in as someone else, the bid's leader isn't them
-        #expect(WatchBoard(items: w.items, userId: "someone-else", now: board.now).counts["outbid"] == 1)
-        #expect(WatchBoard(items: w.items, userId: "someone-else", now: board.now).outbid.count == 1)
+        // someone else goes in front, and the row says so as it's told: a newer copy, never an older one
+        var items = w.items
+        let i = try #require(items.firstIndex { $0.myMax != nil })
+        var news = LiveState(id: items[i].id, status: "live", currentBid: 4200, bidCount: 14, endsAt: items[i].lot.endsAt)
+        news.leader = "Lusa Tino"
+        news.rev = items[i].lot.rev + 2
+        items[i].apply(news)
+        let told = WatchBoard(items: items, now: board.now)
+        #expect(told.counts["outbid"] == 1 && told.outbid.count == 1 && told.state(items[i]).k == "outbid" && items[i].lot.currentBid == 4200 && items[i].lot.bidCount == 14)
+        var older = news
+        older.rev -= 1
+        older.leader = "Oure Snavi"
+        items[i].apply(older)
+        #expect(items[i].leader == "Lusa Tino")
+        // (another listing's news isn't this one's)
+        items[i].apply(LiveState(id: 1, status: "sold"))
+        #expect(items[i].lot.status == "live")
     }
 }

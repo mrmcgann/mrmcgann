@@ -72,11 +72,10 @@ private struct LotPage: View {
         _bid = State(initialValue: BidModel(listing, now: now, step: step, bids: false))
     }
 
-    private var who: String? { wrist.glance?.member.id }
     private var lot: CardLot { listing.lot }
     private var live: LiveState { bid.box.live }
     private var buy: BuyWords? { wrist.words.buy }
-    private var side: BidSide { bid.side(who) }
+    private var side: BidSide { bid.side }
     private var open: Bool { live.status == "live" && !bid.ended }
     private var stolen: Bool { open && listing.background?.isStolen == true }
     private var watching: Bool { watched ?? bid.me?.watched ?? wrist.glance?.items.first { $0.id == lot.id }?.watched ?? false }
@@ -103,8 +102,17 @@ private struct LotPage: View {
             activity.title = lot.title
             activity.webpageURL = wrist.web("/lot/\(lot.id)")
         }
-        // the price as it moves, while it's looked at
-        .task(id: phase) { if phase == .active { await bid.run(wrist.api, clock: wrist.now) } }
+        // each bid as it's made, while it's looked at (nobody bids on an asking price)
+        .task(id: phase == .active) { if phase == .active, !lot.isAsking { await bid.run(wrist.prices, wrist.api, clock: wrist.now) } }
+        .onAppear {
+            let words = buy?.bid ?? WordSet(), bidding = wrist.bidding
+            bid.spoken = { [weak model = bid] v in
+                model.map { Words.bidSaid(words["current"], bid: v.currentBid, bids: v.bidCount, tag: bidding.tag($0.side)) } ?? ""
+            }
+        }
+        .onChange(of: listing.lot) { bid.seed(listing, now: wrist.now()) }
+        // closed, or sold: the listing again, and their side of it (what they've bought)
+        .onChange(of: live.status) { Task { await changed() } }
         .task {
             await bid.loadMe(wrist.api, signedIn: true)
             await bid.ask(wrist.api)
@@ -113,7 +121,7 @@ private struct LotPage: View {
         .onChange(of: bid.asked, initial: true) { _, step in take(step) }
         .sheet(item: $sheet) { which in
             switch which {
-            case .bid: BidScreen(listing: listing, model: bid, who: who) { await changed() }
+            case .bid: BidScreen(listing: listing, model: bid) { await changed() }
             case let .buy(way): BuyScreen(listing: listing, model: bid, way: way) { await changed() }
             }
         }
@@ -147,7 +155,7 @@ private struct LotPage: View {
             }
         } else {
             Text(wrist.w["closed"]).font(Txt.strong).foregroundStyle(Palette.muted)
-            if bid.mine(who), !lot.isBuyOnly { bought }
+            if bid.mine, !lot.isBuyOnly { bought }
         }
     }
 
@@ -281,7 +289,6 @@ private struct LotPage: View {
     /// They bid, bought or answered: their side of it, the listing, and the first screen's lists.
     private func changed() async {
         await bid.loadMe(wrist.api, signedIn: true)
-        await bid.sync(wrist.api)
         await reload()
         await wrist.load()
     }

@@ -221,8 +221,9 @@ extension Words {
     // MARK: the watchlist
 
     /// Where a listing on the watchlist stands for this member (watchState()): its key, its words and its colour.
-    public static func watchState(status: String, endsAt: String?, myMax: Double?, leaderId: String?, winnerId: String?, userId: String?, now: Date,
-                                  method: String? = nil, soldPrice: Double? = nil, askingLabel: String = "Asking price", buyLabel: String = "Buy Now") -> (k: String, t: String, tone: String) {
+    public static func watchState(status: String, endsAt: String?, myMax: Double?, leader: String?, winner: String?, mask: String?, invoiceId: String? = nil,
+                                  now: Date, method: String? = nil, soldPrice: Double? = nil, askingLabel: String = "Asking price", buyLabel: String = "Buy Now") -> (k: String, t: String, tone: String) {
+        let leading = LiveRules.leading(leader: leader, mask: mask), won = LiveRules.won(winner: winner, mask: mask, invoiceId: invoiceId)
         // Buy Now only (migration 89): nobody bids; it's bought until they've all sold, it ends, or its seller takes it down
         if method == "buynow" {
             let listed = status == "live" && (endsAt == nil || (instant(endsAt).map { $0 > now } ?? false))
@@ -232,17 +233,16 @@ extension Words {
         // an asking price (migration 64): nobody bids; it's listed, then it ends or its seller takes it down. It sells here
         // only by an offer (migration 150)
         if method == "classified" {
-            if status == "sold" { return winnerId == (userId ?? "\u{0}") ? ("won", "You bought it", "var(--mint)") : ("sold", "Sold", "var(--panel2)") }
+            if status == "sold" { return won ? ("won", "You bought it", "var(--mint)") : ("sold", "Sold", "var(--panel2)") }
             let listed = status == "live" && (endsAt == nil || (instant(endsAt).map { $0 > now } ?? false))
             return listed ? ("watch", askingLabel, "#FFFFFF") : ("passed", status == "cancelled" ? "Taken down" : "Ended", "var(--panel2)")
         }
         let bid = myMax != nil
-        let me = userId ?? "\u{0}"
         switch status {
         case "sold":
-            return winnerId == me ? ("won", (soldPrice ?? 0) > 0 ? "You won" : "You bought it", "var(--mint)") : (bid ? "lost" : "sold", bid ? "Didn't win" : "Sold", "var(--panel2)")
+            return won ? ("won", (soldPrice ?? 0) > 0 ? "You won" : "You bought it", "var(--mint)") : (bid ? "lost" : "sold", bid ? "Didn't win" : "Sold", "var(--panel2)")
         case "referred":
-            return leaderId == me ? ("referred", "Your bid is with the seller", "var(--sun)") : (bid ? "lost" : "referred", "Referred to the seller", "var(--panel2)")
+            return leading ? ("referred", "Your bid is with the seller", "var(--sun)") : (bid ? "lost" : "referred", "Referred to the seller", "var(--panel2)")
         case "offers":
             return ("offers", "Offers open", "var(--sun)")
         case "passed", "cancelled":
@@ -253,7 +253,7 @@ extension Words {
         let live = status == "live" && (endsAt == nil || (instant(endsAt).map { $0 > now } ?? false))
         if !live { return ("ended", "Closing", "var(--panel2)") }
         if !bid { return ("watch", "Not bid yet", "#FFFFFF") }
-        return leaderId == me ? ("winning", "You're winning", "var(--mint)") : ("outbid", "Outbid", "var(--berry)")
+        return leading ? ("winning", "You're winning", "var(--mint)") : ("outbid", "Outbid", "var(--berry)")
     }
 
     /// A closed listing's result on the watchlist (watchResult()).

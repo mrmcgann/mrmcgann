@@ -43,6 +43,12 @@ struct MyListingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .refreshing { await load() }
         .onAppear { Task { await load() } }
+        // bids as they're made; and once one's closed, or sold, the rest of it
+        .follows(app.prices, { listings?.map(\.followed) ?? [] }) { docs in
+            var more = false
+            for d in docs { if let i = listings?.firstIndex(where: { $0.id == d.id }) { more = listings?[i].apply(d) == true || more } }
+            if more { Task { await load() } }
+        }
     }
 
     @ViewBuilder

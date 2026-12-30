@@ -144,8 +144,9 @@ struct Left: View {
 
     var body: some View {
         let clock = wrist.now
-        TimelineView(.periodic(from: .now, by: 1)) { _ in
-            Text(ends.map { Words.countdown(seconds: Int64($0.timeIntervalSince(clock()).rounded(.down))) } ?? "").monospacedDigit()
+        // (as each second begins by our clock)
+        TimelineView(.periodic(from: wrist.api.clock.second, by: 1)) { _ in
+            Text(ends.map { Words.countdown(seconds: Words.secondsLeft($0, now: clock())) } ?? "").monospacedDigit()
         }
     }
 }

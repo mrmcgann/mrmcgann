@@ -45,6 +45,8 @@ struct TyrebiterApp: App {
                     await member.start()
                     await Push.refresh()
                 }
+                // the cards' prices follow what's on the screen only while somebody's looking
+                .onChange(of: phase, initial: true) { app.cards.active = phase == .active }
                 // what's across the top while Tyrebiter can't be reached, or what's on the screen isn't new
                 .task { app.watchReach() }
                 // it can be again: who's logged in and the app's settings, if they never came

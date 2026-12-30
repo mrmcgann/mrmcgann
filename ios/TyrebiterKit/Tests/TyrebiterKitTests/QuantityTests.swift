@@ -47,7 +47,7 @@ struct QuantityTests {
         #expect(l.lot.isBuyOnly && !l.lot.isAsking && l.lot.quantity == 12 && l.lot.quantitySold == 2 && l.lot.left == 10)
         #expect(l.lot.price == 289 && l.lot.shownPrice == 289 && l.lot.buyNow == nil && l.lot.reserveLabel == nil)
         #expect(l.lot.priceLabel == "Buy Now · 10 available")
-        // the box's copy of it, before the first from the edge, and the edge's own
+        // the box's copy of it, before there's any news of it, and the news
         var box = BidBox(live: LiveState(l.lot, l.trade), startPrice: l.lot.startPrice ?? 0)
         #expect(box.live.quantity == 12 && box.live.left == 10)
         let live = try JSONDecoder().decode(LiveState.self, from: Fixture.api("live-buynow.json"))

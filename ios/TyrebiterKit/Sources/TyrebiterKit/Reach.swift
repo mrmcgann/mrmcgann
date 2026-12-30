@@ -367,7 +367,11 @@ public struct WatchedTransport: Transport {
         return (a.data, a.status)
     }
 
-    public func answer(_ request: APIRequest) async throws -> APIAnswer { try await watched { try await inner.answer(request) } }
+    public func answer(_ request: APIRequest) async throws -> APIAnswer {
+        // (one that's kept waiting on purpose says nothing when it doesn't come)
+        if request.held { return try await inner.answer(request) }
+        return try await watched { try await inner.answer(request) }
+    }
 
     public func send(_ request: APIRequest, gone: @escaping @Sendable (Double) -> Void) async throws -> (Data, Int) {
         let a = try await watched {

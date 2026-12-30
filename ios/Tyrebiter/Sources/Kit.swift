@@ -146,10 +146,36 @@ struct Countdown: View {
     var prefix = ""
 
     var body: some View {
-        let clock = app.now
-        TimelineView(.periodic(from: .now, by: 1)) { _ in
-            Text(prefix + Words.countdown(endsAt, now: clock()))
+        EachSecond { now in
+            Text(prefix + Words.countdown(endsAt, now: now))
                 .monospacedDigit()
+        }
+    }
+}
+
+/// Drawn again as each second begins by our clock, with what time it is then: a countdown ends as its auction does.
+struct EachSecond<Content: View>: View {
+    @Environment(AppModel.self) private var app
+    @ViewBuilder let content: (Date) -> Content
+
+    var body: some View {
+        let clock = app.now
+        TimelineView(.periodic(from: app.api.clock.second, by: 1)) { _ in content(clock()) }
+    }
+}
+
+/// A price that's just moved is lit up for a moment (never for who's asked for less motion).
+private struct LitUp: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var still
+    let moves: Int
+
+    func body(content: Content) -> some View {
+        if still {
+            content
+        } else {
+            content.phaseAnimator([0.0, 0.45], trigger: moves) { price, light in
+                price.padding(.horizontal, 8).background(Palette.sun.opacity(light), in: RoundedRectangle(cornerRadius: 10, style: .continuous)).padding(.horizontal, -8)
+            } animation: { light in light > 0 ? .easeOut(duration: 0.12) : .easeOut(duration: 1.4) }
         }
     }
 }
@@ -269,4 +295,6 @@ private struct Refreshing: ViewModifier {
 extension View {
     func onReturn(_ action: @escaping @MainActor () async -> Void) -> some View { modifier(OnReturn(action: action)) }
     func refreshing(_ action: @escaping @MainActor () async -> Void) -> some View { modifier(Refreshing(action: action)) }
+    /// Lit up for a moment each time `moves` goes up.
+    func litUp(_ moves: Int) -> some View { modifier(LitUp(moves: moves)) }
 }

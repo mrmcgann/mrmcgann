@@ -105,6 +105,27 @@ public enum ToAnswer: Sendable, Hashable, Identifiable {
     }
 }
 
+extension Glance {
+    /// The listings on the first screen, for following them.
+    public var followed: [Followed] { (items.map(\.lot) + [selling.next].compactMap { $0 }).map(\.followed) }
+
+    /// News of them. True when one's closed: what's next is read with the rest.
+    public mutating func apply(_ docs: [LiveState]) -> Bool {
+        var closed = false
+        for d in docs {
+            if let i = items.firstIndex(where: { $0.id == d.id }) {
+                closed = closed || (items[i].lot.status == "live" && d.status != "live")
+                items[i].apply(d)
+            }
+            if let next = selling.next, next.id == d.id {
+                closed = closed || (next.status == "live" && d.status != "live")
+                selling.next = next.now(d)
+            }
+        }
+        return closed
+    }
+}
+
 /// The glance laid out, as things are at `now`.
 public struct GlanceBoard: Sendable {
     public let glance: Glance
@@ -114,7 +135,7 @@ public struct GlanceBoard: Sendable {
     public init(_ glance: Glance, now: Date) {
         self.glance = glance
         self.now = now
-        board = WatchBoard(items: glance.items, userId: glance.member.id, now: now)
+        board = WatchBoard(items: glance.items, now: now)
     }
 
     /// The listing's state for this member, as the watchlist has it: "winning", "outbid", "watch"…

@@ -15,8 +15,7 @@ struct BidPanel: View {
 
     private var lot: CardLot { listing.lot }
     private var buy: BuyWords? { app.words.buy }
-    private var uid: String? { member.me?.user?.id }
-    private var side: BidSide { model.side(uid) }
+    private var side: BidSide { model.side }
 
     var body: some View {
         let v = model.box.live
@@ -105,6 +104,7 @@ struct BidPanel: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(buy?.bid[v.status == "sold" ? "soldFor" : v.bidCount > 0 ? "current" : "start"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
                     Text(Words.money(model.box.shownPrice)).font(Txt.jakarta("ExtraBold", 34, .largeTitle)).tracking(-1.5).foregroundStyle(Palette.ink)
+                        .litUp(model.moves)
                 }
             }
             Spacer()
@@ -195,7 +195,7 @@ struct BidPanel: View {
         let closed = buy?.closed ?? WordSet()
         switch v.status {
         case "sold":
-            let mine = model.mine(uid)
+            let mine = model.mine
             softBox(mine ? Palette.mint : Palette.panel) {
                 Text(Words.soldLine(mine: mine, price: v.soldPrice)).font(Txt.strong).foregroundStyle(Palette.ink)
                 if mine, let invoice = model.me?.invoiceId {
@@ -207,7 +207,7 @@ struct BidPanel: View {
                 }
             }
         case "referred":
-            let leading = model.leading(uid)
+            let leading = model.leading
             softBox(Palette.sun) {
                 Text(leading ? closed["referredMine"] : closed["referred"]).font(Txt.strong).foregroundStyle(Palette.ink)
                 Text(Words.referredLine(leading: leading, bid: v.currentBid, decisionBy: v.decisionBy)).font(Txt.muted).foregroundStyle(Palette.ink)
@@ -338,11 +338,10 @@ struct BidPanel: View {
         do {
             let answer = try await app.api.bid(lot.id, max: max, auto: auto)
             model.sheet = nil
-            model.placed(answer, max: max, auto: auto)
+            model.placed(answer, max: max, auto: auto, now: app.now())
             let went = app.bidding.done(answer, max: max, auto: auto)
             model.msg = Say(ok: went.ok, text: went.text)
             await changed()
-            await model.sync(app.api)
         } catch let f as APIFailure where f.isTerms {
             model.sheet = .terms
         } catch {
@@ -359,10 +358,9 @@ struct BidPanel: View {
         defer { model.busy = false }
         model.msg = nil
         do {
-            model.withdrawn(try await app.api.withdrawBid(lot.id))
+            model.withdrawn(try await app.api.withdrawBid(lot.id), now: app.now())
             model.msg = Say(ok: true, text: buy?.bid["withdrawn"] ?? "")
             await changed()
-            await model.sync(app.api)
         } catch {
             model.msg = Say(ok: false, text: member.words(error))
         }
@@ -520,16 +518,14 @@ struct BidLine: View {
     }
 }
 
-/// The time left to a moment on this phone's clock (the listing's close, less the gap to the server's clock), in
-/// words as the listing counts it down: "6 days, 3 hours, 0 minutes".
+/// The time left to a moment by our clock (the listing's close), in words as the listing counts it down:
+/// "6 days, 3 hours, 0 minutes".
 struct CountdownTo: View {
-    @Environment(AppModel.self) private var app
     let end: Date?
 
     var body: some View {
-        let clock = app.now
-        TimelineView(.periodic(from: .now, by: 1)) { _ in
-            Text(end.map { Words.timeLeft(seconds: Int64($0.timeIntervalSince(clock()).rounded(.down))) } ?? "–")
+        EachSecond { now in
+            Text(end.map { Words.timeLeft(seconds: Words.secondsLeft($0, now: now)) } ?? "–")
                 .monospacedDigit()
         }
     }

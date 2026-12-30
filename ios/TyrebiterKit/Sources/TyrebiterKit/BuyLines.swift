@@ -344,6 +344,12 @@ extension Words {
         return ay == ny ? "\(ad) \(month), \(time)" : "\(ad) \(month) \(ay), \(time)"
     }
 
+    /// What VoiceOver says as bids come in, for who can't see the price move: what it is now, how many bids, and where theirs
+    /// stands (bidSaid(); `label`: shared.json's bid words' "current", `tag`: Bidding.tag()).
+    public static func bidSaid(_ label: String, bid: Double, bids: Int, tag: String?) -> String {
+        "\(label) \(money(bid)), \(bids) \(bids == 1 ? "bid" : "bids").\(tag.flatMap { $0.isEmpty ? nil : " \($0.replacingOccurrences(of: " · ", with: ", "))." } ?? "")"
+    }
+
     /// When a bid was made: to the second today (a close finish is seconds apart), else its day too (bidWhen()).
     public static func bidWhen(_ iso: String?, zone: TimeZone = .current, now: Date = Date()) -> String {
         whenOn(iso, zone: zone, now: now, seconds: true)
@@ -351,12 +357,10 @@ extension Words {
 }
 
 /// A listing's bid box as the website's works it out (BidPanel in web/src/app/shared/bid-panel.ts): the price shown,
-/// the next bid, Buy Now while it's there and bidding hasn't passed it, whether it's closed on the server's clock, and who leads.
+/// the next bid, Buy Now while it's there and bidding hasn't passed it, whether it's closed by our clock (ServerClock), and who leads.
 public struct BidBox: Sendable, Equatable {
     public var live: LiveState
     public var startPrice: Double
-    /// The server's clock less this phone's, from the last copy (so the countdown agrees with the close).
-    public var skew: TimeInterval = 0
 
     public init(live: LiveState, startPrice: Double) {
         self.live = live
@@ -385,32 +389,32 @@ public struct BidBox: Sendable, Equatable {
         BidSide(bid: live.currentBid, bids: live.bidCount, start: startPrice, reserve: reserveOpen, buyNow: buyNow, leading: leading, max: max, auto: auto)
     }
 
-    /// When it closes, on this phone's clock.
-    public var endsAt: Date? { Words.instant(live.endsAt).map { $0.addingTimeInterval(-skew) } }
+    /// When it closes, by our clock.
+    public var endsAt: Date? { Words.instant(live.endsAt) }
 
-    /// Closed: not live any more, or past its close on the server's clock.
+    /// Closed: not live any more, or past its close by our clock (`now`: ServerClock's).
     public func ended(now: Date) -> Bool {
         if live.status != "live" { return true }
         guard let end = endsAt else { return false }
         return end <= now
     }
 
-    public func leading(userId: String?) -> Bool { userId.map { live.leaderId == $0 } ?? false }
+    /// Whether the member's in front, by the name their own bids go by on it.
+    public func leading(mask: String?) -> Bool { LiveRules.leading(leader: live.leader, mask: mask) }
 
     /// Bought by this member (they won it, or they have its purchase).
-    public func mine(userId: String?, invoiceId: String?) -> Bool { (userId.map { live.winnerId == $0 } ?? false) || invoiceId != nil }
+    public func mine(mask: String?, invoiceId: String?) -> Bool { LiveRules.won(winner: live.winner, mask: mask, invoiceId: invoiceId) }
 
     /// A copy from before the one shown (the edge keeps one for a second or two), by the listing's change number
     /// (olderCopy(), migration 152): never shown over it, so neither the price nor who leads goes backwards.
     public func older(_ next: LiveState) -> Bool { next.rev < live.rev }
 
-    /// A newer copy from the edge (or a bid's answer), never an older one. True when it changed.
+    /// News of it (or a bid's answer), never an older copy. True when it changed.
     @discardableResult
-    public mutating func apply(_ next: LiveState, now: Date = Date()) -> Bool {
-        if let t = Words.instant(next.serverTime) { skew = t.timeIntervalSince(now) }
+    public mutating func apply(_ next: LiveState) -> Bool {
         if older(next) { return false }
         var merged = next
-        merged.serverTime = nil
+        merged.bids = nil
         if merged == live { return false }
         live = merged
         return true

@@ -29,5 +29,20 @@ export function clockTuned(was: ClockRange | null, sent: number, got: number, sa
   return { low: Math.max(low, was.low), high: Math.min(high, was.high) };
 }
 
+/** What a device knows of our clock, and whether it's had it from us to the thousandth of a second. */
+export interface OurClock extends ClockRange { exact: boolean }
+
+/**
+ * What it knows after an answer to a question sent at `sent` that came at `got`, by its steady clock, from the answer's X-Now, Date
+ * and Cache-Control. Once we've said it exactly an ordinary date adds nothing; and an answer a device is let keep may be its own copy,
+ * from a while ago.
+ */
+export function clockHeard(was: OurClock | null, sent: number, got: number, now: string | null | undefined, date: string | null | undefined, cache: string | null | undefined): OurClock | null {
+  const said = clockSaid(now, date);
+  if (!said || (was?.exact && !said.exact) || /max-age=[1-9]/.test(cache ?? "")) return was;
+  const next = clockTuned(said.exact === was?.exact ? was : null, sent, got, said);
+  return next === was ? was : { ...next, exact: said.exact };
+}
+
 /** What to add to the device's steady clock for the time by ours. */
 export const clockAhead = (c: ClockRange): number => (c.low + c.high) / 2;

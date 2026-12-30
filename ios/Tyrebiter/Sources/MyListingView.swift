@@ -70,6 +70,12 @@ struct MyListingView: View {
         .navigationTitle(words["eyebrow"])
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { Task { await load() } }
+        // its bids as they're made; and once it's closed, or some have sold, the rest of it
+        .follows(app.prices, bids: true, { listing.map { [$0.followed] } ?? [] }) { docs in
+            var more = false
+            for d in docs { more = listing?.apply(d) == true || more }
+            if more { Task { await load() } }
+        }
         .quickLookPreview($invoiceFile)
     }
 

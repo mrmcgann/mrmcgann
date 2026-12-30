@@ -86,6 +86,9 @@ public struct APIRequest: Sendable, Equatable {
     public var once = false
     /// Beside what's on the screen (the app's settings, the ads), so it says nothing about how old that is.
     public var beside = false
+    /// Kept waiting on purpose until there's something to say (LivePrices): one that doesn't come says nothing about whether
+    /// we're answering.
+    public var held = false
     /// How long it gets (seconds), when that isn't the usual 20.
     public var seconds: Double?
     /// How long there is for all of it, however often it's sent (what's typed in an alert goes from behind the lock screen, where
@@ -192,13 +195,40 @@ private final class Going: NSObject, URLSessionTaskDelegate {
 }
 #endif
 
+/// A request that's dropped as soon as nobody's waiting for it.
+private final class Dropped: @unchecked Sendable {
+    private let lock = NSLock()
+    private var task: URLSessionDataTask?
+    private var gone = false
+
+    func hold(_ task: URLSessionDataTask) {
+        let late = lock.withLock {
+            self.task = task
+            return gone
+        }
+        if late { task.cancel() }
+    }
+
+    func drop() {
+        lock.withLock {
+            gone = true
+            return task
+        }?.cancel()
+    }
+}
+
 /// The network. No Origin header, so the API treats it as an app: a session comes back in the answer, never as cookies.
 public struct URLSessionTransport: Transport {
     /// Where the last good copy of what anyone can see is kept (what's for sale, never a member's own), for when there's no
     /// new one; nil keeps none. The device clears it when it's short of room.
     let copies: URLCache?
+    /// Told what time it is by every answer (build 25).
+    let clock: ServerClock?
 
-    public init(copies: URLCache? = nil) { self.copies = copies }
+    public init(copies: URLCache? = nil, clock: ServerClock? = nil) {
+        self.copies = copies
+        self.clock = clock
+    }
 
     private static func ready(_ request: APIRequest, seconds: TimeInterval) -> URLRequest {
         var r = URLRequest(url: request.url, timeoutInterval: seconds)
@@ -226,18 +256,26 @@ public struct URLSessionTransport: Transport {
     public func answer(_ request: APIRequest) async throws -> APIAnswer {
         var r = Self.ready(request, seconds: request.seconds ?? 20)
         r.httpBody = request.body
-        let ready = r
-        return try await withCheckedThrowingContinuation { done in
-            URLSession.shared.dataTask(with: ready) { data, response, error in
-                if let error { done.resume(throwing: error); return }
-                let http = response as? HTTPURLResponse
-                var headers: [String: String] = [:]
-                for (k, v) in http?.allHeaderFields ?? [:] {
-                    if let k = k as? String, let v = v as? String { headers[k.lowercased()] = v }
+        if request.held { r.cachePolicy = .reloadIgnoringLocalCacheData }
+        let ready = r, clock = clock, sent = clock?.steady() ?? 0
+        // one that's asked for again in a moment anyway is let go of with whatever was asking
+        let going = request.once && request.method == "GET" ? Dropped() : nil
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { done in
+                let task = URLSession.shared.dataTask(with: ready) { data, response, error in
+                    if let error { done.resume(throwing: error); return }
+                    let http = response as? HTTPURLResponse
+                    var headers: [String: String] = [:]
+                    for (k, v) in http?.allHeaderFields ?? [:] {
+                        if let k = k as? String, let v = v as? String { headers[k.lowercased()] = v }
+                    }
+                    clock?.heard(headers, sent: sent)
+                    done.resume(returning: APIAnswer(data: data ?? Data(), status: http?.statusCode ?? 0, headers: headers))
                 }
-                done.resume(returning: APIAnswer(data: data ?? Data(), status: http?.statusCode ?? 0, headers: headers))
-            }.resume()
-        }
+                task.resume()
+                going?.hold(task)
+            }
+        } onCancel: { going?.drop() }
     }
 
     /// When a copy came, beside it.
@@ -272,13 +310,16 @@ public struct TyrebiterAPI: Sendable {
     /// Where a new access token comes from once one's run out (given the one that was refused): the watch asks its iPhone
     /// (WristReply). Nil, as on the iPhone: the API itself, with the refresh token.
     let renew: (@Sendable (String) async -> RefreshAnswer)?
+    /// What time it is by the API's clock, as its answers say (the transport tells it).
+    public let clock: ServerClock
 
     public init(site: URL, transport: any Transport = URLSessionTransport(), auth: Auth = Auth(store: MemoryTokenStore()), device: String? = nil,
-                renew: (@Sendable (String) async -> RefreshAnswer)? = nil) {
+                clock: ServerClock = ServerClock(), renew: (@Sendable (String) async -> RefreshAnswer)? = nil) {
         self.site = site
         self.transport = transport
         self.auth = auth
         self.device = device
+        self.clock = clock
         self.renew = renew
     }
 

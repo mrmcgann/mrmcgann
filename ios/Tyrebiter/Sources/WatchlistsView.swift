@@ -17,6 +17,13 @@ final class WatchlistModel {
         }
     }
 
+    /// News of what's on the list. True when one they've bid on has closed.
+    func heard(_ docs: [LiveState]) -> Bool {
+        var closed = false
+        for d in docs { update(d.id) { closed = $0.apply(d) || closed } }
+        return closed
+    }
+
     /// Off the list on screen straight away (and back if the API says no).
     func remove(_ id: Int64) -> WatchItem? {
         guard let i = data?.items.firstIndex(where: { $0.id == id }) else { return nil }
@@ -87,14 +94,19 @@ struct WatchlistsView: View {
         .overlay(alignment: .bottom) { toastView }
         .refreshing { await model.load(app.api, member) }
         .task { await model.load(app.api, member) }
-        // back in the app: prices, and what's new on their saved searches, have moved on
+        // back in the app: what's new on their saved searches has moved on, and what's closed
         .onReturn { await model.load(app.api, member) }
+        // each price as it changes; once one they've bid on closes, what they've bought or can do next is read with the rest
+        .follows(app.prices, { model.data?.items.map(\.lot.followed) ?? [] }) { docs in
+            if model.heard(docs) { Task { await model.load(app.api, member) } }
+        }
         .task { await app.loadAds() }
         .sheet(item: $noting) { item in
             NoteSheet(item: item) { text in model.update(item.id) { $0.note = text.isEmpty ? nil : text } }
         }
         .sheet(item: $bidding) { item in
-            QuickBidSheet(item: item) { answer, max, auto in
+            // (as it is now: its price moves while they're choosing)
+            QuickBidSheet(item: model.data?.items.first { $0.id == item.id } ?? item) { answer, max, auto in
                 bidding = nil
                 placed(item, answer, max, auto)
             } terms: {
@@ -115,13 +127,12 @@ struct WatchlistsView: View {
         model.update(item.id) { x in
             x.myMax = max
             x.myAuto = auto
-            x.lot = x.lot.now(answer.live)
-            if let live = answer.live { x.leaderId = live.leaderId }
+            x.mask = answer.mask ?? x.mask
+            if let live = answer.live { x.apply(live) }
         }
         say("\(item.lot.title): \(app.bidding.done(answer, max: max, auto: auto).text)")
         Task {
             await member.load()
-            try? await Task.sleep(for: .seconds(1))
             await model.load(app.api, member)
         }
     }
@@ -130,7 +141,7 @@ struct WatchlistsView: View {
 
     @ViewBuilder
     private func watchlist(_ data: Watchlist) -> some View {
-        let board = WatchBoard(items: data.items, userId: member.me?.user?.id, now: app.now())
+        let board = WatchBoard(items: data.items, now: app.now())
         let counts = board.counts
         Text(board.summary).font(Txt.muted).foregroundStyle(Palette.muted)
         if tab == "all" && !board.outbid.isEmpty {
@@ -447,7 +458,7 @@ struct WatchCard: View {
             }
             .buttonStyle(PressStyle())
         } else if state.k == "winning" {
-            PillButton(title: app.bidding.button(item.side(userId: member.me?.user?.id), auto: true), kind: .white, height: 44, action: bid)
+            PillButton(title: app.bidding.button(item.side, auto: true), kind: .white, height: 44, action: bid)
                 .overlay(Capsule().stroke(Palette.line, lineWidth: 1))
         } else {
             PillButton(title: "Bid \(Words.money(Words.nextBid(currentBid: item.lot.currentBid ?? 0, bidCount: item.lot.bidCount, startPrice: item.lot.startPrice ?? 0)))",
@@ -583,7 +594,7 @@ struct QuickBidSheet: View {
     @State private var confirming = false
     @State private var error: String?
 
-    private var side: BidSide { item.side(userId: member.me?.user?.id) }
+    private var side: BidSide { item.side }
 
     /// "Current bid $400, your auto-bid $900."
     private var now: String {
@@ -593,6 +604,12 @@ struct QuickBidSheet: View {
     }
 
     var body: some View {
+        // an amount bidding's passed gives way to the next one (never while they're confirming it)
+        pages.onChange(of: side) { _, now in draft.keep(now) }
+    }
+
+    @ViewBuilder
+    private var pages: some View {
         if confirming {
             ConfirmBidSheet(title: item.lot.title, sellerType: item.sellerType, side: side, typed: draft.typed(side), auto: draft.auto(side)) {
                 await place()

@@ -387,9 +387,11 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
     public var sales: [MySale]
     /// A vehicle's background check, with its seller's side of it (migration 157: seller_background()).
     public var background: SellerBackground?
+    /// Which copy of it this is: up by one each time something a screen shows of it changes (migration 177).
+    public var rev: Int64
 
     enum CodingKeys: String, CodingKey {
-        case id, title, status, category, backdrop, state, views, method, package, extras, watchers, bids, offers, sale, fees, given, feedback, ended, relist
+        case id, title, status, category, backdrop, state, views, method, package, extras, watchers, bids, offers, sale, fees, given, feedback, ended, relist, rev
         case fixedOffer = "fixed_offer", priceOffers = "price_offers"
         case quantity, sales, quantitySold = "quantity_sold", background
         case vehicleType = "vehicle_type", coverUrl = "cover_url", currentBid = "current_bid", startPrice = "start_price", soldPrice = "sold_price"
@@ -445,6 +447,32 @@ public struct MyListing: Decodable, Sendable, Hashable, Identifiable {
         quantitySold = Int(c.amount(.quantitySold) ?? 0)
         sales = c.or(.sales, [])
         background = c.maybe(.background)
+        rev = c.or(.rev, 0)
+    }
+
+    /// The copy this screen has, for following it.
+    public var followed: Followed { Followed(id: id, rev: rev, status: status, method: method, endsAt: Words.instant(endsAt)) }
+
+    /// The listing as it is now, from news of it: never an older copy than the one shown. True when it's closed, some have sold, or
+    /// a bid's gone past an offer: who to, and what's next, are read with the rest of the page.
+    @discardableResult
+    public mutating func apply(_ live: LiveState) -> Bool {
+        guard live.id == id, live.rev >= rev else { return false }
+        let more = live.status != status || live.quantitySold != quantitySold || (!(priceOffers?.open ?? []).isEmpty && live.bidCount != bidCount)
+        status = live.status
+        currentBid = live.currentBid
+        bidCount = live.bidCount
+        endsAt = live.endsAt ?? endsAt
+        hasReserve = live.hasReserve
+        reserveMet = live.reserveMet
+        soldPrice = live.soldPrice
+        decisionBy = live.decisionBy
+        buyNowPrice = live.buyNowPrice
+        quantity = live.quantity
+        quantitySold = live.quantitySold
+        if let last = live.bids { bids = LiveRules.bidsNow(last, had: bids) }
+        rev = live.rev
+        return more
     }
 
     /// An asking price (migration 64): its price, marked sold or taken down by its seller, renewed when it runs its time.

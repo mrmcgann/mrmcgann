@@ -106,7 +106,7 @@ struct PriceWaysTests {
          {"id":2,"title":"b","status":"live","method":"classified","price_type":"plus_gst","asking_price":49500,"watched":true},
          {"id":3,"title":"c","status":"live","method":"classified","asking_price":60000,"watched":true}]
         """.utf8))
-        let board = WatchBoard(items: items, userId: "u", now: Date())
+        let board = WatchBoard(items: items, now: Date())
         #expect(board.live("all", sort: "low").map(\.id) == [2, 3, 1] && board.live("all", sort: "high").map(\.id) == [3, 2, 1])
     }
 }

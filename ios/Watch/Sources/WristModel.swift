@@ -28,18 +28,24 @@ final class WristModel {
     let api: TyrebiterAPI
     let shared: Shared
     let site: URL
-    /// The clock the screens read (fixed in the pictures).
+    /// The clock the screens read: ours, not the watch's (ServerClock), so a countdown ends when the auction does (fixed in the
+    /// pictures).
     let now: @Sendable () -> Date
+    /// Prices as they change, for what's on the screen; none in the pictures.
+    let prices: LivePrices?
     /// Asks the iPhone for a pass; nil when it's out of reach.
     private let ask: @Sendable (String?) async -> WristReply?
     private var reading = false
     private var presses = 0
 
-    init(api: TyrebiterAPI, shared: Shared, site: URL, now: @escaping @Sendable () -> Date = { Date() }, ask: @escaping @Sendable (String?) async -> WristReply?) {
+    init(api: TyrebiterAPI, shared: Shared, site: URL, now: (@Sendable () -> Date)? = nil, ask: @escaping @Sendable (String?) async -> WristReply?) {
         self.api = api
         self.shared = shared
         self.site = site
-        self.now = now
+        let clock = api.clock
+        let ours: @Sendable () -> Date = { clock.now }
+        self.now = now ?? ours
+        prices = now == nil ? shared.words.live.map { LivePrices(api: api, rules: $0) } : nil
         self.ask = ask
     }
 
@@ -52,9 +58,11 @@ final class WristModel {
         }
         let ask: @Sendable (String?) async -> WristReply? = { refused in await PhoneLink.ask(refused: refused) }
         // asked again when an answer doesn't come, and a bid only ever placed once however often it's sent (src/lib/steady.ts)
-        let transport: any Transport = shared.words.steady.map { SteadyTransport(URLSessionTransport(), steady: Steady(words: $0)) } ?? URLSessionTransport()
+        // and what time it is by our clock, as every answer says
+        let clock = ServerClock(), network = URLSessionTransport(clock: clock)
+        let transport: any Transport = shared.words.steady.map { SteadyTransport(network, steady: Steady(words: $0)) } ?? network
         // its own place in the watch's Keychain, holding an hour's pass and nothing to get another with
-        let api = TyrebiterAPI(site: site, transport: transport, auth: Auth(store: KeychainTokenStore(service: "au.com.tyrebiter.app.watch")), renew: { failed in
+        let api = TyrebiterAPI(site: site, transport: transport, auth: Auth(store: KeychainTokenStore(service: "au.com.tyrebiter.app.watch")), clock: clock, renew: { failed in
             switch await ask(failed) {
             case let .pass(p)?: return .fresh(p.tokens)
             case .loggedOut?: return .signedOut
@@ -101,6 +109,14 @@ final class WristModel {
         } catch {
             if (error as? APIFailure)?.isSignedOut == true { await forget() } else { missed(.offline) }
         }
+    }
+
+    /// News of what's on the first screen; all of it's read again once something's closed.
+    func heard(_ docs: [LiveState]) {
+        guard var fresh = glance else { return }
+        let closed = fresh.apply(docs)
+        glance = fresh
+        if closed { Task { await load() } }
     }
 
     /// The same for Siri, whether or not the app's open; why not, as Siri says it (the kit's `Spoken.why`).

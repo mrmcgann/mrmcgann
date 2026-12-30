@@ -44,9 +44,7 @@ struct TimeChip: View {
     }
 
     private var countdown: some View {
-        let clock = app.now
-        return TimelineView(.periodic(from: .now, by: 1)) { _ in
-            let now = clock()
+        EachSecond { now in
             let urgent = Words.instant(lot.endsAt).map { $0.timeIntervalSince(now) < 3_600 } ?? false
             HStack(spacing: 5) {
                 Glyph(ico: .clock, size: 14)
@@ -60,18 +58,43 @@ struct TimeChip: View {
     }
 }
 
+/// A card's listing as it is now: an auction that's closing within the hour changes on it as people bid (CardPrices).
+private struct AsItIsNow<Content: View>: View {
+    @Environment(AppModel.self) private var app
+    @State private var news: CardNews?
+    let lot: CardLot
+    @ViewBuilder let content: (CardLot) -> Content
+
+    var body: some View {
+        content(lot.now(news?.live))
+            .onAppear { news = app.cards.show(lot, again: news) }
+            .onDisappear { app.cards.hide(lot.id) }
+    }
+}
+
 /// A listing in a list: photo with the time left, then where, what, and the price (the website's market card), then the
 /// business's logo and name while its store is on show (`brand`: not where every card is the same seller's).
 struct LotCardView: View {
-    @Environment(AppModel.self) private var app
-    @Environment(MemberSession.self) private var member
-    @Environment(DeliverTo.self) private var deliverTo
-    @Environment(\.appWindow) private var window
     let lot: CardLot
     var compact = false
     var brand = true
     /// A mark in the words of the screen it's on: "New listing" in a saved search's results (migration 153).
     var mark: String?
+
+    var body: some View {
+        AsItIsNow(lot: lot) { LotCardFace(lot: $0, compact: compact, brand: brand, mark: mark) }
+    }
+}
+
+private struct LotCardFace: View {
+    @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
+    @Environment(DeliverTo.self) private var deliverTo
+    @Environment(\.appWindow) private var window
+    let lot: CardLot
+    let compact: Bool
+    let brand: Bool
+    let mark: String?
 
     var body: some View {
         let live = lot.status == "live"
@@ -192,9 +215,18 @@ private struct PriceRow: View {
 
 /// A small card for the rows on Discover (featured, just listed, similar).
 struct MiniCardView: View {
-    @Environment(AppModel.self) private var app
     let lot: CardLot
     var featured = false
+
+    var body: some View {
+        AsItIsNow(lot: lot) { MiniCardFace(lot: $0, featured: featured) }
+    }
+}
+
+private struct MiniCardFace: View {
+    @Environment(AppModel.self) private var app
+    let lot: CardLot
+    let featured: Bool
 
     private var buyNowOnly: Bool { !lot.isAsking && lot.buyNowPrice != nil && lot.bidCount == 0 }
 

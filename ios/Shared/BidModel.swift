@@ -1,3 +1,4 @@
+import Accessibility
 import Foundation
 import Observation
 import SwiftUI
@@ -25,17 +26,20 @@ enum BidSheet: Identifiable, Equatable {
     }
 }
 
-/// A listing's bidding, kept current (the website's bid panel): the price and time left from the edge's one-second copy,
-/// asked every few seconds and faster near the close, never from an older copy; the member's own side of it; the bids.
+/// A listing's bidding, as it is now (the website's bid panel): told of each bid as it's made (LivePrices), never from an older
+/// copy, and closed on the second by our clock; the member's own side of it; the bids.
 @MainActor
 @Observable
 final class BidModel {
     let lotId: Int64
-    var box: BidBox
-    var history: [BidRow]
+    private(set) var box: BidBox
+    private(set) var history: [BidRow]
     /// The member's own side of it (nil: signed out, or not asked yet).
     var me: LotMe? = nil
-    var now: Date
+    /// Not open any more: closed, or past its close by our clock.
+    private(set) var ended: Bool
+    /// Goes up each time the price moves, to light it up.
+    private(set) var moves = 0
     /// The amount they're putting in, and whether it's an auto-bid (migration 154).
     var draft = BidDraft()
     var offerAmount = ""
@@ -44,8 +48,8 @@ final class BidModel {
     var sheet: BidSheet? = nil
     var withdrawing = false
     var offerAsk = false
-    /// Whether this member leads, from their own bid's answer, until the next copy from the edge.
-    var leaderIsMe: Bool? = nil
+    /// The made-up name their own bids go by on it: from their side of it, or from their own bid's answer.
+    private(set) var mask: String? = nil
     /// The most the member's bid (or will: an auto-bid): from their side of it, then from their own bids.
     var myMax: Double? = nil
     var myAuto = false
@@ -55,16 +59,23 @@ final class BidModel {
     private var wanted: AlertPress?
     /// Which unanswered bid is being looked for, by its turn.
     private var looking = 0
-    /// Whether the bids are read again as they come in (the watch doesn't show them).
+    /// Whether the bids come with it (the watch doesn't show them).
     private let bids: Bool
-    private var lastCount: Int
+    private let method: String?
+    /// The most of theirs seen that this screen didn't place.
+    @ObservationIgnored private var elsewhere = 0.0
+    @ObservationIgnored private var saying: Task<Void, Never>?
+    @ObservationIgnored private var saidAt = ContinuousClock.now - .seconds(60)
+    /// What VoiceOver says as bids come in: made by the screen, which has the words.
+    @ObservationIgnored var spoken: (@MainActor (LiveState) -> String)?
 
     init(_ listing: Listing, now: Date, step: AlertPress? = nil, bids: Bool = true) {
         lotId = listing.lot.id
-        box = BidBox(live: LiveState(listing.lot, listing.trade), startPrice: listing.lot.startPrice ?? 0)
+        method = listing.lot.method
+        let box = BidBox(live: LiveState(listing.lot, listing.trade), startPrice: listing.lot.startPrice ?? 0)
+        self.box = box
         history = listing.history
-        lastCount = listing.lot.bidCount
-        self.now = now
+        ended = box.ended(now: now)
         self.bids = bids
         wanted = step
         suggestOffer()
@@ -82,18 +93,18 @@ final class BidModel {
     }
 
     /// The auction as it is now, with this member's side of it.
-    func side(_ userId: String?) -> BidSide { box.side(leading: leading(userId), max: myMax, auto: myAuto) }
-    var ended: Bool { box.ended(now: now) }
-
-    func leading(_ userId: String?) -> Bool { leaderIsMe ?? box.leading(userId: userId) }
-    func mine(_ userId: String?) -> Bool { box.mine(userId: userId, invoiceId: me?.invoiceId) }
+    var side: BidSide { box.side(leading: leading, max: myMax, auto: myAuto) }
+    /// Whether they're in front, and whether it went to them.
+    var leading: Bool { box.leading(mask: mask) }
+    var mine: Bool { box.mine(mask: mask, invoiceId: me?.invoiceId) }
 
     static func digits(_ s: String) -> Double { BidDraft.digits(s) }
 
     /// The listing read again (it closed, or changed): its parts, never from an older copy.
-    func seed(_ listing: Listing) {
-        box.apply(LiveState(listing.lot, listing.trade), now: now)
-        if !listing.history.isEmpty { history = listing.history }
+    func seed(_ listing: Listing, now: Date) {
+        box.apply(LiveState(listing.lot, listing.trade))
+        if !listing.history.isEmpty, listing.lot.rev >= box.live.rev { history = listing.history }
+        check(now)
         suggestOffer()
     }
 
@@ -105,38 +116,69 @@ final class BidModel {
         }
     }
 
-    /// Every few seconds while it's on screen (faster in the last two minutes), then every 30 seconds once it's closed.
-    func run(_ api: TyrebiterAPI, clock: @escaping @Sendable () -> Date) async {
+    /// While it's looked at: told of each bid as it's made, and closed on the second it closes. Until its task is cancelled.
+    func run(_ prices: LivePrices?, _ api: TyrebiterAPI, clock: @escaping @Sendable () -> Date) async {
+        async let closing: Void = keepTime(clock)
+        await prices?.follow(own: true, bids: bids, lots: { [Followed(id: lotId, rev: box.live.rev, status: box.live.status, method: method, endsAt: box.endsAt)] },
+                             news: { docs in for d in docs { heard(d, api, now: clock()) } })
+        await closing
+    }
+
+    /// Looked at each second (a late bid moves its close), and exactly as it closes.
+    private func keepTime(_ clock: @escaping @Sendable () -> Date) async {
         while !Task.isCancelled {
-            await sync(api)
-            now = clock()
-            let left = box.endsAt.map { $0.timeIntervalSince(clock()) } ?? .infinity
-            let wait: Double = box.live.status == "live" ? (left < 120 ? 2 : 5) : 30
-            try? await Task.sleep(for: .seconds(wait))
+            let now = clock()
+            check(now)
+            let left = box.endsAt.map { $0.timeIntervalSince(now) } ?? 1
+            try? await Task.sleep(for: .seconds(left > 0 ? min(left, 1) : 1))
         }
     }
 
-    /// The listing's changing parts from the edge (it keeps them a second).
-    func sync(_ api: TyrebiterAPI) async {
-        guard let next = try? await api.live(lotId) else { return }
-        // a copy from before their bid doesn't say who leads now
-        if !box.older(next) { leaderIsMe = nil }
-        box.apply(next, now: Date())
-        await counted(api)
+    private func check(_ now: Date) {
+        let over = box.ended(now: now)
+        if over != ended { ended = over }
     }
 
-    /// The bids again when the count changes (the edge keeps them two seconds).
-    private func counted(_ api: TyrebiterAPI) async {
-        guard bids, box.live.bidCount != lastCount else { return }
-        lastCount = box.live.bidCount
-        try? await Task.sleep(for: .milliseconds(600))
-        if let rows = try? await api.history(lotId) { history = rows }
+    /// News of it: never a copy from before the one shown, which would take the price back, or who leads.
+    private func heard(_ next: LiveState, _ api: TyrebiterAPI?, now: Date) {
+        guard next.id == lotId, !box.older(next) else { return }
+        let was = box.live
+        box.apply(next)
+        check(now)
+        if next.currentBid != was.currentBid { moves += 1 }
+        if bids, let last = next.bids { history = LiveRules.bidsNow(last, had: history) }
+        // they've bid from somewhere else (their watch, with this open on their iPad): their side of it is asked for again, once
+        let top = LiveRules.theirs(next.bids, mask: mask)
+        if let api, !busy, top > Swift.max(myMax ?? 0, elsewhere) {
+            elsewhere = top
+            Task { await loadMe(api, signedIn: true) }
+        }
+        if next.status == "live", next.bidCount != was.bidCount { say() }
+    }
+
+    /// The price as it is now, for who can't see it move: soon, and not over itself.
+    private func say() {
+        saying?.cancel()
+        saying = Task {
+            let since = ContinuousClock.now - saidAt
+            try? await Task.sleep(for: Swift.max(.milliseconds(300), .seconds(10) - since))
+            guard !Task.isCancelled, !ended, let words = spoken?(box.live), !words.isEmpty else { return }
+            saidAt = .now
+            AccessibilityNotification.Announcement(words).post()
+        }
+    }
+
+    /// The listing as it is now, asked for: before a step that goes by its price, or after it's been refused.
+    func sync(_ api: TyrebiterAPI) async {
+        guard let next = try? await api.live(lotId) else { return }
+        heard(next, api, now: api.clock.now)
     }
 
     /// The member's own side of it: their bid or auto-bid, watch, questions and purchase (signed in only).
     func loadMe(_ api: TyrebiterAPI, signedIn: Bool) async {
         guard signedIn else {
             me = nil
+            mask = nil
             myMax = nil
             myAuto = false
             return
@@ -144,6 +186,7 @@ final class BidModel {
         do {
             let state = try await api.lotState(lotId)
             me = state
+            mask = state?.mask ?? mask
             myMax = state?.myMax
             myAuto = state?.myAuto ?? false
             suggestOffer()
@@ -160,6 +203,7 @@ final class BidModel {
             guard let state = await api.sideWhenItComes(lotId), mine == looking else { return }
             let isIn = state.myMax == max
             me = state
+            mask = state.mask ?? mask
             myMax = state.myMax
             myAuto = state.myAuto
             if isIn { draft = BidDraft() }
@@ -172,20 +216,20 @@ final class BidModel {
     func stopLooking() { looking += 1 }
 
     /// A bid went in: the listing exactly as it left it, and who leads, straight away.
-    func placed(_ answer: BidAnswer, max: Double, auto: Bool) {
+    func placed(_ answer: BidAnswer, max: Double, auto: Bool, now: Date) {
         myMax = max
         myAuto = auto
-        if let live = answer.live { box.apply(live, now: Date()) }
-        leaderIsMe = answer.leading
+        mask = answer.mask ?? mask
+        if let live = answer.live { heard(live, nil, now: now) }
         draft = BidDraft()
     }
 
     /// Their bid came off: the listing as that left it.
-    func withdrawn(_ live: LiveState?) {
+    func withdrawn(_ live: LiveState?, now: Date) {
         myMax = nil
         myAuto = false
-        if let live { box.apply(live, now: Date()) }
-        leaderIsMe = false
+        elsewhere = 0
+        if let live { heard(live, nil, now: now) }
         withdrawing = false
     }
 }

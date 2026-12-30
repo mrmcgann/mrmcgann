@@ -99,9 +99,13 @@ struct BiddingTests {
     }
 
     @Test func fromTheWatchlist() throws {
-        let json = #"{"id":901,"title":"Winch","status":"live","method":"auction","start_price":100,"current_bid":400,"bid_count":5,"has_reserve":true,"reserve_met":false,"buy_now_price":900,"leader_id":"me","my_max":450,"my_auto":true,"watched":true}"#
-        let item = try JSONDecoder().decode(WatchItem.self, from: Data(json.utf8))
-        #expect(item.side(userId: "me") == BidSide(bid: 400, bids: 5, start: 100, reserve: true, buyNow: 900, leading: true, max: 450, auto: true))
-        #expect(!item.side(userId: nil).leading && !item.side(userId: "you").leading)
+        let json = #"{"id":901,"title":"Winch","status":"live","method":"auction","start_price":100,"current_bid":400,"bid_count":5,"has_reserve":true,"reserve_met":false,"buy_now_price":900,"leader":"Oure Snavi","mask":"Oure Snavi","my_max":450,"my_auto":true,"watched":true}"#
+        var item = try JSONDecoder().decode(WatchItem.self, from: Data(json.utf8))
+        #expect(item.side == BidSide(bid: 400, bids: 5, start: 100, reserve: true, buyNow: 900, leading: true, max: 450, auto: true))
+        item.leader = "Lusa Tino"
+        #expect(!item.side.leading)
+        item.leader = nil
+        item.mask = nil
+        #expect(!item.side.leading)
     }
 }

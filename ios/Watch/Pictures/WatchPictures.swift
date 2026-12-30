@@ -140,14 +140,14 @@ struct WatchPicture {
         WatchPicture(name: "Listing, stolen", answers: ["/api/lots/10832": "lot-stolen.json"]) { _ in page(LotScreen(id: 10832)) },
         WatchPicture(name: "Listing, plus GST", at: "2026-12-29T16:00:00+10:00", answers: ["/api/lots/10719": "lot-plus-gst.json"]) { _ in page(LotScreen(id: 10719)) },
         WatchPicture(name: "Bid, how much", at: "2026-12-18T16:00:00+10:00") { _ in
-            bid { _, model in BidAmount(bid: .constant(WristBid(model.side(nil))), side: model.side(nil)) {} }
+            bid { _, model in BidAmount(bid: .constant(WristBid(model.side)), side: model.side) {} }
         },
         WatchPicture(name: "Bid, checked", at: "2026-12-18T16:00:00+10:00") { _ in
             bid { listing, model in
-                var one = WristBid(model.side(nil))
+                var one = WristBid(model.side)
                 one.turn(to: 3)
                 one.hold()
-                return BidCheck(listing: listing, bid: .constant(one), side: model.side(nil), price: model.box.shownPrice, first: true, busy: false, place: {}, back: {})
+                return BidCheck(listing: listing, bid: .constant(one), side: model.side, price: model.box.shownPrice, first: true, busy: false, place: {}, back: {})
             }
         },
         WatchPicture(name: "Bid, someone's higher", at: "2026-12-18T16:00:00+10:00") { wrist in

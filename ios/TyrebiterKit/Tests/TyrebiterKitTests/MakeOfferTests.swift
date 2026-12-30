@@ -162,12 +162,20 @@ struct MakeOfferTests {
         var lot = CardLot(id: 1, title: "x", status: "live", category: "car-parts")
         lot.method = "auction"
         lot.buyNowPrice = 400
-        var live = LiveState(status: "live", currentBid: 150, bidCount: 2, endsAt: "2026-12-31T09:00:00Z")
+        var live = LiveState(id: 1, status: "live", currentBid: 150, bidCount: 2, endsAt: "2026-12-31T09:00:00Z")
         live.buyNowPrice = 400
         live.reserveMet = true
         let now = lot.now(live)
         #expect(MakeOffer.range(lot).min == 1 && MakeOffer.range(now).min == 151 && MakeOffer.range(now).max == 399 && now.reserveMet)
         #expect(lot.now(nil) == lot)
+        // never an older copy than the one on the screen, or another listing's
+        lot.rev = 3
+        live.rev = 2
+        #expect(lot.now(live) == lot)
+        live.rev = 3
+        #expect(lot.now(live).currentBid == 150)
+        live.id = 2
+        #expect(lot.now(live) == lot)
     }
 
     @Test func theCallsAreTheApis() async throws {

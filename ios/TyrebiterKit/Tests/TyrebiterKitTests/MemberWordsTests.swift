@@ -82,7 +82,7 @@ struct MemberWordsTests {
         for c in Self.list("watchState") {
             let l = c["lot"]
             let s = Words.watchState(status: l?["status"]?.string ?? "", endsAt: l?["ends_at"]?.string, myMax: Self.num(l?["my_max"]),
-                                     leaderId: l?["leader_id"]?.string, winnerId: l?["winner_id"]?.string, userId: "me", now: Self.now,
+                                     leader: l?["leader"]?.string, winner: l?["winner"]?.string, mask: l?["mask"]?.string, invoiceId: l?["invoice_id"]?.string, now: Self.now,
                                      method: l?["method"]?.string, soldPrice: Self.num(l?["sold_price"]), askingLabel: asking["label"], buyLabel: buy.buyOnly["label"])
             #expect(s.k == c["k"]?.string && s.t == c["t"]?.string && s.tone == c["tone"]?.string, "\(l ?? .null)")
             #expect(Words.watchResult(status: l?["status"]?.string ?? "", k: s.k, soldPrice: Self.num(l?["sold_price"]), currentBid: Self.num(l?["current_bid"]),

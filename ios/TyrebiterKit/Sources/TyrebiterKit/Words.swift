@@ -36,9 +36,12 @@ public enum Words {
         return "\(m)m \(pad(s))s"
     }
 
+    /// The seconds left till then: part of one is one, so there's never none while it's open.
+    public static func secondsLeft(_ end: Date, now: Date) -> Int64 { Int64(end.timeIntervalSince(now).rounded(.up)) }
+
     public static func countdown(_ endsAt: String?, now: Date = Date()) -> String {
         guard let end = instant(endsAt) else { return "–" }
-        return countdown(seconds: Int64(end.timeIntervalSince(now).rounded(.down)))
+        return countdown(seconds: secondsLeft(end, now: now))
     }
 
     /// The API's timestamps ("2026-12-16T18:00:00+10:00", "…13:29:56.605914+10:00") as a date; nil when unreadable.

@@ -143,18 +143,27 @@ struct ListingBody: View {
                 if let step, step != .bid, !window.paired { withAnimation { reader.scrollTo("offer", anchor: .top) } }
             }
         }
-        .task(id: lot.id) { if !lot.isAsking { await bid.run(app.api, clock: app.now) } }
+        // each bid as it's made, while it's looked at (nobody bids on an asking price)
+        .task(id: phase == .active) { if phase == .active, !lot.isAsking { await bid.run(app.prices, app.api, clock: app.now) } }
+        .onAppear {
+            let words = app.words.buy?.bid ?? WordSet(), bidding = app.bidding
+            bid.spoken = { [weak model = bid] v in
+                model.map { Words.bidSaid(words["current"], bid: v.currentBid, bids: v.bidCount, tag: bidding.tag($0.side)) } ?? ""
+            }
+        }
         .task { await app.loadAds() }
         .task(id: member.state) {
             await bid.loadMe(app.api, signedIn: member.signedIn)
             if member.state != .unknown { await bid.ask(app.api) }
         }
-        .onChange(of: listing.lot) { _, _ in bid.seed(listing) }
+        .onChange(of: listing.lot) { _, _ in bid.seed(listing, now: app.now()) }
         .onChange(of: bid.box.live.status) { before, now in
-            if before != now { Task { await reload() } }
-        }
-        .onChange(of: phase) { _, now in
-            if now == .active { Task { await bid.sync(app.api) } }
+            guard before != now else { return }
+            // closed, or sold: the listing again, and their side of it (what they've bought)
+            Task {
+                await reload()
+                await bid.loadMe(app.api, signedIn: member.signedIn)
+            }
         }
     }
 

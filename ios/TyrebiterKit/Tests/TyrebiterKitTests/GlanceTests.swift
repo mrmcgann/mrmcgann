@@ -76,12 +76,35 @@ struct GlanceTests {
         let unmet = try Self.items { id, l in id == 10611 ? l.merging(["has_reserve": true, "reserve_met": false]) { _, new in new } : nil }
         #expect(s.bids(unmet) == "You're winning the 2012 Mazda2 Neo, at $1,710. It closes in 26 hours. Its reserve isn't met yet.")
         // two the same way
-        let me = JSON.string("00000000-0000-4000-8000-00000000f1a5")
-        #expect(s.bids(try Self.items { _, l in l["my_max"]?.jsNumber.isFinite == true && l["my_max"]?.isNull == false ? l.merging(["leader_id": me]) { _, new in new } : nil })
+        #expect(s.bids(try Self.items { _, l in l["my_max"]?.jsNumber.isFinite == true && l["my_max"]?.isNull == false ? l.merging(["leader": l["mask"] ?? nil]) { _, new in new } : nil })
             .hasPrefix("You're winning all 2 auctions you've bid on. The first to close is the 2009 Toyota Corolla Ascent, at $620, in 3 hours and 10 minutes."))
-        #expect(s.bids(try Self.items { _, l in l["my_max"]?.isNull == false ? l.merging(["leader_id": "someone"]) { _, new in new } : nil })
+        #expect(s.bids(try Self.items { _, l in l["my_max"]?.isNull == false ? l.merging(["leader": "Lusa Tino"]) { _, new in new } : nil })
             == "You've been outbid on all 2 auctions you've bid on. The first to close is the 2009 Toyota Corolla Ascent, at $620, in 3 hours and 10 minutes.")
         #expect(s.bids(try Self.items { id, l in id == 10633 ? l : nil }) == "You haven't bid on anything that's still open.")
+    }
+
+    /// The first screen's prices as they change, and when it's worth reading again.
+    @Test func theFirstScreenMovesAsPeopleBid() throws {
+        var g = try Self.glance()
+        #expect(g.followed.map(\.id).contains(10611) && g.followed.count == g.items.count + 1)
+        let was = try #require(g.items.first { $0.id == 10611 })
+        #expect(was.side.leading)
+        var d = LiveState(id: 10611, status: "live", currentBid: 1800, bidCount: 4, endsAt: was.lot.endsAt)
+        d.rev = was.lot.rev + 1
+        d.leader = "Lusa Tino"
+        let before = g.apply([d])
+        let now = try #require(g.items.first { $0.id == 10611 })
+        #expect(!before && now.lot.currentBid == 1800 && !now.side.leading)
+        d.status = "sold"
+        d.rev += 1
+        let closed = g.apply([d])
+        #expect(closed)
+        // their own next to close
+        let own = try #require(g.selling.next)
+        var mine = LiveState(id: own.id, status: "live", currentBid: (own.currentBid ?? 0) + 50, bidCount: own.bidCount + 1, endsAt: own.endsAt)
+        mine.rev = own.rev + 1
+        let again = g.apply([mine])
+        #expect(!again && g.selling.next?.bidCount == own.bidCount + 1)
     }
 
     @Test func whatsClosingSoon() throws {

@@ -304,16 +304,17 @@ public enum MakeOffer {
 }
 
 extension CardLot {
-    /// The listing with its price, bids and what's left as they are now (the edge's one-second copy), for what an offer can
-    /// be and whether it still takes one.
+    /// The listing with its price, bids and what's left as they are now (news of it: LivePrices), unless this copy's newer.
     public func now(_ live: LiveState?) -> CardLot {
-        guard let live else { return self }
+        guard let live, live.id == id || live.id == 0, live.rev >= rev else { return self }
         var l = self
         l.status = live.status
         l.currentBid = live.currentBid
         l.bidCount = live.bidCount
         l.endsAt = live.endsAt ?? endsAt
+        l.hasReserve = live.hasReserve
         l.reserveMet = live.reserveMet
+        l.soldPrice = live.soldPrice
         l.buyNowPrice = live.buyNowPrice
         l.quantity = live.quantity
         l.quantitySold = live.quantitySold

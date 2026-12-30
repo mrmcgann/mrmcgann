@@ -1669,6 +1669,21 @@
       "bidOut": "Your bid didn't go through. Press it again.",
       "topUp": "Top up by PayID or bank transfer ›"
     },
+    "live": {
+      "most": 60,
+      "wait": 30,
+      "gap": 0.5,
+      "near": 120,
+      "close": 2,
+      "else": 5,
+      "again": [
+        2,
+        5,
+        15,
+        30
+      ],
+      "soon": 60
+    },
     "mine": {
       "offers": {
         "take": "Let buyers make you an offer",

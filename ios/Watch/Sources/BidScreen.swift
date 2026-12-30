@@ -9,7 +9,6 @@ struct BidScreen: View {
     @Environment(\.dismiss) private var dismiss
     let listing: Listing
     let model: BidModel
-    let who: String?
     let changed: () async -> Void
     @State private var bid: WristBid
     @State private var page: Page = .amount
@@ -17,15 +16,14 @@ struct BidScreen: View {
 
     private enum Page: Equatable { case amount, check, went(Say) }
 
-    init(listing: Listing, model: BidModel, who: String?, changed: @escaping () async -> Void) {
+    init(listing: Listing, model: BidModel, changed: @escaping () async -> Void) {
         self.listing = listing
         self.model = model
-        self.who = who
         self.changed = changed
-        _bid = State(initialValue: WristBid(model.side(who)))
+        _bid = State(initialValue: WristBid(model.side))
     }
 
-    private var side: BidSide { model.side(who) }
+    private var side: BidSide { model.side }
 
     var body: some View {
         Column {
@@ -62,7 +60,7 @@ struct BidScreen: View {
         let most = bid.amount, auto = bid.auto
         do {
             let answer = try await wrist.api.bid(listing.lot.id, max: most, auto: auto)
-            model.placed(answer, max: most, auto: auto)
+            model.placed(answer, max: most, auto: auto, now: wrist.now())
             let how = wrist.bidding.done(answer, max: most, auto: auto)
             page = .went(Say(ok: how.ok, text: how.text))
         } catch let f as APIFailure where f.isTerms {

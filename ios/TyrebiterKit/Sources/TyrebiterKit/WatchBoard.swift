@@ -5,12 +5,10 @@ import Foundation
 /// order, the line under the heading, and the listings they've been outbid on.
 public struct WatchBoard: Sendable {
     public let items: [WatchItem]
-    public let userId: String?
     public let now: Date
 
-    public init(items: [WatchItem], userId: String?, now: Date) {
+    public init(items: [WatchItem], now: Date) {
         self.items = items
-        self.userId = userId
         self.now = now
     }
 
@@ -28,7 +26,7 @@ public struct WatchBoard: Sendable {
     public func soon(_ i: WatchItem) -> Bool { isLive(i) && Self.ends(i) - now.timeIntervalSince1970 < 86_400 }
 
     public func state(_ i: WatchItem) -> (k: String, t: String, tone: String) {
-        Words.watchState(status: i.lot.status, endsAt: i.lot.endsAt, myMax: i.myMax, leaderId: i.leaderId, winnerId: i.winnerId, userId: userId, now: now,
+        Words.watchState(status: i.lot.status, endsAt: i.lot.endsAt, myMax: i.myMax, leader: i.leader, winner: i.winner, mask: i.mask, invoiceId: i.invoiceId, now: now,
                          method: i.lot.method, soldPrice: i.lot.soldPrice)
     }
 

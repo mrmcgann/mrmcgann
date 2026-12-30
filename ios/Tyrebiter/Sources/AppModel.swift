@@ -12,8 +12,13 @@ final class AppModel {
     let api: TyrebiterAPI
     let shared: Shared
     let site: URL
-    /// The clock the screens read (fixed in previews and screenshots, so they never change with the time of day).
+    /// The clock the screens read: ours, not the device's (ServerClock), so a countdown ends when the auction does (fixed in
+    /// previews and screenshots, so they never change with the time of day).
     let now: @Sendable () -> Date
+    /// Prices as they change (build 25), for what's on the screen; none in previews and screenshots.
+    let prices: LivePrices?
+    /// The same for the cards in lists that are closing within the hour.
+    let cards: CardPrices
     /// What the API says at start-up: the oldest version that may still be used, where to update, a notice for everyone.
     var config: AppConfig?
     /// Whether Tyrebiter can be reached, as the app finds out from its own calls (docs/legal-basis.md section 59).
@@ -34,14 +39,19 @@ final class AppModel {
     /// status.<the site's domain>.
     private(set) var statusPage: URL?
 
-    init(api: TyrebiterAPI, shared: Shared, site: URL, reach: Reach? = nil, steady: Steady? = nil, statusPage: URL? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
+    init(api: TyrebiterAPI, shared: Shared, site: URL, reach: Reach? = nil, steady: Steady? = nil, statusPage: URL? = nil, now: (@Sendable () -> Date)? = nil) {
         self.api = api
         self.shared = shared
         self.site = site
         self.reach = reach
         self.steady = steady
         self.statusPage = statusPage
-        self.now = now
+        let clock = api.clock
+        let ours: @Sendable () -> Date = { clock.now }
+        self.now = now ?? ours
+        let live = now == nil ? shared.words.live.map { LivePrices(api: api, rules: $0) } : nil
+        prices = live
+        cards = CardPrices(live)
     }
 
     /// Where this phone keeps the status page's address.
@@ -66,12 +76,14 @@ final class AppModel {
         let copies = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first.map {
             URLCache(memoryCapacity: 4_000_000, diskCapacity: 60_000_000, directory: $0.appendingPathComponent("tyrebiter-copies", isDirectory: true))
         }
-        var transport: any Transport = URLSessionTransport(copies: copies)
+        // what time it is by our clock, as every answer says
+        let clock = ServerClock()
+        var transport: any Transport = URLSessionTransport(copies: copies, clock: clock)
         if let reach { transport = WatchedTransport(transport, reach: reach) }
         let steady = shared.words.steady.map { Steady(words: $0) }
         if let steady { transport = SteadyTransport(transport, steady: steady, away: { if let reach { await reach.state != .fine } else { false } }) }
         // this phone's key for our own sign-in (X-Device), made once and kept in the Keychain
-        let api = TyrebiterAPI(site: site, transport: transport, auth: Auth(store: KeychainTokenStore()), device: DeviceKey.keychain())
+        let api = TyrebiterAPI(site: site, transport: transport, auth: Auth(store: KeychainTokenStore()), device: DeviceKey.keychain(), clock: clock)
         return AppModel(api: api, shared: shared, site: site, reach: reach, steady: steady, statusPage: page)
     }
 
@@ -114,7 +126,7 @@ final class AppModel {
         guard let reach, let words = shared.words.status else { return }
         // while it can't be reached, nothing on the screen is newer than the last we heard
         let heard = found == .fine ? nil : await reach.heardAt
-        let next = ReachLines.top(found, from: [oldest, heard].compactMap { $0 }.min(), now: now(), minutes: shared.words.steady?.old ?? 3, words: words,
+        let next = ReachLines.top(found, from: [oldest, heard].compactMap { $0 }.min(), now: Date(), minutes: shared.words.steady?.old ?? 3, words: words,
                                   zone: .current)
         if next != top { top = next }
     }
@@ -127,8 +139,8 @@ final class AppModel {
     private var adsAt: Date?
 
     func loadAds() async {
-        if let adsAt, now().timeIntervalSince(adsAt) < 60 { return }
-        adsAt = now()
+        if let adsAt, Date().timeIntervalSince(adsAt) < 60 { return }
+        adsAt = Date()
         if let fresh = try? await api.ads() { ads = fresh }
     }
 

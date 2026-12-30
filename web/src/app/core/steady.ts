@@ -4,7 +4,7 @@ import { DestroyRef, Injectable, InjectionToken, PLATFORM_ID, REQUEST_CONTEXT, c
 import type { NavigationError } from '@angular/router';
 import { NEVER, Observable, Subject, catchError, defer, filter, finalize, firstValueFrom, fromEvent, merge, mergeMap, of, race, switchMap, take, takeWhile, tap, throwError, timer } from 'rxjs';
 import { STEADY, noAnswer, oldBy, pressAgain, pressSaid, saysNothing, waitBefore } from '@/lib/steady';
-import { clockAhead, clockSaid, clockTuned, type ClockRange } from '@/lib/serverClock';
+import { clockAhead, clockHeard, clockSaid, type OurClock } from '@/lib/serverClock';
 
 /** Something a page does without when it doesn't come (a row of extras, what's on in a menu): asked once, and no page is held up or given up on for it. */
 export const EXTRA = new HttpContextToken<boolean>(() => false);
@@ -77,8 +77,7 @@ export class Steady {
   private heardAt: number | null = null;
   /** how far our clock is ahead of the browser's steady one, whether that's from more than an ordinary date (to the second), and
    *  how far apart the device's own clock and its steady one were then */
-  private clock: ClockRange | null = null;
-  private exact = false;
+  private clock: OurClock | null = null;
   private apart = 0;
   private looking: ReturnType<typeof setTimeout> | null = null;
   private checking = false;
@@ -103,7 +102,7 @@ export class Steady {
   }
   /** Whether that's to a few thousandths of a second: not before we've said, nor since the device has been asleep, when its steady clock stops. */
   sure(): boolean {
-    return this.exact && !this.slept();
+    return !!this.clock?.exact && !this.slept();
   }
   private slept(): boolean {
     return this.clock !== null && this.missed() > 2_000;
@@ -159,16 +158,14 @@ export class Steady {
 
   /** What an answer says the time is, to a question sent at `sent` (performance.now()). */
   private told(headers: { get(name: string): string | null }, sent: number): number | null {
-    const said = clockSaid(headers.get('X-Now'), headers.get('Date'));
-    if (!said) return null;
-    // (once one's said it exactly, an ordinary date adds nothing; and one the browser's let keep may be its own, from a while ago)
-    if ((said.exact || !this.exact) && !/max-age=[1-9]/.test(headers.get('Cache-Control') ?? '')) {
-      this.clock = clockTuned(said.exact !== this.exact || this.slept() ? null : this.clock, sent, performance.now(), said);
+    const now = headers.get('X-Now'), date = headers.get('Date'), was = this.slept() ? null : this.clock;
+    const next = clockHeard(was, sent, performance.now(), now, date, headers.get('Cache-Control'));
+    if (next !== was) {
+      this.clock = next;
       this.apart = Date.now() - performance.now();
-      this.exact = said.exact;
     }
     this.aged();
-    return said.left;
+    return clockSaid(now, date)?.left ?? null;
   }
 
   /** Something got no answer, or hasn't had one for a while. Nobody's told unless nothing else gets one either: something tiny is asked for first. */

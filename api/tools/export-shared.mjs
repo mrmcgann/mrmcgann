@@ -118,6 +118,8 @@ import { STATUS_SITE, serverNow } from '../../src/lib/statusSite.ts';
 import { OUTSIDE, OUTSIDE_TROUBLE, outsidePosts } from '../../src/lib/outside.ts';
 import { APP_STATUS, APP_STATUS_TIMES, appBanner, appReach, appTop, statusPageFor, troubled } from '../../src/lib/appStatus.ts';
 import { STEADY, TROUBLE, fromLine as steadyFrom, noAnswer, oldBy, pressAgain, pressSaid, saysNothing, waitBefore } from '../../src/lib/steady.ts';
+import { LIVE, askAgainIn, bidsNow, isLeading, isWinner, liveAddress, lookAddress, lookAgainIn, toFollow } from '../../src/lib/livePrices.ts';
+import { clockAhead, clockHeard } from '../../src/lib/serverClock.ts';
 import { readHealth } from '../../src/lib/watchWords.ts';
 import { WATCH_LIMITS } from '../../src/lib/watchLimits.ts';
 import { DISPUTE_ERRORS, DISPUTE_LIMITS, DISPUTE_OUTCOMES, DISPUTE_REASONS, DISPUTE_WORDS, disputeFacts, disputeFrom, disputeLine, disputeTextProblem, disputeWhen, partyName, reasonWhy } from '../../src/lib/disputes.ts';
@@ -130,7 +132,7 @@ import {
   BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, LOT_WORDS, OFFER, PURCHASE, QUESTION, REPORT, SEE_PURCHASE,
   ASKING_WORDS, askingLine, listedAgo, locatedLine, watchedLine, phoneShown, ON_SALE, saleLines, moreFromLine, seeAllLine, todayLine,
   WATCH_OFFER, watchOfferLines,
-  bidUntilClose, bidWhen, payWays, referredLine, soldLine,
+  bidSaid, bidUntilClose, bidWhen, payWays, referredLine, soldLine,
   BUY_ONLY, SOLD_BY_OFFER, availableLine, boughtLine, saleWhat, soldCountLine, gstLine,
 } from '../../src/lib/buyWords.ts';
 import { BIDDING, bidAuto, bidButton, bidCheck, bidDone, bidEither, bidFront, bidHint, bidLeast, bidMost, bidNext, bidProblem, bidStart, bidTag, bidYours } from '../../src/lib/bidding.ts';
@@ -513,6 +515,9 @@ const apps = {
       // beside paying by card while Stripe isn't answering us (outside.ts): the way to pay without it
       topUp: OUTSIDE_TROUBLE.topUp,
     },
+    // live prices (livePrices.ts, build 25): how long an answer's waited for, how often it's asked again, and which listings a list
+    // follows; the rules are held by app.json's toFollow, liveAddress, askAgainIn, lookAgainIn, bidsNow, inFront and ourClock
+    live: { most: LIVE.most, wait: LIVE.wait, gap: LIVE.gap, near: LIVE.near, close: LIVE.close, else: LIVE.else, again: LIVE.again, soon: LIVE.soon },
     // stores (pageWords.ts, stores.ts): the list and a store's page; the lines with a name or a number in them are the
     // apps' own, held by app.json (storeMeta(), storeRecord(), storePlace(), STORE_PAGE's sentences, storeSearch())
     stores: { list: statics(STORES_PAGE), page: statics(STORE_PAGE), searchFrom: STORE_SEARCH_FROM, promoSeconds: STORE_PROMO_SECONDS,
@@ -846,6 +851,26 @@ const bidding = statusPost('incident', "Bidding isn't working", 'investigating')
 const upkeep = statusPost('maintenance', 'Planned maintenance on payments', 'in_progress');
 const later = statusPost('maintenance', 'Planned maintenance next week', 'scheduled');
 const noticeJson = { title: 'Tyrebiter is down for maintenance', body: 'We are moving to a new database. Your bids are safe.', at: '2026-12-22T14:00:00Z' };
+// what's on a screen as live prices are followed (livePrices.ts): closing in minutes, a while off, closed, an asking price, twice
+// over, more than can be asked about at once, and nothing
+const LIVE_NOW = Date.parse('2027-06-15T09:00:00.500Z');
+const liveLot = (id, rev, minutes, o = {}) => ({ id, rev, status: 'live', method: 'auction', ends_at: minutes === null ? null : new Date(LIVE_NOW + minutes * 60_000).toISOString(), ...o });
+const LIVE_LISTS = [
+  [liveLot(10620, 9, 34), liveLot(10611, 27, 1.5), liveLot(10599, 10, 5000), liveLot(10700, null, 59.9, { method: 'buynow' }), liveLot(10701, 3, 60), liveLot(10611, 27, 1.5)],
+  [liveLot(5, 1, 20, { method: 'classified' }), liveLot(6, 1, -0.1), liveLot(7, 1, -3, { status: 'sold' }), liveLot(8, 0, null), liveLot(9, 2, 20, { method: null })],
+  [liveLot(10599, 57, 5000)], [], [liveLot(4, 1, -0.5, { status: 'passed' })],
+  Array.from({ length: 70 }, (_, i) => liveLot(2000 - i, i, 1 + ((i * 37) % 70))),
+];
+// answers as they come: when each was asked and came by the device's steady clock, X-Now, Date and Cache-Control. A quicker one, one
+// that was kept waiting, an old copy, an ordinary date after an exact one, and one after the device's been asleep; then a date to
+// the second, one the device may keep, and what isn't a time at all
+const OUR_CLOCKS = [
+  [[1000, 1100, '5001040 5001040', null, null], [2000, 2030, '5002010 5002010', null, 'public, max-age=0, s-maxage=1'], [3000, 23_000, '5003020 5022970', null, null], [30_000, 30_050, '4985020 4985020', null, null],
+    [31_000, 31_010, null, 'Thu, 01 Jan 1970 02:00:00 GMT', null], [32_000, 32_040, '5632020 5632020', null, null], [33_000, 33_020, '5633005 5633015', null, 'no-store']],
+  [[1000, 1100, null, 'Thu, 31 Dec 2026 00:00:01 GMT', 'public, max-age=60, s-maxage=300'], [2000, 2100, null, 'Thu, 31 Dec 2026 00:00:01 GMT', 'public, max-age=0, s-maxage=15'], [2700, 2800, null, 'Thu, 31 Dec 2026 00:00:01 GMT', null],
+    [4000, 4020, '1798675203010 1798675203012', 'Thu, 31 Dec 2026 00:00:03 GMT', null]],
+  [[1000, 1100, 'nonsense', null, null], [2000, 2100, '5 4', 'not a date', null], [3000, 3100, '', '', '']],
+];
 // answers that didn't come, or don't say anything (steady.ts): the status, and what came with it as it was read
 const STEADY_ANSWERS = [[0, null], [502, null], [502, '<html>Bad gateway</html>'], [503, null], [504, {}], [503, { error: '' }], [503, { error: 'Tyrebiter is very busy right now.', code: 'busy' }],
   [503, { error: 'Still waiting.', code: 'stripe_waiting' }], [503, { error: 'Not reached.', code: 'unreached' }], [503, { error: "Searching with a photo isn't on.", code: 'off' }], [503, { error: 'Off.' }],
@@ -1170,6 +1195,25 @@ const appCases = {
   oldBy: [[null, null], [null, '40'], ['1', null], ['1', '83'], ['600', '12'], ['0', '12'], ['', '5'], ['yes', '5'], [' 90 ', ' 5 '], ['1', 'x'], ['-4', '5'], ['1.5', '2']]
     .map(([oldCopy, age]) => ({ oldCopy, age, out: oldBy(oldCopy, age) })),
   steadyFrom: [null, 0, 60_000, 179_999, 180_000, 5_000_000].map((ago) => ({ at: ago === null ? null : STATUS_NOW - ago, now: STATUS_NOW, said: '9:41 pm', out: steadyFrom(ago === null ? null : STATUS_NOW - ago, STATUS_NOW, () => '9:41 pm') })),
+  // live prices (livePrices.ts): which of a screen's listings are followed, what's asked and how often, a listing's bids as they
+  // are now, and whether it's the member in front, or theirs
+  toFollow: LIVE_LISTS.flatMap((list) => [true, false].map((own) => ({ list, own, now: LIVE_NOW, out: toFollow(list, LIVE_NOW, own).map((l) => l.id) }))),
+  liveAddress: LIVE_LISTS.slice(0, 3).flatMap((list) => [{}, { bids: true }, { extra: true }, { bids: true, extra: true }].map((o) => ({ list, bids: !!o.bids, extra: !!o.extra, out: liveAddress(list, o), look: lookAddress(list, o) }))),
+  askAgainIn: [0, 1, 2, 3, 4, 5, 40].flatMap((tries) => [0, 0.5, 1].map((random) => ({ tries, random, out: askAgainIn(tries, random) }))),
+  lookAgainIn: LIVE_LISTS.map((list) => ({ list, now: LIVE_NOW, out: lookAgainIn(list, LIVE_NOW) })),
+  bidsNow: [[0, 0], [3, 3], [10, 10], [10, 14], [10, 3], [9, 20]].map(([last, had]) => {
+    const row = (i, from) => ({ amount: 5000 - i * 50, created_at: new Date(LIVE_NOW - (i + from) * 1000).toISOString(), is_auto: i % 3 === 1, bidder_mask: `Bidder ${i % 4}` });
+    const a = Array.from({ length: last }, (_, i) => row(i, 0)), b = Array.from({ length: had }, (_, i) => row(i, 4));
+    return { last: a, had: b, out: bidsNow(a, b) };
+  }),
+  inFront: [['Lusa Tino', 'Lusa Tino', null], ['Oure Snavi', 'Lusa Tino', null], [null, null, null], ['Lusa Tino', null, null], [null, 'Lusa Tino', 'inv-1'], [null, null, 'inv-1']]
+    .map(([name, mask, invoice]) => ({ name, mask, invoice, leading: isLeading({ leader: name, mask }), winner: isWinner({ winner: name, mask, invoice_id: invoice }) })),
+  bidSaid: [[550, 1, null], [550, 5, 'Winning, your bid $500'], [1_250_500, 12, 'Outbid · your bid $1,250,000'], [12.5, 2, '']].map(([current_bid, bid_count, tag]) => ({ current_bid, bid_count, tag, out: bidSaid({ current_bid, bid_count }, tag) })),
+  // the time by our clock (serverClock.ts), as it's heard: what a device knows after each answer
+  ourClock: OUR_CLOCKS.map((heard) => {
+    let c = null;
+    return heard.map(([sent, got, now, date, cache]) => { c = clockHeard(c, sent, got, now, date, cache); return { sent, got, now, date, cache, out: c && { ...c, ahead: clockAhead(c) } }; });
+  }),
   // ads in the apps (migration 121): what a spot shows (adFor(): its banner's id, or none: the apps never show the "Ad
   // space" card), by spot, page, time and turn, from each list of banners; where the ads go among results (feedAdSlots());
   // why one's there (adWhy()); the size a spot shows in a space (boxFor()); what a search's or a listing's page is about
@@ -2335,7 +2379,7 @@ const out = {
 const wrist = {
   categories: apps.categories, zones: apps.zones, homeTiles: [], photos: apps.photos,
   words: {
-    ...Object.fromEntries(['pickup', 'pay', 'header', 'notifications', 'watch', 'buy', 'acts', 'siri', 'background', 'chat', 'steady'].map((k) => [k, apps.words[k]])),
+    ...Object.fromEntries(['pickup', 'pay', 'header', 'notifications', 'watch', 'buy', 'acts', 'siri', 'background', 'chat', 'steady', 'live'].map((k) => [k, apps.words[k]])),
     mine: { offers: apps.words.mine.offers }, wrist: WRIST,
   },
 };

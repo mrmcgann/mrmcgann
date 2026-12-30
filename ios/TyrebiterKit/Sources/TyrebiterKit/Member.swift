@@ -285,8 +285,10 @@ public struct WatchItem: Decodable, Sendable, Identifiable, Hashable {
     public var myAuto: Bool
     public var isSeller: Bool
     public var invoiceId: String?
-    public var leaderId: String?
-    public var winnerId: String?
+    /// Who's in front, and who it went to, by the made-up names their bids go by on it, and the one the member's own do.
+    public var leader: String?
+    public var winner: String?
+    public var mask: String?
     public var decisionBy: String?
     /// A private owner or a business: the consumer-rights line when bidding from the watchlist.
     public var sellerType: String?
@@ -297,9 +299,9 @@ public struct WatchItem: Decodable, Sendable, Identifiable, Hashable {
     public var id: Int64 { lot.id }
 
     enum CodingKeys: String, CodingKey {
-        case watched, remind, note
+        case watched, remind, note, leader, winner, mask
         case remindHours = "remind_hours", addedAt = "added_at", myMax = "my_max", myAuto = "my_auto", isSeller = "is_seller", invoiceId = "invoice_id"
-        case leaderId = "leader_id", winnerId = "winner_id", decisionBy = "decision_by", sellerType = "seller_type"
+        case decisionBy = "decision_by", sellerType = "seller_type"
         case fixedOffer = "fixed_offer", priceOffer = "price_offer"
     }
 
@@ -315,19 +317,33 @@ public struct WatchItem: Decodable, Sendable, Identifiable, Hashable {
         myAuto = c.or(.myAuto, false)
         isSeller = c.or(.isSeller, false)
         invoiceId = c.maybe(.invoiceId)
-        leaderId = c.maybe(.leaderId)
-        winnerId = c.maybe(.winnerId)
+        leader = c.maybe(.leader)
+        winner = c.maybe(.winner)
+        mask = c.maybe(.mask)
         decisionBy = c.maybe(.decisionBy)
         sellerType = c.maybe(.sellerType)
         fixedOffer = c.maybe(.fixedOffer)
         priceOffer = c.maybe(.priceOffer)
     }
 
-    /// The auction as it is on the list, with their side of it (`userId`: who they are), for bidding from here.
-    public func side(userId: String?) -> BidSide {
+    /// The auction as it is on the list, with their side of it, for bidding from here.
+    public var side: BidSide {
         let bid = lot.currentBid ?? 0
         return BidSide(bid: bid, bids: lot.bidCount, start: lot.startPrice ?? 0, reserve: lot.hasReserve && !lot.reserveMet,
-                       buyNow: lot.buyNowPrice.flatMap { $0 > bid ? $0 : nil }, leading: userId != nil && leaderId == userId, max: myMax, auto: myAuto)
+                       buyNow: lot.buyNowPrice.flatMap { $0 > bid ? $0 : nil }, leading: LiveRules.leading(leader: leader, mask: mask), max: myMax, auto: myAuto)
+    }
+
+    /// The listing as it is now, from news of it: never an older copy than the one shown. True when it's closed on something
+    /// they've bid on: what they've bought, or can do next, is read with the rest of the list.
+    @discardableResult
+    public mutating func apply(_ live: LiveState) -> Bool {
+        guard live.id == id, live.rev >= lot.rev else { return false }
+        let closed = lot.status == "live" && live.status != "live" && myMax != nil
+        lot = lot.now(live)
+        leader = live.leader
+        winner = live.winner
+        decisionBy = live.decisionBy
+        return closed
     }
 
     /// The reminder as the picker shows it: the hours, or none.

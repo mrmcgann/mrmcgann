@@ -24,6 +24,8 @@ struct HomeView: View {
                 try? await Task.sleep(for: .seconds(60))
             }
         }
+        // and each price as it changes
+        .follows(wrist.prices, { wrist.glance?.followed ?? [] }) { wrist.heard($0) }
     }
 }
 
