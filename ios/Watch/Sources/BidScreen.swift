@@ -40,7 +40,7 @@ struct BidScreen: View {
                     BidCheck(listing: listing, bid: $bid, side: side, price: model.box.shownPrice, first: model.myMax == nil, busy: busy, place: place, back: again)
                 case let .went(how):
                     // someone else is still in front, so it's asked again from the bid that would beat them
-                    BidWent(how: how, again: how.ok || model.ended || !side.either ? nil : again) { dismiss() }
+                    BidWent(how: how, again: how.ok || model.ended || !side.either ? nil : { again() }) { dismiss() }
                 }
             }
             .padding(.horizontal, 4)
