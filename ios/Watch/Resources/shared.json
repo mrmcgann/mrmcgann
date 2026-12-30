@@ -1,0 +1,1528 @@
+{
+  "categories": [
+    {
+      "key": "cars",
+      "label": "Cars",
+      "short": "Cars",
+      "backdrop": "tangerine",
+      "silhouette": "car",
+      "parts": false,
+      "kinds": {
+        "sedan": "Sedan",
+        "hatch": "Hatchback",
+        "wagon": "Wagon",
+        "suv": "SUV",
+        "coupe": "Coupe",
+        "convertible": "Convertible",
+        "people-mover": "People mover",
+        "ute": "Ute",
+        "van": "Van"
+      }
+    },
+    {
+      "key": "motorbikes",
+      "label": "Motorbikes",
+      "short": "Motorbikes",
+      "backdrop": "berry",
+      "silhouette": "bike",
+      "parts": false,
+      "kinds": {
+        "road": "Road",
+        "sport": "Sport",
+        "cruiser": "Cruiser",
+        "adventure": "Adventure",
+        "dirt": "Dirt & off-road",
+        "scooter": "Scooter",
+        "atv": "Quad / ATV",
+        "utv": "Side-by-side"
+      }
+    },
+    {
+      "key": "boats",
+      "label": "Boats & marine",
+      "short": "Boats",
+      "backdrop": "blueberry",
+      "silhouette": "boat",
+      "parts": false,
+      "kinds": {
+        "runabout": "Runabout",
+        "tinny": "Tinny",
+        "fishing": "Fishing boat",
+        "cabin": "Cabin cruiser",
+        "jet-ski": "Jet ski",
+        "yacht": "Yacht",
+        "pontoon": "Pontoon"
+      }
+    },
+    {
+      "key": "car-parts",
+      "label": "Car parts & accessories",
+      "short": "Car parts",
+      "backdrop": "lilac",
+      "silhouette": "part",
+      "parts": true,
+      "kinds": {
+        "wheels-tyres": "Wheels & tyres",
+        "engine": "Engine & drivetrain",
+        "exterior": "Body & exterior",
+        "lighting": "Lights",
+        "interior": "Interior",
+        "performance": "Performance",
+        "towing": "Towing & racks",
+        "accessories": "Accessories",
+        "tools": "Tools & car care",
+        "other": "Other parts"
+      },
+      "rows": [
+        {
+          "label": "Suits",
+          "of": [
+            "make",
+            "model"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "motorbike-parts",
+      "label": "Motorbike parts & accessories",
+      "short": "Motorbike parts",
+      "backdrop": "coral",
+      "silhouette": "sprocket",
+      "parts": true,
+      "kinds": {
+        "wheels-tyres": "Wheels & tyres",
+        "brakes": "Brakes",
+        "engine": "Engines & engine parts",
+        "clutch-gearbox": "Clutch & gearbox",
+        "chains": "Chains & sprockets",
+        "exhausts": "Exhausts",
+        "fairings": "Fairings & bodywork",
+        "handlebars": "Handlebars & levers",
+        "mirrors": "Mirrors",
+        "seats": "Seats",
+        "suspension": "Suspension",
+        "frames": "Frames & foot pegs",
+        "fuel-cooling": "Fuel tanks & radiators",
+        "electrics": "Electrics & batteries",
+        "lights": "Lights",
+        "gauges": "Gauges & clocks",
+        "luggage": "Luggage & panniers",
+        "locks": "Locks & alarms",
+        "performance": "Performance",
+        "oils-filters": "Oils & filters",
+        "stands-tools": "Stands, ramps & tools",
+        "manuals-decals": "Manuals & decals",
+        "wrecking": "Wrecking bikes",
+        "other": "Other parts"
+      },
+      "rows": [
+        {
+          "label": "Suits",
+          "of": [
+            "make",
+            "model"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "motorbike-gear",
+      "label": "Motorbike helmets & clothing",
+      "short": "Motorbike gear",
+      "backdrop": "sun",
+      "silhouette": "helmet",
+      "parts": true,
+      "kinds": {
+        "helmets": "Helmets",
+        "jackets": "Jackets",
+        "pants": "Pants",
+        "suits": "Jacket & pant sets",
+        "gloves": "Gloves",
+        "boots": "Boots",
+        "goggles": "Goggles",
+        "armour": "Armour",
+        "jerseys": "Jerseys & shirts",
+        "kids": "Kids' gear",
+        "other": "Other gear"
+      },
+      "rows": [
+        {
+          "label": "Brand",
+          "of": [
+            "make"
+          ]
+        },
+        {
+          "label": "Size",
+          "of": [
+            "variant"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "boat-parts",
+      "label": "Boat parts & accessories",
+      "short": "Boat parts",
+      "backdrop": "blueberry",
+      "silhouette": "propeller",
+      "parts": true,
+      "kinds": {
+        "outboards": "Outboards",
+        "engine": "Engine parts",
+        "propellers": "Propellers",
+        "fish-finders": "Fish finders",
+        "navigation": "Navigation & GPS",
+        "radios": "Radios & electronics",
+        "anchors": "Anchors & rope",
+        "fenders": "Buoys & fenders",
+        "deck": "Deck hardware & fittings",
+        "winches": "Winches",
+        "sails": "Sails & rigging",
+        "seats-covers": "Seats & covers",
+        "lights": "Lights",
+        "pumps-tanks": "Pumps & tanks",
+        "safety": "Safety gear",
+        "jet-ski": "Jet ski parts",
+        "trailer": "Boat trailer parts",
+        "paint": "Paint, glue & resin",
+        "other": "Other parts"
+      },
+      "rows": [
+        {
+          "label": "Brand",
+          "of": [
+            "make"
+          ]
+        },
+        {
+          "label": "Model",
+          "of": [
+            "model"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "aircraft",
+      "label": "Aircraft",
+      "short": "Aircraft",
+      "backdrop": "sky",
+      "silhouette": "plane",
+      "parts": false,
+      "kinds": {
+        "aeroplane": "Aeroplanes",
+        "helicopter": "Helicopters",
+        "glider": "Gliders",
+        "microlight": "Microlights & gyrocopters"
+      }
+    },
+    {
+      "key": "buses",
+      "label": "Buses",
+      "short": "Buses",
+      "backdrop": "sun",
+      "silhouette": "bus",
+      "parts": false,
+      "kinds": {
+        "minibus": "Minibus",
+        "bus": "Bus",
+        "coach": "Coach"
+      }
+    },
+    {
+      "key": "car-stereos",
+      "label": "Car stereos",
+      "short": "Car stereos",
+      "backdrop": "grape",
+      "silhouette": "stereo",
+      "parts": true,
+      "kinds": {
+        "head-unit": "Head units",
+        "speakers": "Speakers",
+        "amplifiers": "Amplifiers",
+        "subwoofers": "Subwoofers",
+        "navigation": "GPS & navigation",
+        "other": "Other"
+      },
+      "rows": [
+        {
+          "label": "Brand",
+          "of": [
+            "make"
+          ]
+        },
+        {
+          "label": "Model",
+          "of": [
+            "model"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "caravans",
+      "label": "Caravans & motorhomes",
+      "short": "Caravans",
+      "backdrop": "mint",
+      "silhouette": "caravan",
+      "parts": false,
+      "kinds": {
+        "caravan": "Caravan",
+        "pop-top": "Pop-top",
+        "camper": "Camper trailer",
+        "motorhome": "Motorhome",
+        "campervan": "Campervan",
+        "fifth-wheeler": "Fifth wheeler"
+      }
+    },
+    {
+      "key": "horse-floats",
+      "label": "Horse floats",
+      "short": "Horse floats",
+      "backdrop": "mint",
+      "silhouette": "float",
+      "parts": false,
+      "kinds": {
+        "one-horse": "1 horse",
+        "two-horse": "2 horse",
+        "three-plus": "3 horse or more",
+        "gooseneck": "Gooseneck",
+        "horse-truck": "Horse truck"
+      }
+    },
+    {
+      "key": "specialist-cars",
+      "label": "Specialist cars",
+      "short": "Specialist cars",
+      "backdrop": "tangerine",
+      "silhouette": "classic",
+      "parts": false,
+      "kinds": {
+        "classic": "Classic",
+        "muscle": "Muscle & performance",
+        "hot-rod": "Hot rods & customs",
+        "race": "Race & rally",
+        "kit": "Kit & replica",
+        "vintage": "Vintage"
+      }
+    },
+    {
+      "key": "trailers",
+      "label": "Trailers",
+      "short": "Trailers",
+      "backdrop": "coral",
+      "silhouette": "trailer",
+      "parts": false,
+      "kinds": {
+        "box": "Box trailer",
+        "car": "Car trailer",
+        "plant": "Plant trailer",
+        "tipping": "Tipping trailer",
+        "flat-top": "Flat top",
+        "semi": "Semi-trailer",
+        "horse": "Horse float",
+        "boat": "Boat trailer"
+      }
+    },
+    {
+      "key": "trucks",
+      "label": "Trucks",
+      "short": "Trucks",
+      "backdrop": "lime",
+      "silhouette": "truck",
+      "parts": false,
+      "kinds": {
+        "prime-mover": "Prime mover",
+        "tipper": "Tipper",
+        "curtainsider": "Curtainsider",
+        "tray": "Tray / tabletop",
+        "pantech": "Pantech",
+        "refrigerated": "Refrigerated",
+        "cab-chassis": "Cab chassis",
+        "tilt-tray": "Tilt tray",
+        "beavertail": "Beavertail",
+        "crane": "Crane truck",
+        "tanker": "Tanker",
+        "agitator": "Concrete agitator",
+        "hook-lift": "Hook lift / skip",
+        "waste": "Waste / compactor",
+        "vacuum": "Vacuum / sucker",
+        "service": "Service body",
+        "livestock": "Livestock",
+        "car-carrier": "Car carrier",
+        "light": "Light truck",
+        "rigid": "Rigid truck"
+      }
+    },
+    {
+      "key": "wrecked-cars",
+      "label": "Wrecked cars",
+      "short": "Wrecked cars",
+      "backdrop": "coral",
+      "silhouette": "wreck",
+      "parts": false,
+      "kinds": {
+        "repairable": "Repairable",
+        "parts": "For parts",
+        "statutory": "Statutory write-off"
+      }
+    }
+  ],
+  "zones": {
+    "QLD": {
+      "tz": "Australia/Brisbane",
+      "name": "Brisbane"
+    },
+    "NSW": {
+      "tz": "Australia/Sydney",
+      "name": "Sydney"
+    },
+    "ACT": {
+      "tz": "Australia/Sydney",
+      "name": "Canberra"
+    },
+    "VIC": {
+      "tz": "Australia/Melbourne",
+      "name": "Melbourne"
+    },
+    "TAS": {
+      "tz": "Australia/Hobart",
+      "name": "Hobart"
+    },
+    "SA": {
+      "tz": "Australia/Adelaide",
+      "name": "Adelaide"
+    },
+    "NT": {
+      "tz": "Australia/Darwin",
+      "name": "Darwin"
+    },
+    "WA": {
+      "tz": "Australia/Perth",
+      "name": "Perth"
+    }
+  },
+  "homeTiles": [],
+  "photos": {
+    "widths": [
+      160,
+      320,
+      480,
+      640,
+      960,
+      1280,
+      1920
+    ],
+    "resizable": "^(?:https?:\\/\\/[^/?#\\s]+)?\\/media\\/(?:lot-photos|store-images|articles)\\/(?!(?:spins|insides)\\/)[^?#\\s]+\\.(?:jpe?g|png|webp)$"
+  },
+  "words": {
+    "pickup": {
+      "allowed": "Pick-up available",
+      "must": "Buyer must pick up",
+      "none": "No pick-ups"
+    },
+    "pay": {
+      "bank": "Bank transfer",
+      "payid": "PayID",
+      "cash": "Cash on pick-up",
+      "other": "Other (say how)"
+    },
+    "header": {
+      "search": "Search all of Tyrebiter",
+      "searchShort": "Search",
+      "categories": "Categories",
+      "watchlist": "Watchlist",
+      "favourites": "Favourites",
+      "list": "Start a listing",
+      "signUp": "Sign up",
+      "logIn": "Log in",
+      "loggingIn": "Logging in…",
+      "logOut": "Log out",
+      "loggingOut": "Logging out…",
+      "loggedInAs": "Logged in as",
+      "notifications": "Notifications",
+      "mine": "My Tyrebiter",
+      "menu": "Menu",
+      "backToLogIn": "Back to log in"
+    },
+    "notifications": {
+      "line": "Everything we've sent you, in one place.",
+      "empty": "Nothing yet. Outbid alerts, wins, questions and reminders will appear here."
+    },
+    "watch": {
+      "tabs": [
+        {
+          "key": "all",
+          "label": "All"
+        },
+        {
+          "key": "soon",
+          "label": "Ending today"
+        },
+        {
+          "key": "winning",
+          "label": "Winning"
+        },
+        {
+          "key": "outbid",
+          "label": "Outbid"
+        },
+        {
+          "key": "won",
+          "label": "Won"
+        },
+        {
+          "key": "lost",
+          "label": "Didn't win"
+        }
+      ],
+      "sorts": [
+        {
+          "key": "ending",
+          "label": "Ending soonest"
+        },
+        {
+          "key": "added",
+          "label": "Recently added"
+        },
+        {
+          "key": "low",
+          "label": "Lowest price"
+        },
+        {
+          "key": "high",
+          "label": "Highest price"
+        }
+      ],
+      "empty": [
+        "Your watchlist is empty.",
+        "Tap the heart on any listing to follow it here. Its price and time left update as bids come in."
+      ],
+      "searchesEmpty": "No saved searches yet. Search or filter the listings, then tap Save this search.",
+      "sellersEmpty": "No favourite sellers yet. On a listing, go to About the seller and tap Add to Favourite Sellers.",
+      "noteHint": {
+        "idle": "Only you can see this.",
+        "saving": "Saving…",
+        "saved": "Saved. Only you can see this.",
+        "error": "Couldn't save the note."
+      },
+      "noteAdd": "Add a private note",
+      "notePlaceholder": "Only you can see this, e.g. ask about the tow bar",
+      "back": "Back on your watchlist.",
+      "failed": "Couldn't remove it. Try again."
+    },
+    "buy": {
+      "gate": {
+        "title": "Get authenticated to bid.",
+        "line": "Every member checks their mobile once and gets authenticated by topping up their Tyrebiter balance with $10 or more. It's how we know every bidder is real. The money stays yours to spend on listing fees, or take back.",
+        "steps": {
+          "2": "Your details",
+          "3": "Verify mobile",
+          "4": "Get authenticated: top up your balance with $10 or more"
+        }
+      },
+      "bid": {
+        "own": "This is your listing, so you can't bid on it.",
+        "suspended": "Your account can't bid at the moment. Call us if you think that's a mistake.",
+        "withdrawAsk": "Withdraw your bid? The price is worked out again without it. A withdrawal in the last 2 minutes adds 2 minutes to the close.",
+        "withdrawn": "Your bid has been withdrawn. You won't buy it unless you bid again.",
+        "extended": "The auction has been extended by 2 minutes.",
+        "termsTitle": "We've updated our terms.",
+        "termsLine": "Before you bid again, please read and accept the current Terms and Privacy policy.",
+        "termsThanks": "Thanks. You can bid now.",
+        "noFees": "No buyer fees.",
+        "history": "Bidder names are hidden for privacy. Times are in your time zone.",
+        "noBids": "No bids yet. Be the first.",
+        "start": "Starting price",
+        "current": "Current bid",
+        "soldFor": "Sold for",
+        "placeBid": "Place bid",
+        "buyNow": "Buy Now"
+      },
+      "confirm": {
+        "binding": "It's binding unless you withdraw it before the auction closes.",
+        "payNote": "No buyer fees. Shipping is extra if you choose it. You pay the seller directly, the way the listing says.",
+        "ack": [
+          "I've read the listing and asked any questions I have. If I win, I'll pay the seller and arrange pick-up or shipping with them, under the ",
+          "terms",
+          "."
+        ]
+      },
+      "bidding": {
+        "amount": "Your bid",
+        "amountAuto": "Your maximum bid",
+        "auto": "Auto-bid",
+        "autoLine": "We bid for you, up to the most you'd pay.",
+        "minimum": "Minimum {next}.",
+        "hint": "All of your bid goes in. The most you can bid right now is {most}.",
+        "hintBuyNow": "All of your bid goes in. Buy Now is {price}, so bid less than that.",
+        "hintAuto": "We bid for you, one step at a time, only as far as it takes to keep you in front.",
+        "hintReserve": "The reserve isn't met yet, so a max up to the reserve goes in as your bid in full. If yours is higher, your bid goes to the reserve and we bid for you from there.",
+        "hintChange": "You can raise it, or lower it to your bid of {bid}.",
+        "late": "A bid in the last 2 minutes adds 2 minutes.",
+        "front": "You're in front. To stay there, set an auto-bid.",
+        "frontAuto": "You're in front, and we'll bid for you up to {max}.",
+        "frontReserve": "You're in front, but the reserve isn't met yet.",
+        "place": "Place bid",
+        "set": "Set auto-bid",
+        "change": "Change auto-bid",
+        "winning": "Winning",
+        "outbid": "Outbid",
+        "yours": "your bid {max}",
+        "yoursAuto": "your auto-bid {max}",
+        "check": "Confirm your bid of {amount}",
+        "checkAuto": "Confirm your auto-bid of up to {amount}",
+        "lead": "{name}. All of it goes in as your bid. If another bidder has a higher auto-bid, they stay in front.",
+        "leadAuto": "{name}. We'll bid for you, one step at a time, only as far as it takes to keep you in front, up to {amount}.",
+        "leadReserve": "{name}. The reserve isn't met yet. If {amount} is at or below it, your bid goes in at the full {amount}. If it's more, your bid goes to the reserve, and we bid for you from there, only as far as it takes to keep you in front.",
+        "spare": "The next bid is {next}, so that's {more} more than you need to bid. An auto-bid only goes as far as it takes.",
+        "makeAuto": "Make it an auto-bid",
+        "times": "That's {times}× the next bid of {next}. Tick to confirm {amount} is right.",
+        "big": "That's a big bid. Tick to confirm {amount} is right.",
+        "pay": "If you win, you pay the seller",
+        "payAuto": "If you win at your full maximum, you pay the seller",
+        "go": "Place bid of {amount}",
+        "goAuto": "Set auto-bid up to {amount}",
+        "leading": "You're the highest bidder at {bid}.",
+        "leadingAuto": "You're the highest bidder at {bid}. We'll bid for you up to {max}.",
+        "leadingAll": "You're the highest bidder at {bid}, your full maximum.",
+        "reserve": "The reserve isn't met yet.",
+        "extended": "The auction has been extended by 2 minutes.",
+        "higher": "Another bidder's auto-bid is higher, so they're in front at {bid}.",
+        "tied": "Another bidder set an auto-bid for the same amount before you, so they're in front at {bid}.",
+        "again": "Bid again, or set an auto-bid.",
+        "againAuto": "Try a higher maximum.",
+        "problems": {
+          "low": "Enter {next} or more.",
+          "high": "The most you can bid right now is {most}. To go higher, set an auto-bid.",
+          "buyNow": "Buy Now is {price}, so buy it now for that, or bid less.",
+          "buyNowOnly": "Buy Now is {price}, so buy it now for that.",
+          "front": "You're already in front. To stay there, set an auto-bid.",
+          "same": "Your bid goes up to {max} already. Enter a different amount to change it.",
+          "under": "You've bid {bid} already, so your maximum can't be lower than that."
+        }
+      },
+      "buyNow": {
+        "label": "Buy Now",
+        "pay": "You pay the seller",
+        "ack": [
+          "I've read the listing and accept the ",
+          "terms",
+          "."
+        ]
+      },
+      "buyOnly": {
+        "label": "Buy Now",
+        "each": "each",
+        "quantity": "Quantity",
+        "fewer": "One fewer",
+        "more": "One more",
+        "buy": "Buy Now",
+        "pay": "You pay the seller",
+        "confirm": "Confirm purchase",
+        "buying": "Buying…",
+        "soldOut": "Sold out.",
+        "soldOutLine": "They've all sold.",
+        "closed": "This listing has closed.",
+        "closedLine": "It's no longer for sale here.",
+        "seeAll": "See your purchases",
+        "own": "This is your listing, so you can't buy it.",
+        "termsThanks": "Thanks. You can buy now.",
+        "type": "Buy Now only",
+        "ranTime": "Its listing ran its time"
+      },
+      "delivery": {
+        "title": "How do you want to get it?",
+        "heading": "How you're getting it",
+        "sellerHeading": "How they're getting it",
+        "choose": "Choose how you'll get it",
+        "chooseLead": "Pick it up, or choose one of the seller's shipping options. It can't change once it's saved.",
+        "chooseFirst": "Choose how you want to get it.",
+        "free": "Free",
+        "costToCome": "The seller sends you the cost",
+        "addressTitle": "Where should it go?",
+        "addressNote": "Only the seller sees your address, to send it to you.",
+        "name": "Name",
+        "line1": "Street address",
+        "line2": "Unit, level or building (optional)",
+        "suburb": "Suburb",
+        "state": "State",
+        "postcode": "Postcode",
+        "save": "Save how I'll get it",
+        "saving": "Saving…",
+        "price": "Price",
+        "shipping": "Shipping",
+        "total": "Total to pay the seller",
+        "sellerTotal": "Total they pay you",
+        "sendTo": "Send it to",
+        "waiting": "Waiting for the buyer to choose how they'll get it.",
+        "sendTitle": "Send the shipping cost",
+        "sendLead": "They want it shipped. Work out the cost to their address and send it: they pay it to you with the price.",
+        "amount": "Shipping cost",
+        "note": "How you'll send it (optional)",
+        "notePlaceholder": "e.g. Courier, tracked",
+        "send": "Send it to the buyer",
+        "sending": "Sending…",
+        "change": "Change it",
+        "amountProblem": "Enter the shipping cost, from $0 to $20,000.",
+        "noteProblem": "Keep the note to 120 characters, with no phone numbers, emails or websites.",
+        "combineOnly": "Only once you've bought another item from this seller that's being sent to you and isn't paid for yet.",
+        "estimate": "Estimated delivery",
+        "markTitle": "Sent it?",
+        "markLead": "Mark it as sent, with the courier and tracking number if it has one. We'll tell the buyer.",
+        "courier": "Courier (optional)",
+        "courierPlaceholder": "e.g. Australia Post",
+        "number": "Tracking number (optional)",
+        "mark": "Mark as sent",
+        "marking": "Saving…",
+        "sentSeller": "You've marked it as sent.",
+        "sentBuyer": "The seller has marked it as sent.",
+        "editTracking": "Add or change the tracking",
+        "saveTracking": "Save the tracking",
+        "courierProblem": "Give the courier's name in up to 40 letters and numbers.",
+        "numberProblem": "Give the tracking number in up to 40 letters and numbers.",
+        "contactUs": "Contact us"
+      },
+      "ship": {
+        "free": "Free shipping Australia-wide",
+        "later": "Shipping arranged after the sale",
+        "laterLine": "Shipping arranged after the sale: the seller sends you the cost",
+        "each": "each",
+        "anOrder": "an order",
+        "freeTag": "Free shipping",
+        "combine": "Combine with another item you've bought from this seller"
+      },
+      "shipStates": [
+        "ACT",
+        "NSW",
+        "NT",
+        "QLD",
+        "SA",
+        "TAS",
+        "VIC",
+        "WA"
+      ],
+      "shipDests": [
+        "AU",
+        "ACT",
+        "NSW",
+        "NT",
+        "QLD",
+        "SA",
+        "TAS",
+        "VIC",
+        "WA"
+      ],
+      "deliverTo": {
+        "label": "Delivering to",
+        "choose": "Choose your state",
+        "lead": "Shipping costs and delivery times in your results are for here.",
+        "dest": "Delivers to"
+      },
+      "cardShip": {
+        "free": "Free shipping",
+        "available": "Shipping available"
+      },
+      "cancel": {
+        "button": "Cancel the sale",
+        "confirmTitle": "Cancel the sale?",
+        "confirm": "Yes, cancel it",
+        "keep": "Keep waiting",
+        "cancelling": "Cancelling…",
+        "cancelledTitle": "Cancelled",
+        "refundTitle": "Refund your buyer",
+        "refunded": "I've refunded them",
+        "refunding": "Saving…",
+        "onItsWay": "Already on its way? Contact your buyer and us straight away, with its tracking number.",
+        "notBack": "Not back with you within 2 business days? File a dispute report.",
+        "confirmLead": "We'll tell the seller to refund your {total} straight away, to the account it came from. You can't undo it."
+      },
+      "dispute": {
+        "words": {
+          "file": "File a dispute report",
+          "fileLead": "Something wrong that you and the seller can't sort out? Our team can help.",
+          "see": "See the report",
+          "answer": "See it and give your side",
+          "heading": "Dispute report",
+          "formTitle": "File a dispute report",
+          "formLead": "Try sorting it out with the seller first: most problems are. If you can't, tell us here and we'll tell the seller, who gives their side on the report. If it isn't sorted out between you, our team looks at it within 5 business days.",
+          "what": "What's wrong?",
+          "chooseReason": "Choose what's wrong.",
+          "tell": "What's happened, and what have you done to sort it out with the seller?",
+          "tellHint": "Say when you paid, how you've contacted the seller and what they said. At least 20 characters.",
+          "pictures": "Photos or screenshots",
+          "picturesHint": "Up to 5: the item, the parcel, your messages with the seller. Optional, but they help.",
+          "addPictures": "Add pictures",
+          "remove": "Remove",
+          "send": "Send the report",
+          "sending": "Sending…",
+          "openAlready": "You've already filed a dispute report about this purchase.",
+          "noMoney": "You pay the seller directly, so we don't hold the money and can't refund it ourselves. We work with you both, and we can close the account of a seller who doesn't do what they agreed.",
+          "back": "Back to the purchase",
+          "home": "Back to My Tyrebiter",
+          "picturesFailed": "Your report is filed, but not every picture could be added. Add them again below.",
+          "backSale": "Back to My listings",
+          "you": "You",
+          "buyer": "The buyer",
+          "seller": "The seller",
+          "us": "Tyrebiter",
+          "toBuyer": "to the buyer only",
+          "toSeller": "to the seller only",
+          "add": "Add to the report",
+          "addLead": "Anything that shows what happened helps: a tracking number, photos, what was said.",
+          "addSend": "Add it",
+          "sorted": "It's sorted out: close the report",
+          "sortedConfirm": "Close the report? Do this once you and the seller have sorted it out.",
+          "sortedYes": "Yes, close it",
+          "sortedNo": "Keep it open",
+          "closed": "This report is closed.",
+          "sale": "The sale",
+          "paid": "Paid",
+          "sent": "Sent",
+          "notSent": "Not marked as sent",
+          "cancelled": "Cancelled",
+          "refunded": "Refunded",
+          "total": "Total",
+          "until": "You can file one until {day}.",
+          "filedOn": "Filed on {day}",
+          "reviewBy": "If it isn't sorted out between you, our team looks at it by {day}.",
+          "picture": "Picture {n}",
+          "noPurchase": "We couldn't find that purchase.",
+          "notFound": "We couldn't find that dispute report."
+        },
+        "limits": {
+          "reportMin": 20,
+          "replyMin": 2,
+          "max": 2000,
+          "pictures": 5,
+          "pictureBytes": 2097152
+        },
+        "problems": {
+          "report": "Say what's happened and what you've done to sort it out with the seller, in at least 20 characters.",
+          "reply": "Write what you want to say.",
+          "long": "Keep it to 2,000 characters."
+        },
+        "reasons": [
+          {
+            "key": "not_arrived",
+            "label": "It hasn't arrived",
+            "hint": "You paid 7 or more days ago and it hasn't turned up. Check the address with the seller first.",
+            "said": "it hasn't arrived"
+          },
+          {
+            "key": "not_as_described",
+            "label": "It isn't as described",
+            "hint": "It isn't what the listing said it was.",
+            "said": "it isn't as described"
+          },
+          {
+            "key": "faulty",
+            "label": "It's faulty",
+            "hint": "It doesn't work, or stopped working soon after you got it.",
+            "said": "it's faulty"
+          },
+          {
+            "key": "cant_arrange",
+            "label": "I can't arrange shipping or pick-up",
+            "hint": "The seller isn't answering about sending it, or a time to pick it up.",
+            "said": "they can't arrange shipping or pick-up with you"
+          },
+          {
+            "key": "no_refund",
+            "label": "I haven't been refunded",
+            "hint": "The sale was cancelled after you paid, and the money isn't back.",
+            "said": "they haven't been refunded for the sale that was cancelled"
+          },
+          {
+            "key": "other",
+            "label": "Something else",
+            "hint": "Any other problem with this purchase.",
+            "said": "there's a problem with the sale"
+          }
+        ],
+        "outcomes": [
+          {
+            "key": "sorted",
+            "label": "Sorted out between them",
+            "words": "It's been sorted out between the buyer and the seller."
+          },
+          {
+            "key": "refunded",
+            "label": "The seller refunded the buyer",
+            "words": "The seller has refunded the buyer."
+          },
+          {
+            "key": "sent",
+            "label": "The seller showed it was sent",
+            "words": "The seller has shown it was sent."
+          },
+          {
+            "key": "no_action",
+            "label": "Not taking it further",
+            "words": "We've looked at both sides, and we won't be taking it further."
+          },
+          {
+            "key": "unresolved",
+            "label": "Couldn't be sorted out",
+            "words": "We couldn't sort it out between you. Your state's fair trading office or civil and administrative tribunal can help from here."
+          }
+        ]
+      },
+      "closed": {
+        "referredMine": "Your bid is with the seller.",
+        "referred": "Referred to the seller.",
+        "passed": "Passed in.",
+        "passedBids": "Bidding didn't reach the seller's reserve, so it wasn't sold and nobody owes anything.",
+        "passedNone": "It wasn't sold.",
+        "relisted": "The seller has listed it again.",
+        "seeNew": "See the new listing",
+        "working": [
+          "Bidding has closed.",
+          "Working out the result…"
+        ],
+        "withdrawn": [
+          "This listing has been withdrawn.",
+          "Nothing was sold. Save a search to hear about similar listings."
+        ],
+        "ended": [
+          "This auction has ended.",
+          "Save a search to hear about similar listings."
+        ]
+      },
+      "offer": {
+        "title": "Reserve not met. Make an offer.",
+        "sent": "Offer sent to the seller. If they accept, you pay the seller directly, as for a win.",
+        "send": "Make offer"
+      },
+      "question": {
+        "label": "Ask a question",
+        "hint": "The seller's answer shows here for everyone. Questions and answers can't include phone numbers, emails or websites.",
+        "placeholder": "e.g. Has the timing belt been done? Is there a spare key?",
+        "sent": "Sent to the seller. We'll tell you when they answer: the answer shows here for everyone.",
+        "closed": "Questions are closed for this listing.",
+        "waiting": "Waiting for the seller",
+        "mine": "Your questions",
+        "none": "No questions have been asked!",
+        "noneAsking": "No questions have been asked!",
+        "authenticate": "Get authenticated to ask questions."
+      },
+      "report": {
+        "link": "Report this listing ›",
+        "title": "Report a concern.",
+        "line": "We review every report. Sellers, and people they know, aren't allowed to bid on their own listings.",
+        "kinds": [
+          "Suspicious bidding",
+          "Listing is inaccurate",
+          "Seller contacted me off the site",
+          "Something else"
+        ],
+        "sent": "Thanks. Our team will review your report."
+      },
+      "purchase": {
+        "back": "Your purchases",
+        "saidPaid": "You told the seller you've paid. They confirm once it's in their account.",
+        "iPaid": "I've paid the seller",
+        "noAccount": "The seller's account details aren't ready yet. We'll let you know when they are. Don't pay anyone in the meantime.",
+        "seller": "The seller",
+        "paid": "Paid. It's yours.",
+        "rego": "If it's registered, transfer the registration into your name within your state's time limit. If it's sold unregistered, register it (or use a permit) before it's driven on a road."
+      },
+      "watchOffer": {
+        "price": "Your price",
+        "extra": "With it, at the asking price",
+        "withIt": "With it",
+        "note": "For the members watching this listing. It ends early if the listing comes down.",
+        "ask": "Ask about this offer",
+        "title": "Your offer from {store}",
+        "off": "{amount} off the asking price",
+        "ends": "Until the end of {day} ({city} time).",
+        "askText": "Hi, I'd like to take up your offer: {what}. What's the next step?"
+      },
+      "fixedOffer": {
+        "title": "A Fixed Price Offer for you",
+        "line": "{seller} is offering it to you for {price}.",
+        "lineEach": "{seller} is offering them to you for {price} each, with {left} to sell.",
+        "theSeller": "The seller",
+        "until": "Until {when}.",
+        "first": "Whoever accepts it first buys it, as Buy Now does.",
+        "several": "Each member who accepts it chooses how many, while there are some left.",
+        "pay": "You pay the seller directly, with no buyer fees.",
+        "accept": "Accept for {price}",
+        "acceptTitle": "Buy it for {price}?",
+        "acceptLead": "Accepting it buys the {title}: you and the seller have a sale, as with Buy Now.",
+        "acceptYes": "Accept it",
+        "accepting": "Accepting…",
+        "howMany": "How many",
+        "decline": "No thanks",
+        "declineAsk": "Say no thanks? You can't accept it after.",
+        "declineYes": "No thanks",
+        "keep": "Keep it",
+        "accepted": "You accepted it, so you've bought it.",
+        "seePurchase": "See your purchase",
+        "declined": "You said no thanks to this offer.",
+        "sold": "It's sold: someone else accepted the offer first.",
+        "withdrawn": "The seller withdrew this offer.",
+        "ended": "This offer has ended.",
+        "ask": "Ask the seller for a Fixed Price Offer",
+        "askLine": "It closed without selling. Ask the seller to send you a Fixed Price Offer, or to list it again: they're told someone asked, never who.",
+        "asking": "Asking…",
+        "asked": "You've asked the seller. They're told someone asked, never who.",
+        "watchLine": "Fixed Price Offer for you: {price}, until {when}",
+        "limits": {
+          "withinDays": 45,
+          "days": [
+            1,
+            3,
+            7
+          ],
+          "quantityMax": 1000,
+          "priceMax": 10000000
+        }
+      },
+      "makeOffer": {
+        "title": "Make an offer",
+        "lead": "Offer the seller a price. They can accept it, decline it or send you a counter-offer.",
+        "auction": "The seller's taking offers too, so it could sell before the auction closes.",
+        "open": "Make an offer",
+        "again": "Make another offer",
+        "amount": "Your offer",
+        "amountEach": "Your offer for each",
+        "whole": "Whole dollars.",
+        "wholeMax": "Whole dollars, up to {max}.",
+        "wholeMin": "Whole dollars, {min} or more.",
+        "wholeBoth": "Whole dollars, from {min} to {max}.",
+        "notWhole": "Give your offer in whole dollars.",
+        "tooLow": "Bidding is at {bid}, so offer {min} or more.",
+        "tooHigh": "Offer {max} or less.",
+        "pay": "You'd pay the seller",
+        "arrange": "No buyer fees. You and the seller agree how you'll pay and when you'll get it. Their name and number are on your purchase page.",
+        "rules": "The seller has 24 hours to answer, or until the listing closes if that's sooner. You can take your offer back until they do. You can make up to {most} offers on a listing.",
+        "ack": [
+          "I've read the listing. If the seller accepts my offer, I've bought it at this price under the ",
+          "Terms",
+          "."
+        ],
+        "send": "Send offer of {price}",
+        "sending": "Sending…",
+        "cancel": "Cancel",
+        "yours": "Your offer",
+        "forYou": "A counter-offer for you",
+        "sent": "You've offered {price}.",
+        "sentUntil": "The seller has until {when} to answer.",
+        "takeBack": "Take it back",
+        "takeBackAsk": "Take your offer back? It still counts toward your {most}.",
+        "takeBackYes": "Take it back",
+        "keep": "Keep it",
+        "counter": "The seller would take {counter}.",
+        "counterUntil": "You offered {price}. You have until {when} to answer.",
+        "replaces": "Sending this says no to the seller's counter-offer of {counter}.",
+        "accept": "Accept {counter}",
+        "acceptTitle": "Buy it for {counter}?",
+        "acceptLead": "Accepting the counter-offer buys the {title}: you and the seller have a sale, as with Buy Now.",
+        "acceptYes": "Accept it",
+        "accepting": "Accepting…",
+        "decline": "No thanks",
+        "declineAsk": "Say no to the counter-offer of {counter}?",
+        "declineYes": "Say no",
+        "accepted": "The seller accepted your offer of {price}, so you've bought it.",
+        "acceptedCounter": "You accepted the counter-offer of {counter}, so you've bought it.",
+        "seePurchase": "See your purchase",
+        "declined": "The seller declined your offer of {price}.",
+        "declinedCounter": "You said no to the counter-offer of {counter}.",
+        "withdrawn": "You took back your offer of {price}.",
+        "withdrawnCounter": "The seller took back their counter-offer of {counter}.",
+        "ended": "The seller didn't answer your offer of {price} in time.",
+        "endedCounter": "The counter-offer of {counter} ran out before you answered it.",
+        "closed": "Your offer of {price} has closed.",
+        "closedCounter": "The counter-offer of {counter} has closed.",
+        "left": "You can make another offer ({left} left).",
+        "most": "You've made {most} offers on it, which is the most.",
+        "watchSent": "Your offer: {price}, with the seller until {when}",
+        "watchCounter": "Counter-offer: {counter}. Answer by {when}",
+        "limits": {
+          "hours": 24,
+          "most": 7,
+          "priceMax": 10000000
+        },
+        "why": {
+          "sold": "It's sold.",
+          "bought": "You've bought it.",
+          "listing": "The listing has closed.",
+          "off": "The listing isn't taking offers any more.",
+          "seller": "The seller sells as a business now, so the listing doesn't take offers.",
+          "reserve": "Bidding has met the reserve, so the listing isn't taking offers any more. You can still bid on it.",
+          "bid": "Bidding has reached it. Offer more, or bid on it.",
+          "price": "The seller's price has come down to it, or below. Have another look.",
+          "quantity": "There aren't that many left.",
+          "changed": "The seller has changed the listing. See what's different, and offer again if you still want it.",
+          "account": "Their account has been closed.",
+          "check": "When we checked it again, its background check had changed. See what's recorded now, and offer again if you still want it.",
+          "stolen": "When we checked it again, it was recorded as stolen, so it can't be sold here. Don't buy it."
+        }
+      },
+      "soldByOffer": {
+        "title": "Sold",
+        "card": "Offer accepted",
+        "line": "The seller accepted an offer. What it sold for is between them and the buyer.",
+        "short": "Sold: the seller accepted an offer",
+        "mine": "You bought it with an offer"
+      },
+      "arrange": {
+        "lead": "Agree with the seller how you'll pay and when you'll get it. Their name and number are on this page, and only here.",
+        "steps": [
+          "Call or email the seller to agree how you'll pay, and when and where you'll pick it up.",
+          "Look it over, and its papers, before you pay. If you can, pay as you pick it up.",
+          "Tap \"I've paid the seller\" once you have. The seller confirms they've got the money."
+        ],
+        "warning": "Pay only the seller. If someone else asks you for the money, or sends you bank details by email, text or phone that the seller didn't give you themselves, don't pay: it's a scam. Tell us straight away."
+      },
+      "fellThrough": {
+        "title": "The seller says this sale isn't going ahead",
+        "titleAgreed": "The seller says you've agreed to cancel",
+        "said": {
+          "no_pay": "The seller says your payment hasn't arrived.",
+          "no_contact": "The seller says they haven't heard from you.",
+          "pulled_out": "The seller says you've pulled out of the sale.",
+          "agreed": "The seller says you've both agreed to cancel the sale.",
+          "other": "The seller says the sale isn't going ahead."
+        },
+        "theySay": "They say: \"{note}\"",
+        "unpaid": "If that's right, you don't need to do anything: the sale is cancelled at {when} (Brisbane time). If you still want it, tell us before then.",
+        "paid": "If that's right, confirm it, and the seller refunds your {money} to the account it came from. If you haven't agreed, tell us.",
+        "agree": "That's right, cancel it",
+        "agreeTitle": "Cancel the sale?",
+        "agreeLead": "It's cancelled straight away, and you can't undo it.",
+        "agreeYes": "Yes, cancel it",
+        "stillWant": "I still want it",
+        "notAgreed": "I haven't agreed",
+        "noteLabel": "Tell us what's happening (if you've paid, when and how)",
+        "send": "Send to Tyrebiter",
+        "sending": "Sending…",
+        "back": "Back",
+        "answered": "You've told us you still want it. Our team looks at it within a business day and tells you both.",
+        "staff": "You haven't confirmed it, so our team is looking at it. We'll tell you both what happens.",
+        "withdrawn": "The seller has told us it's going ahead after all, so the sale stands.",
+        "stands": "We've looked into it and the sale stands",
+        "doneAgreed": "You agreed the sale wasn't going ahead, so it was cancelled{on}.",
+        "doneNoAnswer": "The seller told us the sale wasn't going ahead and you didn't answer within {days} days, so it was cancelled{on}.",
+        "doneStaff": "We looked into it and cancelled the sale{on}",
+        "short": "Tell us in a few words what's happening (if you've paid, when and how).",
+        "long": "Keep it under {max} characters.",
+        "limits": {
+          "answerDays": 3,
+          "noContactDays": 2,
+          "applyDays": 45,
+          "noteMax": 1000,
+          "answerMin": 5
+        }
+      },
+      "priceWays": {
+        "poa": "Price on application",
+        "poaLead": "Contact the seller for the price.",
+        "poaAsk": "Ask for the price",
+        "poaAskText": "Hi, what's the price, what does it include, and when could I have it?",
+        "poaHint": "Ask for the price, what's included and when you could have it",
+        "plus": "{money} + GST",
+        "includingLabel": "Including GST",
+        "including": "{money} including GST",
+        "both": "{plus} ({money} including GST)",
+        "nearOffer": "or near offer",
+        "gstPlus": "The seller is registered for GST: the full price includes it, and they give you a tax invoice.",
+        "gstPoa": "The seller is registered for GST: when you ask for the price, ask for the one with GST in it. They give you a tax invoice."
+      },
+      "lot": {
+        "unregistered": "It's unregistered, so it can't be driven on the road until it's registered: bring a trailer or a carrier, or get a permit.",
+        "noFees": "No buyer fees. If you win, you pay the seller directly, and their details are on your purchase page.",
+        "noFeesBuy": "No buyer fees. You pay the seller directly, and their details are on your purchase page.",
+        "noFeesAsking": "No buyer fees. You pay the seller directly, the way you agree with them.",
+        "gstInc": "The seller is registered for GST: the price includes it, and they give you a tax invoice.",
+        "located": "Seller located in",
+        "view": "view",
+        "views": "views",
+        "other": "other",
+        "others": "others",
+        "watchlisted": "watchlisted",
+        "details": "Details",
+        "description": "Description",
+        "shipping": "Shipping & pick-up options",
+        "payment": "Payment options",
+        "accepts": "Seller accepts",
+        "seller": "About the seller",
+        "sellerOther": "View seller's other listings ›",
+        "questions": "Questions & Answers",
+        "watch": "Add to Watchlist",
+        "watching": "Watching",
+        "favourite": "Add to Favourite Sellers",
+        "favouriteOn": "In your Favourite Sellers",
+        "safe": "Read our safe buying advice ›",
+        "similar": "Other listings you might like",
+        "dealer": "About the dealer",
+        "dealerOther": "View dealer's other listings ›",
+        "website": "Visit the dealer's website ›",
+        "openToday": "Open today",
+        "closedToday": "Closed today",
+        "moreFrom": "More from",
+        "seeAll": "See all",
+        "listing": "listing",
+        "listings": "listings",
+        "from": "From"
+      },
+      "asking": {
+        "label": "Asking price",
+        "nearOffer": "or near offer",
+        "contact": "Contact the seller",
+        "phone": "Show phone number",
+        "phoneSignIn": "Log in to see the phone number",
+        "phoneNote": "Only logged-in members see it.",
+        "emailOnly": "The seller would like you to email them.",
+        "email": "Email the seller",
+        "emailLead": "We send your message, your name and your email address to the seller, who replies to you direct.",
+        "emailHint": "Ask about it, or a time to see it",
+        "emailSignIn": "Log in to email the seller",
+        "send": "Send",
+        "sent": "Sent. The seller will reply to your email.",
+        "own": "This is your listing. Buyers ring or email you, and you take it down once it's sold.",
+        "contactSeller": "Contact seller",
+        "changes": "Everyone watching it was told about each change.",
+        "safeTitle": "Buying safely.",
+        "closed": "This listing has ended.",
+        "buying": "There's no bidding on this listing. Agree the price with the seller, see it before you pay, and pay them and pick it up between you: Tyrebiter isn't part of the sale.",
+        "safety": [
+          "See it, and check it's theirs to sell, before you pay anything: run a PPSR check on its VIN.",
+          "Never pay a deposit to hold it unseen, or pay anyone but the seller.",
+          "Meet somewhere safe, and take someone with you."
+        ]
+      },
+      "enquiry": {
+        "about": "What's it about?",
+        "viewingLead": "Choose a day and time that suits you. It isn't booked until the seller replies to confirm.",
+        "day": "Day",
+        "time": "Time",
+        "zone": "Times are {city} time.",
+        "noTimes": "There are no times to choose in the next two weeks. Email the seller instead.",
+        "tradeLead": "Tell them what you'd trade in. They'll reply with what they'd give for it.",
+        "year": "Year",
+        "make": "Make",
+        "model": "Model",
+        "km": "Kilometres (optional)",
+        "rego": "Rego (optional)",
+        "more": "Anything else? (optional)",
+        "phone": "Send my mobile too ({mobile}), so they can ring you",
+        "copy": "Email me a copy",
+        "sendViewing": "Ask for this time",
+        "sendTrade": "Send my trade-in",
+        "sentViewing": "Sent. It isn't booked until the seller replies to confirm the time.",
+        "sentTrade": "Sent. The seller will reply to your email with what they'd give for it.",
+        "financeLead": "They'll reply about their finance on this and how to apply. Leave out your bank details, your licence number and what you earn.",
+        "sendFinance": "Ask about finance",
+        "sentFinance": "Sent. The seller will reply to your email about their finance.",
+        "watched": "It's on your watchlist too.",
+        "tradeYear": "Enter its year, like 2015.",
+        "tradeMakeModel": "Enter its make and model."
+      },
+      "enquiryKinds": [
+        {
+          "kind": "general",
+          "label": "Email"
+        },
+        {
+          "kind": "viewing",
+          "label": "Arrange a viewing"
+        },
+        {
+          "kind": "trade_in",
+          "label": "Trade-in"
+        },
+        {
+          "kind": "finance",
+          "label": "Finance"
+        }
+      ],
+      "onSale": "On sale",
+      "seePurchase": "See your purchase",
+      "reserveNote": "If bidding doesn't reach the reserve, the highest bid goes to the seller to accept or decline, and it stays binding until they decide.",
+      "safe": "Ask the seller anything before you bid or buy, on the listing. See it before you pay if you can, and pay only into the account on your purchase page: if the details come by email or text, or change, don't pay. Tyrebiter never asks you to pay us for someone's item.",
+      "paySteps": [
+        "Pay the seller the total by bank transfer (or PayID) into the account shown here, quoting the reference.",
+        "Tap \"I've paid the seller\" so they know to check their account.",
+        "The seller confirms the money has arrived. You then get the pick-up address, or they send it to the address you gave.",
+        "Arrange a time with the seller and collect it, or watch for it to arrive. Check it's what you bought."
+      ],
+      "payWarning": "Pay only into the account shown here, in the seller's name. If anyone asks you to pay somewhere else, or sends new bank details by email, text or phone, don't pay: it's a scam. Tell us straight away.",
+      "rights": {
+        "private": "Sold by its private owner through Tyrebiter (we don't sell it or act for the seller). The guarantees of clear title, undisturbed possession and no undisclosed securities apply; guarantees about quality generally don't apply to a private sale, so look it over or have it inspected before you bid or buy. If it isn't as described, you can still make a claim against the seller.",
+        "business": "Sold by a business through Tyrebiter (we don't sell it or act for the seller), so the consumer guarantees under the Australian Consumer Law, including acceptable quality, apply where you're buying as a consumer. If it isn't as described, you can still make a claim against the seller."
+      },
+      "rightsLine": {
+        "private": "Private seller · inspect before you bid or buy · your rights against the seller aren't affected",
+        "business": "Business seller · the consumer guarantees apply"
+      }
+    },
+    "acts": {
+      "buttons": {
+        "again": [
+          {
+            "press": "bid",
+            "label": "Bid again"
+          }
+        ],
+        "bid": [
+          {
+            "press": "bid",
+            "label": "Place bid"
+          }
+        ],
+        "answer": [
+          {
+            "press": "write",
+            "label": "Answer",
+            "send": "Send",
+            "hint": "Everyone sees it on the listing"
+          }
+        ],
+        "reply": [
+          {
+            "press": "write",
+            "label": "Reply",
+            "send": "Send",
+            "hint": "Write a message"
+          }
+        ],
+        "offer": [
+          {
+            "press": "accept",
+            "label": "Accept"
+          },
+          {
+            "press": "decline",
+            "label": "No thanks"
+          }
+        ],
+        "counter": [
+          {
+            "press": "accept",
+            "label": "Accept"
+          },
+          {
+            "press": "decline",
+            "label": "No thanks"
+          }
+        ],
+        "offers": [
+          {
+            "press": "accept",
+            "label": "Accept"
+          },
+          {
+            "press": "counter",
+            "label": "Counter-offer"
+          },
+          {
+            "press": "decline",
+            "label": "Decline"
+          }
+        ]
+      },
+      "said": {
+        "answered": "Your answer's on the listing.",
+        "replied": "Sent.",
+        "answerFailed": "Your answer didn't go",
+        "replyFailed": "Your message didn't go",
+        "failedLine": "{why} You wrote: “{text}”",
+        "logIn": "Log in to Tyrebiter, then answer it there.",
+        "empty": "There was nothing to send."
+      }
+    },
+    "siri": {
+      "page": {
+        "title": "Siri and Shortcuts",
+        "line": "Ask Siri “How are my Tyrebiter bids?”, or add Tyrebiter to your own shortcuts. Siri never bids or buys for you."
+      },
+      "asks": {
+        "search": "What are you looking for?",
+        "searchName": "Search for",
+        "saved": "Which saved search?",
+        "savedName": "Saved search",
+        "savedKind": "Saved search"
+      },
+      "bids": {
+        "none": "You haven't bid on anything that's still open.",
+        "winningOne": "You're winning the {title}, at {price}. It closes {when}.",
+        "winningAll": "You're winning all {n} auctions you've bid on. The first to close is the {title}, at {price}, {when}.",
+        "outbidOne": "You've been outbid on the {title}. It's at {price} now, and closes {when}.",
+        "outbidAll": "You've been outbid on all {n} auctions you've bid on. The first to close is the {title}, at {price}, {when}.",
+        "mixed": "You've been outbid on {o} of the {n} auctions you've bid on. The first of those to close is the {title}, at {price}, {when}.",
+        "reserve": "Its reserve isn't met yet."
+      },
+      "closing": {
+        "none": "You're not watching anything that's still open.",
+        "later": "Nothing you're watching closes in the next day. The next to close is {it}, {when}.",
+        "one": "One listing you're watching closes in the next day: {it}, {when}.",
+        "some": "{n} listings you're watching close in the next day. The first is {it}, {when}.",
+        "then": "Then {it}, {when}."
+      },
+      "listings": {
+        "none": "You don't have anything listed right now.",
+        "one": "You have one listing up: {it}. It closes {when}.",
+        "some": "You have {n} listings up, and {b} have bids. The next to close is {it}, {when}.",
+        "someOne": "You have {n} listings up, and one has bids. The next to close is {it}, {when}.",
+        "someNone": "You have {n} listings up. The next to close is {it}, {when}.",
+        "answer": "{what} waiting for your answer.",
+        "question": "One question is",
+        "questions": "{n} questions are",
+        "offer": "One offer is",
+        "offers": "{n} offers are"
+      },
+      "it": "the {title}, at {price}",
+      "itOnly": "the {title}",
+      "when": {
+        "now": "any moment now",
+        "minute": "in under a minute",
+        "minutes": "in {m}",
+        "hours": "in {h}",
+        "both": "in {h} and {m}",
+        "days": "in {d}"
+      },
+      "logIn": "Open Tyrebiter and log in, then ask again.",
+      "offline": "Tyrebiter couldn't be reached. Try again in a moment."
+    },
+    "mine": {
+      "offers": {
+        "take": "Let buyers make you an offer",
+        "takeHint": "It's free. Nothing's sold unless you accept: you can also decline, or send a counter-offer.",
+        "takeAuction": "On an auction, buyers can make offers until bidding meets your reserve. Without a reserve, an offer has to be more than the bidding.",
+        "taking": "Taking offers",
+        "title": "Offers",
+        "toAnswer": "Offers to answer",
+        "toAnswerLead": "Each runs out at the time shown. Nothing's sold unless you accept.",
+        "toAnswerLine": "{price} from {name}. Answer by {when}.",
+        "someone": "A member",
+        "answerBy": "Answer by {when}.",
+        "accept": "Accept",
+        "acceptAsk": "Accept {price}? That's a sale at that price, and your listing closes.",
+        "acceptAskSome": "Accept {price}? That's a sale at that price, and the rest stay listed.",
+        "acceptYes": "Accept it",
+        "accepting": "Accepting…",
+        "decline": "Decline",
+        "declineAsk": "Decline {price}? They can make another offer while it's listed.",
+        "declineYes": "Decline it",
+        "counter": "Counter-offer",
+        "counterLabel": "Your counter-offer",
+        "counterLabelEach": "Your counter-offer for each",
+        "counterHint": "Whole dollars, more than {price}. They have 24 hours to answer, and you can send one for each offer.",
+        "counterHintMax": "Whole dollars, more than {price} and up to {max}. They have 24 hours to answer, and you can send one for each offer.",
+        "counterSend": "Send counter-offer",
+        "counterSending": "Sending…",
+        "notWhole": "Give your counter-offer in whole dollars.",
+        "tooLow": "Make it more than their offer of {price}.",
+        "tooHigh": "Make it {max} or less.",
+        "cancel": "Cancel",
+        "countered": "Your counter-offer: {counter}. They have until {when} to answer.",
+        "takeBack": "Take it back",
+        "takeBackAsk": "Take back your counter-offer of {counter}?",
+        "takeBackYes": "Take it back",
+        "keep": "Keep it",
+        "none": "No offers waiting.",
+        "on": "This listing takes offers.",
+        "off": "This listing doesn't take offers.",
+        "turnOn": "Take offers",
+        "turnOff": "Stop taking offers",
+        "offNote": "Offers you already have run their time.",
+        "earlier": "Earlier offers",
+        "offered": "{name} offered {price}: {how}",
+        "how": {
+          "accepted": "you accepted it",
+          "acceptedCounter": "they accepted your counter-offer of {counter}",
+          "declined": "you declined it",
+          "declinedCounter": "they didn't take your counter-offer of {counter}",
+          "withdrawn": "they took it back",
+          "withdrawnCounter": "you took back your counter-offer of {counter}",
+          "ended": "it ran out",
+          "endedCounter": "your counter-offer of {counter} ran out",
+          "sold": "it closed when the listing sold",
+          "bought": "they bought it another way",
+          "listing": "it closed with the listing",
+          "off": "it closed when the listing stopped taking offers",
+          "seller": "it closed when you became a business member",
+          "reserve": "it closed when bidding met your reserve",
+          "bid": "it closed when bidding reached it",
+          "price": "it closed when your price came down to it",
+          "quantity": "it closed when there weren't that many left",
+          "changed": "it closed when you changed the listing",
+          "account": "their account was closed",
+          "check": "it closed when the background check changed",
+          "stolen": "it closed when it was recorded as stolen"
+        },
+        "limits": {
+          "hours": 24,
+          "most": 7,
+          "priceMax": 10000000
+        }
+      }
+    },
+    "wrist": {
+      "outbid": "Outbid",
+      "answer": "To answer",
+      "closing": "Closing next",
+      "latest": "Latest alerts",
+      "selling": "Your listings",
+      "winning": "Winning",
+      "watching": "Watching",
+      "nothing": "Nothing here yet",
+      "nothingLine": "Watch or bid on something in Tyrebiter on your iPhone, and it shows here.",
+      "logIn": "Log in on your iPhone",
+      "logInLine": "Open Tyrebiter on your iPhone and log in. Your bids and alerts show here straight after.",
+      "away": "Your iPhone's out of reach",
+      "awayLine": "Tyrebiter checks with your iPhone about once an hour. Bring it closer, then try again.",
+      "offline": "Tyrebiter couldn't be reached. Try again in a moment.",
+      "again": "Try again",
+      "loading": "Loading…",
+      "updated": "Updated {when}",
+      "stop": {
+        "suspended": "Your account's suspended, so you can't bid or buy.",
+        "setup": "Finish joining on your iPhone, then you can bid from here.",
+        "terms": "The Terms have changed. Accept them on your iPhone, then you can bid from here."
+      },
+      "closes": "Closes {when}",
+      "closed": "Closed",
+      "watch": "Watch",
+      "unwatch": "Stop watching",
+      "yours": "This is your listing.",
+      "phone": "The rest is on your iPhone",
+      "phoneLine": "Every photo, the full description and questions: pick up your iPhone, open the app switcher, and this listing is at the bottom.",
+      "less": "Less",
+      "more": "More",
+      "turn": "Turn the crown to change it.",
+      "read": "I've read the listing",
+      "readLine": "This is your first bid on it. Read it all on your iPhone first.",
+      "sure": "Yes, that's the right amount",
+      "next": "Next",
+      "back": "Back",
+      "done": "Done",
+      "sending": "Sending…",
+      "changed": "The price has moved to {price}. Check your bid again.",
+      "get": "How you'll get it",
+      "toAddress": "To {address}",
+      "noAddress": "Add your address on your iPhone, and choose it there.",
+      "noWay": "Choose how you'll get it.",
+      "bought": "It's yours",
+      "boughtLine": "Pay the seller directly. How, and their details, are under Purchases in the app.",
+      "sold": "Sold",
+      "soldLine": "Your buyer's details are under My listings in the app.",
+      "countered": "Your counter-offer's sent.",
+      "declined": "Declined.",
+      "reply": "Reply",
+      "answerIt": "Answer",
+      "live": "{n} up",
+      "withBids": "{n} up, {b} with bids",
+      "face": {
+        "name": "Closing next",
+        "about": "What you're bidding on or watching that closes next, and whether you've been outbid.",
+        "none": "Nothing closing",
+        "open": "Open Tyrebiter"
+      }
+    }
+  }
+}

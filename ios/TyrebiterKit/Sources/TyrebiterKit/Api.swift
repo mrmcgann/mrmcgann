@@ -183,12 +183,17 @@ public struct TyrebiterAPI: Sendable {
     /// This phone's key for our own sign-in (DeviceKey), sent as X-Device on /api/auth calls, so a phone the member has
     /// logged in on before isn't asked for an emailed code. Nil: none sent.
     public let device: String?
+    /// Where a new access token comes from once one's run out (given the one that was refused): the watch asks its iPhone
+    /// (WristReply). Nil, as on the iPhone: the API itself, with the refresh token.
+    let renew: (@Sendable (String) async -> RefreshAnswer)?
 
-    public init(site: URL, transport: any Transport = URLSessionTransport(), auth: Auth = Auth(store: MemoryTokenStore()), device: String? = nil) {
+    public init(site: URL, transport: any Transport = URLSessionTransport(), auth: Auth = Auth(store: MemoryTokenStore()), device: String? = nil,
+                renew: (@Sendable (String) async -> RefreshAnswer)? = nil) {
         self.site = site
         self.transport = transport
         self.auth = auth
         self.device = device
+        self.renew = renew
     }
 
     func url(_ path: String) throws -> URL {
@@ -232,7 +237,7 @@ public struct TyrebiterAPI: Sendable {
         let token = await auth.access
         var (data, status) = try await raw(method, path, data: body, contentType: contentType, token: token, gone: gone)
         if status == 401, let token {
-            switch await auth.refresh(failed: token, using: { refresh in await self.refreshed(refresh) }) {
+            switch await auth.refresh(failed: token, using: { refresh in await self.renewed(token, refresh) }) {
             case let .fresh(t): (data, status) = try await raw(method, path, data: body, contentType: contentType, token: t.access, gone: gone)
             case .signedOut: throw APIFailure.signedOut
             case .offline: throw APIFailure.offline
@@ -240,6 +245,11 @@ public struct TyrebiterAPI: Sendable {
         }
         guard (200..<300).contains(status) else { throw APIFailure.from(data, status: status) }
         return data
+    }
+
+    private func renewed(_ failed: String, _ refresh: String) async -> RefreshAnswer {
+        if let renew { return await renew(failed) }
+        return await refreshed(refresh)
     }
 
     /// POST /api/auth/refresh with the refresh token: a new session, signed out, or not now.
@@ -274,7 +284,7 @@ public struct TyrebiterAPI: Sendable {
     /// first. Nothing comes back, and a failure is let go.
     public func countView(_ id: Int64, now: Date = Date()) async {
         if let t = await auth.current, let ends = t.expiresAt, TimeInterval(ends) - 30 <= now.timeIntervalSince1970 {
-            _ = await auth.refresh(failed: t.access, using: { refresh in await self.refreshed(refresh) })
+            _ = await auth.refresh(failed: t.access, using: { refresh in await self.renewed(t.access, refresh) })
         }
         _ = try? await raw("POST", "/api/lots/\(id)/view", data: nil, contentType: nil, token: await auth.access)
     }

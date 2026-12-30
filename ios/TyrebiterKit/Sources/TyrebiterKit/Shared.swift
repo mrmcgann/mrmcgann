@@ -526,10 +526,16 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var map: MapWords?
     /// A business making its listings' 360° spins in the app (build 17): taking one, its inside, its hotspots, and the blur.
     public var spinMake: SpinMakeWords?
+    /// What can be done from an alert itself (migration 174): its buttons, and an answer typed in one that didn't go.
+    public var acts: AlertActWords?
+    /// Siri: what it answers about their bids and listings, and its part of the Alerts page.
+    public var siri: SiriWords?
+    /// The watch app's own words (in its own copy of this list only).
+    public var wrist: WordSet?
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background, carRatings, condition, reading, showroom, services, beforeYouBuy, value, courier, map, spinMake
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background, carRatings, condition, reading, showroom, services, beforeYouBuy, value, courier, map, spinMake, acts, siri, wrist
     }
 
     public init(from decoder: Decoder) throws {
@@ -591,6 +597,9 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         courier = c.maybe(.courier)
         map = c.maybe(.map)
         spinMake = c.maybe(.spinMake)
+        acts = c.maybe(.acts)
+        siri = c.maybe(.siri)
+        wrist = c.maybe(.wrist)
     }
 
     /// One of signing in's words ("tooMany"), with its blanks filled ("{email}").

@@ -21,6 +21,20 @@ public static class BuyingEndpoints
     }
 
     /// <summary>
+    /// A listing (l) as its card with the member's side of it, from what they watch (w), their most (b) and their offers still
+    /// going (o): the watchlist's rows, and the watch app's (GlanceEndpoints).
+    /// </summary>
+    internal static string Mine => $"""
+        {PublicEndpoints.Card("l")} || jsonb_build_object(
+                  'watched', w.lot_id is not null, 'remind', coalesce(w.remind, false), 'remind_hours', w.remind_hours, 'note', w.note,
+                  'added_at', coalesce(w.created_at, b.updated_at), 'my_max', b.max_amount, 'my_auto', b.auto, 'is_seller', l.seller_id is not distinct from auth.uid(),
+                  'invoice_id', case when l.winner_id = auth.uid() then (select i.id from invoices i where i.lot_id = l.id and i.buyer_id = auth.uid() order by i.created_at desc limit 1) end,
+                  -- a Fixed Price Offer sent to them on a listing that closed without selling (migration 131)
+                  'fixed_offer', case when l.status in ('passed', 'sold') then fixed_offer_mine(l.id) end,
+                  'price_offer', (select o.doc from o where o.lot_id = l.id))
+        """;
+
+    /// <summary>
     /// GET: everything the member watches (500 at most) and everything they've bid on (300), each as a listing's card
     /// with their side of it (watched, the reminder, their note, their bid or maximum, when it was added, whether it's theirs,
     /// and the purchase when they won it), their saved searches, each with how many listings are new since they last opened
@@ -39,13 +53,7 @@ public static class BuyingEndpoints
                  o as (select (x->>'lot_id')::bigint as lot_id, x as doc from jsonb_array_elements(price_offers_waiting()) x),
                  ids as (select lot_id from w union select lot_id from b union select lot_id from o)
             select jsonb_build_object(
-              'items', coalesce((select jsonb_agg({PublicEndpoints.Card("l")} || jsonb_build_object(
-                  'watched', w.lot_id is not null, 'remind', coalesce(w.remind, false), 'remind_hours', w.remind_hours, 'note', w.note,
-                  'added_at', coalesce(w.created_at, b.updated_at), 'my_max', b.max_amount, 'my_auto', b.auto, 'is_seller', l.seller_id is not distinct from auth.uid(),
-                  'invoice_id', case when l.winner_id = auth.uid() then (select i.id from invoices i where i.lot_id = l.id and i.buyer_id = auth.uid() order by i.created_at desc limit 1) end,
-                  -- a Fixed Price Offer sent to them on a listing that closed without selling (migration 131)
-                  'fixed_offer', case when l.status in ('passed', 'sold') then fixed_offer_mine(l.id) end,
-                  'price_offer', (select o.doc from o where o.lot_id = l.id))
+              'items', coalesce((select jsonb_agg({Mine}
                   order by coalesce(w.created_at, b.updated_at) desc)
                 from ids join lots l on l.id = ids.lot_id left join w on w.lot_id = l.id left join b on b.lot_id = l.id
                 where w.lot_id is not null or l.status <> 'draft'), '[]'::jsonb),

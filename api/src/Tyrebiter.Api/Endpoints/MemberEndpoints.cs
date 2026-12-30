@@ -324,14 +324,15 @@ public static partial class MemberEndpoints
             """, ct: ctx.RequestAborted) ?? "[]");
     }
 
-    /// <summary>GET: everything we've sent the member (the latest 60), newest first, as the notifications page shows it.</summary>
+    /// <summary>GET: everything we've sent the member (the latest 60), newest first, as the notifications page shows it, each with
+    /// what can be done from it (<c>act</c>, migration 174: bid again, answer a question; the apps' alerts have the button).</summary>
     internal static async Task<IResult> Notifications(HttpContext ctx, Db db)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
         return Edge.Json(await db.ScalarAsync(who, """
             select coalesce(jsonb_agg(to_jsonb(n) order by n.created_at desc, n.id desc), '[]')::text from (
-              select id, kind, title, body, link, read_at, created_at, channels from notifications
+              select id, kind, title, body, link, read_at, created_at, channels, act from notifications
                where user_id = auth.uid() order by created_at desc, id desc limit 60) n
             """, ct: ctx.RequestAborted) ?? "[]");
     }

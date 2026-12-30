@@ -9444,6 +9444,134 @@
         "login": "Log in to see your saved searches."
       }
     },
+    "acts": {
+      "buttons": {
+        "again": [
+          {
+            "press": "bid",
+            "label": "Bid again"
+          }
+        ],
+        "bid": [
+          {
+            "press": "bid",
+            "label": "Place bid"
+          }
+        ],
+        "answer": [
+          {
+            "press": "write",
+            "label": "Answer",
+            "send": "Send",
+            "hint": "Everyone sees it on the listing"
+          }
+        ],
+        "reply": [
+          {
+            "press": "write",
+            "label": "Reply",
+            "send": "Send",
+            "hint": "Write a message"
+          }
+        ],
+        "offer": [
+          {
+            "press": "accept",
+            "label": "Accept"
+          },
+          {
+            "press": "decline",
+            "label": "No thanks"
+          }
+        ],
+        "counter": [
+          {
+            "press": "accept",
+            "label": "Accept"
+          },
+          {
+            "press": "decline",
+            "label": "No thanks"
+          }
+        ],
+        "offers": [
+          {
+            "press": "accept",
+            "label": "Accept"
+          },
+          {
+            "press": "counter",
+            "label": "Counter-offer"
+          },
+          {
+            "press": "decline",
+            "label": "Decline"
+          }
+        ]
+      },
+      "said": {
+        "answered": "Your answer's on the listing.",
+        "replied": "Sent.",
+        "answerFailed": "Your answer didn't go",
+        "replyFailed": "Your message didn't go",
+        "failedLine": "{why} You wrote: “{text}”",
+        "logIn": "Log in to Tyrebiter, then answer it there.",
+        "empty": "There was nothing to send."
+      }
+    },
+    "siri": {
+      "page": {
+        "title": "Siri and Shortcuts",
+        "line": "Ask Siri “How are my Tyrebiter bids?”, or add Tyrebiter to your own shortcuts. Siri never bids or buys for you."
+      },
+      "asks": {
+        "search": "What are you looking for?",
+        "searchName": "Search for",
+        "saved": "Which saved search?",
+        "savedName": "Saved search",
+        "savedKind": "Saved search"
+      },
+      "bids": {
+        "none": "You haven't bid on anything that's still open.",
+        "winningOne": "You're winning the {title}, at {price}. It closes {when}.",
+        "winningAll": "You're winning all {n} auctions you've bid on. The first to close is the {title}, at {price}, {when}.",
+        "outbidOne": "You've been outbid on the {title}. It's at {price} now, and closes {when}.",
+        "outbidAll": "You've been outbid on all {n} auctions you've bid on. The first to close is the {title}, at {price}, {when}.",
+        "mixed": "You've been outbid on {o} of the {n} auctions you've bid on. The first of those to close is the {title}, at {price}, {when}.",
+        "reserve": "Its reserve isn't met yet."
+      },
+      "closing": {
+        "none": "You're not watching anything that's still open.",
+        "later": "Nothing you're watching closes in the next day. The next to close is {it}, {when}.",
+        "one": "One listing you're watching closes in the next day: {it}, {when}.",
+        "some": "{n} listings you're watching close in the next day. The first is {it}, {when}.",
+        "then": "Then {it}, {when}."
+      },
+      "listings": {
+        "none": "You don't have anything listed right now.",
+        "one": "You have one listing up: {it}. It closes {when}.",
+        "some": "You have {n} listings up, and {b} have bids. The next to close is {it}, {when}.",
+        "someOne": "You have {n} listings up, and one has bids. The next to close is {it}, {when}.",
+        "someNone": "You have {n} listings up. The next to close is {it}, {when}.",
+        "answer": "{what} waiting for your answer.",
+        "question": "One question is",
+        "questions": "{n} questions are",
+        "offer": "One offer is",
+        "offers": "{n} offers are"
+      },
+      "it": "the {title}, at {price}",
+      "itOnly": "the {title}",
+      "when": {
+        "now": "any moment now",
+        "minute": "in under a minute",
+        "minutes": "in {m}",
+        "hours": "in {h}",
+        "both": "in {h} and {m}",
+        "days": "in {d}"
+      },
+      "logIn": "Open Tyrebiter and log in, then ask again.",
+      "offline": "Tyrebiter couldn't be reached. Try again in a moment."
+    },
     "suggest": {
       "limits": {
         "home": 8,

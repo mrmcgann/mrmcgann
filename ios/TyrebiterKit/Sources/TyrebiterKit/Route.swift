@@ -7,7 +7,8 @@ public enum Route: Hashable, Codable, Sendable {
     case savedSearches
     /// Results for a search, given as the website's own query ("cat=cars", "q=hilux", "sort=ending").
     case results(query: String, title: String)
-    case listing(id: Int64)
+    /// (`step`: opened by an alert's button, at its next bid or an offer's answer: migration 174.)
+    case listing(id: Int64, step: AlertStep? = nil)
     /// Signing in, joining (at a step: 1 the account, 2 details, 3 the mobile, 4 the top-up) and a forgotten password.
     case signIn, join(step: Int), forgot
     /// My Tyrebiter's own screens (`security`: Log-in and security, while our own sign-in is on; `recentlyViewed`: the
@@ -30,7 +31,7 @@ public enum Route: Hashable, Codable, Sendable {
     /// the seller's shipping templates (migration 92).
     case listItem(id: Int64?, start: String = "")
     case myListings(tab: String?)
-    case myListing(id: Int64)
+    case myListing(id: Int64, step: AlertStep? = nil)
     case shippingTemplates
     /// A business's 360° spins (build 17): its listings with each one's spin, and one of them, to take, change or add to.
     case dealerSpins, dealerSpin(id: Int64)

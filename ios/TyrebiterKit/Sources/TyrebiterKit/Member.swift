@@ -234,7 +234,7 @@ public struct Me: Decodable, Sendable, Equatable {
 }
 
 /// Something we sent the member (GET /api/notifications: the latest 60).
-public struct Notice: Decodable, Sendable, Equatable, Identifiable {
+public struct Notice: Decodable, Sendable, Hashable, Identifiable {
     public var id: String
     public var kind: String
     public var title: String
@@ -242,8 +242,10 @@ public struct Notice: Decodable, Sendable, Equatable, Identifiable {
     public var link: String?
     public var readAt: String?
     public var createdAt: String?
+    /// What can be done from it (migration 174); none for most.
+    public var act: AlertAct?
 
-    enum CodingKeys: String, CodingKey { case id, kind, title, body, link, readAt = "read_at", createdAt = "created_at" }
+    enum CodingKeys: String, CodingKey { case id, kind, title, body, link, act, readAt = "read_at", createdAt = "created_at" }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -254,6 +256,7 @@ public struct Notice: Decodable, Sendable, Equatable, Identifiable {
         link = c.maybe(.link)
         readAt = c.maybe(.readAt)
         createdAt = c.maybe(.createdAt)
+        act = c.maybe(.act)
     }
 }
 

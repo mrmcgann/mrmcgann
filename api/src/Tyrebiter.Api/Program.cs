@@ -523,6 +523,7 @@ app.MapGet("/healthz", () => Results.Text("ok")).ExcludeFromDescription();
 app.MapPublicEndpoints();
 app.MapMemberEndpoints();
 app.MapBuyingEndpoints();
+app.MapGlanceEndpoints();
 app.MapDisputeEndpoints();
 app.MapTradeEndpoints();
 app.MapBalanceEndpoints();

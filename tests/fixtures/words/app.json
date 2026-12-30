@@ -3372,6 +3372,35 @@
       "line": "99+ new listings since you last looked."
     }
   ],
+  "alertFailed": [
+    {
+      "act": "answer",
+      "why": "That question has been answered already.",
+      "text": "It does, yes.",
+      "out": {
+        "title": "Your answer didn't go",
+        "body": "That question has been answered already. You wrote: “It does, yes.”"
+      }
+    },
+    {
+      "act": "reply",
+      "why": "We couldn't reach Tyrebiter. Check your connection and try again.",
+      "text": "  Is Saturday at 10 all right? \n",
+      "out": {
+        "title": "Your message didn't go",
+        "body": "We couldn't reach Tyrebiter. Check your connection and try again. You wrote: “Is Saturday at 10 all right?”"
+      }
+    },
+    {
+      "act": "answer",
+      "why": "An answer can't have {text} or $& in it.",
+      "text": "Mine has {why} and $1",
+      "out": {
+        "title": "Your answer didn't go",
+        "body": "An answer can't have {text} or $& in it. You wrote: “Mine has {why} and $1”"
+      }
+    }
+  ],
   "savedNew": [
     {
       "published": "2026-12-27T01:02:03.456789+00:00",

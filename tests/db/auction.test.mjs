@@ -19063,6 +19063,105 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`delete from member_groups`); await c.query(`delete from member_weeks`);
 }
 
+// ---------- what can be done from an alert (migration 174): the button on it, and what the watch and Siri ask for ----------
+{
+  Object.assign(U, { ACS: 'a1740000-0000-4000-8000-000000000001', ACB: 'a1740000-0000-4000-8000-000000000002', ACC: 'a1740000-0000-4000-8000-000000000003' });
+  let r; let q;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  await c.query(`insert into auth.users (id, email) values ($1, 'sal.174@x.example'), ($2, 'bo.174@x.example'), ($3, 'cy.174@x.example')`, [U.ACS, U.ACB, U.ACC]);
+  const TERMS = (await c.query(`select value->>'buyer_version' v from settings where key = 'terms'`)).rows[0]?.v || null;
+  for (const [k, first, mobile] of [['ACS', 'Sal', '0491570321'], ['ACB', 'Bo', '0491570322'], ['ACC', 'Cy', '0491570323']]) {
+    await c.query(`update profiles set details_done = true, first_name = $2, last_name = 'Alerts', mobile = $3, mobile_verified = true, authenticated_at = now(), terms_version = $4 where id = $1`, [U[k], first, mobile, TERMS]);
+  }
+  await c.query(`insert into member_names (user_id, name) values ($1, 'Sal174'), ($2, 'Bo174')`, [U.ACS, U.ACB]);
+  const t = await as('ACS', `select topup_start(100, 'card') t`); await as('service', `select record_topup(${t.rows?.[0]?.t?.id}, 'pi_alerts_174')`);
+  await c.query(`select setval('lot_number_seq', greatest((select max(id) from lots), (select last_value from lot_number_seq)) + 100)`);
+  const put = async (title, method, o = {}) => {
+    const id = Number((await c.query(`select nextval('lot_number_seq')::bigint id`)).rows[0].id);
+    await c.query(`insert into lots (id, status, title, category, vehicle_type, make, model, state, suburb, postcode, start_price, method, seller_id, buy_now_price, quantity, condition, run_days, end_hour, pickup, shipping, ship_arrange, ship_free, ship_per, takes_offers, pay_methods)
+      values ($1, 'draft', $2, 'car-parts', 'part', 'Holden', 'Commodore', 'QLD', 'Eagle Farm', '4009', 40, $3, $4, $5, $6, 'used', 7, 19, 'allowed', '[]', false, false, 'item', $7, '{bank}')`,
+    [id, title, method, U.ACS, method === 'buynow' ? 40 : null, method === 'buynow' ? 5 : 1, !!o.offers]);
+    await c.query(`insert into lot_private (lot_id, seller_address) values ($1, '3 Sample Road, Eagle Farm QLD 4009')`, [id]);
+    await c.query(`insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures) values ($1, $2, 'test', 'Sal Alerts', '{}', '{}')`, [id, U.ACS]);
+    r = await as('ACS', `select pay_listing_from_balance(${id}, '{"package":"basic"}')`); if (r.error) ok(`alerts: ${title} paid for`, false, r.error);
+    r = await as('service', `update lots set status = 'live', published_at = now() where id = ${id}`); if (r.error) ok(`alerts: ${title} live`, false, r.error);
+    return id;
+  };
+  const told = async (who, like) => (await c.query(`select id, kind, title, link, act from notifications where user_id = $1 and title like $2 order by created_at desc, id desc limit 1`, [U[who], like])).rows[0];
+  const pushed = async (id) => (await c.query(`select meta from outbox where dedupe_key = $1`, [`push:${id}`])).rows[0]?.meta;
+  const LA = await put('Holden VY tail light', 'auction'), LB = await put('Holden VY wheel nuts', 'buynow'), LO = await put('Holden VY bonnet struts', 'auction', { offers: true });
+  await c.query(`insert into push_devices (user_id, token, platform, service) values ($1, $2, 'ios', 'apns'), ($3, $4, 'android', 'fcm')`, [U.ACB, 'c'.repeat(64), U.ACS, 'fcm174' + 'x'.repeat(40)]);
+
+  // outbid: bid again
+  await as('ACB', `select place_bid(${LA}, 50, false)`); r = await as('ACC', `select place_bid(${LA}, 100, false)`);
+  let n = await told('ACB', 'You\'ve been outbid on the %');
+  ok('alerts: outbid can be bid on again from the alert', !r.error && same(n?.act, { do: 'again', lot: LA }), JSON.stringify([r.error, n]));
+  ok('alerts: and the push to their phone says so', same(await pushed(n.id), { act: { do: 'again', lot: LA }, notification_id: n.id }), JSON.stringify(await pushed(n.id)));
+
+  // a question on their listing: answered from the alert; the answer itself has nothing to do about it
+  r = await as('ACB', `select ask_question(${LA}, 'Does it fit a VZ as well?')`);
+  n = await told('ACS', 'New question: %');
+  q = (await c.query(`select id from lot_questions where lot_id = $1`, [LA])).rows[0];
+  ok('alerts: a question can be answered from the alert, by its own number', !r.error && !!q?.id && same(n?.act, { do: 'answer', question: q.id }), JSON.stringify([r.error, n, q]));
+  r = await as('ACS', `select seller_answer_question('${q.id}', 'It does, yes.')`);
+  n = await told('ACB', 'Your question was answered');
+  ok('alerts: an answer has no button of its own', !r.error && n?.act === null && same(await pushed(n.id), { notification_id: n.id }), JSON.stringify([r.error, n]));
+
+  // an offer on their listing, and the seller's counter-offer
+  r = await as('ACB', `select price_offer_make(${LO}, 30, 1, 'pickup', null::jsonb) m`);
+  const offer = Number(r.rows?.[0]?.m?.offer?.id);
+  n = await told('ACS', 'An offer of $30 on your %');
+  ok('alerts: an offer on their listing can be answered from the alert', offer > 0 && same(n?.act, { do: 'offers', lot: LO, offer }), JSON.stringify([r.error, n, offer]));
+  r = await as('ACS', `select price_offers_to_answer() x`);
+  ok('offers to answer: the seller\'s own, with the listing each is on', r.rows?.[0]?.x?.length === 1 && Number(r.rows[0].x[0].id) === offer && Number(r.rows[0].x[0].lot_id) === LO && r.rows[0].x[0].title === 'Holden VY bonnet struts'
+    && r.rows[0].x[0].from === 'Bo174' && r.rows[0].x[0].left === 1 && Number(r.rows[0].x[0].amount) === 30 && r.rows[0].x[0].feedback !== undefined, JSON.stringify(r));
+  ok('offers to answer: nobody else\'s', same((await as('ACB', `select price_offers_to_answer() x`)).rows?.[0]?.x, []) && same((await as('ACC', `select price_offers_to_answer() x`)).rows?.[0]?.x, []));
+  r = await as('ACS', `select price_offer_answer(${offer}, 'counter', 36)`);
+  n = await told('ACB', 'A counter-offer on the %');
+  ok('alerts: a counter-offer can be answered from the alert', !r.error && same(n?.act, { do: 'counter', lot: LO }), JSON.stringify([r.error, n]));
+  ok('offers to answer: not one that\'s back with the buyer', same((await as('ACS', `select price_offers_to_answer() x`)).rows?.[0]?.x, []));
+  r = await as('ACB', `select price_offer_reply(${LO}, 'decline')`);
+  ok('alerts: what became of an offer has no button', !r.error && (await told('ACS', 'Your counter-offer on your %'))?.act === null, JSON.stringify(r));
+
+  // closing soon: one that's bid on, never a Buy Now only listing
+  await c.query(`insert into watchlist (user_id, lot_id, remind, remind_hours) values ($1, $2, true, 1), ($1, $3, true, 1) on conflict (user_id, lot_id) do update set remind = true, remind_hours = 1, reminded_at = null`, [U.ACC, LA, LB]);
+  await c.query(`set session_replication_role = replica`); await c.query(`update lots set ends_at = now() + interval '50 minutes' where id = any($1::bigint[])`, [[LA, LB]]); await c.query(`set session_replication_role = origin`);
+  r = await as('service', `select queue_ending_reminders()`);
+  const soon = await told('ACC', '%VY tail light%'), fixed = await told('ACC', '%VY wheel nuts%');
+  ok('alerts: an auction that\'s closing soon can be bid on from the alert, a Buy Now only listing can\'t', !r.error && soon?.kind === 'ending' && same(soon.act, { do: 'bid', lot: LA }) && fixed?.kind === 'ending' && fixed.act === null, JSON.stringify([r.error, soon, fixed]));
+
+  // a Fixed Price Offer they can still accept
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`update lots set status = 'passed', ends_at = now() - interval '1 day' where id = $1`, [LB]);
+  const FO = Number((await c.query(`insert into fixed_offers (lot_id, seller_id, price, quantity, days, sent_to, ends_at) values ($1, $2, 30, 5, 3, 1, now() + interval '2 days') returning id`, [LB, U.ACS])).rows[0].id);
+  await c.query(`insert into fixed_offer_members (offer_id, user_id, role) values ($1, $2, 'watcher')`, [FO, U.ACC]);
+  await c.query(`set session_replication_role = origin`);
+  ok('alerts: a Fixed Price Offer can be answered from the alert, by the listing it\'s on', same((await c.query(`select alert_act($1) a`, [`fixed-offer:${FO}`])).rows[0].a, { do: 'offer', lot: LB }));
+  const waiting = async (who) => (await as(who, `select fixed_offers_waiting() x`)).rows?.[0]?.x;
+  ok('offers waiting: the listings with one they can still accept, and nobody else\'s', same(await waiting('ACC'), [LB]) && same(await waiting('ACB'), []), JSON.stringify([await waiting('ACC'), await waiting('ACB')]));
+  await c.query(`update fixed_offer_members set status = 'declined' where offer_id = $1`, [FO]); const declined = await waiting('ACC');
+  await c.query(`update fixed_offer_members set status = 'sent' where offer_id = $1`, [FO]); await c.query(`update fixed_offers set ends_at = now() - interval '1 minute' where id = $1`, [FO]);
+  ok('offers waiting: not one they\'ve said no to, or that\'s ended', same(declined, []) && same(await waiting('ACC'), []), JSON.stringify([declined, await waiting('ACC')]));
+
+  // the ones the blocks above sent: every live chat message, and every Fixed Price Offer, by its own number
+  q = await c.query(`select count(*)::int n, count(*) filter (where act = jsonb_build_object('do', 'reply', 'chat', substring(link from '[0-9]+$')::bigint))::int good from notifications where kind = 'chat'`);
+  ok('alerts: a chat\'s message can be replied to from the alert, either side of it', q.rows[0].n > 1 && q.rows[0].good === q.rows[0].n, JSON.stringify(q.rows));
+  q = await c.query(`select count(*)::int n, count(*) filter (where act = jsonb_build_object('do', 'offer', 'lot', substring(link from '[0-9]+$')::bigint))::int good from notifications where kind = 'fixed_offer' and title not like '%asked%'`);
+  ok('alerts: and each Fixed Price Offer sent can be answered', q.rows[0].n > 1 && q.rows[0].good === q.rows[0].n, JSON.stringify(q.rows));
+  q = await c.query(`select distinct kind, act->>'do' as d from notifications where act is not null order by 1, 2`);
+  ok('alerts: nothing else has a button', q.rows.every((x) => ({ outbid: ['again'], ending: ['bid'], question: ['answer'], chat: ['reply'], fixed_offer: ['offer'], account: ['counter'], seller: ['offers'] })[x.kind]?.includes(x.d)), JSON.stringify(q.rows));
+
+  // a tag that only looks like one, and what's closed to members
+  for (const tag of [null, '', 'outbid:', 'outbid:x:y', 'ending:12x', 'ending6:' + LA, 'question:1', 'question:' + LA, 'chat-team:1', 'fixed-offer:0', 'price-offer:0', 'price-offer-no:' + offer, 'lost:' + LA, `answered:${'0'.repeat(8)}`])
+    ok(`alerts: "${tag}" is nothing to do`, (await c.query(`select alert_act($1) a`, [tag])).rows[0].a === null);
+  let bad = null; try { await c.query(`update notifications set act = '{"do":"pay"}' where id = $1`, [n.id]); } catch (e) { bad = e.message; }
+  ok('alerts: only what the apps know how to do', /notifications_act/.test(bad || ''), bad);
+  for (const [who, sql] of [['ACB', `select alert_act('outbid:1:2')`], ['anon', 'select fixed_offers_waiting()'], ['anon', 'select price_offers_to_answer()'], ['ACB', `select queue_notice('${U.ACC}', 'outbid', 'x', 'y', '/', 'outbid:1:2')`]]) {
+    r = await as(who, sql); ok(`alerts: ${who} can't ${sql.slice(0, 44)}`, !!r.error, JSON.stringify(r).slice(0, 160));
+  }
+  await c.query(`delete from push_devices where user_id = any($1::uuid[])`, [[U.ACS, U.ACB]]);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

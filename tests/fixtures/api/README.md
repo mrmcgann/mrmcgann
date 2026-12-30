@@ -247,3 +247,11 @@ them, drawn for this):
 - `new-cars.json`, `new-cars-make.json`, `new-cars-model.json`: `GET /api/new-cars` (its latest trimmed to four), `/toyota` and
   `/toyota/hilux`: what two businesses list as new or a demonstrator, a make's authorised dealer, what there is to read, used ones,
   and a made-up data company's versions with drive-away prices in Queensland
+
+At a glance (migration 174; register section 128), for the watch app and Siri:
+
+- `glance.json`: `GET /api/glance` for a member with something of everything, midday in Brisbane on Wednesday 30 December 2026:
+  a listing they're watching that closes in 45 minutes, one they've been outbid on, one they're winning by an auto-bid, an
+  asking price with a counter-offer to answer, one that doesn't close for months, and a Fixed Price Offer on one that didn't
+  sell; a question and an offer to answer on their own listing; how many they have up; and their newest alerts, each with what
+  can be done from it (`act`). From the API running on made-up members and listings

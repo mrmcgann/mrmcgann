@@ -1,7 +1,8 @@
 // node --experimental-strip-types --no-warnings api/tools/export-shared.mjs [--check]
 // The shared lists, taken from the rules in src/lib so the website, the API and both native apps never disagree:
 // the API's filter checks (api/src/Tyrebiter.Api/Search/shared.json) and the apps' categories, in the reference site's order
-// (android/app/src/main/assets/shared.json, ios/Tyrebiter/Resources/shared.json). CI fails if any is out of date.
+// (android/app/src/main/assets/shared.json, ios/Tyrebiter/Resources/shared.json, and the watch app's, ios/Watch/Resources/shared.json).
+// CI fails if any is out of date.
 import fs from 'node:fs';
 import { FILTER_KEYS, SORTS, HOW_SOLD, WRITE_OFFS, SAFETY_RATINGS, CONDITION_FILTERS, ENDINGS, LISTING_TYPES, VEHICLE_SORTS, NO_TRANS_CATEGORIES, NO_WRITE_OFF_CATEGORIES, SHIP_FILTER_CATEGORIES, sortsFor, saveLabel } from '../../src/lib/search.ts';
 import {
@@ -152,6 +153,8 @@ import { PRICE_TEST_WORDS, priceTestLine, usualLine } from '../../src/lib/priceT
 import { FEE_REFUND_LIMITS, REFUNDS_PAGE, refundPaper, refundWhere, refundWhy } from '../../src/lib/refunds.ts';
 import { CARD_BRANDS, PAY_CARD, SAVED_CARDS_PAGE, SAVED_CARD_LIMITS, SAVED_CARD_SAID, cardEnds, cardExpiry, cardFunding, cardLine, cardName, cardState } from '../../src/lib/savedCards.ts';
 import { SAVED_SEARCHES, SAVED_SEARCH_LIMITS, isNew, newCount, newLine, savedFirst, savedParams } from '../../src/lib/savedSearches.ts';
+import { ALERT_BUTTONS, ALERT_SAID, alertFailed } from '../../src/lib/alertActs.ts';
+import { SIRI, WRIST } from '../../src/lib/glanceWords.ts';
 import { AUTOPAY_BALANCE, AUTOPAY_LIMITS, AUTOPAY_SAID, PAY_AUTOPAY, balanceLine as autopayBalanceLine, chargeDay, nextChargeDay, owesLine as autopayOwesLine } from '../../src/lib/autopay.ts';
 import { PHOTO_LIMITS, PHOTO_SAID, PHOTO_SEARCH } from '../../src/lib/photoSearchWords.ts';
 import { PHOTO_ASK, PHOTO_TOOL, photoSystem, photoTool } from '../../src/lib/photoSearch.ts';
@@ -569,6 +572,13 @@ const apps = {
     // the count beside each and its results' line (sentences with their blank {count}), and the tag on a new one's card;
     // newCount(), newLine(), isNew(), savedFirst() and savedParams() are held by app.json's cases
     saved: { limits: SAVED_SEARCH_LIMITS, words: SAVED_SEARCHES },
+    // what can be done from an alert itself (migration 174; alertActs.ts; register section 128): the buttons each has, by
+    // its act's name, and what's said when an answer typed in one didn't go (alertFailed(), held by app.json's cases)
+    acts: { buttons: ALERT_BUTTONS, said: ALERT_SAID },
+    // Siri on the iPhone and iPad (glanceWords.ts): its part of the Alerts page and what it answers, its sentences with their
+    // blanks (the kit's Spoken.swift fills them). What a member says to it is written out in the app's own code
+    // (Siri.swift), since Apple reads it from there as it's built; unit alertacts holds the two together
+    siri: { page: SIRI.page, asks: SIRI.asks, bids: SIRI.bids, closing: SIRI.closing, listings: SIRI.listings, it: SIRI.it, itOnly: SIRI.itOnly, when: SIRI.when, logIn: SIRI.logIn, offline: SIRI.offline },
     // Listings you might like (migration 134; suggestWords.ts; register section 83): Discover's row (how many it asks for,
     // its heading, what they're picked from, and the way to their switch) and the switch on Recently viewed
     suggest: { limits: SUGGEST_LIMITS, row: SUGGESTIONS, switch: SUGGEST_SWITCH },
@@ -914,6 +924,9 @@ const appCases = {
   // are new, the order the home page shows them in, and what opens one (its filters by name, newest first while something's
   // new, and which one it is)
   savedCounts: [null, 0, 1, 2, 47, 99, 100, 1234].map((n) => ({ n, count: newCount(n), line: newLine(n) })),
+  // what an alert says when an answer typed in it didn't go (migration 174): why, in the API's words, and what they wrote
+  alertFailed: [['answer', 'That question has been answered already.', 'It does, yes.'], ['reply', 'We couldn\'t reach Tyrebiter. Check your connection and try again.', '  Is Saturday at 10 all right? \n'],
+    ['answer', 'An answer can\'t have {text} or $& in it.', 'Mine has {why} and $1']].map(([act, why, text]) => ({ act, why, text, out: alertFailed(act, why, text) })),
   savedNew: [['2026-12-27T01:02:03.456789+00:00', '2026-12-26T01:02:03.456789+00:00'], ['2026-12-26T01:02:03+00:00', '2026-12-26T01:02:03+00:00'], ['2026-12-25T23:59:59.9+00:00', '2026-12-26T00:00:00+00:00'],
     ['2026-12-27T10:00:00+10:00', '2026-12-27T00:00:01+00:00'], ['2026-12-27T10:00:02+10:00', '2026-12-27T00:00:01+00:00'], [null, '2026-12-26T01:02:03+00:00'], ['2026-12-27T01:02:03+00:00', null], ['soon', '2026-12-26T01:02:03+00:00']]
     .map(([published, since]) => ({ published, since, out: isNew(published, since) })),
@@ -2269,10 +2282,20 @@ const out = {
     howSold: Object.fromEntries(HOW_SOLD), endings: Object.fromEntries(ENDINGS),
   },
 };
+// The watch app's own copy (ios/Watch): only what it shows, so a watch has a fifth of it to read. The words it shares with
+// the iPhone app (bidding, Buy Now, offers, getting it) are the same ones; its own are glanceWords.ts's
+const wrist = {
+  categories: apps.categories, zones: apps.zones, homeTiles: [], photos: apps.photos,
+  words: {
+    ...Object.fromEntries(['pickup', 'pay', 'header', 'notifications', 'watch', 'buy', 'acts', 'siri'].map((k) => [k, apps.words[k]])),
+    mine: { offers: apps.words.mine.offers }, wrist: WRIST,
+  },
+};
 const files = [
   [new URL('../src/Tyrebiter.Api/Search/shared.json', import.meta.url), out],
   [new URL('../../android/app/src/main/assets/shared.json', import.meta.url), apps],
   [new URL('../../ios/Tyrebiter/Resources/shared.json', import.meta.url), apps],
+  [new URL('../../ios/Watch/Resources/shared.json', import.meta.url), wrist],
   [new URL('../../tests/fixtures/words/app.json', import.meta.url), appCases],
 ];
 let stale = false;

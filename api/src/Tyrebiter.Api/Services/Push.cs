@@ -18,11 +18,18 @@ public interface IPush
     Task<(List<long> Ok, List<(long Id, string Err)> Bad)> SendAsync(IReadOnlyList<OutboxRow> rows);
 }
 
-/// <summary>One push to one device, as every service sends it.</summary>
-public sealed record PushMessage(long Row, string Token, string Service, string Kind, string Title, string Body, string Link, int Unread)
+/// <summary>
+/// One push to one device, as every service sends it. Act is what can be done from the alert itself (migration 174:
+/// {"do":"again","lot":12}), which the native apps show as its button; none on most of them.
+/// </summary>
+public sealed record PushMessage(long Row, string Token, string Service, string Kind, string Title, string Body, string Link, int Unread, JsonObject? Act = null)
 {
-    /// <summary>Outbid, won, account, selling and closing-soon alerts go at once; the rest when it suits the phone.</summary>
-    public bool Urgent => Pushes.Urgent.Contains(Kind);
+    /// <summary>Outbid, won, account, selling and closing-soon alerts go at once, and so does anything that can be answered;
+    /// the rest when it suits the phone.</summary>
+    public bool Urgent => Act is not null || Pushes.Urgent.Contains(Kind);
+
+    /// <summary>Which button the alert has: the act's own name ("again"), or none.</summary>
+    public string Do => (string?)Act?["do"] ?? "";
 
     /// <summary>The Android channels the apps make: bids (outbid, closing soon), updates (everything else).</summary>
     public string Channel => Kind is "outbid" or "ending" ? "bids" : "updates";
@@ -95,7 +102,7 @@ public sealed class Pushes(Db db, MessageOptions options, IEnumerable<IPushServi
         {
             var list = devices.GetValueOrDefault(r.To) ?? [];
             if (list.Count == 0) { ok.Add(r.Id); continue; } // the app was removed since it was queued: nothing to send
-            foreach (var d in list.Take(10)) msgs.Add(new PushMessage(r.Id, d.Token, d.Service, r.Kind, Clip(r.Title, 90), Clip(r.Body ?? "", 220), r.Link ?? "", d.Unread));
+            foreach (var d in list.Take(10)) msgs.Add(new PushMessage(r.Id, d.Token, d.Service, r.Kind, Clip(r.Title, 90), Clip(r.Body ?? "", 220), r.Link ?? "", d.Unread, r.Meta?["act"] as JsonObject));
         }
         var delivered = new HashSet<long>();
         var failed = new Dictionary<long, string>();
@@ -314,20 +321,24 @@ public sealed class ApplePush(HttpClient http, MessageOptions options, TimeProvi
         ec.ImportFromPem(text);
     }
 
-    /// <summary>What the iPhone shows (the alert, its sound, the number on the icon), and where tapping it goes.</summary>
-    internal static JsonObject Payload(PushMessage m) => new()
+    /// <summary>What the iPhone shows (the alert, its sound, the number on the icon, and its button: the app has a category
+    /// for each act, and a watch shows the same one), and where tapping it goes.</summary>
+    internal static JsonObject Payload(PushMessage m)
     {
-        ["aps"] = new JsonObject
+        var aps = new JsonObject
         {
             ["alert"] = new JsonObject { ["title"] = m.Title, ["body"] = m.Body },
             ["sound"] = "default",
             ["badge"] = m.Unread,
             // a kind's alerts group together in Notification Centre
             ["thread-id"] = m.Kind,
-        },
-        ["link"] = m.Link,
-        ["kind"] = m.Kind,
-    };
+        };
+        var payload = new JsonObject { ["aps"] = aps, ["link"] = m.Link, ["kind"] = m.Kind };
+        if (m.Act is null) return payload;
+        aps["category"] = m.Do;
+        payload["act"] = m.Act.DeepClone();
+        return payload;
+    }
 
     public Task<PushResult[]> SendAsync(IReadOnlyList<PushMessage> messages, CancellationToken cancel = default) =>
         Pushes.EachAsync(messages, 16, (m) => OneAsync(m, again: false, cancel));
@@ -389,21 +400,43 @@ public sealed class GooglePush(HttpClient http, MessageOptions options, Func<Can
         return await ((ITokenAccess)credential).GetAccessTokenForRequestAsync(null, cancel);
     }
 
-    /// <summary>What the phone shows (in the app's channel, with the unread count), and where tapping it goes.</summary>
-    internal static JsonObject Message(PushMessage m) => new()
+    /// <summary>
+    /// What the phone shows (in the app's channel, with the unread count), and where tapping it goes. An alert with a button
+    /// goes as data alone: Android's own drawing of a message has nowhere to put one, so the app draws that one itself
+    /// (push/Messaging.kt), and it goes at once, as Google asks of a message that shows something.
+    /// </summary>
+    internal static JsonObject Message(PushMessage m)
     {
-        ["message"] = new JsonObject
-        {
-            ["token"] = m.Token,
-            ["notification"] = new JsonObject { ["title"] = m.Title, ["body"] = m.Body },
-            ["data"] = new JsonObject { ["link"] = m.Link, ["kind"] = m.Kind },
-            ["android"] = new JsonObject
+        if (m.Act is not null)
+            return new()
             {
-                ["priority"] = m.Urgent ? "HIGH" : "NORMAL",
-                ["notification"] = new JsonObject { ["channel_id"] = m.Channel, ["sound"] = "default", ["notification_count"] = m.Unread },
+                ["message"] = new JsonObject
+                {
+                    ["token"] = m.Token,
+                    // every value is text
+                    ["data"] = new JsonObject
+                    {
+                        ["link"] = m.Link, ["kind"] = m.Kind, ["title"] = m.Title, ["body"] = m.Body, ["channel"] = m.Channel,
+                        ["unread"] = m.Unread.ToString(System.Globalization.CultureInfo.InvariantCulture), ["act"] = m.Act.ToJsonString(),
+                    },
+                    ["android"] = new JsonObject { ["priority"] = "HIGH" },
+                },
+            };
+        return new()
+        {
+            ["message"] = new JsonObject
+            {
+                ["token"] = m.Token,
+                ["notification"] = new JsonObject { ["title"] = m.Title, ["body"] = m.Body },
+                ["data"] = new JsonObject { ["link"] = m.Link, ["kind"] = m.Kind },
+                ["android"] = new JsonObject
+                {
+                    ["priority"] = m.Urgent ? "HIGH" : "NORMAL",
+                    ["notification"] = new JsonObject { ["channel_id"] = m.Channel, ["sound"] = "default", ["notification_count"] = m.Unread },
+                },
             },
-        },
-    };
+        };
+    }
 
     public async Task<PushResult[]> SendAsync(IReadOnlyList<PushMessage> messages, CancellationToken cancel = default)
     {
