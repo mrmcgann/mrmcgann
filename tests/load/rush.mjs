@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import zlib from 'node:zlib';
-import { API, LOT0, ROOT, SIZE, client, pick, popular, stats, tokenFor, uid } from './lib.mjs';
+import { API, LOT0, ROOT, SIZE, chance, client, pick, popular, stats, tokenFor, uid } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
@@ -131,26 +131,26 @@ const one = (list) => list[pick(list.length)];
 /** A search as people make them: a category or a make and model, then usually a place, a price or an order. */
 function search() {
   const f = new URLSearchParams();
-  const r = Math.random();
+  const r = chance();
   if (r < 0.2) f.set('cat', one(CATS));
   else if (r < 0.75) {
     const m = makes[popular(makes.length)];
     f.set('cat', m.category);
     f.set('make', m.make);
-    if (Math.random() < 0.7) f.set('model', m.model);
+    if (chance() < 0.7) f.set('model', m.model);
   } else {
     const m = makes[popular(makes.length)];
-    f.set('q', `${m.make} ${m.model}${Math.random() < 0.3 ? ` ${one(['auto', 'manual', 'diesel', 'white', 'low kms'])}` : ''}`.toLowerCase());
+    f.set('q', `${m.make} ${m.model}${chance() < 0.3 ? ` ${one(['auto', 'manual', 'diesel', 'white', 'low kms'])}` : ''}`.toLowerCase());
   }
-  if (Math.random() < 0.35) f.set('state', one(STATES));
-  else if (Math.random() < 0.12) {
+  if (chance() < 0.35) f.set('state', one(STATES));
+  else if (chance() < 0.12) {
     f.set('near', one(towns).near);
     f.set('within', one(['25', '50', '100']));
   }
-  if (Math.random() < 0.35) f.set('max', one(PRICES));
-  if (Math.random() < 0.15) f.set('ymin', String(2005 + pick(18)));
-  if (Math.random() < 0.2) f.set('sort', one(['price', 'price', 'newest', 'ending', 'km', 'price_desc']));
-  if (Math.random() < 0.15) f.set('page', String(2 + pick(3)));
+  if (chance() < 0.35) f.set('max', one(PRICES));
+  if (chance() < 0.15) f.set('ymin', String(2005 + pick(18)));
+  if (chance() < 0.2) f.set('sort', one(['price', 'price', 'newest', 'ending', 'km', 'price_desc']));
+  if (chance() < 0.15) f.set('page', String(2 + pick(3)));
   return `/api/lots/search?${f}`;
 }
 
@@ -160,7 +160,7 @@ const member = (i) => tokenFor(uid(i), SECRET);
 const buyer = () => SIZE.STORES + 1 + pick(SIZE.BUYERS - SIZE.STORES);
 
 async function look(note, i, visitor) {
-  const r = Math.random();
+  const r = chance();
   if (r < 0.4) note('a search', await call('GET', search(), { visitor }));
   else if (r < 0.72) note('a listing', await call('GET', `/api/lots/${live()}`, { visitor }));
   else if (r < 0.93) note('a live price', await call('GET', `/api/lots/${live()}/live`, { visitor }));
@@ -177,7 +177,7 @@ async function bid(note, lot, token, visitor) {
   if (!l || l.status !== 'live') return null;
   const price = Number(l.current_bid);
   const step = price < 200 ? 1 : price < 1000 ? 5 : price < 5000 ? 10 : price < 25000 ? 50 : 100;
-  const auto = Math.random() < 0.35;
+  const auto = chance() < 0.35;
   const amount = (Number(l.bid_count) === 0 ? Math.max(price, 1) : price + step) + step * pick(auto ? 20 : 4);
   const r = note('a bid', await call('POST', '/api/bid', { member: token, visitor, body: { lotId: lot, max: amount, auto } }));
   return { ...r, amount, auto };
@@ -198,7 +198,7 @@ async function membersDo(note, i, visitor) {
     note('my side of a listing', await call('GET', `/api/lots/${lot}/me`, { member: token, visitor }));
     note('a look counted', await call('POST', `/api/lots/${lot}/view`, { member: token, visitor, body: {} }));
   }
-  const r = Math.random();
+  const r = chance();
   if (r < 0.35) note('my watchlist', await call('GET', '/api/watchlist', { member: token, visitor }));
   else if (r < 0.55) note('my notifications', await call('GET', '/api/notifications', { member: token, visitor }));
   else if (r < 0.7) note('watch it', await call('POST', '/api/watch', { member: token, visitor, body: { lotId: live(), on: true } }));

@@ -64,6 +64,8 @@ export function stats(times) {
   return { n: s.length, p50: at(0.5), p95: at(0.95), p99: at(0.99), max: Math.round(s[s.length - 1] * 10) / 10 };
 }
 
-export const pick = (count) => Math.floor(Math.random() * count);
+/** Anything from 0 up to 1. */
+export const chance = () => crypto.randomInt(2 ** 32) / 2 ** 32;
+export const pick = (count) => Math.floor(chance() * count);
 /** A few get most of the attention, as real listings do. */
-export const popular = (count) => Math.floor(count * Math.random() ** 3);
+export const popular = (count) => Math.floor(count * chance() ** 3);

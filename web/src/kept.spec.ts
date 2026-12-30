@@ -1,5 +1,5 @@
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
-import { KeptPages, squeezed, type Page } from './kept';
+import { KeptPages, onlySaysWhereNext, squeezed, type Page } from './kept';
 
 const page = (text: string, status = 200): Page => ({ status, headers: [['content-type', 'text/html']], html: Buffer.from(text) });
 
@@ -68,5 +68,14 @@ describe('pages the server has just drawn', () => {
     expect(await squeezed(p, '')).toEqual({ body: p.html, encoding: null });
     // nothing to gain on a page this short
     expect((await squeezed(page('ok'), 'br')).encoding).toBe(null);
+  });
+
+  it("only keeps one of a member's own pages when there's nothing of theirs in its address", () => {
+    for (const a of ['/signin', '/signin?next=/watchlist', '/join?as=business', '/join?as=business&next=%2Fsell%2Fnew', '/signin?']) expect(onlySaysWhereNext(a)).toBe(true);
+    for (const a of ['/auth/callback?code=abc', '/join?as=business&code=abc', '/balance?session=cs_1', '/signin?next=/a&token=1']) expect(onlySaysWhereNext(a)).toBe(false);
+    // an address made to be slow to read
+    const from = performance.now();
+    expect(onlySaysWhereNext(`/join?${'as='.repeat(5000)}&x`)).toBe(false);
+    expect(performance.now() - from).toBeLessThan(200);
   });
 });

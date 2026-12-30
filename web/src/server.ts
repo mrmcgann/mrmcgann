@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { directorySitemap, marketSitemap, readingSitemap, robotsTxt, sitemapXml, type SitemapRows, vehicleSitemap } from '@/lib/sitemap';
 import { SECURITY_HEADERS, contentSecurityPolicy, inlineScripts } from '@/lib/webSecurity';
 import { appleAppSiteAssociation, assetLinks, securityTxt } from '@/lib/appLinks';
-import { KeptPages, squeezed, type Page } from './kept';
+import { KeptPages, onlySaysWhereNext, squeezed, type Page } from './kept';
 
 // The website's server (Cloud Run, behind Fastly). It renders every page on the server and says how long Fastly may
 // keep it; /api never reaches it in production (Fastly sends that to the API), except where API_PROXY is set for a
@@ -141,7 +141,6 @@ export const NOINDEX_PAGES = /^\/members\//;
 // everyone too, as nothing of theirs is drawn here: those with nothing in their address but where to go next are kept in this
 // server's memory a minute (everyone logs in or joins at once when it matters most), never at the edge or in a browser.
 const kept = new KeptPages();
-const PLAIN = /^[^?]*(?:\?(?:(?:next|as)=[^&]*&?)*)?$/;
 
 async function draw(req: express.Request): Promise<Page | null> {
   const response = await angularApp.handle(req);
@@ -172,7 +171,7 @@ async function draw(req: express.Request): Promise<Page | null> {
 app.use(async (req, res, next) => {
   try {
     const mine = PRIVATE_PAGES.test(req.path);
-    const seconds = req.method !== 'GET' && req.method !== 'HEAD' ? 0 : !mine ? 10 : PLAIN.test(req.originalUrl) ? 60 : 0;
+    const seconds = req.method !== 'GET' && req.method !== 'HEAD' ? 0 : !mine ? 10 : onlySaysWhereNext(req.originalUrl) ? 60 : 0;
     const page = seconds > 0 ? await kept.get(`${req.headers['x-forwarded-host'] || req.headers.host} ${req.originalUrl}`, seconds, () => draw(req)) : await draw(req);
     if (!page) return next();
     const { body, encoding } = await squeezed(page, String(req.headers['accept-encoding'] || ''));

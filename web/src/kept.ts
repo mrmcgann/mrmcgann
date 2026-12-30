@@ -60,6 +60,12 @@ export class KeptPages {
   }
 }
 
+/** Whether there's nothing in an address but where to go next (`next`) and who's joining (`as`): never a code or a link of anyone's own. */
+export const onlySaysWhereNext = (address: string) => {
+  const from = address.indexOf('?');
+  return from < 0 || [...new URLSearchParams(address.slice(from + 1)).keys()].every((k) => k === 'next' || k === 'as');
+};
+
 /** What a page takes up: as it is, and about a third again squeezed both ways. */
 const size = (p: Page) => Math.round(p.html.length * 1.35) + 500;
 
