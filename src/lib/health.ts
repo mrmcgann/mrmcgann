@@ -141,13 +141,13 @@ export async function quickFix(kind: QuickFix): Promise<string> {
     const { processCharges } = await import("@/lib/charges");
     const { drainOutbox } = await import("@/lib/outbox");
     let closed = 0;
-    for (let n = 1, i = 0; n > 0 && i < 10; i++) {
-      const r = await db.rpc("close_due_lots", { p_limit: 500 });
+    for (let n = 1, i = 0; n > 0 && i < 100; i++) {
+      const r = await db.rpc("close_due_lots", { p_limit: 50 });
       if (r.error) throw new Error(`Closing listings failed: ${r.error.message}`);
       n = Number(r.data || 0); closed += n;
     }
     const charged = await processCharges(20_000);
-    for (let n = 1, i = 0; n > 0 && i < 10; i++) n = Number((await db.rpc("queue_status_notices", { p_limit: 200 })).data || 0);
+    for (let n = 1, i = 0; n > 0 && i < 40; i++) n = Number((await db.rpc("queue_status_notices", { p_limit: 50 })).data || 0);
     const out = await drainOutbox({ max: 2000, deadlineMs: 35_000 });
     await runHealth({ db }).catch(() => null);
     return clockRunMessage(closed, charged, out.sent, out.failed);

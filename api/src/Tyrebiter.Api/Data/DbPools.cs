@@ -22,6 +22,10 @@ public sealed class DbOptions
     public int ClockPool { get; set; } = 4;
     public int ClockMs { get; set; } = 600_000;
 
+    /// <summary>What everyone looking at a listing is told as it changes: reading them, and one more that listens (LiveHub).</summary>
+    public int LivePool { get; set; } = 2;
+    public int LiveMs { get; set; } = 5_000;
+
     /// <summary>How many of the first two lanes' stay open when it's quiet: what one's worked out is most of what a short call costs.</summary>
     public int Warm { get; set; } = 2;
 
@@ -117,6 +121,8 @@ public sealed class DbPools : IAsyncDisposable
     private readonly DbPool clock;
     private readonly DbPool feed;
     private readonly DbPool? feedDirect;
+    private readonly DbPool tell;
+    private readonly DbPool live;
 
     public DbPools(IConfiguration config, IOptions<DbOptions> options)
     {
@@ -132,8 +138,13 @@ public sealed class DbPools : IAsyncDisposable
         // what's for sale, followed second by second (LiveFeed): one connection of its own, so a rush never holds it up
         feed = Lane(Copies ? copy! : cs, "tyrebiter-feed", 1, 60_000, o.LockMs, 10);
         feedDirect = Copies ? Lane(cs, "tyrebiter-feed", 1, 60_000, o.LockMs, 10) : null;
-        Watched = feedDirect is null ? [new("main", PulseAddress(cs), true, [main, clock, reads, feed])]
-            : [new("main", PulseAddress(cs), true, [main, clock, direct, feedDirect]), new("copy", PulseAddress(copy!), false, [reads, feed])];
+        // telling everyone about a change (LiveTeller): one of its own, so a bid's on every screen however busy the rest are
+        tell = Lane(cs, "tyrebiter-tell", 1, o.LiveMs, o.LockMs, o.WaitSeconds);
+        // and answering whoever's looking (LiveHub), always from the database itself: a copy is a moment behind
+        live = Lane(cs, "tyrebiter-live", o.LivePool, o.LiveMs, o.LockMs, o.WaitSeconds);
+        ListenAddress = Alone(cs, "tyrebiter-listen", 5);
+        Watched = feedDirect is null ? [new("main", PulseAddress(cs), true, [main, clock, reads, feed, tell, live])]
+            : [new("main", PulseAddress(cs), true, [main, clock, direct, feedDirect, tell, live]), new("copy", PulseAddress(copy!), false, [reads, feed])];
     }
 
     /// <summary>A lane: a moment more than the database's own limit for anything asked on it, which says so itself when it can.</summary>
@@ -144,9 +155,11 @@ public sealed class DbPools : IAsyncDisposable
     public IReadOnlyList<WatchedDatabase> Watched { get; }
 
     /// <summary>The pulse's own connection: outside every lane, so a rush never makes it wait its turn.</summary>
-    private static string PulseAddress(string cs) => new NpgsqlConnectionStringBuilder(cs)
+    private static string PulseAddress(string cs) => Alone(cs, "tyrebiter-pulse", 2);
+
+    private static string Alone(string cs, string name, int seconds) => new NpgsqlConnectionStringBuilder(cs)
     {
-        ApplicationName = "tyrebiter-pulse", Pooling = false, Timeout = 2, CommandTimeout = 0, GssEncryptionMode = GssEncryptionMode.Disable,
+        ApplicationName = name, Pooling = false, Timeout = seconds, CommandTimeout = 0, GssEncryptionMode = GssEncryptionMode.Disable,
     }.ConnectionString;
 
     /// <summary>Whether public reads go to copies of the database.</summary>
@@ -156,6 +169,14 @@ public sealed class DbPools : IAsyncDisposable
 
     /// <summary>The connection the live listings are followed on: a read copy's when there are some, or (<paramref name="direct"/>) the database itself.</summary>
     public DbPool Feed(bool direct) => direct && feedDirect is not null ? feedDirect : feed;
+
+    /// <summary>The connection every change is told on (LiveTeller), and the few that whoever's looking is answered from (LiveHub).</summary>
+    public DbPool Tell => tell;
+
+    public DbPool Live => live;
+
+    /// <summary>Where the live service listens: a connection of its own, open as long as the server is.</summary>
+    public string ListenAddress { get; }
 
     /// <summary>Everything this call goes on to ask the database is the clock's: its own few connections, and as long as it takes.</summary>
     public static IDisposable AsClock() => new Until(Clock);

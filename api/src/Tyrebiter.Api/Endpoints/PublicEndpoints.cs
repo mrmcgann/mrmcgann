@@ -31,10 +31,12 @@ public static class PublicEndpoints
     /// business's standard one while its store is on show: <c>lot_subtitle()</c>, migration 86), whether it shows a
     /// 360° spin (the 360° tag: <c>lot_spin_shown()</c>, migration 88), and its business's store while it's on show: its
     /// name and logo, under the listing on its card, as the reference site's dealer logo "appears under your vehicles on the search
-    /// cards" (<c>store</c>, null otherwise).
+    /// cards" (<c>store</c>, null otherwise). Never who's in front or who won: an account number is the same on every listing, so
+    /// anyone could follow somebody's bids from one to the next. They're the made-up names the bid history has for them there
+    /// (<c>lot_live_doc()</c>, and <c>lot_names()</c> in a member's own lists: migration 177).
     /// </summary>
     internal static string Card(string alias) =>
-        $"(to_jsonb({alias}) - 'ordinality' || jsonb_build_object('cover_url', {Photo(alias + ".cover_path")}, 'subtitle', lot_subtitle({alias}.subtitle, {alias}.seller_id), " +
+        $"(to_jsonb({alias}) - '{{ordinality,leader_id,winner_id}}'::text[] || jsonb_build_object('cover_url', {Photo(alias + ".cover_path")}, 'subtitle', lot_subtitle({alias}.subtitle, {alias}.seller_id), " +
         $"'spin', lot_spin_shown({alias}.id, {alias}.seller_id), " +
         $"'store', (select jsonb_build_object('name', st.name, 'logo_url', {StoreEndpoints.Picture("st.logo_path")}) from stores st " +
         $"where st.owner_id = {alias}.seller_id and store_live(st))))";
@@ -216,7 +218,7 @@ public static class PublicEndpoints
         if (id <= 0) return NotFound(ctx);
         var json = await cache.GetBytesAsync($"lot:{id}", TimeSpan.FromSeconds(15), async () => await WholeAsync(await WithPartnersAsync(await db.ScalarAsync(Caller.Anon, $"""
             select case when l.id is null then null else jsonb_build_object(
-              'lot', {Card("l")},
+              'lot', {Card("l")} || coalesce((select d::jsonb - 'bids' from live_docs(array[l.id]) d), jsonb_build_object()),
               'photos', coalesce((select jsonb_agg(to_jsonb(p) || jsonb_build_object('url', {Photo("p.path")}) order by p.sort) from lot_photos p where p.lot_id = l.id), '[]'),
               'flaws', coalesce((select jsonb_agg(to_jsonb(f) || jsonb_build_object('url', {Photo("f.photo_path")}) order by f.sort) from lot_flaws f where f.lot_id = l.id), '[]'),
               'questions', coalesce((select jsonb_agg(jsonb_build_object('question', q.question, 'answer', q.answer, 'answered_at', q.answered_at) order by q.created_at)
@@ -328,19 +330,15 @@ public static class PublicEndpoints
     }
 
     /// <summary>
-    /// One listing's live price: edge-cached for a second, so thousands watching it cost one read a second. <c>rev</c> goes up
-    /// by one each time the listing changes (migration 152), so a screen can tell an older copy from the one it has. The time
+    /// One listing's live price and its last ten bids (<c>lot_live_doc()</c>), for whoever isn't being told of them as they change
+    /// (<see cref="LiveEndpoints"/>): edge-cached for a second, so thousands watching it cost one read a second. <c>rev</c> goes up
+    /// by one each time any of it changes (migrations 152 and 177), so a screen can tell an older copy from the one it has. The time
     /// is this server's as it's sent, never when the price was read: with the database away the last price is given (nobody
     /// can bid, so it's still the price), and every countdown would go back to when that was.
     /// </summary>
     internal static async Task<IResult> Live(long id, HttpContext ctx, Db db, PublicCache cache)
     {
-        var json = await cache.GetAsync($"live:{id}", TimeSpan.FromSeconds(1), () => db.ScalarAsync(Caller.Anon, """
-            select to_jsonb(x)::text from (
-              select id, status, current_bid, bid_count, ends_at, reserve_met, reserve_near, has_reserve, leader_id, decision_by, sold_price, sold_via,
-                     winner_id, buy_now_price, method, live_state, tender_count, quantity, quantity_sold, rev
-                from lots where id = $1 and status not in ('draft', 'cancelled')) x
-            """, [id]));
+        var json = await cache.GetAsync($"live:{id}", TimeSpan.FromSeconds(1), () => db.ScalarAsync(Caller.Anon, "select live_docs(array[$1::bigint])", [id]));
         if (json is null) return NotFound(ctx);
         ctx.Response.Headers.CacheControl = "public, max-age=0, s-maxage=1, stale-while-revalidate=2";
         ctx.Response.Headers["Surrogate-Control"] = "max-age=1, stale-while-revalidate=2";

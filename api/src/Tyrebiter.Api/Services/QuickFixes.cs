@@ -22,13 +22,13 @@ public sealed class QuickFixes(Db db, Sales sales, Sender sender, Health health,
         {
             case "run-clock":
             {
-                // listings that are due (500 a pass, at most 10 passes), sales to finish, their alerts, and what's queued
+                // listings that are due (50 a pass, at most 100 passes), sales to finish, their alerts, and what's queued
                 long closed = 0;
-                for (long n = 1, i = 0; n > 0 && i < 10; i++)
+                for (long n = 1, i = 0; n > 0 && i < 100; i++)
                 {
                     try
                     {
-                        n = await CountAsync("select close_due_lots(p_limit => 500)::text", cancel);
+                        n = await CountAsync("select close_due_lots(p_limit => 50)::text", cancel);
                     }
                     catch (NpgsqlException e)
                     {
@@ -37,11 +37,11 @@ public sealed class QuickFixes(Db db, Sales sales, Sender sender, Health health,
                     closed += n;
                 }
                 var finished = await sales.ProcessAsync(TimeSpan.FromSeconds(20));
-                for (long n = 1, i = 0; n > 0 && i < 10; i++)
+                for (long n = 1, i = 0; n > 0 && i < 40; i++)
                 {
                     try
                     {
-                        n = await CountAsync("select queue_status_notices(p_limit => 200)::text", cancel);
+                        n = await CountAsync("select queue_status_notices(p_limit => 50)::text", cancel);
                     }
                     catch (NpgsqlException e)
                     {

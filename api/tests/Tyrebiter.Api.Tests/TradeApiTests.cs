@@ -84,8 +84,8 @@ public sealed class TradeApiTests(ApiFactory api)
         Assert.Null(live["buy_now_price"]);
         // the answer carries the listing as the bid left it, the same copy (by its change number) as everyone's
         Assert.True((long)live["rev"]! > before);
-        foreach (var key in new[] { "rev", "current_bid", "bid_count", "leader_id", "ends_at", "reserve_met", "buy_now_price" })
-            Assert.Equal(live[key]?.ToJsonString(), body["live"]![key]?.ToJsonString());
+        foreach (var key in new[] { "rev", "current_bid", "bid_count", "leader", "ends_at", "reserve_met", "buy_now_price", "bids" })
+            Assert.True(JsonNode.DeepEquals(live[key], body["live"]![key]), key);
         res = await Send(amy, HttpMethod.Post, "/api/buy-now", new { lotId = lot });
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
         Assert.Equal("Buy Now is no longer available on this listing.", await ErrorOf(res));
@@ -187,7 +187,10 @@ public sealed class TradeApiTests(ApiFactory api)
         var tom = await MemberAsync("tom.bids@example.com");
         res = await Send(api.MemberClient(tom), HttpMethod.Post, "/api/bid", new { lotId = lot, max = 900 });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
-        Assert.Equal(tia.ToString(), (string?)(await Json(res))["outbid_user"]);
+        // (somebody else was outbid, and never who: migration 177)
+        var toms = await Json(res);
+        Assert.True((bool)toms["told"]!);
+        Assert.DoesNotContain(tia.ToString(), toms.ToJsonString(), StringComparison.Ordinal);
 
         // the history shows made-up names only, kept at the edge for two seconds
         var history = await anon.GetAsync(new Uri($"/api/lots/{lot}/history", UriKind.Relative));
@@ -374,7 +377,8 @@ public sealed class TradeApiTests(ApiFactory api)
         Assert.Equal("Test Auster J5", (string?)Item(watched)["title"]);
         Assert.False((bool)Item(bidOn)["watched"]!);
         Assert.Equal(500m, (decimal)Item(bidOn)["my_max"]!);
-        Assert.Equal(ben.ToString(), (string?)Item(bidOn)["leader_id"]);
+        Assert.NotNull(Item(bidOn)["mask"]);
+        Assert.Equal((string?)Item(bidOn)["mask"], (string?)Item(bidOn)["leader"]);
         Assert.Equal("sold", (string?)Item(bought)["status"]);
         Assert.Equal(invoice, (string?)Item(bought)["invoice_id"]);
         Assert.Null(Item(watched)["invoice_id"]);

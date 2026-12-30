@@ -40,14 +40,15 @@ public static partial class MemberEndpoints
 
     /// <summary>The member's own position on one listing (their max bid, purchase, offer, questions, a Fixed Price Offer
     /// sent to them or whether they can ask the seller for one (migration 131), and their side of a listing that takes
-    /// offers: migration 150): one call, never kept.</summary>
+    /// offers: migration 150), and the made-up name their own bids go by on it (<c>mask</c>), to know when it's them in front:
+    /// one call, never kept.</summary>
     internal static async Task<IResult> LotState(long id, HttpContext ctx, Db db)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Edge.Json("{\"state\":null}");
         var state = await db.ScalarAsync(who, """
             select (my_lot_state($1) || jsonb_build_object('fixed_offer', fixed_offer_mine($1), 'fixed_ask', fixed_offer_ask_state($1),
-              'price_offer', price_offer_mine($1)))::text
+              'price_offer', price_offer_mine($1), 'mask', my_mask($1)))::text
             """, [id]);
         return Edge.Json($"{{\"state\":{state ?? "null"}}}");
     }

@@ -40,11 +40,22 @@ var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel((o) => o.AddServerHeader = false);
 var config = builder.Configuration;
 
+// This image as the live service, and nothing else (LiveServer.cs; infra/live.tf)
+if (LiveServer.Wanted(config))
+{
+    await LiveServer.Build(builder).RunAsync();
+    return;
+}
+
 // The database: a few connections each for public reads, everyone else and the clock (Data/DbPools.cs), and what's kept in
 // memory counted in megabytes.
 builder.Services.Configure<DbOptions>(config.GetSection("Db"));
 builder.Services.AddSingleton<DbPools>();
 builder.Services.AddSingleton<Db>();
+// a listing that changes is on every screen that shows it a moment later (Data/LiveTeller.cs; Services/LiveHub.cs answers them:
+// here in development and the tests, and in production on a service of its own, so nothing here listens until somebody asks it)
+builder.Services.AddSingleton<LiveTeller>();
+LiveServer.AddHub(builder.Services, config);
 // a look at the database a second, so one that's stuck is known at once and left alone (Data/DbPulse.cs), and the record of
 // whether people could bid that auctions are held to (Services/SiteMinutes.cs, migration 176)
 builder.Services.Configure<PulseOptions>(config.GetSection("Pulse"));
@@ -374,6 +385,10 @@ builder.Services.AddSingleton<INewCarData>((sp) =>
         ? new TestNewCarData() : new NoNewCarData());
 builder.Services.AddSingleton<NewCars>();
 builder.Services.AddSingleton<Clock>();
+// every server closes auctions on the second they say (Services/Closer.cs)
+builder.Services.Configure<CloserOptions>(config.GetSection("Closer"));
+builder.Services.AddSingleton<Closer>();
+builder.Services.AddHostedService((sp) => sp.GetRequiredService<Closer>());
 builder.Services.AddSingleton<IMobileCheck>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0
     ? new TwilioVerify(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)
     : new TestMobileCheck(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SiteOptions>>().Value.TestMode, messages.TwilioWhatsApp));
@@ -510,26 +525,10 @@ app.Use(async (ctx, next) =>
 {
     var p = ctx.Request.Path;
     await next();
-    if (p.StartsWithSegments("/healthz") || p.StartsWithSegments("/api/cron") || p.StartsWithSegments("/api/health") || p.StartsWithSegments("/api/watcher") || p.StartsWithSegments("/api/errors")) return;
+    if (p.StartsWithSegments("/healthz") || p.StartsWithSegments("/api/cron") || p.StartsWithSegments("/api/health") || p.StartsWithSegments("/api/watcher") || p.StartsWithSegments("/api/errors") || p.StartsWithSegments("/api/live")) return;
     kept.Request(ctx.Response.StatusCode, HttpMethods.IsPost(ctx.Request.Method) && (p.StartsWithSegments("/api/bid") || p.StartsWithSegments("/api/buy-now") || p.StartsWithSegments("/api/price-offer")));
 });
-// Every answer says what it is (no guessing a file's type), can't be shown inside another site's page, and sends no
-// address on to other sites: the website's own rules (src/lib/webSecurity.ts). And it says it's ours, so the edge knows an
-// error that's our own words from one that only says we couldn't be reached (infra/fastly.tf). Put on as it's sent, so an
-// answer made after something went wrong has them too.
-app.Use((ctx, next) =>
-{
-    ctx.Response.OnStarting(static (res) =>
-    {
-        var h = ((HttpResponse)res).Headers;
-        h.XContentTypeOptions = "nosniff";
-        h.XFrameOptions = "DENY";
-        h["Referrer-Policy"] = "strict-origin-when-cross-origin";
-        h["X-Tyrebiter"] = "api";
-        return Task.CompletedTask;
-    }, ctx.Response);
-    return next(ctx);
-});
+app.UseOurHeaders();
 app.UseOldCopy();
 app.UseForwardedHeaders();
 app.UseEdgeGuard(builder.Configuration["Edge:Secret"]);
@@ -587,6 +586,7 @@ app.Use(async (ctx, next) =>
 app.MapGet("/healthz", () => Results.Text("ok")).ExcludeFromDescription();
 app.MapGet("/healthz/ready", (Warmup w) => w.Ready ? Results.Text("ready") : Results.Text("getting ready", statusCode: StatusCodes.Status503ServiceUnavailable)).ExcludeFromDescription();
 app.MapPublicEndpoints();
+app.MapLiveEndpoints();
 app.MapMemberEndpoints();
 app.MapBuyingEndpoints();
 app.MapGlanceEndpoints();

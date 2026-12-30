@@ -96,7 +96,8 @@ public static partial class TradeEndpoints
     /// A bid: one database call does the checks, the bid, the clock's extension, the outbid alert and the new price for
     /// everyone watching. The amount is whole dollars (Math.round, as the website rounds): <c>max</c>, the most they'd pay
     /// (an auto-bid, and what a caller that doesn't say means), or with <c>auto</c> false a plain bid, all of which goes in
-    /// (migration 154).
+    /// (migration 154). It counts from when it reached us, however long the ones before it took (<see cref="EdgeGuard"/>), and
+    /// it's answered with the listing as it left it (<c>live</c>), as everyone's told of it (<c>bid_live()</c>, migration 177).
     /// </summary>
     internal static async Task<IResult> Bid(HttpContext ctx, Db db, Outbox outbox, Turns turns)
     {
@@ -111,10 +112,9 @@ public static partial class TradeEndpoints
             var lot = Js.Id(b.Number("lotId"));
             using (await turns.TakeAsync(lot ?? 0, ctx.RequestAborted))
                 // (a bid with a name of its own is one bid however many times it's sent, and each gets the first one's answer: migration 176)
-                json = Once.Bid is { } name ? await db.ScalarAsync(who, "select bid_once($1, $2, $3::numeric, $4)::text", [name, lot, amount, !b.IsFalse("auto")])
-                    : await db.ScalarAsync(who, "select place_bid($1, $2::numeric, $3)::text", [lot, amount, !b.IsFalse("auto")]);
-            var outbid = (string?)JsonNode.Parse(json ?? "{}")?["outbid_user"];
-            if (outbid is not null && outbid != who.UserId.ToString()) outbox.Kick(ctx);
+                json = await db.ScalarAsync(who, "select bid_live($1, $2, $3::numeric, $4)::text", [Once.Bid, lot, amount, !b.IsFalse("auto")]);
+            // (somebody else was outbid: they're told now)
+            if (JsonNode.Parse(json ?? "{}")?["told"] is JsonValue told && told.GetValueKind() == JsonValueKind.True) outbox.Kick(ctx);
             return Edge.Json(json);
         }
         catch (PostgresException e)
@@ -131,7 +131,7 @@ public static partial class TradeEndpoints
         if (ctx.Member() is not { } who) return Members.Fail("Log in to continue.", 401);
         try
         {
-            var json = await db.ScalarAsync(who, "select withdraw_bid($1)::text", [Js.Id(b.Number("lotId"))]);
+            var json = await db.ScalarAsync(who, "select withdraw_live($1)::text", [Js.Id(b.Number("lotId"))]);
             outbox.Kick(ctx);
             var body = new JsonObject { ["ok"] = true };
             if (JsonNode.Parse(json ?? "{}") is JsonObject data)

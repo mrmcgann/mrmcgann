@@ -38,11 +38,11 @@ export async function GET(req: Request) {
     return data;
   };
 
-  // 1. Close auctions whose time is up (500 per pass)
+  // 1. Close auctions whose time is up (50 per pass)
   s.closed = 0;
   await guard("close auctions", async () => {
     for (let n = 1; n > 0 && left() > 200_000;) {
-      n = Number((await call("close_due_lots", { p_limit: 500 })) || 0);
+      n = Number((await call("close_due_lots", { p_limit: 50 })) || 0);
       s.closed += n;
     }
   });
@@ -71,7 +71,7 @@ export async function GET(req: Request) {
   s.statusNotices = 0;
   await guard("status alerts", async () => {
     for (let n = 1; n > 0 && left() > 120_000;) {
-      n = Number((await call("queue_status_notices", { p_limit: 200 })) || 0);
+      n = Number((await call("queue_status_notices", { p_limit: 50 })) || 0);
       s.statusNotices += n;
     }
   });

@@ -69,6 +69,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // nothing's looked at by itself (whether the database answers, whether people could bid, who isn't answering): a test that's about it does
         builder.UseSetting("Pulse:EveryMs", "0");
         builder.UseSetting("Outside:EveryMs", "0");
+        // and nothing closes by itself the second it's due (Services/Closer.cs)
+        builder.UseSetting("Closer:On", "false");
         builder.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> { ["Logging:LogLevel:Default"] = "Warning" }));
         // the site's own pages (Site health's self-test, the SEO audit) answer here, never from the internet
         builder.ConfigureTestServices((s) =>

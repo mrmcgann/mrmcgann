@@ -16,8 +16,13 @@ namespace Tyrebiter.Api.Data;
 /// <see cref="DbBusyException"/>, which is answered "busy, try again" (503) rather than as a fault; a call that never
 /// got as far as doing anything is tried again first.
 /// </para>
+/// <para>
+/// A listing that changed says so in the change's own transaction (<c>lot_rev()</c>, migration 177), and every call reads that back
+/// with its answer: once it's committed, <paramref name="teller"/> tells every screen that's looking at it, whatever it was that
+/// changed it.
+/// </para>
 /// </summary>
-public sealed class Db(DbPools pools)
+public sealed class Db(DbPools pools, LiveTeller? teller = null)
 {
     /// <summary>A JSON parameter (jsonb).</summary>
     public static NpgsqlParameter Json(string json) => new() { Value = json, NpgsqlDbType = NpgsqlDbType.Jsonb };
@@ -74,24 +79,36 @@ public sealed class Db(DbPools pools)
         }
     }
 
-    private static async Task<T> OnceAsync<T>(NpgsqlDataSource source, Caller who, string sql, IReadOnlyList<object?> args, bool again, Func<NpgsqlDataReader, Task<T>> read, CancellationToken ct)
+    private async Task<T> OnceAsync<T>(NpgsqlDataSource source, Caller who, string sql, IReadOnlyList<object?> args, bool again, Func<NpgsqlDataReader, Task<T>> read, CancellationToken ct)
+    {
+        var (value, changed) = await AskAsync(source, who, sql, args, again, read, ct);
+        // (only now that it's committed)
+        if (changed is { Length: > 0 }) teller?.Changed(changed);
+        return value;
+    }
+
+    private static async Task<(T Value, string? Changed)> AskAsync<T>(NpgsqlDataSource source, Caller who, string sql, IReadOnlyList<object?> args, bool again, Func<NpgsqlDataReader, Task<T>> read, CancellationToken ct)
     {
         await using var conn = await source.OpenConnectionAsync(ct);
         // two statements in one message are one transaction to Postgres, committed when it's read to its end
         await using var batch = new NpgsqlBatch(conn);
         // tyrebiter.staff: a staff request the API has checked against the caller's roles (migration 128's is_admin()),
         // for this transaction only; empty for everyone and everything else. tyrebiter.once: which press this is (Endpoints/Once.cs),
-        // so what it makes is never made twice (migration 176)
-        var set = new NpgsqlBatchCommand("select set_config('role', $1, true), set_config('request.jwt.claims', $2, true), set_config('tyrebiter.staff', $3, true), set_config('tyrebiter.once', $4, true)");
+        // so what it makes is never made twice (migration 176). tyrebiter.at: when it reached us, so a bid that was here before an
+        // auction closed counts (received_at(), migration 177)
+        var set = new NpgsqlBatchCommand("select set_config('role', $1, true), set_config('request.jwt.claims', $2, true), set_config('tyrebiter.staff', $3, true), set_config('tyrebiter.once', $4, true), set_config('tyrebiter.at', $5, true)");
         set.Parameters.Add(new NpgsqlParameter { Value = who.DbRole });
         set.Parameters.Add(new NpgsqlParameter { Value = who.Claims });
         set.Parameters.Add(new NpgsqlParameter { Value = who.Staff && who.UserId is { } staff ? staff.ToString() : "" });
         set.Parameters.Add(new NpgsqlParameter { Value = Press.Now ?? "" });
+        set.Parameters.Add(new NpgsqlParameter { Value = Press.At > 0 ? Press.At.ToString(System.Globalization.CultureInfo.InvariantCulture) : "" });
         batch.BatchCommands.Add(set);
         var cmd = new NpgsqlBatchCommand(sql);
         foreach (var a in args)
             cmd.Parameters.Add(a is NpgsqlParameter p ? (again ? p.Clone() : p) : new NpgsqlParameter { Value = a ?? DBNull.Value });
         batch.BatchCommands.Add(cmd);
+        // the listings it changed, in the same trip (what anyone can see changes nothing)
+        if (who.Kind != CallerKind.Anon) batch.BatchCommands.Add(new NpgsqlBatchCommand("select current_setting('tyrebiter.lots', true)"));
         // (nothing's sent for one this connection has prepared already)
         if (AskedOften.Is(sql))
         {
@@ -112,9 +129,11 @@ public sealed class Db(DbPools pools)
         T value;
         if (await reader.NextResultAsync(CancellationToken.None)) value = await read(reader);
         else value = default!;
+        string? changed = null;
         // to the end: what's checked only as it's committed (a journal that must balance) says so here
-        while (await reader.NextResultAsync(CancellationToken.None)) { }
-        return value;
+        while (await reader.NextResultAsync(CancellationToken.None))
+            if (await reader.ReadAsync(CancellationToken.None) && !await reader.IsDBNullAsync(0, CancellationToken.None)) changed = reader.GetString(0);
+        return (value, changed);
     }
 }
 
@@ -205,11 +224,20 @@ internal static class DbTrouble
 }
 
 /// <summary>
-/// Which press this is (the name its page or app gave it: Endpoints/Once.cs), for everything done while it's being answered.
+/// Which press this is (the name its page or app gave it: Endpoints/Once.cs) and when it reached us (<see cref="EdgeGuard"/>), for
+/// everything done while it's being answered.
 /// </summary>
 public static class Press
 {
     private static readonly AsyncLocal<string?> Current = new();
+    private static readonly AsyncLocal<long> Reached = new();
+
+    /// <summary>In thousandths of a second since 1970; 0 when it isn't anybody's press (the clock).</summary>
+    public static long At
+    {
+        get => Reached.Value;
+        set => Reached.Value = value;
+    }
 
     public static string? Now
     {

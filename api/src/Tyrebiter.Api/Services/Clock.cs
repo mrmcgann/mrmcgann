@@ -249,13 +249,13 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
             if (hold) s["held"] = true;
         });
 
-        // 1. auctions whose time is up (500 a pass)
+        // 1. auctions whose time is up, that none of the servers got to on the second (Services/Closer.cs): 50 a pass
         s["closed"] = 0;
         if (!hold) await Guard("close auctions", async () =>
         {
             for (long n = 1, total = 0; n > 0 && Left() > 200_000;)
             {
-                n = await CountAsync("close_due_lots", "p_limit => 500");
+                n = await CountAsync("close_due_lots", "p_limit => 50");
                 s["closed"] = total += n;
             }
         });
@@ -274,7 +274,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             for (long n = 1, total = 0; n > 0 && Left() > 120_000;)
             {
-                n = await CountAsync("queue_status_notices", "p_limit => 200");
+                n = await CountAsync("queue_status_notices", "p_limit => 50");
                 s["statusNotices"] = total += n;
             }
         });
