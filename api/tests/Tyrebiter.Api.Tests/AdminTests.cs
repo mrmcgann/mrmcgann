@@ -443,11 +443,12 @@ public sealed class AdminTests(ApiFactory api)
         r = await c.PostAsJsonAsync("/api/admin/insight", new { id, status = "later" });
         Assert.Equal("Choose done or dismissed.", (string?)(await Json(r))["error"]);
 
-        // SEO: what to fix first, Google's numbers, and whether Search Console is connected
+        // SEO: what to fix first (however new the rest are, and however many), Google's numbers, and whether Search Console is
+        // connected
         var act = $"page_slow:/{Guid.NewGuid():N}";
         await api.Database.RunAsync("""
-            insert into seo_issues (key, kind, target, severity, message, last_seen) values ($1, 'page_slow', '/a', 'act', 'Slow.', now() - interval '1 day'),
-              ($2, 'page_h1', '/b', 'info', 'Two headings.', now())
+            insert into seo_issues (key, kind, target, severity, message, last_seen) values ($1, 'page_slow', '/a', 'act', 'Slow.', now() + interval '1 day'),
+              ($2, 'page_h1', '/b', 'info', 'Two headings.', now() + interval '2 days')
             """, act, $"page_h1:/{Guid.NewGuid():N}");
         var seo = await Json(await c.GetAsync("/api/admin/seo"));
         var issues = seo["issues"]!.AsArray().Select((i) => i!.AsObject()).ToList();

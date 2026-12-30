@@ -457,7 +457,8 @@ public static partial class AdminEndpoints
             select jsonb_build_object(
               'issues', coalesce((select jsonb_agg(to_jsonb(i) - 'last_seen' order by
                   case i.severity when 'act' then 0 when 'watch' then 1 else 2 end, i.last_seen desc, i.id desc) from (
-                select id, kind, target, lot_id, severity, message, fix, first_seen, last_seen from seo_issues where resolved_at is null order by last_seen desc, id desc limit 500) i), '[]'),
+                select id, kind, target, lot_id, severity, message, fix, first_seen, last_seen from seo_issues where resolved_at is null
+                order by case severity when 'act' then 0 when 'watch' then 1 else 2 end, last_seen desc, id desc limit 500) i), '[]'),
               'google', coalesce(metrics_series($1::date, $2::date, array['visitors'], 'src:google') -> 'visitors', '{}'::jsonb),
               'queries', coalesce((select jsonb_agg(jsonb_build_object('key', x.key, 'clicks', x.clicks, 'impressions', x.impressions, 'ctr', x.ctr, 'position', x."position") order by x.n)
                 from seo_top($3, 'query', 25) with ordinality as x(key, clicks, impressions, ctr, "position", n)), '[]'),
