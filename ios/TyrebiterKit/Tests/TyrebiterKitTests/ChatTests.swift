@@ -29,6 +29,35 @@ struct ChatTests {
         #expect(!none.can && none.why == "blocked" && none.chat == nil)
     }
 
+    /// A business's team reads its own side (a watch, or an alert they answer): who's who the other way round.
+    @Test func aBusinesssOwnSide() throws {
+        let words = try #require(try Fixture.shared().words.chat)
+        func chat(_ buyer: String?) throws -> ChatDoc {
+            let who = buyer.map { #"{"first_name":"\#($0)","member":"cal_1","here":true}"# } ?? #"{"first_name":null,"member":null,"forgotten":true}"#
+            return try JSONDecoder().decode(ChatDoc.self, from: Data(#"{"id":9,"role":"team","status":"open","store":{"name":"Westside Trucks"},"listing":{"title":"Ute"},"buyer":\#(who)}"#.utf8))
+        }
+        #expect(try chat("Cal").side == "team" && chat("Cal").buyer == "Cal" && chat(nil).buyer == nil)
+        let first = try JSONDecoder().decode(ChatDoc.self, from: try Fixture.api("chat.json"))
+        #expect(first.side == "buyer" && first.buyer == nil)
+        let from = Self.list("chatFrom").filter { $0["side"]?.string == "team" }
+        #expect(from.count >= 4)
+        for c in from {
+            let m = ChatMessage(id: 1, from: c["m"]?["from"]?.string ?? "", name: c["m"]?["name"]?.string, body: "", at: "", mine: false)
+            #expect(ChatLines.from(m, in: try chat(c["buyer"]?.string), words: words) == c["out"]?.string, "\(c)")
+        }
+        let ended = Self.list("chatEndedLine").filter { $0["side"]?.string == "team" }
+        #expect(ended.count >= 4)
+        for c in ended {
+            let m = ChatMessage(id: 1, from: "note", body: c["by"]?.string ?? "", kind: "ended", at: "", mine: false)
+            #expect(ChatLines.note(m, in: try chat(c["buyer"]?.string), words: words) == c["out"]?.string, "\(c)")
+        }
+        let shared = ChatMessage(id: 1, from: "note", body: "0412 000 111", kind: "shared", at: "", mine: false)
+        #expect(ChatLines.note(shared, in: try chat("Cal"), words: words) == "Cal shared their mobile and email.\n0412 000 111")
+        // and the buyer's stays as it was
+        #expect(ChatLines.note(shared, in: first, words: words) == ChatLines.note(shared, store: first.store.name, words: words))
+        #expect(ChatLines.from(first.messages[2], in: first, words: words) == "Sam at Westside Trucks")
+    }
+
     @Test func theSumsAndSentencesAreTheWebsites() throws {
         let words = try #require(try Fixture.shared().words.chat)
         #expect(words.limits.message == 1000 && words.limits.poll == 3 && words.limits.pollQuiet == 10 && words.limits.quietAfter == 120)

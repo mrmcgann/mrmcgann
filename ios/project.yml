@@ -1,10 +1,11 @@
-# Tyrebiter for iPhone and iPad. The Xcode project is made from this file (XcodeGen), so it's never edited by hand
+# Tyrebiter for iPhone, iPad and Apple Watch. The Xcode project is made from this file (XcodeGen), so it's never edited by hand
 # and never conflicts: brew install xcodegen && xcodegen generate, then open Tyrebiter.xcodeproj.
 name: Tyrebiter
 options:
   bundleIdPrefix: au.com.tyrebiter
   deploymentTarget:
     iOS: "17.0"
+    watchOS: "10.0"
   createIntermediateGroups: true
   developmentLanguage: en-AU
 packages:
@@ -34,6 +35,8 @@ targets:
       - package: TyrebiterKit
       - package: Stripe
         product: StripePaymentSheet
+      # the watch app goes to the App Store inside this one, and onto their watch from their iPhone
+      - target: TyrebiterWatch
     entitlements:
       path: Tyrebiter/Tyrebiter.entitlements
       properties:
@@ -52,8 +55,11 @@ targets:
       properties:
         CFBundleDisplayName: Tyrebiter
         CFBundleDevelopmentRegion: en-AU
+        # the version above, which the watch app's has to match
+        CFBundleShortVersionString: &version $(MARKETING_VERSION)
+        CFBundleVersion: &build $(CURRENT_PROJECT_VERSION)
         # what Siri hears for it (register section 128)
-        INAlternativeAppNames:
+        INAlternativeAppNames: &heard
           - INAlternativeAppName: Tyre Biter
         # a photo of what they're listing (List an item) or of what they're after (search by photo, register section 82), and a
         # business's 360° spins of its listings (register section 121); photos from the library come through the system's picker
@@ -89,7 +95,7 @@ targets:
           - PlusJakartaSans_800ExtraBold.ttf
           - Fraunces_600SemiBold_Italic.ttf
         # the API is the website's own address (Fastly sends /api to the API on Google Cloud)
-        TyrebiterSiteURL: $(TYREBITER_SITE_URL)
+        TyrebiterSiteURL: &site $(TYREBITER_SITE_URL)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: au.com.tyrebiter.app
@@ -99,6 +105,88 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TYREBITER_SITE_URL: https://tyrebiter.com.au
         # set by whoever signs: developer.apple.com > Membership (the same team as APPLE_TEAM_ID on the website)
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_STYLE: Automatic
+
+  # Tyrebiter on an Apple Watch (register section 128): their bids and what's waiting for their answer, and the few things worth
+  # doing from a wrist. It works while the iPhone app's logged in (WristLink.swift, PhoneLink.swift), and carries nothing but
+  # the kit and its own share of the words (Watch/Resources/shared.json)
+  TyrebiterWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Watch/Sources
+      - path: Watch/Common
+      - path: Watch/Resources
+      - path: Shared
+      - path: Tyrebiter/Resources/Assets.xcassets
+      - path: Tyrebiter/Resources/Fonts
+      - path: Tyrebiter/Sources/Generated/ArtNames.swift
+    dependencies:
+      - package: TyrebiterKit
+      - target: TyrebiterFace
+    entitlements:
+      path: Watch/TyrebiterWatch.entitlements
+      properties: &wrist
+        # what its face shows, left where only the two of them can read it (FaceStore.swift)
+        com.apple.security.application-groups:
+          - group.au.com.tyrebiter.app
+    info:
+      path: Watch/Info.plist
+      properties:
+        CFBundleDisplayName: Tyrebiter
+        CFBundleDevelopmentRegion: en-AU
+        CFBundleShortVersionString: *version
+        CFBundleVersion: *build
+        INAlternativeAppNames: *heard
+        ITSAppUsesNonExemptEncryption: false
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: au.com.tyrebiter.app
+        UIAppFonts: *fonts
+        TyrebiterSiteURL: *site
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: au.com.tyrebiter.app.watchkitapp
+        PRODUCT_NAME: TyrebiterWatch
+        TARGETED_DEVICE_FAMILY: "4"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TYREBITER_SITE_URL: https://tyrebiter.com.au
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_STYLE: Automatic
+
+  # "Closing next" on a watch face
+  TyrebiterFace:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: Watch/Face
+      - path: Watch/Common
+      - path: Watch/Resources
+    dependencies:
+      - package: TyrebiterKit
+      - sdk: SwiftUI.framework
+      - sdk: WidgetKit.framework
+    entitlements:
+      path: Watch/TyrebiterFace.entitlements
+      properties: *wrist
+    info:
+      path: Watch/Face/Info.plist
+      properties:
+        CFBundleDisplayName: Tyrebiter
+        CFBundleDevelopmentRegion: en-AU
+        CFBundleShortVersionString: *version
+        CFBundleVersion: *build
+        TyrebiterSiteURL: *site
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: au.com.tyrebiter.app.watchkitapp.face
+        PRODUCT_NAME: TyrebiterFace
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+        TYREBITER_SITE_URL: https://tyrebiter.com.au
         DEVELOPMENT_TEAM: ""
         CODE_SIGN_STYLE: Automatic
 
@@ -136,5 +224,40 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: au.com.tyrebiter.pictures
         PRODUCT_NAME: TyrebiterPictures
         TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+  # The watch app's screens, photographed the same way (Watch/Pictures/draw.sh)
+  TyrebiterWatchPictures:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Watch/Sources
+        excludes:
+          - TyrebiterWatchApp.swift
+      - path: Watch/Common
+      - path: Watch/Resources
+      - path: Shared
+      - path: Tyrebiter/Resources/Assets.xcassets
+      - path: Tyrebiter/Resources/Fonts
+      - path: Tyrebiter/Sources/Generated/ArtNames.swift
+      - path: Watch/Pictures
+        includes:
+          - "*.swift"
+    dependencies:
+      - package: TyrebiterKit
+    info:
+      path: Watch/Pictures/Info.plist
+      properties:
+        CFBundleDisplayName: Pictures
+        CFBundleDevelopmentRegion: en-AU
+        WKApplication: true
+        WKWatchOnly: true
+        UIAppFonts: *fonts
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: au.com.tyrebiter.watchpictures
+        PRODUCT_NAME: TyrebiterWatchPictures
+        TARGETED_DEVICE_FAMILY: "4"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor

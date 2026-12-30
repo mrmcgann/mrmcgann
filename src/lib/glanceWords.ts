@@ -86,7 +86,7 @@ export const WRIST = {
   closing: "Closing next",
   latest: "Latest alerts",
   selling: "Your listings",
-  // a row's tags beside its price
+  // a row's tag beside its price
   winning: "Winning",
   watching: "Watching",
   // nothing to show yet, and why
@@ -98,7 +98,7 @@ export const WRIST = {
   awayLine: "Tyrebiter checks with your iPhone about once an hour. Bring it closer, then try again.",
   offline: "Tyrebiter couldn't be reached. Try again in a moment.",
   again: "Try again",
-  loading: "Loading…",
+  loading: "Loading",
   updated: "Updated {when}",
   /** what stops them bidding, and where it's put right */
   stop: {
@@ -107,38 +107,40 @@ export const WRIST = {
     terms: "The Terms have changed. Accept them on your iPhone, then you can bid from here.",
   },
   // a listing
+  gone: "This listing isn't here any more.",
+  reserve: { none: "No reserve", met: "Reserve met · will sell", near: "Next bid meets reserve", unmet: "Reserve not met" },
   closed: "Closed",
   watch: "Watch",
   unwatch: "Stop watching",
   yours: "This is your listing.",
   phone: "The rest is on your iPhone",
   phoneLine: "Every photo, the full description and questions: pick up your iPhone, open the app switcher, and this listing is at the bottom.",
+  phoneAlert: "Pick up your iPhone, open the app switcher, and it's at the bottom.",
   // a bid
   less: "Less",
   more: "More",
   turn: "Turn the crown to change it.",
-  read: "I've read the listing",
-  readLine: "This is your first bid on it. Read it all on your iPhone first.",
-  sure: "Yes, that's the right amount",
+  /** the first time they bid on it or buy it */
+  readLine: "The watch doesn't show all of it. If you haven't read the rest yet, read it on your iPhone first.",
   next: "Next",
   back: "Back",
   done: "Done",
   sending: "Sending…",
-  changed: "The price has moved to {price}. Check your bid again.",
+  changed: "Bidding has moved to {price}. Go back and check your bid.",
   // buying, with the ways to get it that the iPhone app has
-  get: "How you'll get it",
   toAddress: "To {address}",
-  noAddress: "Add your address on your iPhone, and choose it there.",
-  noWay: "Choose how you'll get it.",
+  noAddress: "Choose this one on your iPhone, where you can add your address.",
   bought: "It's yours",
   boughtLine: "Pay the seller directly. How, and their details, are under Purchases in the app.",
+  arrangeLine: "The seller's name and number are under Purchases in the app.",
   // the seller's: their offers, and a question answered by voice
   sold: "Sold",
   soldLine: "Your buyer's details are under My listings in the app.",
   countered: "Your counter-offer's sent.",
   declined: "Declined.",
-  reply: "Reply",
-  answerIt: "Answer",
+  /** an offer, a question or a chat that's no longer waiting */
+  answered: "This has been answered already, or it's run out.",
+  change: "Change it",
   live: "{n} up",
   withBids: "{n} up, {b} with bids",
   // the watch face

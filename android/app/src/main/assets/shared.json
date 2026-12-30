@@ -10162,7 +10162,12 @@
         "endedStore": "{store} ended the chat.",
         "endedStaff": "Tyrebiter ended the chat.",
         "endedIdle": "This chat ended after 30 days with no messages.",
-        "ended": "This chat has ended."
+        "ended": "This chat has ended.",
+        "yourTeam": "Your team",
+        "aMember": "A member",
+        "endedBuyer": "{buyer} ended the chat.",
+        "endedTeam": "Your team ended the chat.",
+        "sharedTeam": "{buyer} shared their mobile and email."
       }
     },
     "background": {

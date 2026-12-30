@@ -630,6 +630,10 @@ const apps = {
         endedYou: chatEndedLine('buyer', 'buyer', '{store}', null), endedStore: chatEndedLine('team', 'buyer', '{store}', null),
         endedStaff: chatEndedLine('staff', 'buyer', '{store}', null), endedIdle: chatEndedLine('idle', 'buyer', '{store}', null),
         ended: chatEndedLine(null, 'buyer', '{store}', null),
+        // a business's own side of one, for its team's watches
+        yourTeam: chatFrom({ from: 'team' }, 'team', '', null), aMember: chatFrom({ from: 'buyer' }, 'team', '', null),
+        endedBuyer: chatEndedLine('buyer', 'team', '', '{buyer}'), endedTeam: chatEndedLine('team', 'team', '', null),
+        sharedTeam: chatLastLine({ last: { from: 'note', name: null, body: '', kind: 'shared' } }, 'team', '', '{buyer}'),
       },
     },
     // a vehicle's background check (src/lib/background.ts, migration 157): what buyers read on a listing and a purchase, its
@@ -2283,11 +2287,11 @@ const out = {
   },
 };
 // The watch app's own copy (ios/Watch): only what it shows, so a watch has a fifth of it to read. The words it shares with
-// the iPhone app (bidding, Buy Now, offers, getting it) are the same ones; its own are glanceWords.ts's
+// the iPhone app (bidding, Buy Now, offers, getting it, a chat, a background check) are the same ones; its own are glanceWords.ts's
 const wrist = {
   categories: apps.categories, zones: apps.zones, homeTiles: [], photos: apps.photos,
   words: {
-    ...Object.fromEntries(['pickup', 'pay', 'header', 'notifications', 'watch', 'buy', 'acts', 'siri'].map((k) => [k, apps.words[k]])),
+    ...Object.fromEntries(['pickup', 'pay', 'header', 'notifications', 'watch', 'buy', 'acts', 'siri', 'background', 'chat'].map((k) => [k, apps.words[k]])),
     mine: { offers: apps.words.mine.offers }, wrist: WRIST,
   },
 };

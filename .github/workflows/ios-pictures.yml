@@ -1,5 +1,5 @@
 # The iPhone app's main screens, opened on a Mac's simulator on the API's saved answers and photographed in both looks
-# (ios/Pictures): to look at a change to how they look, and to know that each one opens. Run it by hand (Actions > iPhone
+# (ios/Pictures), or the watch app's (ios/Watch/Pictures): to look at a change to how they look, and to know that each one opens. Run it by hand (Actions > iPhone
 # pictures > Run workflow), or push to the branch "ios-pictures"; the pictures are the run's artifact. It isn't part of
 # every pull request: a Mac's minutes cost ten times a Linux machine's once the repository is private.
 name: iPhone pictures
@@ -7,8 +7,12 @@ name: iPhone pictures
 on:
   workflow_dispatch:
     inputs:
+      watch:
+        description: The watch app's screens, not the iPhone's
+        type: boolean
+        default: false
       device:
-        description: Which simulator ("iPhone 17", or "iPad Pro 13-inch (M5)")
+        description: Which simulator ("iPhone 17", "iPad Pro 13-inch (M5)", or a watch, "Apple Watch SE 3 (40mm)")
         default: iPhone 17
       turned:
         description: On its side
@@ -34,7 +38,7 @@ permissions:
 
 # one of each at a time: a phone, an iPad and a window's size can be drawn side by side
 concurrency:
-  group: ios-pictures-${{ github.ref }}-${{ inputs.device }}-${{ inputs.turned }}-${{ inputs.size }}-${{ inputs.mac }}
+  group: ios-pictures-${{ github.ref }}-${{ inputs.watch }}-${{ inputs.device }}-${{ inputs.turned }}-${{ inputs.size }}-${{ inputs.mac }}
   cancel-in-progress: true
 
 jobs:
@@ -51,7 +55,14 @@ jobs:
           sudo xcode-select -s "$(ls -d /Applications/Xcode_[0-9]*.app | sort -V | tail -1)"
           xcodebuild -version
           xcrun simctl list runtimes
+      - name: Open each of the watch app's screens and photograph it
+        if: inputs.watch
+        env:
+          DEVICE: ${{ startsWith(inputs.device, 'Apple Watch') && inputs.device || '' }}
+          ONLY: ${{ inputs.only }}
+        run: ios/Watch/Pictures/draw.sh "$PWD/ios/build/pictures"
       - name: Open each screen and photograph it
+        if: ${{ !inputs.watch }}
         env:
           DEVICE: ${{ inputs.device || 'iPhone 17' }}
           TURNED: ${{ inputs.turned && '1' || '' }}
@@ -63,10 +74,10 @@ jobs:
         if: failure()
         run: |
           mkdir -p ios/build/pictures
-          find ~/Library/Logs/DiagnosticReports -name 'TyrebiterPictures*' -exec cp {} ios/build/pictures/ \;
+          find ~/Library/Logs/DiagnosticReports \( -name 'TyrebiterPictures*' -o -name 'TyrebiterWatchPictures*' \) -exec cp {} ios/build/pictures/ \;
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone-pictures
+          name: ${{ inputs.watch && 'watch-pictures' || 'iphone-pictures' }}
           path: ios/build/pictures
           retention-days: 14

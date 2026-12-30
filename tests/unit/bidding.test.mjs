@@ -90,7 +90,9 @@ for (const [p, need, never] of [
   ['web/src/app/shared/buy-box.ts', ['olderCopy(next, prev) ? prev'], ['< prev.quantity_sold']],
   ['web/src/app/pages/member/watchlist.ts', ['if (olderCopy(next, i)) return i;', 'if (d.live) this.apply(i.id, d.live);'], ['bid_count + 1', '< i.bid_count']],
   ['ios/TyrebiterKit/Sources/TyrebiterKit/BuyLines.swift', ['public func older(_ next: LiveState) -> Bool { next.rev < live.rev }', 'if older(next) { return false }'], ['next.bidCount < live.bidCount']],
-  ['ios/Tyrebiter/Sources/BidPanel.swift', ['if !box.older(next) { leaderIsMe = nil }', 'model.withdrawn(try await app.api.withdrawBid(lot.id))'], ['bidCount += 1']],
+  // (the iPhone's bid box and the watch's go by the one model)
+  ['ios/Shared/BidModel.swift', ['if !box.older(next) { leaderIsMe = nil }'], ['bidCount += 1']],
+  ['ios/Tyrebiter/Sources/BidPanel.swift', ['model.withdrawn(try await app.api.withdrawBid(lot.id))'], ['bidCount += 1']],
   ['ios/Tyrebiter/Sources/WatchlistsView.swift', ['x.lot = x.lot.now(answer.live)'], ['bidCount += 1']],
   ['android/app/src/main/java/au/com/tyrebiter/app/data/Buying.kt', ['fun older(next: LiveState): Boolean = next.rev < live.rev', 'if (older(next)) return copy(skewMs = skew)'], ['next.bidCount < live.bidCount']],
   ['android/app/src/main/java/au/com/tyrebiter/app/ui/BidPanel.kt', ['if (!box.older(next)) leaderIsMe = null', 'model.withdrawn(model.api.withdrawBid(lot.id))'], ['bidCount + 1']],

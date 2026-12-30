@@ -183,11 +183,18 @@ jobs:
       - name: The shared code's tests
         working-directory: ios/TyrebiterKit
         run: swift test
-      - name: The app
+      - name: The app, with the watch app inside it
         working-directory: ios
         run: >-
           xcodebuild build -project Tyrebiter.xcodeproj -scheme Tyrebiter
           -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+      # built for watches themselves as well as a simulator's: an older watch counts in smaller whole numbers than a Mac
+      - name: The watch app, for a watch
+        if: ${{ !cancelled() }}
+        working-directory: ios
+        run: >-
+          xcodebuild build -project Tyrebiter.xcodeproj -scheme TyrebiterWatch
+          -destination 'generic/platform=watchOS' CODE_SIGNING_ALLOWED=NO
 
   infra:
     name: Infrastructure (Terraform)

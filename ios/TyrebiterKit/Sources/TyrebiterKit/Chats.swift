@@ -90,6 +90,10 @@ public struct ChatStore: Decodable, Sendable, Hashable {
 /// the last the app had.
 public struct ChatDoc: Decodable, Sendable, Hashable, Identifiable {
     public var id: Int
+    /// Whose side of it this is: "buyer", or "team" for the business's own (answered from a watch, or an alert).
+    public var side: String
+    /// The buyer, for the business: their first name, else their member name; nil when they have neither, or they've gone.
+    public var buyer: String?
     public var status: String
     public var closedBy: String?
     public var shared: Bool
@@ -124,11 +128,21 @@ public struct ChatDoc: Decodable, Sendable, Hashable, Identifiable {
         }
     }
 
-    enum CodingKeys: String, CodingKey { case id, status, shared, store, listing, read, reported, messages, last, closedBy = "closed_by" }
+    /// Who the business is talking to (chat_doc()'s `buyer`).
+    private struct Buyer: Decodable {
+        var first: String?
+        var member: String?
+        enum CodingKeys: String, CodingKey { case first = "first_name", member }
+    }
+
+    enum CodingKeys: String, CodingKey { case id, role, buyer, status, shared, store, listing, read, reported, messages, last, closedBy = "closed_by" }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = c.or(.id, 0)
+        side = c.or(.role, "buyer")
+        let who: Buyer? = c.maybe(.buyer)
+        buyer = who?.first ?? who?.member
         status = c.or(.status, "open")
         closedBy = c.maybe(.closedBy)
         shared = c.or(.shared, false)
@@ -294,6 +308,30 @@ public enum ChatLines {
         case "team": return name.map { Words.fill(words.lines["fromTeam"] ?? "", ["name": $0, "store": store]) } ?? store
         case "buyer": return words.word("you")
         default: return ""
+        }
+    }
+
+    /// Who wrote a message, as whoever's reading the chat reads it: the buyer, as above; the business's team, "Sam" (whoever
+    /// on it wrote it, else "Your team") and the buyer's first name.
+    public static func from(_ m: ChatMessage, in chat: ChatDoc, words: ChatWords) -> String {
+        guard chat.side == "team" else { return from(m, store: chat.store.name, words: words) }
+        switch m.from {
+        case "team": return m.name ?? words.lines["yourTeam"] ?? ""
+        case "buyer": return chat.buyer ?? words.lines["aMember"] ?? ""
+        default: return ""
+        }
+    }
+
+    /// What happened, between the messages, for whoever's reading it.
+    public static func note(_ m: ChatMessage, in chat: ChatDoc, words: ChatWords) -> String {
+        guard chat.side == "team" else { return note(m, store: chat.store.name, words: words) }
+        let who = ["buyer": chat.buyer ?? words.lines["aMember"] ?? ""]
+        if m.kind == "shared" { return Words.fill(words.lines["sharedTeam"] ?? "", who) + "\n" + m.body }
+        guard m.kind == "ended" else { return m.body }
+        switch m.body {
+        case "buyer": return Words.fill(words.lines["endedBuyer"] ?? "", who)
+        case "team": return words.lines["endedTeam"] ?? ""
+        default: return ended(m.body, store: chat.store.name, words: words)
         }
     }
 

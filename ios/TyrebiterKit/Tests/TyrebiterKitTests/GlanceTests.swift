@@ -204,7 +204,10 @@ struct WristTests {
         #expect(!lent.message.values.contains { ($0 as? String)?.contains("r1") == true })
         // one the API refused is asked for by its end alone, and got again; so is one that's about to run out
         let ask = WristReply.ask(refused: "first-access-token")
-        #expect(WristReply.isAsk(ask) && ask["refused"] as? String == "rst-access-token" && WristReply.isAsk(WristReply.ask()) && !WristReply.isAsk(["ask": "time"]))
+        #expect(WristReply.isAsk(ask) && WristReply.refused(ask) == "rst-access-token" && WristReply.isAsk(WristReply.ask()) && !WristReply.isAsk(["ask": "time"]))
+        #expect(WristReply.refused(WristReply.ask()) == nil)
+        // and who's logged in, told to the watch: nobody is empty, and not told yet is nil
+        #expect(WristReply.told(WristReply.tell(who: "f1a5")) == "f1a5" && WristReply.told(WristReply.tell(who: "")) == "" && WristReply.told([:]) == nil)
         #expect(await api.lend(refused: ask["refused"] as? String, now: now) == .pass(WristPass(access: "a2", until: 1_766_050_000)))
         #expect(await api.lend(refused: "rst-access-token", now: now) == .pass(WristPass(access: "a2", until: 1_766_050_000)) && fake.requests.count == 1)
         #expect(await api.lend(now: Date(timeIntervalSince1970: 1_766_049_800)) == .pass(WristPass(access: "a2", until: 1_766_050_000)) && fake.requests.count == 2)
@@ -297,6 +300,41 @@ struct WristTests {
         let words = Bidding((try? Fixture.shared().words.buy?.bidding) ?? WordSet())
         let only = WristBid(BidSide(bid: 119, bids: 2, start: 50, buyNow: 120))
         #expect(only.amounts == [120] && words.problem(only.side, amount: 120, auto: false) != nil)
+    }
+
+    @Test func aCounterOfferGoesUpFromWhatTheyOffered() {
+        // from the next step over their offer to the listing's own price, which it ends on
+        var c = WristCounter(over: 6500, max: 8000)
+        #expect(c.amount == 6550 && c.amounts.last == 8000 && c.amounts.allSatisfy { $0 > 6500 && $0 <= 8000 } && c.amounts.count == 30)
+        c.turn(to: 99)
+        #expect(c.amount == 8000 && c.index == 29)
+        c.turn(to: -3)
+        #expect(c.amount == 6550)
+        // a dollar to go is the one amount; none is none
+        #expect(WristCounter(over: 7999, max: 8000).amounts == [8000] && WristCounter(over: 8000, max: 8000).amount == nil)
+        // with no most, on and on, on round amounts
+        let long = WristCounter(over: 100, max: nil).amounts
+        #expect(long.count == 240 && long[0] == 101 && zip(long, long.dropFirst()).allSatisfy { $0 < $1 } && long.allSatisfy { $0 == $0.rounded() })
+        let words = (try? Fixture.shared().words.mine?.offers) ?? WordSet()
+        for a in WristCounter(over: 6500, max: 8000).amounts { #expect(MakeOffer.counterProblem(Words.plain(a), amount: 6500, max: 8000, words: words) == nil, "\(a)") }
+    }
+
+    // ---- where things lead
+
+    @Test func whereEachRowAndAlertLeads() throws {
+        let g = try GlanceTests.glance(), board = GlanceBoard(g, now: GlanceTests.now)
+        #expect(board.toAnswer.map { WristPlace($0) } == [.listing(id: 10712), .offer(id: Int64(g.offers[0].id)), .listing(id: 10714), .question(id: g.questions[0].id)])
+        // an alert leads to what it's about; one with nothing here is what it says
+        let places = g.notices.map { WristPlace($0) }
+        #expect(places.dropFirst() == [.listing(id: 10432), .listing(id: 10714), .offer(id: Int64(g.offers[0].id)), .question(id: g.questions[0].id), .listing(id: 10712)])
+        #expect(places[0] == .alert(g.notices[0]) && g.notices[0].kind == "searches")
+        // a button's step, asked again each time it's pressed
+        let again = try #require(WristPlace(AlertAct(.again, lot: 5), press: .bid))
+        #expect(again == .listing(id: 5, step: AlertStep(.bid)) && again.pressed(1) != again.pressed(2) && again.pressed(1).page == .listing(id: 5))
+        #expect(WristPlace(AlertAct(.offers, lot: 5, offer: 9), press: .counter) == .offer(id: 9, step: AlertStep(.counter, offer: 9)) && WristPlace(AlertAct(.offers, lot: 5, offer: 9), press: .counter)?.page == .offer(id: 9))
+        #expect(WristPlace(AlertAct(.reply, chat: 7)) == .chat(id: 7) && WristPlace(AlertAct(.answer)) == nil && WristPlace(AlertAct(.again)) == nil && WristPlace(AlertAct(.offers, lot: 5)) == nil && WristPlace(AlertAct(.reply)) == nil)
+        #expect(WristPlace(link: "/lot/5") == .listing(id: 5) && WristPlace(link: "/account/chats/7") == .chat(id: 7) && WristPlace(link: "/account/balance") == nil && WristPlace(link: nil) == nil)
+        #expect(WristPlace.chat(id: 7).pressed(2) == .chat(id: 7) && WristPlace.chat(id: 7).page == .chat(id: 7))
     }
 
     // ---- a watch face

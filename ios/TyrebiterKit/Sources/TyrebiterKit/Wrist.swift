@@ -33,6 +33,12 @@ public enum WristReply: Sendable, Hashable {
     /// The watch asking (`refused`: the end of the one the API wouldn't take, so the iPhone knows to get another).
     public static func ask(refused: String? = nil) -> [String: Any] { refused.map { ["ask": "pass", "refused": String($0.suffix(16))] } ?? ["ask": "pass"] }
     public static func isAsk(_ message: [String: Any]) -> Bool { message["ask"] as? String == "pass" }
+    public static func refused(_ message: [String: Any]) -> String? { message["refused"] as? String }
+
+    /// Who's logged in on the iPhone, as it tells the watch whenever that changes: their account number, or empty for nobody.
+    public static func tell(who: String) -> [String: Any] { ["who": who] }
+    /// What the watch was told; nil when it hasn't been yet.
+    public static func told(_ context: [String: Any]) -> String? { context["who"] as? String }
 
     public var message: [String: Any] {
         switch self {
@@ -153,6 +159,100 @@ public struct WristBid: Sendable, Hashable {
             up.append(a)
         }
         return (down.reversed() + [from] + up, down.count)
+    }
+}
+
+/// A counter-offer to a buyer, turned the same way: from a step over what they've offered to the most it can be.
+public struct WristCounter: Sendable, Hashable {
+    public let amounts: [Double]
+    public private(set) var index = 0
+
+    public init(over offer: Double, max most: Double?) {
+        var out: [Double] = [], a = offer
+        while out.count < WristBid.most {
+            let step = Words.bidIncrement(a) * (out.count < WristBid.fine ? 1 : 5)
+            a = out.count < WristBid.fine ? a + step : ((a / step).rounded(.down) + 1) * step
+            if let most, a >= most { break }
+            out.append(a)
+        }
+        // the listing's own price is the most it can be, and one they may well want
+        if let most, most > offer { out.append(most) }
+        amounts = out
+    }
+
+    /// Nil when there's no whole dollar between their offer and the listing's price.
+    public var amount: Double? { amounts.indices.contains(index) ? amounts[index] : nil }
+    public mutating func turn(to i: Int) { index = min(max(i, 0), Swift.max(amounts.count - 1, 0)) }
+}
+
+// ---- where things lead ----
+
+/// A screen of the watch app: where one of its rows leads, an alert that's tapped or answered, or a link.
+public enum WristPlace: Hashable, Sendable {
+    /// A listing (`step`: what an alert's button asked for).
+    case listing(id: Int64, step: AlertStep? = nil)
+    /// One of their own to answer: an offer on their listing, by its number, or a buyer's question.
+    case offer(id: Int64, step: AlertStep? = nil)
+    case question(id: String)
+    case chat(id: Int64)
+    /// An alert that's about something only the iPhone has: what it says.
+    case alert(Notice)
+
+    /// What an alert's about, or the step its button is for.
+    public init?(_ act: AlertAct, press: AlertPress? = nil) {
+        let step = press.map { AlertStep($0, offer: act.offer) }
+        switch act.does {
+        case .again, .bid, .offer, .counter:
+            guard let lot = act.lot else { return nil }
+            self = .listing(id: lot, step: step)
+        case .offers:
+            guard let offer = act.offer else { return nil }
+            self = .offer(id: offer, step: step)
+        case .answer:
+            guard let question = act.question else { return nil }
+            self = .question(id: question)
+        case .reply:
+            guard let chat = act.chat else { return nil }
+            self = .chat(id: chat)
+        }
+    }
+
+    /// The website's own pages the watch has: a listing, and a chat.
+    public init?(link: String?) {
+        switch link.flatMap(Route.fromLink) {
+        case let .listing(id, _)?: self = .listing(id: id)
+        case let .chat(id)?: self = .chat(id: Int64(id))
+        default: return nil
+        }
+    }
+
+    public init(_ notice: Notice) { self = notice.act.flatMap { WristPlace($0) } ?? WristPlace(link: notice.link) ?? .alert(notice) }
+
+    public init(_ row: ToAnswer) {
+        switch row {
+        case let .fixed(i), let .counter(i): self = .listing(id: i.id)
+        case let .offer(o): self = .offer(id: Int64(o.id))
+        case let .question(q): self = .question(id: q.id)
+        }
+    }
+
+    /// The step asked for the `n`th time (AlertStep.time): asked for again, it's asked again.
+    public func pressed(_ n: Int) -> WristPlace {
+        func at(_ step: AlertStep) -> AlertStep { var s = step; s.time = n; return s }
+        switch self {
+        case let .listing(id, step?): return .listing(id: id, step: at(step))
+        case let .offer(id, step?): return .offer(id: id, step: at(step))
+        default: return self
+        }
+    }
+
+    /// The screen itself, whichever step it's opened at.
+    public var page: WristPlace {
+        switch self {
+        case let .listing(id, _): .listing(id: id)
+        case let .offer(id, _): .offer(id: id)
+        default: self
+        }
     }
 }
 

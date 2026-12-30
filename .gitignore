@@ -55,6 +55,10 @@ ios/Tyrebiter.xcodeproj/
 ios/Tyrebiter/Info.plist
 ios/Pictures/Info.plist
 ios/Tyrebiter/Tyrebiter.entitlements
+ios/Watch/Info.plist
+ios/Watch/Face/Info.plist
+ios/Watch/Pictures/Info.plist
+ios/Watch/*.entitlements
 ios/TyrebiterKit/.build/
 ios/TyrebiterKit/.swiftpm/
 ios/build/

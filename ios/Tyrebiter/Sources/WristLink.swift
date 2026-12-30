@@ -28,7 +28,7 @@ final class WristLink: NSObject, WCSessionDelegate {
         guard let who, WCSession.isSupported() else { return }
         let session = WCSession.default
         guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
-        try? session.updateApplicationContext(["who": who])
+        try? session.updateApplicationContext(WristReply.tell(who: who))
     }
 
     // Apple calls these off the main thread
@@ -36,7 +36,7 @@ final class WristLink: NSObject, WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
         let reply = Reply(say: replyHandler)
         guard WristReply.isAsk(message) else { return reply.say(WristReply.offline.message) }
-        let refused = message["refused"] as? String
+        let refused = WristReply.refused(message)
         Task {
             let lent = await Running.app.api.lend(refused: refused)
             reply.say(lent.message)
