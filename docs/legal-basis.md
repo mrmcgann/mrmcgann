@@ -3585,3 +3585,26 @@ for this. Ours is worked out from our own records, and nothing goes to another c
 Sources:
 - Trade Me on Google Analytics and BigQuery: https://gcppodcast.com/post/episode-32-trademe-with-emily-and-lester/; and on Segment: https://segment.com/customers/trade-me
 - OAIC, Guide to data analytics and the Australian Privacy Principles: https://www.oaic.gov.au/privacy/privacy-guidance-for-organisations-and-government-agencies/more-guidance/guide-to-data-analytics-and-the-australian-privacy-principles
+
+## 128. Buttons on alerts, Siri and the Apple Watch (30 December 2026)
+
+What a member can do without opening the app's own screens: bid again or answer an offer from an alert, answer a question or a chat in
+one, ask Siri how their bids and listings are going, and the few things worth doing from an Apple Watch. Trade Me's app has Siri
+Shortcuts, and had a watch app (bidding again when outbid, Buy Now, Fixed Price Offers, answering questions, a watch face); its App Store page
+lists the iPhone and iPad only now, so it seems to have dropped it. Migration 174.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| Nothing binding is done by one press, by anything said, or by accident. A button for a bid or an offer only opens that step, with the amount in words and figures, and it's confirmed there: on the phone, or on the watch in two steps of its own (how much, then what it does and what it could cost). Siri never bids, buys or answers an offer. So anyone who slips has the chance to put it right first, which is when the law says a mistake can't be taken back. | `Route.acting()` and the kits' `AlertAct.route()`, `BidScreen.swift`, `BuyScreen.swift`; `SiriAnswers.swift` (it only reads) | Electronic Transactions Act 1999 (Cth) s 15D (and the States' own copies: a mistake made with an automated system can be withdrawn when it gave no chance to correct it); Australian Consumer Law ss 18, 48 |
+| None of an alert's buttons that bids or buys is one an Apple Watch's Double Tap would press for them and be done: it opens the step. | `ALERT_BUTTONS`; `alertacts.test.mjs` | Apple, Adding actions to notifications on watchOS |
+| A bid made from a watch is held to every rule a bid from anywhere is: it's the same call to the API, so the member's authentication, the limit on a plain bid, the terms accepted and the seller's own rules are all checked by the database. The first time they bid on something or buy it, the watch says it doesn't show all of the listing, and they tick that they've read it. | `POST /api/bid`, `/api/buy-now`; `WRIST.readLine` | Sections 1 and 103 |
+| What's typed in an alert is posted under their name, so it goes only once the device is unlocked, and Android never offers words of its own to send. If it can't go, an alert says why with what they wrote. | `AlertButtons.swift` (`.authenticationRequired`), Android's `AlertButtons` (`setAuthenticationRequired`, no generated replies), `alertFailed()` | APP 11.1 |
+| Siri says what's about them only once the device is unlocked. What they say goes to Apple, not to us; we get the request any screen of the app would make, and keep nothing that says it was Siri. | `IntentAuthenticationPolicy.requiresAuthentication`; `GET /api/glance` | APPs 1, 3 and 5; Apple, Siri and privacy |
+| The watch is lent an hour's pass by its iPhone, and never what gets another one, so a lost watch stops working for Tyrebiter within the hour, and at once when they log out on the iPhone and the watch hears. It isn't a session of its own, so it's never on their list of devices. Its face keeps at most 12 listings' titles, prices and closing times, on the watch only, and shows none of it once they're logged out. | `lend()`, `WristPass`, `WristLink.swift`, `FaceStore.swift` | APP 11.1 (reasonable steps to protect it) |
+| Members are told to keep a passcode on the watch, since a bid can be made from it. | Help "Does Tyrebiter work on an Apple Watch?" | |
+| Members are told: Help's three questions under Watchlist and alerts, and Privacy "Siri and the Apple Watch". The terms are unchanged: a bid is a bid however it's made. | `src/content/marketplace.ts` | APPs 1.4 and 5 |
+
+Sources:
+- Electronic Transactions Act 1999 (Cth): https://www.legislation.gov.au/C2004A00553/latest/text
+- Trade Me's app on the App Store (version 300.0, 14 December 2026: iPhone and iPad, with Siri Shortcuts): https://apps.apple.com/us/app/id392567559; its own page about its apps, which still names the Apple Watch: https://www.trademe.co.nz/c/promo/trade-me-apps; its watch app when it began (2019): https://medium.com/trade-me/introducing-trade-me-for-apple-watch-5b488afb2afa
+- Apple, notifications on a watch: https://developer.apple.com/documentation/watchos-apps/adding-actions-to-notifications-on-watchos and https://developer.apple.com/documentation/watchos-apps/taking-advantage-of-notification-forwarding

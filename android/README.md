@@ -112,6 +112,19 @@ The API sends to two channels: `bids` (outbid, closing soon: high importance) an
 app asks to show alerts (Android 13 and later) when the member first watches something, or from Alerts in My
 Tyrebiter, never on first launch. Tapping one opens what it's about (`Route.fromLink`).
 
+Some have buttons (migration 174; `docs/legal-basis.md` section 128): "Bid again" once they've been outbid, "Place bid" on
+something about to close, an offer's answers, "Answer" on a question and "Reply" in a chat, in shared.json's words (`words.acts`;
+`src/lib/alertActs.ts`). Android's own drawing of a message has nowhere to put a button, so the API sends one of those as data
+alone, and the app draws it itself, open or closed (`Messaging`, `Alert.from`, `AlertButtons`). A bid or an offer's answer opens the
+listing at that step (`Route.acting`, `Route.pressed`), which each box takes once it's read the price as it is now (`BidModel.ask`):
+nothing's bid or answered till it's confirmed there. What's typed in one is sent by `AlertReply`, which only the app's own alerts
+can reach, and only once the device is unlocked; the alert then says it's gone, or why it hasn't, with what they wrote. They show
+on a paired watch too. Tests: `AlertActsTest`.
+
+Holding the app's icon gives Search, Watchlist, My listings and Start a listing (`IconShortcuts`; the words are `APP_SHORTCUTS` in
+`src/lib/glanceWords.ts`, their icons drawn by `scripts/export-native-art.mjs`). The app sets them as it opens. Never put them in the
+manifest: one of those starts the app again, and whatever was half written in it is gone.
+
 ## Buying
 
 Bidding, Buy Now, offers, questions, purchases, feedback and member pages are the website's own (`ui/BidPanel.kt`,

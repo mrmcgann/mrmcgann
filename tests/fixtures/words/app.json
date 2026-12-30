@@ -12306,6 +12306,18 @@
         "a": "By push on the Tyrebiter app and by email, never by text: outbid, watchlist reminders, questions, saved search matches, favourite sellers, price drops and Fixed Price Offers. Choose which way for each in your notification settings. Messages about offers you make or get, and about what you've bought or sold, always go out. Alerts are fast but not guaranteed, so keep an eye on anything you really want."
       },
       {
+        "q": "What are the buttons on an alert?",
+        "a": "In our apps, some alerts can be dealt with from the alert itself: “Bid again” when you've been outbid, “Place bid” when something you're watching is about to close, the answers to an offer, “Answer” on a buyer's question and “Reply” in a chat. A button about a bid or an offer opens the listing with that step ready, and nothing is bid, bought, accepted or turned down until you've checked it and confirmed it there. An answer or a reply you type (or say) in the alert goes when you send it, once your device is unlocked, and an answer shows on the listing for everyone. If it can't be sent, an alert tells you why, with what you wrote. A watch that gets your phone's alerts has the same buttons."
+      },
+      {
+        "q": "Does Tyrebiter work on an Apple Watch?",
+        "a": "Yes. The watch app comes with our iPhone app, for a watch on watchOS 10 or later (if it isn't on yours, add it in the Watch app on your iPhone). It shows what you're bidding on and watching with the next to close first, what's waiting for your answer, and your latest alerts. You can bid or set an auto-bid, use Buy Now, answer offers and buyers' questions, and reply in a chat: it asks you to check anything binding first, as the app does, and it's just as binding. Add Closing next to your watch face to see what closes next and whether you've been outbid. You log in on your iPhone, not on the watch: the watch checks with your iPhone about once an hour, and logging out there logs it out too. Bids can be made from it, so keep a passcode on your watch."
+      },
+      {
+        "q": "Can I ask Siri about my bids?",
+        "a": "Yes, on an iPhone, an iPad or an Apple Watch. Once your device is unlocked, say “How are my Tyrebiter bids”, “What's closing soon on Tyrebiter” or “How are my Tyrebiter listings”, and Siri tells you. On an iPhone or iPad you can also say “Search Tyrebiter”, “Start a Tyrebiter listing” or “Open a saved search on Tyrebiter” to go straight there. They're all in Apple's Shortcuts app too. Siri never bids, buys or answers an offer for you. On an Android device, hold the Tyrebiter icon for shortcuts to search, your watchlist, your listings and starting a new one."
+      },
+      {
         "q": "How does feedback work?",
         "a": "After a sale, the buyer and the seller can each leave the other feedback once: positive, neutral or negative, with a few words about the trade. It shows on their profile and beside their listings. You can change yours for 30 days, and leave it up to 60 days after the sale. The person it's about can reply once. Selling as a business, your feedback and your replies can't say buyers have no refunds, returns, warranty or guarantees, or that it's sold as is: their rights under the Australian Consumer Law apply whatever you write. \"No refunds for change of mind\" is fine."
       },
@@ -12572,8 +12584,8 @@
           41,
           42,
           67,
-          116,
-          127
+          119,
+          130
         ]
       },
       {
@@ -12590,8 +12602,8 @@
           41,
           42,
           67,
-          116,
-          127
+          119,
+          130
         ]
       },
       {
@@ -12642,8 +12654,8 @@
           48,
           49,
           72,
-          88,
-          113
+          91,
+          116
         ]
       },
       {
@@ -12655,7 +12667,7 @@
         "hits": [
           41,
           50,
-          93
+          96
         ]
       },
       {
@@ -12678,8 +12690,8 @@
         ],
         "hits": [
           0,
-          116,
-          119
+          119,
+          122
         ]
       },
       {
@@ -12696,10 +12708,10 @@
           60,
           73,
           83,
-          88,
-          89,
-          90,
-          91
+          91,
+          92,
+          93,
+          94
         ]
       },
       {
@@ -12710,7 +12722,7 @@
         ],
         "hits": [
           55,
-          85
+          88
         ]
       },
       {

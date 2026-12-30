@@ -1698,5 +1698,27 @@ sections 123 to 127.
 
 Not yet: the first website's staff pages, and a page for each district.
 
-Next: the comparison's twenty-second build, an Apple Watch app and Siri, needs nothing from Rory. Its nineteenth, market data from other
+Next: the comparison's twenty-second build, an Apple Watch app and Siri (part 46, below). Its nineteenth, market data from other
 websites, waits on his decision 5 there, and its twentieth, the rest of advertising, on his ad prices (decision 6).
+
+## Stage 6, part 46: buttons on alerts, Siri and the Apple Watch (built)
+
+Rory (30 December 2026 in Auckland): "Build 22 please", the comparison's twenty-second build. Trade Me's app has Siri Shortcuts, and had a watch
+app: its App Store page lists only the iPhone and iPad now, though its own page about its apps still names the watch. Migration 174,
+register section 128.
+
+- **Buttons on alerts**, in both apps: "Bid again" once they've been outbid, "Place bid" on something about to close, an offer's answers,
+  "Answer" on a buyer's question and "Reply" in a chat. One about a bid or an offer opens that step, ready to check. An answer is typed in
+  the alert itself. They show on a paired watch as well.
+- **Siri**, on the iPhone, the iPad and the watch: how their bids are going, what's closing soon and how their listings are going, said
+  there and then; and three that open the app at a search, a new listing or a saved search. It never bids or buys. Under the Android app's
+  icon there are shortcuts to search, the watchlist, My listings and a new listing.
+- **The Apple Watch app**, which comes with the iPhone app: what they're bidding on and watching with the next to close first, what's
+  waiting for their answer and their latest alerts; bidding (the crown turns the amount), Buy Now, answering offers, questions and chats;
+  and Closing next for the watch's face. It asks before anything binding, in two steps, and it's logged in by the iPhone, an hour at a time.
+
+Not yet: tried on a real watch (with the testing before launch); an app for Android watches, which get the phone's alerts with their
+buttons already.
+
+Next: the comparison's nineteenth build, market data from other websites, waits on Rory's decision 5 there, and its twentieth, the rest of
+advertising, on his ad prices (decision 6). With those, every build in it is done.
