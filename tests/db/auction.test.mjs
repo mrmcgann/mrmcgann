@@ -19696,7 +19696,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   const staff = async (sql, params = []) => { const x = await as('ADM', sql, params); return x.error ? { error: x.error } : Object.values(x.rows[0] ?? {})[0]; };
   await c.query(`update incidents set status = 'resolved', resolved_at = now() where status <> 'resolved'`);
   await c.query(`delete from settings where key = 'updates'`);
-  await c.query('delete from updates'); await c.query('delete from version_slots');
+  await c.query('delete from updates'); await c.query('delete from version_slots'); await c.query('delete from version_servers');
 
   // ---- what each version has answered, ten seconds at a time
   const at = Math.floor(Date.now() / 1000) - 120;
@@ -19711,6 +19711,22 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok("versions: nothing's counted for hours ago, or hours ahead", (await one(`select count(*)::int from version_slots where failed = 9`)) === 0);
   r = [(await as('anon', `select version_numbers('api', 'x', now())`)).error, (await as('ADM', `select version_slots_save('[]')`)).error, (await as('ADM', 'select * from version_slots')).rows?.length ?? 0, (await as('anon', 'select releases_fine()')).error];
   ok('versions: only our own servers read or write them', /permission denied/.test(r[0]) && /permission denied/.test(r[1]) && !r[2] && /permission denied/.test(r[3]), JSON.stringify(r));
+
+  // ---- each server says it's here every few seconds: one that goes without having been told to has stopped by itself
+  const [s1, s2, s3] = ['a1111111', 'b2222222', 'c3333333'].map((x) => `${x}-0000-4000-8000-000000000000`);
+  const here = (id, version, told = false) => ({ id, service: 'api', version, told });
+  r = await svc('select version_servers_save($1)', [JSON.stringify([here(s1, 'api-00012-abc'), here(s2, 'api-00012-abc'), here(s3, 'api-00013-def')])]);
+  r = [r?.error, await svc(`select version_gone('api', 'api-00012-abc', now() - interval '5 minutes')`)];
+  await c.query(`update version_servers set seen_at = now() - interval '40 seconds'`);
+  await svc('select version_servers_save($1)', [JSON.stringify([here(s2, 'api-00012-abc', true)])]);
+  await c.query(`update version_servers set seen_at = now() - interval '40 seconds' where id = $1`, [s2]);
+  r.push(await svc(`select version_gone('api', 'api-00012-abc', now() - interval '5 minutes')`), await svc(`select version_gone('api', 'api-00013-def', now() - interval '5 minutes')`), await svc(`select version_gone('api', 'api-00012-abc', now() - interval '30 seconds')`));
+  ok('servers: one that goes quiet has stopped by itself, unless it was told to, counted by version and only since then', same(r, [undefined, 0, 1, 1, 0]), JSON.stringify(r));
+  await svc('select version_servers_save($1)', [JSON.stringify([here(s1, 'api-00012-abc')])]);
+  await svc('select version_servers_save($1)', [JSON.stringify([here(s2, 'api-00012-abc')])]);
+  r = [await svc(`select version_gone('api', 'api-00012-abc', now() - interval '5 minutes')`), await one(`select told_at is not null from version_servers where id = $1`, [s2]),
+    (await as('anon', `select version_gone('api', 'x', now())`)).error, (await as('ADM', `select version_servers_save('[]')`)).error, (await as('ADM', 'select * from version_servers')).rows?.length ?? 0];
+  ok("servers: one that's heard from again never went, one that was told to stop stays told, and only our own servers say", r[0] === 0 && r[1] === true && /permission denied/.test(r[2]) && /permission denied/.test(r[3]) && !r[4], JSON.stringify(r));
 
   // ---- when one may start: Brisbane's clock (UTC+10 all year), with Queensland's holidays
   const when = async (t, urgent = false) => svc('select update_when($1, $2)', [urgent, t]);
@@ -19744,7 +19760,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   const a = await ask(A);
   ok('handed over: written down, and told when', a.id > 0 && a.when.ok === true, JSON.stringify(a));
   r = await ask(A);
-  ok('handed over: not twice', /site_update:that version is on its way up already/.test(r?.error ?? ''), JSON.stringify(r));
+  ok('handed over: twice, it goes up once', r.id === a.id && r.already === 'going' && (await one('select count(*)::int from updates')) === 1, JSON.stringify(r));
   const b = await ask(B);
   q = (await c.query('select id, status, changes, asked_by from updates order by id')).rows;
   ok("handed over: the newest takes the place of one that's waiting", q.length === 2 && q[0].status === 'replaced' && q[1].status === 'waiting' && same(q[1].changes, ['A quicker search', 'Two more words']) && q[1].asked_by === 'the pipeline', JSON.stringify(q));
@@ -19765,13 +19781,15 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   q = await svc('select releases_fine()');
   ok('open pages: on the version everyone is on or the one going up, and no other', same(q, ['9999999', 'bbbbbbb']), JSON.stringify(q));
   await c.query(`update updates set seen_at = now() - interval '2 minutes' where id = $1`, [b.id]);
-  r = [await svc('select update_check()'), await svc('select update_check()')];
-  ok("the clock: sends for another when its updater's gone quiet, and not again straight away", r[0].start === true && r[1].start === false, JSON.stringify(r));
+  r = [await svc('select update_check()'), await svc('select update_check()'), await svc('select update_unsent()'), await svc('select update_check()')];
+  ok("the clock: sends for another when its updater's gone quiet, and not again straight away, unless it couldn't be sent", r[0].start === true && r[1].start === false && r[3].start === true, JSON.stringify(r));
   r = await take(2);
   ok("taken: another carries on from what's written down", r.do === 'carry_on' && r.update.state.done[0] === 'database' && r.update.share === 25, JSON.stringify(r));
   r = await saw(b.id, 1, {});
   ok('taken: and the first hears that it has', /another updater has it now/.test(r?.error ?? ''), JSON.stringify(r));
   r = [await end(b.id, 2, 'done'), await end(b.id, 2, 'done')];
+  const up = await ask(B);
+  ok("handed over: nor again once everyone's on it", up.id === b.id && up.already === 'up', JSON.stringify(up));
   q = (await c.query('select status, holder, ended_at from updates where id = $1', [b.id])).rows[0];
   ok("done: and saying so twice changes nothing", !r[0]?.error && !r[1]?.error && q.status === 'done' && q.holder === null && (await one(`select count(*)::int from update_events where update_id = $1 and kind = 'end'`, [b.id])) === 1, JSON.stringify([r, q]));
   q = await svc('select releases_fine()');
@@ -19844,8 +19862,9 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok("our team: one opened says what happened, and there's no such one", q[0].events.length >= 4 && Array.isArray(q[0].minutes) && /site_update:there's no update with that number/.test(q[1]?.error ?? '') && q[2].recent.length >= 7 && !q[2].recent.some((x) => x.status === 'replaced'), JSON.stringify([q[0].events.length, q[1], q[2].recent.length]));
   await c.query(`update updates set ended_at = now() - interval '3 years' where id = $1`, [cc.id]);
   await c.query(`update version_slots set at = at - interval '4 days'`);
+  await c.query(`update version_servers set seen_at = seen_at - interval '4 days'`);
   r = await svc('select updates_prune()');
-  ok('tidied up: what was answered after three days, an update after two years', r === 1 && (await one('select count(*)::int from version_slots')) === 0 && (await one('select count(*)::int from updates where id = $1', [cc.id])) === 0, String(r));
+  ok('tidied up: what was answered after three days, an update after two years', r === 1 && (await one('select count(*)::int from version_slots')) === 0 && (await one('select count(*)::int from version_servers')) === 0 && (await one('select count(*)::int from updates where id = $1', [cc.id])) === 0, String(r));
   await c.query('delete from updates');
   await c.query(`delete from settings where key = 'updates'`);
 }

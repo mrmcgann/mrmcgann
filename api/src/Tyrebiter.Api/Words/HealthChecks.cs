@@ -35,6 +35,9 @@ public sealed record HealthClock(string Day, int Hour, int Minute);
 public static partial class HealthChecks
 {
     private const double Min = 60_000;
+
+    /// <summary>How long an update may take before somebody should look, in minutes (UPDATE_LIMITS.stuck in src/lib/updateWords.ts).</summary>
+    private const double UpdateStuck = 240;
     private static readonly JsonObject HostWords = Metrics.Shared["hostWords"]!.AsObject();
 
     private static string Word(string? host, string name) => (string)HostWords[host == "cloud" ? "cloud" : "vercel"]![name]!;
@@ -434,6 +437,42 @@ public static partial class HealthChecks
                         ? new("website.live", AreaWeb, "warn", $"Live prices are slow ({Js.ToFixed(round / 1000, 1)} s to get round)", "That's from a bid being in to every screen hearing of it.",
                             "Usually the database is busy: see the checks above.", Value: round)
                         : new("website.live", AreaWeb, "ok", $"Live prices are working ({S(round)} ms to get round)", Value: round));
+        }
+
+        // a new version going up (migration 178): nothing until the first has. One nobody's looking after, or that's slow to be put back, leaves
+        // people on a version that may be worse, so whoever's on call hears; anything else about it can wait for the morning
+        double? Past(JsonNode? v) => TextOf(v) is not null && Since(v, now) is { } t && double.IsFinite(t) ? t : null;
+        var updates = MarkOf(s, "updates")?["value"] as JsonObject;
+        var (going, undoing, queued, lastOne) = (updates?["going"] as JsonObject, updates?["undoing"] as JsonObject, updates?["waiting"] as JsonObject, updates?["last"] as JsonObject);
+        if (going is not null || undoing is not null || queued is not null || lastOne is not null)
+        {
+            const string By = "In GitHub, Actions → Put it live → Run workflow → Put the version before back does it from outside. In Google Cloud → Cloud Run → Jobs, the log of \"update\" says what's stopping it.";
+            string Version(JsonObject? x) => $"version {TextOf(x?["release"]) ?? "(which, it doesn't say)"}";
+            var (backFor, quiet, goingFor) = (Past(undoing?["since"]), Past(going?["seen"]) ?? Past(going?["since"]), Past(going?["since"]));
+            var (waited, ended, onHold) = (Past(queued?["since"]), Past(lastOne?["at"]), Past(updates?["hold"]));
+            var share = WholeOf(going?["share"]);
+            var on = share > 0 ? $"{(share >= 100 ? "Everyone's" : $"{S(share)} in a hundred people are")} on it." : "Nobody's been sent to it.";
+            var how = TextOf(lastOne?["status"]);
+            Add(undoing is not null && backFor > 10 * Min
+                ? new("website.updates", AreaWeb, "fail", $"Putting {Version(undoing)} back has taken {Ago(backFor.Value)}", "It should take a minute or two. Until it's done, people are still on it.", By, Value: Js.Round(backFor.Value / 1000))
+                : going is not null && quiet > 10 * Min
+                    ? new("website.updates", AreaWeb, "fail", $"Nobody's looking after the update to {Version(going)} (the updater last said so {Ago(quiet.Value)} ago)",
+                        $"{on} The clock starts another updater when one stops, so something's keeping it from starting.", By, Value: Js.Round(quiet.Value / 1000))
+                    : going is not null && goingFor > UpdateStuck * Min
+                        ? new("website.updates", AreaWeb, "warn", $"The update to {Version(going)} has taken {Ago(goingFor.Value)}", on, "Admin → Updates says what it's waiting for. It can be put back from there.", Value: Js.Round(goingFor.Value / 1000))
+                        : going is null && how is "undone" or "stopped" && ended < 24 * 60 * Min
+                            ? new("website.updates", AreaWeb, "warn", how == "undone" ? $"An update was put back {Ago(ended.Value)} ago ({Version(lastOne)})" : $"An update couldn't go up {Ago(ended.Value)} ago ({Version(lastOne)})",
+                                "Everyone's on the version before it.", "Admin → Updates says why. Once it's fixed, the next version goes up by itself.", Value: Js.Round(ended.Value / 1000))
+                            : onHold > 48 * 60 * Min
+                                ? new("website.updates", AreaWeb, "warn", $"Updates have been on hold for {Ago(onHold.Value)}", "Nothing new goes up until they're let go, fixes included.", "Admin → Updates says who held them, and why. Let them go there.", Value: Js.Round(onHold.Value / 1000))
+                                : queued is not null && waited > 5 * 24 * 60 * Min
+                                    ? new("website.updates", AreaWeb, "warn", $"V{Version(queued)[1..]} has been waiting {Ago(waited.Value)} to go up", "Updates go up on working days, 9 am to 3 pm in Brisbane, when nothing's wrong and few auctions are closing.",
+                                        "Admin → Updates says what it's waiting for, and can send it up now.", Value: Js.Round(waited.Value / 1000))
+                                    : new("website.updates", AreaWeb, "ok", going is not null ? $"The update to {Version(going)} is on its way ({S(share)} in a hundred people are on it)"
+                                        : undoing is not null ? $"The update to {Version(undoing)} is being put back"
+                                        : queued is not null ? $"The update to {Version(queued)} is waiting for its time"
+                                        : how == "done" ? $"The last update went well ({Version(lastOne)}{(ended is { } w1 ? $", {Ago(w1)} ago" : "")})"
+                                        : $"No update since {Version(lastOne)} was {(how == "stopped" ? "stopped" : "put back")}{(ended is { } w2 ? $" {Ago(w2)} ago" : "")}"));
         }
 
         // ---- Setup (the live site only)

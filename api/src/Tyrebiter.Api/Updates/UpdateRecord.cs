@@ -18,6 +18,8 @@ public interface IUpdateRecord
     Task EndAsync(long id, string status, string? why, CancellationToken ct);
     /// <summary>What one version of a service (Google's own name for it) answered between then and then.</summary>
     Task<Answers> AnswersAsync(string service, string version, DateTimeOffset from, DateTimeOffset? to, CancellationToken ct);
+    /// <summary>How many of that version's servers have stopped by themselves since then.</summary>
+    Task<int> GoneAsync(string service, string version, DateTimeOffset from, CancellationToken ct);
     /// <summary>Faults first seen in this version, since then: each with where, what and how often.</summary>
     Task<JsonArray> FaultsAsync(string release, DateTimeOffset from, CancellationToken ct);
     /// <summary>What the database's own job last said (health_marks "migrate").</summary>
@@ -81,6 +83,9 @@ public sealed class UpdateRecord : IUpdateRecord, IAsyncDisposable
 
     public async Task<Answers> AnswersAsync(string service, string version, DateTimeOffset from, DateTimeOffset? to, CancellationToken ct) =>
         Answers.From(await ObjectAsync("select version_numbers($1, $2, $3, $4)::text", [service, version, from.UtcDateTime, (to ?? DateTimeOffset.UtcNow.AddMinutes(5)).UtcDateTime], ct));
+
+    public async Task<int> GoneAsync(string service, string version, DateTimeOffset from, CancellationToken ct) =>
+        int.Parse(await OneAsync("select version_gone($1, $2, $3)::text", [service, version, from.UtcDateTime], ct) ?? "0", System.Globalization.CultureInfo.InvariantCulture);
 
     public Task UndoAsync(string why, string by, CancellationToken ct) => OneAsync("select update_undo_ask($1, $2)::text", [why, by], ct);
 

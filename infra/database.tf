@@ -102,7 +102,7 @@ resource "google_alloydb_user" "api" {
 }
 
 # The database's own jobs, run from the API's image (Data/DatabaseJobs.cs) as an account of their own: migrate, the
-# default (the database made the first time, then every migration; each deploy runs it first), and for the move from
+# default (the database made the first time, then every migration; the updater runs it before anything else: update.tf), and for the move from
 # Supabase, move, compare and live (README.md, "Moving the data across"), e.g.
 #   gcloud run jobs execute database --region=australia-southeast1 --wait --args=compare
 resource "google_service_account" "database" {

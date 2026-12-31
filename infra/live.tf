@@ -30,6 +30,11 @@ resource "google_cloud_run_v2_service" "live" {
   ingress             = "INGRESS_TRAFFIC_ALL"
   deletion_protection = true
 
+  # (between two versions, while a new one's going up: run.tf)
+  scaling {
+    max_instance_count = var.live_max_instances
+  }
+
   template {
     service_account = google_service_account.live.email
     # as many as Cloud Run lets one server have open; it turns them away itself a little before that (Prices:Most, 950), and they
@@ -110,7 +115,7 @@ resource "google_cloud_run_v2_service" "live" {
   }
 
   lifecycle {
-    ignore_changes = [template[0].containers[0].image, client, client_version]
+    ignore_changes = [template[0].containers[0].image, template[0].revision, traffic, client, client_version]
   }
 
   depends_on = [google_secret_manager_secret_iam_member.live, google_secret_manager_secret_version.database_url, google_secret_manager_secret_version.edge_secret]

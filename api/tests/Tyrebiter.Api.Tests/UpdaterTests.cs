@@ -36,6 +36,7 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
     {
         await api.Database.RunAsync("delete from updates");
         await api.Database.RunAsync("delete from version_slots");
+        await api.Database.RunAsync("delete from version_servers");
         await api.Database.RunAsync("delete from settings where key = 'updates'");
     }
 
@@ -135,7 +136,7 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
         var words = await HappenedAsync();
         Assert.Contains("Everyone's on version old", words, StringComparison.Ordinal);
         Assert.Contains("5 in a hundred people are on the new version of the API and live prices.", words, StringComparison.Ordinal);
-        Assert.Contains("the API answered 300 and couldn't 0 (the version before, 5,000 and 2), half of them within 38 thousandths of a second (38 thousandths of a second)", words, StringComparison.Ordinal);
+        Assert.Contains("the API answered all 300 things it was asked, and half took up to 38 milliseconds (the version before: all but 2 of 5,000, and up to 38 milliseconds)", words, StringComparison.Ordinal);
         Assert.Contains("Done: everyone's on it.", words, StringComparison.Ordinal);
         // and there's nothing left to do
         Assert.Equal(0, await RunAsync(cloud, record));
@@ -173,6 +174,7 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
     [InlineData("faults")]
     [InlineData("google")]
     [InlineData("silent")]
+    [InlineData("stopping")]
     public async Task ItsPutBackForAnythingElseThatsWorse(string how)
     {
         await using var record = Record();
@@ -192,18 +194,34 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
             if (how == "silent") cloud.Says = (image, path) => path == "/api/home" && image.EndsWith(New, StringComparison.Ordinal) ? (HttpStatusCode.BadGateway, "") : null;
         };
         // (long enough at each to look a few times)
-        Assert.Equal(1, await RunAsync(cloud, record, Options(new Pace { Settle = 0, Look = 0, Least = 0, Asked = 1_000_000, Most = 3, AfterDatabase = 0, Watch = 0, Poll = 1, Lost = 5, Database = 20, Start = 20, Counted = 0 })));
+        var heard = new Lost(record, () => false, (version) => how == "stopping" && version == "api-2" ? 2 : 0);
+        Assert.Equal(1, await RunAsync(cloud, heard, Options(new Pace { Settle = 0, Look = 0, Least = 0, Asked = 1_000_000, Most = 3, AfterDatabase = 0, Watch = 0, Poll = 1, Lost = 5, Database = 20, Start = 20, Counted = 0 })));
         await api.Database.RunAsync("delete from app_errors where fingerprint = $1", fingerprint);
         var last = await LastAsync();
         Assert.Equal("undone", last.Status);
         Assert.Equal(how switch
         {
-            "slower" => "The API is slower: Half of its answers take up to 600 thousandths of a second, and the version before's 38 thousandths of a second.",
+            "slower" => "The API is slower: half of its answers take up to 600 milliseconds, and the version before's 38 milliseconds.",
             "faults" => "Something new went wrong 4 times on our servers: NullReferenceException: Nothing there (/api/home).",
+            "stopping" => "The API: it keeps stopping by itself: 2 of its servers have gone without being told to, and none of the version before's.",
             "google" => "The API, as Google counts it: 12 of its 400 answers failed (3%), and 1 of 5,000 of the version before's (0.02%).",
             _ => "The API stopped answering at its own address (/api/home: 502).",
         }, last.Why);
         Assert.Equal("api-1 100", cloud.On("api"));
+    }
+
+    [Fact]
+    public async Task OneServerThatStopsByItselfOrBothVersionsDoingItIsNobodysFault()
+    {
+        Assert.Null(Verdict.Stopping(1, 0));
+        Assert.Null(Verdict.Stopping(2, 0, each: 2));
+        Assert.Null(Verdict.Stopping(3, 2));
+        Assert.Equal("it keeps stopping by itself: 5 of its servers have gone without being told to, and 2 of the version before's", Verdict.Stopping(5, 2));
+        await using var record = Record();
+        using var cloud = new FakeCloud();
+        await AskAsync(record);
+        Assert.Equal(0, await RunAsync(cloud, new Lost(record, () => false, (version) => version is "api-1" or "api-2" ? 2 : 0)));
+        Assert.Equal("done", (await LastAsync()).Status);
     }
 
     [Fact]
@@ -340,8 +358,8 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
         Assert.StartsWith("The API: 90 of its 900", (await LastAsync()).Why, StringComparison.Ordinal);
     }
 
-    /// <summary>Our own record, out of reach from the moment <paramref name="lost"/> says so.</summary>
-    private sealed class Lost(UpdateRecord real, Func<bool> lost) : IUpdateRecord
+    /// <summary>Our own record, out of reach from the moment <paramref name="lost"/> says so; and how many of a version's servers have stopped by themselves.</summary>
+    private sealed class Lost(UpdateRecord real, Func<bool> lost, Func<string, int>? gone = null) : IUpdateRecord
     {
         private T Reach<T>(Func<T> ask) => lost() ? throw new NpgsqlException("connection refused") : ask();
         public Task<JsonObject> AskAsync(JsonObject what, CancellationToken ct) => Reach(() => real.AskAsync(what, ct));
@@ -349,6 +367,7 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
         public Task<(bool Undo, string? Why)> SawAsync(long id, string? step, int? share, JsonObject? state, string? tookOver, IReadOnlyList<Happened> happened, CancellationToken ct) => Reach(() => real.SawAsync(id, step, share, state, tookOver, happened, ct));
         public Task EndAsync(long id, string status, string? why, CancellationToken ct) => Reach(() => real.EndAsync(id, status, why, ct));
         public Task<Answers> AnswersAsync(string service, string version, DateTimeOffset from, DateTimeOffset? to, CancellationToken ct) => Reach(() => real.AnswersAsync(service, version, from, to, ct));
+        public Task<int> GoneAsync(string service, string version, DateTimeOffset from, CancellationToken ct) => Reach(() => gone is null ? real.GoneAsync(service, version, from, ct) : Task.FromResult(gone(version)));
         public Task<JsonArray> FaultsAsync(string release, DateTimeOffset from, CancellationToken ct) => Reach(() => real.FaultsAsync(release, from, ct));
         public Task<string?> DatabaseSaidAsync(DateTimeOffset from, CancellationToken ct) => Reach(() => real.DatabaseSaidAsync(from, ct));
         public Task<DateTimeOffset> NowAsync(CancellationToken ct) => Reach(() => real.NowAsync(ct));
@@ -462,15 +481,38 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
         // a slow drip in a big crowd
         Assert.Null(Verdict.Failing(Of(50_000, 60), Of(950_000, 1000)));
         Assert.NotNull(Verdict.Failing(Of(50_000, 130), Of(950_000, 1000)));
+        // four and none, when each has had half the asking, is no more than four tosses of a coin; twelve and none isn't
+        Assert.Null(Verdict.Failing(Of(900, 4), Of(900, 0)));
+        Assert.NotNull(Verdict.Failing(Of(900, 12), Of(900, 0)));
+        // both having the same bad moment, with little to go by: nothing to do with the version
+        Assert.Null(Verdict.Failing(Of(21, 4), Of(23, 3)));
+        // nothing to hold it to at all, or next to nothing: one in a hundred
+        Assert.Null(Verdict.Failing(Of(500, 9), Answers.None));
+        Assert.NotNull(Verdict.Failing(Of(1000, 100), Answers.None));
+        Assert.NotNull(Verdict.Failing(Of(20, 5), Of(20, 0)));
+        // more than the one before, and still next to nothing
+        Assert.Null(Verdict.Failing(Of(1_000_000, 400), Of(1_000_000, 20)));
+        // held to an hour ago, it's allowed twice as many
+        Assert.Null(Verdict.Failing(Of(5000, 12), Of(5000, 5), together: false));
+        Assert.NotNull(Verdict.Failing(Of(5000, 60), Of(5000, 5), together: false));
         // nobody's asked it anything
         Assert.Null(Verdict.Failing(Answers.None, Of(5000, 5)));
 
         Assert.Null(Verdict.Slower(Of(300, 0, 1), Of(5000, 0, 1)));
-        Assert.Null(Verdict.Slower(Of(100, 0, 6), Of(5000, 0, 1)));
+        Assert.Null(Verdict.Slower(Of(39, 0, 6), Of(5000, 0, 1)));
+        Assert.NotNull(Verdict.Slower(Of(40, 0, 6), Of(5000, 0, 1)));
+        Assert.Null(Verdict.Slower(Of(40, 0, 6), Of(99, 0, 1)));
         Assert.NotNull(Verdict.Slower(Of(300, 0, 4), Of(5000, 0, 1)));
+        // a few of them slow, where some of the version before's are too; and one in five that never were
+        Assert.Null(Verdict.Slower(new Answers(100, 0, [0, 90, 0, 0, 0, 10, 0, 0, 0, 0]), new Answers(1000, 0, [0, 920, 0, 0, 0, 80, 0, 0, 0, 0])));
+        Assert.StartsWith("nine in ten", Verdict.Slower(new Answers(100, 0, [0, 80, 0, 0, 0, 20, 0, 0, 0, 0]), Of(5000, 0, 1)), StringComparison.Ordinal);
         // (a cold start's a little slower)
         Assert.Null(Verdict.Slower(Of(300, 0, 2), Of(5000, 0, 1)));
 
+        Assert.Equal(0.0625, Verdict.AtLeastOf(4, 4, 0.5), 6);
+        Assert.Equal(0.7734, Verdict.AtLeastOf(3, 7, 0.5), 4);
+        Assert.Equal(1, Verdict.AtLeastOf(0, 9, 0.2));
+        Assert.InRange(Verdict.AtLeastOf(3000, 6000, 0.5), 0.49, 0.52);
         Assert.Equal(1, Verdict.AtLeast(0, 5));
         Assert.Equal(0.5595, Verdict.AtLeast(5, 5), 3);
         Assert.Equal(0.0183, Verdict.AtLeast(10, 5) * 0.575, 2);

@@ -4,7 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
 import { queueWhen } from '@/lib/queueWords';
 import {
-  UPDATES_PAGE, UPDATE_PATH, UPDATE_SERVICES, UPDATE_STATUS, shortRelease, updateMinutes, updateQuiet, updateStep, updateWhenLine,
+  UPDATES_PAGE, UPDATE_PATH, UPDATE_SERVICES, UPDATE_STATUS, shortRelease, updateBeside, updateMinutes, updateQuiet, updateStep, updateWhenLine,
   type UpdateDoc, type UpdatePage, type UpdatesPage,
 } from '@/lib/updateWords';
 import { Api } from '../../core/api';
@@ -38,7 +38,12 @@ const BUSY = 5_000, QUIET = 60_000;
     .up-log time{color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
     .up-log b{font-weight:700}
     code{font-family:inherit;font-weight:800}
-    td.num,th.num{text-align:right;white-space:nowrap}
+    .up-minutes :is(td,th){white-space:nowrap}
+    .up-minutes .num{text-align:right}
+    .up-rows{list-style:none;margin:0;padding:0;width:100%}
+    .up-rows li{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+    .up-rows li:first-child{border-top:0;padding-top:0}
+    .up-row{display:flex;gap:4px 16px;flex-wrap:wrap}
   `],
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
@@ -66,11 +71,11 @@ const BUSY = 5_000, QUIET = 60_000;
           <div class="admin-card up-card">
             <h2>{{ w.answers }}</h2>
             <span class="muted">{{ w.answersLead }}</span>
-            <div style="overflow-x:auto;width:100%"><table class="table" data-testid="update-minutes">
-              <thead><tr><th></th><th></th><th></th><th class="num">{{ w.asked }}</th><th class="num">{{ w.failed }}</th></tr></thead>
-              <tbody>@for (m of u.minutes; track $index) {
-                <tr><td>{{ clock(m.at) }}</td><td>{{ service(m.service) }}</td><td>{{ m.new ? w.newOne : w.oldOne }}</td><td class="num">{{ m.asked.toLocaleString('en-AU') }}</td>
-                  <td class="num" [style.color]="m.failed ? '#B4123E' : null" [style.font-weight]="m.failed ? 700 : null">{{ m.failed.toLocaleString('en-AU') }}</td></tr>
+            <div style="overflow-x:auto;width:100%"><table class="table up-minutes" data-testid="update-minutes">
+              <thead><tr><th><span class="sr-only">{{ w.minute }}</span></th><th><span class="sr-only">{{ w.part }}</span></th><th class="num">{{ w.newOne }}</th><th class="num">{{ w.oldOne }}</th></tr></thead>
+              <tbody>@for (m of beside(u.minutes); track $index) {
+                <tr><td>{{ clock(m.at) }}</td><td>{{ service(m.service) }}</td>
+                  @for (v of [m.new, m.old]; track $index) { <td class="num">{{ v ? v.asked.toLocaleString('en-AU') : '' }}@if (v?.failed; as n) {<b style="color:#B4123E">, {{ w.failed(n) }}</b>}</td> }</tr>
               }</tbody></table></div>
           </div>
         }
@@ -95,9 +100,9 @@ const BUSY = 5_000, QUIET = 60_000;
           </div>
         }
         <div class="admin-card up-card" role="region" aria-labelledby="up-live-h" data-testid="update-live">
-          <h2 id="up-live-h">{{ w.liveTitle }}</h2>
+          <h2 id="up-live-h">{{ d.going?.share ? w.restTitle : w.liveTitle }}</h2>
           @if (d.live; as l) {
-            <span style="font-size:17px"><b>{{ w.version(l.release) }}</b> <span class="muted">{{ w.since(when(l.since)) }}</span></span>
+            <span style="font-size:17px"><b>{{ w.version(l.release) }}</b><span class="muted">&nbsp;{{ w.since(when(l.since)) }}</span></span>
             @if (d.last?.took_over; as b) { <span class="muted">{{ w.before(b) }}</span> }
             @if (d.last?.undo; as x) { <div class="notice" data-testid="update-undoing">{{ w.undoing(x.by, when(x.at), x.why) }}</div> }
             @else if (d.last?.took_over && !d.going) {
@@ -121,7 +126,7 @@ const BUSY = 5_000, QUIET = 60_000;
           </div>
         }
         <div class="admin-card up-card" role="region" aria-labelledby="up-hold-h" data-testid="updates-hold">
-          <h2 id="up-hold-h">{{ w.holdTitle }}</h2>
+          <h2 id="up-hold-h">{{ d.hold ? w.heldTitle : w.holdTitle }}</h2>
           @if (d.hold; as h) {
             <span data-testid="updates-held">{{ w.held(h.by, when(h.at), h.why) }}</span>
             <tb-staff-action action="update-hold" [payload]="{ on: false }" [label]="w.letGo" tone="dark" testid="updates-let-go" (done)="after($event)" />
@@ -133,16 +138,19 @@ const BUSY = 5_000, QUIET = 60_000;
         <div class="admin-card up-card" role="region" aria-labelledby="up-recent-h">
           <h2 id="up-recent-h">{{ w.recentTitle }}</h2>
           @if (d.recent.length) {
-            <div style="overflow-x:auto;width:100%"><table class="table" data-testid="updates-recent"><tbody>
+            <ul class="up-rows" data-testid="updates-recent">
               @for (u of d.recent; track u.id) {
-                <tr [attr.data-testid]="'update-row-' + u.id">
-                  <td><a class="blue" style="font-weight:700" [routerLink]="[]" [queryParams]="{ u: u.id }">{{ name(u) }}</a></td>
-                  <td><b [style.color]="u.status === 'done' ? null : '#B4123E'">{{ status[u.status] }}</b></td>
-                  <td>{{ when(u.ended_at!) }}</td>
-                  <td>{{ u.why || (u.changes.length ? w.changes(u.changes.length) : '') }}</td>
-                </tr>
+                <li [attr.data-testid]="'update-row-' + u.id">
+                  <span class="up-row">
+                    <a class="blue" style="font-weight:700" [routerLink]="[]" [queryParams]="{ u: u.id }">{{ name(u) }}</a>
+                    <b [style.color]="u.status === 'done' ? null : '#B4123E'">{{ status[u.status] }}</b>
+                    <span class="muted">{{ when(u.ended_at!) }}</span>
+                    @if (!u.why && u.changes.length) { <span class="muted">{{ w.changes(u.changes.length) }}</span> }
+                  </span>
+                  @if (u.why) { <span class="muted">{{ u.why }}</span> }
+                </li>
               }
-            </tbody></table></div>
+            </ul>
           } @else { <span class="muted">{{ w.none }}</span> }
         </div>
       }
@@ -189,6 +197,7 @@ export class AdminUpdatesPage {
   }
   stepOf(u: UpdateDoc) { return updateStep(u.step); }
   service(s: string) { return UPDATE_SERVICES[s] ?? s; }
+  readonly beside = updateBeside;
   /** The time of day (Brisbane's), as the queue says it. */
   clock(iso: string) { const s = queueWhen(iso); return s.slice(s.lastIndexOf(', ') + 2); }
 

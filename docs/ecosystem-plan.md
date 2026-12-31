@@ -45,7 +45,7 @@ wait for it, parts 34, 36 and 37), with who to work with for inspections and mec
 6. **Trade Me's standard, every row** (built, but for what waits on a company or a price: each part says).
 7. **As solid as Trade Me's, or better** (now, to June 2027). Twelve builds, numbered on from the comparison's:
    23, a launch-day rush (built: part 1); 24, when something breaks, the rest keeps working (built: part 2); 25, live prices the moment
-   they change, and closing on the second (built: part 3); 26, safe updates that undo themselves; 27, a backup city; 28, knowing before members do; 29, security,
+   they change, and closing on the second (built: part 3); 26, safe updates that undo themselves (built: part 4); 27, a backup city; 28, knowing before members do; 29, security,
    ready for an outside test; 30, accessibility; 31, robot testers on every change (and on other days: `tests/another-day.sh`); 32, our own numbers, asked in plain
    English; 33, market data and online ad booking, ready for a company and prices; 34, the move, rehearsed (the data and
    photos, the clocks and sign-in switched over). Then Zendesk, and the launch gate.
@@ -865,9 +865,9 @@ the Cloud Run job `database` (`infra/database.tf`), which runs from the API's ow
   live, after which a move into it is refused.
 
 The image is built from the repository's root now (it carries the migrations), and CI runs its migrate job.
-`infra/README.md` steps 5 and 16 walk through it. Next: deploys from CI (the images pushed, the migrate job first, then
-the API and the website), then moving the photos and files to Cloud Storage, load tests, practising a restore, and the
-switch-over itself.
+`infra/README.md` steps 5 and 16 walk through it. New versions put themselves up from
+there (stage 7, part 4). Still to come: moving the photos and files to Cloud Storage, practising a restore, and the switch-over itself
+(stage 7's last builds).
 
 ## Stage 6, part 2: Fixed Price Offers (built)
 
@@ -1805,3 +1805,27 @@ second"; what a crowd and a breakage showed is in `tests/load/RESULTS.md` and `t
 Not yet: the same on Google Cloud, through Fastly itself, before launch.
 
 Next: build 26, putting a new version up without anybody noticing.
+
+## Stage 7, part 4: safe updates (built)
+
+Rory (31 December 2026 in Auckland): "Build 26 next please". Migration 178; register section 131; CLAUDE.md, "Safe updates"; setting it up is
+`infra/README.md`, step 6; what rehearsing it showed is in `tests/updates/README.md`.
+
+- **A new version goes up by itself, a few people first.** Once every check has passed on GitHub it's built and handed to the updater, which runs apart
+  from everything it changes: the database's changes first, then the API and live prices, then the website, each put up beside the one before,
+  tried where nobody can see it, then given to 5 people in a hundred, 25, 50 and everyone, about five minutes at each, and watched for half an hour more.
+  About an hour and a half in all, on working days between 9 am and 3 pm in Brisbane.
+- **It puts itself back if it's any worse**: more it can't answer, slower answers, a fault nobody's seen before, servers that stop by themselves. It's held to
+  the version before over the same minutes, so a busy hour is never blamed on it. Everyone's back on the one before within a couple of minutes, our
+  team's told why, and nothing anyone's done is lost.
+- **Nobody's dropped**: a server that's told to stop finishes what it's been asked first; a page that's been open since before still works, finds its own scripts,
+  and is started afresh by the next link pressed once it's too old; somebody watching a price goes on watching it.
+- **The database never makes anyone wait**: a change that can't have what it needs within a second steps back and tries again. Each one has to work with
+  the version before as well, and GitHub runs that version's own tests on the new database before anything can go up.
+- **Our team**: Admin → Updates follows one as it goes, holds them (a big sale day, say), sends one now or puts one back; and one can be put back from GitHub,
+  on a phone, when nothing of ours is working at all. Site health says when one's been put back, is stuck, or has nobody looking after it.
+- **The apps** go out through Apple and Google, a few people first there too; their guides say how.
+
+Not yet: the same on Google Cloud itself, with the first version that goes up there.
+
+Next: build 27, a second city to carry on from.

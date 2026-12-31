@@ -52,6 +52,18 @@ output "status_notice" {
   })
 }
 
+output "ship" {
+  description = "Set these as the repository's Actions variables too, for the workflow that hands each new version to the updater (README.md, step 6; empty until github_repo is set). It signs in with STATUS_IDENTITY_PROVIDER above."
+  value = var.github_repo == "" ? tomap({}) : tomap({
+    SHIP_SERVICE_ACCOUNT = google_service_account.ship[0].email
+    SHIP_PROJECT         = var.project_id
+    SHIP_REGION          = var.region
+    SHIP_REGISTRY        = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.apps.repository_id}"
+    SHIP_FILES_BUCKET    = google_storage_bucket.files.name
+    SHIP_SITE            = "https://${var.domain}"
+  })
+}
+
 output "map_data" {
   description = "Set these as the repository's Actions variables too, for the workflow that makes our own map of Australia (README.md, step 27; empty until github_repo is set). It signs in with STATUS_IDENTITY_PROVIDER above."
   value = var.github_repo == "" ? tomap({}) : tomap({

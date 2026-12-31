@@ -210,6 +210,15 @@ export function clockCases() {
   const closedMarks = [{ closed: 1, ms: 1004 }, { closed: 12, ms: 1980 }, { closed: 3000, ms: 15_900 }, { closed: 20_000, ms: 60_000 }, { closed: 20_000, ms: 60_001 }, { closed: 41_250, ms: 5_400_000 },
     { closed: 0, ms: 90_000 }, { closed: '7', ms: '900' }, { closed: 1.4, ms: -3 }, { closed: 2 }, {}, null, 'x'];
   const liveMarks = [{ ms: 3, people: 120, listings: 40 }, { ms: 0 }, { ms: 2000 }, { ms: 2001 }, { ms: 12_340 }, { ms: '45' }, { ms: 2.6 }, { ms: 'x' }, {}, null, 'x'];
+  // a new version going up (migration 178), from its own generator
+  const upd = rng(178);
+  const pickUp = (a) => a[Math.floor(upd() * a.length)], upAt = () => pickUp([iso, pgIso])(pickUp([20_000, 4 * 60_000, 10 * 60_000, 10 * 60_000 + 1, 14 * 60_000, 239 * 60_000, 240 * 60_000 + 1, 23 * 3600_000, 24 * 3600_000 + 1, 49 * 3600_000, 5 * 86400_000, 5 * 86400_000 + 1, 40 * 86400_000]));
+  const upOne = (how) => (upd() < 0.08 ? pickUp([{}, 'x', null, [], 7]) : { release: pickUp(['abc1234', 'abc1234', '9f8e7d6', 7, null]), ...how });
+  const updateMark = () => ({
+    ...(upd() < 0.35 ? { going: upOne({ since: pickUp([upAt(), upAt(), 'x']), ...(upd() < 0.85 ? { seen: pickUp([upAt(), iso(5_000), iso(9_000), null, 7]) } : {}), share: pickUp([0, 5, 25, 50, 100, '25', null]) }) } : {}),
+    ...(upd() < 0.2 ? { undoing: upOne({ since: pickUp([upAt(), null]) }) } : {}), ...(upd() < 0.3 ? { waiting: upOne({ since: upAt() }) } : {}),
+    ...(upd() < 0.75 ? { last: upOne({ status: pickUp(['done', 'done', 'undone', 'stopped', 'x', null]), at: pickUp([upAt(), upAt(), null]) }) } : {}), ...(upd() < 0.2 ? { hold: pickUp([upAt(), upAt(), 'x', 7]) } : {}),
+  });
   const lvAges = [20_000, 59_000, 119_999, 120_000, 4 * 60_000, 5 * 60_000, 5 * 60_000 + 1, 40 * 60_000, 60 * 60_000, 26 * 3600_000];
   // what's stopped (migration 176): bidding, card payments we don't know the end of, and the companies we ask
   const outsideMarks = [{ down: [] }, { down: [{ company: 'stripe', from: iso(12 * 60_000), seen: iso(60_000), calls: 9, why: 'no answer in 10 seconds' }] }, { down: [{ company: 'stripe', from: pgIso(31 * 60_000), why: 'it answered 503' }] },
@@ -324,6 +333,7 @@ export function clockCases() {
       s.marks = { ...(s.marks || {}), ...(brk() < 0.7 ? { outside: { at: kpick([iso(kpick(ages)), pgIso(kpick(ages)), '']), value: kpick(outsideMarks) } } : {}),
         ...(brk() < 0.6 ? { payment_waits: { at: kpick([iso(kpick(ages)), null]), value: kpick(waitMarks) } } : {}), ...(brk() < 0.5 ? { site_minutes: { at: iso(kpick(ages)), value: kpick(minuteMarks) } } : {}) };
     }
+    if (upd() < 0.7) s.marks = { ...(s.marks || {}), updates: { at: iso(30_000), value: upd() < 0.05 ? pickUp([null, 'x', {}, []]) : updateMark() } };
     if (lvp() < 0.6) {
       const lpick = (a) => a[Math.floor(lvp() * a.length)], at = () => lpick([iso, pgIso])(lpick(lvAges));
       s.marks = { ...(s.marks || {}), ...(lvp() < 0.8 ? { closer: { at: at(), value: {} } } : {}), ...(lvp() < 0.7 ? { closed: { at: at(), value: lpick(closedMarks) } } : {}),

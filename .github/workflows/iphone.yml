@@ -1,0 +1,54 @@
+# The iPhone app, with the watch app inside it, built and tested on a Mac on each push and pull request (docs/rebuild-plan.md). By itself
+# because GitHub's sometimes short of Macs, and gives up after a quarter of an hour without one: nothing else has to wait for it, and a new
+# version of the site doesn't (ship.yml).
+name: iPhone app
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # by hand, when GitHub's short of Macs and gave up on it: Actions > iPhone app > Run workflow
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: Which of GitHub's Macs ("macos-15-intel" is slower, and usually there)
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-${{ github.ref }}-${{ inputs.mac }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: iPhone app (Swift/SwiftUI)
+    runs-on: ${{ inputs.mac || 'macos-latest' }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      # an Intel one opens an older Xcode unless it's told
+      - name: The newest Xcode here
+        if: ${{ inputs.mac }}
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)"
+      - name: The Xcode project, from project.yml
+        working-directory: ios
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: The shared code's tests
+        working-directory: ios/TyrebiterKit
+        run: swift test
+      - name: The app, with the watch app inside it
+        working-directory: ios
+        run: >-
+          xcodebuild build -project Tyrebiter.xcodeproj -scheme Tyrebiter
+          -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+      # built for watches themselves as well as a simulator's: an older watch counts in smaller whole numbers than a Mac
+      - name: The watch app, for a watch
+        if: ${{ !cancelled() }}
+        working-directory: ios
+        run: >-
+          xcodebuild build -project Tyrebiter.xcodeproj -scheme TyrebiterWatch
+          -destination 'generic/platform=watchOS' CODE_SIGNING_ALLOWED=NO

@@ -56,7 +56,7 @@ public sealed class Pace
     /// <summary>The least each share's held, and how many things it has to have been asked by then; and the most it waits for that many.</summary>
     public int Least { get; set; } = 240;
     public int Asked { get; set; } = 200;
-    public int Most { get; set; } = 900;
+    public int Most { get; set; } = 600;
 
     /// <summary>How long the version before is watched after the database has changed, before anything else does.</summary>
     public int AfterDatabase { get; set; } = 60;

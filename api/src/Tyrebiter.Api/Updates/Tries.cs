@@ -55,7 +55,7 @@ public sealed partial class Tries(HttpClient http, UpdateOptions options, string
 
     private static readonly string[] Questions =
     [
-        "/api/app/config", "/api/home", "/api/lots/search", "/api/lots/search?cat=cars&sort=price", "/api/lots/search?text=toyota%20under%2020k", "/api/lots/facets?cat=cars",
+        "/api/app/config", "/api/home", "/api/lots/search", "/api/lots/search?cat=cars&sort=price", "/api/lots/search?q=toyota%20under%2020k", "/api/lots/facets?cat=cars",
         "/api/lots/search/suggest?text=toyota", "/api/stores", "/api/dealers", "/api/places?q=4350", "/api/legal/terms", "/api/legal/help", "/api/partners", "/api/status", "/api/sitemap", "/api/v1/catalogue",
         "/api/me",
     ];
@@ -170,10 +170,13 @@ public sealed partial class Tries(HttpClient http, UpdateOptions options, string
     public async Task<List<string>> LiveAsync(string next, string api, CancellationToken ct)
     {
         var (status, page, _) = await GetAsync(api, "/api/lots/search", ct);
-        if (status != 200 || (Read(page)?["lots"] as JsonArray)?.FirstOrDefault()?["id"]?.ToString() is not { } id) return [];
-        // (-1: we've nothing of it, so there's something to say at once)
-        var live = await GetAsync(next, $"/api/live?l={id}.-1", ct, 30);
-        return live.Status == 200 && Read(live.Body)?["lots"] is JsonArray { Count: 1 } ? [] : [$"/api/live: {Said(live.Status)} about a listing that's for sale"];
+        if (status != 200 || Read(page)?["lots"] is not JsonArray { Count: > 0 } lots) return [];
+        // one that's changed since it was listed, asked about as if we had the copy before: there's something to say at once. When none
+        // has, it's kept waiting as anyone would be, and told there's nothing after twenty seconds.
+        var changed = lots.FirstOrDefault((l) => l?["rev"]?.GetValueKind() == JsonValueKind.Number && (long)l["rev"]! > 0);
+        var (id, rev) = ((changed ?? lots[0])!["id"]!.ToString(), changed is null ? 0 : (long)changed["rev"]!);
+        var live = await GetAsync(next, $"/api/live?l={id}.{Math.Max(0, rev - 1).ToString(CultureInfo.InvariantCulture)}", ct, 30);
+        return live.Status == 200 && Read(live.Body)?["lots"] is JsonArray told && (changed is null || told.Count == 1) ? [] : [$"/api/live: {Said(live.Status)} about a listing that's for sale{(live.Status == 200 ? ", without its price" : "")}"];
     }
 
     // ---- the website

@@ -97,14 +97,17 @@ ok('clock: production starts both lanes and the sender each minute', jobs.includ
 const pools = read('api/src/Tyrebiter.Api/Data/DbPools.cs');
 const most = (k) => Number(new RegExp(`public int ${k} \\{ get; set; \\} = ([\\d_]+);`).exec(pools)[1].replaceAll('_', ''));
 const run = read('infra/run.tf');
-const [each, live, spare] = /api_max_instances \* (\d+) \+ var\.live_max_instances \* (\d+) \+ (\d+) <= local\.database_connections/.exec(run).slice(1).map(Number);
+// (and while a new version's going up, the fewest there ever are of the one nobody's on: CLAUDE.md, "Safe updates")
+const [each, live, spare] = /\(var\.api_max_instances \+ var\.api_min_instances\) \* (\d+) \+ \(var\.live_max_instances \+ var\.live_min_instances\) \* (\d+) \+ (\d+) <= local\.database_connections/.exec(run).slice(1).map(Number);
 // (one each for what's for sale, the pulse, telling everyone a price has changed, and closing on the second; live prices, for listening and the pulse)
 ok('connections: what Terraform counts for each server is what one can have', each === most('ReadPool') + most('Pool') + 4 && live === most('LivePool') + 2, [each, most('ReadPool'), most('Pool'), live, most('LivePool')]);
 const lanes = [...pools.matchAll(/ Lane\([^"\n]+"(tyrebiter[a-z-]*)", /g)].map((m) => m[1]);
 ok('connections: none it doesn\'t count', lanes.length === 8 && lanes.every((l) => ['tyrebiter', 'tyrebiter-reads', 'tyrebiter-copy', 'tyrebiter-clock', 'tyrebiter-feed', 'tyrebiter-tell', 'tyrebiter-live'].includes(l)), lanes);
 const servers = (name) => Number(new RegExp(`variable "${name}" \\{[\\s\\S]*?default\\s+= (\\d+)`).exec(read('infra/variables.tf'))[1]);
 const connections = Number(/database_connections = (\d+)/.exec(read('infra/database.tf'))[1]);
-ok('connections: every server at once still leaves the database room', servers('api_max_instances') * each + servers('live_max_instances') * live + spare <= connections && spare >= 50, [servers('api_max_instances'), each, servers('live_max_instances'), live, connections]);
+const both = (s) => servers(`${s}_max_instances`) + servers(`${s}_min_instances`);
+ok('connections: every server at once still leaves the database room', both('api') * each + both('live') * live + spare <= connections && spare >= 50, [both('api'), each, both('live'), live, connections]);
+ok('connections: two versions between them never have more servers with people on them than one may', /^  scaling \{\n    max_instance_count = var\.api_max_instances\n  \}/m.test(run) && /^  scaling \{\n    max_instance_count = var\.live_max_instances\n  \}/m.test(read('infra/live.tf')));
 ok('a new server is sent nobody until it has what\'s for sale in memory', /startup_probe \{[\s\S]*?path = "\/healthz\/ready"/.test(run));
 
 // ---- the words: an email about a saved search once a day at most

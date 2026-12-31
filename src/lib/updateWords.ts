@@ -5,8 +5,9 @@ import { queueWhen } from "./queueWords.ts";
 
 /** update_limits(), word for word: the hours one starts in (Brisbane's), on how many days of the week; how many auctions with bids on
  *  them closing within the hour hold one up; how long the updater can be quiet before another takes over (seconds), how long one can go on
- *  before it's stuck (minutes), how often another updater is sent for (seconds); how long what's counted is kept, and what happened (days). */
-export const UPDATE_LIMITS = { from: 9, to: 15, days: 5, closing: 40, lease: 90, stuck: 240, nudge: 180, keepSlots: 3, keep: 730 } as const;
+ *  before it's stuck (minutes), how often another updater is sent for (seconds); how long a server can be quiet before it's taken to have
+ *  stopped by itself (seconds); how long what's counted is kept, and what happened (days). */
+export const UPDATE_LIMITS = { from: 9, to: 15, days: 5, closing: 40, lease: 90, stuck: 240, nudge: 180, gone: 30, keepSlots: 3, keep: 730 } as const;
 
 export type UpdateStatus = "waiting" | "going" | "done" | "undone" | "stopped" | "replaced";
 
@@ -54,6 +55,7 @@ export const UPDATES_PAGE = {
   off: "Updates aren't set up here, so new versions go up by hand.",
   // what's up
   liveTitle: "Everyone's on",
+  restTitle: "Everyone else is on",
   version: (r: string) => `Version ${shortRelease(r)}`,
   since: (when: string) => `since ${when}`,
   notYet: "No version has gone up this way yet.",
@@ -81,6 +83,7 @@ export const UPDATES_PAGE = {
   nowWhy: "Why can't it wait?",
   // holding them
   holdTitle: "Hold updates",
+  heldTitle: "Updates are on hold",
   holdLead: "Nothing new goes up until you let them go again: for a big sale day, say. One that's going up now carries on.",
   holdWhy: "What for?",
   hold: "Hold updates",
@@ -96,8 +99,8 @@ export const UPDATES_PAGE = {
   took: (minutes: number) => minutes < 1 ? "in under a minute" : minutes === 1 ? "in a minute" : `in ${minutes} minutes`,
   back: "All updates",
   answers: "What each version answered",
-  answersLead: "A minute at a time, while it went up. Failed means people were told something went wrong.",
-  newOne: "New", oldOne: "Before", asked: "Answered", failed: "Failed",
+  answersLead: "A minute at a time, while it went up: how many things each was asked, and how many it couldn't answer.",
+  minute: "Minute", part: "What", newOne: "New", oldOne: "Before", failed: (n: number) => `${n.toLocaleString("en-AU")} failed`,
   cantLoad: "Updates couldn't be loaded.",
 } as const;
 
@@ -108,6 +111,18 @@ export function updateWhenLine(w: UpdateWhen): string {
   if (w.why === "trouble") return UPDATES_PAGE.whenTrouble;
   if (w.why === "closing") return UPDATES_PAGE.whenClosing(w.n ?? 0);
   return UPDATES_PAGE.whenHours(w.at ? queueWhen(w.at) : null);
+}
+
+/** Each minute of a service with what the new version answered beside the one before. */
+export function updateBeside(minutes: UpdatePage["minutes"]) {
+  const rows = new Map<string, { at: string; service: string; new: { asked: number; failed: number } | null; old: { asked: number; failed: number } | null }>();
+  for (const m of minutes) {
+    const key = `${m.at} ${m.service}`;
+    const row = rows.get(key) ?? { at: m.at, service: m.service, new: null, old: null };
+    row[m.new ? "new" : "old"] = { asked: m.asked, failed: m.failed };
+    rows.set(key, row);
+  }
+  return [...rows.values()];
 }
 
 /** How long one took from starting to ending, in whole minutes. */

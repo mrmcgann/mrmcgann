@@ -10,7 +10,8 @@ namespace Tyrebiter.Api.Updates;
 ///   go    whatever there is to do: one that's waiting whose time has come, one whose updater stopped half way, or one to put back
 ///         (what the clock and our team's buttons run)
 ///   undo  puts the version before back now, whatever else is wrong, our own database included (GitHub's "Put it back")
-/// Exit codes: 0 done (or nothing to do), 1 it was put back, 2 it couldn't go on and nobody was on it, 3 it stopped (said where).
+/// Exit codes: 0 what was asked for is done (or there was nothing to do), 1 the new version was put back, 2 it couldn't go on and nobody was
+/// on it, 3 it stopped (said where).
 /// </summary>
 public static class UpdateJob
 {
@@ -55,11 +56,12 @@ public static class UpdateJob
                     catch (Exception e) when (e is NpgsqlException or TimeoutException && e is not PostgresException { SqlState: "P0001" })
                     {
                         say($"Our own record can't be reached ({e.Message}): going by what Google says is up.");
-                        return await updater.BlindAsync($"{options.Why} (asked for from outside, by {(options.By.Length > 0 ? options.By : "our team")})", ct);
+                        return await updater.BlindAsync($"{options.Why} (asked for from outside, by {(options.By.Length > 0 ? options.By : "our team")})", ct) is var gone && gone == 1 ? 0 : gone;
                     }
                     break;
             }
-            return await updater.RunAsync(ct);
+            // (putting it back is what was asked for, so that's done, not a version that didn't go up)
+            return await updater.RunAsync(ct) is var ended && command == "undo" && ended == 1 ? 0 : ended;
         }
         catch (PostgresException e) when (e.SqlState == "P0001")
         {
@@ -109,7 +111,8 @@ public static class UpdateJob
             await updater.DatabaseAsync(options.ApiImage, ct);
             asked = await record.AskAsync(what, ct);
         }
-        say(asked["when"]?["ok"]?.GetValue<bool>() == true ? $"Version {options.Release} is handed over, and it's time." : $"Handed over. It waits for its time ({asked["when"]?["why"]}): the Updates page says when.");
+        if (asked["already"]?.ToString() is { } already) say(already == "up" ? $"Everyone's on version {options.Release} already." : "That one's on its way up already.");
+        else say(asked["when"]?["ok"]?.GetValue<bool>() == true ? $"Version {options.Release} is handed over, and it's time." : $"Handed over. It waits for its time ({asked["when"]?["why"]}): the Updates page says when.");
         return null;
     }
 }

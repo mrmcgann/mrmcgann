@@ -1,0 +1,102 @@
+# New versions put up here, good ones and bad, with people on them all the while (tests/updates/README.md). It takes the best part of an
+# hour, so it's only when something that puts them up has changed; or by hand: Actions > Updates, rehearsed > Run workflow.
+name: Updates, rehearsed
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/rehearse.yml
+      - api/src/Tyrebiter.Api/Data/DatabaseJobs.cs
+      - api/src/Tyrebiter.Api/Data/Migrator.cs
+      - api/src/Tyrebiter.Api/LiveServer.cs
+      - api/src/Tyrebiter.Api/Services/VersionNumbers.cs
+      - api/src/Tyrebiter.Api/Updates/**
+      - scripts/ship.mjs
+      - src/lib/siteFiles.ts
+      - tests/updates/**
+      - web/src/numbers.ts
+      - web/src/server.ts
+  pull_request:
+    paths:
+      - .github/workflows/rehearse.yml
+      - api/src/Tyrebiter.Api/Data/DatabaseJobs.cs
+      - api/src/Tyrebiter.Api/Data/Migrator.cs
+      - api/src/Tyrebiter.Api/LiveServer.cs
+      - api/src/Tyrebiter.Api/Services/VersionNumbers.cs
+      - api/src/Tyrebiter.Api/Updates/**
+      - scripts/ship.mjs
+      - src/lib/siteFiles.ts
+      - tests/updates/**
+      - web/src/numbers.ts
+      - web/src/server.ts
+  workflow_dispatch:
+    inputs:
+      which:
+        description: Which ones, with spaces between (none for all of them)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rehearse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rehearse:
+    name: Updates, rehearsed
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      UPDATES_WORK: /tmp/updates
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm ci && npx ng build
+        working-directory: web
+      - run: dotnet build src/Tyrebiter.Api
+        working-directory: api
+      - name: A made-up Tyrebiter for them
+        run: bash tests/updates/db.sh
+      # (what was typed is only ever names the script knows)
+      - name: Put them up
+        env:
+          WHICH: ${{ inputs.which }}
+        run: |
+          set -o pipefail
+          mkdir -p "$UPDATES_WORK"
+          read -ra which <<< "$WHICH" || true
+          node --experimental-strip-types --no-warnings tests/updates/rehearse.mjs "${which[@]}" 2>&1 | tee "$UPDATES_WORK/said.txt"
+      - name: How each went
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: updates-rehearsed
+          path: |
+            ${{ env.UPDATES_WORK }}/said.txt
+            ${{ env.UPDATES_WORK }}/results.json
+          retention-days: 14

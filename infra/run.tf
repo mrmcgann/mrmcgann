@@ -1,6 +1,7 @@
 # The API (C#/.NET) and the website (Angular, rendered on the server), each on Cloud Run: at least two instances
-# always warm, spread across the region's zones, growing with the traffic. CI deploys new images; Terraform keeps the
-# rest (scaling, secrets, network) and never rolls an image back.
+# always warm, spread across the region's zones, growing with the traffic. The updater puts new versions up (update.tf); Terraform
+# keeps the rest (scaling, secrets, network) and never touches an image or who's sent to which version. So a setting changed here makes a
+# version of the service that nobody's on yet: README.md, step 6, says how it goes up as any other does.
 resource "google_service_account" "api" {
   account_id   = "tyrebiter-api"
   display_name = "Tyrebiter API"
@@ -33,6 +34,12 @@ resource "google_cloud_run_v2_service" "api" {
   deletion_protection = true
   # the clock's tokens are made for this audience (the API checks them itself: the service is public behind Fastly)
   custom_audiences = [local.clock_audience]
+
+  # two versions are up at once while a new one's going up: never more servers between them than one may have alone, or
+  # they'd ask the database for more connections than it has (the precondition below)
+  scaling {
+    max_instance_count = var.api_max_instances
+  }
 
   template {
     service_account                  = google_service_account.api.email
@@ -81,6 +88,15 @@ resource "google_cloud_run_v2_service" "api" {
       env {
         name  = "Site__SiteUrl"
         value = "https://${var.domain}"
+      }
+      # starting the updater (update.tf)
+      env {
+        name  = "Update__Project"
+        value = var.project_id
+      }
+      env {
+        name  = "Update__Region"
+        value = var.region
       }
       env {
         name  = "Site__PhotoBase"
@@ -482,15 +498,16 @@ resource "google_cloud_run_v2_service" "api" {
   }
 
   lifecycle {
-    ignore_changes = [template[0].containers[0].image, client, client_version]
+    ignore_changes = [template[0].containers[0].image, template[0].revision, traffic, client, client_version]
 
     # every server there could be, each with all its connections open, still leaves the database room for the clock's
     # own (a dozen) and for our jobs: past this a rush would have servers turned away by the database just when they're
     # needed. An API server's most is Data/DbPools.cs' ReadPool 6 + Pool 8, and one each to follow what's for sale, to look
     # whether the database's answering, to tell the live service what's changed and to close auctions; a live one's is
-    # LivePool 2, one that listens and one that looks
+    # LivePool 2, one that listens and one that looks. While a new version's going up there are two at once: between them never
+    # more than that many with people on them (scaling, above), and the fewest there ever are of the one nobody's on
     precondition {
-      condition     = var.api_max_instances * 18 + var.live_max_instances * 4 + 50 <= local.database_connections
+      condition     = (var.api_max_instances + var.api_min_instances) * 18 + (var.live_max_instances + var.live_min_instances) * 4 + 50 <= local.database_connections
       error_message = "Too many servers for the database's connections: lower api_max_instances or live_max_instances, or raise max_connections (database.tf) with a bigger database."
     }
   }
@@ -523,12 +540,14 @@ resource "google_cloud_run_v2_service" "web" {
         container_port = 8080
       }
 
-      # the website runs as a process for each processor (web/src/server.ts), each with its own memory
+      # the website runs as a process for each processor (web/src/server.ts), each with its own memory; they say they're still here
+      # every few seconds, so they keep their processors between pages too (web/src/numbers.ts)
       resources {
         limits = {
           cpu    = "2"
           memory = "2Gi"
         }
+        cpu_idle          = false
         startup_cpu_boost = true
       }
 
@@ -544,6 +563,11 @@ resource "google_cloud_run_v2_service" "web" {
       env {
         name  = "PHOTO_BASE"
         value = "https://${var.domain}/media"
+      }
+      # every version's own files, for a page drawn by another one (update.tf)
+      env {
+        name  = "FILES_BASE"
+        value = "https://storage.googleapis.com/${google_storage_bucket.files.name}"
       }
       env {
         name  = "NG_ALLOWED_HOSTS"
@@ -610,7 +634,7 @@ resource "google_cloud_run_v2_service" "web" {
   }
 
   lifecycle {
-    ignore_changes = [template[0].containers[0].image, client, client_version]
+    ignore_changes = [template[0].containers[0].image, template[0].revision, traffic, client, client_version]
   }
 
   depends_on = [google_secret_manager_secret_iam_member.web, google_secret_manager_secret_version.edge_secret]

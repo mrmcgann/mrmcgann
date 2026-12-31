@@ -114,6 +114,18 @@ ok('live prices: one that has stopped, one that can\'t hear, one that\'s slow', 
   && /isn't hearing/.test(get(marked({ live: [10_000, { ms: 3 }], live_deaf: [60_000, { seconds: 40 }] }), 'website.live').title) && get(marked({ live: [10_000, { ms: 3 }], live_deaf: [3 * 60_000, { seconds: 40 }] }), 'website.live').status === 'ok'
   && get(marked({ live: [10_000, { ms: 2600 }] }), 'website.live').title === 'Live prices are slow (2.6 s to get round)');
 ok('neither pages anyone', [marked({ closer: [3600_000], live: [3600_000] }), marked({ closer: [10], closed: [10, { closed: 9, ms: 9e6 }], live: [10, { ms: 1e6 }] })].every((x) => ['auctions.second', 'website.live'].every((k) => get(x, k).status === 'warn')));
+// a new version going up (migration 178): only one that's left people on something worse gets anyone out of bed
+const update = (value) => { const x = get(marked({ updates: [30_000, value] }), 'website.updates'); return x && { ...x, all: `${x.status} ${x.title} ${x.detail ?? ''}` }; };
+ok('updates: nothing until the first', !get(run(), 'website.updates') && !update({}) && !update({ going: null, waiting: null, last: null }));
+ok('updates: one on its way, waiting, done', update({ going: { release: 'abcdef0', share: 25, since: iso(20 * 60_000), seen: iso(5_000) } }).all.startsWith('ok The update to version abcdef0 is on its way (25 in a hundred people are on it)')
+  && update({ waiting: { release: 'abcdef0', since: iso(3600_000) } }).all.startsWith('ok The update to version abcdef0 is waiting for its time')
+  && update({ last: { release: 'abcdef0', status: 'done', at: iso(3 * 3600_000) } }).all.startsWith('ok The last update went well (version abcdef0, 3 hours ago)'));
+ok("updates: nobody looking after one that has people on it, or one that won't go back: whoever's on call hears", /^fail Nobody's looking after the update to version abcdef0 \(the updater last said so 12 minutes ago\) 50 in a hundred people are on it\./.test(update({ going: { release: 'abcdef0', share: 50, since: iso(40 * 60_000), seen: iso(12 * 60_000) } }).all)
+  && /^fail Putting version abcdef0 back has taken 14 minutes/.test(update({ undoing: { release: 'abcdef0', since: iso(14 * 60_000) } }).all) && update({ undoing: { release: 'abcdef0', since: iso(60_000) } }).status === 'ok');
+ok('updates: what can wait for the morning', [[{ going: { release: 'abcdef0', share: 5, since: iso(5 * 3600_000), seen: iso(5_000) } }, /has taken 5 hours/], [{ last: { release: 'abcdef0', status: 'undone', at: iso(2 * 3600_000) } }, /An update was put back 2 hours ago/],
+  [{ last: { release: 'abcdef0', status: 'stopped', at: iso(2 * 3600_000) } }, /An update couldn't go up 2 hours ago/], [{ last: { release: 'abcdef0', status: 'done', at: iso(9e8) }, hold: iso(3 * 86400_000) }, /on hold for 3 days/],
+  [{ waiting: { release: 'abcdef0', since: iso(6 * 86400_000) } }, /^warn Version abcdef0 has been waiting 6 days to go up/]].every(([v, words]) => { const x = update(v); return x.status === 'warn' && words.test(x.all); }));
+ok('updates: one put back the day before yesterday is history', update({ last: { release: 'abcdef0', status: 'undone', at: iso(50 * 3600_000) } }).status === 'ok');
 ok('offers overdue: warn', get(run({ offers_overdue: 2 }), 'offers.closing').status === 'warn');
 ok('sender stopped: warn (the clock also sends)', get(run({ clock: { ...healthy.clock, send: { started_at: iso(9 * 60_000), ms: 1, ok: true, failed: [] } } }), 'clock.sender').status === 'warn');
 

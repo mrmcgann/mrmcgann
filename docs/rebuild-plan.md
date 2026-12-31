@@ -58,7 +58,8 @@ what's done, and the rules for working on it.
 - **The edge check**: Fastly adds a secret (made by Terraform, kept in Secret Manager) to every request it passes
   on; the API and the website refuse anything without it, so nobody can go around the cache and the firewall.
 - **CI** (`.github/workflows/rebuild.yml`): every piece built and tested on each push, the images built as they'll
-  run, the iPhone app built on GitHub's Macs, Terraform validated.
+  run, Terraform validated; and the iPhone app built on GitHub's Macs (`iphone.yml`, by itself: they can be hours coming, and
+  nothing that goes up by itself waits for them).
 
 ## Phase 1, done: the API (12 to 18 December 2026)
 

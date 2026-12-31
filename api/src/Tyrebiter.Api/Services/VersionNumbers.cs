@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -13,8 +14,9 @@ namespace Tyrebiter.Api.Services;
 /// <summary>
 /// What this version has answered, ten seconds at a time: how many, how many it couldn't (500 and up) and how long they took
 /// (version_slots, migration 178). While a new version's going up, some people are on each, and it's held to the one before by these,
-/// over the same minutes (Updates/Updater.cs); so they're written every few seconds, and kept here while the database is away. The website's
-/// servers send theirs here to be written with them.
+/// over the same minutes (Updates/Updater.cs); so they're written every few seconds, and kept here while the database is away. With them
+/// goes that this server's still here (version_servers): one that goes without having been told to has stopped by itself. The website's
+/// servers send theirs here to be written with ours.
 /// </summary>
 public sealed partial class VersionNumbers(DbPools pools, IConfiguration config, ILogger<VersionNumbers> log) : BackgroundService
 {
@@ -27,6 +29,14 @@ public sealed partial class VersionNumbers(DbPools pools, IConfiguration config,
     }
 
     private readonly ConcurrentDictionary<(long At, string Service, string Version), Slot> slots = new();
+
+    /// <summary>The website's servers that have said they're here since that was last written down.</summary>
+    private readonly ConcurrentDictionary<Guid, (string Version, bool Told)> theirs = new();
+
+    private readonly Guid me = Guid.NewGuid();
+
+    /// <summary>Whether this one's been told to stop.</summary>
+    private volatile bool told;
 
     /// <summary>Which of the two this image is being: the API, or live prices.</summary>
     private readonly bool live = LiveServer.Wanted(config);
@@ -65,14 +75,16 @@ public sealed partial class VersionNumbers(DbPools pools, IConfiguration config,
         else if (!waits && !ctx.RequestAborted.IsCancellationRequested) Interlocked.Increment(ref slot.Times[Answers.SlotOf(Stopwatch.GetElapsedTime(from).TotalMilliseconds)]);
     }
 
-    /// <summary>The website's servers' own, to be written with these: how many were taken.</summary>
+    /// <summary>One of the website's servers' own (web/src/numbers.ts), to be written with these: how many were taken.</summary>
     public int Add(JsonNode? given)
     {
+        if (given is not JsonObject from || Named(from["version"]?.ToString()) is not { } version || !Guid.TryParse(from["id"]?.ToString(), out var id)) return 0;
+        theirs[id] = (version, from["told"]?.ToString() == "true");
         var n = 0;
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        foreach (var x in (given as JsonArray ?? []).Take(400).OfType<JsonObject>())
+        foreach (var x in (from["slots"] as JsonArray ?? []).Take(400).OfType<JsonObject>())
         {
-            if (x["times"] is not JsonArray { Count: 10 } times || Named(x["version"]?.ToString()) is not { } version) continue;
+            if (x["times"] is not JsonArray { Count: 10 } times) continue;
             if (!long.TryParse(x["at"]?.ToString(), out var at) || at < now - 3600 || at > now + 60) continue;
             long Read(JsonNode? v) => long.TryParse(v?.ToString(), out var i) && i is >= 0 and < 1_000_000 ? i : 0;
             var slot = At(at, "web", version);
@@ -86,7 +98,16 @@ public sealed partial class VersionNumbers(DbPools pools, IConfiguration config,
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // (said straight away, so it's known whatever comes of what it's still finishing)
+        void Tell(PosixSignalContext signal)
+        {
+            told = true;
+            _ = SaveAsync();
+        }
+        using var term = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Tell);
+        using var stop = PosixSignalRegistration.Create(PosixSignal.SIGINT, Tell);
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+        await SaveAsync();
         try
         {
             while (await timer.WaitForNextTickAsync(stoppingToken)) await SaveAsync();
@@ -103,7 +124,10 @@ public sealed partial class VersionNumbers(DbPools pools, IConfiguration config,
         var taken = new List<((long At, string Service, string Version) Key, Slot S)>();
         foreach (var key in slots.Keys)
             if (slots.TryRemove(key, out var s)) taken.Add((key, s));
-        if (taken.Count == 0) return;
+        var here = new List<(Guid Id, string Service, string Version, bool Told)> { (me, live ? "live" : "api", Version, told) };
+        foreach (var id in theirs.Keys)
+            if (theirs.TryRemove(id, out var t)) here.Add((id, "web", t.Version, t.Told));
+        var servers = JsonSerializer.Serialize(here.Select((x) => new { id = x.Id, service = x.Service, version = x.Version, told = x.Told }));
         var p = JsonSerializer.Serialize(taken.Select((x) => new { at = x.Key.At, service = x.Key.Service, version = x.Key.Version, asked = x.S.Asked, failed = x.S.Failed, times = x.S.Times }));
         try
         {
@@ -113,15 +137,21 @@ public sealed partial class VersionNumbers(DbPools pools, IConfiguration config,
                 await using var conn = await source.OpenConnectionAsync();
                 await using var batch = new NpgsqlBatch(conn);
                 batch.BatchCommands.Add(new NpgsqlBatchCommand("select set_config('role', 'service_role', true)"));
-                var save = new NpgsqlBatchCommand("select version_slots_save($1)");
-                save.Parameters.Add(new NpgsqlParameter { Value = p, NpgsqlDbType = NpgsqlDbType.Jsonb });
-                batch.BatchCommands.Add(save);
+                foreach (var (sql, what) in taken.Count > 0 ? [("select version_slots_save($1)", p), ("select version_servers_save($1)", servers)] : new[] { ("select version_servers_save($1)", servers) })
+                {
+                    var save = new NpgsqlBatchCommand(sql);
+                    save.Parameters.Add(new NpgsqlParameter { Value = what, NpgsqlDbType = NpgsqlDbType.Jsonb });
+                    batch.BatchCommands.Add(save);
+                }
                 return await batch.ExecuteNonQueryAsync();
             });
         }
-        catch (NpgsqlException e)
+        catch (Exception e)
         {
+            // (whatever it was, counting never stops a server)
             if (e is not DbBusyException) log.LogWarning(e, "What this version has answered couldn't be written");
+            // (the website's that have been told to stop won't say so again)
+            foreach (var x in here.Where((x) => x.Service == "web")) theirs.TryAdd(x.Id, (x.Version, x.Told));
             // (an hour's worth at most: nobody asks about longer ago)
             foreach (var ((at, service, version), s) in taken.Where((x) => x.Key.At > DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 3600))
             {

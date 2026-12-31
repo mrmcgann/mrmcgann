@@ -1,6 +1,7 @@
 import { scrub } from "./errorTrack.ts";
 import { OUTSIDE } from "./outside.ts";
 import { STATUS_SITE_TIMES, statusHost } from "./statusWords.ts";
+import { UPDATE_LIMITS } from "./updateWords.ts";
 import { WATCH_LIMITS } from "./watchLimits.ts";
 
 // The site health rules: given the database's measurements, the setup and the latest self-test, decide what's
@@ -501,6 +502,32 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           ? { key: "website.live", area: AREA_WEB, status: "warn", title: `Live prices are slow (${(round / 1000).toFixed(1)} s to get round)`, detail: "That's from a bid being in to every screen hearing of it.",
               fix: "Usually the database is busy: see the checks above.", value: round }
           : { key: "website.live", area: AREA_WEB, status: "ok", title: `Live prices are working (${round} ms to get round)`, value: round });
+  }
+
+  // a new version going up (migration 178): nothing until the first has. One nobody's looking after, or that's slow to be put back, leaves
+  // people on a version that may be worse, so whoever's on call hears; anything else about it can wait for the morning
+  const part = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+  const past = (v: unknown) => { const t = typeof v === "string" ? since(v, now) : null; return t != null && Number.isFinite(t) ? t : null; };
+  const updates = part(s.marks?.updates?.value), going = part(updates?.going), undoing = part(updates?.undoing), waiting = part(updates?.waiting), lastOne = part(updates?.last);
+  if (going || undoing || waiting || lastOne) {
+    const name = (x: Record<string, unknown> | null) => `version ${typeof x?.release === "string" ? x.release : "(which, it doesn't say)"}`;
+    const backFor = past(undoing?.since), quiet = past(going?.seen) ?? past(going?.since), goingFor = past(going?.since), waited = past(waiting?.since), ended = past(lastOne?.at), held = past(updates?.hold), share = whole(going?.share);
+    const by = "In GitHub, Actions → Put it live → Run workflow → Put the version before back does it from outside. In Google Cloud → Cloud Run → Jobs, the log of \"update\" says what's stopping it.";
+    const on = share > 0 ? `${share >= 100 ? "Everyone's" : `${share} in a hundred people are`} on it.` : "Nobody's been sent to it.";
+    add(undoing && backFor != null && backFor > 10 * MIN
+      ? { key: "website.updates", area: AREA_WEB, status: "fail", title: `Putting ${name(undoing)} back has taken ${ago(backFor)}`, detail: "It should take a minute or two. Until it's done, people are still on it.", fix: by, value: Math.round(backFor / 1000) }
+      : going && quiet != null && quiet > 10 * MIN
+        ? { key: "website.updates", area: AREA_WEB, status: "fail", title: `Nobody's looking after the update to ${name(going)} (the updater last said so ${ago(quiet)} ago)`, detail: `${on} The clock starts another updater when one stops, so something's keeping it from starting.`, fix: by, value: Math.round(quiet / 1000) }
+        : going && goingFor != null && goingFor > UPDATE_LIMITS.stuck * MIN
+          ? { key: "website.updates", area: AREA_WEB, status: "warn", title: `The update to ${name(going)} has taken ${ago(goingFor)}`, detail: on, fix: "Admin → Updates says what it's waiting for. It can be put back from there.", value: Math.round(goingFor / 1000) }
+          : !going && lastOne && (lastOne.status === "undone" || lastOne.status === "stopped") && ended != null && ended < 24 * 60 * MIN
+            ? { key: "website.updates", area: AREA_WEB, status: "warn", title: lastOne.status === "undone" ? `An update was put back ${ago(ended)} ago (${name(lastOne)})` : `An update couldn't go up ${ago(ended)} ago (${name(lastOne)})`, detail: "Everyone's on the version before it.", fix: "Admin → Updates says why. Once it's fixed, the next version goes up by itself.", value: Math.round(ended / 1000) }
+            : held != null && held > 48 * 60 * MIN
+              ? { key: "website.updates", area: AREA_WEB, status: "warn", title: `Updates have been on hold for ${ago(held)}`, detail: "Nothing new goes up until they're let go, fixes included.", fix: "Admin → Updates says who held them, and why. Let them go there.", value: Math.round(held / 1000) }
+              : waiting && waited != null && waited > 5 * 24 * 60 * MIN
+                ? { key: "website.updates", area: AREA_WEB, status: "warn", title: `${name(waiting).replace("v", "V")} has been waiting ${ago(waited)} to go up`, detail: `Updates go up on working days, ${UPDATE_LIMITS.from} am to ${UPDATE_LIMITS.to - 12} pm in Brisbane, when nothing's wrong and few auctions are closing.`, fix: "Admin → Updates says what it's waiting for, and can send it up now.", value: Math.round(waited / 1000) }
+                : { key: "website.updates", area: AREA_WEB, status: "ok", title: going ? `The update to ${name(going)} is on its way (${share} in a hundred people are on it)` : undoing ? `The update to ${name(undoing)} is being put back` : waiting ? `The update to ${name(waiting)} is waiting for its time`
+                    : lastOne?.status === "done" ? `The last update went well (${name(lastOne)}${ended != null ? `, ${ago(ended)} ago` : ""})` : `No update since ${name(lastOne)} was ${lastOne?.status === "stopped" ? "stopped" : "put back"}${ended != null ? ` ${ago(ended)} ago` : ""}` });
   }
 
   // ---- Setup (the live site only)

@@ -36,7 +36,16 @@ public sealed class UpdateStarter(Db db, IUpdateStart updater, ErrorReports erro
     {
         var said = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select update_check()::text", [], ct) ?? "{}");
         if (said?["start"]?.GetValue<bool>() != true || !updater.Ready) return false;
-        await updater.StartAsync(ct);
+        try
+        {
+            await updater.StartAsync(ct);
+        }
+        catch
+        {
+            // (whoever looks next, within the minute, sends again)
+            await db.ScalarAsync(Caller.Service, "select update_unsent()", [], CancellationToken.None);
+            throw;
+        }
         return true;
     }
 

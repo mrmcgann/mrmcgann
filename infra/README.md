@@ -49,16 +49,29 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
    are (both are bcrypt), so nobody has to choose a new one (run `select signin.move_from_supabase()` once, after the
    data's across); members log in once more, as Supabase's sessions don't carry over. With `android_cert_sha256` set, a
    passkey made in the Android app works there too.
-5. **The database**: the database job (`database.tf`, the API's image: `Data/DatabaseJobs.cs`) makes it, once step 6
-   has given the job an image: `gcloud run jobs execute database --region=australia-southeast1 --wait`. The first time
+5. **The database**: the database job (`database.tf`, the API's image: `Data/DatabaseJobs.cs`) makes it, as the first
+   version goes up (step 6), or by hand: `gcloud run jobs execute database --region=australia-southeast1 --wait`. The first time
    it makes the `tyrebiter` database and what AlloyDB lacks that Supabase gives (`Data/base.sql`: the roles requests run
    as, the auth and storage schemas), then runs every migration in `supabase/migrations`, recorded as Supabase records
    them. As AlloyDB can't let the server's role (`service_role`) skip row-level security, it gives it a policy of its own
    on every table that has it, and it lets the API's own login (`tyrebiter_api`, which owns nothing) act as each caller.
-   It's safe to run again: each deploy runs it first, and only what hasn't run, runs.
-6. **The first images** come from CI (`gcloud run deploy api --image ...`, the same for `web`, and with the API's image
-   `gcloud run deploy live --image ...` (live prices: the same program, doing only that) and `gcloud run jobs update
-   database --image ...`); after that every deploy is CI's, and Terraform never rolls an image back.
+   It's safe to run again: each new version runs it first, and only what hasn't run, runs.
+6. **New versions put themselves up** (`update.tf`; docs/legal-basis.md section 131; CLAUDE.md, "Safe updates"). With `github_repo` set,
+   put what `terraform output ship` and `terraform output status_notice` say in the repository's Actions variables (Settings → Secrets and
+   variables → Actions → Variables), then on GitHub: Actions → **Put it live** → Run workflow → *Put this version up*. The very first time
+   it can only put the images there, and says the one command to run (`gcloud run jobs update update --image=…`: the updater can't have
+   been given an image before there was one); run it, then run the workflow again. Everything starts from Google's own hello page, so the
+   first version goes straight to everyone.
+   From then on there's nothing to do: once every check has passed on a commit to main, GitHub builds it and hands it over, and it goes up by
+   itself between 9 am and 3 pm Brisbane time on a working day: the database first, then 5 people in a hundred, 25, 50 and everyone, and
+   half an hour more with the version before still running. Admin → **Updates** shows how it's going, holds them, sends one now or puts one
+   back; if it's any worse than the one before it puts itself back, and our team's told. Then:
+   - **Putting one back when the site itself can't be used**: GitHub → Actions → Put it live → *Put the version before back*, saying why. It
+     needs nothing of ours to be working, the database included.
+   - **A setting changed in Terraform** (a number of servers, a secret, a switch) makes a new version of the service that nobody's sent to:
+     *Put up settings Terraform has changed* sends people to it the same careful way. (Terraform never moves anyone, or an image, by itself.)
+   - **A change that can't work with the version before** isn't one that can go up this way: the check "The version before, on the new
+     database" fails until it's made in two versions, the second taking away what nobody uses any more.
 7. **DNS**: when it's time to go live, point `tyrebiter.com.au` and `www` at Fastly and add the certificate
    records from `terraform output certificate_challenges`.
 8. **The clock**: the three Cloud Scheduler jobs start paused: `clock` (what people are waiting for: listings that
@@ -240,9 +253,10 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
 22. **Making the code private** (Rory's decision, 27 December 2026: before launch). GitHub gives a public repository its
     machines and its code scanning free, so a few things change the day it's private (Settings, General, Danger Zone):
     - **Minutes.** A free account has 2,000 a month for private repositories, then a Linux machine is US$0.006 a minute and a
-      Mac US$0.062, each job rounded up to a whole minute. One set of checks on a pull request is about 36 Linux minutes
-      and 8 on a Mac (US$0.71); drawing the iPhone app's pictures is about 17 on a Mac (US$1.05). Set a budget for Actions
-      in the account's billing settings first: with none, everything stops when the free minutes run out.
+      Mac US$0.062, each job rounded up to a whole minute. One set of checks on a pull request is about MINUTES Linux minutes
+      and 8 on a Mac (US$COST); handing a version over is about 10 more on Linux; drawing the iPhone app's pictures is about 17 on a
+      Mac (US$1.05). Set a budget for Actions in the account's billing settings first: with none, everything stops when the free
+      minutes run out, new versions included.
     - **The outside watcher** (step 14) is the big one: a check every 5 minutes is about 8,900 minutes a month, more than four
       times the free ones (about US$54). Pay for it, or run its script somewhere else before the code is made private;
       never leave it to stop when the free minutes do.
@@ -330,6 +344,17 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       themselves after a week.
     - **A partner's showroom in place of ours**: Admin → New Car Showroom → "Send people to a partner's showroom", with its name and address.
 
+## When a version's no good
+
+- **It puts itself back**: everyone's on the one before within a couple of minutes, our team's emailed why, and Admin → Updates says what
+  it saw. It isn't tried again until there's a fix (or somebody says so: *Though it was put back once already*).
+- **Something's wrong that nothing here can see** (the wrong price on a page, say): Admin → Updates → **Put it back**, or from GitHub
+  (step 6).
+- **The updater itself stops half way**: the clock starts another within a couple of minutes, which carries on from where it was. One that
+  keeps stopping is put back.
+- **It's put back but the database isn't**: it never is. Every change to it works with the version before, which is what that check on
+  GitHub is for.
+
 ## When something here goes away
 
 What each part does about it is in CLAUDE.md, "When something breaks", and `tests/breaks/README.md` shows how it was tried. From here:
@@ -356,7 +381,9 @@ The database is the biggest cost: it starts at 4 vCPUs with a standby in a secon
 (`tests/load/RESULTS.md`) someone looking round cost it about 2 thousandths of a second of processor for each answer that
 got past Fastly, so 4 vCPUs half busy is about a thousand of those a second. Cloud Run keeps two instances of
 each service warm (`*_min_instances`) and adds more in a rush. Live prices' are small (1 vCPU, 1 GB) and always on, since they're
-always listening: one answers everyone who's watching up to 950 different auctions (or watchlists), however many of them there are. The search engine is the host's price for two
+always listening: one answers everyone who's watching up to 950 different auctions (or watchlists), however many of them there are. At
+Google's list price the two of them are between US$105 and US$126 a month. While a version goes up there are two of everything for the
+best part of an hour and a half: a dollar or two each time. Every version's website files are kept for good, at cents a year. The search engine is the host's price for two
 small nodes (Elastic Cloud or OpenSearch), and only if it's ever set up (step 12: not needed to launch). Fastly's Next-Gen WAF and DDoS protection are on
 Fastly's quote. The status page's load balancer is Google's minimum for forwarding rules (US$0.025 an hour, about US$18 a
 month; its two rules are within the first five), and its bucket and CDN a few cents more. The outside watcher runs on

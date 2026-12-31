@@ -3666,3 +3666,30 @@ Sources:
 
 Not done yet: the same proven on Google Cloud and through Fastly itself before launch, and the first website and the Expo app, which still ask every few seconds
 (they're being replaced).
+
+## 131. Safe updates (31 December 2026)
+
+A new version of Tyrebiter goes up without anyone noticing, a few people first and then everyone, and puts itself back if it's any worse than the
+one before. Trade Me runs its critical services on the same Google products (Cloud Run and AlloyDB) and says an idea can be in front of its
+members in about half a day on its "golden path"; nothing public says how it sends a few people first, how it goes back, or how often it does it,
+so this is Google's own published way of doing it. Migration 178.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A version is held to the one before over the same minutes, by what each couldn't answer and how long answers took, and it takes less than one chance in two thousand of it being bad luck before it's put back. So a busy hour, or a bad moment for the database, is never blamed on it, and a bad one has had as few people on it as can tell. | `Updates/Verdict.cs`, `Updates/Updater.cs` | Google, Canarying releases |
+| Nothing anyone's done is lost, going up or coming back. The database's changes go first, only ever add, and are tried on GitHub with the version before; they're never undone. A server that's told to stop finishes what it's been asked. | `Data/Migrator.cs`, `scripts/safe-migrations.mjs`, `scripts/version-before.mjs`, `LiveServer.Stop()` | ACL s 60 (services given with due care and skill) |
+| Nobody sees another price, fee or term because of the version they're on: those are the database's, and it's the same one. (Price tests are a different thing, and told to members: section 94.) | the catalogue; `listing_price()` | ACL ss 18, 29, 48 |
+| What's counted is how many things each version answered, how many it couldn't and how long they took. Never who asked, what for, or from where, so there's nothing about anyone in it and Privacy doesn't change. It's kept three days. | `version_slots`; `VersionNumbers`, `web/src/numbers.ts` | APP 3 |
+| Nothing is ever reloaded under anyone. A page left open works as it did with the version before; one older than that, or from a version that was put back, is started afresh by the next link its owner presses. | `shared/afresh.ts`, `releases_fine()`, `src/lib/siteFiles.ts` | |
+| They start on working days between 9 am and 3 pm in Brisbane, when our team's there to see them and few auctions are closing, unless somebody says why it can't wait. | `update_when()` | |
+| Who held one, sent one now or put one back, and why, is kept in the admin log. Only owners and tech staff can; and anyone who can run the workflow on GitHub can put one back from there, for when the site itself can't be used. | `admin_update_hold()`, `admin_update_now()`, `admin_update_undo()`; `ship.yml` | Section 75 (staff roles) |
+| GitHub signs in with no key kept anywhere, only from the main branch, as an account that can put a new image and the website's files up and start the updater, and nothing else: it can't change a file that's there, read the database, or send anyone anywhere by itself. | `infra/update.tf` | APP 11.1 |
+
+Sources:
+- Google, Site Reliability Workbook, Canarying Releases: https://sre.google/workbook/canarying-releases/
+- Google Cloud Run, Rollbacks, gradual rollouts, and traffic migration: https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration; Container runtime contract: https://docs.cloud.google.com/run/docs/container-contract
+- Trade Me: Google Cloud's customer story: https://cloud.google.com/customers/trademe; Team Topologies: https://teamtopologies.com/industry-examples/trade-me-journey-towards-a-thinnest-viable-platform
+- Changing a busy table without holding anyone up: https://postgres.ai/blog/20210923-zero-downtime-postgres-schema-migrations-lock-timeout-and-retries and https://xata.io/blog/migrations-and-exclusive-locks
+
+Not done yet: the same on Google Cloud itself, with the first version that goes up there; and the phone apps' own versions, which go out through
+Apple and Google (their READMEs say how: a few people first there too).

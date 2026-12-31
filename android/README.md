@@ -80,6 +80,19 @@ given back when the process ends: all of them at once want more than 8 GB. `:app
 accepts a deliberate change to a screen (the screenshots are drawn from the API's own answers in `tests/fixtures/api`, on a
 fixed clock), and `--tests "*DealerOffersPreview*"` draws one.
 
+## Putting a new version out
+
+The website and the API put themselves up, a few people first, and put themselves back (CLAUDE.md, "Safe updates"). An app can't be put back
+once it's on somebody's phone, so it goes out more slowly:
+
+- **A few people first**: in Play Console, release it to production as a *staged rollout*: 5 in a hundred the first day, then 20, 50 and
+  everyone, a day or so apart. Google never moves it on by itself: look at its crashes there first (Android vitals).
+- **When it's no good**: *Halt rollout*. Whoever has it keeps it, so send a fix as a new version (a higher `versionCode`) and roll that out.
+- **The API first**: one that asks for something new goes out after the API that gives it has had everyone on it. And the API goes on answering
+  the versions before: what they're given never loses anything (the check "The version before, on the new database" compares the answers in
+  `tests/fixtures/api`).
+- **As a last resort**, one that's harmful can be made to update before it's used again: the setting `app.min_android` (below, under Search).
+
 ## Signing in
 
 The app signs in through the API (`/api/auth/...`), which gives an app its session in the answer (a browser gets

@@ -89,6 +89,21 @@ The watch app has two bundle ids of its own, `au.com.tyrebiter.app.watchkitapp` 
 `group.au.com.tyrebiter.app` (the iPhone app has no part in it). With automatic signing Xcode registers all three the first time
 it signs them; otherwise add them at developer.apple.com > Identifiers, with App Groups on for the two watch ones.
 
+## Putting a new version out
+
+The website and the API put themselves up, a few people first, and put themselves back (CLAUDE.md, "Safe updates"). An app can't be put back
+once it's on somebody's phone, so it goes out more slowly:
+
+- **A few people first**: in App Store Connect, each version's *Phased Release for Automatic Updates* on. Apple gives it to 1 in a hundred of
+  the people who update automatically on the first day, then 2, 5, 10, 20, 50 and everyone on the seventh. (Anybody can get it straight away from
+  the App Store themselves.)
+- **When it's no good**: pause it there, for up to 30 days. Whoever has it keeps it, so send a fix as a new version, and ask Apple to look at
+  it quickly (an expedited review) if people can't use it.
+- **The API first**: one that asks for something new goes out after the API that gives it has had everyone on it. And the API goes on answering
+  the versions before: what they're given never loses anything (the check "The version before, on the new database" compares the answers in
+  `tests/fixtures/api`).
+- **As a last resort**, one that's harmful can be made to update before it's used again: the setting `app.min_ios` (below, under Search).
+
 ## Signing in
 
 The app signs in through the API (`/api/auth/...`), which gives an app its session in the answer (a browser gets

@@ -387,17 +387,19 @@ public sealed class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, U
         await RestAsync(p.Settle, ct);
         var from = await NowAsync(ct);
         var began = Environment.TickCount64;
-        // everyone being on it leaves nothing to hold it to but how things were: a short look, and the long one's at the end
+        // everyone being on it leaves nothing to hold it to but how things were: a shorter look, and the long one's at the end
         var least = hurry ? Math.Min(p.Least, 60) : share == 100 ? p.Least / 2 : p.Least;
-        var look = new Look(services);
+        // (one that's been asked nothing has told us nothing: when it's quiet, it's given longer)
+        // (and whatever has everyone on it already is looked at too: some things only go wrong with time)
+        var look = new Look(services, [.. Servers.Except(services).Where((_) => Done("servers"))]);
         while (true)
         {
             await RestAsync(p.Look, ct);
             var asked = await LookAsync(look, from, ct);
             var held = (Environment.TickCount64 - began) / 1000;
-            if (held >= least && (asked >= p.Asked || share == 100 || hurry || held >= p.Most)) break;
+            if (held >= least && (asked >= p.Asked || hurry || held >= p.Most)) break;
         }
-        await TellAsync(new Happened("look", $"{Held(began)} at {(share == 100 ? "everyone" : $"{share} in a hundred")}: {look.Words}", null, new JsonObject { ["share"] = share }));
+        await TellAsync(new Happened("look", $"{Held(began)} with {(share == 100 ? "everyone" : $"{share} in a hundred")} on it: {look.Words}", null, new JsonObject { ["share"] = share }));
     }
 
     private static string Held(long began)
@@ -406,39 +408,62 @@ public sealed class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, U
         return s < 100 ? $"{s} seconds" : $"{Math.Round(s / 60.0).ToString("0", CultureInfo.InvariantCulture)} minutes";
     }
 
-    /// <summary>What's been seen of a share so far.</summary>
-    private sealed class Look(string[] services)
+    /// <summary>What's been seen so far of the ones people are being sent to, and of those that have everyone on them already.</summary>
+    private sealed class Look(string[] moving, string[] settled)
     {
-        public string[] Services { get; } = services;
+        public string[] Moving { get; } = moving;
+        public string[] Settled { get; } = settled;
         public Dictionary<string, int> Slow { get; } = [];
         public Dictionary<string, int> Silent { get; } = [];
+        public Dictionary<string, int> Stopping { get; } = [];
         public string Words { get; set; } = "";
         public long Google { get; set; } = Environment.TickCount64;
     }
 
-    /// <summary>One look at it: how many things the least asked of its services has answered. Anything worse than the version before is thrown.</summary>
+    /// <summary>
+    /// One look at it: how many things the least asked of the services people are being sent to has answered. Anything worse than the version
+    /// before is thrown.
+    /// </summary>
     private async Task<long> LookAsync(Look look, DateTimeOffset from, CancellationToken ct)
     {
         var least = long.MaxValue;
         var words = new List<string>();
         try
         {
-            foreach (var service in Changing(look.Services))
+            var time = await NowAsync(ct);
+            foreach (var service in Changing([.. look.Moving, .. look.Settled]))
             {
-                // our own count, ten seconds at a time, as each server wrote it down
-                var together = share < 100;
-                var now = await record.AnswersAsync(service, Revision("new", service)!, from, null, ct);
-                var was = together ? await record.AnswersAsync(service, Revision("old", service)!, from, null, ct) : await record.AnswersAsync(service, Revision("old", service)!, Started.AddMinutes(-60), Started, ct);
-                if (Verdict.Failing(now, was, together) is { } failing) throw new PutBackException($"{Upper(Name(service))}: {failing}.");
+                // held to what the version before answers over the same minutes; once nobody's on that, to how it was before any of this
+                var together = share < 100 && look.Moving.Contains(service);
+                var (now, was) = (Answers.None, Answers.None);
+                // our own count, ten seconds at a time, as each server wrote it down: since people were sent to it, and (when that's a while
+                // ago) the last two minutes by themselves, so something that's just begun isn't lost in all that went well before
+                foreach (var since in time - from > TimeSpan.FromMinutes(4) ? [time.AddMinutes(-2), from] : new[] { from })
+                {
+                    now = await record.AnswersAsync(service, Revision("new", service)!, since, null, ct);
+                    was = together ? await record.AnswersAsync(service, Revision("old", service)!, since, null, ct) : await record.AnswersAsync(service, Revision("old", service)!, Started.AddMinutes(-60), Started, ct);
+                    if (Verdict.Failing(now, was, together) is { } failing) throw new PutBackException($"{Upper(Name(service))}: {failing}.");
+                }
                 // (how long a price is waited for says nothing about how quick the live service is)
                 if (service != "live" && Verdict.Slower(now, was, together) is { } slower)
                 {
                     if ((look.Slow[service] = look.Slow.GetValueOrDefault(service) + 1) >= 3) throw new PutBackException($"{Upper(Name(service))} is slower: {slower}.");
                 }
                 else look.Slow[service] = 0;
-                least = Math.Min(least, now.Asked);
-                words.Add($"{Name(service)} answered {Verdict.Count(now.Asked)} and couldn't {Verdict.Count(now.Failed)}{(together && was.Asked > 0 ? $" (the version before, {Verdict.Count(was.Asked)} and {Verdict.Count(was.Failed)})" : "")}"
-                    + (service != "live" && now.Took(0.5) is { } half ? $", half of them within {Verdict.Ms(half)}{(was.Took(0.5) is { } b ? $" ({Verdict.Ms(b)})" : "")}" : ""));
+                // servers that stop by themselves take what they were doing with them, so they can't count it; twice running, as they all
+                // go quiet together for a moment when it's the database that's away
+                var gone = await record.GoneAsync(service, Revision("new", service)!, Started, ct);
+                if (gone > 0 && Verdict.Stopping(gone, await record.GoneAsync(service, Revision("old", service)!, Started.AddMinutes(-60), ct), service == "web" ? 2 : 1) is { } stopping)
+                {
+                    if ((look.Stopping[service] = look.Stopping.GetValueOrDefault(service) + 1) >= 2) throw new PutBackException($"{Upper(Name(service))}: {stopping}.");
+                }
+                else look.Stopping[service] = 0;
+                if (look.Moving.Contains(service))
+                {
+                    // (a price is waited for, twenty seconds at a time, so live prices answer a tenth as often as anything else)
+                    least = Math.Min(least, service == "live" ? now.Asked * 10 : now.Asked);
+                    words.Add(Verdict.Heard(Name(service), now, together ? was : null, service != "live"));
+                }
                 // and still there, at its own address
                 var s = await cloud.ServiceAsync(service, ct);
                 if (CloudRun.AddressOf(s, Next) is { } at && await tries.StillAsync(service, at, ct) is { } silent)
@@ -448,7 +473,7 @@ public sealed class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, U
                 else look.Silent[service] = 0;
             }
             // something nobody had ever seen go wrong until this version
-            foreach (var f in settings ? [] : (await record.FaultsAsync(release, from.AddSeconds(-options.Pace.Settle), ct)).OfType<JsonObject>())
+            foreach (var f in settings ? [] : (await record.FaultsAsync(release, Started, ct)).OfType<JsonObject>())
             {
                 var (many, here) = ((long)(f["count"] ?? 0), f["source"]?.ToString() is "server" or "clock");
                 if (many >= (here ? 3 : 8)) throw new PutBackException($"Something new went wrong {Verdict.Count(many)} times {(here ? "on our servers" : "in people's browsers")}: {f["name"]}: {f["message"]} ({f["route"]}).");
@@ -457,13 +482,14 @@ public sealed class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, U
             if (Environment.TickCount64 - look.Google >= options.Pace.Counted * 1000L)
             {
                 look.Google = Environment.TickCount64;
-                foreach (var service in Changing(look.Services))
+                foreach (var service in Changing([.. look.Moving, .. look.Settled]))
                 {
+                    var together = share < 100 && look.Moving.Contains(service);
                     try
                     {
                         var now = await cloud.CountedAsync(service, Revision("new", service)!, from, Now, ct);
-                        var was = await cloud.CountedAsync(service, Revision("old", service)!, share < 100 ? from : Started.AddMinutes(-60), share < 100 ? Now : Started, ct);
-                        if (Verdict.Failing(now, was, share < 100) is { } why) throw new PutBackException($"{Upper(Name(service))}, as Google counts it: {why}.");
+                        var was = await cloud.CountedAsync(service, Revision("old", service)!, together ? from : Started.AddMinutes(-60), together ? Now : Started, ct);
+                        if (Verdict.Failing(now, was, together) is { } why) throw new PutBackException($"{Upper(Name(service))}, as Google counts it: {why}.");
                     }
                     catch (CloudException e)
                     {
@@ -472,7 +498,8 @@ public sealed class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, U
                     }
                 }
             }
-            look.Words = string.Join("; ", words) + ".";
+            var rest = Changing(look.Settled);
+            look.Words = string.Join("; ", words) + (rest.Length > 0 ? $"; and {string.Join(" and ", rest.Select(Name))} {(rest.Length == 1 && rest[0] != "live" ? "is" : "are")} still well." : ".");
         }
         catch (Exception e) when (e is NpgsqlException or TimeoutException && e is not PostgresException { SqlState: "P0001" })
         {
@@ -494,7 +521,7 @@ public sealed class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, U
         await TellAsync(new Happened("step", $"Everyone's on version {Short(release)}. The one before is kept running for {Math.Round(options.Pace.Watch / 60.0).ToString("0", CultureInfo.InvariantCulture)} minutes, ready to take them back."));
         var from = await NowAsync(ct);
         var began = Environment.TickCount64;
-        var look = new Look([.. Servers, .. Website]);
+        var look = new Look([.. Servers, .. Website], []);
         while ((Environment.TickCount64 - began) / 1000 < options.Pace.Watch)
         {
             await RestAsync(options.Pace.Look, ct);

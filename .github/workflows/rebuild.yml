@@ -1,29 +1,23 @@
-# The rebuild (docs/rebuild-plan.md): the C# API, the Angular website, the native iPhone and Android apps, and the
-# infrastructure. Every piece is built and tested on each push and pull request; the images are built as they'll run.
+# The rebuild (docs/rebuild-plan.md): the C# API, the Angular website, the native Android app, the iPhone app's shared code and the
+# infrastructure. Every piece is built and tested on each push and pull request; the images are built as they'll run. All of it has to
+# pass on main before a version goes up (ship.yml). The iPhone app itself has a workflow of its own (iphone.yml), as it needs a Mac.
 name: Rebuild
 
 on:
   push:
     branches: [main]
   pull_request:
-  # by hand, when GitHub's short of Macs and gives up on the iPhone app's check: Actions > Rebuild > Run workflow
-  workflow_dispatch:
-    inputs:
-      mac:
-        description: Only the iPhone app's check, on this one of GitHub's Macs ("macos-15-intel" is slower, and usually there)
-        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: rebuild-${{ github.ref }}-${{ inputs.mac }}
+  group: rebuild-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   shared:
     name: Shared lists and drawings are up to date
-    if: ${{ !inputs.mac }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -48,7 +42,6 @@ jobs:
 
   api:
     name: API (C#/.NET)
-    if: ${{ !inputs.mac }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -101,9 +94,51 @@ jobs:
           grep -q "^Up to date: " migrate.txt
           docker run --rm --network host -e "ConnectionStrings__Database=Host=localhost;Username=postgres;Password=postgres;Database=tyrebiter_image" tyrebiter-api migrate | grep -q "^Up to date: 0 migrations run now"
 
+  # while a new version goes up, the one before is still answering people, on the database as the new one has changed it: its own tests,
+  # on that; and nothing pages and apps in people's hands go by has gone from what the API says (CLAUDE.md, "Safe updates")
+  before:
+    name: The version before, on the new database
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      TEST_PG: Host=localhost;Username=postgres;Password=postgres
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # the one everyone's on, once there's a site to ask; until then the one this is made from
+      - id: before
+        name: Which version that is
+        env:
+          SITE: ${{ vars.SHIP_SITE }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/version-before.mjs find
+      - run: git worktree add --detach ../before ${{ steps.before.outputs.sha }}
+      - name: Everything the API used to say, it still does
+        run: node scripts/version-before.mjs shapes ../before
+      - uses: actions/setup-dotnet@v4
+        if: steps.before.outputs.changed == 'true'
+        with:
+          dotnet-version: 10.0.x
+      - name: Its own tests, on the new database
+        if: steps.before.outputs.changed == 'true'
+        run: node scripts/version-before.mjs test ../before
+
   web:
     name: Website (Angular)
-    if: ${{ !inputs.mac }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -129,7 +164,6 @@ jobs:
 
   android:
     name: Android app (Kotlin)
-    if: ${{ !inputs.mac }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -158,7 +192,6 @@ jobs:
 
   ios-kit:
     name: iPhone app's shared code (Swift, on Linux)
-    if: ${{ !inputs.mac }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container: swift:6.4.3-noble
@@ -167,40 +200,8 @@ jobs:
       - working-directory: ios/TyrebiterKit
         run: swift test
 
-  ios:
-    name: iPhone app (Swift/SwiftUI)
-    runs-on: ${{ inputs.mac || 'macos-latest' }}
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      # an Intel one opens an older Xcode unless it's told
-      - name: The newest Xcode here
-        if: ${{ inputs.mac }}
-        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)"
-      - name: The Xcode project, from project.yml
-        working-directory: ios
-        run: |
-          brew install xcodegen
-          xcodegen generate
-      - name: The shared code's tests
-        working-directory: ios/TyrebiterKit
-        run: swift test
-      - name: The app, with the watch app inside it
-        working-directory: ios
-        run: >-
-          xcodebuild build -project Tyrebiter.xcodeproj -scheme Tyrebiter
-          -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
-      # built for watches themselves as well as a simulator's: an older watch counts in smaller whole numbers than a Mac
-      - name: The watch app, for a watch
-        if: ${{ !cancelled() }}
-        working-directory: ios
-        run: >-
-          xcodebuild build -project Tyrebiter.xcodeproj -scheme TyrebiterWatch
-          -destination 'generic/platform=watchOS' CODE_SIGNING_ALLOWED=NO
-
   infra:
     name: Infrastructure (Terraform)
-    if: ${{ !inputs.mac }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

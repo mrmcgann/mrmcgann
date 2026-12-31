@@ -5,6 +5,9 @@ import fs from 'fs';
 import { fnText, functionBefore, migration, migrations, withChanges, writtenAgain } from './copies.mjs';
 import { OUTSIDE, statements } from '../../scripts/sql.mjs';
 import { madeBy, problems } from '../../scripts/safe-migrations.mjs';
+import { failedIn, gone, onPurpose } from '../../scripts/version-before.mjs';
+import { ALSO, CHECKS, askOf, filesIn, readyOf, run as ship, uploadOf } from '../../scripts/ship.mjs';
+import { SITE_FILE, siteFileType } from '../../src/lib/siteFiles.ts';
 import { UPDATES_PAGE, UPDATE_LIMITS, updateMinutes, updateQuiet, updateStep, updateWhenLine } from '../../src/lib/updateWords.ts';
 import { STAFF_PAGES, staffCanDo } from '../../src/lib/staffRoles.ts';
 import { WITHIN } from '../../web/src/numbers.ts';
@@ -117,6 +120,114 @@ select 4`);
   ok('steps: every one the updater says has its name', steps.length >= 7 && steps.every((x) => updateStep(x) !== 'Starting'), steps.join());
   const words = JSON.stringify(UPDATES_PAGE) + said;
   ok("words: they're for people", !/deploy|revision|rollback|canary|release\b/i.test(words));
+}
+
+// ---- the version before, held to what it said
+{
+  const is = (was, now) => gone(was, now).join('; ');
+  ok("answers: what's gone is named, wherever it was", is({ a: 1, b: { c: 'x', d: 2 }, lots: [{ id: 1 }, { id: 2, price: 5 }] }, { a: '1', b: { d: 3 }, lots: [{ id: 9 }] }) === 'a as a number; b.c; lots[].price', is({ a: 1, b: { c: 'x', d: 2 }, lots: [{ id: 1 }, { id: 2, price: 5 }] }, { a: '1', b: { d: 3 }, lots: [{ id: 9 }] }));
+  ok("answers: more is never less, nor is nothing there just now", is({ a: 1, s: { n: 'x' }, l: [{ id: 1 }], on: true }, { a: 2, b: 3, s: null, l: [], on: false }) === '');
+  ok("answers: how many of each there are isn't something it says", is({ cars: 12, boats: 3 }, { cars: 9 }) === '' && is({ cats: { cars: 12, boats: 3 } }, { cats: { cars: 1 } }) === '' && is({ 'lots:12': 1, x: 'y' }, { x: 'y' }) === '');
+  const trx = '<UnitTestResult testId="1" testName="A.B.One" outcome="Passed"/><UnitTestResult testName="A.B.Two(how: &quot;x&quot;)" duration="1" outcome="Failed" ><Output/></UnitTestResult><UnitTestResult outcome="Failed" testName="A.C.Three"/>';
+  ok('tests: the ones that failed, by name', failedIn(trx).join() === 'A.B.Two,A.C.Three', failedIn(trx).join());
+  const p = onPurpose('# a note\nATests.One   because nobody would notice\nATests.Two\nlot.json:a.b  it was never read\n');
+  ok('on purpose: only with why', p.size === 2 && p.get('ATests.One') === 'because nobody would notice' && !p.has('ATests.Two'));
+}
+
+// ---- handed over by GitHub: once everything's passed, with everything that goes with it
+{
+  const jobs = (f) => [...read(`.github/workflows/${f}`).split(/^jobs:\n/m)[1].matchAll(/^  ([\w-]+):\n(?:    #.*\n)*(?:    name: (.*)\n)?/gm)].map((m) => m[2] ?? m[1]);
+  const all = [...jobs('rebuild.yml'), ...jobs('ci.yml'), ...jobs('codeql.yml')];
+  ok("ready: it waits for every check there is but the iPhone app's", CHECKS.slice().sort().join('|') === all.sort().join('|'), all.join(' | '));
+  const y = read('.github/workflows/ship.yml');
+  const names = ['rebuild.yml', 'ci.yml', 'codeql.yml', 'rehearse.yml'].map((f) => /^name: (.*)$/m.exec(read(`.github/workflows/${f}`))[1]);
+  ok('ready: asked as each of them finishes', y.includes(`workflows: [${names.map((n) => (n.includes(',') ? `"${n}"` : n)).join(', ')}]`), names.join());
+  ok('ready: and the rehearsals too, on what they are run on', ALSO.join() === jobs('rehearse.yml').join() && ALSO.join() === names[3]
+    && !readyOf([...CHECKS.map((name, id) => ({ id, name, status: 'completed', conclusion: 'success' })), { id: 80, name: ALSO[0], status: 'in_progress' }]).go
+    && /rehearsed didn't pass/.test(readyOf([...CHECKS.map((name, id) => ({ id, name, status: 'completed', conclusion: 'success' })), { id: 80, name: ALSO[0], status: 'completed', conclusion: 'failure' }]).why));
+  // what puts a version up is what they're run on
+  const rehearsed = read('.github/workflows/rehearse.yml').split('pull_request:').map((x) => [...x.split('workflow_dispatch:')[0].matchAll(/^      - (\S+)$/gm)].map((m) => m[1]));
+  ok("rehearsals: run when anything they'd tell on changes, on a pull request as on main", rehearsed[0].join() === rehearsed[1].join() && rehearsed[0].every((p) => fs.existsSync(new URL(`../../${p.replace(/\/\*\*$/, '')}`, import.meta.url))) && rehearsed[0].length > 8, rehearsed[0].join());
+  ok('ready: and never by one of the others by itself', ['Rebuild', 'Tests', 'Code scanning'].every((n) => names.includes(n)) && /github\.event\.workflow_run\.event == 'push'/.test(y));
+  const runs = (over = {}) => CHECKS.map((name, id) => ({ id, name, status: 'completed', conclusion: 'success', ...(over[name] ?? {}) }));
+  ok('ready: when everything has passed', readyOf(runs()).go && readyOf([...runs(), { id: 99, name: 'iPhone app (Swift/SwiftUI)', status: 'queued' }]).go);
+  ok('ready: not while one is going, nor when one failed', !readyOf(runs({ test: { status: 'in_progress', conclusion: null } })).go && /test hasn't finished/.test(readyOf(runs({ test: { status: 'in_progress' } })).why) && /test, secrets didn't pass/.test(readyOf(runs({ test: { conclusion: 'failure' }, secrets: { conclusion: 'cancelled' } })).why)
+    && !readyOf(runs().slice(1)).go);
+  ok('ready: one run again counts by its latest', readyOf([{ id: 50, name: 'test', status: 'completed', conclusion: 'success' }, ...runs({ test: { conclusion: 'failure' } })]).go);
+
+  // the words it uses are the updater's own
+  const cs = read('api/src/Tyrebiter.Api/Updates/UpdateOptions.cs');
+  const env = { RELEASE: 'a'.repeat(40), API_IMAGE: `r/api@sha256:${'1'.repeat(64)}`, WEB_IMAGE: `r/web@sha256:${'2'.repeat(64)}`, BY: 'rory', URGENT: 'true', AGAIN: 'true', CHANGES: 'One\nTwo', WHY: 'It broke' };
+  const asked = [askOf('update', env), askOf('undo', env), askOf('settings', { ...env, AGAIN: '' })];
+  const settings = asked.flat().map((a) => /^--Update:(\w+)=/.exec(a)?.[1]).filter(Boolean);
+  ok('asked: every setting is one the updater has', settings.length === 12 && settings.every((n) => new RegExp(`public \\w+ ${n} \\{ get; set; \\}`).test(cs)), settings.join());
+  ok('asked: a version, one to put back, and new settings', asked[0].slice(0, 2).join() === 'update,new' && asked[0].at(-1) === '--Update:Changes=One\nTwo' && asked[1].slice(0, 2).join() === 'update,undo' && !asked[1].some((a) => /Release|Urgent/.test(a)) && asked[2].includes('--Update:What=settings') && !asked[2].some((a) => /Release|Image/.test(a)), JSON.stringify(asked));
+
+  // everything it's told, and what it does about it
+  const go = async (args, more, answers) => {
+    const said = [], calls = [], out = [];
+    const code = await ship({ TOKEN: 't', PROJECT: 'p', REGION: 'r', POLL_MS: '1', ...env, ...more }, args, { say: (l) => { said.push(l); }, output: (l) => { out.push(l); }, sleep: async () => {},
+      fetch: async (a, h) => { calls.push([a, h]); const x = answers(a, h, calls.length); return { ok: (x.status ?? 200) < 400, status: x.status ?? 200, json: async () => x.body, text: async () => JSON.stringify(x.body ?? '') }; } });
+    return { code, said: said.join('\n'), calls, out: out.join() };
+  };
+  const running = (over = {}) => (a) => (a.endsWith(':run') ? { body: { metadata: { name: 'projects/p/x/executions/e1', logUri: 'https://log' } } } : /executions\/e1$/.test(a) ? { body: over } : { body: { template: { template: { containers: [{ image: 'r/api@sha256:1' }] } } } });
+  let r = await go(['update'], {}, running({ completionTime: 'x', succeededCount: 1 }));
+  ok('handed over: the updater is started with it', r.code === 0 && /written down/.test(r.said) && r.calls[1][0] === 'https://run.googleapis.com/v2/projects/p/locations/r/jobs/update:run'
+    && JSON.stringify(JSON.parse(r.calls[1][1].body).overrides.containerOverrides[0].args) === JSON.stringify(asked[0]), JSON.stringify(r));
+  r = await go(['update'], {}, running({ completionTime: 'x', failedCount: 1, logUri: 'https://log' }));
+  ok("handed over: and it says when the updater won't have it", r.code === 1 && /stopped/.test(r.said) && r.said.includes('https://log'));
+  r = await go(['update'], { API_IMAGE: 'r/api:latest' }, running());
+  ok("handed over: never an image by a name that could come to mean another", r.code === 1 && r.calls.length === 0);
+  r = await go(['update'], {}, () => ({ body: { template: { template: { containers: [{ image: 'us-docker.pkg.dev/cloudrun/container/hello' }] } } } }));
+  ok('the first time: what to do, once', r.code === 1 && r.said.includes(`gcloud run jobs update update --project=p --region=r --image=${env.API_IMAGE}`) && r.calls.length === 1);
+  r = await go(['undo'], {}, running({ completionTime: 'x', succeededCount: 1 }));
+  ok('put back: waited for', r.code === 0 && /back on the version before/.test(r.said) && r.calls[0][0].endsWith(':run'));
+  r = await go(['undo'], { WHY: ' no ' }, running());
+  ok('put back: only with why', r.code === 1 && r.calls.length === 0);
+  let n = 0;
+  r = await go(['undo'], {}, (a) => (a.endsWith(':run') && n++ < 3 ? { status: 503, body: 'away' } : running({ completionTime: 'x', succeededCount: 1 })(a)));
+  ok("put back: Google's asked again when it doesn't answer", r.code === 0 && n === 4, `${n} ${r.said}`);
+  r = await go(['update'], { TOKEN: '' }, running());
+  ok("not signed in: it says what's missing", r.code === 1 && /terraform output ship/.test(r.said) && r.calls.length === 0);
+  r = await go(['ready'], { REPO: 'o/r' }, () => ({ body: { check_runs: runs() } }));
+  ok('ready: said to GitHub', r.out === 'go=true' && r.calls[0][0] === `https://api.github.com/repos/o/r/commits/${env.RELEASE}/check-runs?per_page=100&page=1`);
+
+  // the website's files
+  const dir = fs.mkdtempSync(`${process.env.TMPDIR ?? '/tmp'}/site-files-`);
+  fs.mkdirSync(`${dir}/fonts`);
+  for (const f of ['main-ABCD1234.js', 'chunk-B_x-9aZ0.js', 'styles-QNOEOU7P.css', 'fonts/plus-jakarta-sans-latin-wght-normal-XZSBT77D.woff2', 'favicon.ico', 'index.csr.html']) fs.writeFileSync(`${dir}/${f}`, f);
+  r = await go(['files', dir], { FILES_BUCKET: 'b' }, (a, h) => ({ status: String(h.body).includes('"name":"main-') ? 412 : 200, body: {} }));
+  ok("files: every one that's named by what's in it, and only if it isn't there", r.code === 0 && r.said === '3 files put up, and 1 were there from versions before.' && r.calls.every(([a]) => a.endsWith('/b/o?uploadType=multipart&ifGenerationMatch=0')) && filesIn(dir).length === 6, r.said);
+  const up = String(uploadOf('b', 'fonts/a-12345678.woff2', Buffer.from('x')).body);
+  ok('files: each with what it is, kept for good', up.includes('"contentType":"font/woff2"') && up.includes('"cacheControl":"public, max-age=31536000, immutable"'));
+  r = await go(['files', dir], { FILES_BUCKET: 'b' }, (a, h) => ({ status: String(h.body).includes('styles') ? 403 : 200, body: 'no' }));
+  ok("files: one that couldn't be put up stops it", r.code === 1 && /styles-QNOEOU7P\.css: 403/.test(r.said));
+  fs.writeFileSync(`${dir}/odd.js`, 'x');
+  r = await go(['files', dir], { FILES_BUCKET: 'b' }, () => ({ body: {} }));
+  ok("files: nor is one the website wouldn't know as one of them left out quietly", r.code === 1 && /odd\.js/.test(r.said) && r.calls.length === 0);
+  fs.rmSync(dir, { recursive: true });
+  ok('files: the ones a page names, and nothing else', ['/main-FUVUHCSV.js', '/chunk-6S0znu7Z.js', '/chunk-AOjhr6RC.js', '/styles-QNOEOU7P.css', '/fonts/fraunces-latin-ext-600-italic-EXNKI4WS.woff'].every((f) => SITE_FILE.test(f) && siteFileType(f)) && ['/main.js', '/api/main-ABCD1234.js', '/fonts/../x-ABCD1234.js', '/index.csr.html', '/media/a-ABCD1234.js', '/main-ABCD1234.js.map', '/favicon.ico'].every((f) => !SITE_FILE.test(f) && !siteFileType(f)));
+  const server = read('web/src/server.ts');
+  ok('files: the website looks for the rest where they are all kept', server.includes('app.get(SITE_FILE,') && server.indexOf('app.use(express.static(browserDistFolder') < server.indexOf('app.get(SITE_FILE,') && /name  = "FILES_BASE"\n        value = "https:\/\/storage\.googleapis\.com\/\$\{google_storage_bucket\.files\.name\}"/.test(read('infra/run.tf')));
+}
+
+// ---- Google Cloud, set up for it
+{
+  const tf = read('infra/update.tf'), run = read('infra/run.tf'), live = read('infra/live.tf'), job = read('infra/database.tf');
+  ok('set up: which version has people on it is the updater\'s, never Terraform\'s', [run, live].join('').match(/ignore_changes = \[template\[0\]\.containers\[0\]\.image, template\[0\]\.revision, traffic, client, client_version\]/g)?.length === 3);
+  const cs = read('api/src/Tyrebiter.Api/Updates/Updater.cs');
+  ok('set up: the services and jobs are the ones it knows', ['api', 'web'].every((n) => run.includes(`name                = "${n}"`) || run.includes(`name     = "${n}"`)) && /name\s+= "live"/.test(live) && /name\s+= "database"/.test(job) && /name\s+= "update"/.test(tf)
+    && cs.includes('Servers = ["api", "live"], Website = ["web"]') && cs.includes('JobImageAsync("database"') && cs.includes('JobImageAsync("update"'));
+  ok('set up: its settings', ['Update__Project', 'Update__Region', 'Update__SiteUrl', 'ConnectionStrings__Database', 'Edge__Secret'].every((n) => tf.includes(`name  = "${n}"`) || tf.includes(`name = "${n}"`)) && ['Update__Project', 'Update__Region'].every((n) => run.includes(`name  = "${n}"`)));
+  // the longest it could take: the database's own job, every share waited for as long as it may be, and the watch at the end
+  const pace = Object.fromEntries([...read('api/src/Tyrebiter.Api/Updates/UpdateOptions.cs').matchAll(/public int (\w+) \{ get; set; \} = (\d+);/g)].map((m) => [m[1], Number(m[2])]));
+  const longest = pace.Database + pace.AfterDatabase + 2 * (2 * pace.Start + 4 * (pace.Settle + pace.Most + 60)) + pace.Watch;
+  const timeout = Number(/timeout = "(\d+)s"/.exec(tf)[1]);
+  ok('set up: it has the time it could need', timeout >= longest * 1.2, `${longest} of ${timeout}`);
+  ok("set up: GitHub's account can put files up and never change one", /resource "google_storage_bucket_iam_member" "ship"[\s\S]*?role   = "roles\/storage\.objectCreator"/.test(tf) && !/ship[\s\S]{0,200}objectAdmin/.test(tf) && tf.includes('.github/workflows/ship.yml@refs/heads/main'));
+  const outs = read('infra/outputs.tf'), y = read('.github/workflows/ship.yml');
+  const vars = [...new Set([...y.matchAll(/vars\.(SHIP_\w+)/g)].map((m) => m[1]))];
+  ok('set up: what GitHub needs is what Terraform gives it', vars.length === 6 && vars.every((v) => new RegExp(`^    ${v} +=`, 'm').test(outs)), vars.join());
 }
 
 console.log(`safeupdates: ${pass} passed, ${fails.length} failed`);

@@ -61,34 +61,62 @@ public static class Verdict
     /// <summary>How unlikely it has to be that it's only bad luck.</summary>
     private const double Sure = 0.0005;
 
-    /// <summary>The fewest answers there have to be from both before one's called slower.</summary>
-    private const int ToTime = 150;
+    /// <summary>The fewest answers there have to be before one's called slower.</summary>
+    private const int ToTime = 40;
+
+    /// <summary>The fewest answers from the version before that say how it does: with less to go by, it's allowed one in a hundred.</summary>
+    private const int ToGoBy = 100;
+
+    /// <summary>Fewer than this many in 10,000 is never worth putting anything back for.</summary>
+    private const int Trifling = 5;
 
     /// <summary>
     /// Why it's failing more than the one before, in words, or null when it isn't. <paramref name="together"/>: over the same minutes; else
-    /// it's held to how the one before was doing before it started, which allows for more.
+    /// it's held to how the one before was doing before it started, which allows for twice that.
     /// </summary>
     public static string? Failing(Answers now, Answers before, bool together = true)
     {
-        if (now.Failed < Few) return null;
-        // (a little's allowed for however good the one before has been: one in 500)
-        var expected = now.Asked * (before.Failed + 1.0) / (before.Asked + 500.0) * (together ? 1 : 2);
-        if (AtLeast(now.Failed, expected) >= Sure) return null;
+        if (now.Failed < Few || now.Failed * 10_000 < now.Asked * Trifling) return null;
+        double chance;
+        if (before.Asked >= ToGoBy)
+        {
+            // if it's no worse, everything that failed between them is as likely to be anybody's as the next: how likely is it that this
+            // many of them are the new one's, for how much of the asking it had?
+            var had = now.Asked * (together ? 1.0 : 2.0);
+            chance = AtLeastOf(now.Failed, now.Failed + before.Failed, had / (had + before.Asked));
+        }
+        // (little or nothing to go by: one in a hundred, or more if the version before's having a bad time of it too)
+        else chance = AtLeast(now.Failed, now.Asked * Math.Max(0.01, (before.Failed + 0.3) / (before.Asked + 30)));
+        if (chance >= Sure) return null;
         return $"{Count(now.Failed)} of its {Count(now.Asked)} answers failed ({Share(now)}), and {Count(before.Failed)} of {Count(before.Asked)} of the version before's ({Share(before)})";
     }
 
     /// <summary>Why it's slower than the one before by more than anyone would put down to chance, or null.</summary>
     public static string? Slower(Answers now, Answers before, bool together = true)
     {
-        if (now.Asked < ToTime || before.Asked < ToTime) return null;
+        if (now.Asked < ToTime || before.Asked < ToGoBy) return null;
         var more = together ? 1.0 : 1.5;
-        foreach (var (share, times, plus, words) in new[] { (0.5, 2.0, 40.0, "Half"), (0.9, 2.0, 150.0, "Nine in ten") })
+        foreach (var (share, times, plus, words) in new[] { (0.5, 2.0, 40.0, "half"), (0.9, 2.0, 150.0, "nine in ten") })
         {
             if (now.Took(share) is not { } n || before.Took(share) is not { } b || n <= (b * times + plus) * more) continue;
-            return $"{words} of its answers take up to {Ms(n)}, and the version before's {Ms(b)}";
+            // however few there are, how likely is it that this many of them would take that long, going by how many of the version before's do?
+            var slot = Array.FindIndex(Answers.Within, (w) => w >= (b * times + plus) * more);
+            if (slot < 0) continue;
+            var (over, all) = (now.Times.Skip(slot + 1).Sum(), now.Times.Sum());
+            var usual = Math.Max(0.01, (double)before.Times.Skip(slot + 1).Sum() / before.Times.Sum()) * (together ? 1 : 2);
+            if (over > all * (1 - share) && AtLeastOf(over, all, Math.Min(usual, 1)) < Sure) return $"{words} of its answers take up to {Ms(n)}, and the version before's {Ms(b)}";
         }
         return null;
     }
+
+    /// <summary>
+    /// Why it's a version that keeps stopping by itself, or null. One server that goes is bad luck; a second is the version's doing, unless
+    /// the version before's have been going too.
+    /// </summary>
+    /// <param name="each">How many go at once when one server does (the website's a process for each processor).</param>
+    public static string? Stopping(int now, int before, int each = 1) =>
+        now <= each || now <= before * 2 ? null
+        : $"it keeps stopping by itself: {Count(now)} of its servers have gone without being told to, and {(before == 0 ? "none" : Count(before))} of the version before's";
 
     /// <summary>How likely it is that something expected <paramref name="expected"/> times happens this often or more, by chance alone (Poisson).</summary>
     public static double AtLeast(long times, double expected)
@@ -106,6 +134,24 @@ public static class Verdict
         return Math.Max(0, 1 - sum);
     }
 
+    /// <summary>How likely it is that this many or more of <paramref name="all"/> fall one way, when each does with that chance (binomial).</summary>
+    public static double AtLeastOf(long times, long all, double chance)
+    {
+        if (times <= 0) return 1;
+        if (times > all || chance <= 0) return 0;
+        if (chance >= 1) return 1;
+        // (a lot of them are near enough a normal curve)
+        if (all > 5_000) return Normal((times - 0.5 - all * chance) / Math.Sqrt(all * chance * (1 - chance)));
+        double choose = 0, sum = 0; // in logarithms, as the numbers are too big for anything else
+        for (var i = 1; i <= times; i++) choose += Math.Log((all - times + i) / (double)i);
+        for (var i = times; i <= all; i++)
+        {
+            sum += Math.Exp(choose + i * Math.Log(chance) + (all - i) * Math.Log(1 - chance));
+            choose += Math.Log((all - i) / (double)(i + 1));
+        }
+        return Math.Clamp(sum, 0, 1);
+    }
+
     private static double Normal(double z)
     {
         if (z < 0) return 1 - Normal(-z);
@@ -115,7 +161,18 @@ public static class Verdict
 
     public static string Count(long n) => n.ToString("N0", CultureInfo.InvariantCulture);
 
-    public static string Ms(double ms) => ms < 995 ? $"{Math.Round(ms).ToString("0", CultureInfo.InvariantCulture)} thousandths of a second" : $"{(ms / 1000).ToString("0.0", CultureInfo.InvariantCulture)} seconds";
+    public static string Ms(double ms) => ms < 995 ? $"{Math.Round(ms).ToString("0", CultureInfo.InvariantCulture)} milliseconds" : $"{(ms / 1000).ToString("0.0", CultureInfo.InvariantCulture)} seconds";
+
+    /// <summary>How a service has done, for the Updates page: "the API answered all 445 things it was asked, and half took up to 12 milliseconds (the version before: all 1,327, and up to 13 milliseconds)".</summary>
+    public static string Heard(string name, Answers now, Answers? before, bool timed)
+    {
+        if (now.Asked == 0) return $"nobody had asked {name} anything yet";
+        var line = $"{name} answered {(now.Failed == 0 ? now.Asked == 1 ? "the one thing" : $"all {Count(now.Asked)} things" : $"all but {Count(now.Failed)} of the {Count(now.Asked)} things")} it was asked";
+        if (timed && now.Took(0.5) is { } half) line += $", and half took up to {Ms(half)}";
+        if (before is not { Asked: > 0 }) return line;
+        line += $" (the version before: {(before.Failed == 0 ? before.Asked == 1 ? "the one" : $"all {Count(before.Asked)}" : $"all but {Count(before.Failed)} of {Count(before.Asked)}")}";
+        return line + (timed && before.Took(0.5) is { } then ? $", and up to {Ms(then)})" : ")");
+    }
 
     private static string Share(Answers a) => a.Asked == 0 ? "none" : a.Failed == 0 ? "none" : $"{(100.0 * a.Failed / a.Asked).ToString(a.Failed * 100 < a.Asked ? "0.00" : "0.#", CultureInfo.InvariantCulture)}%";
 }

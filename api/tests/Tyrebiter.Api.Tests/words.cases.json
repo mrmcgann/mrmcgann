@@ -383537,6 +383537,20 @@
      "admins_added_day": 0,
      "admin_refused_hour": 0,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "waiting": {
+         "release": null,
+         "since": "2026-12-17T06:01:00.000Z"
+        },
+        "last": {
+         "release": null,
+         "status": "stopped",
+         "at": "2026-11-07T10:00:00.000Z"
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:00:00.000456+00:00",
        "value": {}
@@ -383890,6 +383904,12 @@
       "value": 2400
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is waiting for its time"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "off",
@@ -384046,6 +384066,17 @@
        "at": "2026-12-17T09:58:20.000Z",
        "value": {
         "bad": 1204
+       }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": "abc1234",
+         "status": "done",
+         "at": "2026-12-17T09:56:00.000456+00:00"
+        },
+        "hold": "x"
        }
       },
       "closer": {
@@ -384375,6 +384406,12 @@
       "status": "ok",
       "title": "Live prices are working (0 ms to get round)",
       "value": 0
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The last update went well (version abc1234, 4 minutes ago)"
      },
      {
       "key": "setup.mode",
@@ -385016,6 +385053,16 @@
        "at": null,
        "value": "x"
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": "abc1234",
+         "status": "stopped",
+         "at": "2026-12-17T09:56:00.000456+00:00"
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:58:00.001Z",
        "value": {}
@@ -385369,6 +385416,15 @@
       "value": 2400
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "warn",
+      "title": "An update couldn't go up 4 minutes ago (version abc1234)",
+      "detail": "Everyone's on the version before it.",
+      "fix": "Admin → Updates says why. Once it's fixed, the next version goes up by itself.",
+      "value": 240
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -385532,6 +385588,16 @@
      "errors_new_hour": 3,
      "errors_regressed": 0,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "undoing": {
+         "release": null,
+         "since": "2026-12-17T09:50:00.000456+00:00"
+        },
+        "waiting": []
+       }
+      },
       "bank": {
        "at": "2026-12-17T09:52:00.000456+00:00",
        "value": {
@@ -385794,6 +385860,12 @@
       "title": "3 new kinds of error in the last hour",
       "fix": "They're at the top of the errors list.",
       "value": 3
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is being put back"
      },
      {
       "key": "setup.mode",
@@ -386830,6 +386902,16 @@
        "at": "",
        "value": "x"
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "waiting": {
+         "release": "abc1234",
+         "since": "2026-12-16T11:00:00.000Z"
+        },
+        "hold": 7
+       }
+      },
       "stripe": {
        "at": "2026-12-17T07:30:00.000Z",
        "value": {
@@ -387138,6 +387220,12 @@
       "title": "Pages are slow: / 4.1 s",
       "detail": "Tested 30 seconds ago.",
       "fix": "Usually the database or a slow outside service. Check the database checks above."
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version abc1234 is waiting for its time"
      },
      {
       "key": "setup.mode",
@@ -387757,6 +387845,10 @@
       "web": 3
      },
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {}
+      },
       "closer": {
        "at": "2026-12-17T09:00:00.000456+00:00",
        "value": {}
@@ -389301,6 +389393,22 @@
         "oldest": 90000
        }
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": null,
+         "since": "x",
+         "seen": "2026-12-17T05:59:59.999Z",
+         "share": 25
+        },
+        "last": {
+         "release": null,
+         "status": "undone",
+         "at": "2026-11-07T10:00:00.000Z"
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:59:40.000456+00:00",
        "value": {}
@@ -389669,6 +389777,15 @@
       "fix": "Check Vercel → Deployments for a failed or bad deploy (roll back if so) and the errors below."
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "fail",
+      "title": "Nobody's looking after the update to version (which, it doesn't say) (the updater last said so 4 hours ago)",
+      "detail": "25 in a hundred people are on it. The clock starts another updater when one stops, so something's keeping it from starting.",
+      "fix": "In GitHub, Actions → Put it live → Run workflow → Put the version before back does it from outside. In Google Cloud → Cloud Run → Jobs, the log of \"update\" says what's stopping it.",
+      "value": 14400
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -389763,7 +389880,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "12 problems need you now"
+     "title": "13 problems need you now"
     }
    }
   },
@@ -389839,6 +389956,15 @@
       "stripe_webhook": {
        "at": "2026-12-17T09:58:20.000Z",
        "value": {}
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "undoing": {
+         "release": 7,
+         "since": null
+        }
+       }
       },
       "ledger": {
        "at": "2026-12-15T10:00:00.000Z",
@@ -390147,6 +390273,12 @@
       "detail": "Tested 60 seconds ago."
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is being put back"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -390345,6 +390477,10 @@
      "admins_added_day": 0,
      "admin_refused_hour": 45,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {}
+      },
       "closer": {
        "at": "2026-12-17T09:00:00.000Z",
        "value": {}
@@ -392149,6 +392285,16 @@
      "admins_added_day": 0,
      "admin_refused_hour": 0,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "waiting": {
+         "release": 7,
+         "since": "2026-12-17T05:59:59.999Z"
+        },
+        "hold": 7
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:59:01.000456+00:00",
        "value": {}
@@ -392483,6 +392629,12 @@
       "detail": "It's asking the database for them instead, so they're about a second late on the screens that follow it.",
       "fix": "It opens its line to the database again by itself. If this stays, ask Claude to look at the live service's logs.",
       "value": 0
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is waiting for its time"
      },
      {
       "key": "setup.mode",
@@ -393124,6 +393276,16 @@
       "web": 12
      },
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "undoing": {
+         "release": null,
+         "since": null
+        },
+        "hold": "2026-12-12T10:00:00.000Z"
+       }
+      },
       "closed": {
        "at": "2026-12-17T09:56:00.000Z",
        "value": {
@@ -393417,6 +393579,15 @@
       "value": 3
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "warn",
+      "title": "Updates have been on hold for 5 days",
+      "detail": "Nothing new goes up until they're let go, fixes included.",
+      "fix": "Admin → Updates says who held them, and why. Let them go there.",
+      "value": 432000
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -393610,6 +393781,27 @@
        "value": {
         "worked": "2026-12-17T09:58:00.000Z",
         "bad": 1
+       }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": 7,
+         "since": "x",
+         "seen": null,
+         "share": null
+        },
+        "waiting": {
+         "release": "9f8e7d6",
+         "since": "2026-12-16T11:00:00.000456+00:00"
+        },
+        "last": {
+         "release": "9f8e7d6",
+         "status": "done",
+         "at": "2026-12-17T09:49:59.999456+00:00"
+        },
+        "hold": "x"
        }
       },
       "entitlements": {
@@ -393946,6 +394138,12 @@
       "fix": "Check Cloud Run's revisions in Google Cloud for a failed or bad deploy (roll back if so) and the errors below."
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is on its way (0 in a hundred people are on it)"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -394132,6 +394330,15 @@
        "at": "",
        "value": {
         "down": "x"
+       }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "undoing": {
+         "release": null,
+         "since": "2026-12-12T10:00:00.000Z"
+        }
        }
       },
       "closer": {
@@ -394434,6 +394641,15 @@
       "value": 2400
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "fail",
+      "title": "Putting version (which, it doesn't say) back has taken 5 days",
+      "detail": "It should take a minute or two. Until it's done, people are still on it.",
+      "fix": "In GitHub, Actions → Put it live → Run workflow → Put the version before back does it from outside. In Google Cloud → Cloud Run → Jobs, the log of \"update\" says what's stopping it.",
+      "value": 432000
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "off",
@@ -394508,7 +394724,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -394566,6 +394782,16 @@
       "stripe_webhook_bad": {
        "at": "2026-12-16T04:00:00.000Z",
        "value": {}
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "undoing": {
+         "release": "9f8e7d6",
+         "since": null
+        },
+        "last": null
+       }
       },
       "ledger": {
        "at": "2026-12-15T10:00:00.000Z",
@@ -394868,6 +395094,12 @@
       "title": "3 new kinds of error in the last hour; 1 error came back after being fixed",
       "fix": "They're at the top of the errors list.",
       "value": 4
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version 9f8e7d6 is being put back"
      },
      {
       "key": "setup.mode",
@@ -396366,6 +396598,16 @@
         "bad": -2
        }
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": 7,
+         "status": "done",
+         "at": "2026-12-16T11:00:00.000Z"
+        }
+       }
+      },
       "stripe": {
        "at": "2026-12-17T07:00:00.000Z",
        "value": {
@@ -396634,6 +396876,12 @@
       "status": "ok",
       "title": "No new kinds of error in the last hour",
       "value": 0
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The last update went well (version (which, it doesn't say), 23 hours ago)"
      },
      {
       "key": "setup.mode",
@@ -397253,6 +397501,12 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:59:40.000Z",
        "value": {}
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": null
+       }
       },
       "stripe": {
        "at": "2026-12-17T08:00:00.000Z",
@@ -398140,6 +398394,10 @@
        "at": "2026-12-16T04:00:00.000Z",
        "value": {}
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": null
+      },
       "closer": {
        "at": "2026-12-17T09:54:59.999456+00:00",
        "value": {}
@@ -398669,6 +398927,10 @@
      "errors_new_hour": 0,
      "errors_regressed": 0,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {}
+      },
       "closer": {
        "at": "2026-12-17T09:59:01.000456+00:00",
        "value": {}
@@ -399658,6 +399920,20 @@
        "at": "2026-12-17T09:57:00.000Z",
        "value": {}
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "undoing": {
+         "release": "9f8e7d6",
+         "since": "2026-11-07T10:00:00.000Z"
+        },
+        "last": {
+         "release": null,
+         "status": "done",
+         "at": null
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:59:01.000456+00:00",
        "value": {}
@@ -400060,6 +400336,15 @@
       "value": 300
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "fail",
+      "title": "Putting version 9f8e7d6 back has taken 40 days",
+      "detail": "It should take a minute or two. Until it's done, people are still on it.",
+      "fix": "In GitHub, Actions → Put it live → Run workflow → Put the version before back does it from outside. In Google Cloud → Cloud Run → Jobs, the log of \"update\" says what's stopping it.",
+      "value": 3456000
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -400203,7 +400488,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "12 problems need you now"
+     "title": "13 problems need you now"
     }
    }
   },
@@ -400294,6 +400579,10 @@
          }
         ]
        }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {}
       },
       "closer": {
        "at": "2026-12-17T09:56:00.000Z",
@@ -400860,6 +401149,10 @@
      "admins_added_day": 1,
      "admin_refused_hour": 20,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {}
+      },
       "closer": {
        "at": "2026-12-17T09:58:00.001Z",
        "value": {}
@@ -401822,6 +402115,15 @@
      "admins_added_day": 0,
      "admin_refused_hour": 0,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "waiting": {
+         "release": "9f8e7d6",
+         "since": "2026-12-17T05:59:59.999Z"
+        }
+       }
+      },
       "ledger": {
        "at": "2026-12-15T10:00:00.000Z",
        "value": {
@@ -402133,6 +402435,12 @@
       "fix": "Check Vercel → Deployments for a failed or bad deploy (roll back if so) and the errors below."
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version 9f8e7d6 is waiting for its time"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -402262,6 +402570,26 @@
      "admins_added_day": 0,
      "admin_refused_hour": 3,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": "abc1234",
+         "since": "2026-12-17T09:49:59.999456+00:00",
+         "seen": "2026-12-17T09:59:51.000Z",
+         "share": 100
+        },
+        "undoing": {
+         "release": "9f8e7d6",
+         "since": "2026-12-17T06:01:00.000Z"
+        },
+        "last": {
+         "release": 7,
+         "status": "done",
+         "at": "2026-12-17T09:56:00.000Z"
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:54:59.999456+00:00",
        "value": {}
@@ -402563,6 +402891,15 @@
       "value": 2000
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "fail",
+      "title": "Putting version 9f8e7d6 back has taken 4 hours",
+      "detail": "It should take a minute or two. Until it's done, people are still on it.",
+      "fix": "In GitHub, Actions → Put it live → Run workflow → Put the version before back does it from outside. In Google Cloud → Cloud Run → Jobs, the log of \"update\" says what's stopping it.",
+      "value": 14340
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "off",
@@ -402633,7 +402970,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -403185,6 +403522,20 @@
        "at": "2026-12-17T09:52:00.000Z",
        "value": {}
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "waiting": {
+         "release": null,
+         "since": "2026-12-17T06:01:00.000456+00:00"
+        },
+        "last": {
+         "release": null,
+         "status": "stopped",
+         "at": null
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:59:40.000Z",
        "value": {}
@@ -403483,6 +403834,12 @@
       "status": "ok",
       "title": "Live prices are working (2000 ms to get round)",
       "value": 2000
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is waiting for its time"
      },
      {
       "key": "setup.mode",
@@ -404143,6 +404500,16 @@
      "admins_added_day": 0,
      "admin_refused_hour": 20,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": "abc1234",
+         "status": "done",
+         "at": "2026-12-16T11:00:00.000Z"
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-16T08:00:00.000Z",
        "value": {}
@@ -404469,6 +404836,12 @@
       "value": 300
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The last update went well (version abc1234, 23 hours ago)"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -404643,6 +405016,20 @@
        "value": {
         "worked": "2026-12-17T09:58:00.000Z",
         "bad": 1
+       }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "waiting": {
+         "release": "abc1234",
+         "since": "2026-12-16T11:00:00.000456+00:00"
+        },
+        "last": {
+         "release": "9f8e7d6",
+         "status": "undone",
+         "at": null
+        }
        }
       },
       "closer": {
@@ -404959,6 +405346,12 @@
       "value": 0
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version abc1234 is waiting for its time"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "off",
@@ -405085,6 +405478,18 @@
        "at": "2026-12-17T09:52:00.000Z",
        "value": {
         "bad": 1204
+       }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {},
+        "last": {
+         "release": "abc1234",
+         "status": "done",
+         "at": "2026-11-07T10:00:00.000456+00:00"
+        },
+        "hold": 7
        }
       },
       "stripe": {
@@ -405386,6 +405791,12 @@
       "status": "ok",
       "title": "No new kinds of error in the last hour",
       "value": 0
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is on its way (0 in a hundred people are on it)"
      },
      {
       "key": "setup.mode",
@@ -406435,6 +406846,10 @@
      "admins_added_day": 0,
      "admin_refused_hour": 20,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {}
+      },
       "ledger": {
        "at": "2026-12-14T22:00:00.000Z",
        "value": {
@@ -406838,6 +407253,20 @@
      "admins_added_day": 0,
      "admin_refused_hour": 20,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "waiting": {
+         "release": null,
+         "since": "2026-12-17T09:59:40.000Z"
+        },
+        "last": {
+         "release": 7,
+         "status": "x",
+         "at": "2026-12-15T09:00:00.000456+00:00"
+        }
+       }
+      },
       "bank": {
        "at": "2026-12-12T22:00:00.000Z",
        "value": {
@@ -407108,6 +407537,12 @@
       "value": 0
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is waiting for its time"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "off",
@@ -407276,6 +407711,10 @@
          }
         ]
        }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {}
       },
       "closer": {
        "at": "2026-12-16T08:00:00.000Z",
@@ -407791,6 +408230,10 @@
        "value": {
         "bad": 1204
        }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": []
       },
       "ledger": {
        "at": "2026-12-14T22:00:00.000Z",
@@ -408684,6 +409127,21 @@
        "at": "2026-12-17T09:59:40.000Z",
        "value": {}
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": 7,
+         "since": "2026-12-17T09:59:40.000Z",
+         "seen": 7,
+         "share": 0
+        },
+        "waiting": {
+         "release": "abc1234",
+         "since": "2026-12-16T09:59:59.999456+00:00"
+        }
+       }
+      },
       "closed": {
        "at": "2026-12-16T08:00:00.000456+00:00",
        "value": {
@@ -408994,6 +409452,12 @@
       "value": 3600
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is on its way (0 in a hundred people are on it)"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "off",
@@ -409132,6 +409596,13 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T08:00:00.000Z",
        "value": {}
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "undoing": {},
+        "last": {}
+       }
       },
       "closer": {
        "at": "2026-12-17T09:20:00.000Z",
@@ -409408,6 +409879,12 @@
       "value": 300
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is being put back"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "off",
@@ -409539,6 +410016,20 @@
        "at": "2026-12-17T09:59:20.000Z",
        "value": {
         "bad": 0.4
+       }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "waiting": {
+         "release": 7,
+         "since": "2026-12-17T05:59:59.999Z"
+        },
+        "last": {
+         "release": "abc1234",
+         "status": "stopped",
+         "at": "2026-11-07T10:00:00.000456+00:00"
+        }
        }
       },
       "bank": {
@@ -409857,6 +410348,12 @@
       "value": 1
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is waiting for its time"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -410011,6 +410508,12 @@
        "value": {
         "worked": "2026-12-17T09:58:00.000Z",
         "bad": 1
+       }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "hold": "2026-12-17T09:50:00.000456+00:00"
        }
       },
       "closer": {
@@ -411083,6 +411586,26 @@
         "oldest": "1200"
        }
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": "9f8e7d6",
+         "since": "2026-12-17T09:49:59.999456+00:00",
+         "seen": "2026-11-07T10:00:00.000Z",
+         "share": "25"
+        },
+        "waiting": {
+         "release": "abc1234",
+         "since": "2026-11-07T10:00:00.000456+00:00"
+        },
+        "last": {
+         "release": "9f8e7d6",
+         "status": null,
+         "at": null
+        }
+       }
+      },
       "closed": {
        "at": "2026-12-17T09:59:01.000456+00:00",
        "value": {
@@ -411403,6 +411926,15 @@
       "value": 0
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "fail",
+      "title": "Nobody's looking after the update to version 9f8e7d6 (the updater last said so 40 days ago)",
+      "detail": "25 in a hundred people are on it. The clock starts another updater when one stops, so something's keeping it from starting.",
+      "fix": "In GitHub, Actions → Put it live → Run workflow → Put the version before back does it from outside. In Google Cloud → Cloud Run → Jobs, the log of \"update\" says what's stopping it.",
+      "value": 3456000
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -411564,7 +412096,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "10 problems need you now"
     }
    }
   },
@@ -412024,6 +412556,22 @@
       "web": 0
      },
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": null,
+         "since": "2026-12-17T09:46:00.000Z",
+         "seen": "2026-12-17T09:59:51.000Z",
+         "share": 5
+        },
+        "last": {
+         "release": "abc1234",
+         "status": "x",
+         "at": "2026-11-07T10:00:00.000456+00:00"
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:20:00.000Z",
        "value": {}
@@ -412326,6 +412874,12 @@
       "value": 3600
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is on its way (5 in a hundred people are on it)"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "off",
@@ -412472,6 +413026,20 @@
       "site_minutes": {
        "at": "2026-12-17T09:59:20.000Z",
        "value": null
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "waiting": {
+         "release": "9f8e7d6",
+         "since": "2026-12-17T09:59:40.000Z"
+        },
+        "last": {
+         "release": "abc1234",
+         "status": "undone",
+         "at": "2026-12-17T09:49:59.999Z"
+        }
+       }
       },
       "closer": {
        "at": "2026-12-17T09:59:01.000456+00:00",
@@ -412832,6 +413400,15 @@
       "detail": "Prices still change on every screen, a few seconds late: each one looks for itself.",
       "fix": "In Google Cloud → Cloud Run, look at the live service and its logs. If the database's in trouble, that's why: see the checks above.",
       "value": 300
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "warn",
+      "title": "An update was put back 10 minutes ago (version abc1234)",
+      "detail": "Everyone's on the version before it.",
+      "fix": "Admin → Updates says why. Once it's fixed, the next version goes up by itself.",
+      "value": 600
      },
      {
       "key": "setup.mode",
@@ -413459,6 +414036,20 @@
      "errors_new_hour": 1,
      "errors_regressed": 0,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "waiting": {
+         "release": 7,
+         "since": "2026-12-17T09:59:40.000456+00:00"
+        },
+        "last": {
+         "release": "abc1234",
+         "status": "done",
+         "at": null
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:59:01.000Z",
        "value": {}
@@ -413810,6 +414401,12 @@
       "detail": "Prices still change on every screen, a few seconds late: each one looks for itself.",
       "fix": "In Google Cloud → Cloud Run, look at the live service and its logs. If the database's in trouble, that's why: see the checks above.",
       "value": 3600
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is waiting for its time"
      },
      {
       "key": "setup.mode",
@@ -414485,6 +415082,16 @@
         ]
        }
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": null,
+         "status": "done",
+         "at": "2026-12-17T05:59:59.999456+00:00"
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:58:00.001Z",
        "value": {}
@@ -414853,6 +415460,12 @@
       "value": 93600
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The last update went well (version (which, it doesn't say), 4 hours ago)"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -415068,6 +415681,16 @@
        "value": {
         "open": 0.4,
         "oldest": 4000
+       }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": "9f8e7d6",
+         "status": "undone",
+         "at": "2026-12-17T09:50:00.000Z"
+        }
        }
       },
       "closer": {
@@ -415366,6 +415989,15 @@
       "value": 0
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "warn",
+      "title": "An update was put back 10 minutes ago (version 9f8e7d6)",
+      "detail": "Everyone's on the version before it.",
+      "fix": "Admin → Updates says why. Once it's fixed, the next version goes up by itself.",
+      "value": 600
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -415561,6 +416193,22 @@
      "admins_added_day": 1,
      "admin_refused_hour": 3,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": 7,
+         "since": "2026-12-17T09:59:40.000456+00:00",
+         "seen": "2026-12-17T09:56:00.000Z",
+         "share": null
+        },
+        "last": {
+         "release": null,
+         "status": "done",
+         "at": "2026-12-17T09:59:40.000456+00:00"
+        }
+       }
+      },
       "stripe": {
        "at": "2026-12-17T07:30:00.000Z",
        "value": {}
@@ -415878,6 +416526,12 @@
       "fix": "Check Vercel → Deployments for a failed or bad deploy (roll back if so) and the errors below."
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is on its way (0 in a hundred people are on it)"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -416054,6 +416708,21 @@
      "admins_added_day": 0,
      "admin_refused_hour": 3,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "waiting": {
+         "release": null,
+         "since": "2026-12-15T09:00:00.000456+00:00"
+        },
+        "last": {
+         "release": "abc1234",
+         "status": "undone",
+         "at": "2026-12-17T06:01:00.000Z"
+        },
+        "hold": "2026-12-17T06:01:00.000Z"
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:54:59.999456+00:00",
        "value": {}
@@ -416387,6 +417056,15 @@
       "status": "ok",
       "title": "Live prices are working (0 ms to get round)",
       "value": 0
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "warn",
+      "title": "An update was put back 4 hours ago (version abc1234)",
+      "detail": "Everyone's on the version before it.",
+      "fix": "Admin → Updates says why. Once it's fixed, the next version goes up by itself.",
+      "value": 14340
      },
      {
       "key": "setup.mode",
@@ -417055,6 +417733,24 @@
        "at": "2026-12-16T04:00:00.000Z",
        "value": {}
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": "abc1234",
+         "since": "2026-12-16T11:00:00.000456+00:00",
+         "share": null
+        },
+        "undoing": {
+         "release": "abc1234",
+         "since": "2026-12-17T09:59:40.000456+00:00"
+        },
+        "waiting": {
+         "release": "abc1234",
+         "since": "2026-12-12T10:00:00.000Z"
+        }
+       }
+      },
       "bank": {
        "at": "2026-12-17T09:57:00.000456+00:00",
        "value": {
@@ -417299,6 +417995,15 @@
       "value": 4
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "fail",
+      "title": "Nobody's looking after the update to version abc1234 (the updater last said so 23 hours ago)",
+      "detail": "Nobody's been sent to it. The clock starts another updater when one stops, so something's keeping it from starting.",
+      "fix": "In GitHub, Actions → Put it live → Run workflow → Put the version before back does it from outside. In Google Cloud → Cloud Run → Jobs, the log of \"update\" says what's stopping it.",
+      "value": 82800
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -417390,7 +418095,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -417488,6 +418193,22 @@
        "value": {
         "worked": "2026-12-17T09:59:00.000Z",
         "bad": 0
+       }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": 7,
+         "since": "2026-12-17T09:46:00.000Z",
+         "seen": null,
+         "share": 50
+        },
+        "last": {
+         "release": "abc1234",
+         "status": "done",
+         "at": null
+        }
        }
       },
       "closer": {
@@ -417790,6 +418511,15 @@
       "value": 0
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "fail",
+      "title": "Nobody's looking after the update to version (which, it doesn't say) (the updater last said so 14 minutes ago)",
+      "detail": "50 in a hundred people are on it. The clock starts another updater when one stops, so something's keeping it from starting.",
+      "fix": "In GitHub, Actions → Put it live → Run workflow → Put the version before back does it from outside. In Google Cloud → Cloud Run → Jobs, the log of \"update\" says what's stopping it.",
+      "value": 840
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -417877,7 +418607,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -418916,6 +419646,10 @@
        "at": "2026-12-17T09:52:00.000Z",
        "value": {}
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": null
+      },
       "ledger": {
        "at": "2026-12-14T22:00:00.000Z",
        "value": {}
@@ -419841,6 +420575,12 @@
        "value": {
         "worked": "2026-12-17T09:59:00.000Z",
         "bad": 0
+       }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": null
        }
       },
       "closer": {
@@ -420875,6 +421615,16 @@
         "oldest": 4000
        }
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": "abc1234",
+         "status": "done",
+         "at": null
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:58:00.000Z",
        "value": {}
@@ -421228,6 +421978,12 @@
       "fix": "Usually the database or a slow outside service. Check the database checks above."
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The last update went well (version abc1234)"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -421393,6 +422149,17 @@
      "admins_added_day": 0,
      "admin_refused_hour": 20,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": "abc1234",
+         "since": "2026-12-17T09:59:40.000Z",
+         "share": "25"
+        },
+        "last": "x"
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:59:01.000Z",
        "value": {}
@@ -421712,6 +422479,12 @@
       "value": 2001
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version abc1234 is on its way (25 in a hundred people are on it)"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -421856,6 +422629,16 @@
       "outside": {
        "at": "",
        "value": "x"
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": "abc1234",
+         "status": "undone",
+         "at": "2026-12-12T10:00:00.000Z"
+        }
+       }
       },
       "closer": {
        "at": "2026-12-16T08:00:00.000Z",
@@ -422219,6 +423002,12 @@
       "value": 0
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "No update since version abc1234 was put back 5 days ago"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -422393,6 +423182,16 @@
       "stripe_webhook": {
        "at": "2026-12-16T04:00:00.000Z",
        "value": {}
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "undoing": {
+         "release": 7,
+         "since": "2026-11-07T10:00:00.000456+00:00"
+        },
+        "hold": "2026-12-12T10:00:00.000Z"
+       }
       },
       "closer": {
        "at": "2026-12-17T09:56:00.000Z",
@@ -422745,6 +423544,15 @@
       "value": 2400
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "fail",
+      "title": "Putting version (which, it doesn't say) back has taken 40 days",
+      "detail": "It should take a minute or two. Until it's done, people are still on it.",
+      "fix": "In GitHub, Actions → Put it live → Run workflow → Put the version before back does it from outside. In Google Cloud → Cloud Run → Jobs, the log of \"update\" says what's stopping it.",
+      "value": 3456000
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -422851,7 +423659,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -422909,6 +423717,20 @@
       "stripe_webhook_bad": {
        "at": "2026-12-12T10:00:00.000Z",
        "value": {}
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "waiting": {
+         "release": "abc1234",
+         "since": "2026-12-17T05:59:59.999456+00:00"
+        },
+        "last": {
+         "release": "abc1234",
+         "status": "done",
+         "at": null
+        }
+       }
       },
       "closer": {
        "at": "2026-12-17T09:59:40.000456+00:00",
@@ -423196,6 +424018,12 @@
       "value": 0
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version abc1234 is waiting for its time"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -423361,6 +424189,16 @@
        "at": "2026-12-17T09:52:00.000Z",
        "value": {
         "bad": -2
+       }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": 7,
+         "status": "stopped",
+         "at": "2026-12-16T09:59:59.999456+00:00"
+        }
        }
       },
       "closer": {
@@ -423689,6 +424527,12 @@
       "value": 2400
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "No update since version (which, it doesn't say) was stopped 24 hours ago"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -423882,6 +424726,22 @@
       "stripe_webhook_bad": {
        "at": "2026-12-12T10:00:00.000Z",
        "value": {}
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": "abc1234",
+         "since": "x",
+         "seen": null,
+         "share": 5
+        },
+        "last": {
+         "release": "abc1234",
+         "status": null,
+         "at": null
+        }
+       }
       },
       "closer": {
        "at": "2026-12-17T09:58:00.000Z",
@@ -424222,6 +425082,12 @@
       "value": 0
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version abc1234 is on its way (5 in a hundred people are on it)"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -424417,6 +425283,16 @@
      "admins_added_day": 1,
      "admin_refused_hour": 3,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": "abc1234",
+         "status": "x",
+         "at": "2026-12-17T09:50:00.000456+00:00"
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:58:00.001Z",
        "value": {}
@@ -424783,6 +425659,12 @@
       "detail": "It's asking the database for them instead, so they're about a second late on the screens that follow it.",
       "fix": "It opens its line to the database again by itself. If this stays, ask Claude to look at the live service's logs.",
       "value": 34
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "No update since version abc1234 was put back 10 minutes ago"
      },
      {
       "key": "setup.mode",
@@ -426421,6 +427303,16 @@
        "at": "2026-12-17T09:59:40.000Z",
        "value": {}
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": 7,
+         "status": "done",
+         "at": null
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:00:00.000Z",
        "value": {}
@@ -426728,6 +427620,12 @@
       "value": 0
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The last update went well (version (which, it doesn't say))"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -426891,6 +427789,16 @@
      "admins_added_day": 0,
      "admin_refused_hour": 3,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": "9f8e7d6",
+         "status": null,
+         "at": null
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-16T08:00:00.000456+00:00",
        "value": {}
@@ -427211,6 +428119,12 @@
       "value": 93600
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "No update since version 9f8e7d6 was put back"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -427380,6 +428294,20 @@
       "site_minutes": {
        "at": "2026-12-16T04:00:00.000Z",
        "value": "x"
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "waiting": {
+         "release": 7,
+         "since": "2026-12-12T10:00:00.000456+00:00"
+        },
+        "last": {
+         "release": "abc1234",
+         "status": "x",
+         "at": null
+        }
+       }
       },
       "ledger": {
        "at": "2026-12-14T22:00:00.000Z",
@@ -427674,6 +428602,12 @@
       "value": 0
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is waiting for its time"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -427873,6 +428807,16 @@
       "fn_lots"
      ],
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "undoing": {
+         "release": "abc1234",
+         "since": "2026-12-12T09:59:59.999456+00:00"
+        },
+        "last": []
+       }
+      },
       "closed": {
        "at": "2026-12-17T09:56:00.000Z",
        "value": {
@@ -428189,6 +429133,15 @@
       "value": 300
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "fail",
+      "title": "Putting version abc1234 back has taken 5 days",
+      "detail": "It should take a minute or two. Until it's done, people are still on it.",
+      "fix": "In GitHub, Actions → Put it live → Run workflow → Put the version before back does it from outside. In Google Cloud → Cloud Run → Jobs, the log of \"update\" says what's stopping it.",
+      "value": 432000
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -428296,7 +429249,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -429456,6 +430409,16 @@
      "admins_added_day": 1,
      "admin_refused_hour": 0,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": "abc1234",
+         "status": "done",
+         "at": null
+        }
+       }
+      },
       "ledger": {
        "at": "2026-12-15T10:00:00.000Z",
        "value": {}
@@ -429819,6 +430782,12 @@
       "fix": "Check Cloud Run's revisions in Google Cloud for a failed or bad deploy (roll back if so) and the errors below."
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The last update went well (version abc1234)"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -430022,6 +430991,10 @@
      "admins_added_day": 0,
      "admin_refused_hour": 45,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {}
+      },
       "closer": {
        "at": "2026-12-17T09:58:00.000Z",
        "value": {}
@@ -430962,6 +431935,27 @@
      "admins_added_day": 0,
      "admin_refused_hour": 3,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": "9f8e7d6",
+         "since": "2026-12-16T09:59:59.999456+00:00",
+         "seen": 7,
+         "share": null
+        },
+        "waiting": {
+         "release": "abc1234",
+         "since": "2026-12-17T09:50:00.000Z"
+        },
+        "last": {
+         "release": "abc1234",
+         "status": "done",
+         "at": null
+        },
+        "hold": "2026-12-17T09:46:00.000Z"
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:59:01.000Z",
        "value": {}
@@ -431298,6 +432292,15 @@
       "value": 2400
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "fail",
+      "title": "Nobody's looking after the update to version 9f8e7d6 (the updater last said so 24 hours ago)",
+      "detail": "Nobody's been sent to it. The clock starts another updater when one stops, so something's keeping it from starting.",
+      "fix": "In GitHub, Actions → Put it live → Run workflow → Put the version before back does it from outside. In Google Cloud → Cloud Run → Jobs, the log of \"update\" says what's stopping it.",
+      "value": 86400
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "off",
@@ -431384,7 +432387,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -431442,6 +432445,17 @@
       "stripe_webhook_bad": {
        "at": "2026-12-12T10:00:00.000Z",
        "value": {}
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": "abc1234",
+         "since": "2026-12-12T09:59:59.999Z",
+         "seen": "2026-12-17T09:59:55.000Z",
+         "share": 25
+        }
+       }
       },
       "closed": {
        "at": "2026-12-17T09:58:00.000456+00:00",
@@ -431796,6 +432810,15 @@
       "title": "/ and /api/home didn't load (error 502, no answer in 10 seconds)",
       "detail": "Tested 4 minutes ago.",
       "fix": "Check Vercel → Deployments for a failed or bad deploy (roll back if so) and the errors below."
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "warn",
+      "title": "The update to version abc1234 has taken 5 days",
+      "detail": "25 in a hundred people are on it.",
+      "fix": "Admin → Updates says what it's waiting for. It can be put back from there.",
+      "value": 432000
      },
      {
       "key": "setup.mode",
@@ -432474,6 +433497,26 @@
         "bad": null
        }
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": null,
+         "since": "2026-12-16T11:00:00.000Z",
+         "seen": "2026-12-17T09:46:00.000Z",
+         "share": 100
+        },
+        "waiting": {
+         "release": "9f8e7d6",
+         "since": "2026-12-17T09:49:59.999Z"
+        },
+        "last": {
+         "release": "9f8e7d6",
+         "status": "done",
+         "at": "2026-12-17T09:59:40.000456+00:00"
+        }
+       }
+      },
       "stripe": {
        "at": "2026-12-17T07:00:00.000Z",
        "value": {
@@ -432766,6 +433809,15 @@
       "fix": "Check Vercel → Deployments for a failed or bad deploy (roll back if so) and the errors below."
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "fail",
+      "title": "Nobody's looking after the update to version (which, it doesn't say) (the updater last said so 14 minutes ago)",
+      "detail": "Everyone's on it. The clock starts another updater when one stops, so something's keeping it from starting.",
+      "fix": "In GitHub, Actions → Put it live → Run workflow → Put the version before back does it from outside. In Google Cloud → Cloud Run → Jobs, the log of \"update\" says what's stopping it.",
+      "value": 840
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "off",
@@ -432811,7 +433863,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -433376,6 +434428,21 @@
        "at": "2026-12-17T09:58:20.000Z",
        "value": {}
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "waiting": {
+         "release": 7,
+         "since": "2026-11-07T10:00:00.000Z"
+        },
+        "last": {
+         "release": null,
+         "status": "undone",
+         "at": "2026-12-16T09:59:59.999456+00:00"
+        },
+        "hold": 7
+       }
+      },
       "bank": {
        "at": "2026-12-13T10:00:00.000Z",
        "value": {
@@ -433672,6 +434739,15 @@
       "fix": "Check Cloud Run's revisions in Google Cloud for a failed or bad deploy (roll back if so) and the errors below."
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "warn",
+      "title": "Version (which, it doesn't say) has been waiting 40 days to go up",
+      "detail": "Updates go up on working days, 9 am to 3 pm in Brisbane, when nothing's wrong and few auctions are closing.",
+      "fix": "Admin → Updates says what it's waiting for, and can send it up now.",
+      "value": 3456000
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "off",
@@ -433836,6 +434912,24 @@
      "errors_new_hour": 0,
      "errors_regressed": 0,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": "abc1234",
+         "since": "x",
+         "seen": "2026-12-17T09:59:55.000Z",
+         "share": 100
+        },
+        "undoing": null,
+        "last": {
+         "release": "abc1234",
+         "status": "x",
+         "at": null
+        },
+        "hold": 7
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:58:00.000Z",
        "value": {}
@@ -434116,6 +435210,12 @@
       "value": 3
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version abc1234 is on its way (100 in a hundred people are on it)"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -434276,6 +435376,16 @@
        "at": "2026-12-17T09:58:20.000Z",
        "value": {
         "bad": 2
+       }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": "9f8e7d6",
+         "status": "done",
+         "at": "2026-12-17T09:46:00.000Z"
+        }
        }
       },
       "closer": {
@@ -434654,6 +435764,12 @@
       "status": "ok",
       "title": "Live prices are working (0 ms to get round)",
       "value": 0
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The last update went well (version 9f8e7d6, 14 minutes ago)"
      },
      {
       "key": "setup.mode",
@@ -436285,6 +437401,22 @@
        "at": "2026-12-17T08:00:00.000Z",
        "value": {}
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": "abc1234",
+         "since": "x",
+         "seen": "2026-12-17T09:59:51.000Z",
+         "share": 0
+        },
+        "last": {
+         "release": "9f8e7d6",
+         "status": "done",
+         "at": null
+        }
+       }
+      },
       "live": {
        "at": "2026-12-17T09:58:00.001Z",
        "value": {
@@ -436596,6 +437728,12 @@
       "value": 2001
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version abc1234 is on its way (0 in a hundred people are on it)"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -436746,6 +437884,16 @@
       "stripe_webhook": {
        "at": "2026-12-17T08:00:00.000Z",
        "value": {}
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": "9f8e7d6",
+         "status": null,
+         "at": "2026-12-12T10:00:00.000456+00:00"
+        }
+       }
       },
       "closer": {
        "at": "2026-12-17T09:20:00.000Z",
@@ -437067,6 +438215,12 @@
       "detail": "Prices still change on every screen, a few seconds late: each one looks for itself.",
       "fix": "In Google Cloud → Cloud Run, look at the live service and its logs. If the database's in trouble, that's why: see the checks above.",
       "value": 300
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "No update since version 9f8e7d6 was put back 5 days ago"
      },
      {
       "key": "setup.mode",
@@ -437786,6 +438940,22 @@
        "at": "2026-12-16T04:00:00.000Z",
        "value": {}
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": "abc1234",
+         "since": "x",
+         "seen": "2026-12-17T09:59:55.000Z",
+         "share": 100
+        },
+        "last": {
+         "release": "abc1234",
+         "status": "x",
+         "at": null
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:56:00.000Z",
        "value": {}
@@ -438111,6 +439281,12 @@
       "fix": "Usually the database or a slow outside service. Check the database checks above."
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version abc1234 is on its way (100 in a hundred people are on it)"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "off",
@@ -438261,6 +439437,17 @@
      "admins_added_day": 0,
      "admin_refused_hour": 0,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": 7,
+         "status": "stopped",
+         "at": "2026-12-12T09:59:59.999Z"
+        },
+        "hold": "2026-12-17T05:59:59.999456+00:00"
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:58:00.000456+00:00",
        "value": {}
@@ -438610,6 +439797,12 @@
       "value": 300
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "No update since version (which, it doesn't say) was stopped 5 days ago"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -438771,6 +439964,22 @@
      "admins_added_day": 0,
      "admin_refused_hour": 0,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": "9f8e7d6",
+         "since": "2026-12-12T10:00:00.000456+00:00",
+         "seen": null,
+         "share": 50
+        },
+        "last": {
+         "release": "9f8e7d6",
+         "status": "done",
+         "at": null
+        }
+       }
+      },
       "closed": {
        "at": "2026-12-17T09:59:01.000456+00:00",
        "value": {
@@ -439114,6 +440323,15 @@
       "value": 0
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "fail",
+      "title": "Nobody's looking after the update to version 9f8e7d6 (the updater last said so 5 days ago)",
+      "detail": "50 in a hundred people are on it. The clock starts another updater when one stops, so something's keeping it from starting.",
+      "fix": "In GitHub, Actions → Put it live → Run workflow → Put the version before back does it from outside. In Google Cloud → Cloud Run → Jobs, the log of \"update\" says what's stopping it.",
+      "value": 432000
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -439244,7 +440462,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -439335,6 +440553,10 @@
        "value": {
         "bad": 2
        }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": "x"
       },
       "closed": {
        "at": "2026-12-17T09:20:00.000Z",
@@ -439794,6 +441016,20 @@
        "at": "2026-12-17T09:57:00.000Z",
        "value": "x"
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": null,
+         "since": "2026-12-16T11:00:00.000456+00:00",
+         "share": 0
+        },
+        "waiting": {
+         "release": 7,
+         "since": "2026-11-07T10:00:00.000Z"
+        }
+       }
+      },
       "bank": {
        "at": "2026-12-13T10:00:00.000Z",
        "value": {
@@ -440034,6 +441270,15 @@
       "fix": "Usually the database or a slow outside service. Check the database checks above."
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "fail",
+      "title": "Nobody's looking after the update to version (which, it doesn't say) (the updater last said so 23 hours ago)",
+      "detail": "Nobody's been sent to it. The clock starts another updater when one stops, so something's keeping it from starting.",
+      "fix": "In GitHub, Actions → Put it live → Run workflow → Put the version before back does it from outside. In Google Cloud → Cloud Run → Jobs, the log of \"update\" says what's stopping it.",
+      "value": 82800
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -440111,7 +441356,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -440645,6 +441890,17 @@
         ]
        }
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": 7,
+        "last": {
+         "release": 7,
+         "status": null,
+         "at": "2026-12-12T10:00:00.000Z"
+        }
+       }
+      },
       "ledger": {
        "at": "2026-12-15T10:00:00.000Z",
        "value": {
@@ -440971,6 +442227,12 @@
       "fix": "Usually the database or a slow outside service. Check the database checks above."
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "No update since version (which, it doesn't say) was put back 5 days ago"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -441132,6 +442394,23 @@
      "admins_added_day": 1,
      "admin_refused_hour": 3,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": 7,
+         "since": "2026-12-16T11:00:00.000Z",
+         "seen": "2026-12-17T09:59:55.000Z",
+         "share": 5
+        },
+        "last": {
+         "release": "abc1234",
+         "status": "done",
+         "at": null
+        },
+        "hold": "2026-12-17T06:01:00.000Z"
+       }
+      },
       "stripe": {
        "at": "2026-12-17T09:59:20.000456+00:00",
        "value": {
@@ -441432,6 +442711,15 @@
       "title": "/ didn't load (couldn't connect)",
       "detail": "Tested 30 seconds ago.",
       "fix": "Check Vercel → Deployments for a failed or bad deploy (roll back if so) and the errors below."
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "warn",
+      "title": "The update to version (which, it doesn't say) has taken 23 hours",
+      "detail": "5 in a hundred people are on it.",
+      "fix": "Admin → Updates says what it's waiting for. It can be put back from there.",
+      "value": 82800
      },
      {
       "key": "setup.mode",
@@ -442140,6 +443428,17 @@
      "admins_added_day": 1,
      "admin_refused_hour": 45,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": "abc1234",
+         "since": "2026-12-17T09:50:00.000Z",
+         "seen": "2026-12-17T09:59:51.000Z",
+         "share": "25"
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:58:00.000Z",
        "value": {}
@@ -442463,6 +443762,12 @@
       "value": 4000
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version abc1234 is on its way (25 in a hundred people are on it)"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "off",
@@ -442591,6 +443896,16 @@
      "admins_added_day": 0,
      "admin_refused_hour": 3,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": "abc1234",
+         "status": "stopped",
+         "at": "2026-12-17T09:56:00.000456+00:00"
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:55:00.000Z",
        "value": {}
@@ -442924,6 +444239,15 @@
       "title": "/ didn't load (couldn't connect)",
       "detail": "Tested 30 seconds ago.",
       "fix": "Check Cloud Run's revisions in Google Cloud for a failed or bad deploy (roll back if so) and the errors below."
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "warn",
+      "title": "An update couldn't go up 4 minutes ago (version abc1234)",
+      "detail": "Everyone's on the version before it.",
+      "fix": "Admin → Updates says why. Once it's fixed, the next version goes up by itself.",
+      "value": 240
      },
      {
       "key": "setup.mode",
@@ -443624,6 +444948,17 @@
      "admins_added_day": 0,
      "admin_refused_hour": 0,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": null,
+         "status": null,
+         "at": "2026-12-17T09:50:00.000456+00:00"
+        },
+        "hold": "2026-11-07T10:00:00.000Z"
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:56:00.000Z",
        "value": {}
@@ -443904,6 +445239,15 @@
       "value": 0
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "warn",
+      "title": "Updates have been on hold for 40 days",
+      "detail": "Nothing new goes up until they're let go, fixes included.",
+      "fix": "Admin → Updates says who held them, and why. Let them go there.",
+      "value": 3456000
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -444019,6 +445363,26 @@
      "admins_added_day": 1,
      "admin_refused_hour": 20,
      "marks": {
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": "abc1234",
+         "since": "x",
+         "seen": 7,
+         "share": 50
+        },
+        "waiting": {
+         "release": 7,
+         "since": "2026-12-17T09:49:59.999Z"
+        },
+        "last": {
+         "release": "abc1234",
+         "status": null,
+         "at": null
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:58:00.001456+00:00",
        "value": {}
@@ -444422,6 +445786,12 @@
       "value": 93600
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version abc1234 is on its way (50 in a hundred people are on it)"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -444614,6 +445984,16 @@
        "at": "",
        "value": {
         "down": "x"
+       }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": null,
+         "status": "undone",
+         "at": "2026-12-17T09:50:00.000Z"
+        }
        }
       },
       "closer": {
@@ -445002,6 +446382,15 @@
       "value": 300
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "warn",
+      "title": "An update was put back 10 minutes ago (version (which, it doesn't say))",
+      "detail": "Everyone's on the version before it.",
+      "fix": "Admin → Updates says why. Once it's fixed, the next version goes up by itself.",
+      "value": 600
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "fail",
@@ -445187,6 +446576,12 @@
       "stripe_webhook": {
        "at": "2026-12-17T09:59:40.000Z",
        "value": {}
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "waiting": null
+       }
       },
       "stripe": {
        "at": "2026-12-17T07:00:00.000Z",
@@ -445646,6 +447041,21 @@
         "oldest": 901
        }
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": null,
+         "since": "2026-12-17T09:46:00.000Z",
+         "share": 25
+        },
+        "last": {
+         "release": "abc1234",
+         "status": "stopped",
+         "at": null
+        }
+       }
+      },
       "closed": {
        "at": "2026-12-17T09:54:59.999Z",
        "value": "x"
@@ -445985,6 +447395,15 @@
       "value": 0
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "fail",
+      "title": "Nobody's looking after the update to version (which, it doesn't say) (the updater last said so 14 minutes ago)",
+      "detail": "25 in a hundred people are on it. The clock starts another updater when one stops, so something's keeping it from starting.",
+      "fix": "In GitHub, Actions → Put it live → Run workflow → Put the version before back does it from outside. In Google Cloud → Cloud Run → Jobs, the log of \"update\" says what's stopping it.",
+      "value": 840
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "off",
@@ -446087,7 +447506,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -446147,6 +447566,15 @@
       "stripe_webhook_bad": {
        "at": "2026-12-17T09:52:00.000Z",
        "value": {}
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "waiting": {
+         "release": "abc1234",
+         "since": "2026-12-17T09:59:40.000456+00:00"
+        }
+       }
       },
       "closed": {
        "at": "2026-12-17T09:58:00.000Z",
@@ -446403,6 +447831,12 @@
       "title": "3 new kinds of error in the last hour; 1 error came back after being fixed",
       "fix": "They're at the top of the errors list.",
       "value": 4
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version abc1234 is waiting for its time"
      },
      {
       "key": "setup.mode",
@@ -446956,6 +448390,22 @@
         "oldest": "1200"
        }
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": "abc1234",
+         "since": "2026-12-17T06:01:00.000456+00:00",
+         "seen": "2026-12-17T09:59:55.000Z",
+         "share": 100
+        },
+        "last": {
+         "release": "abc1234",
+         "status": "done",
+         "at": "2026-12-17T09:59:40.000Z"
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:20:00.000456+00:00",
        "value": {}
@@ -447260,6 +448710,12 @@
       "detail": "Prices still change on every screen, a few seconds late: each one looks for itself.",
       "fix": "In Google Cloud → Cloud Run, look at the live service and its logs. If the database's in trouble, that's why: see the checks above.",
       "value": 93600
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version abc1234 is on its way (100 in a hundred people are on it)"
      },
      {
       "key": "setup.mode",
@@ -447931,6 +449387,16 @@
         "bad": 1204
        }
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": null,
+         "status": null,
+         "at": "2026-12-12T10:00:00.000456+00:00"
+        }
+       }
+      },
       "closer": {
        "at": "2026-12-17T09:00:00.000456+00:00",
        "value": {}
@@ -448241,6 +449707,12 @@
       "title": "Pages are slow: / 4.1 s",
       "detail": "Tested 30 seconds ago.",
       "fix": "Usually the database or a slow outside service. Check the database checks above."
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "No update since version (which, it doesn't say) was put back 5 days ago"
      },
      {
       "key": "setup.mode",
@@ -448924,6 +450396,20 @@
        "at": "2026-12-17T09:57:00.000Z",
        "value": {}
       },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "undoing": {
+         "release": 7,
+         "since": null
+        },
+        "last": {
+         "release": null,
+         "status": "done",
+         "at": null
+        }
+       }
+      },
       "car_valuer": {
        "at": "2026-12-17T09:59:20.000456+00:00",
        "value": {
@@ -449210,6 +450696,12 @@
       "fix": "Check Cloud Run's revisions in Google Cloud for a failed or bad deploy (roll back if so) and the errors below."
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is being put back"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -449407,6 +450899,22 @@
        "at": null,
        "value": {
         "open": -1
+       }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": "9f8e7d6",
+         "since": "x",
+         "seen": null,
+         "share": null
+        },
+        "last": {
+         "release": "abc1234",
+         "status": "done",
+         "at": null
+        }
        }
       },
       "closer": {
@@ -449715,6 +451223,12 @@
       "fix": "Usually the database or a slow outside service. Check the database checks above."
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version 9f8e7d6 is on its way (0 in a hundred people are on it)"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "off",
@@ -449856,6 +451370,16 @@
       "stripe_webhook": {
        "at": "2026-12-17T08:00:00.000Z",
        "value": {}
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "last": {
+         "release": 7,
+         "status": null,
+         "at": null
+        }
+       }
       },
       "closed": {
        "at": "2026-12-17T09:20:00.000Z",
@@ -450171,6 +451695,12 @@
       "value": 0
      },
      {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "No update since version (which, it doesn't say) was put back"
+     },
+     {
       "key": "setup.mode",
       "area": "Setup",
       "status": "ok",
@@ -450375,6 +451905,26 @@
        "at": "2026-12-17T08:00:00.000Z",
        "value": {
         "bad": -2
+       }
+      },
+      "updates": {
+       "at": "2026-12-17T09:59:30.000Z",
+       "value": {
+        "going": {
+         "release": null,
+         "since": "x",
+         "seen": null,
+         "share": "25"
+        },
+        "waiting": {
+         "release": null,
+         "since": "2026-12-17T05:59:59.999Z"
+        },
+        "last": {
+         "release": "abc1234",
+         "status": "done",
+         "at": null
+        }
        }
       },
       "closer": {
@@ -450735,6 +452285,12 @@
       "status": "ok",
       "title": "Live prices are working (3 ms to get round)",
       "value": 3
+     },
+     {
+      "key": "website.updates",
+      "area": "Website",
+      "status": "ok",
+      "title": "The update to version (which, it doesn't say) is on its way (25 in a hundred people are on it)"
      },
      {
       "key": "setup.mode",

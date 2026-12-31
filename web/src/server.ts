@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { directorySitemap, marketSitemap, readingSitemap, robotsTxt, sitemapXml, type SitemapRows, vehicleSitemap } from '@/lib/sitemap';
 import { SECURITY_HEADERS, contentSecurityPolicy, inlineScripts } from '@/lib/webSecurity';
 import { appleAppSiteAssociation, assetLinks, securityTxt } from '@/lib/appLinks';
+import { SITE_FILE, SITE_FILE_KEPT, siteFileType } from '@/lib/siteFiles';
 import { statusPageFor } from '@/lib/steady';
 import { TROUBLE_SCRIPT, troublePage } from '@/lib/troublePage';
 import type { Drawing } from './app/core/steady';
@@ -149,6 +150,18 @@ if (proxyTo) {
 // Built files have hashed names: cached for a year everywhere.
 app.use(express.static(browserDistFolder, { maxAge: '1y', immutable: true, index: false, redirect: false }));
 
+// One this server hasn't got is another version's (src/lib/siteFiles.ts): it's where every version's are kept. One that isn't there
+// either is never kept, as it may only be a moment early; and no page is drawn to say so.
+const filesBase = (process.env['FILES_BASE'] || '').replace(/\/$/, '');
+app.get(SITE_FILE, async (req, res) => {
+  const file = filesBase ? await fetch(`${filesBase}${req.path}`, { signal: AbortSignal.timeout(8_000) }).then(async (r) => ({ status: r.status, body: r.ok ? Buffer.from(await r.arrayBuffer()) : null })).catch(() => null) : { status: 404, body: null };
+  if (file?.body) {
+    res.setHeader('Content-Type', siteFileType(req.path)!).setHeader('Cache-Control', SITE_FILE_KEPT).end(file.body);
+    return;
+  }
+  res.status(file && file.status < 500 ? 404 : 503).setHeader('Cache-Control', 'no-store').end();
+});
+
 // Pages only for the person on them (signing in, joining, an emailed link, an alert's /u/ link, their account and
 // listings, a business's dealer dashboard, two-step sign-in and the staff pages): never kept at the edge or in a
 // browser's cache, so an address carrying a code (a link's, or Stripe's on the way back) isn't stored.
@@ -240,9 +253,12 @@ function listen() {
     if (error) throw error;
     console.log(`Tyrebiter website listening on http://localhost:${port}`);
   });
+  void numbers.save();
   setInterval(() => void numbers.save(), 5_000).unref();
   // told to stop (a new version, or fewer needed): what's being drawn is finished first, and what's been counted sent
   process.on('SIGTERM', () => {
+    numbers.told = true;
+    void numbers.save(1_000);
     const go = () => void numbers.save(1_000).finally(() => process.exit(0));
     server.close(go);
     server.closeIdleConnections();

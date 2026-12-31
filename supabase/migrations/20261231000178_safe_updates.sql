@@ -4,14 +4,15 @@
 -- A new version goes up beside the one everyone's using, is tried where nobody sees it, has a few people sent to it, then more,
 -- then everyone; and if it answers any worse than the one before, they're sent back to that and our team's told. All of that is done
 -- from outside, by the updater (api/src/Tyrebiter.Api/Updates), so it never leans on what it's changing. What it keeps is here:
---   1  what each version has answered, ten seconds at a time, so one can be held to the other over the same minutes
+--   1  what each version has answered, ten seconds at a time, so one can be held to the other over the same minutes; and each server
+--      that's running it, so one that stops by itself is noticed
 --   2  each update, from being handed over to being done or put back, and what happened on the way
 --   3  what our team can do: hold them, send one now, put the last one back
 --   4  what the clock does: starts one that's waited for its time, and one whose updater stopped half way
 
 create or replace function public.update_limits() returns jsonb
 language sql immutable set search_path = public as $$
-  select '{"from": 9, "to": 15, "days": 5, "closing": 40, "lease": 90, "stuck": 240, "nudge": 180, "keepSlots": 3, "keep": 730}'::jsonb
+  select '{"from": 9, "to": 15, "days": 5, "closing": 40, "lease": 90, "stuck": 240, "nudge": 180, "gone": 30, "keepSlots": 3, "keep": 730}'::jsonb
 $$;
 
 -- ---------- 1. what each version has answered ----------
@@ -56,6 +57,35 @@ language sql stable security definer set search_path = public as $$
                          select u.i, sum(u.n) as n from version_slots t, unnest(t.times) with ordinality as u(n, i)
                          where t.service = p_service and t.version = p_version and t.at >= p_from and t.at < p_to group by u.i) x), '[]'::jsonb))
   from version_slots s where s.service = p_service and s.version = p_version and s.at >= p_from and s.at < p_to
+$$;
+
+-- Each server, from when it starts to when it's told to stop. One that goes without a word has stopped by itself (it crashed, or used up
+-- its memory), and took whatever it was in the middle of with it. Google starts another straight away, so nothing else says so.
+create table if not exists public.version_servers (
+  id uuid primary key,
+  service text not null check (service in ('api', 'live', 'web')),
+  version text not null check (version ~ '^[0-9a-z][0-9a-z-]{0,62}$'),
+  started_at timestamptz not null default now(),
+  seen_at timestamptz not null default now(),     -- it says it's here every few seconds
+  told_at timestamptz                             -- when it was told to stop
+) with (fillfactor = 50);
+alter table public.version_servers enable row level security;
+
+create or replace function public.version_servers_save(p jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into version_servers as s (id, service, version, told_at)
+  select (x ->> 'id')::uuid, x ->> 'service', x ->> 'version', case when (x ->> 'told')::boolean then now() end
+  from jsonb_array_elements(p) x order by 1
+  on conflict (id) do update set seen_at = now(), told_at = coalesce(s.told_at, excluded.told_at);
+end $$;
+
+-- How many of a version's servers have stopped by themselves since then.
+create or replace function public.version_gone(p_service text, p_version text, p_from timestamptz) returns integer
+language sql stable security definer set search_path = public as $$
+  select count(*)::integer from version_servers
+  where service = p_service and version = p_version and told_at is null
+    and seen_at >= p_from and seen_at < now() - make_interval(secs => (update_limits() ->> 'gone')::integer)
 $$;
 
 -- ---------- 2. each update ----------
@@ -130,7 +160,9 @@ end $$;
 -- One handed over. It takes the place of any still waiting: what's in those is in it too.
 create or replace function public.update_ask(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_id bigint; v_release text := p ->> 'release'; v_what text := coalesce(p ->> 'what', 'version'); v_images jsonb := coalesce(p -> 'images', '{}'::jsonb);
+declare
+  v_id bigint; v_release text := p ->> 'release'; v_what text := coalesce(p ->> 'what', 'version'); v_images jsonb := coalesce(p -> 'images', '{}'::jsonb);
+  v_urgent boolean := coalesce((p ->> 'urgent')::boolean, false); v_again boolean := coalesce((p ->> 'again')::boolean, false); u updates;
 begin
   perform pg_advisory_xact_lock(hashtext('tyrebiter.updates'));
   if v_what = 'settings' then
@@ -138,19 +170,26 @@ begin
     select release, images into v_release, v_images from updates where status = 'done' order by ended_at desc, id desc limit 1;
     if v_release is null then raise exception 'site_update:no version has gone up this way yet, so there''s none to give new settings to'; end if;
   end if;
-  if v_what = 'version' and exists (select 1 from updates where release = v_release and status = 'undone') and not coalesce((p ->> 'again')::boolean, false) then
-    raise exception 'site_update:that version was put back once already: send up one with the fix in it';
+  -- handed over twice (GitHub does as each of its checks finishes), it goes up once
+  select * into u from updates where release = v_release and what = v_what and status in ('waiting', 'going') order by id desc limit 1;
+  if u.id is null and v_what = 'version' and not v_again then
+    select * into u from updates where status = 'done' order by ended_at desc, id desc limit 1;
+    if u.release is distinct from v_release then u := null; end if;
   end if;
-  if exists (select 1 from updates where release = v_release and what = v_what and status in ('waiting', 'going')) then
-    raise exception 'site_update:that version is on its way up already';
+  if u.id is not null then
+    if u.status = 'waiting' and v_urgent then update updates set urgent = true where id = u.id; end if;
+    return jsonb_build_object('id', u.id, 'already', case when u.status = 'done' then 'up' else 'going' end, 'when', update_when(u.urgent or v_urgent));
+  end if;
+  if v_what = 'version' and exists (select 1 from updates where release = v_release and status = 'undone') and not v_again then
+    raise exception 'site_update:that version was put back once already: send up one with the fix in it';
   end if;
   update updates set status = 'replaced', ended_at = now() where status = 'waiting';
   insert into updates (release, what, changes, images, asked_by, urgent)
     values (v_release, v_what, array(select left(btrim(c), 200) from jsonb_array_elements_text(coalesce(p -> 'changes', '[]'::jsonb)) c where btrim(c) <> '' limit 200),
-            v_images, left(coalesce(nullif(btrim(p ->> 'by'), ''), 'our team'), 120), coalesce((p ->> 'urgent')::boolean, false))
+            v_images, left(coalesce(nullif(btrim(p ->> 'by'), ''), 'our team'), 120), v_urgent)
     returning id into v_id;
   insert into update_events (update_id, kind, words) values (v_id, 'asked', left(coalesce(nullif(btrim(p ->> 'words'), ''), 'Handed over.'), 400));
-  return jsonb_build_object('id', v_id, 'when', update_when(coalesce((p ->> 'urgent')::boolean, false)));
+  return jsonb_build_object('id', v_id, 'when', update_when(v_urgent));
 end $$;
 
 -- What there is for the updater to do, taken by it alone for as long as it keeps saying it's there: carry on with the one under way
@@ -385,11 +424,19 @@ begin
   return jsonb_build_object('start', v_start);
 end $$;
 
+-- One that was sent for couldn't be (Google wasn't answering): the next to look sends again, rather than waiting for it.
+create or replace function public.update_unsent() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update updates set nudged_at = null where nudged_at is not null and (status in ('going', 'waiting') or undo_asked_at is not null);
+end $$;
+
 create or replace function public.updates_prune() returns integer
 language plpgsql security definer set search_path = public as $$
 declare k jsonb := update_limits(); n integer;
 begin
   delete from version_slots where at < now() - make_interval(days => (k ->> 'keepSlots')::integer);
+  delete from version_servers where seen_at < now() - make_interval(days => (k ->> 'keepSlots')::integer);
   delete from updates where ended_at < now() - make_interval(days => (k ->> 'keep')::integer);
   get diagnostics n = row_count;
   return n;
@@ -416,12 +463,16 @@ language sql immutable set search_path = public as $$
 $$;
 
 revoke all on function public.update_limits(), public.version_times(), public.version_slots_save(jsonb), public.version_numbers(text, text, timestamptz, timestamptz),
+  public.version_servers_save(jsonb), public.version_gone(text, text, timestamptz),
   public.update_when(boolean, timestamptz), public.update_ask(jsonb), public.update_take(uuid, timestamptz), public.update_saw(bigint, uuid, jsonb), public.update_end(bigint, uuid, text, text),
   public.update_ended(public.updates), public.update_undo_ask(text, text), public.update_undo_core(bigint, uuid, text), public.update_put_back(text),
   public.update_faults(text, timestamptz), public.releases_fine(), public.update_doc(public.updates), public.admin_updates(), public.admin_update(bigint), public.admin_update_hold(boolean, text),
-  public.admin_update_now(bigint, text), public.admin_update_undo(bigint, text), public.update_check(timestamptz), public.updates_prune() from public, anon, authenticated;
+  public.admin_update_now(bigint, text), public.admin_update_undo(bigint, text), public.update_check(timestamptz), public.update_unsent(), public.updates_prune()
+  from public, anon, authenticated;
 grant execute on function public.update_limits(), public.version_times(), public.version_slots_save(jsonb), public.version_numbers(text, text, timestamptz, timestamptz),
+  public.version_servers_save(jsonb), public.version_gone(text, text, timestamptz),
   public.update_when(boolean, timestamptz), public.update_ask(jsonb), public.update_take(uuid, timestamptz), public.update_saw(bigint, uuid, jsonb), public.update_end(bigint, uuid, text, text),
-  public.update_undo_ask(text, text), public.update_put_back(text), public.update_faults(text, timestamptz), public.releases_fine(), public.update_check(timestamptz), public.updates_prune() to service_role;
+  public.update_undo_ask(text, text), public.update_put_back(text), public.update_faults(text, timestamptz), public.releases_fine(), public.update_check(timestamptz), public.update_unsent(),
+  public.updates_prune() to service_role;
 grant execute on function public.admin_updates(), public.admin_update(bigint), public.admin_update_hold(boolean, text), public.admin_update_now(bigint, text),
   public.admin_update_undo(bigint, text) to authenticated, service_role;

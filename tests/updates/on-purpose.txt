@@ -1,0 +1,4 @@
+# What the version before gets wrong on the new database, or an answer of the API's doesn't say any more, when it's meant to be so: a line
+# each, then why (scripts/version-before.mjs). Take a line out once a version with the change is up.
+#   SomeApiTests.TheTestsName          why nobody on the version before would notice
+#   lot.json:seller.store.colour       why nothing in people's hands goes by it
