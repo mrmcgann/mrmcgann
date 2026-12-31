@@ -3638,8 +3638,7 @@ Sources:
 - Stripe, Idempotent requests: https://docs.stripe.com/api/idempotent_requests
 - Fastly, serving stale content: https://www.fastly.com/documentation/guides/concepts/cache/stale/ and https://www.fastly.com/documentation/guides/full-site-delivery/performance/serving-stale-content/
 
-Not done yet: a second city to carry on from if Sydney goes (build 27 of the comparison), and the first website and the Expo app, which are
-being replaced.
+A second city to carry on from if Sydney goes is section 132. Not done yet: the first website and the Expo app, which are being replaced.
 
 ## 130. Live prices, and closing on the second (31 December 2026)
 

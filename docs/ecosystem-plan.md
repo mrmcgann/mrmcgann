@@ -1780,7 +1780,7 @@ The tests were run as if it were other days too (`tests/another-day.sh`: weekend
 a test with a day written in it passes until that day comes, and then nothing can be released. Four of the database's and one of
 the website's would have failed between January and March; they hold on any day now.
 
-Not yet: a second city (build 27).
+A second city to carry on from is part 5.
 
 ## Stage 7, part 3: live prices, and closing on the second (built)
 
