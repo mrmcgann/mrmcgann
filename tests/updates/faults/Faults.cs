@@ -15,7 +15,8 @@ internal static class StartupHook
     {
         if (Environment.GetEnvironmentVariable("FAULTS") is { Length: > 0 } what)
         {
-            if (what.Contains("nostart", StringComparison.Ordinal)) throw new InvalidOperationException("A setting's missing.");
+            // (as a server: the database's own job is the same image, and has all it needs)
+            if (what.Contains("nostart", StringComparison.Ordinal) && !Environment.GetCommandLineArgs().Contains("migrate")) throw new InvalidOperationException("A setting's missing.");
             Environment.SetEnvironmentVariable("ASPNETCORE_HOSTINGSTARTUPASSEMBLIES", "Faults");
         }
         // a migration that's only in this version: its file, named as they are

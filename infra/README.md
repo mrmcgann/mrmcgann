@@ -253,16 +253,19 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
 22. **Making the code private** (Rory's decision, 27 December 2026: before launch). GitHub gives a public repository its
     machines and its code scanning free, so a few things change the day it's private (Settings, General, Danger Zone):
     - **Minutes.** A free account has 2,000 a month for private repositories, then a Linux machine is US$0.006 a minute and a
-      Mac US$0.062, each job rounded up to a whole minute. One set of checks on a pull request is about MINUTES Linux minutes
-      and 8 on a Mac (US$COST); handing a version over is about 10 more on Linux; drawing the iPhone app's pictures is about 17 on a
-      Mac (US$1.05). Set a budget for Actions in the account's billing settings first: with none, everything stops when the free
-      minutes run out, new versions included.
+      Mac US$0.062, each job rounded up to a whole minute. One set of checks on a pull request is about 44 Linux minutes
+      and 16 on a Mac (US$1.26), and 55 more on Linux when something that puts versions up has changed (US$0.33); handing a
+      version over is about 10 on Linux; drawing the iPhone app's pictures is about 17 on a Mac (US$1.05). Set a budget for
+      Actions in the account's billing settings first: with none, everything stops when the free minutes run out, new versions
+      included.
     - **The outside watcher** (step 14) is the big one: a check every 5 minutes is about 8,900 minutes a month, more than four
       times the free ones (about US$54). Pay for it, or run its script somewhere else before the code is made private;
       never leave it to stop when the free minutes do.
     - **Code scanning** (`codeql.yml`) stops: on a private repository it needs GitHub Code Security (US$30 a month for each
       person who commits), sold only to an organisation on the Team plan (US$4 a person a month), so the repository moves
-      from Rory's own account to one. `GitHub:Repo`, the status notice's and the watcher's settings then name the new one.
+      from Rory's own account to one. `GitHub:Repo`, `github_repo` in Terraform (which lets GitHub put versions up and post the
+      status notice) and the watcher's settings then name the new one. Do it the same day, or take `analyze` out of `CHECKS` in
+      `scripts/ship.mjs`: no new version goes up while that check's failing.
       The secrets check (gitleaks), Dependabot and every other check go on as they are.
     - **Who can open what.** The watcher's issue and Site health's links to a fix open only for people added to the
       repository. Anyone on call can still say they're on it by replying to the text (step 15).

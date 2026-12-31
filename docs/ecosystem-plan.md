@@ -1820,7 +1820,7 @@ Rory (31 December 2026 in Auckland): "Build 26 next please". Migration 178; regi
   team's told why, and nothing anyone's done is lost.
 - **Nobody's dropped**: a server that's told to stop finishes what it's been asked first; a page that's been open since before still works, finds its own scripts,
   and is started afresh by the next link pressed once it's too old; somebody watching a price goes on watching it.
-- **The database never makes anyone wait**: a change that can't have what it needs within a second steps back and tries again. Each one has to work with
+- **The database never makes anyone wait**: a change that can't have what it needs within half a second steps back and tries again. Each one has to work with
   the version before as well, and GitHub runs that version's own tests on the new database before anything can go up.
 - **Our team**: Admin → Updates follows one as it goes, holds them (a big sale day, say), sends one now or puts one back; and one can be put back from GitHub,
   on a phone, when nothing of ours is working at all. Site health says when one's been put back, is stuck, or has nobody looking after it.

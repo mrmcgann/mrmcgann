@@ -9,7 +9,7 @@ namespace Tyrebiter.Api.Updates;
 /// </summary>
 public sealed record Answers(long Asked, long Failed, IReadOnlyList<long> Times)
 {
-    /// <summary>Thousandths of a second, as the database counts them (release_times(), migration 178); anything longer is counted after the last.</summary>
+    /// <summary>Thousandths of a second, as the database counts them (version_times(), migration 178); anything longer is counted after the last.</summary>
     public static readonly int[] Within = [25, 50, 100, 200, 400, 800, 1600, 3200, 6400];
 
     public static readonly Answers None = new(0, 0, new long[Within.Length + 1]);
@@ -21,7 +21,7 @@ public sealed record Answers(long Asked, long Failed, IReadOnlyList<long> Times)
         return i;
     }
 
-    /// <summary>release_numbers()' own.</summary>
+    /// <summary>version_numbers()' own.</summary>
     public static Answers From(JsonNode? x)
     {
         if (x is not JsonObject o) return None;

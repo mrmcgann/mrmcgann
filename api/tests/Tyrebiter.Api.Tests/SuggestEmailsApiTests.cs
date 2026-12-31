@@ -56,13 +56,14 @@ public sealed class SuggestEmailsApiTests(ApiFactory api) : IAsyncLifetime
     /// <summary>
     /// A live listing, listed <paramref name="ago"/> before <paramref name="listed"/> (the Saturday the email is made on: on a
     /// Saturday morning that Saturday can be a week away, and a listing from 3 hours ago wouldn't be new by then) and closing at
-    /// <paramref name="ends"/>.
+    /// <paramref name="ends"/>. (In a category no other test sells in: one of a business's with a paid first place, left up by a test
+    /// before this one, would come first in the email here.)
     /// </summary>
     private async Task<long> LiveAsync(Guid seller, string make, string model, int price, string state, TimeSpan ago, DateTimeOffset ends, DateTimeOffset listed)
     {
         var id = (long)(await api.Database.RunAsync("""
             insert into lots (status, title, category, kind, make, model, year, state, suburb, postcode, start_price, method, seller_id, starts_at, ends_at, published_at)
-            values ('live', concat_ws(' ', '2019', $1, $2, 'for test'), 'cars', 'ute', $1, $2, 2019, $4, 'Rocklea', '4106', $3, 'auction', $5,
+            values ('live', concat_ws(' ', '2019', $1, $2, 'for test'), 'specialist-cars', 'muscle', $1, $2, 2019, $4, 'Rocklea', '4106', $3, 'auction', $5,
                     now() - $6::interval, $7, $8::timestamptz - $6::interval)
             returning id
             """, make, model, price, state, seller, ago, ends.ToUniversalTime(), listed.ToUniversalTime()))!;

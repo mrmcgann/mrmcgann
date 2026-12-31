@@ -3,6 +3,7 @@
 // what a person would notice: an answer that isn't one, a page that isn't whole, a script that isn't there, a wait.
 import { randomUUID } from 'node:crypto';
 import http from 'node:http';
+import { STEADY, oldBy } from '../../src/lib/steady.ts';
 import { chance, pick, popular, tokenFor, uid } from '../load/lib.mjs';
 
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -13,7 +14,7 @@ export class Crowd {
   constructor({ at, lots, auctions, buyers: [from, many], secret, people = 14 }) {
     Object.assign(this, { at: new URL(at), lots, auctions, from, many, secret, people });
     this.agent = new http.Agent({ keepAlive: true, maxSockets: 4096 });
-    this.seen = []; // { t, what, status, ms, wrong }
+    this.seen = []; // { t, what, status, ms, wrong, kept }
     this.bids = new Map(); // listing → the highest anybody was told they'd bid
     this.oldFiles = null;
   }
@@ -36,9 +37,11 @@ export class Crowd {
   }
 
   note(what, r, wrong) {
-    // (what anyone would call wrong: no answer, our own "we couldn't", or an old copy given because there was no new one)
-    const bad = wrong ?? (r.status === 0 ? `no answer (${r.why})` : r.status >= 500 ? `${r.status}` : r.headers?.['x-old-copy'] ? 'an old copy' : null);
-    this.seen.push({ t: Date.now(), what, status: r.status, ms: r.ms, wrong: bad });
+    // (what anyone would call wrong: no answer, our own "we couldn't", or a copy so old the page says when it's from. One from a moment ago
+    // looks like any other, and is what the edge gives in a rush anyway: those are only counted)
+    const old = oldBy(r.headers?.['x-old-copy'], r.headers?.age);
+    const bad = wrong ?? (r.status === 0 ? `no answer (${r.why})` : r.status >= 500 ? `${r.status}` : old >= STEADY.old * 60 ? 'an old copy' : null);
+    this.seen.push({ t: Date.now(), what, status: r.status, ms: r.ms, wrong: bad, kept: old > 0 });
     return r;
   }
 
@@ -130,6 +133,6 @@ export class Crowd {
     const times = (what) => s.filter((x) => what.test(x.what) && !x.wrong).map((x) => x.ms).sort((a, b) => a - b);
     const at = (t, p) => (t.length ? Math.round(t[Math.min(t.length - 1, Math.floor(t.length * p))]) : null);
     const api = times(/^a (?:search|listing|live price)$|^the home page$|^who I am$/), bids = times(/^a bid$/);
-    return { asked: s.length, wrong: wrong.length, kinds, api: [at(api, 0.5), at(api, 0.95), at(api, 1)], bids: [at(bids, 0.5), at(bids, 0.95), at(bids, 1)], bidsMade: bids.length };
+    return { asked: s.length, wrong: wrong.length, kinds, kept: s.filter((x) => x.kept && !x.wrong).length, api: [at(api, 0.5), at(api, 0.95), at(api, 1)], bids: [at(bids, 0.5), at(bids, 0.95), at(bids, 1)], bidsMade: bids.length };
   }
 }

@@ -132,7 +132,7 @@ export async function run(env, args, io) {
   if (!r.ok) return say(`Google wouldn't start the updater (${r.status}): ${(await r.text()).slice(0, 400)}`), 1;
   const { metadata } = await r.json();
   say(`The updater has it${metadata?.logUri ? `: ${metadata.logUri}` : '.'}`);
-  // Putting one back is waited for; a new one takes the best part of an hour, so only that it's been taken up is.
+  // Putting one back is waited for; a new one takes an hour and more, so only that it's been taken up is.
   const until = Date.now() + (what === 'undo' ? 15 * 60_000 : 90_000);
   while (Date.now() < until) {
     await sleep(Number(env.POLL_MS) || 5_000);
@@ -144,7 +144,7 @@ export async function run(env, args, io) {
     return say(`The updater stopped, and Admin → Updates says why${is.logUri ? ` (so does ${is.logUri})` : ''}.`), 1;
   }
   if (what === 'undo') return say('It\'s still being put back: look at Admin → Updates, or the updater\'s log above.'), 1;
-  say('It\'s going up: a few people first, then everyone over the next half an hour. Admin → Updates shows how it\'s doing, and it puts itself back if it\'s any worse.');
+  say('It\'s going up: a few people first, then everyone, over the best part of an hour. Admin → Updates shows how it\'s doing, and it puts itself back if it\'s any worse.');
   return 0;
 }
 

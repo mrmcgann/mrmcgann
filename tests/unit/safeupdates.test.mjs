@@ -89,6 +89,8 @@ select 4`);
 // ---- and the migrator that runs them allows the same outside a transaction, and starts one the same way
 {
   const cs = read('api/src/Tyrebiter.Api/Data/Migrator.cs');
+  const [wait, soon] = [Number(cs.match(/Patience\(int WaitMs = (\d+)/)?.[1]), Number(read('api/src/Tyrebiter.Api/Data/PublicCache.cs').match(/SoonMs = (\d+)/)?.[1])];
+  ok("a change to the database waits for less time than anyone's kept waiting for a new answer when there's one from a moment ago to give", wait >= 200 && wait + 150 <= soon);
   ok('the migrator knows one by the same first line', cs.includes(`public const string Outside = "${OUTSIDE}";`));
   const theirs = /\[GeneratedRegex\(@"\^\((.*)\) \?", RegexOptions\.IgnoreCase\)\]\n\s*private static partial Regex OutsideStatement/.exec(cs)?.[1].replace('(?<index>[a-z_][a-z0-9_]*)', '[a-z_][a-z0-9_]*');
   const ours = /if \(!\/\^\((.*)\)\\b\/i\.test\(one\(s\.text\)\)\)/.exec(read('scripts/safe-migrations.mjs'))?.[1];

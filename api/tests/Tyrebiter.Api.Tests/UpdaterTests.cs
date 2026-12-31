@@ -211,6 +211,27 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SomethingThatsOnlyJustBegunIsntLostInAllThatWentWellBefore()
+    {
+        await using var record = Record();
+        using var cloud = new FakeCloud();
+        await AskAsync(record);
+        await CountAsync("api", "api-1", 5000, 0, before: true);
+        await api.Database.RunAsync("insert into version_slots (at, service, version, asked, failed, times) values (now() - interval '5 minutes', 'api', 'api-2', 100000, 0, '{0,100000,0,0,0,0,0,0,0,0}')");
+        // everyone's been on it for ten minutes, and it's answered a hundred thousand things; then 8 of the next 400 fail
+        var asked = 0;
+        var heard = new Lost(record, () => false, clock: async (now) =>
+        {
+            if (!said.Any((s) => s.Contains("is kept running", StringComparison.Ordinal)) || ++asked == 1) return now.AddMinutes(-10);
+            if (asked == 2) await CountAsync("api", "api-2", 400, 8);
+            return now;
+        });
+        Assert.Equal(1, await RunAsync(cloud, heard, Options(new Pace { Settle = 0, Look = 0, Least = 0, Asked = 0, Most = 1, AfterDatabase = 0, Watch = 5, Poll = 1, Lost = 5, Database = 20, Start = 20 })));
+        Assert.Equal(("undone", "The API: 8 of its 400 answers failed (2%), and 0 of 5,000 of the version before's (none)."), ((await LastAsync()).Status, (await LastAsync()).Why));
+        Assert.Equal(("api-1 100", "web-1 100"), (cloud.On("api"), cloud.On("web")));
+    }
+
+    [Fact]
     public async Task OneServerThatStopsByItselfOrBothVersionsDoingItIsNobodysFault()
     {
         Assert.Null(Verdict.Stopping(1, 0));
@@ -358,8 +379,8 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
         Assert.StartsWith("The API: 90 of its 900", (await LastAsync()).Why, StringComparison.Ordinal);
     }
 
-    /// <summary>Our own record, out of reach from the moment <paramref name="lost"/> says so; and how many of a version's servers have stopped by themselves.</summary>
-    private sealed class Lost(UpdateRecord real, Func<bool> lost, Func<string, int>? gone = null) : IUpdateRecord
+    /// <summary>Our own record, out of reach from the moment <paramref name="lost"/> says so; how many of a version's servers have stopped by themselves; and what time it says it is.</summary>
+    private sealed class Lost(UpdateRecord real, Func<bool> lost, Func<string, int>? gone = null, Func<DateTimeOffset, Task<DateTimeOffset>>? clock = null) : IUpdateRecord
     {
         private T Reach<T>(Func<T> ask) => lost() ? throw new NpgsqlException("connection refused") : ask();
         public Task<JsonObject> AskAsync(JsonObject what, CancellationToken ct) => Reach(() => real.AskAsync(what, ct));
@@ -370,7 +391,7 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
         public Task<int> GoneAsync(string service, string version, DateTimeOffset from, CancellationToken ct) => Reach(() => gone is null ? real.GoneAsync(service, version, from, ct) : Task.FromResult(gone(version)));
         public Task<JsonArray> FaultsAsync(string release, DateTimeOffset from, CancellationToken ct) => Reach(() => real.FaultsAsync(release, from, ct));
         public Task<string?> DatabaseSaidAsync(DateTimeOffset from, CancellationToken ct) => Reach(() => real.DatabaseSaidAsync(from, ct));
-        public Task<DateTimeOffset> NowAsync(CancellationToken ct) => Reach(() => real.NowAsync(ct));
+        public Task<DateTimeOffset> NowAsync(CancellationToken ct) => Reach(async () => clock is null ? await real.NowAsync(ct) : await clock(await real.NowAsync(ct)));
         public Task PutBackAsync(string why, CancellationToken ct) => Reach(() => real.PutBackAsync(why, ct));
     }
 

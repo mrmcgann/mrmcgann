@@ -17,11 +17,12 @@ public sealed record Migration(string Version, string Name, string Sql)
 }
 
 /// <summary>
-/// How much a migration may hold anyone up, and how long it keeps trying: people are bidding while it runs. It waits a second for
-/// what it needs (everyone who wants the same thing after it is waiting too), lets go, and tries again a little later; and one that's
-/// had somebody waiting on it for two seconds is stopped, having changed nothing.
+/// How much a migration may hold anyone up, and how long it keeps trying: people are bidding while it runs. It waits half a second for
+/// what it needs (everyone who wants the same thing after it is waiting too, and that's less than a search or a page is given before it's
+/// answered from the last one kept: PublicCache), lets go, and tries again a little later; and one that's had somebody waiting on it for
+/// two seconds is stopped, having changed nothing.
 /// </summary>
-public sealed record Patience(int WaitMs = 1_000, int HoldMs = 2_000, int Tries = 40, int Holds = 3, int PauseMs = 1_000, int LongestPauseMs = 20_000);
+public sealed record Patience(int WaitMs = 500, int HoldMs = 2_000, int Tries = 40, int Holds = 3, int PauseMs = 1_000, int LongestPauseMs = 20_000);
 
 /// <summary>Something the database jobs won't do, in words for whoever runs them (nothing was changed).</summary>
 public sealed class DatabaseJobException(string message) : Exception(message);
@@ -280,7 +281,7 @@ public static partial class Migrator
             }
             catch (NpgsqlException)
             {
-                // nobody's looking on any more: it still waits no longer than a second for anything
+                // nobody's looking on any more: it still waits no longer than half a second for anything
             }
         }
 

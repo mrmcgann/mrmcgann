@@ -2,7 +2,7 @@
 // for Google that runs them (cloud.mjs), a stand-in for the edge in front, and people on it all the while (crowd.mjs). Good versions, and
 // bad ones of every kind. README.md says how to set it up, and what it found.
 //
-//   node --experimental-strip-types --no-warnings tests/updates/rehearse.mjs [good fails slower …] [--loud] [--keep]
+//   node --experimental-strip-types --no-warnings tests/updates/rehearse.mjs [good fails slower …] [--real] [--loud] [--keep]
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -15,8 +15,9 @@ import { Crowd } from './crowd.mjs';
 
 const args = process.argv.slice(2);
 const LOUD = args.includes('--loud'), KEEP = args.includes('--keep');
+const REAL = args.includes('--real'); // as slowly as a real one: an hour and a half and more, each
 const wanted = args.filter((a) => !a.startsWith('--'));
-const WORK = process.env.UPDATES_WORK || '/tmp/tyrebiter-updates';
+const WORK = process.env.UPDATES_WORK || `${ROOT}/web/dist/updates`; // (beside what's built, which git and the checks leave alone)
 const PG = { host: process.env.PGHOST || '/tmp', port: Number(process.env.PGPORT || 5432), user: process.env.PGUSER || 'postgres' };
 const FULL = process.env.UPDATES_DB || 'tyrebiter_updates'; // made once (README.md); each rehearsal has a copy of it
 const DB = `${FULL}_now`;
@@ -37,7 +38,7 @@ function another(from, to) {
   fs.cpSync(from, to, { recursive: true });
   const names = fs.readdirSync(`${to}/browser`).filter((f) => /-[\w-]{8}\.(?:js|css)$/.test(f));
   const turned = new Map(names.map((n) => [n, n.replace(/-([\w-]{8})\.(js|css)$/, (_, h, e) => `-${[...h].reverse().join('').replace(/^-/, 'Z')}.${e}`)]));
-  const all = new RegExp(names.map((n) => n.replace(/[.\-]/g, '\\$&')).join('|'), 'g');
+  const all = new RegExp(names.map((n) => n.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&')).join('|'), 'g');
   for (const f of fs.readdirSync(to, { recursive: true, withFileTypes: true })) {
     if (!f.isFile() || !/\.(?:m?js|css|html|json)$/.test(f.name)) continue;
     const file = path.join(f.parentPath, f.name), text = fs.readFileSync(file, 'utf8'), changed = text.replace(all, (n) => turned.get(n));
@@ -78,9 +79,11 @@ class Stage {
           image: 'api:old', command: ['dotnet', DLL], args: ['update', 'go'], cwd: path.dirname(DLL),
           env: {
             ...google, ConnectionStrings__Database: address_('tyrebiter_api'), Edge__Secret: EDGE_SECRET, Update__SiteUrl: `http://127.0.0.1:${EDGE}`,
-            // (the best part of an hour, in a minute or two)
-            Update__Pace__Settle: '4', Update__Pace__Look: '2', Update__Pace__Least: '12', Update__Pace__Asked: '10', Update__Pace__Most: '25', Update__Pace__AfterDatabase: '8', Update__Pace__Watch: '14', Update__Pace__Counted: '6',
-            Update__Pace__Poll: '200', Update__Pace__Lost: '20',
+            // (an hour and a half, in a few minutes)
+            ...(REAL ? {} : {
+              Update__Pace__Settle: '4', Update__Pace__Look: '2', Update__Pace__Least: '12', Update__Pace__Asked: '10', Update__Pace__Most: '25', Update__Pace__AfterDatabase: '8', Update__Pace__Watch: '14', Update__Pace__Counted: '6',
+              Update__Pace__Poll: '200', Update__Pace__Lost: '20',
+            }),
           },
         },
       },
@@ -111,7 +114,7 @@ class Stage {
     // members are numbered: the businesses first, then the others who can bid
     const [stores, buyers] = [Number(await s.one('select count(*) from stores')), Number(await s.one('select count(*) from profiles where authenticated_at is not null'))];
     s.buyers = [stores + 1, buyers - stores - 60];
-    s.auctions = (await s.db.query(`select id from lots where status = 'live' and method = 'auction' and id > $1 and ends_at > now() + interval '1 hour' order by id limit 60`, [LOT0])).rows.map((r) => Number(r.id));
+    s.auctions = (await s.db.query(`select id from lots where status = 'live' and method = 'auction' and id > $1 and ends_at > now() + interval '${REAL ? 4 : 1} hours' order by id limit 60`, [LOT0])).rows.map((r) => Number(r.id));
     return s;
   }
 
@@ -140,7 +143,7 @@ class Stage {
 
   /** Until the last update is over (or something else is so), or it's been too long. */
   async until(is, seconds) {
-    const end = Date.now() + seconds * 1000;
+    const end = Date.now() + seconds * 1000 * (REAL ? 60 : 1);
     while (Date.now() < end) { if (await is()) return true; await sleep(250); }
     return false;
   }
@@ -196,7 +199,7 @@ const REHEARSALS = {
     title: "One whose API won't start",
     images: { 'api:new': { env: { RELEASE: NEW, ...faulty('nostart') } } },
     async go(s) { await s.ship(); await s.over(); },
-    wants: { status: 'stopped', on: OLD, wrong: 0 },
+    wants: { status: 'stopped', on: OLD, wrong: 0, why: /wouldn't start, so nobody was sent to it/ },
   },
   drops: {
     title: 'One that leaves out something pages and apps go by',
@@ -355,7 +358,7 @@ async function rehearse(name) {
   await s.down();
   if (how) {
     say(`${how.status} in ${how.took} s${how.why ? `: ${how.why}` : ''}`);
-    say(`${how.asked} things asked for; ${how.wrong} went wrong${how.wrong ? ` (${Object.entries(how.kinds).map(([k, n]) => `${k} ×${n}`).join('; ')})` : ''}. The API's answers: half in ${how.api[0]} ms, 95% in ${how.api[1]}, the slowest ${how.api[2]}. ${how.bidsMade} bids: ${how.bids.join(', ')} ms.`);
+    say(`${how.asked} things asked for; ${how.wrong} went wrong${how.wrong ? ` (${Object.entries(how.kinds).map(([k, n]) => `${k} ×${n}`).join('; ')})` : ''}${how.kept ? `, and ${how.kept} came from a copy kept a moment before` : ''}. The API's answers: half in ${how.api[0]} ms, 95% in ${how.api[1]}, the slowest ${how.api[2]}. ${how.bidsMade} bids: ${how.bids.join(', ')} ms.`);
   }
   for (const w of wrong) say(`  WRONG  ${w}`);
   if (!wrong.length) say('  as it should be');
