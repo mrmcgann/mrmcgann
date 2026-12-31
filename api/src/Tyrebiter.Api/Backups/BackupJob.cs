@@ -221,7 +221,7 @@ public static class BackupJob
     // ---- put back, looked through, and done away with
 
     /// <summary>Google's newest, wherever it's kept, put back as a database of its own; what's done with it; and always done away with.</summary>
-    private static async Task<T> LookThroughAsync<T>(CityWorld world, BackupOptions options, string address, Func<JsonObject, string, int, Task<T>> look, CancellationToken ct)
+    private static async Task<JsonObject> LookThroughAsync(CityWorld world, BackupOptions options, string address, Func<JsonObject, string, int, Task<JsonObject>> look, CancellationToken ct)
     {
         var (here, there, of) = await WhereAsync(world, ct);
         var region = world.Region(world.Options.Copies ? there : here);
@@ -232,18 +232,29 @@ public static class BackupJob
         var name = $"{AlloyDb.Checking}{Stamp()}";
         world.Say($"Putting back \"{Last(newest)}\" as \"{name}\", to look through.");
         var began = Environment.TickCount64;
+        JsonObject? how = null;
         try
         {
             var at = await world.AlloyDb.PutBackAsync(newest["name"]!.ToString(), region, name, options.Processors, world.Options.Pace.Copy, null, ct);
             var there_ = new NpgsqlConnectionStringBuilder(address) { Host = at.Split(':')[0] };
             if (at.Split(':') is [_, var port]) there_.Port = int.Parse(port, CultureInfo.InvariantCulture);
             await using (var up = await UpAsync(there_.ConnectionString, ct)) { }
-            return await look(newest, there_.ConnectionString, (int)((Environment.TickCount64 - began) / 1000));
+            return how = await look(newest, there_.ConnectionString, (int)((Environment.TickCount64 - began) / 1000));
         }
         finally
         {
             try { await world.AlloyDb.DoneWithAsync(region, name, world.Options.Pace.Copy, CancellationToken.None); }
-            catch (Exception e) when (e is CloudException or HttpRequestException) { world.Say($"\"{name}\" couldn't be done away with, so it's costing us until it is: {e.Message}"); }
+            catch (Exception e) when (e is CloudException or HttpRequestException)
+            {
+                var left = $"\"{name}\" couldn't be done away with afterwards, so it's costing us until it is: {e.Message.TrimEnd('.')}.";
+                world.Say(left);
+                // (so our team hears of it, and it's tried again: whatever's been left behind is done away with first)
+                if (how is not null)
+                {
+                    how["ok"] = false;
+                    how["words"] = $"{how["words"]} But {left}";
+                }
+            }
         }
     }
 

@@ -436,12 +436,8 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
             Facts["seen"] = city == To;
         }
         if (gone) return;
-        try
-        {
-            await world.KeepAsync(From, going: false, () => MeanwhileAsync(ct), ct);
-            if (options.Processors > 0) await world.AlloyDb.SizeAsync(world.Region(From), Cluster(From), options.CopyProcessors, inCharge: false, Pace.Copy, () => MeanwhileAsync(ct), ct);
-        }
-        catch (CloudException e) { Say($"{Name(From)} couldn't all be put to rest, so it's costing us for nothing: {e.Message}"); }
+        try { await world.RestAsync(From, Cluster(From), () => MeanwhileAsync(ct), ct); }
+        catch (CloudException e) { Say($"{Name(From)} couldn't all be put to rest, so it's costing us for nothing until the daily look at it: {e.Message}"); }
     }
 
     // ---- when the city's gone
@@ -585,15 +581,19 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
         }
     }
 
-    /// <summary>A copy that's kept smaller than the one in charge has to be is made as big, once everyone's there: it's a moment's pause then, and a slow evening otherwise.</summary>
+    /// <summary>
+    /// A copy that's kept smaller than the one in charge has to be is made as big, once everyone's there: it's a moment's pause then, and a slow evening
+    /// otherwise. And it's given another beside it to carry on from if it stops, which no copy has, however big it was.
+    /// </summary>
     private async Task GrowAsync(CancellationToken ct)
     {
         if (options.Processors <= 0) return;
         var machine = await world.AlloyDb.InstanceAsync(world.Region(To), Cluster(To), options.Instance, ct);
-        if ((int?)machine?["machineConfig"]?["cpuCount"] is not { } now || now >= options.Processors) return;
-        await AtAsync("grow", $"{Name(To)}'s database is made as big as {Name(From)}'s was ({options.Processors} processors, from {now}).", ct);
-        try { await world.AlloyDb.SizeAsync(world.Region(To), Cluster(To), options.Processors, inCharge: true, Pace.Copy, () => MeanwhileAsync(ct), ct); }
-        catch (CloudException e) { Say($"It couldn't be made bigger, so do that by hand: {e.Message}"); Facts["small"] = now; }
+        if ((int?)machine?["machineConfig"]?["cpuCount"] is not { } now || (now >= options.Processors && AlloyDb.Spare(machine))) return;
+        var small = now < options.Processors;
+        await AtAsync("grow", small ? $"{Name(To)}'s database is made as big as {Name(From)}'s was ({options.Processors} processors, from {now})." : $"{Name(To)}'s database is given another beside it, to carry on from if it stops.", ct);
+        try { await world.AlloyDb.SizeAsync(world.Region(To), Cluster(To), Math.Max(now, options.Processors), inCharge: true, Pace.Copy, () => MeanwhileAsync(ct), ct); }
+        catch (CloudException e) { Say($"That couldn't be done, so do it by hand: {e.Message}"); Facts[small ? "small" : "alone"] = now; }
     }
 
     private static string Brisbane(DateTimeOffset at) => CityWorld.Brisbane(at);
@@ -635,8 +635,10 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
                 gone = true;
             }
         }
-        try { if (Step != "look") await world.KeepAsync(To, going: false, () => MeanwhileAsync(ct), ct); }
-        catch (CloudException e) { Say($"{Name(To)}'s servers couldn't be put back to sleep, so they're costing us for nothing: {e.Message}"); }
+        // (not when it looks as if everyone will have to be sent there after all. Its copy's left as big as it's been made, either way: whoever asked
+        // may well ask again in a minute. The daily look makes it small again, CityCare.cs)
+        try { if (Step != "look" && !gone) await world.KeepAsync(To, going: false, () => MeanwhileAsync(ct), ct); }
+        catch (CloudException e) { Say($"{Name(To)}'s servers couldn't be put back to sleep, so they're costing us for nothing until the daily look at them: {e.Message}"); }
         var words = $"{why.TrimEnd('.')}. " + (gone
             ? $"Everyone's still sent to {Name(From)}, but its database doesn't answer now: if all of {Name(From)}'s gone, ask for the other one (\"lost\")."
             : $"Nothing's changed: everyone's still in {Name(From)}.");

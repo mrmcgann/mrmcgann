@@ -118,7 +118,11 @@ export async function run(env, [what], io) {
     return done.succeededCount && move?.status === 'done' && move.to === to ? 0 : 1;
   }
   const look = await kept('look.json');
-  if (!look || Date.parse(look.at) < from - 60_000) return say('It didn\'t say what it found: the log above does.'), 1;
+  if (!look || Date.parse(look.at) < from) {
+    const move = await kept('move.json').catch(() => null);
+    if (move?.status === 'going') return say(`Everyone's being moved to ${name(move.to)} just now: look again once that's done.`), 1;
+    return say(move?.status === 'done' && Date.parse(move.seen) >= from ? `Everyone's just been moved to ${name(move.to)}: look again.` : 'It didn\'t say what it found: the log above does.'), 1;
+  }
   for (const p of look.problems) say(`  ${p}.`);
   say(look.problems.length ? `${name(look.other)} isn't ready.` : `${name(look.other)}'s ready to take over${look.behind != null ? `, ${(look.behind / 1000).toFixed(1)} seconds behind` : ''}.`);
   return look.problems.length ? 1 : 0;

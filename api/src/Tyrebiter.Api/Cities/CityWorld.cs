@@ -157,6 +157,17 @@ public sealed class CityWorld
         foreach (var (name, n) in Kept) await Servers(city).KeepAsync(name, going ? n : 0, Options.Pace.Wake, meanwhile, ct);
     }
 
+    /// <summary>
+    /// A city nobody's in left costing as little as it can while it's still ready for them: none of its servers kept going, and its database, while it's
+    /// only a copy, as small as one's kept. Whether the copy had to be made smaller.
+    /// </summary>
+    public async Task<bool> RestAsync(string city, string cluster, Func<Task>? meanwhile, CancellationToken ct)
+    {
+        await KeepAsync(city, going: false, meanwhile, ct);
+        return Options.Processors > 0 && AlloyDb.IsCopy(await AlloyDb.ClusterAsync(Region(city), cluster, ct))
+            && await AlloyDb.SizeAsync(Region(city), cluster, Options.CopyProcessors, inCharge: false, Options.Pace.Copy, meanwhile, ct);
+    }
+
     /// <summary>That city's servers and jobs told where its database is: a new version of the secret that says so, and new servers that have read it.</summary>
     public async Task PointAsync(string city, string address, CancellationToken ct)
     {

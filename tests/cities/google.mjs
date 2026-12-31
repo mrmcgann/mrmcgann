@@ -164,7 +164,7 @@ export class Google {
 
   // ---- the edge's list
 
-  fastly(req, path, raw, say, no) {
+  async fastly(req, path, raw, say, no) {
     if (req.headers['fastly-key'] !== 'a-key') return no(403, 'You are not authorized to perform this action');
     if (req.method === 'PUT') {
       const city = new URLSearchParams(raw.toString()).get('item_value');
@@ -173,6 +173,8 @@ export class Google {
       // (it's a moment before every one of its machines has read it)
       setTimeout(() => { const q = http.request({ ...this.edge, method: 'MOVE', path: `/${city}` }); q.on('error', () => {}); q.end(); }, 1200);
     }
+    // (slow, for whoever only wants to know: longer than it's waited for, and it's asked again)
+    else for (const until = Date.now() + 9_500; this.slow;) { if (Date.now() > until) return no(503, 'Service Unavailable'); await sleep(100); }
     return this.list ? say({ item_key: path.split('/').pop(), item_value: this.list }) : no(404, 'Record not found');
   }
 
@@ -248,6 +250,7 @@ export class Google {
     if (!c) return no(404, `Cluster ${key} not found`);
     const other = [...this.clusters.entries()].find(([k]) => c.copyOf === `${this.place(k.split('/')[0])}/clusters/${k.split('/')[1]}`);
     if (method === 'GET') return say(this.doc(key));
+    if (method === 'DELETE' && this.failDelete) { this.failDelete = false; return no(403, "Permission 'alloydb.clusters.delete' denied"); }
     if (method === 'DELETE') return say(this.begin(`${key} is deleted`, async () => { await c.postgres?.stop('immediate'); if (c.postgres) fs.rmSync(c.postgres.dir, { recursive: true, force: true }); this.clusters.delete(key); }));
     if (method === 'PATCH') return say(this.begin(`${key} is changed`, async () => { if (body.continuousBackupConfig) c.continuous = body.continuousBackupConfig.enabled; if (body.automatedBackupPolicy) c.nightly = body.automatedBackupPolicy.enabled; }));
     if (c.state !== 'READY') return no(400, `Cluster is in state ${c.state}`);
@@ -300,6 +303,7 @@ export class Google {
       }
       await c.postgres.start();
       c.cpus = body.machineConfig.cpuCount;
+      c.availability = body.availabilityType ?? c.availability;
       // (the line to a city goes to the one it uses, never to one that's only being looked through)
       if (!c.name.startsWith('check-')) this.moved?.(c.city, port);
     }));

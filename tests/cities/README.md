@@ -70,3 +70,14 @@ These were wrong in what we'd built, or thought we knew, and wouldn't have been 
 - **Two sealed in the same minute had one name**, so the second would have been written over the first.
 - **Keeping the backup city asleep would have made every update look slower than it was**: how many servers are always kept going is now said
   for each city, and a new version nobody's on yet had none of its own.
+
+And these by reading it all again once it was done. The rehearsals look for each of them now (what every one leaves costing, a look that's being
+made while everyone's moved, a copy kept as big as Sydney's, and one that Google won't delete):
+
+- **A move that was put back left Melbourne's copy as big as Sydney's database**, for as long as nobody noticed: nearly US$900 a month. The daily
+  look puts to rest whatever's been left going there.
+- **A copy kept as big as Sydney's took over with nothing beside it to carry on from if it stopped.** Only one that had to be made bigger was given
+  another.
+- **A daily look that was being made while everyone was moved could have stopped the clock of the city they'd just been moved to.** It changes
+  nothing once a move's begun.
+- **A backup that was put back to be looked through, and then couldn't be done away with, was only said to be costing us in a log** nobody reads.

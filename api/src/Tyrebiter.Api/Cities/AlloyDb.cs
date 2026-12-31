@@ -28,6 +28,9 @@ public sealed class AlloyDb(CloudApi google, CityOptions options)
     /// <summary>Whether it's a copy of another (SECONDARY) rather than the one that's written to.</summary>
     public static bool IsCopy(JsonObject? cluster) => cluster?["clusterType"]?.ToString() == "SECONDARY";
 
+    /// <summary>Whether a machine has another beside it, in another zone, to carry on from if it stops.</summary>
+    public static bool Spare(JsonObject? machine) => machine?["availabilityType"]?.ToString() == "REGIONAL";
+
     public async Task<IReadOnlyList<JsonObject>> ClustersAsync(string region, CancellationToken ct) =>
         [.. ((await google.AskAsync(HttpMethod.Get, $"{options.DatabaseUrl}/{Place(region)}/clusters", null, ct))["clusters"] as JsonArray ?? []).OfType<JsonObject>()];
 
@@ -70,7 +73,7 @@ public sealed class AlloyDb(CloudApi google, CityOptions options)
     public async Task<bool> SizeAsync(string region, string cluster, int processors, bool inCharge, int seconds, Func<Task>? meanwhile, CancellationToken ct)
     {
         var (now, kind) = (await InstanceAsync(region, cluster, options.Instance, ct), inCharge ? "REGIONAL" : "ZONAL");
-        if ((int?)now?["machineConfig"]?["cpuCount"] == processors && now["availabilityType"]?.ToString() == kind) return false;
+        if ((int?)now?["machineConfig"]?["cpuCount"] == processors && Spare(now) == inCharge) return false;
         await google.WaitAsync(options.DatabaseUrl, await google.AskAsync(HttpMethod.Patch, $"{At(region, cluster)}/instances/{options.Instance}?updateMask=machineConfig.cpuCount,availabilityType",
             new JsonObject { ["machineConfig"] = new JsonObject { ["cpuCount"] = processors }, ["availabilityType"] = kind }, ct), seconds, meanwhile, ct);
         return true;

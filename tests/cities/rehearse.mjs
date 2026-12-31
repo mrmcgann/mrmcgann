@@ -118,18 +118,52 @@ async function backup(s, city, kind, { code = 0, says } = {}) {
   return it;
 }
 
+/** How big each city's database is, and whether it has another beside it. */
+const sizes = (w) => [...w.google.clusters.values()].map((c) => `${c.city} ${c.cpus} ${c.availability}`).join(', ');
+
+/** The services a city's keeping servers going for. */
+const awake = (w, city) => Object.values(w.clouds[city].services).filter((x) => w.clouds[city].kept(x)).map((x) => x.name);
+
+/**
+ * How it's all left: where everyone is, a database as big as it has to be with another beside it, its servers kept going and its clock; and in the
+ * other city nothing that costs us for nothing, only a small copy.
+ */
+function left(w, here, marker) {
+  const wrong = [];
+  for (const c of ['sydney', 'melbourne']) {
+    if (w.cities[c].gone) continue;
+    const db = w.google.clusters.get(`${w.cities[c].region}/${marker.clusters[c]}`), is = db && `${db.cpus} ${db.availability}`;
+    if (c === here ? is !== '4 REGIONAL' : db?.copyOf && is !== '2 ZONAL') wrong.push(`${c}'s database is left ${is}`);
+    if (c !== here && awake(w, c).length) wrong.push(`${c}'s ${awake(w, c).join(', ')} are kept going, and nobody's there`);
+    if (c === here && awake(w, c).length !== 3) wrong.push(`${awake(w, c).join(', ') || 'none'} of ${c}'s are kept going, and everyone's there`);
+    const on = [...w.google.jobs.values()].filter((j) => j.city === c && j.state === 'ENABLED').length;
+    if (on !== (c === here ? 3 : 0)) wrong.push(`${on} of ${c}'s clocks are going`);
+  }
+  return wrong;
+}
+
 const REHEARSALS = {
   over: {
     title: 'Everyone moved to Melbourne and back, with nothing lost',
     async go(s) {
+      const { w } = s;
+      // (the daily look's being made at the same moment, and what it asks something is slow to answer: by the time it gets to whose clock's going, and what
+      // can be put to rest, everyone's been moved. It gets in nobody's way)
+      w.google.slow = true;
+      const look = w.ask('check');
       await asked(s, 'over', { WHY: 'A rehearsal of it' });
+      w.google.slow = false;
+      const { code, told } = await look;
+      if (code !== 1 || !/Everyone's just been moved to Melbourne/.test(told.at(-1))) s.wrong.push(`the look that was overtaken ended ${code}: ${told.at(-1)}`);
       s.there = await s.after('melbourne');
       await sleep(8_000);
-      const sizes = () => [...s.w.google.clusters.values()].map((c) => `${c.city} ${c.cpus} ${c.availability}`).join(', ');
-      if (sizes() !== 'sydney 2 ZONAL, melbourne 4 REGIONAL') s.wrong.push(`the databases are ${sizes()} with everyone in Melbourne`);
-      await asked(s, 'over', { WHY: 'And back again' });
+      s.wrong.push(...left(w, 'melbourne', w.google.kept('in-charge.json')));
+      if (sizes(w) !== 'sydney 2 ZONAL, melbourne 4 REGIONAL') s.wrong.push(`the databases are ${sizes(w)} with everyone in Melbourne`);
+      const back = asked(s, 'over', { WHY: 'And back again' });
+      if (!await w.until(() => w.google.kept('move.json')?.step === 'wake', 60)) s.wrong.push('it never began to wake Sydney');
+      await asked(s, 'check', {}, { code: 1, says: /Everyone's being moved to Sydney just now/ });
+      await back;
       s.back = await s.after('sydney');
-      if (sizes() !== 'sydney 4 REGIONAL, melbourne 2 ZONAL') s.wrong.push(`the databases are ${sizes()} with everyone home again`);
     },
     wants: { city: 'sydney' },
   },
@@ -230,6 +264,10 @@ const REHEARSALS = {
       await half.in('tyrebiter', 'begin; set local session_replication_role = replica; delete from bids where id % 2 = 0; commit');
       await half.stop();
       await backup(s, 'melbourne', 'restored', { code: 1, says: /it has [\d,]+ bids, and there are [\d,]+ now/ });
+      // (one that couldn't be done away with is said to be costing us, and whatever's tried next does away with it first)
+      w.google.failDelete = true;
+      await backup(s, 'sydney', 'opened', { code: 1, says: /each the same as when it was sealed\. But "check-\S+" couldn't be done away with afterwards, so it's costing us/ });
+      await backup(s, 'sydney', 'opened', { says: /each the same as when it was sealed/ });
       // (nothing that was put back to be looked through is left behind, costing us)
       const left = [...w.google.clusters.keys()].filter((k) => k.includes('/check-'));
       if (left.length) s.wrong.push(`${left.join(', ')} still there`);
@@ -257,6 +295,8 @@ const REHEARSALS = {
 
   cut: {
     title: 'Sydney cut off from everything, but still going inside',
+    // (with a copy kept as big as Sydney's: one has nothing beside it to carry on from, however big it is, until it's in charge)
+    world: { copyCpus: 4, city: { City__CopyProcessors: '4' } },
     async go(s) {
       const { w } = s;
       s.gone = Date.now();
@@ -278,8 +318,10 @@ const REHEARSALS = {
       await sleep(8_000);
       const it = await w.says('sydney');
       if (it?.in_charge !== false || !/Melbourne's in charge/.test(it?.why ?? '')) s.wrong.push(`with the line mended, Sydney says ${JSON.stringify(it)}`);
+      // the next day's look: what was left going there is put to rest, and it says there's no copy to go home to
+      await asked(s, 'check', {}, { code: 1, says: /The database in Sydney isn't a copy/ });
     },
-    wants: { city: 'melbourne', behind: 4, left: true },
+    wants: { city: 'melbourne', behind: 4 },
   },
 
   stops: {
@@ -348,6 +390,10 @@ const REHEARSALS = {
       s.there = await s.after('sydney');
       const m = (await s.w.rows('sydney', 'select status, words from city_moves order by id desc limit 1'))[0];
       if (m?.status !== 'stopped' || !/couldn't change places/.test(m.words)) s.wrong.push(`it's written down as ${JSON.stringify(m)}`);
+      // (Melbourne's copy had been made as big as Sydney's for it: the next day's look makes it small again, or it'd cost as much from here on)
+      if (sizes(s.w) !== 'sydney 4 REGIONAL, melbourne 4 REGIONAL') s.wrong.push(`the databases are ${sizes(s.w)} once it was put back`);
+      await asked(s, 'check', {}, { says: /Melbourne's ready to take over/ });
+      s.wrong.push(...left(s.w, 'sydney', s.w.google.kept('in-charge.json')));
       // (and there's nothing to stop it being asked for again)
       await asked(s, 'over', { WHY: 'Another go at it' });
       await s.after('melbourne');
@@ -378,6 +424,7 @@ const REHEARSALS = {
       await db.query(`insert into updates (release, asked_by, status, seen_at) values (repeat('b', 40), 'the rehearsal', 'going', now())`);
       await asked(s, 'over', { WHY: 'A rehearsal of it' }, { code: 1, says: /new version is going up/ });
       await db.query(`update updates set status = 'done', ended_at = now()`);
+      await asked(s, 'check', {}, { says: /Melbourne's ready to take over/ });
       await s.after('sydney');
     },
     wants: { city: 'sydney', press: 0 },
@@ -460,7 +507,7 @@ async function rehearse(name) {
       if (before.given.length) s.wrong.push(`${before.given.length} numbers people had been given are somebody else's now: ${JSON.stringify(before.given.slice(0, 3))}`);
       if (how.lostFrom > (s.behind ?? wants.behind ?? 0)) s.wrong.push(`something told ${how.lostFrom} seconds before it went was lost`);
     }
-    for (const c of ['sydney', 'melbourne']) { const on = [...w.google.jobs.values()].filter((j) => j.city === c && j.state === 'ENABLED').length; if (!w.cities[c].gone && on !== (c === wants.city ? 3 : 0) && !(wants.left && c !== wants.city)) s.wrong.push(`${on} of ${c}'s clocks are going`); }
+    s.wrong.push(...left(w, wants.city, now));
     if (w.google.list !== wants.city && w.google.list) s.wrong.push(`the edge's list says ${w.google.list}`);
     if (r.more) await r.more(s);
   } catch (e) {

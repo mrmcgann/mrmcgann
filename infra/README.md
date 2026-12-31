@@ -370,9 +370,11 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       on asking Sydney's servers how they are, so they don't sleep meanwhile.)
 
       **When the daily look finds something** (Site health says it in these words), what to do about each:
-      - *its database doesn't say it's in charge*, *the edge's list sends people to* the other one: a move that stopped half way. Run *over* again,
-        for the same city: it carries on from where it was. If no move's half way (Admin → Backup city), somebody changed one of them by hand,
-        and has to change it back (at Fastly it's `in_charge` in the service's dictionary `cities`).
+      - *a move to* the other one *stopped half way*: its job gave up, however often it was started again. Ask for the same one again (*over* or
+        *lost*), for the same city: it carries on from where it was. Nothing's changed there by the daily look until it's done.
+      - *its database doesn't say it's in charge*, *the edge's list sends people to* the other one: the same, or, if no move's half way (Admin →
+        Backup city), somebody changed one of them by hand, and has to change it back (at Fastly it's `in_charge` in the service's dictionary
+        `cities`).
       - *there's no copy of the database*, *the database there isn't a copy*: run *again*, which makes one.
       - *its copy is more than 60 seconds behind*: look again in an hour. One that stays behind can't keep up with what's written here: give it
         more processors (`backup_cpus`).
@@ -383,8 +385,11 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       - *the edge's list and token aren't set*: the first of the steps above.
       - *its clock is stopped*, *some*, or *missing*: in the city everyone's in, set Cloud Scheduler's three jobs going (step 8); one that's missing
         is made by `terraform apply`.
-      - *couldn't be looked at*, *couldn't be asked*: Google or Fastly didn't answer, or wouldn't let it, and what they said is beside it. Once is
-        nothing: *check* looks again now.
+      - *couldn't be put to rest*: its servers are still being kept going, or its copy's still as big as the database people are using, so it costs as
+        much. (A move that was put back leaves the copy big, for whoever asks again in a minute; the next look makes it small.) What Google said is
+        beside it: *check* tries again now.
+      - *couldn't be looked at*, *couldn't be looked for*, *couldn't be asked*: Google or Fastly didn't answer, or wouldn't let it, and what they said
+        is beside it. Once is nothing: *check* looks again now.
     - **Google itself gone, or our account with it** (`backup_store`, `backup_owner_key`): everything in the database, sealed on our side, sent
       to another company every night.
       1. **A key only a person has**: on a computer of your own, `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -aes-256-cbc

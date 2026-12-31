@@ -9,7 +9,9 @@ namespace Tyrebiter.Api.Cities;
 /// Looking after the city nobody's in, so it's ready if it's ever needed (the job "city", run there):
 /// <para>
 /// <b>check</b>, once a day: that its database is a copy of the one people are using, and how far behind it is; that its servers run the same
-/// versions, start, and answer; that the edge and the clocks are as they should be. What it can put right it does; the rest is Site health's to say.
+/// versions, start, and answer; that nothing there's been left going that costs us for nothing; that the edge and the clocks are as they should be.
+/// What it can put right it does; the rest is Site health's to say. A move can be asked for while it's looking, and never waits for it: it changes
+/// nothing once there's one.
 /// </para>
 /// <para>
 /// <b>again</b>: a new copy of the database made there, once a city that was lost is back (its old one stays as it is, for a person to look
@@ -38,6 +40,9 @@ public sealed class CityCare(CityWorld world)
                 problems.Add($"{what}: {e.Message.TrimEnd('.')}");
             }
         }
+
+        if (await OvertakenAsync(marker, ct)) throw new CityStopException(Later);
+        if (await MovingAsync(ct) is { } half) problems.Add($"A move to {Name(half["to"]!.ToString())} stopped half way, and nobody's carried on with it");
 
         if (!string.Equals(await world.Databases.AskAsync(here, "select city_now($1)", [here], ct), $"here {marker.Turn}", StringComparison.Ordinal))
             problems.Add($"{Name(here)}'s database doesn't say it's in charge at turn {marker.Turn}, which is what's kept outside both");
@@ -79,7 +84,7 @@ public sealed class CityCare(CityWorld world)
         // its servers: the same versions, and they start and answer (asking wakes them; they go back to sleep by themselves)
         await TryAsync($"{Name(there)}'s servers couldn't be looked at", async () =>
         {
-            var changed = await world.SameAsync(here, there, null, ct);
+            var changed = await StillAsync(marker, ct) ? await world.SameAsync(here, there, null, ct) : [];
             if (changed.Count > 0) facts["changed"] = new JsonArray([.. changed.Select((x) => (JsonNode)x)]);
             // (with no database there they've nothing to answer with)
             if (!standing) return;
@@ -99,10 +104,22 @@ public sealed class CityCare(CityWorld world)
         {
             if (await world.Clocks.SaysAsync(here, ct) is var ours and not "going") problems.Add($"{Name(here)}'s clock is {ours}");
             // (one that was lost comes back with its clock going, and is told each minute that it isn't in charge)
-            if (await world.Clocks.SaysAsync(there, ct) is "going" or "some") await world.Clocks.SetAsync(there, going: false, ct);
-            else if (await world.Clocks.SaysAsync(there, ct) is var theirs and not "stopped") problems.Add($"{Name(there)}'s clock is {theirs}");
+            if (await world.Clocks.SaysAsync(there, ct) is var theirs and not "stopped")
+            {
+                if (theirs is not ("going" or "some")) problems.Add($"{Name(there)}'s clock is {theirs}");
+                else if (await StillAsync(marker, ct)) await world.Clocks.SetAsync(there, going: false, ct);
+            }
         });
 
+        // (a move that was put back, or a city that's come back, leaves it as ready as the one people are using, and it costs as much)
+        await TryAsync($"{Name(there)} couldn't be put to rest", async () =>
+        {
+            if (!await StillAsync(marker, ct) || !await world.RestAsync(there, cluster, null, ct)) return;
+            facts["processors"] = options.CopyProcessors;
+            world.Say($"{Name(there)}'s copy had been left as big as the one people are using: it's small again ({options.CopyProcessors} processors).");
+        });
+
+        if (await OvertakenAsync(marker, ct)) throw new CityStopException(Later);
         facts["problems"] = new JsonArray([.. problems.Select((x) => (JsonNode)x)]);
         await world.Databases.AskAsync(here, "select city_checked($1)::text", [facts], ct);
         facts["at"] = CityWorld.Time(DateTimeOffset.UtcNow);
@@ -112,6 +129,23 @@ public sealed class CityCare(CityWorld world)
             : $"{Name(there)} isn't ready:\n  {string.Join("\n  ", problems)}");
         return problems;
     }
+
+    private const string Later = "Everyone's being moved just now, or has just been, so this look's left for later.";
+
+    /// <summary>A move that isn't finished, whether or not anything's still doing it.</summary>
+    private async Task<JsonObject?> MovingAsync(CancellationToken ct) => (await world.Store.ReadAsync(CityStore.Moving, ct))?.Value is { } m && m["status"]?.ToString() == "going" ? m : null;
+
+    private async Task<bool> SameTurnAsync(Marker marker, CancellationToken ct) => (await world.MarkerAsync(ct)).Marker is { } now && now.City == marker.City && now.Turn == marker.Turn;
+
+    /// <summary>
+    /// Whether nobody's in the other city yet, or on their way there: asked just before anything's changed that would get in the way of a move that's
+    /// been begun, or done, since this look was (or of one that's stopped half way, and is to be carried on with).
+    /// </summary>
+    private async Task<bool> StillAsync(Marker marker, CancellationToken ct) => await MovingAsync(ct) is null && await SameTurnAsync(marker, ct);
+
+    /// <summary>Whether somebody's moving everyone now, or has since this look began: what it finds is how things were.</summary>
+    private async Task<bool> OvertakenAsync(Marker marker, CancellationToken ct) => !await SameTurnAsync(marker, ct)
+        || (await MovingAsync(ct) is { } m && DateTimeOffset.UtcNow - DateTimeOffset.Parse(m["seen"]!.ToString(), CultureInfo.InvariantCulture) < TimeSpan.FromSeconds(options.Pace.Unheard));
 
     /// <summary>The very first look: the city whose database can be written to is the one in charge. Said in the database, and outside both.</summary>
     private async Task<Marker> FirstAsync(CancellationToken ct)

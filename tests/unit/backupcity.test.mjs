@@ -147,10 +147,12 @@ const cs = (name) => read(`api/src/Tyrebiter.Api/${name}.cs`);
     [/database doesn't say it's in charge/, "its database doesn't say it's in charge"], [/^There's no backup of the database kept/, "there's no backup of the database kept there"], [/^The newest backup kept/, 'the newest backup kept there is more than 30 hours old'],
     [/^There's no copy of the database/, "there's no copy of the database"], [/isn't a copy/, "the database there isn't a copy"], [/seconds behind/, 'its copy is more than 60 seconds behind'], [/^(\{char\.ToUpperInvariant\(why\[0\]\)\}\{why\[1\.\.\]\})?$/, "there wasn't ready"],
     [/don't say which city/, "its servers don't say which city they're in"], [/servers think they're in \\"/, "think they're in"], [/in charge as well/, 'in charge as well'], [/list and token aren't set/, "the edge's list and token aren't set"],
-    [/^The edge's list sends people to/, "the edge's list sends people to"], [/'s clock is/, 'its clock is stopped'],
+    [/^The edge's list sends people to/, "the edge's list sends people to"], [/'s clock is/, 'its clock is stopped'], [/^A move to /, 'stopped half way'],
   ];
+  const tries = [...care.matchAll(/TryAsync\(\$?"[^"]*?(couldn't be (?:looked at|looked for|asked|[a-z ]+?))(?: where [^"]*)?", async/g)].map((m) => m[1]);
   const lost = finds.filter((w) => !found.some(([rx]) => rx.test(w)));
   ok('the guide: what to do about everything the daily look can find', finds.length >= 14 && !lost.length && found.every(([rx, said]) => finds.some((w) => rx.test(w)) && list.includes(said)), JSON.stringify([finds.length, lost, found.filter(([rx, said]) => !finds.some((w) => rx.test(w)) || !list.includes(said)).map(([, said]) => said)]));
+  ok('the guide: and about everything it can fail to do', tries.length === 8 && tries.every((t) => list.includes(`*${t}*`)), JSON.stringify(tries));
   ok('the guide: and by the limits it really goes by', /public int CatchUp \{ get; set; \} = 60;/.test(cs('Cities/CityOptions')) && /public int Old \{ get; set; \} = 30;/.test(cs('Cities/CityOptions')) && /"backup_cpus"/.test(read('infra/variables.tf')) && /in_charge/.test(read('infra/fastly.tf')));
   // what everything that goes wrong sends somebody to read is there, by the name it's called
   for (const [where, text] of [['the job', cs('Cities/Mover')], ['what the look says', cs('Cities/CityCare')], ['the backups', cs('Backups/BackupJob')], ['the button', read('scripts/cities.mjs')]])
