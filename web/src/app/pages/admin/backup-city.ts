@@ -85,6 +85,7 @@ const BUSY = 2_000, QUIET = 60_000;
               @else if (owner()) {
                 <tb-staff-action action="city-move" [payload]="{ to: other() }" [label]="w.move(name(other()))" tone="dark" [field]="{ name: 'why', placeholder: w.moveWhy }" testid="city-move-btn" (done)="after($event)" />
               } @else { <span data-testid="city-owners">{{ w.owners }}</span> }
+              <span class="muted" data-testid="city-hurry">{{ w.hurry(name(here())) }}</span>
             }
             <span class="muted" data-testid="city-gone">{{ w.gone(name(here())) }}</span>
           </div>

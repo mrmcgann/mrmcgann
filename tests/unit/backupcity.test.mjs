@@ -169,6 +169,8 @@ const cs = (name) => read(`api/src/Tyrebiter.Api/${name}.cs`);
   ok('the button: nothing typed is ever part of a command', !/run:.*\$\{\{/.test(y) && /permissions:\n  contents: read\n  id-token: write\n/.test(y));
   const alone = /^concurrency:\n  group: cities-\$\{\{ \((.+?)\) && github\.run_id \|\| 'look' \}\}\n  cancel-in-progress: false$/m.exec(y)?.[1] ?? '';
   ok("the button: a move never waits for a look, or another move, that GitHub's still watching", ['over', 'lost'].every((x) => alone.includes(`startsWith(inputs.do, '${x}')`) && options.includes(x)) && !/check|again/.test(alone), alone);
+  const page = read('src/lib/cityWords.ts');
+  ok('the button: what our own page says to press is there', ['over', 'lost'].every((x) => page.includes(`Run workflow → ${x}`) && options.includes(x)) && page.includes('with "anyway" ticked') && /^      anyway:$/m.test(y));
   ok('the button: only from main', read('infra/cities.tf').includes('.github/workflows/cities.yml@refs/heads/main'));
   const runs = re.split('jobs:')[0].split('pull_request:').map((x) => [...x.matchAll(/^      - ([^"\s]+)$/gm)].map((m) => m[1])), twice = runs;
   ok('rehearsed: when anything it would tell on changes, on a pull request as on main', twice[0].join() === twice[1].join() && twice[0].length > 6 && runs[0].every((p) => fs.existsSync(new URL(`../../${p.replace(/\/\*\*$/, '')}`, import.meta.url))), runs.join());

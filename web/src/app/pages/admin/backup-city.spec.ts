@@ -44,6 +44,7 @@ describe('Backup city (migration 179)', () => {
     expect(text('city-other')).toContain("Melbourne's ready to take over");
     expect(text('city-behind')).toBe('Its copy of the database is less than a second behind.');
     expect(q('city-going')).toBeNull();
+    expect(text('city-hurry')).toContain('Actions → Backup city → Run workflow → over, with "anyway" ticked');
     expect(text('city-gone')).toContain('Actions → Backup city → Run workflow → lost');
   });
 
@@ -92,6 +93,7 @@ describe('Backup city (migration 179)', () => {
     expect(p.text('city-from-backup')).toContain('only a backup from');
     expect(p.q('city-move-btn')).toBeNull();
     expect(p.text('city-move-backup')).toContain("It's for when this city has gone.");
+    expect(p.q('city-hurry')).toBeNull();
     TestBed.resetTestingModule();
     const never = await open(page({ check: null }));
     expect(never.text('city-other')).toContain("Nobody's looked at Melbourne yet");

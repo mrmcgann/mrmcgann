@@ -75,7 +75,8 @@ export const CITY_PAGE = {
   move: (city: string) => `Move everyone to ${city}`,
   moveWhy: "Why?",
   owners: "Only an owner can move everyone.",
-  gone: (city: string) => `If ${city} itself goes down, this page goes with it. On GitHub (the website or the phone app): Actions → Backup city → Run workflow → lost. Put a notice on the status page there too.`,
+  hurry: (city: string) => `If it can't wait, because Google says ${city}'s in trouble, do it from GitHub instead (the website or the phone app): Actions → Backup city → Run workflow → over, with "anyway" ticked. That doesn't wait for auctions about to close.`,
+  gone: (city: string) => `If ${city} itself goes down, this page goes with it. On GitHub: Actions → Backup city → Run workflow → lost. Put a notice on the status page there too.`,
   // one that's going
   goingTitle: (from: string, to: string) => `Moving everyone from ${from} to ${to}`,
   goneTitle: (from: string, to: string) => `${from} has gone: switching to ${to}`,
