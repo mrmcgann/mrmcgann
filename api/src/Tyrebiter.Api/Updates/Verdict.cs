@@ -118,6 +118,13 @@ public static class Verdict
         now <= each || now <= before * 2 ? null
         : $"it keeps stopping by itself: {Count(now)} of its servers have gone without being told to, and {(before == 0 ? "none" : Count(before))} of the version before's";
 
+    /// <summary>
+    /// What there is to add when Google's counted answers that failed and its own servers haven't (the most of them): a server that stops
+    /// takes what it was doing with it, so whoever has to put it right knows where to look.
+    /// </summary>
+    public static string Uncounted(long google, long own) => own * 2 >= google ? ""
+        : $" Its own servers haven't counted {(own == 0 ? "any" : "most")} of them, so they'll have stopped half way, or been too long answering.";
+
     /// <summary>How likely it is that something expected <paramref name="expected"/> times happens this often or more, by chance alone (Poisson).</summary>
     public static double AtLeast(long times, double expected)
     {

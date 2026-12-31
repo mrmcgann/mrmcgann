@@ -428,6 +428,7 @@ public sealed class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, U
     {
         var least = long.MaxValue;
         var words = new List<string>();
+        var own = new Dictionary<string, long>();
         try
         {
             var time = await NowAsync(ct);
@@ -444,6 +445,7 @@ public sealed class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, U
                     was = together ? await record.AnswersAsync(service, Revision("old", service)!, since, null, ct) : await record.AnswersAsync(service, Revision("old", service)!, Started.AddMinutes(-60), Started, ct);
                     if (Verdict.Failing(now, was, together) is { } failing) throw new PutBackException($"{Upper(Name(service))}: {failing}.");
                 }
+                own[service] = now.Failed;
                 // (how long a price is waited for says nothing about how quick the live service is)
                 if (service != "live" && Verdict.Slower(now, was, together) is { } slower)
                 {
@@ -489,7 +491,7 @@ public sealed class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, U
                     {
                         var now = await cloud.CountedAsync(service, Revision("new", service)!, from, Now, ct);
                         var was = await cloud.CountedAsync(service, Revision("old", service)!, together ? from : Started.AddMinutes(-60), together ? Now : Started, ct);
-                        if (Verdict.Failing(now, was, together) is { } why) throw new PutBackException($"{Upper(Name(service))}, as Google counts it: {why}.");
+                        if (Verdict.Failing(now, was, together) is { } why) throw new PutBackException($"{Upper(Name(service))}, as Google counts it: {why}.{Verdict.Uncounted(now.Failed, own.GetValueOrDefault(service))}");
                     }
                     catch (CloudException e)
                     {

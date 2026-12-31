@@ -36,29 +36,32 @@ asked to be noticed twenty times as quickly, with a few dozen things asked for a
 
 ## How each went
 
-On GitHub's machines, 31 December 2026, twenty times as quickly as a real one goes. 190,357 things were asked for in all, and only the bad ones lost
-any of them: 61, before they were noticed.
+On GitHub's machines, 31 December 2026, twenty times as quickly as a real one goes. 196,065 things were asked for in all, and only the bad ones lost
+any of them: 63, before they were noticed.
 
 | What went up | How it ended | In | Things people asked for | That went wrong |
 | --- | --- | --- | --- | --- |
-| A good version, with a change to the database | Everyone's on it | 3 min 32 s | 16,154 | None |
-| One whose API can't answer 1 in 10 | Put back | 39 seconds | 3,582 | 2 |
-| One that's fine until it's been up a while, then can't answer 1 in 4 | Put back | 1 min 38 s | 7,554 | 42 |
-| One whose API takes 0.7 seconds longer over everything | Put back | 2 min 52 s | 10,415 | None |
-| One whose API stops by itself while people are on it | Put back | 1 min 19 s | 6,282 | 9 |
-| One where something new goes wrong behind answers that look fine | Put back | 23 seconds | 2,312 | None |
-| One whose API won't start | Stopped, with nobody on it | A second | 683 | None |
-| One that leaves out something pages and apps go by | Stopped, with nobody on it | 15 seconds | 1,744 | None |
-| One whose change to the database can't be made | Stopped, with nobody on it | A second | 720 | None |
-| A change to a busy table while somebody else has hold of it | Everyone's on it | 4 min 2 s | 17,880 | None |
-| One whose website can't draw 1 page in 5 | Put back | 2 min 47 s | 12,982 | 6 |
-| One whose website's fine until it's been up a while, then can't draw 1 page in 3 | Put back | 2 min 50 s | 13,132 | 2 |
-| One whose website's scripts were never put up | Put back | 1 min 42 s | 7,994 | None |
-| A good one, whose updater is stopped half way | Everyone's on it | 3 min 16 s | 14,831 | None |
-| Put back by hand, from GitHub, half way up | Put back | 1 min 34 s | 7,330 | None |
-| Put back by hand a while after it was done | Put back | 3 min 48 s | 17,233 | None |
-| A good one, while Google's own controls can't be reached for a while | Everyone's on it | 4 min 1 s | 18,102 | None |
-| The same version with a setting changed | Everyone's on it | 7 min 6 s | 31,427 | None |
+| A good version, with a change to the database | Everyone's on it | 3 min 36 s | 16,378 | None |
+| One whose API can't answer 1 in 10 | Put back | 45 seconds | 4,041 | 4 |
+| One that's fine until it's been up a while, then can't answer 1 in 4 | Put back | 1 min 36 s | 7,548 | 50 |
+| One whose API takes 0.7 seconds longer over everything | Put back | 2 min 59 s | 10,610 | None |
+| One whose API stops by itself while people are on it | Put back | 39 seconds | 3,489 | 3 |
+| One where something new goes wrong behind answers that look fine | Put back | 23 seconds | 2,344 | None |
+| One whose API won't start | Stopped, with nobody on it | 10 seconds | 1,415 | None |
+| One that leaves out something pages and apps go by | Stopped, with nobody on it | 15 seconds | 1,622 | None |
+| One whose change to the database can't be made | Stopped, with nobody on it | A second | 727 | None |
+| A change to a busy table while somebody else has hold of it | Everyone's on it | 4 min 18 s | 19,352 | None |
+| One whose website can't draw 1 page in 5 | Put back | 2 min 5 s | 9,787 | None |
+| One whose website's fine until it's been up a while, then can't draw 1 page in 3 | Put back | 3 min 4 s | 14,240 | 6 |
+| One whose website's scripts were never put up | Put back | 2 min 3 s | 9,625 | None |
+| A good one, whose updater is stopped half way | Everyone's on it | 3 min 22 s | 15,459 | None |
+| Put back by hand, from GitHub, half way up | Put back | 2 min 39 s | 12,184 | None |
+| Put back by hand a while after it was done | Put back | 3 min 57 s | 17,849 | None |
+| A good one, while Google's own controls can't be reached for a while | Everyone's on it | 3 min 47 s | 17,156 | None |
+| The same version with a setting changed | Everyone's on it | 7 min 11 s | 32,239 | None |
+
+A good one, with a change to the database, has gone up as slowly as a real one does too (`--real`): an hour and a quarter, half an hour of it
+the watch at the end. 330,190 things were asked for and 25,002 bids made while it did, and nothing went wrong for anybody.
 
 What each said as it went is kept on GitHub for a fortnight ("updates-rehearsed", on the run's page).
 
@@ -74,7 +77,8 @@ These were wrong in what we'd built, and wouldn't have been found by reading it:
   many took longer than they should, which forty can tell.
 - **One whose API kept stopping by itself went all the way up.** A server that stops can't count what it was doing, and Google starts
   another so quickly that hardly anybody's told anything went wrong. Every server now says it's still here every few seconds, so two that
-  go without having been told to are enough.
+  go without having been told to are enough. Google counts what they took with them as failed, a few minutes later: when that's seen first,
+  why it was put back says that its own servers hadn't counted them, so whoever has to mend it knows where to look.
 - **The same version handed over twice went up twice.**
 - **A search could be answered from a copy kept a moment before while a busy table was being changed.** The change waited up to a second for its
   turn, and everyone who wanted that table waited behind it. It now waits half a second, which is less than a search is given before that happens.

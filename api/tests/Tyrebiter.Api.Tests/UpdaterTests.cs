@@ -204,7 +204,8 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
             "slower" => "The API is slower: half of its answers take up to 600 milliseconds, and the version before's 38 milliseconds.",
             "faults" => "Something new went wrong 4 times on our servers: NullReferenceException: Nothing there (/api/home).",
             "stopping" => "The API: it keeps stopping by itself: 2 of its servers have gone without being told to, and none of the version before's.",
-            "google" => "The API, as Google counts it: 12 of its 400 answers failed (3%), and 1 of 5,000 of the version before's (0.02%).",
+            // (a server that stops takes what it was doing with it: only Google knows of those)
+            "google" => "The API, as Google counts it: 12 of its 400 answers failed (3%), and 1 of 5,000 of the version before's (0.02%). Its own servers haven't counted any of them, so they'll have stopped half way, or been too long answering.",
             _ => "The API stopped answering at its own address (/api/home: 502).",
         }, last.Why);
         Assert.Equal("api-1 100", cloud.On("api"));
@@ -238,6 +239,8 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
         Assert.Null(Verdict.Stopping(2, 0, each: 2));
         Assert.Null(Verdict.Stopping(3, 2));
         Assert.Equal("it keeps stopping by itself: 5 of its servers have gone without being told to, and 2 of the version before's", Verdict.Stopping(5, 2));
+        Assert.Equal(" Its own servers haven't counted most of them, so they'll have stopped half way, or been too long answering.", Verdict.Uncounted(12, 5));
+        Assert.Equal("", Verdict.Uncounted(12, 6));
         await using var record = Record();
         using var cloud = new FakeCloud();
         await AskAsync(record);
