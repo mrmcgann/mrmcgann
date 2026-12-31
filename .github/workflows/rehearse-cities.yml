@@ -21,6 +21,7 @@ on:
       - tests/cities/**
       - "!tests/cities/README.md"
       - tests/updates/cloud.mjs
+      - tests/updates/tidy.mjs
   pull_request:
     paths:
       - .github/workflows/rehearse-cities.yml
@@ -37,6 +38,7 @@ on:
       - tests/cities/**
       - "!tests/cities/README.md"
       - tests/updates/cloud.mjs
+      - tests/updates/tidy.mjs
   workflow_dispatch:
     inputs:
       which:

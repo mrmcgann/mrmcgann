@@ -13,12 +13,13 @@ Google itself takes over its part isn't here: it says nothing of that anywhere, 
 ```sh
 (cd api && dotnet build src/Tyrebiter.Api) && (cd web && npx ng build)
 bash tests/updates/db.sh && bash tests/cities/db.sh   # its own small database, once (Postgres 16 on this machine; PGHOST, PGUSER)
-node --experimental-strip-types --no-warnings tests/cities/rehearse.mjs             # every one: about twenty minutes
+node --experimental-strip-types --no-warnings tests/cities/rehearse.mjs             # every one: about twenty-five minutes
 node --experimental-strip-types --no-warnings tests/cities/rehearse.mjs lost cut    # only these
 ```
 
-`--loud` says everything as it happens, and `--keep` leaves one that didn't end as it should up to look at. It keeps the two cities' databases
-in `CITIES_WORK` (`web/dist/cities`). GitHub does all of them whenever something that moves everyone, or makes a backup, has changed
+`--loud` says everything as it happens, and `--keep` leaves one that didn't end as it should up to look at. Whatever ends a rehearsal, all it
+started is stopped with it, and none begins while something else is answering on one of its ports. It keeps the two cities' databases in
+`CITIES_WORK` (`web/dist/cities`). GitHub does all of them whenever something that moves everyone, or makes a backup, has changed
 (`.github/workflows/rehearse-cities.yml`), and no new version goes up until they've gone as they should.
 
 ## What's what
@@ -33,30 +34,25 @@ in `CITIES_WORK` (`web/dist/cities`). GitHub does all of them whenever something
 
 ## How each went
 
-On GitHub's machines, 31 December 2026. People asked for 35,206 things in all, and none of them went wrong: a page that couldn't be drawn was the
+On GitHub's machines, 31 December 2026. People asked for 42,919 things in all, and none of them went wrong: a page that couldn't be drawn was the
 last good copy of it, and a press waited and was done once. For real it takes longer, and everything that couldn't be sent waits that much
 longer: Google's stand-in changes two databases over in a second and a half, and whatever might be left of a city that's gone is given 14 seconds
 to stop here, where it's a minute and a half (`Pace.Lease`).
 
 | What happened | How long nothing could be sent | Things people asked for | Bids and top-ups that weren't kept |
 | --- | --- | --- | --- |
-| Everyone moved to Melbourne, and home again | 6 seconds each way | 1,905 | None |
-| Sydney unplugged, everyone in Melbourne; Sydney back, and everyone home again | 17 seconds from somebody saying it had gone; 6 seconds going home | 6,710 | 10 of the 139 in its last minute: those of its last second |
-| The same with no copy of the database in Melbourne, only a backup | 20 seconds from somebody saying so; 6 seconds going home | 3,914 | Everything since the backup (118, in 16 seconds) |
-| Sydney cut off from everything, but still going inside | 17 seconds from somebody saying so | 1,579 | None |
-| Sydney goes while everyone's being moved out of it | 17 seconds from somebody saying so | 1,428 | None |
-| The job that moves everyone is stopped half way: four times there and back, and three more as it takes over | 19 and 21 seconds | 9,550 | None |
-| The two databases won't change places | Everyone stays; 6 seconds the next time it's asked for | 1,873 | None |
-| Melbourne's website is on an older version: it's put right first, and that version's put back once everyone's there | 6 seconds | 1,289 | None |
-| Things that shouldn't be done, and aren't | Never | 2,454 | None |
-| Every kind of backup taken, put back and looked through; broken ones found out; all of it opened again with nothing of Google's | Never | 4,504 | None |
-
-Two more were added that evening, and these are from the machine they were written on:
-
-| What happened | How long nothing could be sent | Things people asked for | Bids and top-ups that weren't kept |
-| --- | --- | --- | --- |
-| Sydney goes while Melbourne's copy is still being made bigger, for everyone to be moved to it | 28 seconds from somebody saying it had gone: Google won't let go of a copy until it's finished with it, and it had most of 30 still to go | 1,641 | None |
-| Sydney's in trouble and nobody can wait: everyone's moved with an auction about to close, and the database is made bigger once they're there | 6 seconds, 8 after it was asked for | 3,526 | None |
+| Everyone moved to Melbourne, and home again | 6 seconds each way | 2,051 | None |
+| Sydney unplugged, everyone in Melbourne; Sydney back, and everyone home again | 17 seconds from somebody saying it had gone; 6 seconds going home | 8,062 | 8 of the 139 in its last minute: those of its last second |
+| The same with no copy of the database in Melbourne, only a backup | 20 seconds from somebody saying so; 6 seconds going home | 4,047 | Everything since the backup (112, in 16 seconds) |
+| Sydney cut off from everything, but still going inside | 18 seconds from somebody saying so | 1,652 | None |
+| Sydney goes while everyone's being moved out of it | 17 seconds from somebody saying so | 1,519 | None |
+| The same, while Melbourne's copy is still being made bigger for them | 28 seconds from somebody saying so: Google won't let go of a copy until it's finished with it, and it had most of 30 still to go | 1,782 | None |
+| Sydney's in trouble and nobody can wait: everyone's moved with an auction about to close, and the database is made bigger once they're there | 6 seconds, over 7 after it was asked for | 3,307 | None |
+| The job that moves everyone is stopped half way: four times there and back, and three more as it takes over | 20 and 21 seconds | 9,568 | None |
+| The two databases won't change places | Everyone stays; 6 seconds the next time it's asked for | 1,946 | None |
+| Melbourne's website is on an older version: it's put right first, and that version's put back once everyone's there | 6 seconds | 1,251 | None |
+| Things that shouldn't be done, and aren't | Never | 2,700 | None |
+| Every kind of backup taken, put back and looked through; broken ones found out; all of it opened again with nothing of Google's | Never | 5,034 | None |
 
 ## What they found
 

@@ -11,6 +11,7 @@ import { Cable } from '../breaks/cable.mjs';
 import { LOT0, ROOT } from '../load/lib.mjs';
 import { run as github } from '../../scripts/cities.mjs';
 import { Cloud } from '../updates/cloud.mjs';
+import { between, free, mine } from '../updates/tidy.mjs';
 import { Elsewhere } from './elsewhere.mjs';
 import { Google, Postgres, sleep } from './google.mjs';
 
@@ -37,6 +38,7 @@ export class World {
    * @param elsewhere whether sealed copies are kept with another company too
    */
   static async make({ pace = {}, cpus = 4, copyCpus = 2, behind = false, city = {}, copy = true, elsewhere = false, loud = false, say = () => {} } = {}) {
+    await free(EDGE, FILES, GOOGLE, ELSEWHERE, ...between(5440, 5479), ...between(5500, 5999));
     const w = new World();
     Object.assign(w, { log: [], cables: {}, loud, say, clients: [] });
     const log = (l) => { w.log.push([Date.now(), l]); if (loud) say(l); };
@@ -150,7 +152,7 @@ export class World {
     await clouds.sydney.start();
     await clouds.melbourne.start();
     const fronts = (c) => ({ api: `127.0.0.1:${PLACES[c].front}`, live: `127.0.0.1:${PLACES[c].front + 1}`, web: `127.0.0.1:${PLACES[c].front + 2}` });
-    w.edge = spawn('node', [`${ROOT}/tests/breaks/edge.mjs`], { env: { ...process.env, EDGE, EDGE_SECRET, CITIES: JSON.stringify({ sydney: fronts('sydney'), melbourne: fronts('melbourne') }) }, stdio: 'ignore' });
+    w.edge = mine(spawn('node', [`${ROOT}/tests/breaks/edge.mjs`], { env: { ...process.env, EDGE, EDGE_SECRET, CITIES: JSON.stringify({ sydney: fronts('sydney'), melbourne: fronts('melbourne') }) }, stdio: 'ignore' }));
     for (let i = 0; i < 150 && !(await fetch(`http://127.0.0.1:${EDGE}/api/home`).then((r) => r.ok, () => false)); i++) await sleep(200);
 
     w.lots = (await db.query(`select id from lots where status = 'live' and id > $1 order by id`, [LOT0])).rows.map((r) => Number(r.id));
@@ -181,7 +183,7 @@ export class World {
 
   /** The image run by hand, by somebody with their own key and an empty database, and nothing of Google's. */
   async byHand(args, env) {
-    const child = spawn('dotnet', [DLL, ...args], { cwd: path.dirname(DLL), env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = mine(spawn('dotnet', [DLL, ...args], { cwd: path.dirname(DLL), env: { PATH: process.env.PATH, HOME: process.env.HOME, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }));
     let said = '';
     for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { said += d; for (const l of String(d).split('\n').filter(Boolean)) this.note(`by hand:   ${l}`); });
     return { code: await new Promise((ok) => child.on('close', ok)), said };
@@ -189,7 +191,7 @@ export class World {
 
   /** A Tyrebiter started on a database, on its own: how many things it says are for sale. */
   async alone(database) {
-    const port = 5447, child = spawn('dotnet', [DLL, '--urls', `http://127.0.0.1:${port}`], { cwd: path.dirname(DLL), env: { PATH: process.env.PATH, HOME: process.env.HOME, ASPNETCORE_ENVIRONMENT: 'Development', Logging__LogLevel__Default: 'Warning', Edge__Secret: EDGE_SECRET, Auth__JwtSecret: SECRET, ConnectionStrings__Database: database }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const port = 5447, child = mine(spawn('dotnet', [DLL, '--urls', `http://127.0.0.1:${port}`], { cwd: path.dirname(DLL), env: { PATH: process.env.PATH, HOME: process.env.HOME, ASPNETCORE_ENVIRONMENT: 'Development', Logging__LogLevel__Default: 'Warning', Edge__Secret: EDGE_SECRET, Auth__JwtSecret: SECRET, ConnectionStrings__Database: database }, stdio: ['ignore', 'pipe', 'pipe'] }));
     let said = '';
     for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { said += d; });
     const ask = (p) => fetch(`http://127.0.0.1:${port}${p}`, { headers: { 'X-Edge-Secret': EDGE_SECRET }, signal: AbortSignal.timeout(20_000) });
@@ -219,8 +221,8 @@ export class World {
     return { code, told };
   }
 
-  /** What a server in a city says of itself, asked straight (null: it doesn't answer). */
-  async says(city) { return fetch(`${this.cities[city].api}/healthz/city`, { signal: AbortSignal.timeout(4000) }).then((r) => r.json(), () => null); }
+  /** What a server in a city says of itself, asked straight (null: it doesn't answer, or it was going to sleep as it was asked). */
+  async says(city) { return fetch(`${this.cities[city].api}/healthz/city`, { signal: AbortSignal.timeout(4000) }).then((r) => r.json()).catch(() => null); }
 
   /** All of it, unplugged: its servers, its database, and Google's own controls there. */
   async kill(city) {

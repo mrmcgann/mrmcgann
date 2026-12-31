@@ -5,6 +5,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import { atEnd } from '../updates/tidy.mjs';
 
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const BIN = process.env.PGBIN || '/usr/lib/postgresql/16/bin';
@@ -22,7 +23,11 @@ const pg = (name, args, { quiet = false } = {}) => new Promise((ok, no) => {
 export class Postgres {
   constructor(dir, port, log = () => {}) { Object.assign(this, { dir, port, log }); }
 
-  async start() { await pg('pg_ctl', ['-D', this.dir, '-l', `${this.dir}.log`, '-w', '-t', '60', '-o', `-p ${this.port} -k /tmp -c listen_addresses=127.0.0.1`, 'start'], { quiet: true }); this.up = true; }
+  async start() {
+    await pg('pg_ctl', ['-D', this.dir, '-l', `${this.dir}.log`, '-w', '-t', '60', '-o', `-p ${this.port} -k /tmp -c listen_addresses=127.0.0.1`, 'start'], { quiet: true });
+    this.up = true;
+    this.rest ??= atEnd(() => this.up && process.kill(Number(fs.readFileSync(`${this.dir}/postmaster.pid`, 'utf8').split('\n')[0]), 'SIGQUIT'));
+  }
   /** fast: everything it's done is written, and handed to whatever's copying it, first. immediate: it's as if it were unplugged. */
   async stop(how = 'fast') { if (this.up) await pg('pg_ctl', ['-D', this.dir, '-m', how, '-w', '-t', '60', 'stop'], { quiet: true }); this.up = false; }
   promote() { return pg('pg_ctl', ['-D', this.dir, '-w', '-t', '60', 'promote'], { quiet: true }); }

@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
+import { mine } from './tidy.mjs';
 
 const LATEST = 'TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST';
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -110,7 +111,7 @@ export class Cloud {
     const c = r.template.containers[0];
     const env = { ...process.env, ...given(s.env), ...Object.fromEntries((c.env ?? []).map((e) => [e.name, e.value])), ...(this.images[c.image]?.env ?? {}), PORT: String(r.port), K_REVISION: r.name, K_SERVICE: s.name };
     const command = this.images[c.image]?.command?.[s.name] ?? s.command;
-    const child = spawn(command[0], command.slice(1).map((x) => x.replace('$PORT', r.port)), { cwd: s.cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = mine(spawn(command[0], command.slice(1).map((x) => x.replace('$PORT', r.port)), { cwd: s.cwd, env, stdio: ['ignore', 'pipe', 'pipe'] }));
     this.children.add(child);
     r.child = child;
     const said = [];
@@ -253,7 +254,7 @@ export class Cloud {
   runJob(name, args, e = { name: `${this.place}/jobs/${name}/executions/${name}-${Math.random().toString(36).slice(2, 7)}`, tries: 0 }) {
     const j = this.jobs[name];
     this.executions.set(e.name, e);
-    const child = spawn(j.command[0], [...j.command.slice(1), ...(args ?? j.args)], { cwd: j.cwd, env: { ...process.env, ...given(j.env), ...(this.images[j.image]?.env ?? {}), CLOUD_RUN_TASK_ATTEMPT: String(e.tries) }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = mine(spawn(j.command[0], [...j.command.slice(1), ...(args ?? j.args)], { cwd: j.cwd, env: { ...process.env, ...given(j.env), ...(this.images[j.image]?.env ?? {}), CLOUD_RUN_TASK_ATTEMPT: String(e.tries) }, stdio: ['ignore', 'pipe', 'pipe'] }));
     this.children.add(child);
     e.child = child;
     e.said ??= '';

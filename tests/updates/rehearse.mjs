@@ -12,6 +12,7 @@ import { LOT0, ROOT } from '../load/lib.mjs';
 import { run as ship } from '../../scripts/ship.mjs';
 import { Cloud } from './cloud.mjs';
 import { Crowd } from './crowd.mjs';
+import { between, free, mine } from './tidy.mjs';
 
 const args = process.argv.slice(2);
 const LOUD = args.includes('--loud'), KEEP = args.includes('--keep');
@@ -55,6 +56,7 @@ const migration = (name) => ({ DOTNET_STARTUP_HOOKS: FAULTS, FAULT_MIGRATION: `$
 
 class Stage {
   static async make(images) {
+    await free(EDGE, FILES, ...between(5300, 5431)); // (this machine's own Postgres is at 5432)
     const s = new Stage();
     s.log = [];
     const db = { ...PG, database: 'postgres' };
@@ -104,7 +106,7 @@ class Stage {
     });
     await new Promise((ok) => s.bucket.listen(FILES, '127.0.0.1', ok));
     await s.cloud.start();
-    s.edge = spawn('node', [`${ROOT}/tests/breaks/edge.mjs`], { env: { ...process.env, EDGE, API: '127.0.0.1:5301', LIVE: '127.0.0.1:5302', WEB: '127.0.0.1:5303', EDGE_SECRET }, stdio: 'ignore' });
+    s.edge = mine(spawn('node', [`${ROOT}/tests/breaks/edge.mjs`], { env: { ...process.env, EDGE, API: '127.0.0.1:5301', LIVE: '127.0.0.1:5302', WEB: '127.0.0.1:5303', EDGE_SECRET }, stdio: 'ignore' }));
     for (let i = 0; i < 100 && !(await fetch(`http://127.0.0.1:${EDGE}/api/home`).then((r) => r.ok, () => false)); i++) await sleep(200);
     // the clock, more often than it comes round
     s.clock = setInterval(() => void fetch('http://127.0.0.1:5301/api/cron/process', { method: 'POST', headers: { Authorization: `Bearer ${CRON}` } }).catch(() => {}), 10_000);

@@ -193,7 +193,8 @@ const REHEARSALS = {
       const { move } = await owned(s);
       if (!(Math.abs(move.lost_from - s.gone) < 6_000)) s.wrong.push(`it says it lost what was done from ${move.lost_from?.toISOString()}, and Sydney went at ${new Date(s.gone).toISOString()}`);
       // ---- auctions that should have closed in the dark have more time, and nobody won one they couldn't bid on
-      await w.until(async () => (await w.rows('melbourne', 'select 1 from outages where done_at is null')).length === 0 && (await w.rows('melbourne', 'select 1 from outages')).length > 0, 120);
+      // (asked as one question: it's found a moment before they're moved, and that can be between two)
+      await w.until(async () => (await w.rows('melbourne', 'select 1 from outages having count(*) > 0 and count(*) = count(done_at)')).length > 0, 120);
       for (const l of await w.rows('melbourne', 'select id, status, ends_at from lots where id = any($1)', [due])) {
         const was = s.closes.get(Number(l.id));
         if (l.status !== 'live' || l.ends_at.getTime() < was + 50 * 60_000) s.wrong.push(`listing ${l.id} was due to close at ${new Date(was).toISOString()}, in the dark: it's ${l.status}, and closes at ${l.ends_at.toISOString()}`);
