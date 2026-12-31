@@ -134,11 +134,11 @@ export function moveNow(m: CityMove): string {
   return m.open_at ? CITY_PAGE.open(to) : m.held_at ? CITY_PAGE.held : m.began_at ? CITY_PAGE.began(to) : CITY_PAGE.asked;
 }
 
-/** One that's over: what it was, and what it cost. */
+/** One that's over: what it was, and what it cost (once: how it ended usually says how long nothing could be sent). */
 export function moveLines(m: CityMove): string[] {
   const quiet = m.kind === "over" && m.status === "done" ? between(m.held_at, m.open_at) : null;
   return [
-    ...(quiet != null ? [CITY_PAGE.quiet(lasted(quiet))] : []),
+    ...(quiet != null && !m.words?.includes("Nothing could be sent for") ? [CITY_PAGE.quiet(lasted(quiet))] : []),
     ...(m.kind === "lost" && m.status === "done" && m.lost_from && m.lost_to ? [CITY_PAGE.lostBetween(queueWhen(m.lost_from), queueWhen(m.lost_to))] : []),
     ...(m.words ? [m.words] : []),
   ];
