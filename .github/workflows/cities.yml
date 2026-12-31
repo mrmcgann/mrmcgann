@@ -28,7 +28,7 @@ on:
         type: string
         required: false
       anyway:
-        description: "lost: go ahead even though the city they're in still answers (it can't be used)"
+        description: "It can't wait. lost: though the city still answers (it can't be used). over: though auctions are about to close"
         type: boolean
         default: false
 
@@ -36,8 +36,10 @@ permissions:
   contents: read
   id-token: write
 
+# Two looks at once would only get in each other's way. A move never waits for anything GitHub's still watching, least of all when the city's gone:
+# whether there's one going on already, and whether to take over from it, is for the job itself to say (Cities/Mover.cs).
 concurrency:
-  group: cities
+  group: cities-${{ (startsWith(inputs.do, 'over') || startsWith(inputs.do, 'lost')) && github.run_id || 'look' }}
   cancel-in-progress: false
 
 jobs:

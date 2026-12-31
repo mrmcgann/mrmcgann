@@ -10,12 +10,14 @@ namespace Tyrebiter.Api.Cities;
 /// <para>
 /// <b>over</b>: with nothing lost, while the city they're leaving still answers. The other one's servers are woken and looked at first; then,
 /// for a minute or two, nothing's taken; the two databases change places; and the other city's in charge. Anything that isn't right before
-/// that puts it back as it was, and nobody's noticed.
+/// that puts it back as it was, and nobody's noticed. ("Anyway": the city's in trouble, so it waits for nothing it needn't, neither auctions
+/// that are about to close nor the other database being made as big: that's done once everyone's there.)
 /// </para>
 /// <para>
 /// <b>lost</b>: the city they're in has gone, and a person has said so. Everyone's sent to the other one at once, to look around. Then it's
 /// said, outside both, that it's in charge, and nothing more's done until whatever might be left of the first must have stopped; its copy of
-/// the database is let go of, and it carries on from the last moment it had.
+/// the database is let go of, and it carries on from the last moment it had. One that was moving everyone in good order meanwhile is taken
+/// over from, even while it's still at it.
 /// </para>
 /// Where it's up to is written outside both cities after each step ("move.json"), and every step can be done twice, so one that's stopped half
 /// way is carried on by the next (Cloud Run starts it again by itself). A person always starts it: a cut in the line between two cities looks
@@ -24,7 +26,7 @@ namespace Tyrebiter.Api.Cities;
 /// <param name="last">Nobody carries on after this one: what it can't finish, it puts back if that can still be done.</param>
 public sealed class Mover(CityWorld world, string kind, bool last = false)
 {
-    private static readonly string[] OverSteps = ["look", "wake", "hold", "begin", "settle", "done"];
+    private static readonly string[] OverSteps = ["look", "wake", "hold", "begin", "settle", "grow", "rest", "done"];
     private static readonly string[] LostSteps = ["look", "putback", "wake", "door", "say", "wait", "letgo", "takeover", "raise", "settle", "grow", "done"];
 
     private readonly string me = Guid.NewGuid().ToString("N");
@@ -40,6 +42,7 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
     private string To => move["to"]!.ToString();
     private int Turn => (int)move["turn"]!;
     private string Step => move["step"]!.ToString();
+    private bool Anyway => move["anyway"]?.GetValue<bool>() == true;
     private JsonObject Facts => (JsonObject)(move["facts"] ??= new JsonObject());
     private string Cluster(string city) => move["clusters"]?[city]?.ToString() ?? options.Cluster;
     private Marker Next => new(To, Turn, options.Regions.Keys.ToDictionary((c) => c, Cluster, StringComparer.Ordinal));
@@ -50,7 +53,18 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
 
     public async Task RunAsync(CancellationToken ct)
     {
-        if (!await TakeAsync(ct)) return;
+        try
+        {
+            if (await TakeAsync(ct)) await ThroughAsync(ct);
+        }
+        catch (TakenOverException)
+        {
+            Say(Ended = "Another one has carried on with it from here.");
+        }
+    }
+
+    private async Task ThroughAsync(CancellationToken ct)
+    {
         try
         {
             if (Kind == "over") await OverAsync(ct);
@@ -65,10 +79,6 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
             // (whichever they are by now: once they've changed places there's no putting it back, only carrying on)
             if (!AlloyDb.IsCopy(await SettledAsync(ct))) throw;
             await StopAsync($"It couldn't be finished ({e.Message.TrimEnd('.')})", ct);
-        }
-        catch (TakenOverException)
-        {
-            Say(Ended = "Another one has carried on with it from here.");
         }
     }
 
@@ -88,7 +98,10 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
             if (kept?.Value is { } was && was["status"]?.ToString() == "going")
             {
                 var quiet = DateTimeOffset.UtcNow - DateTimeOffset.Parse(was["seen"]!.ToString(), CultureInfo.InvariantCulture);
-                if (quiet < TimeSpan.FromSeconds(Pace.Unheard))
+                // (one that's moving everyone in good order while the city goes from under it can be minutes finding that out, waiting for Google to make a
+                // database bigger, say. Nobody waits for that: it hears that it's been taken over from as it next says it's still here, which it does before
+                // anything else)
+                if (quiet < TimeSpan.FromSeconds(Pace.Unheard) && !(kind == "lost" && was["kind"]?.ToString() == "over" && (options.Anyway || await AliveAsync(was["from"]!.ToString(), ct) is null)))
                 {
                     // (one that's only just stopped says nothing of it: it's waited for, a little longer than it could be quiet)
                     if (waited > Pace.Unheard + 20)
@@ -127,14 +140,30 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
             generation = kept?.Generation ?? 0;
             if (!await TrySaveAsync(ct)) continue;
             Say(kind == "over" ? $"Moving everyone from {Name(from)} to {Name(to)}, with nothing lost." : $"{Name(from)} has gone, we're told: switching everyone to {Name(to)}.");
+            if (kept?.Value is { } other && other["status"]?.ToString() == "going") Say($"(One that was moving them in good order had got as far as \"{other["step"]}\": this takes over from it.)");
             return true;
         }
     }
 
-    private async Task<bool> SaysHereAsync(string city, CancellationToken ct)
+    private async Task<string?> NowAsync(string city, CancellationToken ct)
     {
-        try { return (await world.Databases.AskAsync(city, "select city_now($1)", [city], ct, 5))?.StartsWith("here", StringComparison.Ordinal) == true; }
-        catch (Exception e) when (CityDatabases.Away(e)) { return false; }
+        try { return await world.Databases.AskAsync(city, "select city_now($1)", [city], ct, 5); }
+        catch (Exception e) when (CityDatabases.Away(e)) { return null; }
+    }
+
+    private async Task<bool> SaysHereAsync(string city, CancellationToken ct) => (await NowAsync(city, ct))?.StartsWith("here", StringComparison.Ordinal) == true;
+
+    /// <summary>What of a city that's in charge (or handing over) still answers, or null when nothing does.</summary>
+    private async Task<string?> AliveAsync(string city, CancellationToken ct) =>
+        await NowAsync(city, ct) is { } now && (now.StartsWith("here", StringComparison.Ordinal) || now.StartsWith("hold", StringComparison.Ordinal)) ? "database still answers"
+        : await world.Servers(city).CityAsync(ct, Pace.Gone, tries: 1) is { } said && said["in_charge"]?.GetValue<bool>() == true ? "servers still answer, and say they're in charge"
+        : null;
+
+    /// <summary>Whether nobody's taken over from this one (when that can't be found out, it's taken that they haven't).</summary>
+    private async Task<bool> OursAsync(CancellationToken ct)
+    {
+        try { return await world.Store.ReadAsync(CityStore.Moving, ct) is not { } now || now.Value["holder"]?.ToString() == me; }
+        catch (Exception e) when (e is CloudException or HttpRequestException or IOException) { return true; }
     }
 
     private async Task<bool> TrySaveAsync(CancellationToken ct)
@@ -225,6 +254,8 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
         if (!Past("hold")) await HandOverAsync(ct);
         if (!Past("begin")) await BeginAsync(ct);
         if (!Past("settle")) await SettleAsync(ct);
+        if (!Past("grow")) await GrowAsync(ct);
+        if (!Past("rest")) await RestAsync(ct);
         // (none when their places had been changed by hand)
         var gap = At("open") is { } open && At("held") is { } since ? Math.Round((open - since).TotalSeconds) : (double?)null;
         if (gap is not null) Facts["gap"] = gap;
@@ -281,8 +312,8 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
         await AtAsync("wake", $"Waking {Name(To)}'s servers.", ct);
         try
         {
-            // (nobody's using it yet, so it can take as long as it likes)
-            if (options.Processors > 0 && await world.AlloyDb.SizeAsync(world.Region(To), Cluster(To), options.Processors, inCharge: true, Pace.Copy, () => MeanwhileAsync(ct), ct))
+            // (nobody's using it yet, so it can take as long as it likes: minutes, which one that can't wait does without until everyone's there)
+            if (options.Processors > 0 && !Anyway && await world.AlloyDb.SizeAsync(world.Region(To), Cluster(To), options.Processors, inCharge: true, Pace.Copy, () => MeanwhileAsync(ct), ct))
                 Say($"{Name(To)}'s database has been made as big as {Name(From)}'s ({options.Processors} processors).");
             var changed = await world.SameAsync(From, To, () => MeanwhileAsync(ct), ct);
             if (changed.Count > 0) Say($"{string.Join(", ", changed)} in {Name(To)} {(changed.Count == 1 ? "was" : "were")} on another version, and {(changed.Count == 1 ? "is" : "are")} on the same one now.");
@@ -409,7 +440,7 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
         }
     }
 
-    /// <summary>The clocks, the edge seen to send people there, and the city they've left put to rest.</summary>
+    /// <summary>The clocks, and the edge seen to send people there.</summary>
     private async Task SettleAsync(CancellationToken ct)
     {
         await AtAsync("settle", $"Starting {Name(To)}'s clock and stopping {Name(From)}'s.", ct);
@@ -435,7 +466,12 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
             Say(city == To ? $"The site's answered from {Name(To)}." : $"The site wasn't seen to be answered from {Name(To)} within {Pace.Door} seconds: look at it.");
             Facts["seen"] = city == To;
         }
-        if (gone) return;
+    }
+
+    /// <summary>The city they've left, put to rest: once the one they're in has all it needs.</summary>
+    private async Task RestAsync(CancellationToken ct)
+    {
+        await AtAsync("rest", $"Putting {Name(From)} to rest.", ct);
         try { await world.RestAsync(From, Cluster(From), () => MeanwhileAsync(ct), ct); }
         catch (CloudException e) { Say($"{Name(From)} couldn't all be put to rest, so it's costing us for nothing until the daily look at it: {e.Message}"); }
     }
@@ -527,11 +563,7 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
     /// <summary>Asked of what's left of it, as far as that can be. A person's said it's gone, and can say "anyway"; this is so nobody's sorry they did.</summary>
     private async Task ReallyGoneAsync(CancellationToken ct)
     {
-        if (move["anyway"]?.GetValue<bool>() == true) return;
-        string? alive = null;
-        if (await SaysHereAsync(From, ct)) alive = "database still answers";
-        else if (await world.Servers(From).CityAsync(ct, Pace.Gone, tries: 1) is { } said && said["in_charge"]?.GetValue<bool>() == true) alive = "servers still answer, and say they're in charge";
-        if (alive is not null)
+        if (!Anyway && await AliveAsync(From, ct) is { } alive)
             throw new CityStopException(move["backup"] is null
                 ? $"{Name(From)}'s {alive}, so everyone can be moved with nothing lost: ask for that instead (\"over\"). If people can't use it even so, ask for this again and say \"anyway\"."
                 : $"{Name(From)}'s back while its backup was being put back in {Name(To)} (its {alive}), and it has everything since. What was put back, \"{Cluster(To)}\", isn't needed: delete it, since it's costing us. If people can't use {Name(From)} even so, ask for this again and say \"anyway\".");
@@ -619,6 +651,8 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
             Say(Ended = why);
             return;
         }
+        // (somebody's taken over from this one: what's to be put back, if anything is, is theirs to say)
+        if (!await OursAsync(ct)) throw new TakenOverException();
         Say(why);
         var gone = false;
         if (move["door"] is not null)
@@ -635,6 +669,7 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
                 gone = true;
             }
         }
+        if (!gone && Step != "look") gone = await AliveAsync(From, ct) is null;
         // (not when it looks as if everyone will have to be sent there after all. Its copy's left as big as it's been made, either way: whoever asked
         // may well ask again in a minute. The daily look makes it small again, CityCare.cs)
         try { if (Step != "look" && !gone) await world.KeepAsync(To, going: false, () => MeanwhileAsync(ct), ct); }

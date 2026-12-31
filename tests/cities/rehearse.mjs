@@ -147,10 +147,11 @@ const REHEARSALS = {
     title: 'Everyone moved to Melbourne and back, with nothing lost',
     async go(s) {
       const { w } = s;
-      // (the daily look's being made at the same moment, and what it asks something is slow to answer: by the time it gets to whose clock's going, and what
-      // can be put to rest, everyone's been moved. It gets in nobody's way)
+      // (the daily look's half way through when it's asked for, and what it's asking is slow to answer: by the time it gets to whose clock's going, and
+      // what can be put to rest, everyone's been moved. It gets in nobody's way)
       w.google.slow = true;
       const look = w.ask('check');
+      if (!await w.until(() => w.google.held, 60)) s.wrong.push('the look never got as far as asking the edge');
       await asked(s, 'over', { WHY: 'A rehearsal of it' });
       w.google.slow = false;
       const { code, told } = await look;
@@ -381,6 +382,46 @@ const REHEARSALS = {
     wants: { city: 'melbourne', behind: 4 },
   },
 
+  growing: {
+    title: "Sydney goes while Melbourne's copy is still being made bigger, for everyone to be moved to it",
+    async go(s) {
+      const { w } = s;
+      // (it's minutes at Google, and nothing else is begun on that database meanwhile)
+      w.google.sizeMs = 30_000;
+      const over = asked(s, 'over', { WHY: 'Google says Sydney is in trouble' }, { code: 1, says: /"lost" was asked for since, and has taken over from this one/ });
+      if (!await w.until(() => [...w.google.clusters.values()].some((c) => c.busy), 60)) s.wrong.push('it never began to make the copy bigger');
+      await sleep(2_000);
+      s.gone = Date.now();
+      await w.kill('sydney');
+      await sleep(2_000);
+      // (nobody waits for that one to find out: whoever asks for this has just been told Sydney's gone)
+      const at = Date.now();
+      await asked(s, 'lost', { WHY: "And now all of it's gone" });
+      s.there = await s.after('melbourne', at);
+      if (!(s.there.asked < 45)) s.wrong.push(`it was ${s.there.asked} s from when it was asked for until anything went in`);
+      await over;
+      const moves = await w.rows('melbourne', 'select kind, status, words from city_moves order by id');
+      if (moves.length !== 2 || moves[0].status !== 'stopped' || !/Sydney went before it was finished/.test(moves[0].words) || moves[1].kind !== 'lost' || moves[1].status !== 'done') s.wrong.push(`the moves are written down as ${JSON.stringify(moves)}`);
+    },
+    wants: { city: 'melbourne', behind: 4 },
+  },
+
+  hurry: {
+    title: "Sydney's in trouble and nobody can wait: everyone's moved with an auction about to close, and the database is made bigger once they're there",
+    async go(s) {
+      const { w } = s;
+      w.google.sizeMs = 20_000;
+      const id = s.people.auctions.splice(0, 1)[0], db = await w.db('sydney');
+      await db.query(`update lots set ends_at = now() + interval '20 minutes', bid_count = greatest(bid_count, 1) where id = $1`, [id]);
+      const at = Date.now(), over = asked(s, 'over', { WHY: 'Google says Sydney is in trouble', ANYWAY: 'true' });
+      if (!await w.until(() => w.google.kept('in-charge.json').city === 'melbourne', 60)) s.wrong.push("Melbourne wasn't in charge within a minute");
+      if (sizes(w) !== 'sydney 4 REGIONAL, melbourne 2 ZONAL') s.wrong.push(`the databases were ${sizes(w)} as everyone was moved: it waited for something it needn't`);
+      await over;
+      s.there = await s.after('melbourne', at);
+    },
+    wants: { city: 'melbourne' },
+  },
+
   fails: {
     title: "The two databases won't change places, so everyone stays where they are",
     async go(s) {
@@ -409,12 +450,12 @@ const REHEARSALS = {
       const { w } = s;
       // somebody thinks Sydney's gone, and it hasn't
       await asked(s, 'lost', { WHY: "I can't get on to it from here" }, { code: 1, says: /still answers/ });
-      // Melbourne's copy has stopped keeping up
-      const copy = await w.db('melbourne');
-      await copy.query('select pg_wal_replay_pause()');
+      // Melbourne's copy has stopped keeping up, and a bigger machine doesn't help
+      const keeping = async (how) => { const copy = await w.db('melbourne'); await copy.query(`alter system ${how}`); await copy.query('select pg_reload_conf()'); };
+      await keeping("set recovery_min_apply_delay = '1h'");
       await sleep(3_000);
       await asked(s, 'over', { WHY: 'A rehearsal of it' }, { code: 1, says: /seconds behind/ });
-      await copy.query('select pg_wal_replay_resume()');
+      await keeping('reset recovery_min_apply_delay');
       // an auction with a bid on it is about to close
       const id = s.people.auctions.splice(0, 1)[0], db = await w.db('sydney');
       await db.query(`update lots set ends_at = now() + interval '20 minutes', bid_count = greatest(bid_count, 1) where id = $1`, [id]);

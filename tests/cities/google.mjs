@@ -174,7 +174,7 @@ export class Google {
       setTimeout(() => { const q = http.request({ ...this.edge, method: 'MOVE', path: `/${city}` }); q.on('error', () => {}); q.end(); }, 1200);
     }
     // (slow, for whoever only wants to know: longer than it's waited for, and it's asked again)
-    else for (const until = Date.now() + 9_500; this.slow;) { if (Date.now() > until) return no(503, 'Service Unavailable'); await sleep(100); }
+    else for (const until = Date.now() + 9_500; this.slow;) { this.held = true; if (Date.now() > until) return no(503, 'Service Unavailable'); await sleep(100); }
     return this.list ? say({ item_key: path.split('/').pop(), item_value: this.list }) : no(404, 'Record not found');
   }
 
@@ -190,7 +190,7 @@ export class Google {
 
   machine(key) {
     const c = this.clusters.get(key);
-    return { name: `${this.doc(key).name}/instances/primary`, state: 'READY', instanceType: c.copyOf ? 'SECONDARY' : 'PRIMARY', ipAddress: `127.0.0.1:${c.postgres.port}`, availabilityType: c.availability, machineConfig: { cpuCount: c.cpus } };
+    return { name: `${this.doc(key).name}/instances/primary`, state: 'READY', reconciling: !!c.busy, instanceType: c.copyOf ? 'SECONDARY' : 'PRIMARY', ipAddress: `127.0.0.1:${c.postgres.port}`, availabilityType: c.availability, machineConfig: { cpuCount: c.cpus } };
   }
 
   /** Until a copy has everything the one it copies has done. */
@@ -254,6 +254,7 @@ export class Google {
     if (method === 'DELETE') return say(this.begin(`${key} is deleted`, async () => { await c.postgres?.stop('immediate'); if (c.postgres) fs.rmSync(c.postgres.dir, { recursive: true, force: true }); this.clusters.delete(key); }));
     if (method === 'PATCH') return say(this.begin(`${key} is changed`, async () => { if (body.continuousBackupConfig) c.continuous = body.continuousBackupConfig.enabled; if (body.automatedBackupPolicy) c.nightly = body.automatedBackupPolicy.enabled; }));
     if (c.state !== 'READY') return no(400, `Cluster is in state ${c.state}`);
+    if (c.busy) return no(400, 'The instance has an operation in progress.');
     if (verb === 'switchover') {
       if (!c.copyOf) return no(400, 'Switchover is only supported on a secondary cluster.');
       if (!other || this.gone(other[0])) return no(400, 'The primary cluster is not reachable.');
@@ -288,7 +289,20 @@ export class Google {
     const c = this.clusters.get(key);
     if (!c) return no(404, `Cluster ${key} not found`);
     if (method === 'GET') return c.postgres ? say(this.machine(key)) : no(404, 'Instance not found');
-    if (method === 'PATCH') return say(this.begin(`${key} is made ${body.machineConfig.cpuCount} processors`, async () => { await sleep(300); c.cpus = body.machineConfig.cpuCount; c.availability = body.availabilityType ?? c.availability; }));
+    // (it takes a while, with a moment's pause as it goes over to the new one; and nothing else is begun meanwhile)
+    if (method === 'PATCH' && c.busy) return no(400, 'The instance has an operation in progress.');
+    if (method === 'PATCH') {
+      c.busy = true;
+      return say(this.begin(`${key} is made ${body.machineConfig.cpuCount} processors`, async () => {
+        try {
+          await sleep(this.sizeMs ?? 300);
+          await c.postgres.stop('fast');
+          await c.postgres.start();
+          c.cpus = body.machineConfig.cpuCount;
+          c.availability = body.availabilityType ?? c.availability;
+        } finally { c.busy = false; }
+      }));
+    }
     return say(this.begin(`${key}'s machine is made`, async () => {
       // (each in a folder of our own naming: what it's called was typed by whoever asked for it)
       const port = this.next++, dir = `${this.work}/at-${port}`;

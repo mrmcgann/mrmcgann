@@ -105,7 +105,7 @@ export async function run(env, [what], io) {
     await sleep(Number(env.POLL_MS) || 5_000);
     if (['over', 'lost'].includes(what)) {
       const move = await kept('move.json').catch(() => null);
-      if (move && Date.parse(move.began) > from - 60_000 && move.step !== step) say(`  ${(step = move.step)}`);
+      if (move && move.kind === what && Date.parse(move.began) > from - 60_000 && move.step !== step) say(`  ${(step = move.step)}`);
     }
     const e = await google(`${url}/${metadata.name}`);
     if (e.ok) { const is = await e.json(); if (is.completionTime) done = is; }
@@ -114,6 +114,8 @@ export async function run(env, [what], io) {
   if (!done.succeededCount) say('It stopped, however many times it was started again: the log above says why. Run this again and it carries on from where it was.');
   if (['over', 'lost'].includes(what)) {
     const move = await kept('move.json');
+    // (the city went while they were being moved in good order: somebody's asked for the other one, and it's taken over from this)
+    if (move && move.kind !== what && Date.parse(move.began) > from) return say(`"${move.kind}" was asked for since, and has taken over from this one: watch that instead.`), 1;
     if (move && move.status !== 'going') say(move.words);
     return done.succeededCount && move?.status === 'done' && move.to === to ? 0 : 1;
   }

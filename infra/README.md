@@ -447,7 +447,9 @@ as a cut in the line to it, which is over in minutes, so nothing here ever moves
 1. **Tell people**: GitHub → Actions → **Post to the status page**. It needs nothing of ours.
 2. **Is it the city?** Google's own status page (status.cloud.google.com) says so, or nothing in it can be opened in Google's console. If one part of ours
    is down and the rest answers, it isn't this. If Tyrebiter still answers but Google says the city's in trouble, move everyone while it does:
-   Admin → **Backup city** (or *over*, below). Nothing's lost that way.
+   GitHub → Actions → **Backup city** → Run workflow → *over*, with *anyway* ticked so that it waits for nothing (not auctions about to close, nor
+   the database there being made as big: that's done once everyone's there). Nothing's lost that way. If the city goes meanwhile, ask for *lost*
+   straight away: it takes over from the other.
 3. **GitHub → Actions → Backup city → Run workflow → lost**, saying why. It asks what's left of the city first, and won't go on if that's
    still answering (tick *anyway* if it answers and can't be used). It's a few minutes with a copy kept ready there; with only a backup,
    as long as Google takes to put that back: an hour, or a few. (Without GitHub, from Google's Cloud Shell:

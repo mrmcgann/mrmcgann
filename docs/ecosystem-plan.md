@@ -1836,7 +1836,8 @@ Rory (31 December 2026 in Auckland): "Okay next please". Migration 179; register
 - **Everyone can be moved to Melbourne, and home again.** With nothing lost, at the press of a button (Admin → Backup city, an owner's): what's being
   done is finished, the two databases change places, and everyone carries on; for a minute or two in the middle nothing's taken, and whoever presses
   something is told to give it a moment. When Sydney's gone altogether, from GitHub: everyone's looking round Melbourne in seconds and bidding again
-  within a couple of minutes, with only the last few seconds before it went at risk.
+  a few minutes later (a minute and a half of that is waited out on purpose, so there are never two at once), with only the last few seconds before it
+  went at risk. If it goes while everyone's being moved, that takes over from the move at once; and a move that can't wait is asked for so.
 - **A person always decides.** The outside watcher texts whoever's on call; a cut in the line looks just like a city going, so nothing moves anyone by
   itself. Whoever does it is told first if Sydney still answers.
 - **Never both at once.** Which city's in charge is said outside both of them, and one that's been cut off stops by itself. One that comes back does

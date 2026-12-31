@@ -34,8 +34,9 @@ in `CITIES_WORK` (`web/dist/cities`). GitHub does all of them whenever something
 ## How each went
 
 On GitHub's machines, 31 December 2026. People asked for 35,206 things in all, and none of them went wrong: a page that couldn't be drawn was the
-last good copy of it, and a press waited and was done once. (Google's stand-in changes two databases over in a second and a half. The real one
-will take longer, and everything that couldn't be sent waits that much longer.)
+last good copy of it, and a press waited and was done once. For real it takes longer, and everything that couldn't be sent waits that much
+longer: Google's stand-in changes two databases over in a second and a half, and whatever might be left of a city that's gone is given 14 seconds
+to stop here, where it's a minute and a half (`Pace.Lease`).
 
 | What happened | How long nothing could be sent | Things people asked for | Bids and top-ups that weren't kept |
 | --- | --- | --- | --- |
@@ -49,6 +50,13 @@ will take longer, and everything that couldn't be sent waits that much longer.)
 | Melbourne's website is on an older version: it's put right first, and that version's put back once everyone's there | 6 seconds | 1,289 | None |
 | Things that shouldn't be done, and aren't | Never | 2,454 | None |
 | Every kind of backup taken, put back and looked through; broken ones found out; all of it opened again with nothing of Google's | Never | 4,504 | None |
+
+Two more were added that evening, and these are from the machine they were written on:
+
+| What happened | How long nothing could be sent | Things people asked for | Bids and top-ups that weren't kept |
+| --- | --- | --- | --- |
+| Sydney goes while Melbourne's copy is still being made bigger, for everyone to be moved to it | 28 seconds from somebody saying it had gone: Google won't let go of a copy until it's finished with it, and it had most of 30 still to go | 1,641 | None |
+| Sydney's in trouble and nobody can wait: everyone's moved with an auction about to close, and the database is made bigger once they're there | 6 seconds, 8 after it was asked for | 3,526 | None |
 
 ## What they found
 
@@ -72,7 +80,8 @@ These were wrong in what we'd built, or thought we knew, and wouldn't have been 
   for each city, and a new version nobody's on yet had none of its own.
 
 And these by reading it all again once it was done. The rehearsals look for each of them now (what every one leaves costing, a look that's being
-made while everyone's moved, a copy kept as big as Sydney's, one that Google won't delete, and Terraform run as if everyone were in Melbourne):
+made while everyone's moved, a copy kept as big as Sydney's, one that Google won't delete, Terraform run as if everyone were in Melbourne, and
+Sydney going while Melbourne's copy is still being made bigger):
 
 - **A move that was put back left Melbourne's copy as big as Sydney's database**, for as long as nobody noticed: nearly US$900 a month. The daily
   look puts to rest whatever's been left going there.
@@ -83,3 +92,8 @@ made while everyone's moved, a copy kept as big as Sydney's, one that Google won
 - **A backup that was put back to be looked through, and then couldn't be done away with, was only said to be costing us in a log** nobody reads.
 - **Forgetting to tell Terraform where everyone is would have let the servers they were using sleep whenever it was quiet**, until somebody
   noticed. The daily look sees that they're kept going, too.
+- **If Sydney went early on in a planned move, nobody could take over until that one had found out**: it could be minutes, waiting for Google to
+  make Melbourne's database bigger, and GitHub would have held the second one back until it had finished watching the first (or a daily look, or a
+  new copy: hours). That's just when it would happen, as the guide says to begin one when Google says Sydney's in trouble. The second takes over at
+  once now, and asks Google again until it's finished with the database.
+- **And one that can't wait needn't**: asked for with *anyway*, everyone's moved first and the database is made bigger once they're there.

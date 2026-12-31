@@ -37,15 +37,43 @@ public sealed class AlloyDb(CloudApi google, CityOptions options)
     // ---- changing which one's written to
 
     /// <summary>The two change places with nothing lost: the copy's the one that's written to, and the other becomes its copy.</summary>
-    public async Task SwitchAsync(string region, string cluster, int seconds, Func<Task>? meanwhile, CancellationToken ct) =>
-        await google.WaitAsync(options.DatabaseUrl, await google.AskAsync(HttpMethod.Post, $"{At(region, cluster)}:switchover", Asked(), ct), seconds, meanwhile, ct);
+    public Task SwitchAsync(string region, string cluster, int seconds, Func<Task>? meanwhile, CancellationToken ct) => ChangeAsync(region, cluster, HttpMethod.Post, ":switchover", Asked, seconds, meanwhile, ct);
 
     /// <summary>A copy's let go of, and is a database of its own from then on, whatever's become of the one it was a copy of.</summary>
-    public async Task LetGoAsync(string region, string cluster, int seconds, Func<Task>? meanwhile, CancellationToken ct) =>
-        await google.WaitAsync(options.DatabaseUrl, await google.AskAsync(HttpMethod.Post, $"{At(region, cluster)}:promote", Asked(), ct), seconds, meanwhile, ct);
+    public Task LetGoAsync(string region, string cluster, int seconds, Func<Task>? meanwhile, CancellationToken ct) => ChangeAsync(region, cluster, HttpMethod.Post, ":promote", Asked, seconds, meanwhile, ct);
 
     /// <summary>(One name for one asking: asked again because no answer came, Google knows it's the same one.)</summary>
     private static JsonObject Asked() => new() { ["requestId"] = Guid.NewGuid().ToString() };
+
+    /// <summary>
+    /// Something changed about a database or its machine, begun and waited for. Google won't begin one thing while it's still at another (the machine being
+    /// made bigger for a move, and then the city goes), and that can be minutes: it's asked again until that's done with, rather than given up on.
+    /// </summary>
+    private async Task ChangeAsync(string region, string cluster, HttpMethod method, string what, Func<JsonObject> body, int seconds, Func<Task>? meanwhile, CancellationToken ct)
+    {
+        JsonObject? begun = null;
+        var calm = false;
+        for (var until = Environment.TickCount64 + seconds * 1000L; begun is null;)
+        {
+            try
+            {
+                begun = await google.AskAsync(method, $"{At(region, cluster)}{what}", body(), ct);
+            }
+            catch (CloudException) when (Environment.TickCount64 < until)
+            {
+                // (one that isn't busy has said no, unless it finished just as it was asked: once more, to be sure)
+                var busy = Busy(await ClusterAsync(region, cluster, ct)) || Busy(await InstanceAsync(region, cluster, options.Instance, ct));
+                if (!busy && calm) throw;
+                calm = !busy;
+                await Task.Delay(options.Pace.PollMs, ct);
+                if (meanwhile is not null) await meanwhile();
+            }
+        }
+        await google.WaitAsync(options.DatabaseUrl, begun, seconds, meanwhile, ct);
+    }
+
+    /// <summary>Whether Google's in the middle of something with a database, or a machine.</summary>
+    private static bool Busy(JsonObject? it) => it is not null && (it["state"]?.ToString() is not (null or "READY") || it["reconciling"]?.GetValue<bool>() == true);
 
     /// <summary>A new copy, in a region, of a database in another: the cluster, then its machine. Asked again, it carries on from what's there.</summary>
     public async Task CopyAsync(string region, string cluster, string of, int processors, int seconds, Func<Task>? meanwhile, CancellationToken ct)
@@ -74,8 +102,8 @@ public sealed class AlloyDb(CloudApi google, CityOptions options)
     {
         var (now, kind) = (await InstanceAsync(region, cluster, options.Instance, ct), inCharge ? "REGIONAL" : "ZONAL");
         if ((int?)now?["machineConfig"]?["cpuCount"] == processors && Spare(now) == inCharge) return false;
-        await google.WaitAsync(options.DatabaseUrl, await google.AskAsync(HttpMethod.Patch, $"{At(region, cluster)}/instances/{options.Instance}?updateMask=machineConfig.cpuCount,availabilityType",
-            new JsonObject { ["machineConfig"] = new JsonObject { ["cpuCount"] = processors }, ["availabilityType"] = kind }, ct), seconds, meanwhile, ct);
+        await ChangeAsync(region, cluster, HttpMethod.Patch, $"/instances/{options.Instance}?updateMask=machineConfig.cpuCount,availabilityType",
+            () => new JsonObject { ["machineConfig"] = new JsonObject { ["cpuCount"] = processors }, ["availabilityType"] = kind }, seconds, meanwhile, ct);
         return true;
     }
 
@@ -87,7 +115,7 @@ public sealed class AlloyDb(CloudApi google, CityOptions options)
     {
         var now = await ClusterAsync(region, cluster, ct);
         if (now?["continuousBackupConfig"]?["enabled"]?.GetValue<bool>() == true && now["automatedBackupPolicy"]?["enabled"]?.GetValue<bool>() == true) return false;
-        await google.WaitAsync(options.DatabaseUrl, await google.AskAsync(HttpMethod.Patch, $"{At(region, cluster)}?updateMask=continuousBackupConfig,automatedBackupPolicy", new JsonObject
+        await ChangeAsync(region, cluster, HttpMethod.Patch, "?updateMask=continuousBackupConfig,automatedBackupPolicy", () => new JsonObject
         {
             ["continuousBackupConfig"] = new JsonObject { ["enabled"] = true, ["recoveryWindowDays"] = 14 },
             ["automatedBackupPolicy"] = new JsonObject
@@ -99,7 +127,7 @@ public sealed class AlloyDb(CloudApi google, CityOptions options)
                 },
                 ["quantityBasedRetention"] = new JsonObject { ["count"] = 30 },
             },
-        }, ct), seconds, meanwhile, ct);
+        }, seconds, meanwhile, ct);
         return true;
     }
 
