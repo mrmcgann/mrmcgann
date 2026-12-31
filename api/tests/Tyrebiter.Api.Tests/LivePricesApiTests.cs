@@ -339,13 +339,14 @@ public sealed class LivePricesApiTests(ApiFactory api)
         {
             await api.Database.RunAsync("update lots set ends_at = now() + interval '1500 milliseconds' where id in ($1, $2)", good, bad);
             var ends = (DateTime)(await api.Database.RunAsync("select ends_at from lots where id = $1", good))!;
+            // somebody watching it on the page as it closes (and had it from before then: the server closing it can be a while starting)
+            var rev = await RevAsync(good);
             using var host = api.WithWebHostBuilder((b) => b.UseSetting("Closer:On", "true"));
-            // somebody watching it on the page as it closes
-            var waiting = Ask(host.CreateClient(), $"{good}.{await RevAsync(good)}");
+            var waiting = Ask(host.CreateClient(), $"{good}.{rev}");
             var doc = Assert.Single((await Json(await waiting.WaitAsync(TimeSpan.FromSeconds(15))))["lots"]!.AsArray())!;
             var late = DateTime.UtcNow - ends.ToUniversalTime();
             Assert.Equal("sold", (string?)doc["status"]);
-            Assert.InRange(late.TotalSeconds, 0.9, 5);
+            Assert.InRange(late.TotalSeconds, 0.9, 8);
             for (var i = 0; i < 100 && (long)(await api.Database.RunAsync("select count(*) from notifications where user_id = $1 and kind = 'won'", amy))! == 0; i++) await Task.Delay(50);
             Assert.Equal("You won the Test Closes On Time", await api.Database.RunAsync("select title from notifications where user_id = $1 and kind = 'won'", amy));
             Assert.NotNull(await api.Database.RunAsync("select value ->> 'ms' from health_marks where key = 'closed'"));

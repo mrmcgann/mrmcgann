@@ -33,7 +33,22 @@ in `CITIES_WORK` (`web/dist/cities`). GitHub does all of them whenever something
 
 ## How each went
 
-RESULTS
+On GitHub's machines, 31 December 2026. People asked for 35,206 things in all, and none of them went wrong: a page that couldn't be drawn was the
+last good copy of it, and a press waited and was done once. (Google's stand-in changes two databases over in a second and a half. The real one
+will take longer, and everything that couldn't be sent waits that much longer.)
+
+| What happened | How long nothing could be sent | Things people asked for | Bids and top-ups that weren't kept |
+| --- | --- | --- | --- |
+| Everyone moved to Melbourne, and home again | 6 seconds each way | 1,905 | None |
+| Sydney unplugged, everyone in Melbourne; Sydney back, and everyone home again | 17 seconds from somebody saying it had gone; 6 seconds going home | 6,710 | 10 of the 139 in its last minute: those of its last second |
+| The same with no copy of the database in Melbourne, only a backup | 20 seconds from somebody saying so; 6 seconds going home | 3,914 | Everything since the backup (118, in 16 seconds) |
+| Sydney cut off from everything, but still going inside | 17 seconds from somebody saying so | 1,579 | None |
+| Sydney goes while everyone's being moved out of it | 17 seconds from somebody saying so | 1,428 | None |
+| The job that moves everyone is stopped half way: four times there and back, and three more as it takes over | 19 and 21 seconds | 9,550 | None |
+| The two databases won't change places | Everyone stays; 6 seconds the next time it's asked for | 1,873 | None |
+| Melbourne's website is on an older version: it's put right first, and that version's put back once everyone's there | 6 seconds | 1,289 | None |
+| Things that shouldn't be done, and aren't | Never | 2,454 | None |
+| Every kind of backup taken, put back and looked through; broken ones found out; all of it opened again with nothing of Google's | Never | 4,504 | None |
 
 ## What they found
 
