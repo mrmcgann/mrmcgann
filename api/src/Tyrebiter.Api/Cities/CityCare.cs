@@ -111,7 +111,12 @@ public sealed class CityCare(CityWorld world)
             }
         });
 
-        // (a move that was put back, or a city that's come back, leaves it as ready as the one people are using, and it costs as much)
+        // the one people are using is ready for whoever comes next, however quiet it's been; and the other's put to rest. (Terraform, run as if they
+        // were in the other one, has it the wrong way round; and a move that was put back, or a city that's come back, leaves it costing as much)
+        await TryAsync($"{Name(here)}'s servers couldn't be kept going", async () =>
+        {
+            if (await StillAsync(marker, ct)) await world.KeepAsync(here, going: true, null, ct);
+        });
         await TryAsync($"{Name(there)} couldn't be put to rest", async () =>
         {
             if (!await StillAsync(marker, ct) || !await world.RestAsync(there, cluster, null, ct)) return;

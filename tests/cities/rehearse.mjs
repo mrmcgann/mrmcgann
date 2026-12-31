@@ -424,6 +424,8 @@ const REHEARSALS = {
       await db.query(`insert into updates (release, asked_by, status, seen_at) values (repeat('b', 40), 'the rehearsal', 'going', now())`);
       await asked(s, 'over', { WHY: 'A rehearsal of it' }, { code: 1, says: /new version is going up/ });
       await db.query(`update updates set status = 'done', ended_at = now()`);
+      // and Terraform's been run as if everyone were in Melbourne: its servers are kept going, and Sydney's aren't. The next day's look puts both right
+      for (const [c, minInstanceCount] of [['sydney', 0], ['melbourne', 1]]) for (const x of Object.values(w.clouds[c].services)) x.doc.scaling = { minInstanceCount };
       await asked(s, 'check', {}, { says: /Melbourne's ready to take over/ });
       await s.after('sydney');
     },

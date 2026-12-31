@@ -366,8 +366,9 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
          moved. From then on the clock does it every day, and Site health says how it went (`backups.city`).
       4. **Move everyone there and back** (Admin → Backup city, an owner) at a quiet time, before it's ever needed: the first move is what
          shows how long Google's own part takes with a real database (it says nothing of that anywhere).
-      While everyone's in Melbourne, set `in_charge = "melbourne"` before any `terraform apply`, and back again afterwards. (The edge goes
-      on asking Sydney's servers how they are, so they don't sleep meanwhile.)
+      While everyone's in Melbourne, set `in_charge = "melbourne"` before any `terraform apply`, and back again afterwards. (Forgotten, it's
+      the wrong city's servers that are kept going when it's quiet; and either way it makes Sydney's copy as big as the database was. The next
+      daily look, or *check*, puts both right. The edge goes on asking Sydney's servers how they are, so they don't sleep meanwhile.)
 
       **When the daily look finds something** (Site health says it in these words), what to do about each:
       - *a move to* the other one *stopped half way*: its job gave up, however often it was started again. Ask for the same one again (*over* or
@@ -385,6 +386,8 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       - *the edge's list and token aren't set*: the first of the steps above.
       - *its clock is stopped*, *some*, or *missing*: in the city everyone's in, set Cloud Scheduler's three jobs going (step 8); one that's missing
         is made by `terraform apply`.
+      - *couldn't be kept going*: the servers of the city everyone's in would sleep when it's quiet, and the first person after that would wait for
+        one to start. What Google said is beside it: *check* tries again now.
       - *couldn't be put to rest*: its servers are still being kept going, or its copy's still as big as the database people are using, so it costs as
         much. (A move that was put back leaves the copy big, for whoever asks again in a minute; the next look makes it small.) What Google said is
         beside it: *check* tries again now.

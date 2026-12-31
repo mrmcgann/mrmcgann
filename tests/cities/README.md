@@ -72,7 +72,7 @@ These were wrong in what we'd built, or thought we knew, and wouldn't have been 
   for each city, and a new version nobody's on yet had none of its own.
 
 And these by reading it all again once it was done. The rehearsals look for each of them now (what every one leaves costing, a look that's being
-made while everyone's moved, a copy kept as big as Sydney's, and one that Google won't delete):
+made while everyone's moved, a copy kept as big as Sydney's, one that Google won't delete, and Terraform run as if everyone were in Melbourne):
 
 - **A move that was put back left Melbourne's copy as big as Sydney's database**, for as long as nobody noticed: nearly US$900 a month. The daily
   look puts to rest whatever's been left going there.
@@ -81,3 +81,5 @@ made while everyone's moved, a copy kept as big as Sydney's, and one that Google
 - **A daily look that was being made while everyone was moved could have stopped the clock of the city they'd just been moved to.** It changes
   nothing once a move's begun.
 - **A backup that was put back to be looked through, and then couldn't be done away with, was only said to be costing us in a log** nobody reads.
+- **Forgetting to tell Terraform where everyone is would have let the servers they were using sleep whenever it was quiet**, until somebody
+  noticed. The daily look sees that they're kept going, too.

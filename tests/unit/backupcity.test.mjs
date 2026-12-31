@@ -152,7 +152,7 @@ const cs = (name) => read(`api/src/Tyrebiter.Api/${name}.cs`);
   const tries = [...care.matchAll(/TryAsync\(\$?"[^"]*?(couldn't be (?:looked at|looked for|asked|[a-z ]+?))(?: where [^"]*)?", async/g)].map((m) => m[1]);
   const lost = finds.filter((w) => !found.some(([rx]) => rx.test(w)));
   ok('the guide: what to do about everything the daily look can find', finds.length >= 14 && !lost.length && found.every(([rx, said]) => finds.some((w) => rx.test(w)) && list.includes(said)), JSON.stringify([finds.length, lost, found.filter(([rx, said]) => !finds.some((w) => rx.test(w)) || !list.includes(said)).map(([, said]) => said)]));
-  ok('the guide: and about everything it can fail to do', tries.length === 8 && tries.every((t) => list.includes(`*${t}*`)), JSON.stringify(tries));
+  ok('the guide: and about everything it can fail to do', tries.length === 9 && tries.every((t) => list.includes(`*${t}*`)), JSON.stringify(tries));
   ok('the guide: and by the limits it really goes by', /public int CatchUp \{ get; set; \} = 60;/.test(cs('Cities/CityOptions')) && /public int Old \{ get; set; \} = 30;/.test(cs('Cities/CityOptions')) && /"backup_cpus"/.test(read('infra/variables.tf')) && /in_charge/.test(read('infra/fastly.tf')));
   // what everything that goes wrong sends somebody to read is there, by the name it's called
   for (const [where, text] of [['the job', cs('Cities/Mover')], ['what the look says', cs('Cities/CityCare')], ['the backups', cs('Backups/BackupJob')], ['the button', read('scripts/cities.mjs')]])
