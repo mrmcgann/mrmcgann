@@ -375,7 +375,7 @@ begin
   insert into status_posts (kind, title, parts, impact, status, starts_at)
     values ('incident', 'We''ve switched to our backup', status_parts(), 'major', 'monitoring', v_from) returning id into v_post;
   insert into status_updates (post_id, status, body) values (v_post, 'monitoring', case when v_backup
-    then 'Part of our system went down, so Tyrebiter is running from the backup we took on ' || v_when || ' (Brisbane time). Everything works, but whatever was done after that isn''t there. If you bid, bought, listed or paid for something since then, do it again if it isn''t there, and you may have to log in again. '
+    then 'Part of our system went down, so Tyrebiter is running from the backup we took on ' || v_when || ' (Brisbane time). Everything works, but whatever was done after that isn''t there. If you bid, bought, listed or paid for something since then, check it''s there and do it again if it isn''t. You may have to log in again. '
     else 'Part of our system went down on ' || v_when || ' (Brisbane time), so Tyrebiter is running from its backup. Everything works, but whatever was done in the last few seconds before that may not have been kept. If you bid, bought, listed or paid for something then, check it''s there. ' end
     || 'If a payment''s missing we''ll find it and put it right, and nobody pays twice.');
   select array_agg(distinct x.who) into v_people from (

@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Npgsql;
+using Tyrebiter.Api.Cities;
 using Tyrebiter.Api.Data;
 
 namespace Tyrebiter.Api.Backups;
@@ -62,13 +63,13 @@ public static class SealedCopy
             });
             await using (var zip = new GZipStream(sealing, CompressionLevel.Fastest, leaveOpen: true))
             {
-                await FrameAsync(zip, 'H', new Header(taken, release, had, [.. shape.Tables.Select((t) => t with { Triggers = [], Parents = [] })], places), ct);
+                await SayAsync(zip, 'H', new Header(taken, release, had, [.. shape.Tables.Select((t) => t with { Triggers = [], Parents = [] })], places), ct);
                 var chars = new char[1 << 15];
                 var bytes = new byte[Encoding.UTF8.GetMaxByteCount(chars.Length) + 8];
                 foreach (var t in plan.Order)
                 {
                     var columns = plan.Columns[t.Key];
-                    await FrameAsync(zip, 'T', new Of(t.Key, columns), ct);
+                    await SayAsync(zip, 'T', new Of(t.Key, columns), ct);
                     using (var text = await src.BeginTextExportAsync($"copy (select {string.Join(", ", columns.Select(DataMove.Quote))} from {t.Sql}) to stdout", ct))
                     {
                         // (a character can be cut in two by where one lot of reading ends)
@@ -77,7 +78,7 @@ public static class SealedCopy
                         if (into.GetBytes([], bytes, flush: true) is > 0 and var left) await FrameAsync(zip, 'D', bytes.AsMemory(0, left), ct);
                     }
                     var (count, sum) = await DataMove.CountAsync(src, tx, t, columns, ct);
-                    await FrameAsync(zip, 'E', new Sum(count, sum), ct);
+                    await SayAsync(zip, 'E', new Sum(count, sum), ct);
                     rows += count;
                 }
                 await FrameAsync(zip, 'Z', ReadOnlyMemory<byte>.Empty, ct);
@@ -108,14 +109,20 @@ public static class SealedCopy
         await using (var look = await Migrator.OpenOrMakeAsync(address, say, ct))
             if (await Migrator.ScalarAsync<bool>(look, "select to_regclass('supabase_migrations.schema_migrations') is not null", ct))
                 throw new DatabaseJobException("There's something in that database already, and a copy's only ever put into an empty one: nothing was changed.");
-        say($"The copy's of {header.Taken.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC. Making the database as it was then.");
+        say($"The copy's of {CityWorld.Brisbane(header.Taken)}. Making the database as it was then.");
         await Migrator.RunAsync(address, (_) => { }, migrations: [.. Migrator.All.Where((m) => had.Contains(m.Version))], ct: ct);
 
         await using var source = Open(address);
         await using var dst = await source.OpenConnectionAsync(ct);
         await Migrator.ExecAsync(dst, DataMove.Settings, ct);
         await using var tx = await dst.BeginTransactionAsync(ct);
-        var (plan, problems) = MovePlan.Make(new DbShape(header.Tables, [.. header.Sequences.Select((s) => s.Name)], header.Migrations), await DataMove.ShapeAsync(dst, tx, ct), had, "in the copy");
+        var shape = await DataMove.ShapeAsync(dst, tx, ct);
+        // (somebody's own, made by hand and never by a migration: nothing of ours needs it, and it's no reason to put none of the rest back)
+        var ours = shape.Tables.Select((t) => t.Key).ToHashSet(StringComparer.Ordinal);
+        var theirs = header.Tables.Where((t) => !ours.Contains(t.Key)).Select((t) => t.Key).ToHashSet(StringComparer.Ordinal);
+        if (theirs.Count > 0) say($"{string.Join(", ", theirs)}: no migration made {(theirs.Count == 1 ? "it" : "them")}, so {(theirs.Count == 1 ? "it isn't" : "they aren't")} put back.");
+        var places = header.Sequences.Where((s) => shape.Sequences.Contains(s.Name)).ToList();
+        var (plan, problems) = MovePlan.Make(new DbShape([.. header.Tables.Where((t) => ours.Contains(t.Key))], [.. places.Select((s) => s.Name)], header.Migrations), shape, had, "in the copy");
         if (plan is null) throw new DatabaseJobException($"The database it was made for isn't as this version makes it: {string.Join(" ", problems.Take(5))}");
         await DataMove.EmptyAsync(dst, tx, plan, ct);
         var (sums, rows) = (new Dictionary<string, Sum>(StringComparer.Ordinal), 0L);
@@ -125,10 +132,16 @@ public static class SealedCopy
             var (kind, body) = await NextAsync(zip, null, ct);
             if (kind == 'Z') break;
             var of = kind == 'T' ? JsonSerializer.Deserialize<Of>(body, Web)! : throw new InvalidDataException($"A table was expected, not \"{kind}\".");
-            var t = plan.Order.FirstOrDefault((x) => x.Key == of.Key) ?? throw new InvalidDataException($"{of.Key} isn't one of this database's tables.");
-            await using (var into = await dst.BeginTextImportAsync($"copy {t.Sql} ({string.Join(", ", of.Columns.Select(DataMove.Quote))}) from stdin", ct))
+            if (theirs.Contains(of.Key))
             {
-                var from = Encoding.UTF8.GetDecoder();
+                do (kind, body) = await NextAsync(zip, null, ct); while (kind == 'D');
+                continue;
+            }
+            var t = plan.Order.FirstOrDefault((x) => x.Key == of.Key) ?? throw new InvalidDataException($"{of.Key} isn't one of this database's tables.");
+            var into = await dst.BeginTextImportAsync($"copy {t.Sql} ({string.Join(", ", of.Columns.Select(DataMove.Quote))}) from stdin", ct);
+            var (from, whole) = (Encoding.UTF8.GetDecoder(), false);
+            try
+            {
                 for (; ; )
                 {
                     (kind, body) = await NextAsync(zip, null, ct);
@@ -141,10 +154,18 @@ public static class SealedCopy
                         rest = rest[used..];
                     }
                 }
+                whole = true;
+            }
+            finally
+            {
+                // (with only some of it sent, the database's complaint of half a row, or of being told to forget it, would be all that's heard, and
+                // not what's wrong)
+                if (whole) await into.DisposeAsync();
+                else await ForgetAsync(into);
             }
             sums[of.Key] = kind == 'E' ? JsonSerializer.Deserialize<Sum>(body, Web)! : throw new InvalidDataException($"{of.Key} was cut short.");
         }
-        await DataMove.FilledAsync(dst, tx, plan, header.Sequences.Select((s) => (s.Name, s.Last, s.Called)), ct);
+        await DataMove.FilledAsync(dst, tx, plan, places.Select((s) => (s.Name, s.Last, s.Called)), ct);
         // each held to its own sum before any of it's kept
         foreach (var t in plan.Order)
         {
@@ -158,6 +179,12 @@ public static class SealedCopy
         return new SealedLoaded(plan.Order.Count, rows, (int)((Environment.TickCount64 - began) / 1000));
     }
 
+    private static async Task ForgetAsync(NpgsqlCopyTextWriter into)
+    {
+        try { await into.CancelAsync(); }
+        catch (Exception e) when (e is NpgsqlException or ObjectDisposedException or IOException) { /* it's gone with the connection */ }
+    }
+
     internal static NpgsqlDataSource Open(string address) => new NpgsqlDataSourceBuilder(new NpgsqlConnectionStringBuilder(address)
     {
         Pooling = false, GssEncryptionMode = GssEncryptionMode.Disable, CommandTimeout = 0, ApplicationName = "tyrebiter-backup",
@@ -165,7 +192,7 @@ public static class SealedCopy
 
     // ---- frames
 
-    private static Task FrameAsync<T>(Stream to, char kind, T what, CancellationToken ct) => FrameAsync(to, kind, JsonSerializer.SerializeToUtf8Bytes(what, Web), ct);
+    private static Task SayAsync<T>(Stream to, char kind, T what, CancellationToken ct) => FrameAsync(to, kind, JsonSerializer.SerializeToUtf8Bytes(what, Web), ct);
 
     private static async Task FrameAsync(Stream to, char kind, ReadOnlyMemory<byte> body, CancellationToken ct)
     {

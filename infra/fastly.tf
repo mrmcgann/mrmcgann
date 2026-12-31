@@ -3,9 +3,26 @@
 # The services say what may be cached and for how long (Surrogate-Control), so a rush of buyers on one listing is
 # served from the edge and never reaches the database.
 locals {
-  web_host  = trimprefix(google_cloud_run_v2_service.web.uri, "https://")
-  api_host  = trimprefix(google_cloud_run_v2_service.api.uri, "https://")
-  live_host = trimprefix(google_cloud_run_v2_service.live.uri, "https://")
+  web_host  = trimprefix(google_cloud_run_v2_service.web["sydney"].uri, "https://")
+  api_host  = trimprefix(google_cloud_run_v2_service.api["sydney"].uri, "https://")
+  live_host = trimprefix(google_cloud_run_v2_service.live["sydney"].uri, "https://")
+
+  # With a backup city (cities.tf), a list of the edge's own says which of the two people are sent to: one word, "in_charge", that's changed
+  # with one call and heard everywhere within seconds, with nothing else about the edge touched. Until it says Melbourne it's Sydney.
+  in_melbourne = "table.lookup(cities, \"in_charge\", \"sydney\") == \"melbourne\""
+
+  # Melbourne's three: the same paths as Sydney's, and the same patience, but only while it's in charge (each condition comes after Sydney's own,
+  # so it's the one that counts). None is looked at every few seconds as Sydney's are: that would keep servers awake that are there to sleep, and
+  # whatever moves everyone sees that they answer first.
+  backends_there = local.two ? {
+    web  = { host = trimprefix(google_cloud_run_v2_service.web["melbourne"].uri, "https://"), wait = 15000, priority = 8, paths = "req.url.path !~ \"^/media/\"" }
+    api  = { host = trimprefix(google_cloud_run_v2_service.api["melbourne"].uri, "https://"), wait = 30000, priority = 20, paths = local.api_paths }
+    live = { host = trimprefix(google_cloud_run_v2_service.live["melbourne"].uri, "https://"), wait = 35000, priority = 20, paths = local.live_paths }
+  } : {}
+
+  # /api, /go and a creator's link (/c/) go to the API, but live prices to their own service
+  api_paths  = "req.url.path ~ \"^/(api|go|c)/\" && req.url.path != \"/api/live\""
+  live_paths = "req.url.path == \"/api/live\""
 
   # The widths a photo can be asked for (src/lib/photoSizes.ts PHOTO_WIDTHS, held together by tests/unit/photosizes.test.mjs)
   photo_widths = [160, 320, 480, 640, 960, 1280, 1920]
@@ -151,20 +168,54 @@ resource "fastly_service_vcl" "site" {
     name = "www.${var.domain}"
   }
 
-  # /api, /go and a creator's link (/c/) go to the API, but live prices to their own service; /media to the photo bucket;
-  # everything else to the website
+  # the API's to the API, live prices to their own service, /media to the photo bucket, and everything else to the website
   condition {
     name      = "to-api"
     type      = "REQUEST"
     priority  = 10
-    statement = "req.url.path ~ \"^/(api|go|c)/\" && req.url.path != \"/api/live\""
+    statement = local.api_paths
   }
 
   condition {
     name      = "to-live"
     type      = "REQUEST"
     priority  = 10
-    statement = "req.url.path == \"/api/live\""
+    statement = local.live_paths
+  }
+
+  # which city people are sent to, and Melbourne's three (locals above)
+  dynamic "dictionary" {
+    for_each = local.two ? ["cities"] : []
+    content {
+      name = dictionary.value
+    }
+  }
+
+  dynamic "condition" {
+    for_each = local.backends_there
+    content {
+      name      = "to-${condition.key}-melbourne"
+      type      = "REQUEST"
+      priority  = condition.value.priority
+      statement = "${local.in_melbourne} && ${condition.value.paths}"
+    }
+  }
+
+  dynamic "backend" {
+    for_each = local.backends_there
+    content {
+      name               = "${backend.key}-melbourne"
+      address            = backend.value.host
+      port               = 443
+      use_ssl            = true
+      ssl_cert_hostname  = backend.value.host
+      ssl_sni_hostname   = backend.value.host
+      override_host      = backend.value.host
+      request_condition  = "to-${backend.key}-melbourne"
+      shield             = var.fastly_shield == "" ? null : var.fastly_shield
+      first_byte_timeout = backend.value.wait
+      max_conn           = 1000
+    }
   }
 
   condition {

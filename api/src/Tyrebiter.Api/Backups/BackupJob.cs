@@ -116,7 +116,8 @@ public static class BackupJob
         return 2;
     }
 
-    private static string Stamp() => DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture);
+    /// <summary>(To the second: two of one name would be one written over the other.)</summary>
+    private static string Stamp() => DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
     private static string N(long n) => n.ToString("N0", CultureInfo.InvariantCulture);
     private static string Mb(long bytes) => $"{(bytes / 1048576.0).ToString(bytes < 100 << 20 ? "0.0" : "N0", CultureInfo.InvariantCulture)} MB";
 
@@ -133,7 +134,7 @@ public static class BackupJob
         // (each is a whole one, and each costs what it weighs)
         foreach (var old in all.Skip(Math.Max(1, options.Keep))) await world.AlloyDb.ForgetBackupAsync(old["name"]!.ToString(), world.Options.Pace.Copy, ct);
         var bytes = long.TryParse(it["sizeBytes"]?.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0;
-        return new JsonObject { ["ok"] = true, ["name"] = name, ["taken_at"] = CityWorld.Time(AlloyDb.TakenAt(it)), ["bytes"] = bytes, ["words"] = $"A backup's kept in {CityOptions.Name(there)} (\"{name}\", {Mb(bytes)}), and the last {Math.Min(all.Count, options.Keep)} are there." };
+        return new JsonObject { ["ok"] = true, ["name"] = name, ["taken_at"] = CityWorld.Time(AlloyDb.TakenAt(it)), ["bytes"] = bytes, ["words"] = $"A backup's kept in {CityOptions.Name(there)} (\"{name}\", {Mb(bytes)}){(Math.Min(all.Count, options.Keep) is > 1 and var kept ? $", one of the {kept} newest that are" : "")}." };
     }
 
     private static string Last(JsonObject named) => named["name"]?.ToString().Split('/')[^1] ?? "";
@@ -184,7 +185,7 @@ public static class BackupJob
         foreach (var id in all)
         {
             var about = await AboutAsync(elsewhere, id, ct);
-            say($"{id}  {about.Taken.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC  {N(about.Rows)} rows  {Mb(about.Bytes)}  version {(about.Release.Length > 7 ? about.Release[..7] : about.Release)}");
+            say($"{id}  {CityWorld.Brisbane(about.Taken)}  {N(about.Rows)} rows  {Mb(about.Bytes)}  version {(about.Release.Length > 7 ? about.Release[..7] : about.Release)}");
         }
         say(all.Count == 0 ? $"There's nothing kept with {elsewhere.Where}." : $"{all.Count} kept with {elsewhere.Where}.");
         return 0;
@@ -213,7 +214,7 @@ public static class BackupJob
     private static async Task<int> OpenAsync(Elsewhere elsewhere, BackupOptions options, string into, Action<string> say, CancellationToken ct)
     {
         var (about, loaded) = await LoadAsync(elsewhere, options, into, say, ct);
-        say($"It's all back as it was at {about.Taken.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)} UTC: {loaded.Tables} tables and {N(loaded.Rows)} rows, each the same as when it was sealed, in {loaded.Seconds} s.");
+        say($"It's all back as it was at {CityWorld.Brisbane(about.Taken)}: {loaded.Tables} tables and {N(loaded.Rows)} rows, each the same as when it was sealed, in {Minutes(loaded.Seconds)}.");
         return 0;
     }
 
@@ -275,7 +276,7 @@ public static class BackupJob
             ["ok"] = problems.Count == 0, ["name"] = Last(backup), ["taken_at"] = CityWorld.Time(taken), ["rows"] = (long)(it["bids"] ?? 0) + (long)(it["listings"] ?? 0) + (long)(it["members"] ?? 0),
             ["bytes"] = long.TryParse(backup["sizeBytes"]?.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : null, ["facts"] = new JsonObject { ["back"] = seconds, ["it"] = it, ["now"] = now },
             ["words"] = problems.Count == 0
-                ? $"\"{Last(backup)}\" was put back in {Minutes(seconds)}, and everything's in it: {N((long)it["members"]!)} members, {N((long)it["listings"]!)} listings and {N((long)it["bids"]!)} bids, up to {taken.UtcDateTime.ToString("d MMMM HH:mm", CultureInfo.InvariantCulture)} UTC."
+                ? $"\"{Last(backup)}\" was put back in {Minutes(seconds)}, and everything's in it: {N((long)it["members"]!)} members, {N((long)it["listings"]!)} listings and {N((long)it["bids"]!)} bids, up to {CityWorld.Brisbane(taken)}."
                 : $"\"{Last(backup)}\" was put back in {Minutes(seconds)}, and it isn't right: {string.Join("; ", problems)}.",
         };
     }, ct);
@@ -296,7 +297,7 @@ public static class BackupJob
         };
     }, ct);
 
-    private static string Minutes(int seconds) => seconds < 120 ? $"{seconds} seconds" : $"{seconds / 60} minutes";
+    private static string Minutes(int seconds) => seconds < 2 ? "a second" : seconds < 120 ? $"{seconds} seconds" : $"{seconds / 60} minutes";
 
     /// <summary>What's wrong with one that's been put back, held to what there is now: it's of when it says it is, and nearly everything there is now is in it.</summary>
     internal static IReadOnlyList<string> Problems(JsonObject it, JsonObject now, DateTimeOffset taken)
@@ -310,7 +311,7 @@ public static class BackupJob
             if (then < today * 0.8) problems.Add($"it has {N(then)} {words}, and there are {N(today)} now");
         }
         if (DateTimeOffset.TryParse(it["newest"]?.ToString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var newest) && newest < taken.AddMinutes(-30))
-            problems.Add($"the newest thing in it is from {newest.UtcDateTime.ToString("d MMMM HH:mm", CultureInfo.InvariantCulture)} UTC, long before it was taken");
+            problems.Add($"the newest thing in it is from {CityWorld.Brisbane(newest)}, long before it was taken");
         foreach (var what in (string[])["unbalanced", "unposted", "members_off"])
             if (A((JsonObject?)it["ledger"] ?? [], what) > A((JsonObject?)now["ledger"] ?? [], what)) problems.Add("its money doesn't add up");
         return [.. problems.Distinct(StringComparer.Ordinal)];

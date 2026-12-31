@@ -38,6 +38,23 @@ public sealed class CloudRun
 
     public Task<JsonObject> ServiceAsync(string name, CancellationToken ct, int tries = 8) => AskAsync(HttpMethod.Get, $"{runUrl}/{Place}/services/{name}", null, ct, tries);
 
+    /// <summary>How many of a service's servers are kept going whether or not anybody's asking anything of it (shared among its versions by how many people each has).</summary>
+    public static int Kept(JsonObject service) => (int?)service["scaling"]?["minInstanceCount"] ?? 0;
+
+    /// <summary>And how many its newest version has of its own, whoever's on it.</summary>
+    public static int KeptOwn(JsonObject service) => (int?)service["template"]?["scaling"]?["minInstanceCount"] ?? 0;
+
+    public static void KeepOwn(JsonObject template, int servers)
+    {
+        if (template["scaling"] is not JsonObject scaling)
+        {
+            if (servers == 0) return;
+            template["scaling"] = scaling = [];
+        }
+        if (servers == 0) scaling.Remove("minInstanceCount");
+        else scaling["minInstanceCount"] = servers;
+    }
+
     /// <summary>
     /// Changes a service and waits until it's so. <paramref name="change"/> is given it as it is now and says how it should be; when somebody
     /// else has changed it in between, it's read and changed again.

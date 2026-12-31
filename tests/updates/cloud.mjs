@@ -4,7 +4,8 @@
 // seconds later, stopped. And it counts what each answered (Cloud Monitoring v3), which it says a little late, as Google does.
 //
 // A service that's kept at no servers (`scaling.minInstanceCount` 0) is asleep until somebody asks it for something, and again once nobody has
-// for a while: how the backup city's are (tests/cities).
+// for a while: how the backup city's are (tests/cities). What it's kept at is shared among its versions by how many people each has, so one that
+// nobody's on yet sleeps too, unless it has some of its own (`template.scaling.minInstanceCount`).
 //
 //   const cloud = new Cloud({ services, jobs, images }); await cloud.start(); … await cloud.stop();
 import fs from 'node:fs';
@@ -54,14 +55,20 @@ export class Cloud {
   /** Whether its servers are kept going when nobody's asking. */
   kept(s) { return (s.doc.scaling?.minInstanceCount ?? 0) > 0; }
 
+  /** And whether one version's are: its share of the service's, or its own. */
+  keeps(s, r) {
+    return (this.kept(s) && s.applied.some((t) => t.revision === r.name && t.percent > 0)) || ((r.template.scaling?.minInstanceCount ?? 0) > 0 && this.wanted(s, r));
+  }
+
   /** Back to sleep once nobody's asked for anything for a while. */
   rest(s) {
     clearTimeout(s.resting);
-    if (this.kept(s) || this.ending) return;
+    const tired = () => [...s.revisions.values()].filter((r) => r.state === 'up' && !this.keeps(s, r));
+    if (this.ending || ![...s.revisions.values()].some((r) => ['up', 'starting', 'new'].includes(r.state) && !this.keeps(s, r))) return;
     s.resting = setTimeout(() => {
-      if (this.kept(s) || this.ending) return;
+      if (this.ending) return;
       if (Date.now() - (s.asked ?? 0) < this.idleMs) return this.rest(s);
-      for (const r of s.revisions.values()) if (r.state === 'up') { r.state = 'stopping'; this.log(`${r.name} has gone to sleep`); r.child.kill('SIGTERM'); }
+      for (const r of tired()) { r.state = 'stopping'; this.log(`${r.name} has gone to sleep`); r.child.kill('SIGTERM'); }
     }, this.idleMs);
     s.resting.unref();
   }

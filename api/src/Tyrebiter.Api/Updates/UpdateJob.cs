@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Npgsql;
+using Tyrebiter.Api.Cities;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Services;
 
@@ -60,8 +61,10 @@ public static class UpdateJob
                     }
                     break;
             }
+            var ended = await updater.RunAsync(ct);
+            if (ended is 0 or 1) await OtherCityAsync(CityJob.World(config, http, plain, say), ct);
             // (putting it back is what was asked for, so that's done, not a version that didn't go up)
-            return await updater.RunAsync(ct) is var ended && command == "undo" && ended == 1 ? 0 : ended;
+            return command == "undo" && ended == 1 ? 0 : ended;
         }
         catch (PostgresException e) when (e.SqlState == "P0001")
         {
@@ -73,6 +76,25 @@ public static class UpdateJob
         {
             say($"It stopped, and carries on from what's written down when it's next started: {e.GetType().Name}: {e.Message}");
             return 3;
+        }
+    }
+
+    /// <summary>
+    /// The city nobody's in is put on whatever everyone's on now, when there is one (Cities/CityWorld.cs), so it's never a version behind if it's
+    /// needed. It answers nobody, so it's all at once; and if it can't be, its daily look tries again and Site health says so.
+    /// </summary>
+    internal static async Task OtherCityAsync(CityWorld world, CancellationToken ct)
+    {
+        if (world.Options.Project.Length == 0 || !world.Store.Ready || !(world.Options.Standby || world.Options.Copies)) return;
+        try
+        {
+            if ((await world.MarkerAsync(ct)).Marker is not { } marker || marker.City != world.Options.Here) return;
+            var there = world.Other(marker.City);
+            if (await world.SameAsync(marker.City, there, null, ct) is { Count: > 0 } changed) world.Say($"{CityOptions.Name(there)}'s servers are on the same version now ({string.Join(", ", changed)}).");
+        }
+        catch (Exception e) when (e is CloudException or HttpRequestException or IOException or TimeoutException || (e is OperationCanceledException && !ct.IsCancellationRequested))
+        {
+            world.Say($"The backup city couldn't be put on the same version ({e.Message.TrimEnd('.')}): its daily look tries again.");
         }
     }
 

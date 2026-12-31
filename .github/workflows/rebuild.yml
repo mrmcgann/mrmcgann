@@ -215,3 +215,6 @@ jobs:
         working-directory: infra
       - run: terraform validate
         working-directory: infra
+      # what it would make with no backup city and with each kind of one, with stand-ins for Google Cloud and Fastly
+      - run: terraform test
+        working-directory: infra

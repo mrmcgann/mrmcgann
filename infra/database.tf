@@ -49,7 +49,14 @@ resource "google_alloydb_cluster" "main" {
   }
 
   deletion_protection = true
-  depends_on          = [google_service_networking_connection.services]
+
+  # with a backup city (cities.tf) this is the copy whenever everyone's been moved there, and what looks after them gives whichever's in
+  # charge its backups: Terraform would put that back as it was, which here means changing which database is written to
+  lifecycle {
+    ignore_changes = [cluster_type, secondary_config, continuous_backup_config, automated_backup_policy]
+  }
+
+  depends_on = [google_service_networking_connection.services]
 }
 
 resource "google_alloydb_instance" "primary" {
@@ -64,6 +71,10 @@ resource "google_alloydb_instance" "primary" {
 
   database_flags = {
     "max_connections" = tostring(local.database_connections)
+  }
+
+  lifecycle {
+    ignore_changes = [instance_type]
   }
 }
 
@@ -117,8 +128,9 @@ resource "google_project_iam_member" "database" {
 }
 
 resource "google_cloud_run_v2_job" "database" {
+  for_each = local.cities
   name     = "database"
-  location = var.region
+  location = each.value.region
 
   template {
     task_count = 1
@@ -134,7 +146,7 @@ resource "google_cloud_run_v2_job" "database" {
         egress = "PRIVATE_RANGES_ONLY"
         network_interfaces {
           network    = google_compute_network.main.id
-          subnetwork = google_compute_subnetwork.run.id
+          subnetwork = google_compute_subnetwork.run[each.key].id
         }
       }
 
@@ -154,7 +166,7 @@ resource "google_cloud_run_v2_job" "database" {
           name = "ConnectionStrings__Database"
           value_source {
             secret_key_ref {
-              secret  = google_secret_manager_secret.all["database-admin-url"].secret_id
+              secret  = google_secret_manager_secret.all["database-admin-url${each.value.tail}"].secret_id
               version = "latest"
             }
           }

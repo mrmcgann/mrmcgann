@@ -47,6 +47,9 @@ concurrency:
 env:
   PROJECT: ${{ vars.SHIP_PROJECT }}
   REGION: ${{ vars.SHIP_REGION }}
+  # (with a backup city: which of the two is in charge is kept in a bucket both share. CLAUDE.md, "The backup city")
+  BUCKET: ${{ vars.CITIES_BUCKET }}
+  CITIES: ${{ vars.CITIES }}
   REPO: ${{ github.repository }}
   BY: ${{ github.event.workflow_run.actor.login || github.actor }}
   RELEASE: ${{ github.event.workflow_run.head_sha || github.sha }}
@@ -96,12 +99,19 @@ jobs:
           service_account: ${{ vars.SHIP_SERVICE_ACCOUNT }}
           token_format: access_token
           create_credentials_file: false
+      - name: Where it goes
+        id: city
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+          REGISTRY: ${{ vars.SHIP_REGISTRY }}
+        run: node --experimental-strip-types --no-warnings scripts/ship.mjs city
       # each image is known from here on by what's in it, never by a name that could come to mean another
       - name: Its images
         id: images
         env:
           TOKEN: ${{ steps.auth.outputs.access_token }}
-          REGISTRY: ${{ vars.SHIP_REGISTRY }}
+          REGISTRY: ${{ steps.city.outputs.registry }}
+          OTHER: ${{ steps.city.outputs.other }}
         run: |
           echo "$TOKEN" | docker login -u oauth2accesstoken --password-stdin "https://${REGISTRY%%/*}"
           for name in api web; do
@@ -109,6 +119,20 @@ jobs:
             docker push --quiet "$REGISTRY/$name:$RELEASE"
             echo "$name=$(docker inspect --format '{{index .RepoDigests 0}}' "$REGISTRY/$name:$RELEASE")" >> "$GITHUB_OUTPUT"
           done
+          # the other city's registry has the very same ones, so it can be put on this version too (and if it can't be reached, this still goes up)
+          if [ -n "$OTHER" ]; then
+            copied=yes
+            echo "$TOKEN" | docker login -u oauth2accesstoken --password-stdin "https://${OTHER%%/*}" || copied=no
+            for name in api web; do
+              [ "$copied" = yes ] || break
+              is=$(docker inspect --format '{{index .RepoDigests 0}}' "$REGISTRY/$name:$RELEASE")
+              docker buildx imagetools create --prefer-index=false --tag "$OTHER/$name:$RELEASE" "$is" || copied=no
+              [ "$(docker buildx imagetools inspect "$OTHER/$name:$RELEASE" --format '{{.Manifest.Digest}}')" = "${is#*@}" ] || copied=no
+            done
+            docker logout "https://${OTHER%%/*}" || true
+            if [ "$copied" = yes ]; then echo "The backup city's registry has them too."
+            else echo "::warning::They couldn't be put in the backup city's registry, so it stays on the version before: its daily look says so."; fi
+          fi
           docker logout "https://${REGISTRY%%/*}"
           docker cp "$(docker create "$REGISTRY/web:$RELEASE")":/app/dist/web/browser site-files
       - name: The website's own files, where every version's are kept

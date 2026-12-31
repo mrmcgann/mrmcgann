@@ -26,10 +26,8 @@ public sealed class ElsewhereException(string message, HttpStatusCode? status = 
     public HttpStatusCode? Status => status;
 }
 
-public sealed class Elsewhere(HttpClient http, ElsewhereOptions options, TimeProvider? time = null)
+public sealed class Elsewhere(HttpClient http, ElsewhereOptions options)
 {
-    private readonly TimeProvider clock = time ?? TimeProvider.System;
-
     public bool Ready => options.Url.Length > 0 && options.Bucket.Length > 0 && options.KeyId.Length > 0 && options.Secret.Length > 0;
 
     /// <summary>Where it's kept, as people would say it: the company's own address, never the key.</summary>
@@ -130,7 +128,7 @@ public sealed class Elsewhere(HttpClient http, ElsewhereOptions options, TimePro
 
     internal HttpRequestMessage Signed(HttpMethod method, string name, string query, string sum, SortedDictionary<string, string> more)
     {
-        var now = clock.GetUtcNow();
+        var now = DateTimeOffset.UtcNow;
         var (stamp, day) = (now.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture), now.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
         var root = new Uri(options.Url);
         var path = $"{root.AbsolutePath.TrimEnd('/')}/{Uri.EscapeDataString(options.Bucket)}{(name.Length > 0 ? "/" + string.Join('/', name.Split('/').Select(Uri.EscapeDataString)) : "")}";

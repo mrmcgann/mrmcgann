@@ -46,8 +46,8 @@ public sealed class CityWorld
 
     public string Region(string city) => Options.Regions.TryGetValue(city, out var r) ? r : throw new CloudException($"Nothing says where {CityOptions.Name(city)} is.");
 
-    /// <summary>The other one of the two.</summary>
-    public string Other(string city) => Options.Regions.Keys.First((c) => c != city);
+    /// <summary>The other one of the two (or the same one, when that's all there is: backups are looked through with only one city too).</summary>
+    public string Other(string city) => Options.Regions.Keys.FirstOrDefault((c) => c != city) ?? city;
 
     public async Task<(Marker? Marker, long Generation)> MarkerAsync(CancellationToken ct)
     {
@@ -105,9 +105,7 @@ public sealed class CityWorld
             await here.ChangeAsync(name, "template,traffic", (s) =>
             {
                 s["template"]!["containers"]![0]!["image"] = image;
-                // (Google names each version itself: one that says its own name can't be made again)
-                (s["template"] as JsonObject)?.Remove("revision");
-                s["traffic"] = new JsonArray(new JsonObject { ["type"] = CloudRun.Latest, ["percent"] = 100 });
+                CityServers.Asleep(s);
             }, Options.Pace.Wake, meanwhile, ct);
             changed.Add(name);
         }
@@ -149,11 +147,7 @@ public sealed class CityWorld
 
     public async Task KeepAsync(string city, bool going, Func<Task>? meanwhile, CancellationToken ct)
     {
-        foreach (var (name, n) in Kept)
-        {
-            var want = going ? n : 0;
-            if (CityServers.Kept(await Servers(city).Run.ServiceAsync(name, ct)) != want) await Servers(city).KeepAsync(name, want, Options.Pace.Wake, meanwhile, ct);
-        }
+        foreach (var (name, n) in Kept) await Servers(city).KeepAsync(name, going ? n : 0, Options.Pace.Wake, meanwhile, ct);
     }
 
     /// <summary>That city's servers and jobs told where its database is: a new version of the secret that says so, and new servers that have read it.</summary>
@@ -179,6 +173,10 @@ public sealed class CityWorld
                 s["traffic"] = new JsonArray(new JsonObject { ["type"] = CloudRun.Latest, ["percent"] = 100 });
             }, Options.Pace.Wake, null, ct);
     }
+
+    /// <summary>"6:41:07 pm on 31 December (Brisbane time)".</summary>
+    public static string Brisbane(DateTimeOffset at) =>
+        at.ToOffset(TimeSpan.FromHours(10)).ToString("h:mm:ss tt 'on' d MMMM", CultureInfo.InvariantCulture).Replace("AM", "am", StringComparison.Ordinal).Replace("PM", "pm", StringComparison.Ordinal) + " (Brisbane time)";
 
     public static string Time(DateTimeOffset at) => at.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);
 }

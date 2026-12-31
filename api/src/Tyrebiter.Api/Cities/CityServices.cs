@@ -93,8 +93,10 @@ public sealed class CloudCityStart(HttpClient http, IOptions<CityOptions> option
     /// </summary>
     internal static string In(CityOptions o, string job, string command, string? to)
     {
-        var other = o.Regions.Keys.FirstOrDefault((c) => c != o.Here) ?? o.Here;
-        return job == "city" ? to is { Length: > 0 } ? to : other : command == "restored" && (o.Copies || o.Standby) ? other : o.Here;
+        // (with only one, no server's told which it's in)
+        var here = o.Here.Length > 0 ? o.Here : o.Regions.Keys.First();
+        var other = o.Regions.Keys.FirstOrDefault((c) => c != here) ?? here;
+        return job == "city" ? to is { Length: > 0 } ? to : other : command == "restored" && (o.Copies || o.Standby) ? other : here;
     }
 }
 

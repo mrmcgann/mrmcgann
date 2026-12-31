@@ -69,8 +69,9 @@ public sealed class InCharge(IOptions<CityOptions> options, CityStore store, ILo
         get
         {
             // (A word that's older than the database's own isn't news. One that's newer is, even when it names this city: this database is one that
-            // was left behind, and there's another here now. But one that's never been told of any turn is only being set up.)
-            if (Volatile.Read(ref marker) is { } m && (m.City == Here ? m.Turn > Turn && Turn > 0 : m.Turn >= Turn)) return m.City == Here
+            // was left behind, or a backup that's only just been put back, and nobody's told it to take over yet. But one that's never been told of any
+            // turn, when the word's the very first there's been, is only being set up.)
+            if (Volatile.Read(ref marker) is { } m && (m.City == Here ? m.Turn > Turn && (Turn > 0 || m.Turn > 1) : m.Turn >= Turn)) return m.City == Here
                 ? $"there's a newer database in {CityOptions.Name(Here)} than this one (turn {m.Turn})" : $"{CityOptions.Name(m.City)}'s in charge (turn {m.Turn})";
             return options.Value.Bucket.Length == 0 || Sure ? null : "it's been cut off: it can't read which city's in charge, and nobody's being sent to it";
         }

@@ -19,7 +19,7 @@ export interface UpdateDoc {
 }
 export interface UpdateEvent { at: string; kind: "asked" | "step" | "share" | "look" | "undo" | "end" | "note"; service: string | null; words: string }
 /** Whether one may start now, and if not why (update_when()). */
-export interface UpdateWhen { ok: boolean; why?: "hold" | "hours" | "trouble" | "closing"; at?: string | null; n?: number; hold?: { at: string; by: string | null; why: string } }
+export interface UpdateWhen { ok: boolean; why?: "hold" | "hours" | "trouble" | "closing" | "moving"; at?: string | null; n?: number; hold?: { at: string; by: string | null; why: string } }
 export interface UpdatesPage {
   /** What everyone's on, and since when: none before the first has gone up this way. */
   live: { release: string; since: string } | null;
@@ -77,6 +77,7 @@ export const UPDATES_PAGE = {
   whenHours: (at: string | null) => `It goes up on ${at ?? "the next working day"}: updates start between 9 am and 3 pm Brisbane time on a working day, while people are here to see them.`,
   whenTrouble: "It waits until what's wrong on the site is fixed. If this is the fix, send it now.",
   whenClosing: (n: number) => `${n} auctions with bids on them close in the next hour, so it waits until they have.`,
+  whenMoving: "Everyone's being moved to the other city, so it waits until they have been.",
   whenNow: "It goes up in the next minute.",
   now: "Send it now",
   nowLead: "It goes up whatever the hour. It's still tried first, and still goes to a few people before everyone.",
@@ -109,6 +110,7 @@ export function updateWhenLine(w: UpdateWhen): string {
   if (w.ok) return UPDATES_PAGE.whenNow;
   if (w.why === "hold") return UPDATES_PAGE.whenHold;
   if (w.why === "trouble") return UPDATES_PAGE.whenTrouble;
+  if (w.why === "moving") return UPDATES_PAGE.whenMoving;
   if (w.why === "closing") return UPDATES_PAGE.whenClosing(w.n ?? 0);
   return UPDATES_PAGE.whenHours(w.at ? queueWhen(w.at) : null);
 }

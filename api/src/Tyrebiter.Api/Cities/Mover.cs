@@ -481,7 +481,7 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
         }
         if (!Past("letgo"))
         {
-            await AtAsync("letgo", $"Letting go of {Name(From)}: its copy in {Name(To)} is a database of its own from here on.", ct);
+            await AtAsync("letgo", move["backup"] is null ? $"Letting go of {Name(From)}: its copy in {Name(To)} is a database of its own from here on." : $"The one that was put back in {Name(To)} is a database of its own, so there's nothing to let go of.", ct);
             var cluster = await SettledAsync(ct);
             if (AlloyDb.IsCopy(cluster))
             {
@@ -594,9 +594,7 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
         catch (CloudException e) { Say($"It couldn't be made bigger, so do that by hand: {e.Message}"); Facts["small"] = now; }
     }
 
-    /// <summary>"6:41:07 pm on 31 December (Brisbane time)".</summary>
-    private static string Brisbane(DateTimeOffset at) =>
-        at.ToOffset(TimeSpan.FromHours(10)).ToString("h:mm:ss tt 'on' d MMMM", CultureInfo.InvariantCulture).Replace("AM", "am", StringComparison.Ordinal).Replace("PM", "pm", StringComparison.Ordinal) + " (Brisbane time)";
+    private static string Brisbane(DateTimeOffset at) => CityWorld.Brisbane(at);
 
     // ---- how it ends
 

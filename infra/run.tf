@@ -2,6 +2,9 @@
 # always warm, spread across the region's zones, growing with the traffic. The updater puts new versions up (update.tf); Terraform
 # keeps the rest (scaling, secrets, network) and never touches an image or who's sent to which version. So a setting changed here makes a
 # version of the service that nobody's on yet: README.md, step 6, says how it goes up as any other does.
+# With a backup city (cities.tf) there's one of each there too, just the same but for which database it uses, and asleep. How many are kept going
+# is said for the whole service, so whatever moves everyone to the other city can wake one's and let the other's sleep without touching which
+# version is up; the updater gives each version it puts up as many of its own, since nobody's on it yet.
 resource "google_service_account" "api" {
   account_id   = "tyrebiter-api"
   display_name = "Tyrebiter API"
@@ -28,8 +31,9 @@ resource "google_storage_bucket_iam_member" "api" {
 }
 
 resource "google_cloud_run_v2_service" "api" {
+  for_each            = local.cities
   name                = "api"
-  location            = var.region
+  location            = each.value.region
   ingress             = "INGRESS_TRAFFIC_ALL"
   deletion_protection = true
   # the clock's tokens are made for this audience (the API checks them itself: the service is public behind Fastly)
@@ -38,6 +42,7 @@ resource "google_cloud_run_v2_service" "api" {
   # two versions are up at once while a new one's going up: never more servers between them than one may have alone, or
   # they'd ask the database for more connections than it has (the precondition below)
   scaling {
+    min_instance_count = each.key == var.in_charge ? var.api_min_instances : 0
     max_instance_count = var.api_max_instances
   }
 
@@ -49,7 +54,6 @@ resource "google_cloud_run_v2_service" "api" {
     timeout = "300s"
 
     scaling {
-      min_instance_count = var.api_min_instances
       max_instance_count = var.api_max_instances
     }
 
@@ -57,7 +61,7 @@ resource "google_cloud_run_v2_service" "api" {
       egress = "PRIVATE_RANGES_ONLY"
       network_interfaces {
         network    = google_compute_network.main.id
-        subnetwork = google_compute_subnetwork.run.id
+        subnetwork = google_compute_subnetwork.run[each.key].id
       }
     }
 
@@ -96,7 +100,15 @@ resource "google_cloud_run_v2_service" "api" {
       }
       env {
         name  = "Update__Region"
-        value = var.region
+        value = each.value.region
+      }
+      # which city it's in, where to read which one's in charge, and the jobs that look after both and the backups (cities.tf)
+      dynamic "env" {
+        for_each = local.city_env[each.key]
+        content {
+          name  = env.key
+          value = env.value
+        }
       }
       env {
         name  = "Site__PhotoBase"
@@ -130,7 +142,7 @@ resource "google_cloud_run_v2_service" "api" {
         name = "ConnectionStrings__Database"
         value_source {
           secret_key_ref {
-            secret  = google_secret_manager_secret.all["database-url"].secret_id
+            secret  = google_secret_manager_secret.all["database-url${each.value.tail}"].secret_id
             version = "latest"
           }
         }
@@ -139,7 +151,7 @@ resource "google_cloud_run_v2_service" "api" {
         name = "ConnectionStrings__Reads"
         value_source {
           secret_key_ref {
-            secret  = google_secret_manager_secret.all["database-reads-url"].secret_id
+            secret  = google_secret_manager_secret.all["database-reads-url${each.value.tail}"].secret_id
             version = "latest"
           }
         }
@@ -498,7 +510,7 @@ resource "google_cloud_run_v2_service" "api" {
   }
 
   lifecycle {
-    ignore_changes = [template[0].containers[0].image, template[0].revision, traffic, client, client_version]
+    ignore_changes = [template[0].containers[0].image, template[0].revision, template[0].scaling[0].min_instance_count, traffic, client, client_version]
 
     # every server there could be, each with all its connections open, still leaves the database room for the clock's
     # own (a dozen) and for our jobs: past this a rush would have servers turned away by the database just when they're
@@ -512,14 +524,19 @@ resource "google_cloud_run_v2_service" "api" {
     }
   }
 
-  depends_on = [google_secret_manager_secret_iam_member.api, google_secret_manager_secret_version.database_url, google_secret_manager_secret_version.edge_secret, google_secret_manager_secret_version.link_secret, google_secret_manager_secret_version.auth_factor_key, google_secret_manager_secret_version.shop_token_key]
+  depends_on = [google_secret_manager_secret_iam_member.api, google_secret_manager_secret_version.database_url, google_secret_manager_secret_version.database_url_there, google_secret_manager_secret_version.edge_secret, google_secret_manager_secret_version.link_secret, google_secret_manager_secret_version.auth_factor_key, google_secret_manager_secret_version.shop_token_key]
 }
 
 resource "google_cloud_run_v2_service" "web" {
+  for_each            = local.cities
   name                = "web"
-  location            = var.region
+  location            = each.value.region
   ingress             = "INGRESS_TRAFFIC_ALL"
   deletion_protection = true
+
+  scaling {
+    min_instance_count = each.key == var.in_charge ? var.web_min_instances : 0
+  }
 
   template {
     service_account = google_service_account.web.email
@@ -529,7 +546,6 @@ resource "google_cloud_run_v2_service" "web" {
     timeout                          = "30s"
 
     scaling {
-      min_instance_count = var.web_min_instances
       max_instance_count = var.web_max_instances
     }
 
@@ -551,10 +567,10 @@ resource "google_cloud_run_v2_service" "web" {
         startup_cpu_boost = true
       }
 
-      # the website renders pages from the API directly (not back through Fastly)
+      # the website renders pages from its own city's API directly (not back through Fastly)
       env {
         name  = "API_ORIGIN"
-        value = google_cloud_run_v2_service.api.uri
+        value = google_cloud_run_v2_service.api[each.key].uri
       }
       env {
         name  = "PUBLIC_ORIGIN"
@@ -634,7 +650,7 @@ resource "google_cloud_run_v2_service" "web" {
   }
 
   lifecycle {
-    ignore_changes = [template[0].containers[0].image, template[0].revision, traffic, client, client_version]
+    ignore_changes = [template[0].containers[0].image, template[0].revision, template[0].scaling[0].min_instance_count, traffic, client, client_version]
   }
 
   depends_on = [google_secret_manager_secret_iam_member.web, google_secret_manager_secret_version.edge_secret]
@@ -643,9 +659,14 @@ resource "google_cloud_run_v2_service" "web" {
 # Fastly reaches them all over the internet, so they take requests from anyone; the edge secret (secrets.tf) is how
 # they tell Fastly's requests from the rest.
 resource "google_cloud_run_v2_service_iam_member" "public" {
-  for_each = { api = google_cloud_run_v2_service.api.name, web = google_cloud_run_v2_service.web.name, live = google_cloud_run_v2_service.live.name }
-  name     = each.value
-  location = var.region
+  for_each = merge([
+    for city, c in local.cities : {
+      for name, service in { api = google_cloud_run_v2_service.api, web = google_cloud_run_v2_service.web, live = google_cloud_run_v2_service.live } :
+      "${name}${c.tail}" => { name = service[city].name, region = c.region }
+    }
+  ]...)
+  name     = each.value.name
+  location = each.value.region
   role     = "roles/run.invoker"
   member   = "allUsers"
 }

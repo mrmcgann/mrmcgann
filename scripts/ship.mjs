@@ -1,10 +1,11 @@
-// node --experimental-strip-types --no-warnings scripts/ship.mjs ready | files <folder> | update | undo | settings
+// node --experimental-strip-types --no-warnings scripts/ship.mjs ready | city | files <folder> | update | undo | settings
 //
 // Hands a new version over to the updater, which sends a few people to it first and puts it back if it's any worse (CLAUDE.md, "Safe
 // updates"). GitHub runs it (.github/workflows/ship.yml), signed in to Google Cloud as an account that can put images and the
 // website's files up and start the updater, and nothing else.
 //
 //   ready       whether everything that has to pass on this commit has: "go=true" to GITHUB_OUTPUT when it's time
+//   city        where it's to go: the region of the city that's in charge and the registry there, and the other city's (CLAUDE.md, "The backup city")
 //   files <dir> the website's files, by their names, put where every version's are kept for good (infra/update.tf)
 //   update      this version, handed over: API_IMAGE and WEB_IMAGE by what's in them (…@sha256:…), what's in it, who sent it
 //   settings    the version that's up, with the settings Terraform's given it since
@@ -13,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { SITE_FILE, SITE_FILE_KEPT, siteFileType } from '../src/lib/siteFiles.ts';
+import { inCharge, regionsOf } from './cities.mjs';
 
 /** What has to have passed on a commit before anyone's sent to it: every check there is but the iPhone app's, which waits for a Mac. */
 export const CHECKS = [
@@ -20,8 +22,8 @@ export const CHECKS = [
   'Android app (Kotlin)', "iPhone app's shared code (Swift, on Linux)", 'Infrastructure (Terraform)',
 ];
 
-/** What's only run when it has something to say (rehearse.yml): waited for on the commits it's run on. */
-export const ALSO = ['Updates, rehearsed'];
+/** What's only run when it has something to say (rehearse.yml, rehearse-cities.yml): waited for on the commits it's run on. */
+export const ALSO = ['Updates, rehearsed', 'Cities, rehearsed'];
 
 /** Whether it's time, from the checks GitHub's run on the commit: go, wait (some are still going, and it's asked again as they finish) or no. */
 export function readyOf(runs) {
@@ -94,6 +96,27 @@ export async function run(env, args, io) {
 
   if (!env.TOKEN) return say("It isn't signed in to Google Cloud: set the repository's Actions variables from `terraform output ship` (infra/README.md)."), 1;
 
+  // (with only the one city there's nothing to ask)
+  const regions = regionsOf(env.CITIES), two = Boolean(env.BUCKET) && Object.keys(regions).length === 2;
+  const city = two && what !== 'files' ? await inCharge(env, google).then((m) => m?.city ?? Object.keys(regions)[0], (e) => {
+    // (putting one back works whatever's wrong)
+    if (what !== 'undo') throw e;
+    say(`${e.message}, so it's taken to be the first of them.`);
+    return Object.keys(regions)[0];
+  }) : null;
+  const region = city ? regions[city] : env.REGION;
+  // the same place in whichever city's registry: only the region at the front of its name is different
+  const registryIn = (r) => (env.REGISTRY ?? '').replace(/^[a-z0-9-]+(?=-docker\.pkg\.dev\/)/, r);
+
+  if (what === 'city') {
+    const other = city ? Object.keys(regions).find((c) => c !== city) : null;
+    output(`region=${region}`);
+    output(`registry=${city ? registryIn(region) : env.REGISTRY}`);
+    output(`other=${other ? registryIn(regions[other]) : ''}`);
+    say(city ? `It goes to ${city[0].toUpperCase()}${city.slice(1)}, which is in charge.` : 'There\'s only the one city.');
+    return 0;
+  }
+
   if (what === 'files') {
     const all = filesIn(folder);
     const files = all.filter((f) => SITE_FILE.test(f));
@@ -117,15 +140,15 @@ export async function run(env, args, io) {
     return 0;
   }
 
-  if (!['update', 'undo', 'settings'].includes(what)) return say('What? ready, files, update, undo or settings.'), 1;
+  if (!['update', 'undo', 'settings'].includes(what)) return say('What? ready, city, files, update, undo or settings.'), 1;
   if (what === 'update' && (!/^[0-9a-f]{40}$/.test(env.RELEASE ?? '') || ![env.API_IMAGE, env.WEB_IMAGE].every((i) => /@sha256:[0-9a-f]{64}$/.test(i ?? '')))) return say('Say what to put up: RELEASE (the whole commit), and API_IMAGE and WEB_IMAGE by what\'s in them (…@sha256:…).'), 1;
   if (what === 'undo' && (env.WHY ?? '').trim().length < 5) return say('Say why it\'s to be put back.'), 1;
   const run_ = env.RUN_URL || 'https://run.googleapis.com/v2';
-  const job = `${run_}/projects/${env.PROJECT}/locations/${env.REGION}/jobs/update`;
+  const job = `${run_}/projects/${env.PROJECT}/locations/${region}/jobs/update`;
   // The very first time, the updater's still the page Google puts there: it's given a version of its own by hand, once, since nothing
   // that hands versions over may change what looks after them.
   const is = what === 'undo' ? null : await google(job);
-  if (is?.ok && /cloudrun\/container\/hello/.test(JSON.stringify(await is.json()))) return say(`The updater has no version of its own yet. Give it this one, once (infra/README.md, step 6), then run this again:\n  gcloud run jobs update update --project=${env.PROJECT} --region=${env.REGION} --image=${env.API_IMAGE || '…'}`), 1;
+  if (is?.ok && /cloudrun\/container\/hello/.test(JSON.stringify(await is.json()))) return say(`The updater has no version of its own yet. Give it this one, once (infra/README.md, step 6), then run this again:\n  gcloud run jobs update update --project=${env.PROJECT} --region=${region} --image=${env.API_IMAGE || '…'}`), 1;
   const r = await google(`${job}:run`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ overrides: { containerOverrides: [{ args: askOf(what, env) }] } }),
   }, what === 'undo' ? 8 : 4);

@@ -26,7 +26,8 @@ export class Postgres {
   /** fast: everything it's done is written, and handed to whatever's copying it, first. immediate: it's as if it were unplugged. */
   async stop(how = 'fast') { if (this.up) await pg('pg_ctl', ['-D', this.dir, '-m', how, '-w', '-t', '60', 'stop'], { quiet: true }); this.up = false; }
   promote() { return pg('pg_ctl', ['-D', this.dir, '-w', '-t', '60', 'promote'], { quiet: true }); }
-  one(sql) { return pg('psql', ['-h', '/tmp', '-p', String(this.port), '-U', 'postgres', '-d', 'postgres', '-Atqc', sql]); }
+  one(sql) { return this.in('postgres', sql); }
+  in(database, sql) { return pg('psql', ['-h', '/tmp', '-p', String(this.port), '-U', 'postgres', '-d', database, '-v', 'ON_ERROR_STOP=1', '-Atqc', sql]); }
 
   /** A copy of another, from where that one can be reached (through a cable, so the line between them can be cut). */
   static async copy(dir, port, from, log) {
@@ -296,6 +297,8 @@ export class Google {
       }
       await c.postgres.start();
       c.cpus = body.machineConfig.cpuCount;
+      // (the line to a city goes to the one it uses, never to one that's only being looked through)
+      if (!c.name.startsWith('check-')) this.moved?.(c.city, port);
     }));
   }
 }

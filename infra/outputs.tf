@@ -10,22 +10,22 @@ output "certificate_challenges" {
 
 output "api_url" {
   description = "The API on Cloud Run (reached through Fastly at https://<domain>/api)."
-  value       = google_cloud_run_v2_service.api.uri
+  value       = google_cloud_run_v2_service.api["sydney"].uri
 }
 
 output "web_url" {
   description = "The website on Cloud Run (reached through Fastly at https://<domain>)."
-  value       = google_cloud_run_v2_service.web.uri
+  value       = google_cloud_run_v2_service.web["sydney"].uri
 }
 
 output "live_url" {
   description = "Live prices on Cloud Run (reached through Fastly at https://<domain>/api/live)."
-  value       = google_cloud_run_v2_service.live.uri
+  value       = google_cloud_run_v2_service.live["sydney"].uri
 }
 
 output "image_repository" {
   description = "Where CI pushes the images."
-  value       = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.apps.repository_id}"
+  value       = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.apps["sydney"].repository_id}"
 }
 
 output "database_address" {
@@ -58,10 +58,24 @@ output "ship" {
     SHIP_SERVICE_ACCOUNT = google_service_account.ship[0].email
     SHIP_PROJECT         = var.project_id
     SHIP_REGION          = var.region
-    SHIP_REGISTRY        = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.apps.repository_id}"
+    SHIP_REGISTRY        = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.apps["sydney"].repository_id}"
     SHIP_FILES_BUCKET    = google_storage_bucket.files.name
     SHIP_SITE            = "https://${var.domain}"
   })
+}
+
+output "cities" {
+  description = "With a backup city, set these as the repository's Actions variables too: which of the two is in charge is read from the bucket, so each new version goes there first, and everyone can be moved from GitHub when there's nothing of ours to press (README.md, \"The backup city\"). It signs in with STATUS_IDENTITY_PROVIDER above."
+  value = local.two && var.github_repo != "" ? tomap({
+    CITIES                 = local.places
+    CITIES_BUCKET          = google_storage_bucket.cities[0].name
+    CITIES_SERVICE_ACCOUNT = google_service_account.cities[0].email
+  }) : tomap({})
+}
+
+output "backup_check_key" {
+  description = "Which key the sealed copies are checked with each month (its public half: the private one is in Secret Manager)."
+  value       = tls_private_key.backup_check.public_key_fingerprint_sha256
 }
 
 output "map_data" {

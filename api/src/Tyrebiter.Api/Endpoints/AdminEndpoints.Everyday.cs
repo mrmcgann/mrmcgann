@@ -63,6 +63,7 @@ public static partial class AdminEndpoints
         MapPatterns(app);
         MapOnCall(app);
         MapUpdates(app);
+        MapCities(app);
         MapAds(app);
         MapStaff(app);
         MapChats(app);
@@ -450,6 +451,10 @@ public static partial class AdminEndpoints
                 // ---- Updates: held, sent now or put back (migration 178; AdminEndpoints.Updates.cs) ----
                 case "update-hold" or "update-now" or "update-undo":
                     return await UpdateActionAsync(ctx, db, who, action, b);
+
+                // ---- The backup city: everyone moved to it, or not after all (migration 179; AdminEndpoints.Cities.cs) ----
+                case "city-move" or "city-cancel":
+                    return await CityActionAsync(ctx, db, who, action, b);
 
                 // ---- The Staff page: adding someone, their roles, taking access away, confirming it (migration 128; AdminEndpoints.Staff.cs) ----
                 case "staff-add" or "staff-roles" or "staff-remove" or "staff-confirm":

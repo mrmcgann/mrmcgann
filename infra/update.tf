@@ -9,9 +9,17 @@
 # cleaned up by age: a file that hasn't changed for a year is in today's version too. (Five megabytes a version: cents a year.)
 resource "google_storage_bucket" "files" {
   name                        = "${var.project_id}-site-files"
-  location                    = upper(var.region)
+  location                    = var.buckets_in_both_cities ? "AU" : upper(var.region)
   uniform_bucket_level_access = true
   public_access_prevention    = "inherited"
+
+  # a copy in each city (cities.tf): a bucket stays where it's made, so this is chosen before the first apply
+  dynamic "custom_placement_config" {
+    for_each = var.buckets_in_both_cities ? [1] : []
+    content {
+      data_locations = [upper(var.region), upper(var.backup_region)]
+    }
+  }
 
   versioning {
     enabled = false
@@ -57,8 +65,9 @@ resource "google_service_account_iam_member" "update_acts_as" {
 }
 
 resource "google_artifact_registry_repository_iam_member" "update" {
-  repository = google_artifact_registry_repository.apps.name
-  location   = google_artifact_registry_repository.apps.location
+  for_each   = local.cities
+  repository = google_artifact_registry_repository.apps[each.key].name
+  location   = google_artifact_registry_repository.apps[each.key].location
   role       = "roles/artifactregistry.reader"
   member     = "serviceAccount:${google_service_account.update.email}"
 }
@@ -66,15 +75,17 @@ resource "google_artifact_registry_repository_iam_member" "update" {
 # where it writes down how it's going (the API's own login, which reaches nothing but the functions made for it), and what lets it try a
 # version at its own address before anyone's sent there
 resource "google_secret_manager_secret_iam_member" "update" {
-  for_each  = toset(["database-url", "edge-secret"])
+  for_each  = toset(concat(["edge-secret"], [for c in local.cities : "database-url${c.tail}"]))
   secret_id = google_secret_manager_secret.all[each.value].id
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.update.email}"
 }
 
+# (one in each city: whichever's in charge has its version put up there, and the other's put on the same one straight after)
 resource "google_cloud_run_v2_job" "update" {
+  for_each = local.cities
   name     = "update"
-  location = var.region
+  location = each.value.region
 
   template {
     task_count = 1
@@ -90,7 +101,7 @@ resource "google_cloud_run_v2_job" "update" {
         egress = "PRIVATE_RANGES_ONLY"
         network_interfaces {
           network    = google_compute_network.main.id
-          subnetwork = google_compute_subnetwork.run.id
+          subnetwork = google_compute_subnetwork.run[each.key].id
         }
       }
 
@@ -111,17 +122,24 @@ resource "google_cloud_run_v2_job" "update" {
         }
         env {
           name  = "Update__Region"
-          value = var.region
+          value = each.value.region
         }
         env {
           name  = "Update__SiteUrl"
           value = "https://${var.domain}"
         }
+        dynamic "env" {
+          for_each = local.city_env[each.key]
+          content {
+            name  = env.key
+            value = env.value
+          }
+        }
         env {
           name = "ConnectionStrings__Database"
           value_source {
             secret_key_ref {
-              secret  = google_secret_manager_secret.all["database-url"].secret_id
+              secret  = google_secret_manager_secret.all["database-url${each.value.tail}"].secret_id
               version = "latest"
             }
           }
@@ -144,13 +162,14 @@ resource "google_cloud_run_v2_job" "update" {
     ignore_changes = [template[0].template[0].containers[0].image, client, client_version]
   }
 
-  depends_on = [google_secret_manager_secret_iam_member.update, google_secret_manager_secret_version.database_url, google_secret_manager_secret_version.edge_secret]
+  depends_on = [google_secret_manager_secret_iam_member.update, google_secret_manager_secret_version.database_url, google_secret_manager_secret_version.database_url_there, google_secret_manager_secret_version.edge_secret]
 }
 
 # the API starts it: when it's time for one that's waiting, when one has stopped half way, and when our team says so (Admin > Updates)
 resource "google_cloud_run_v2_job_iam_member" "update_api" {
-  name     = google_cloud_run_v2_job.update.name
-  location = var.region
+  for_each = local.cities
+  name     = google_cloud_run_v2_job.update[each.key].name
+  location = each.value.region
   role     = "roles/run.invoker"
   member   = "serviceAccount:${google_service_account.api.email}"
 }
@@ -174,9 +193,9 @@ resource "google_service_account_iam_member" "ship" {
 }
 
 resource "google_artifact_registry_repository_iam_member" "ship" {
-  count      = var.github_repo == "" ? 0 : 1
-  repository = google_artifact_registry_repository.apps.name
-  location   = google_artifact_registry_repository.apps.location
+  for_each   = var.github_repo == "" ? {} : local.cities
+  repository = google_artifact_registry_repository.apps[each.key].name
+  location   = google_artifact_registry_repository.apps[each.key].location
   role       = "roles/artifactregistry.writer"
   member     = "serviceAccount:${google_service_account.ship[0].email}"
 }
@@ -189,9 +208,19 @@ resource "google_storage_bucket_iam_member" "ship" {
 }
 
 resource "google_cloud_run_v2_job_iam_member" "ship" {
-  for_each = var.github_repo == "" ? toset([]) : toset(["roles/run.jobsExecutorWithOverrides", "roles/run.viewer"])
-  name     = google_cloud_run_v2_job.update.name
-  location = var.region
-  role     = each.value
+  for_each = var.github_repo == "" ? {} : merge([
+    for city, c in local.cities : { for role in ["roles/run.jobsExecutorWithOverrides", "roles/run.viewer"] : "${role}${c.tail}" => { city = city, region = c.region, role = role } }
+  ]...)
+  name     = google_cloud_run_v2_job.update[each.value.city].name
+  location = each.value.region
+  role     = each.value.role
   member   = "serviceAccount:${google_service_account.ship[0].email}"
+}
+
+# which city's in charge, so each version goes there first
+resource "google_storage_bucket_iam_member" "ship_cities" {
+  count  = var.github_repo != "" && local.two ? 1 : 0
+  bucket = google_storage_bucket.cities[0].name
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${google_service_account.ship[0].email}"
 }

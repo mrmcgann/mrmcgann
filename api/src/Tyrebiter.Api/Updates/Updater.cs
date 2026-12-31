@@ -315,9 +315,13 @@ public sealed class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, U
             {
                 s = await cloud.ChangeAsync(service, "template,traffic", (x) =>
                 {
-                    x["template"]!["containers"]![0]!["image"] = image;
+                    var template = (JsonObject)x["template"]!;
+                    template["containers"]![0]!["image"] = image;
                     // (Google gives each its own name)
-                    (x["template"] as JsonObject)!.Remove("revision");
+                    template.Remove("revision");
+                    // as many of it kept going as there are of the service: that's shared out by how many people are on each, and nobody's on this one,
+                    // so whoever's sent to it first would wait for a server to start (and it would look slower than the one before)
+                    CloudRun.KeepOwn(template, CloudRun.Kept(x));
                     x["traffic"] = new JsonArray(CloudRun.To(old, 100, Before), new JsonObject { ["type"] = CloudRun.Latest, ["percent"] = 0, ["tag"] = Next });
                 }, options.Pace.Start, () => HereAsync(), ct);
             }

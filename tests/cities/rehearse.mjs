@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import { tokenFor, uid } from '../load/lib.mjs';
-import { sleep } from './google.mjs';
+import { Postgres, sleep } from './google.mjs';
 import { People } from './people.mjs';
 import { EDGE, RELEASE, SECRET, WORK, World } from './world.mjs';
 
@@ -79,6 +79,45 @@ async function pressIn(s, city) {
 const since = (s, city, at) => s.w.rows(city, `select 'bids' as what, count(*)::int as n from bids where created_at > to_timestamp($1 / 1000.0) union all select 'top-ups', count(*)::int from balance_topups where created_at > to_timestamp($1 / 1000.0)
   union all select 'the clock', count(*)::int from clock_runs where started_at > to_timestamp($1 / 1000.0) union all select 'auctions closed', count(*)::int from lots where status in ('sold', 'passed') and ends_at > now() - interval '10 minutes' and updated_at > to_timestamp($1 / 1000.0)`, [at]);
 
+/** A city that was lost is back, just as it was: it's to do nothing at all, until it's given a new copy; and then everyone goes home to it. */
+async function home(s) {
+  const { w } = s;
+  await w.back('sydney');
+  await w.until(async () => (await w.says('sydney')) !== null, 60);
+  await sleep(10_000);
+  const tried = await pressIn(s, 'sydney');
+  if (tried.status !== 503 || tried.said?.code !== 'busy') s.wrong.push(`Sydney took something when it came back: ${JSON.stringify(tried)}`);
+  const did = (await since(s, 'sydney', s.gone + 1000)).filter((x) => x.n > 0);
+  if (did.length) s.wrong.push(`Sydney did things when it came back: ${JSON.stringify(did)}`);
+  await asked(s, 'again', {}, { says: /Sydney's ready to take over/ });
+  await asked(s, 'over', { WHY: 'Everyone home to Sydney' });
+  s.back = await s.after('sydney');
+}
+
+/** What people were told of it, on the status page and by a notice, and what's written down. */
+async function owned(s) {
+  const { w } = s;
+  const move = (await w.rows('melbourne', `select * from city_moves where kind = 'lost'`))[0];
+  const post = (await w.rows('melbourne', `select p.title, p.status, u.body from status_posts p join status_updates u on u.post_id = p.id where p.title like '%backup%'`))[0];
+  if (!post) s.wrong.push("the status page doesn't say so");
+  else w.note(`The status page: ${post.title}. ${post.body}`);
+  s.told = move.facts.told;
+  if (await w.one('melbourne', `select value ? 'raise' from settings where key = 'city'`) !== false) s.wrong.push("some listings' copies were never brought on");
+  const now = new Map((await w.rows('melbourne', 'select id, rev from lots where id = any($1)', [[...s.people.screens.keys()]])).map((r) => [Number(r.id), Number(r.rev)]));
+  for (const [id, on] of s.people.screens) if (now.get(id) < on.rev) s.wrong.push(`listing ${id}: somebody's page has copy ${on.rev}, newer than the ${now.get(id)} there is, so it would never change again`);
+  return { move, post };
+}
+
+/** One of the backup jobs, run as the clock has it run, and what's written down of it. */
+async function backup(s, city, kind, { code = 0, says } = {}) {
+  const r = await s.w.job(city, 'backup', ['backup', kind]);
+  const it = (await s.w.rows('sydney', 'select * from backup_runs where kind = $1 order by id desc limit 1', [kind]))[0];
+  if (r.code !== code) s.wrong.push(`"${kind}" ended ${r.code}, not ${code}: ${r.said.trim().split('\n').slice(-2).join(' / ')}`);
+  if (it?.ok !== (code === 0)) s.wrong.push(`"${kind}" is written down as ${it?.ok}: ${it?.words}`);
+  if (says && !says.test(it?.words ?? '')) s.wrong.push(`"${kind}" never said ${says}: ${it?.words}`);
+  return it;
+}
+
 const REHEARSALS = {
   over: {
     title: 'Everyone moved to Melbourne and back, with nothing lost',
@@ -116,16 +155,8 @@ const REHEARSALS = {
       s.settled = Date.now();
       await sleep(10_000);
       // ---- what was lost is owned up to, and nothing's taken for what it isn't
-      const move = (await w.rows('melbourne', `select * from city_moves where kind = 'lost'`))[0];
-      const post = (await w.rows('melbourne', `select p.title, p.status, u.body from status_posts p join status_updates u on u.post_id = p.id where p.title like '%backup%'`))[0];
-      if (!post) s.wrong.push("the status page doesn't say so");
-      else w.note(`The status page: ${post.title}. ${post.body}`);
-      s.told = move.facts.told;
+      const { move } = await owned(s);
       if (!(Math.abs(move.lost_from - s.gone) < 6_000)) s.wrong.push(`it says it lost what was done from ${move.lost_from?.toISOString()}, and Sydney went at ${new Date(s.gone).toISOString()}`);
-      const left = await w.one('melbourne', `select value ? 'raise' from settings where key = 'city'`);
-      if (left !== false) s.wrong.push("some listings' copies were never brought on");
-      const now = new Map((await w.rows('melbourne', 'select id, rev, current_bid from lots where id = any($1)', [[...people.screens.keys()]])).map((r) => [Number(r.id), r]));
-      for (const [id, on] of people.screens) if (Number(now.get(id).rev) < on.rev) s.wrong.push(`listing ${id}: somebody's page has copy ${on.rev}, newer than the ${now.get(id).rev} there is, so it would never change again`);
       // ---- auctions that should have closed in the dark have more time, and nobody won one they couldn't bid on
       await w.until(async () => (await w.rows('melbourne', 'select 1 from outages where done_at is null')).length === 0 && (await w.rows('melbourne', 'select 1 from outages')).length > 0, 120);
       for (const l of await w.rows('melbourne', 'select id, status, ends_at from lots where id = any($1)', [due])) {
@@ -134,20 +165,94 @@ const REHEARSALS = {
       }
       const o = (await w.rows('melbourne', 'select minutes, hours from outages order by id desc limit 1'))[0];
       w.note(`An outage of ${o?.minutes} minutes: ${o?.hours} hours more for what was due to close`);
-      // ---- Sydney's back, just as it was: it's to do nothing at all
-      await w.back('sydney');
-      await w.until(async () => (await w.says('sydney')) !== null, 60);
-      await sleep(10_000);
-      const tried = await pressIn(s, 'sydney');
-      if (tried.status !== 503 || tried.said?.code !== 'busy') s.wrong.push(`Sydney took something when it came back: ${JSON.stringify(tried)}`);
-      const did = (await since(s, 'sydney', s.gone + 1000)).filter((x) => x.n > 0);
-      if (did.length) s.wrong.push(`Sydney did things when it came back: ${JSON.stringify(did)}`);
-      // ---- it's given a new copy, and then everyone goes home
-      await asked(s, 'again', {}, { says: /Sydney's ready to take over/ });
-      await asked(s, 'over', { WHY: 'Everyone home to Sydney' });
-      s.back = await s.after('sydney');
+      await home(s);
     },
     wants: { city: 'sydney', behind: 4 },
+  },
+
+  copies: {
+    title: "No copy of the database in Melbourne, only a backup: Sydney unplugged, and everyone carries on from that",
+    world: { copy: false },
+    // (the nightly one, kept in Melbourne: without it there's nothing there to carry on from, and the daily look says so)
+    async first(s) { await backup(s, 'sydney', 'copied', { says: /kept in Melbourne/ }); },
+    async go(s) {
+      const { w } = s;
+      s.taken = Date.parse([...w.google.backups.values()].at(-1).createTime);
+      await sleep(6_000);
+      s.gone = Date.now();
+      await w.kill('sydney');
+      await sleep(20_000);
+      const at = Date.now();
+      await asked(s, 'lost', { WHY: 'All of Sydney has gone dark' });
+      if (!w.log.some(([, l]) => /newest backup there, from .* is being put back/.test(l))) s.wrong.push("it never said it was carrying on from a backup");
+      s.there = await s.after('melbourne', at);
+      s.behind = (s.gone - s.taken) / 1000 + 2;
+      await sleep(8_000);
+      const { move, post } = await owned(s);
+      if (!/the backup we took on/.test(post?.body ?? '')) s.wrong.push(`the status page says ${post?.body}`);
+      if (!(Math.abs(move.lost_from - s.taken) < 3_000) || !move.facts.backup) s.wrong.push(`it's written down as ${JSON.stringify(move)}`);
+      await home(s);
+    },
+    wants: { city: 'sydney' },
+  },
+
+  backups: {
+    title: "Every kind of backup taken, put back and looked through; broken ones found out; and all of it opened again with nothing of Google's",
+    world: { elsewhere: true },
+    async go(s) {
+      const { w } = s, { elsewhere } = w;
+      await backup(s, 'sydney', 'copied', { says: /kept in Melbourne/ });
+      const sealed = await backup(s, 'sydney', 'sealed', { says: /rows are sealed .* locked until/ });
+      // whoever keeps it can't read any of it
+      const kept = Buffer.concat([...elsewhere.objects].filter(([k]) => !k.endsWith('.json')).map(([, o]) => o.body)), [who] = await w.rows('sydney', 'select email, last_name from profiles order by created_at limit 1'), title = await w.one('sydney', 'select title from lots order by id desc limit 1');
+      for (const x of [who.email, title, 'profiles', 'COPY']) if (x && kept.includes(x)) s.wrong.push(`the other company can read "${x}" in it`);
+      w.note(`${elsewhere.objects.size} things are with the other company, ${kept.length} bytes, of a database of ${await w.one('sydney', 'select pg_database_size(current_database())')}`);
+      s.restored = await backup(s, 'melbourne', 'restored', { says: /was put back in .* and everything's in it/ });
+      s.opened = await backup(s, 'sydney', 'opened', { says: /each the same as when it was sealed/ });
+      // (all but the one table that no migration made: the load test's own)
+      const theirs = Number(await w.one('sydney', 'select count(*) from load_built'));
+      if (Number(s.opened.row_count) !== Number(sealed.row_count) - theirs) s.wrong.push(`${sealed.row_count} rows went in and ${s.opened.row_count} came out, not counting ${theirs}`);
+
+      // ---- ones that aren't right are found out
+      const last = [...elsewhere.objects.keys()].filter((k) => !k.endsWith('.json')).at(-1), body = elsewhere.objects.get(last).body;
+      const spoilt = Buffer.from(body); spoilt[spoilt.length >> 1] ^= 1;
+      elsewhere.objects.get(last).body = spoilt;
+      await backup(s, 'sydney', 'opened', { code: 1 });
+      elsewhere.objects.delete(last);
+      await backup(s, 'sydney', 'opened', { code: 1, says: /missing/ });
+      elsewhere.objects.set(last, { body, at: new Date(), until: new Date() });
+      elsewhere.days = 0;
+      await backup(s, 'sydney', 'sealed', { code: 1, says: /nothing stops them being deleted/ });
+      elsewhere.days = 35;
+      // (one of Google's that half of it's missing from, for whatever reason)
+      const newest = [...w.google.backups.values()].at(-1), half = new Postgres(newest.dir, 5449, w.note);
+      await half.start();
+      await half.in('tyrebiter', 'begin; set local session_replication_role = replica; delete from bids where id % 2 = 0; commit');
+      await half.stop();
+      await backup(s, 'melbourne', 'restored', { code: 1, says: /it has [\d,]+ bids, and there are [\d,]+ now/ });
+      // (nothing that was put back to be looked through is left behind, costing us)
+      const left = [...w.google.clusters.keys()].filter((k) => k.includes('/check-'));
+      if (left.length) s.wrong.push(`${left.join(', ')} still there`);
+
+      // ---- and with all of Google gone: a person's own key, an empty database anywhere, and this image
+      const p = await Postgres.fresh(`${WORK}/now/by-hand`, 5448, w.note);
+      await p.start();
+      fs.writeFileSync(`${WORK}/now/owner.pem`, w.keys.owner.privateKey, { mode: 0o600 });
+      const { Backup__OwnerKey: _o, Backup__CheckKey: _c, ...theirKeys } = w.sealing(), into = 'Host=127.0.0.1;Port=5448;Username=postgres;Database=tyrebiter';
+      const wrong = await w.byHand(['backup', 'open'], { ...theirKeys, Backup__KeyFile: `${WORK}/now/owner.pem`, Backup__Passphrase: 'not this one', ConnectionStrings__Database: into });
+      if (wrong.code !== 1) s.wrong.push(`it opened with the wrong passphrase: ${wrong.said}`);
+      const list = await w.byHand(['backup', 'list'], theirKeys);
+      if (list.code !== 0 || !/2 kept with/.test(list.said)) s.wrong.push(`what's kept there is ${list.said}`);
+      const open = await w.byHand(['backup', 'open'], { ...theirKeys, Backup__KeyFile: `${WORK}/now/owner.pem`, Backup__Passphrase: w.keys.passphrase, ConnectionStrings__Database: into });
+      if (open.code !== 0 || !/It's all back as it was/.test(open.said)) s.wrong.push(`by hand it ended ${open.code}: ${open.said.trim().split('\n').at(-1)}`);
+      const again = await w.byHand(['backup', 'open'], { ...theirKeys, Backup__KeyFile: `${WORK}/now/owner.pem`, Backup__Passphrase: w.keys.passphrase, ConnectionStrings__Database: into });
+      if (again.code !== 1 || !/nothing was changed/.test(again.said)) s.wrong.push(`it was put over one that's there: ${again.said.trim().split('\n').at(-1)}`);
+      // a Tyrebiter started on that answers
+      const live = Number(await p.in('tyrebiter', `select count(*) from lots where status = 'live'`)), it = await w.alone(into);
+      if (it.live !== live || !live) s.wrong.push(`a Tyrebiter started on it says there are ${it.live} for sale, of ${live}: ${it.said}`);
+      await p.stop('immediate');
+    },
+    wants: { city: 'sydney', press: 3 },
   },
 
   cut: {
@@ -265,6 +370,7 @@ async function rehearse(name) {
   let how;
   try {
     const people = s.people = new People({ at: `http://127.0.0.1:${EDGE}`, lots: w.lots, auctions: w.auctions, buyers: w.buyers, secret: SECRET, people: 22 });
+    await r.first?.(s);
     // the first look, as the clock has one done every day: it says which city's in charge
     const look = await w.ask('check');
     if (look.code !== 0) s.wrong.push(`the first look ended ${look.code}: ${look.told.slice(-3).join(' / ')}`);
@@ -304,7 +410,7 @@ async function rehearse(name) {
       how.of = people.presses.filter((p) => p.t < s.gone && p.t > s.gone - 60_000).length;
       how.lostFrom = before.missing.length ? s1(s.gone - Math.min(...before.missing.map((p) => p.t))) : 0;
       if (before.given.length) s.wrong.push(`${before.given.length} numbers people had been given are somebody else's now: ${JSON.stringify(before.given.slice(0, 3))}`);
-      if (how.lostFrom > (wants.behind ?? 0)) s.wrong.push(`something told ${how.lostFrom} seconds before it went was lost`);
+      if (how.lostFrom > (s.behind ?? wants.behind ?? 0)) s.wrong.push(`something told ${how.lostFrom} seconds before it went was lost`);
     }
     for (const c of ['sydney', 'melbourne']) { const on = [...w.google.jobs.values()].filter((j) => j.city === c && j.state === 'ENABLED').length; if (!w.cities[c].gone && on !== (c === wants.city ? 3 : 0) && !(wants.left && c !== wants.city)) s.wrong.push(`${on} of ${c}'s clocks are going`); }
     if (w.google.list !== wants.city && w.google.list) s.wrong.push(`the edge's list says ${w.google.list}`);

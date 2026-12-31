@@ -83,7 +83,7 @@ export class World {
       };
       // (where a database is comes from the secrets that say so, as they are when something's started: a new copy has a new address)
       const at = (city) => w.google?.secrets.get(city === 'sydney' ? 'database-url' : `database-url-${city}`) ?? address('tyrebiter_api', PLACES[city].db);
-      const across = (city) => at(city).replace(/Port=(\d+)/, (_, port) => `Port=${Number(port) === PLACES[city].db ? PLACES[city].line : port}`);
+      const across = (city) => at(city).replace(/Port=\d+/, `Port=${PLACES[city].line}`);
       const dotnet = () => ({
         ASPNETCORE_ENVIRONMENT: 'Development', Logging__LogLevel__Default: 'Warning', Logging__LogLevel__Tyrebiter: 'Warning', Edge__Secret: EDGE_SECRET, DOTNET_gcServer: '0', DOTNET_TieredPGO: '0',
         ConnectionStrings__Database: at(c), ...mine,
@@ -117,6 +117,7 @@ export class World {
 
     // ---- everything of Google's and Fastly's
     w.google = new Google({ port: GOOGLE, cities: w.cities, work: dirs, log: (l) => log(`Google: ${l}`), edge: { host: '127.0.0.1', port: EDGE }, cron: CRON });
+    w.google.moved = (city, port) => { w.cables[`${city} line`].to = `127.0.0.1:${port}`; };
     const place = (c) => `projects/rehearsal/locations/${PLACES[c].region}`;
     w.google.has('sydney', 'tyrebiter', sydney, { cpus });
     if (melbourne) w.google.has('melbourne', 'tyrebiter', melbourne, { copyOf: `${place('sydney')}/clusters/tyrebiter`, cpus: copyCpus });
@@ -157,7 +158,7 @@ export class World {
   sealing() {
     return this.elsewhere ? {
       Backup__OwnerKey: this.keys.owner.publicKey, Backup__CheckKey: this.keys.check.publicKey, Backup__Elsewhere__Url: `http://127.0.0.1:${ELSEWHERE}`, Backup__Elsewhere__Bucket: this.elsewhere.bucket,
-      Backup__Elsewhere__KeyId: this.elsewhere.id, Backup__Elsewhere__Secret: this.elsewhere.secret, Backup__PartBytes: String(4 << 20),
+      Backup__Elsewhere__KeyId: this.elsewhere.id, Backup__Elsewhere__Secret: this.elsewhere.secret, Backup__PartBytes: String(1 << 20),
     } : {};
   }
 
@@ -178,6 +179,18 @@ export class World {
     let said = '';
     for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { said += d; for (const l of String(d).split('\n').filter(Boolean)) this.note(`by hand:   ${l}`); });
     return { code: await new Promise((ok) => child.on('close', ok)), said };
+  }
+
+  /** A Tyrebiter started on a database, on its own: how many things it says are for sale. */
+  async alone(database) {
+    const port = 5447, child = spawn('dotnet', [DLL, '--urls', `http://127.0.0.1:${port}`], { cwd: path.dirname(DLL), env: { PATH: process.env.PATH, HOME: process.env.HOME, ASPNETCORE_ENVIRONMENT: 'Development', Logging__LogLevel__Default: 'Warning', Edge__Secret: EDGE_SECRET, Auth__JwtSecret: SECRET, ConnectionStrings__Database: database }, stdio: ['ignore', 'pipe', 'pipe'] });
+    let said = '';
+    for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { said += d; });
+    const ask = (p) => fetch(`http://127.0.0.1:${port}${p}`, { headers: { 'X-Edge-Secret': EDGE_SECRET }, signal: AbortSignal.timeout(20_000) });
+    await this.until(() => ask('/healthz/ready').then((r) => r.ok, () => false), 90);
+    const live = await ask('/api/home').then(async (r) => (await r.json()).total, (e) => { said += e.message; return null; });
+    child.kill('SIGKILL');
+    return { live, said: said.slice(-600) };
   }
 
   /** The database a city's servers use now. */

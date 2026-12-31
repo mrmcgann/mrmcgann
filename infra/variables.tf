@@ -9,6 +9,71 @@ variable "region" {
   default     = "australia-southeast1"
 }
 
+# ---- the backup city (cities.tf; README.md, "The backup city")
+
+variable "backup_city" {
+  description = "The backup city, Melbourne. off: there's only Sydney. copies: everything's set up there but the database, and a backup of that is taken there every night, so everyone could be moved there in an hour or more, with whatever was done since the last one lost. standby: a copy of the database is kept ready there too, so they could be moved within minutes, with the last few seconds lost at worst."
+  type        = string
+  default     = "off"
+
+  validation {
+    condition     = contains(["off", "copies", "standby"], var.backup_city)
+    error_message = "One of off, copies or standby."
+  }
+}
+
+variable "in_charge" {
+  description = "Which city people are using while Terraform's run, so it keeps the right one's servers going: sydney, but for while everyone's been moved to Melbourne."
+  type        = string
+  default     = "sydney"
+
+  validation {
+    condition     = contains(["sydney", "melbourne"], var.in_charge)
+    error_message = "One of sydney or melbourne."
+  }
+}
+
+variable "backup_region" {
+  description = "Where the backup city is: Melbourne."
+  type        = string
+  default     = "australia-southeast2"
+}
+
+variable "backup_clock_region" {
+  description = "Where the backup city's clock is run from: Google's scheduler isn't offered in Melbourne, so the nearest place it is (Singapore). It only calls Melbourne's servers once a minute."
+  type        = string
+  default     = "asia-southeast1"
+}
+
+variable "backup_cpus" {
+  description = "The size of the backup city's copy of the database, in processors, while it's only a copy: 2 is enough to keep up. It's made as big as the one people are using before everyone's moved to it."
+  type        = number
+  default     = 2
+}
+
+variable "buckets_in_both_cities" {
+  description = "Photos, private files, the map and the website's own files kept in Sydney and Melbourne at once. A bucket stays where it was made, so this is chosen before the first apply; it costs a little over twice as much for each gigabyte (a few cents a month)."
+  type        = bool
+  default     = true
+}
+
+variable "backup_store" {
+  description = "Another company's storage (anything that speaks Amazon S3's own language), for a copy of everything in the database, sealed so only we can open it, each night: where it answers (https://s3.ap-southeast-2.amazonaws.com), its region, the bucket and the key's id. The key itself goes in Secret Manager (backup-store-secret). All empty: none's sent."
+  type = object({
+    url    = string
+    region = string
+    bucket = string
+    key_id = string
+  })
+  default = { url = "", region = "", bucket = "", key_id = "" }
+}
+
+variable "backup_owner_key" {
+  description = "The public half of the key those copies are locked to (PEM; README.md says how to make one). Its private half is kept by a person, away from Google and from the other company: without it nobody can open them."
+  type        = string
+  default     = ""
+}
+
 variable "domain" {
   description = "The site's address."
   type        = string

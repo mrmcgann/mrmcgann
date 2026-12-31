@@ -95,6 +95,10 @@ export const ACTION_WORDS = {
   updatesLetGo: "Updates go up again.",
   updateNow: "It goes up in the next minute.",
   updateUndone: "It's being put back: everyone's on the version before within a couple of minutes.",
+  // the backup city (migration 179)
+  citiesOff: "There's no backup city set up here, so there's nowhere to move everyone to.",
+  cityMoving: "Everyone's being moved: this page says how it's going.",
+  cityLetGo: "Nobody's being moved.",
   extendTimes: "Choose when the window starts and ends, and how many hours later.",
   extendedOne: "Done: 1 auction closes later, and its bidders, watchers and seller have been told.",
   extended: "Done: {n} auctions close later, and their bidders, watchers and sellers have been told.",

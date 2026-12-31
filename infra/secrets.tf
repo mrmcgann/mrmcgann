@@ -3,7 +3,7 @@
 # sign-in keys) are added once by hand
 # (README.md, step 4), so none of those is ever in this repository or in Terraform's state.
 locals {
-  secrets = {
+  secrets = merge({
     # the API's database connection, as its own login, its read copies', and the database jobs' as postgres (all made from
     # the cluster). How many connections each server keeps is the API's to say (Data/DbPools.cs; run.tf's precondition)
     "database-url"       = "api"
@@ -52,7 +52,7 @@ locals {
     "shop-token-key"        = "api"
     # Book a courier (README.md, step 26): the courier company's API key ("none" until there's one)
     "courier-api-key" = "api"
-  }
+  }, local.city_secrets)
 }
 
 resource "google_secret_manager_secret" "all" {

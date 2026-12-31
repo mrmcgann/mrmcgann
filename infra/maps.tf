@@ -4,9 +4,17 @@
 # the API draws. Any map in it can be made again, so nothing deleted is kept.
 resource "google_storage_bucket" "maps" {
   name                        = "${var.project_id}-maps"
-  location                    = upper(var.region)
+  location                    = var.buckets_in_both_cities ? "AU" : upper(var.region)
   uniform_bucket_level_access = true
   public_access_prevention    = "enforced"
+
+  # a copy in each city (cities.tf): a bucket stays where it's made, so this is chosen before the first apply
+  dynamic "custom_placement_config" {
+    for_each = var.buckets_in_both_cities ? [1] : []
+    content {
+      data_locations = [upper(var.region), upper(var.backup_region)]
+    }
+  }
 
   versioning {
     enabled = false

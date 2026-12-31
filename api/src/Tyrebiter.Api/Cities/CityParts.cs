@@ -84,14 +84,33 @@ public sealed class CityServers(CloudRun run, HttpClient http, string edgeSecret
         return at[service] = (await run.ServiceAsync(service, ct, tries))["uri"]?.ToString().TrimEnd('/') ?? throw new CloudException($"Google doesn't say where \"{service}\" answers in {run.Region}.");
     }
 
-    /// <summary>How many of a service are kept going whether or not anybody's asking anything of it. (Nothing about the version changes.)</summary>
-    public Task KeepAsync(string service, int servers, int seconds, Func<Task>? meanwhile, CancellationToken ct) => run.ChangeAsync(service, "scaling.minInstanceCount", (s) =>
+    /// <summary>
+    /// How many of a service are kept going whether or not anybody's asking anything of it. Waking them changes nothing about the version that's up.
+    /// Letting them sleep does when that version has some of its own (each new one's given as many as the service had: Updater.cs): the same one, without
+    /// them, takes its place, where nobody is.
+    /// </summary>
+    public async Task KeepAsync(string service, int servers, int seconds, Func<Task>? meanwhile, CancellationToken ct)
     {
-        if (s["scaling"] is not JsonObject scaling) s["scaling"] = scaling = [];
-        scaling["minInstanceCount"] = servers;
-    }, seconds, meanwhile, ct);
+        var is_ = await run.ServiceAsync(service, ct);
+        var own = servers == 0 && CloudRun.KeptOwn(is_) > 0;
+        if (CloudRun.Kept(is_) == servers && !own) return;
+        await run.ChangeAsync(service, own ? "scaling.minInstanceCount,template,traffic" : "scaling.minInstanceCount", (s) =>
+        {
+            if (s["scaling"] is not JsonObject scaling) s["scaling"] = scaling = [];
+            scaling["minInstanceCount"] = servers;
+            if (own) Asleep(s);
+        }, seconds, meanwhile, ct);
+    }
 
-    public static int Kept(JsonObject service) => (int?)service["scaling"]?["minInstanceCount"] ?? 0;
+    /// <summary>A service's newest version with no servers of its own, and everyone there might be sent to it.</summary>
+    public static void Asleep(JsonObject service)
+    {
+        var template = (JsonObject)service["template"]!;
+        CloudRun.KeepOwn(template, 0);
+        // (Google names each version itself: one that says its own name can't be made again)
+        template.Remove("revision");
+        service["traffic"] = new JsonArray(new JsonObject { ["type"] = CloudRun.Latest, ["percent"] = 100 });
+    }
 
     /// <summary>What it says to one question, and whether that's an answer; never an exception.</summary>
     public async Task<(int Status, string Body)> AskAsync(string service, string path, int seconds, CancellationToken ct, int tries = 8)

@@ -18,20 +18,22 @@ resource "google_project_iam_member" "live" {
 }
 
 resource "google_secret_manager_secret_iam_member" "live" {
-  for_each  = toset(["database-url", "edge-secret"])
+  for_each  = toset(concat(["edge-secret"], [for c in local.cities : "database-url${c.tail}"]))
   secret_id = google_secret_manager_secret.all[each.value].id
   role      = "roles/secretmanager.secretAccessor"
   member    = "serviceAccount:${google_service_account.live.email}"
 }
 
 resource "google_cloud_run_v2_service" "live" {
+  for_each            = local.cities
   name                = "live"
-  location            = var.region
+  location            = each.value.region
   ingress             = "INGRESS_TRAFFIC_ALL"
   deletion_protection = true
 
-  # (between two versions, while a new one's going up: run.tf)
+  # (between two versions, while a new one's going up; and how many are kept going: run.tf)
   scaling {
+    min_instance_count = each.key == var.in_charge ? var.live_min_instances : 0
     max_instance_count = var.live_max_instances
   }
 
@@ -44,7 +46,6 @@ resource "google_cloud_run_v2_service" "live" {
     timeout = "60s"
 
     scaling {
-      min_instance_count = var.live_min_instances
       max_instance_count = var.live_max_instances
     }
 
@@ -52,7 +53,7 @@ resource "google_cloud_run_v2_service" "live" {
       egress = "PRIVATE_RANGES_ONLY"
       network_interfaces {
         network    = google_compute_network.main.id
-        subnetwork = google_compute_subnetwork.run.id
+        subnetwork = google_compute_subnetwork.run[each.key].id
       }
     }
 
@@ -77,11 +78,16 @@ resource "google_cloud_run_v2_service" "live" {
         name  = "Server__Only"
         value = "live"
       }
+      # (which city it's in, and nothing more: its own database says the rest)
+      env {
+        name  = "City__Here"
+        value = local.two ? each.key : ""
+      }
       env {
         name = "ConnectionStrings__Database"
         value_source {
           secret_key_ref {
-            secret  = google_secret_manager_secret.all["database-url"].secret_id
+            secret  = google_secret_manager_secret.all["database-url${each.value.tail}"].secret_id
             version = "latest"
           }
         }
@@ -115,8 +121,8 @@ resource "google_cloud_run_v2_service" "live" {
   }
 
   lifecycle {
-    ignore_changes = [template[0].containers[0].image, template[0].revision, traffic, client, client_version]
+    ignore_changes = [template[0].containers[0].image, template[0].revision, template[0].scaling[0].min_instance_count, traffic, client, client_version]
   }
 
-  depends_on = [google_secret_manager_secret_iam_member.live, google_secret_manager_secret_version.database_url, google_secret_manager_secret_version.edge_secret]
+  depends_on = [google_secret_manager_secret_iam_member.live, google_secret_manager_secret_version.database_url, google_secret_manager_secret_version.database_url_there, google_secret_manager_secret_version.edge_secret]
 }
