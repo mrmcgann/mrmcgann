@@ -88,10 +88,12 @@ public sealed class CloudRun
     /// <summary>The image of the version most people are on: what a service would put up next says nothing of that once one's been put back.</summary>
     public async Task<string?> ImageAsync(string name, JsonObject service, CancellationToken ct)
     {
-        if (Serving(service) is not { } on) return null;
-        var revision = await google.FindAsync($"{runUrl}/{Place}/services/{name}/revisions/{on}", ct);
-        return revision?["containers"]?[0]?["image"]?.ToString();
+        return Serving(service) is { } on ? await ImageOfAsync(name, on, ct) : null;
     }
+
+    /// <summary>The image of one of its versions, or null when there's none of that name here (each city names its own).</summary>
+    public async Task<string?> ImageOfAsync(string name, string version, CancellationToken ct) =>
+        (await google.FindAsync($"{runUrl}/{Place}/services/{name}/revisions/{version}", ct))?["containers"]?[0]?["image"]?.ToString();
 
     /// <summary>A name without where it is: "projects/…/revisions/api-00012-abc" is "api-00012-abc".</summary>
     public static string? Last(JsonNode? name) => name?.ToString() is { Length: > 0 } s ? s[(s.LastIndexOf('/') + 1)..] : null;

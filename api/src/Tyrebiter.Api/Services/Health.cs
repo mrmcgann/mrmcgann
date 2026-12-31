@@ -51,7 +51,15 @@ public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<H
             messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0 && messages.TwilioVerifySid.Length > 0,
             // Cloud Scheduler's Google-signed token, or a cron secret long enough to be accepted (CronAuth)
             c.Secret.Length >= 16 || (c.Audience.Length > 0 && c.Invoker.Length > 0),
-            links.Value.Secret.Length > 0, business, messages.TwilioFrom, signIn.Addresses, watch.Value.Ready, messages.RepliesReady);
+            links.Value.Secret.Length > 0, business, messages.TwilioFrom, signIn.Addresses, watch.Value.Ready, messages.RepliesReady, CitiesSet());
+    }
+
+    /// <summary>What's set up of the backup city and the backups (infra/cities.tf), or null where none of it is.</summary>
+    private HealthCities? CitiesSet()
+    {
+        if (config.GetSection("City").Get<Cities.CityOptions>() is not { Project.Length: > 0 } c) return null;
+        var two = c.Here.Length > 0;
+        return new HealthCities(two, two && c.Copies, c.Sealed, c.Restores);
     }
 
     /// <summary>brisbaneClock(): Brisbane's day, hour and minute.</summary>

@@ -3693,3 +3693,39 @@ Sources:
 
 Not done yet: the same on Google Cloud itself, with the first version that goes up there; and the phone apps' own versions, which go out through
 Apple and Google (their READMEs say how: a few people first there too).
+
+## 132. A backup city, and backups that are tried (31 December 2026)
+
+Tyrebiter runs in Sydney, in more than one building. This is for the day all of Sydney goes, or Google itself does: a second Tyrebiter in
+Melbourne that everyone can be moved to, and backups that are put back every month to see that they work. Google lost all of a region at once in
+Paris in April 2023, and in May 2024 deleted a whole customer's Google Cloud by mistake (UniSuper), which came back from a copy kept with
+somebody else. Trade Me runs its critical services on the same Google products and says it aims for four nines; nothing public says whether it
+keeps a second city or practises putting a backup back, so this is Google's own published way of doing it. All of it is off until Rory says
+whether it's worth what it costs (decision 10), but the backups that need nothing more than what's here already. Migration 179.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| A person always decides that a city's gone; nothing here ever does by itself. A cut in the line between two cities looks just like one of them going, and a tool that moves everyone for that does more harm than the cut: GitHub's did in October 2018, for a cut of 43 seconds, and it took a day to put right. What's built is that the person's told at once, and that it's one press, from outside both cities. | `Cities/Mover.cs`; `.github/workflows/cities.yml`; the outside watcher (section 57) | GitHub, October 21 post-incident analysis |
+| Only one city ever takes anything. Which one is said outside both, and each server stops by itself when it can't read that and nobody's being sent to it; the other doesn't begin until that must have happened. So a bid or a payment is never taken by a city that isn't in charge, however it was cut off, and one that comes back does nothing until it's been given a new copy. | `Cities/InCharge.cs`, `city_now()`, `city_take_over()` | ACL s 60 (services given with due care and skill) |
+| A move in good order loses nothing: what was being done is finished, the other has all of it, and then they change places. For a minute or two in the middle nothing's taken, and whoever presses something is told to give it a moment. It isn't done with an auction that has bids on it about to close, unless whoever asks says so. | `city_hold()`, `city_not_now()` | ACL s 60 |
+| When a city's gone, what may have been lost is owned up to. The status page says so at once, in words anybody can follow; every member who'd just bid, bought, paid or listed is told to check it's there; and our team's told what to look for. "If you paid and it isn't showing, we'll find it and put it right: you won't pay twice" is true: matching with Stripe (migration 72) finds each payment we've no record of within the hour, whether or not anybody asks, and what it can't put right itself waits for a person on Money. | `city_lost_tell()`; `StripeMatching` | ACL ss 18, 29 |
+| No number that's been given out is ever somebody else's afterwards: every one goes on past any that could have been given out in what was lost. So there are gaps in them. | `city_take_over()` | |
+| Auctions that were due to close while nobody could bid get more time, as they do whatever the reason (section 129). | `outage_check()` | Section 129 |
+| Only an owner can move everyone, saying why, and it's in the admin log. From GitHub, whoever can run the workflow there: for when there's nothing of ours to press. It signs in with no key kept anywhere, can start that one job and read what's kept outside both cities, and nothing else. | `admin_city_move()`; `infra/cities.tf` | Section 75 (staff roles); APP 11.1 |
+| A backup nobody's put back isn't known to be one. Each month Google's newest, and the newest that's kept elsewhere, is put back as a database of its own, held to what's in the one everyone's using, timed, and done away with. One that's late, or that wasn't right, is on Site health. | `Backups/BackupJob.cs`, `backup_runs`; Site health's Backups | APP 11.1 |
+| What's kept with another company is sealed before it leaves us, with a key of its own that only two others open: one a person keeps, away from Google and from that company, and one that's only for the monthly check. That company can't read any of it, and nobody, us included, can delete one for 30 days (short of closing the account there). It's to be one that keeps it in Australia. | `Backups/Sealed.cs`, `SealedCopy.cs`, `Elsewhere.cs`; `infra/README.md` step 29 | APPs 8.1, 11.1 |
+| How long they're kept is told: up to 60 days. So is what that means: something a member's deleted is in them until then, nobody looks in one but to put Tyrebiter back or check that it could be, and if one ever is put back, what was deleted since may be there again. | Privacy "Backups" | APPs 1.4, 11.2 |
+| Photos are in both cities and for a week after they're deleted, but not with another company. That's said where it matters: to our team. | `infra/README.md` step 29 | |
+
+Sources:
+- GitHub, October 21 post-incident analysis: https://github.blog/news-insights/company-news/oct21-post-incident-analysis/
+- Google Cloud, the Paris region, April 2023: https://status.cloud.google.com/incidents/dS9ps52MUnxQfyDGPfkY and https://www.theregister.com/2023/05/10/google_cloud_paris_outage_persists/
+- UniSuper, May 2024: https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident/ and https://www.itnews.com.au/news/unisupers-google-cloud-environment-was-deleted-607786
+- AlloyDB between regions: https://docs.cloud.google.com/alloydb/docs/cross-region-replication/about-cross-region-replication; its backups: https://docs.cloud.google.com/alloydb/docs/backup/overview
+- Google's prices: https://cloud.google.com/alloydb/pricing and https://cloud.google.com/storage/pricing; where its scheduler is: https://docs.cloud.google.com/scheduler/docs/locations
+- Fastly, failing over between origins: https://www.fastly.com/documentation/guides/concepts/failover/
+- Trade Me: Google Cloud's customer story: https://cloud.google.com/customers/trademe
+- OAIC, the Australian Privacy Principles: https://www.oaic.gov.au/privacy/australian-privacy-principles
+
+Not done yet: any of it on Google Cloud itself, where the first move will show how long Google's own part takes; and Rory's say on whether Melbourne
+is kept ready, and how ready.

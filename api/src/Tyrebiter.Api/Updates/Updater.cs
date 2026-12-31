@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Npgsql;
 
 namespace Tyrebiter.Api.Updates;
@@ -16,7 +17,7 @@ namespace Tyrebiter.Api.Updates;
 /// right. Where it's up to is written down as it goes: one that stops half way is started again by the clock, and carries on.
 /// </para>
 /// </summary>
-public sealed class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, UpdateOptions options, Action<string> say, TimeProvider? time = null)
+public sealed partial class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, UpdateOptions options, Action<string> say, TimeProvider? time = null)
 {
     /// <summary>The version before's own tag, and the new one's: each answers at an address of its own while it has one.</summary>
     private const string Before = "before", Next = "next";
@@ -205,16 +206,25 @@ public sealed class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, U
             if (!settings)
             {
                 await TellAsync(new Happened("step", "The database's own changes come first. The version everyone's on works with them too."));
-                await TellAsync(new Happened("step", await DatabaseAsync(u["images"]?["api"]?.ToString() ?? throw new StopException("It doesn't say which image the API is."), ct)));
+                await TellAsync(new Happened("step", await DatabaseAsync(InThisCity(u["images"]?["api"]?.ToString() ?? throw new StopException("It doesn't say which image the API is.")), ct)));
                 await StillWellAsync(ct);
             }
             Finished("database");
         }
-        if (!Done("servers")) await PartAsync("servers", Servers, u["images"]!["api"]!.ToString(), ct);
-        if (!Done("website")) await PartAsync("website", Website, u["images"]?["web"]?.ToString() ?? throw new PutBackException("It doesn't say which image the website is."), ct);
+        if (!Done("servers")) await PartAsync("servers", Servers, InThisCity(u["images"]!["api"]!.ToString()), ct);
+        if (!Done("website")) await PartAsync("website", Website, InThisCity(u["images"]?["web"]?.ToString() ?? throw new PutBackException("It doesn't say which image the website is.")), ct);
         await WatchAsync(ct);
-        await SettleDownAsync(u["images"]!["api"]!.ToString(), ct);
+        await SettleDownAsync(InThisCity(u["images"]!["api"]!.ToString()), ct);
     }
+
+    /// <summary>
+    /// The same image as it's kept in this city: both have every one of them (ship.yml), and one can be handed over in one city and go up, or be
+    /// put back, in the other. (There's a number in every region's name, so nothing kept anywhere else is touched.)
+    /// </summary>
+    private string InThisCity(string image) => Registry().Replace(image, $"{options.Region}-docker.pkg.dev/");
+
+    [GeneratedRegex(@"^[a-z]+-[a-z]+\d+-docker\.pkg\.dev/")]
+    private static partial Regex Registry();
 
     /// <summary>The versions everyone's on now, which is where they're put back to.</summary>
     private async Task RememberWhatsUpAsync(CancellationToken ct)
@@ -226,6 +236,8 @@ public sealed class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, U
             var up = CloudRun.Serving(s) ?? throw new StopException($"Nothing's up at \"{service}\" yet: set it up first (infra/README.md).");
             if (s["template"]?["containers"]?[0]?["image"]?.ToString().Contains(Placeholder, StringComparison.Ordinal) == true) state["first"] = true;
             Remember("old", service, up);
+            // (what it is, too: that's the same in either city, and its name isn't)
+            if (await cloud.ImageOfAsync(service, up, ct) is { } image) Remember("was", service, image);
             if (service == "api" && s["uri"]?.ToString() is { } at && await tries.ReleaseAsync(at, ct) is { } was) before = was;
         }
         await TellAsync(new Happened("step", before.Length > 0 ? $"Everyone's on version {Short(before)}: that's what they'd be put back to." : "This is the first version to go up this way."));
@@ -604,11 +616,12 @@ public sealed class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, U
         {
             foreach (var service in services)
             {
-                var (old, made) = (Revision("old", service)!, Revision("new", service)!);
                 for (var go = 1; ; go++)
                 {
                     try
                     {
+                        await HereTooAsync(service, ct);
+                        var (old, made) = (Revision("old", service)!, Revision("new", service)!);
                         var s = await cloud.ServiceAsync(service, ct);
                         if (CloudRun.AddressOf(s, Before) is null || CloudRun.Serving(s) != old && !Running(s, old))
                         {
@@ -635,6 +648,33 @@ public sealed class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, U
             try { await cloud.ChangeAsync(service, "traffic", (x) => x["traffic"] = new JsonArray(CloudRun.To(Revision("old", service)!, 100)), 60, null, ct); }
             catch (CloudException e) { say(e.Message); }
         }
+    }
+
+    /// <summary>
+    /// Everyone may have been moved to the other city since it went up (migration 179), where each version has a name of its own: the one before is
+    /// put up there, beside the one everyone's on, so they can be sent back to it as they would have been in the first.
+    /// </summary>
+    private async Task HereTooAsync(string service, CancellationToken ct)
+    {
+        if (Revision("was", service) is not { } was) return;
+        var image = InThisCity(was);
+        if (await cloud.ImageOfAsync(service, Revision("old", service)!, ct) == image) return;
+        string? on = null;
+        var s = await cloud.ChangeAsync(service, "template,traffic", (x) =>
+        {
+            on = CloudRun.Serving(x)!;
+            var template = (JsonObject)x["template"]!;
+            template["containers"]![0]!["image"] = image;
+            template.Remove("revision");
+            CloudRun.KeepOwn(template, CloudRun.Kept(x));
+            x["traffic"] = new JsonArray(CloudRun.To(on, 100, Next), new JsonObject { ["type"] = CloudRun.Latest, ["percent"] = 0, ["tag"] = Before });
+        }, options.Pace.Start, () => HereAsync(), ct);
+        var made = CloudRun.Last(s["latestCreatedRevision"]);
+        if (made is null || made != CloudRun.Last(s["latestReadyRevision"])) throw new CloudException($"version {Short(before)} wouldn't start here: {s["terminalCondition"]?["message"] ?? "Google didn't say why"}");
+        Remember("old", service, made);
+        Remember("new", service, on!);
+        await TellAsync(new Happened("step", $"Everyone's been moved to the other city since this version went up, so the one before it is up here too now ({Name(service)}).", service));
+        await ReadyAsync(CloudRun.AddressOf(s, Before), ct);
     }
 
     /// <summary>

@@ -12,13 +12,14 @@ on:
       - api/src/Tyrebiter.Api/Cities/**
       - api/src/Tyrebiter.Api/Data/DataMove.cs
       - api/src/Tyrebiter.Api/Data/Db.cs
-      - api/src/Tyrebiter.Api/Data/DbPool.cs
+      - api/src/Tyrebiter.Api/Data/DbPools.cs
       - api/src/Tyrebiter.Api/Data/DbPulse.cs
       - api/src/Tyrebiter.Api/Data/Migrator.cs
       - api/src/Tyrebiter.Api/Services/LiveHub.cs
       - api/src/Tyrebiter.Api/Updates/CloudRun.cs
       - scripts/cities.mjs
       - tests/cities/**
+      - "!tests/cities/README.md"
       - tests/updates/cloud.mjs
   pull_request:
     paths:
@@ -27,13 +28,14 @@ on:
       - api/src/Tyrebiter.Api/Cities/**
       - api/src/Tyrebiter.Api/Data/DataMove.cs
       - api/src/Tyrebiter.Api/Data/Db.cs
-      - api/src/Tyrebiter.Api/Data/DbPool.cs
+      - api/src/Tyrebiter.Api/Data/DbPools.cs
       - api/src/Tyrebiter.Api/Data/DbPulse.cs
       - api/src/Tyrebiter.Api/Data/Migrator.cs
       - api/src/Tyrebiter.Api/Services/LiveHub.cs
       - api/src/Tyrebiter.Api/Updates/CloudRun.cs
       - scripts/cities.mjs
       - tests/cities/**
+      - "!tests/cities/README.md"
       - tests/updates/cloud.mjs
   workflow_dispatch:
     inputs:

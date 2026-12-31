@@ -107,7 +107,7 @@ const servers = (name) => Number(new RegExp(`variable "${name}" \\{[\\s\\S]*?def
 const connections = Number(/database_connections = (\d+)/.exec(read('infra/database.tf'))[1]);
 const both = (s) => servers(`${s}_max_instances`) + servers(`${s}_min_instances`);
 ok('connections: every server at once still leaves the database room', both('api') * each + both('live') * live + spare <= connections && spare >= 50, [both('api'), each, both('live'), live, connections]);
-ok('connections: two versions between them never have more servers with people on them than one may', /^  scaling \{\n    max_instance_count = var\.api_max_instances\n  \}/m.test(run) && /^  scaling \{\n    max_instance_count = var\.live_max_instances\n  \}/m.test(read('infra/live.tf')));
+ok('connections: two versions between them never have more servers with people on them than one may', /^  scaling \{\n    min_instance_count = .*\n    max_instance_count = var\.api_max_instances\n  \}/m.test(run) && /^  scaling \{\n    min_instance_count = .*\n    max_instance_count = var\.live_max_instances\n  \}/m.test(read('infra/live.tf')));
 ok('a new server is sent nobody until it has what\'s for sale in memory', /startup_probe \{[\s\S]*?path = "\/healthz\/ready"/.test(run));
 
 // ---- the words: an email about a saved search once a day at most

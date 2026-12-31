@@ -21,7 +21,11 @@ public sealed record HealthCheck(string Key, string Area, string Status, string 
 
 /// <summary>What the checks know about how this copy of the site is set up (never a secret, only whether it's there).</summary>
 public sealed record HealthSetup(string? Host, bool Production, bool TestMode, string SiteUrl, string Stripe, bool StripeWebhook, bool Email, bool Sms, bool SmsVerify,
-    bool CronSecret, bool LinkSecret, IReadOnlyList<string>? Business = null, string? SmsSender = null, string? SignIn = null, bool Watch = false, bool? Replies = null);
+    bool CronSecret, bool LinkSecret, IReadOnlyList<string>? Business = null, string? SmsSender = null, string? SignIn = null, bool Watch = false, bool? Replies = null,
+    HealthCities? Cities = null);
+
+/// <summary>What's set up of the backup city and the backups (migration 179; infra/cities.tf); null, nothing's said of them.</summary>
+public sealed record HealthCities(bool Two, bool Copies, bool Sealed, bool Restores);
 
 /// <summary>Brisbane's time now (for the nightly jobs).</summary>
 public sealed record HealthClock(string Day, int Hour, int Minute);
@@ -473,6 +477,72 @@ public static partial class HealthChecks
                                         : queued is not null ? $"The update to {Version(queued)} is waiting for its time"
                                         : how == "done" ? $"The last update went well ({Version(lastOne)}{(ended is { } w1 ? $", {Ago(w1)} ago" : "")})"
                                         : $"No update since {Version(lastOne)} was {(how == "stopped" ? "stopped" : "put back")}{(ended is { } w2 ? $" {Ago(w2)} ago" : "")}"));
+        }
+
+        // ---- The backup city and the backups (migration 179): only what's set up. Nobody using the site is touched by any of it today, so only what
+        // could leave us with nothing to go back to, or everyone half way, pages whoever's on call
+        if (setup.Cities is { } has)
+        {
+            const string AreaBack = "Backups";
+            var told = MarkOf(s, "city")?["value"] as JsonObject;
+            var runs = told?["backups"] as JsonObject;
+            if (has.Two)
+            {
+                static string Name(string city) => city.Length == 0 ? "" : char.ToUpperInvariant(city[0]) + city[1..];
+                static string Or(string? a, string b) => a is { Length: > 0 } ? a : b;
+                var look = MarkOf(s, "city_check")?["value"] as JsonObject;
+                var looked = Past(MarkOf(s, "city_check")?["at"]);
+                var m = told?["move"] as JsonObject;
+                var here = Or(TextOf(look?["city"]), Or(TextOf((told?["city"] as JsonObject)?["city"]), "sydney"));
+                var there = Name(Or(TextOf(look?["other"]), here == "sydney" ? "melbourne" : "sydney"));
+                var problems = (look?["problems"] as JsonArray ?? []).Select(TextOf).OfType<string>().ToList();
+                var moving = TextOf(m?["status"]) is "asked" or "going" ? Past(m?["asked_at"]) : null;
+                var weren = TextOf(m?["status"]) == "stopped" && Past(m?["began_at"]) is not null ? Past(m?["ended_at"]) : null;
+                const string GitHub = "In GitHub, Actions → Backup city → Run workflow → check does it now.";
+                var from = Past(look?["backup"]);
+                double? behind = look?["behind"] is JsonValue bv && bv.GetValueKind() == System.Text.Json.JsonValueKind.Number ? Js.Number(bv) : null;
+                var to = Name(TextOf(m?["to_city"]) ?? "");
+                Add(moving > CityWords.Asked * Min
+                    ? new("backups.city", AreaBack, "fail", $"Moving everyone to {to} has taken {Ago(moving.Value)}", "It should take a few minutes.",
+                        "Admin → Backup city says where it's up to. In GitHub, Actions → Backup city → Run workflow → over carries on from there.", Value: Js.Round(moving.Value / 1000))
+                    : weren < 24 * 60 * Min
+                        ? new("backups.city", AreaBack, "warn", $"Everyone was to be moved to {to} {Ago(weren.Value)} ago, and weren't", "They're where they were, and nothing was lost.",
+                            "Admin → Backup city says why. Once that's put right, ask for it again.", Value: Js.Round(weren.Value / 1000))
+                        : looked is null
+                            ? new("backups.city", AreaBack, "warn", "Nobody's looked at the backup city yet", "It's looked at once a day, between 10 am and 4 pm in Brisbane. Until it has been, nobody can be moved to it.", GitHub)
+                            : looked > CityWords.Check * 60 * Min
+                                ? new("backups.city", AreaBack, "warn", $"The backup city hasn't been looked at for {Ago(looked.Value)}", "It's looked at once a day, so something's keeping that from happening.",
+                                    $"{GitHub} In Google Cloud → Cloud Run → Jobs, the log of \"city\" says what it found.", Value: Js.Round(looked.Value / 1000))
+                                : problems.Count > 0
+                                    ? new("backups.city", AreaBack, "warn", $"{there} isn't ready to take over", $"{string.Join(". ", problems)}.", $"infra/README.md, \"The backup city\", says what to do about each. {GitHub}", Value: problems.Count)
+                                    : new("backups.city", AreaBack, "ok", $"{(here == "sydney" ? "" : $"Everyone's in {Name(here)}, and ")}{there}'s ready to take {(here == "sydney" ? "over" : "them back")}"
+                                        + (behind is { } by ? $" (its copy is {CityWords.BehindBy(by)} behind)" : from is { } f ? $", from a backup taken {Ago(f)} ago" : ""), Value: Js.Round(looked.Value / 1000)));
+            }
+            foreach (var (kind, isOn, most) in ((string, bool, double)[])[("copied", has.Copies, CityWords.Copy * 60 * Min), ("sealed", has.Sealed, CityWords.Sealed * 60 * Min),
+                ("restored", has.Restores, CityWords.Restored * 24 * 60 * Min), ("opened", has.Sealed && has.Restores, CityWords.Restored * 24 * 60 * Min)])
+            {
+                if (!isOn) continue;
+                var nightly = kind is "copied" or "sealed";
+                var log = $"In Google Cloud → Cloud Run → Jobs, the log of \"backup\" says why. The clock tries again the next {(nightly ? "night" : "Tuesday, Wednesday or Thursday")}.";
+                var it = runs?[kind] as JsonObject;
+                var last = it?["last"] as JsonObject;
+                var good = Past((it?["good"] as JsonObject)?["ended_at"]);
+                var bad = last?["ok"] is JsonValue okv && okv.GetValueKind() == System.Text.Json.JsonValueKind.False ? Past(last["ended_at"]) : null;
+                var (key, words) = ($"backups.{kind}", TextOf(last?["words"]) is { } lw ? ErrorTrack.Scrub(lw, 300) : null);
+                string T(string how, double was) => CityWords.Said(kind, how).Replace("{t}", Ago(was), StringComparison.Ordinal);
+                Add(bad is not null && (!nightly || (good ?? double.PositiveInfinity) > 3 * most)
+                    ? new(key, AreaBack, "fail", T("wrong", bad.Value), words, log, Value: Js.Round(bad.Value / 1000))
+                    : good is not null && nightly && good > 3 * most
+                        ? new(key, AreaBack, "fail", T("late", good.Value), "If the database were lost now, that's how much would go with it.", log, Value: Js.Round(good.Value / 1000))
+                        : bad is not null
+                            ? new(key, AreaBack, "warn", T("wrong", bad.Value), words, log, Value: Js.Round(bad.Value / 1000))
+                            : good is null
+                                ? new(key, AreaBack, "warn", CityWords.Said(kind, "never"), nightly ? "It's done every night." : "It's done once a month, on a Tuesday, Wednesday or Thursday.",
+                                    "If it stays like this for a week, look in Google Cloud → Cloud Run → Jobs at the log of \"backup\".")
+                                : good > most
+                                    ? new(key, AreaBack, "warn", T("late", good.Value), null, log, Value: Js.Round(good.Value / 1000))
+                                    : new(key, AreaBack, "ok", T("good", good.Value), Value: Js.Round(good.Value / 1000)));
+            }
         }
 
         // ---- Setup (the live site only)

@@ -45,7 +45,7 @@ public static partial class AdminEndpoints
         if (action == "city-move")
         {
             // (nothing would ever come and do it)
-            if (!cities.Ready) return Refuse(AdminActions.Word("citiesOff"));
+            if (!cities.Two) return Refuse(AdminActions.Word("citiesOff"));
             page = await db.ScalarAsync(who, "select admin_city_move($1::text, $2::text)::text", [b.Text("to"), b.Text("why")], ctx.RequestAborted);
         }
         else page = await db.ScalarAsync(who, "select admin_city_cancel()::text", [], ctx.RequestAborted);

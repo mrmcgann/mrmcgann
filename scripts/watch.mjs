@@ -169,7 +169,7 @@ export async function run(env, io) {
     }
   }
 
-  const step = watchStep(state, { now, saw, checkedIn: !!copy, canText: !!key, ack, code: String(randomInt(0, 10000)).padStart(4, '0'), nudge });
+  const step = watchStep(state, { now, saw, checkedIn: !!copy, canText: !!key, ack, code: String(randomInt(0, 10000)).padStart(4, '0'), nudge, cities: String(env.CITIES ?? '').includes(',') });
   const next = step.state;
   let failed = 0;
 

@@ -219,6 +219,17 @@ export function clockCases() {
     ...(upd() < 0.2 ? { undoing: upOne({ since: pickUp([upAt(), null]) }) } : {}), ...(upd() < 0.3 ? { waiting: upOne({ since: upAt() }) } : {}),
     ...(upd() < 0.75 ? { last: upOne({ status: pickUp(['done', 'done', 'undone', 'stopped', 'x', null]), at: pickUp([upAt(), upAt(), null]) }) } : {}), ...(upd() < 0.2 ? { hold: pickUp([upAt(), upAt(), 'x', 7]) } : {}),
   });
+  // the backup city and the backups (migration 179), from their own generator
+  const cty = rng(179);
+  const cpick = (a) => a[Math.floor(cty() * a.length)], HOUR = 3600_000, cAt = () => cpick([iso, pgIso])(cpick([20_000, 5 * 60_000, 59 * 60_000, 60 * 60_000, 60 * 60_000 + 1, 3 * HOUR, 9 * HOUR, 23 * HOUR, 24 * HOUR, 29 * HOUR, 30 * HOUR, 30 * HOUR + 1, 50 * HOUR, 90 * HOUR, 90 * HOUR + 1, 20 * 24 * HOUR, 40 * 24 * HOUR, 40 * 24 * HOUR + 1, 121 * 24 * HOUR]));
+  const cityMove = () => ({ kind: cpick(['over', 'lost']), status: cpick(['asked', 'going', 'done', 'done', 'stopped', 'stopped', 'x', null]), from_city: 'sydney', to_city: cpick(['melbourne', 'melbourne', 'sydney', null, 7]), asked_at: cpick([cAt(), cAt(), null, 'x']),
+    ...(cty() < 0.7 ? { began_at: cpick([cAt(), null]) } : {}), ...(cty() < 0.7 ? { ended_at: cpick([cAt(), cAt(), null]) } : {}) });
+  const cityRun = (ok) => cpick([{ ok, ended_at: cAt(), words: cpick(['It has 3 bids, and there are 900 now.', 'Google answered 503', 'write to somebody@example.com', '', 'x'.repeat(400), 7]) }, { ok, ended_at: cAt() }, { ok, ended_at: null }, { ok, ended_at: cAt(), words: null }, 'x', null, {}]);
+  const cityRuns = () => Object.fromEntries(['copied', 'sealed', 'restored', 'opened'].filter(() => cty() < 0.7).map((k) => [k, cty() < 0.05 ? cpick([null, 'x', []]) : { ...(cty() < 0.8 ? { good: cityRun(true) } : {}), ...(cty() < 0.8 ? { last: cityRun(cty() < 0.6) } : {}) }]));
+  const cityMark = () => cpick([null, 'x', {}, ...Array.from({ length: 12 }, () => ({ city: cpick([{ city: 'sydney', turn: 1 }, { city: 'melbourne', turn: 2 }, null, {}]), ...(cty() < 0.5 ? { move: cpick([cityMove(), cityMove(), null]) } : {}), ...(cty() < 0.9 ? { backups: cityRuns() } : {}) }))]);
+  const cityLook = () => cpick([{ city: 'sydney', other: 'melbourne', problems: [], behind: cpick([0, 12, 240, 999, 1000, 1040, 1100, 9949, 9951, 45_000, 99_400, 100_000, 6_000_000, '240']) }, { city: 'melbourne', other: 'sydney', problems: [], behind: 31 }, { city: 'sydney', other: 'melbourne', problems: [], backup: cAt() },
+    { city: 'sydney', other: 'melbourne', problems: ["The API in Melbourne wasn't ready"], behind: 3 }, { city: 'melbourne', other: 'sydney', problems: ["The database in Sydney isn't a copy", "Sydney's clock is some"] }, { problems: 'x' }, { problems: [7, null, 'One'] }, {}, null, 'x']);
+  const citySet = () => cpick([{ two: true, copies: true, sealed: true, restores: true }, { two: true, copies: true, sealed: false, restores: true }, { two: false, copies: false, sealed: true, restores: true }, { two: false, copies: false, sealed: false, restores: true }, { two: true, copies: true, sealed: true, restores: false }]);
   const lvAges = [20_000, 59_000, 119_999, 120_000, 4 * 60_000, 5 * 60_000, 5 * 60_000 + 1, 40 * 60_000, 60 * 60_000, 26 * 3600_000];
   // what's stopped (migration 176): bidding, card payments we don't know the end of, and the companies we ask
   const outsideMarks = [{ down: [] }, { down: [{ company: 'stripe', from: iso(12 * 60_000), seen: iso(60_000), calls: 9, why: 'no answer in 10 seconds' }] }, { down: [{ company: 'stripe', from: pgIso(31 * 60_000), why: 'it answered 503' }] },
@@ -332,6 +343,9 @@ export function clockCases() {
       const kpick = (a) => a[Math.floor(brk() * a.length)];
       s.marks = { ...(s.marks || {}), ...(brk() < 0.7 ? { outside: { at: kpick([iso(kpick(ages)), pgIso(kpick(ages)), '']), value: kpick(outsideMarks) } } : {}),
         ...(brk() < 0.6 ? { payment_waits: { at: kpick([iso(kpick(ages)), null]), value: kpick(waitMarks) } } : {}), ...(brk() < 0.5 ? { site_minutes: { at: iso(kpick(ages)), value: kpick(minuteMarks) } } : {}) };
+    }
+    if (cty() < 0.8) {
+      s.marks = { ...(s.marks || {}), ...(cty() < 0.9 ? { city: { at: iso(20_000), value: cityMark() } } : {}), ...(cty() < 0.8 ? { city_check: { at: cpick([cAt(), cAt(), cAt(), null, 'x']), value: cityLook() } } : {}) };
     }
     if (upd() < 0.7) s.marks = { ...(s.marks || {}), updates: { at: iso(30_000), value: upd() < 0.05 ? pickUp([null, 'x', {}, []]) : updateMark() } };
     if (lvp() < 0.6) {
@@ -470,6 +484,7 @@ export function clockCases() {
     const s = snapshot(), setup = setupOf(), probe = pick(probes), clock = pick(clocks);
     if (chr() < 0.6) s.clock = { ...(s.clock || {}), chores: { started_at: iso([30_000, 8 * 60_000, 20 * 60_000 + 1, 45 * 60_000, 60 * 60_000 + 1, 5 * 3600_000][Math.floor(chr() * 6)]), ms: 4000, ok: chr() < 0.7, failed: chr() < 0.7 ? [] : ['invoicing', 'pattern sweep'].slice(0, 1 + Math.floor(chr() * 2)) } };
     if (wr() < 0.5) setup.watch = wr() < 0.7;
+    if (cty() < 0.8) setup.cities = citySet();
     const rx = rr();
     if (rx < 0.3) setup.replies = true; else if (rx < 0.5) setup.replies = false; else if (rx < 0.55) setup.replies = 'true';
     const opts = { ...(chance(0.8) ? { dbMs: pick([3, 40, 999.6, 1500, 4000]) } : {}), ...(s.now && chance(0.3) ? {} : { now: NOW }) };

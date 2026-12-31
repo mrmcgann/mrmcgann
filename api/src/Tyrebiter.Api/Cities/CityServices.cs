@@ -106,12 +106,16 @@ public sealed class CloudCityStart(HttpClient http, IOptions<CityOptions> option
 /// </summary>
 public sealed class CityStarter(Db db, ICityStart jobs, IOptions<CityOptions> options, InCharge city, ErrorReports errors)
 {
-    public bool Ready => jobs.Ready && !city.Only;
+    /// <summary>Whether there's anything to send for them with (the backups' is there with only the one city too).</summary>
+    public bool Ready => jobs.Ready;
+
+    /// <summary>And whether there's anywhere to move everyone to.</summary>
+    public bool Two => jobs.Ready && !city.Only;
 
     /// <summary>What was sent for, if anything.</summary>
     public async Task<string?> CheckAsync(CancellationToken ct = default)
     {
-        if (!jobs.Ready) return null;
+        if (!Ready) return null;
         var o = options.Value;
         var set = new JsonObject { ["standby"] = o.Standby, ["copies"] = o.Copies, ["sealed"] = o.Sealed, ["restores"] = o.Restores };
         if (JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select city_due($1)::text", [Db.Json(set.ToJsonString())], ct) ?? "null") is not JsonObject due) return null;

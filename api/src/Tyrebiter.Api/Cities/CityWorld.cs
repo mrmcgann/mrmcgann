@@ -101,9 +101,16 @@ public sealed class CityWorld
             var image = ImageIn(on, from, to);
             if (name == "api") api = image;
             var service = await here.ServiceAsync(name, ct);
-            if (await here.ImageAsync(name, service, ct) == image && Newest(service)) continue;
-            await here.ChangeAsync(name, "template,traffic", (s) =>
+            var had = await here.ImageAsync(name, service, ct);
+            if (had == image && Newest(service)) continue;
+            await here.ChangeAsync(name, "template,traffic,annotations", (s) =>
             {
+                // (the one it was on, for whoever has to put it back there with nothing but Google to go by: Updater.BlindAsync)
+                if (had is not null && had != image)
+                {
+                    if (s["annotations"] is not JsonObject notes) s["annotations"] = notes = [];
+                    notes[Updater.Was] = CloudRun.Serving(s);
+                }
                 s["template"]!["containers"]![0]!["image"] = image;
                 CityServers.Asleep(s);
             }, Options.Pace.Wake, meanwhile, ct);

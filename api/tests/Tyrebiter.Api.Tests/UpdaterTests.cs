@@ -98,7 +98,10 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
             await CountAsync(s, $"{s}-1", 5000, 2, before: true);
         }
         cloud.Sent = async (service, share) => { if (share > 0) await CountAsync(service, CloudRun.Last(cloud.Services[service]["latestReadyRevision"])!, 300, 0); };
+        // (how many are kept going is said for the whole service, so a version nobody's on yet is given as many of its own)
+        cloud.Services["api"]["scaling"] = new JsonObject { ["minInstanceCount"] = 3 };
         Assert.Equal(0, await RunAsync(cloud, record));
+        Assert.Equal((3, 0), (CloudRun.KeptOwn(cloud.Services["api"]), CloudRun.KeptOwn(cloud.Services["web"])));
 
         Assert.Equal("""
             job database reg/api@abcdef0
@@ -331,6 +334,39 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
         Assert.Equal(["web new 100", "web new 0", "api new 100", "api new 0", "live new 100", "live new 0", "web new 0", "api new 0", "live new 0"], cloud.Did);
         Assert.Equal(("api-1 100", "live-1 100", "web-1 100"), (cloud.On("api"), cloud.On("live"), cloud.On("web")));
         Assert.Equal(("undone", "Our team asked for it to be put back: Bids are failing"), ((await LastAsync()).Status, (await LastAsync()).Why));
+    }
+
+    /// <summary>
+    /// Everyone's been moved to the other city since it went up (migration 179), where the same versions have other names (and one of those
+    /// may be the same as another's here): the one before is put up there first, from that city's own copy of it, and they're sent back to that.
+    /// </summary>
+    [Fact]
+    public async Task OnePutBackOnceEveryonesInTheOtherCityIsPutBackThere()
+    {
+        const string There = "australia-southeast2-docker.pkg.dev/p/t", First = "australia-southeast1-docker.pkg.dev/p/t";
+        var (one, two) = (Options(), Options());
+        (one.Region, two.Region) = ("australia-southeast1", "australia-southeast2");
+        await using var record = Record();
+        using var sydney = new FakeCloud("old", First);
+        using var melbourne = new FakeCloud(New, There);
+        await AskAsync(record, more: new { images = new { api = $"{First}/api@{New}", web = $"{First}/web@{New}" } });
+        Assert.Equal(0, await RunAsync(sydney, record, one));
+        sydney.Did.Clear();
+
+        await record.UndoAsync("Bids are failing", "", default);
+        Assert.Equal(1, await RunAsync(melbourne, record, two));
+        Assert.Equal((There + "/api@old", There + "/api@old", There + "/web@old"), (melbourne.Image("api"), melbourne.Image("live"), melbourne.Image("web")));
+        Assert.Equal(("api-2 100", "live-2 100", "web-2 100"), (melbourne.On("api"), melbourne.On("live"), melbourne.On("web")));
+        // (nobody's sent to one before it's up beside the one they're on)
+        Assert.Equal([$"web up {There}/web@old", "web new 0", "web new 100"], melbourne.Did.Where((d) => d.StartsWith("web", StringComparison.Ordinal)).Take(3));
+        Assert.Contains("the one before it is up here too now (the website)", await HappenedAsync(), StringComparison.Ordinal);
+        Assert.Equal("undone", (await LastAsync()).Status);
+        Assert.Empty(sydney.Did);
+
+        // and one that was handed over in the city everyone's left goes up from this one's own copy of it
+        await AskAsync(record, new string('9', 40), new { images = new { api = $"{First}/api@9999999", web = $"{First}/web@9999999" } });
+        Assert.Equal(0, await RunAsync(melbourne, record, two));
+        Assert.Equal((There + "/api@9999999", There + "/web@9999999", There + "/api@9999999"), (melbourne.Image("api"), melbourne.Image("web"), melbourne.Jobs["update"]));
     }
 
     private sealed class Stopped : Exception;

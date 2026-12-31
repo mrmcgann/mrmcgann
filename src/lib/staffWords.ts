@@ -1483,7 +1483,7 @@ export const HEALTH_PAGE = {
   checks: "Checks",
   noChecks: "No results yet. Press Run checks now.",
   /** the checks' areas, in the order the page shows them (any other after) */
-  areas: ["Auction clock", "Payments", "Messages", "Database", "Website", "Other companies", "Errors", "Security", "Background jobs", "Setup"],
+  areas: ["Auction clock", "Payments", "Messages", "Database", "Website", "Other companies", "Backups", "Errors", "Security", "Background jobs", "Setup"],
   pill: { fail: ["act", "Broken"], warn: ["watch", "Keep an eye on"], ok: ["good", "OK"], off: ["off", "Off"] } as Record<string, [string, string]>,
   whatToDo: "What to do:",
   since: (when: string) => `Since ${when}`,

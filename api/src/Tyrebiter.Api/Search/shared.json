@@ -3338,6 +3338,48 @@
       "staleMinutes": 15
     }
   },
+  "city": {
+    "limits": {
+      "hold": 60,
+      "asked": 60,
+      "closing": 30,
+      "check": 30,
+      "copy": 30,
+      "sealed": 30,
+      "restored": 40,
+      "behind": 30,
+      "again": 20,
+      "nudge": 10,
+      "raise": 1000000,
+      "keep": 730
+    },
+    "health": {
+      "copied": {
+        "good": "A backup was kept in the other city {t} ago",
+        "late": "No backup's been kept in the other city for {t}",
+        "never": "No backup's been kept in the other city yet",
+        "wrong": "The backup that was to be kept in the other city went wrong {t} ago"
+      },
+      "sealed": {
+        "good": "Everything was sealed and sent to another company {t} ago",
+        "late": "Nothing's been sealed and sent to another company for {t}",
+        "never": "Nothing's been sealed and sent to another company yet",
+        "wrong": "Sealing everything and sending it to another company went wrong {t} ago"
+      },
+      "restored": {
+        "good": "A backup was put back {t} ago, and everything was in it",
+        "late": "No backup's been put back, to see that it can be, for {t}",
+        "never": "No backup's been put back yet, to see that it can be",
+        "wrong": "The backup that was put back {t} ago wasn't right"
+      },
+      "opened": {
+        "good": "The sealed backup was opened and put back {t} ago, and everything was in it",
+        "late": "The sealed backup hasn't been opened and put back for {t}",
+        "never": "The sealed backup hasn't been opened and put back yet",
+        "wrong": "The sealed backup that was opened {t} ago wasn't right"
+      }
+    }
+  },
   "outside": {
     "companies": [
       {
@@ -22879,6 +22921,9 @@
         "updatesLetGo": "Updates go up again.",
         "updateNow": "It goes up in the next minute.",
         "updateUndone": "It's being put back: everyone's on the version before within a couple of minutes.",
+        "citiesOff": "There's no backup city set up here, so there's nowhere to move everyone to.",
+        "cityMoving": "Everyone's being moved: this page says how it's going.",
+        "cityLetGo": "Nobody's being moved.",
         "extendTimes": "Choose when the window starts and ends, and how many hours later.",
         "extendedOne": "Done: 1 auction closes later, and its bidders, watchers and seller have been told.",
         "extended": "Done: {n} auctions close later, and their bidders, watchers and sellers have been told.",
@@ -23922,6 +23967,10 @@
         [
           "How long we keep it",
           "For as long as your account is open, and afterwards as long as the law requires for sale and tax records (generally 7 years): a purchase's delivery address and shipping, what its seller and buyer told us if it fell through, and any refund of our fees are part of its sale record. Your Recently viewed keeps the last 50 listings you looked at, each for 90 days, and they're deleted at once when you clear them or turn it off. Which days you used Tyrebiter is kept for 25 months, or until your account is deleted. The listings we suggest you might like aren't kept: they're worked out each time you look (and for an email, when it's sent). A listing's background checks are kept for a year after it ends. A vehicle history report you buy is kept for 7 years, so you can open it again, and deleted with your account. When we last emailed you some is kept until you've stopped them for 30 days, or your account is deleted. The record of when and how you said yes or no to our marketing emails is kept while your account is open and for 2 years after it's deleted. The emails you send a business through a listing (with anything you added to them) stay in its leads inbox for 12 months. A live chat is kept for 12 months after its last message (and while a report about it waits for our team), and when you delete your account, what you wrote in chats is deleted. What each person on a business's team (or its connected software) did on its dealer dashboard is kept for 12 months, and an invitation, or a place on a team someone has left, for 12 months after it ends. What a business's special and finance offers said, who on its team saved them and the lenders it gave us are kept for 2 years after they're changed or taken away. An ask to link a store with another location is kept for 12 months after it's answered or runs out, and a make a store asked us to show for 12 months after it's declined, taken back or taken off. A record of what a business's software listed, changed or took down is kept for 7 days. An application you've allowed through our API keeps its access until you stop it, change your password or stop being a business member, or it goes unused for six months; an application's record is kept for 2 years after its business deletes it. When a business disconnects its online shop, the access the shop gave us is deleted straight away, and the shop's products 30 days later; the record of each sale sent to the shop is kept for a year. Who got a business's watchlist offer is kept until 30 days after it ends (to show it to them on the listing), and the offer itself for 12 months. Who got an email about a business is kept for 90 days, and how many each business's promotions sent for 2 years. An offer you make on a listing is kept until 90 days after it ends (or while the listing's still up, if that's longer), and the sale it became, if it did, as part of its sale record. Who got a Fixed Price Offer, and how they answered, is kept until 90 days after it closes, and asking a seller for one for 90 days. Who saw a price test's prices, and who we emailed about one, is kept for 2 years after it ends. A listing's 360° spin and its photo of the inside, with their hotspots and blurred pictures, are deleted 90 days after the listing ends, and a dispute report (with its photos and screenshots) 2 years after it's closed. What our automated checks found about a listing, or a question on it, is kept for up to 12 months after the listing ends. The codes under Linked accounts are kept while the account is open, and deleted with it, unless we closed it first; what our team decided about linked accounts and bidding is kept for 2 years. A risk score is kept only while it's elevated or high (with what our team said about it), and goes with the account; our payment provider's rating of a card top-up is kept with the top-up. A card payment our payment provider blocked as too risky is kept for 2 years, and deleted with the account unless we closed it first. A saved card is kept until you remove it (we take it off our payment provider too) or your account is deleted. AutoPay's weekly charges are kept with your balance's records. Our team's notes about an account are kept while it is, and deleted with it, unless we closed it first: then for 2 years after it's deleted. A report about an ad is deleted a year after our team has dealt with it. What we answered when you pressed something (placed a bid, say) is kept for a day, so it's only ever done once however many times your browser or phone has to send it. A photo you search with isn't kept at all: it's used for that one search. The small copies of a spin's pictures sent to blur its background aren't kept either. Nor is what you send to have a description written, or what it writes, unless you use it in your listing."
+        ],
+        [
+          "Backups",
+          "We keep copies of everything in our database, so Tyrebiter can be put back if something goes badly wrong. They're kept in Australia, each for up to 60 days, and any that another company keeps for us are locked before they leave us, so that company can't read them. Nobody looks in one except to put Tyrebiter back, or to check that it could be. So something you've deleted, or your account once you've closed it, is in them until then. If we ever have to use one, whatever was done after it was made is missing, and something you'd deleted since may be there again: we'd say so on our status page and tell members who'd been using Tyrebiter, so you can check and delete it again."
         ],
         [
           "Access, correction and deletion",

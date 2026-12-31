@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { tokenFor, uid } from '../load/lib.mjs';
 import { Postgres, sleep } from './google.mjs';
 import { People } from './people.mjs';
-import { EDGE, RELEASE, SECRET, WORK, World } from './world.mjs';
+import { BEFORE, EDGE, RELEASE, SECRET, WORK, World } from './world.mjs';
 
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith('--')), LOUD = process.argv.includes('--loud'), KEEP = process.argv.includes('--keep');
 const t0 = Date.now();
@@ -238,7 +238,7 @@ const REHEARSALS = {
       const p = await Postgres.fresh(`${WORK}/now/by-hand`, 5448, w.note);
       await p.start();
       fs.writeFileSync(`${WORK}/now/owner.pem`, w.keys.owner.privateKey, { mode: 0o600 });
-      const { Backup__OwnerKey: _o, Backup__CheckKey: _c, ...theirKeys } = w.sealing(), into = 'Host=127.0.0.1;Port=5448;Username=postgres;Database=tyrebiter';
+      const theirKeys = Object.fromEntries(Object.entries(w.sealing()).filter(([k]) => !/OwnerKey|CheckKey/.test(k))), into = 'Host=127.0.0.1;Port=5448;Username=postgres;Database=tyrebiter';
       const wrong = await w.byHand(['backup', 'open'], { ...theirKeys, Backup__KeyFile: `${WORK}/now/owner.pem`, Backup__Passphrase: 'not this one', ConnectionStrings__Database: into });
       if (wrong.code !== 1) s.wrong.push(`it opened with the wrong passphrase: ${wrong.said}`);
       const list = await w.byHand(['backup', 'list'], theirKeys);
@@ -283,12 +283,14 @@ const REHEARSALS = {
   },
 
   stops: {
-    title: 'The job that moves everyone is stopped half way, four times',
+    title: 'The job that moves everyone is stopped half way, four times; and three more while it takes over from a Sydney that has gone',
     async go(s) {
       const { w } = s;
       const kill = async (city, step) => {
         if (!await w.until(() => w.google.kept('move.json')?.step === step && w.google.kept('move.json')?.status === 'going', 60)) return void s.wrong.push(`it never got to "${step}"`);
         if (step === 'hold') await w.until(() => [...w.google.clusters.values()].some((c) => c.state === 'MAINTENANCE'), 30);
+        // (the moment the database has been told, and before that's written down anywhere else)
+        if (step === 'takeover') { const db = await w.db(city); for (const until = Date.now() + 20_000; Date.now() < until && (await db.query(`select value ->> 'city' as c from settings where key = 'city'`)).rows[0].c !== city;) await sleep(5); }
         for (const e of w.clouds[city].executions.values()) if (!e.completionTime) { w.note(`the job's killed at "${step}"`); e.child.kill('SIGKILL'); }
       };
       const over = asked(s, 'over', { WHY: 'A rehearsal of it' });
@@ -300,8 +302,41 @@ const REHEARSALS = {
       await kill('sydney', 'begin');
       await back;
       s.back = await s.after('sydney');
+      await sleep(5_000);
+      s.gone = Date.now();
+      await w.kill('sydney');
+      await sleep(5_000);
+      const at = Date.now(), lost = asked(s, 'lost', { WHY: 'All of Sydney has gone dark' }, { says: /Everyone's in Melbourne\. The last it had from Sydney was at/ });
+      for (const step of ['letgo', 'takeover', 'settle']) await kill('melbourne', step);
+      await lost;
+      await s.after('melbourne', at);
+      await owned(s);
     },
-    wants: { city: 'sydney' },
+    wants: { city: 'melbourne', behind: 4 },
+  },
+
+  midway: {
+    title: "Sydney goes while everyone's being moved out of it",
+    async go(s) {
+      const { w } = s;
+      const over = asked(s, 'over', { WHY: 'Sydney is in trouble' }, { code: 1, says: /doesn't answer now: if all of Sydney's gone, ask for the other one/ });
+      if (!await w.until(() => w.google.kept('move.json')?.step === 'hold', 60)) s.wrong.push('it never got as far as handing over');
+      // (and something else that was half way there, which nobody's left to finish)
+      await (await w.db('sydney')).query(`insert into updates (release, asked_by, status, seen_at, state) values (repeat('b', 40), 'the rehearsal', 'going', now(), '{"old": {"api": "api-00001-abc"}}')`);
+      if (!await w.until(() => [...w.google.clusters.values()].some((c) => c.state === 'MAINTENANCE'), 60)) s.wrong.push('the two never began to change places');
+      s.gone = Date.now();
+      await w.kill('sydney');
+      await over;
+      await sleep(5_000);
+      const at = Date.now();
+      await asked(s, 'lost', { WHY: "And now all of it's gone" });
+      s.there = await s.after('melbourne', at);
+      const moves = await w.rows('melbourne', 'select kind, status, words from city_moves order by id');
+      if (moves.length !== 2 || moves[0].status !== 'stopped' || !/Sydney went before it was finished/.test(moves[0].words) || moves[1].kind !== 'lost' || moves[1].status !== 'done') s.wrong.push(`the moves are written down as ${JSON.stringify(moves)}`);
+      const [up] = await w.rows('melbourne', 'select status, why, holder from updates order by id desc limit 1');
+      if (up.status !== 'stopped' || !/Sydney went while it was going up/.test(up.why) || up.holder) s.wrong.push(`the version that was going up is written down as ${JSON.stringify(up)}`);
+    },
+    wants: { city: 'melbourne', behind: 4 },
   },
 
   fails: {
@@ -349,14 +384,27 @@ const REHEARSALS = {
   },
 
   versions: {
-    title: "Melbourne's website is on an older version: the daily look puts it on the same one",
+    title: "Melbourne's website is on an older version: the daily look puts it on the same one; and that's put back once everyone's there",
     world: { behind: true },
     async go(s) {
+      const { w } = s;
       if (!('web:now' in s.w.clouds.melbourne.on('web'))) s.wrong.push(`Melbourne's website is still on ${JSON.stringify(s.w.clouds.melbourne.on('web'))}`);
       await asked(s, 'over', { WHY: 'A rehearsal of it' });
       s.there = await s.after('melbourne');
       const home = await s.people.call('GET', '/', { accept: 'text/html' });
       if (!home.text.includes(`data-release="${RELEASE.slice(0, 7)}"`)) s.wrong.push(`people in Melbourne are on another version of the website: ${/data-release="(\w*)"/.exec(home.text)?.[1]}`);
+      // ---- it's no good, and it went up while everyone was in Sydney, where both versions of it have names of their own
+      await (await w.db('melbourne')).query(`insert into updates (release, asked_by, status, took_over, started_at, ended_at, share, state) values ($1, 'the rehearsal', 'done', $2, now() - interval '1 hour', now() - interval '20 minutes', 100, $3)`,
+        [RELEASE, BEFORE, JSON.stringify({ city: 'sydney', old: { api: 'api-in-sydney', live: 'live-in-sydney', web: 'web-in-sydney' }, new: { web: 'web-in-sydney-too' }, was: { api: 'api:now', live: 'api:now', web: 'web:before' } })]);
+      await w.rows('melbourne', `select update_undo_ask('The photos are missing', 'the rehearsal')`);
+      const back = await w.job('melbourne', 'update', ['update', 'go']);
+      if (back.code !== 1) s.wrong.push(`putting it back ended ${back.code}: ${back.said.trim().split('\n').slice(-2).join(' / ')}`);
+      const [up] = await w.rows('melbourne', 'select status, why from updates order by id desc limit 1');
+      if (up.status !== 'undone' || !/The photos are missing/.test(up.why)) s.wrong.push(`it's written down as ${JSON.stringify(up)}`);
+      // (at an address of its own: the edge gives the copy it has of the home page for a little while yet)
+      const then = await s.people.call('GET', '/?after=it-was-put-back', { accept: 'text/html' });
+      if (!then.text.includes(`data-release="${BEFORE.slice(0, 7)}"`)) s.wrong.push(`people are on ${/data-release="(\w*)"/.exec(then.text)?.[1]}, not the version before`);
+      if (!('web:before' in w.clouds.sydney.on('web'))) s.wrong.push(`Sydney's website wasn't put on the same one: ${JSON.stringify(w.clouds.sydney.on('web'))}`);
     },
     wants: { city: 'melbourne' },
   },
@@ -425,7 +473,7 @@ async function rehearse(name) {
   if (how) {
     say(`${how.asked} things asked for; ${how.wrong} went wrong; ${how.kept} came from a copy kept (the oldest ${how.old} s)`);
     say(`the longest anybody waited: ${how.press} s for something to go in, ${how.page} s for a page, ${how.live} s for a price, ${how.theirs} s for their own page; ${how.told} told to try again in a moment`);
-    for (const [k, v] of Object.entries({ there: how.there, back: how.back })) if (v) say(`${k}: nothing could be sent for ${v.gap} s${v.asked ? `, and it was all working ${v.asked} s after it was asked for` : ''}; the job took ${v.took} s`);
+    for (const [k, v] of Object.entries({ there: how.there, back: how.back })) if (v) say(`${k}: ${v.gap != null ? `nothing could be sent for ${v.gap} s` : 'nobody was held up on purpose'}${v.asked ? `${v.gap != null ? ', and' : ':'} it was all working ${v.asked} s after somebody asked for it` : ''}; the job took ${v.took} s`);
     if (how.lost !== undefined) say(`${how.lost} of the ${how.of} things that went in during its last minute were lost, the oldest from ${how.lostFrom} s before`);
   }
   for (const x of s.wrong) say(`  WRONG  ${x}`);

@@ -259,7 +259,9 @@ export class Google {
       c.state = was.state = 'MAINTENANCE';
       return say(this.begin(`${key} and ${other[0]} are changing places`, async () => {
         await sleep(this.switchMs / 2);
-        await this.caughtUp(c.postgres, was.postgres);
+        // (the city it was in has gone since: this one's still only a copy)
+        try { if (this.gone(other[0])) throw new Error('The primary cluster is not reachable.'); await this.caughtUp(c.postgres, was.postgres); }
+        catch (e) { c.state = was.state = 'READY'; throw e; }
         await was.postgres.stop('fast');
         await sleep(300);
         await c.postgres.promote();

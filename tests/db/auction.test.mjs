@@ -19869,6 +19869,214 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   await c.query(`delete from settings where key = 'updates'`);
 }
 
+// ---------- the backup city (migration 179): which city's in charge, taking over with something lost, each move, every backup, and what the clock sends for ----------
+{
+  let r; let q;
+  const one = async (sql, params = []) => Object.values((await c.query(sql, params)).rows[0] ?? {})[0];
+  const got = (x) => (x.error ? { error: x.error } : Object.values(x.rows[0] ?? {})[0]);
+  const svc = async (sql, params = []) => got(await as('service', sql, params));
+  const staff = async (sql, params = []) => got(await as('ADM', sql, params));
+  const err = (x) => String(x?.error ?? '');
+  await c.query(`delete from settings where key in ('city', 'updates')`);
+  await c.query('delete from updates'); await c.query('delete from city_moves'); await c.query('delete from backup_runs');
+  await c.query(`delete from health_marks where key like 'city%' or key like 'backup%'`);
+
+  // ---- which one's in charge, as each server asks it
+  const now = async (here) => svc('select city_now($1)', [here]);
+  r = [await now(''), await now('sydney'), await svc('select city_hold(30)')];
+  ok("one city: it's in charge, whatever a server calls it, and there's nothing to hold", r[0] === 'here 0' && r[1] === 'here 0' && /city:there's only one city here/.test(err(r[2])), JSON.stringify(r));
+  r = [await svc(`select city_start('sydney')`), await svc(`select city_start('melbourne')`), await now('sydney'), await now('melbourne'), await now('')];
+  ok('two: the first that says so is in charge, once, and the other hears that it isn\'t', r[0].city === 'sydney' && r[0].turn === 1 && r[1].city === 'sydney' && r[2] === 'here 1' && r[3] === 'other 1' && r[4] === 'here 0', JSON.stringify(r));
+  await svc('select city_hold(3600)');
+  r = [await now('sydney'), await one(`select extract(epoch from (value->>'hold')::timestamptz - now()) <= 61 from settings where key = 'city'`)];
+  await c.query(`update settings set value = value || jsonb_build_object('hold', now() - interval '1 second') where key = 'city'`);
+  r.push(await now('sydney'));
+  await svc('select city_hold(20)'); r.push(await now('sydney')); await svc('select city_hold(0)'); r.push(await now('sydney'), await one(`select value ? 'hold' from settings where key = 'city'`));
+  ok('held: for a minute at the most, and it lapses by itself', r.join() === 'hold 1,true,here 1,hold 1,here 1,false', r.join());
+  const changes = async () => Number(await one('select count(*)::int from live_changes where id = 0'));
+  let had = await changes();
+  await svc('select city_hold(20)');
+  r = [await svc(`select city_begin('melbourne', 2)`), await now('sydney'), await now('melbourne'), (await changes()) - had, await svc(`select city_begin('melbourne', 2)`), (await changes()) - had, err(await svc(`select city_begin('sydney', 2)`)), err(await svc(`select city_begin('sydney', 1)`))];
+  ok('moved: the other one\'s in charge from that turn on, nothing\'s held there, what\'s for sale is read again, and nobody goes back a turn', r[0].turn === 2 && r[1] === 'other 2' && r[2] === 'here 2' && r[3] === 1 && r[4].turn === 2 && r[5] === 1 && /moved since/.test(r[6]) && /moved since/.test(r[7]), JSON.stringify(r));
+
+  // ---- taking over with something lost
+  const L = Number(await one(`insert into lots (title, category, state, status, method, start_price, starts_at, ends_at) values ('Left behind', 'cars', 'QLD', 'draft', 'auction', 100, now(), now() + interval '3 days') returning id`));
+  const sold = await c.query(`select id, rev from lots where status = 'sold' order by id limit 1`);
+  const counter = async () => Number(await one(`select last_value from pg_sequences where schemaname = 'public' and sequencename = 'balance_topups_id_seq'`) ?? 0);
+  const take = async (p) => svc('select city_take_over($1)', [JSON.stringify({ city: 'sydney', turn: 3, why: 'Melbourne has gone', by: 'rory', ...p })]);
+  r = [err(await take({ why: 'no' })), err(await take({ turn: 1 })), err(await take({ city: 'S;' })), err(await take({ turn: 2 }))];
+  ok('taking over: only with a city, a turn that\'s newer, and why', /say why/.test(r[0]) && /say which city/.test(r[1]) && /say which city/.test(r[2]) && /moved since/.test(r[3]), r.join(' | '));
+  had = await counter();
+  const from = new Date(Date.now() - 30_000).toISOString();
+  r = await take({ lost_from: from, lost_to: new Date().toISOString() });
+  const after = await counter();
+  q = await take({});
+  ok('taking over: once, and every number that\'s given out goes on past any that was given out in what\'s lost', r.turn === 3 && r.counters > 100 && after - had >= 1000 && q.already === true && r.move > 0 && q.move === r.move && (await counter()) === after && (await now('sydney')) === 'here 3', JSON.stringify([r, had, after, q]));
+  const next = Number(await one(`select nextval('lot_number_seq')`));
+  ok('taking over: so the next listing isn\'t one that somebody may have a link to', next >= L + 1000, `${L} ${next}`);
+  // each open listing's copy goes past any a screen could be showing, soonest closing first, and nothing else about it changes
+  const open = Number(await one(`select count(*)::int from lots where status in ('live', 'scheduled') and rev < 3000000`));
+  const soonest = Number(await one(`select id from lots where status in ('live', 'scheduled') order by ends_at nulls last, id limit 1`));
+  const before = (await c.query('select rev, current_bid, bid_count, ends_at from lots where id = $1', [soonest])).rows[0];
+  r = await svc('select city_raise(1)');
+  q = (await c.query('select rev, current_bid, bid_count, ends_at from lots where id = $1', [soonest])).rows[0];
+  ok('screens: the one closing soonest is raised first, by a million a turn, and nothing else about it changes', r.raised === 1 && r.left === (open > 1) && Number(q.rev) === 3_000_000 + Number(before.rev) && String([q.current_bid, q.bid_count, q.ends_at]) === String([before.current_bid, before.bid_count, before.ends_at]), JSON.stringify([r, before, q]));
+  for (let i = 0; i < 50 && (await svc('select city_raise(5000)')).left; i++);
+  r = [Number(await one(`select count(*)::int from lots where status in ('live', 'scheduled') and rev < 3000000`)), await one(`select value ? 'raise' from settings where key = 'city'`), await svc('select city_raise(5000)')];
+  ok('screens: then all the rest, once', r[0] === 0 && r[1] === false && r[2].raised === 0 && r[2].left === false, JSON.stringify(r));
+  await c.query(`update lots set current_bid = coalesce(current_bid, 0) + 1 where id = $1`, [soonest]);
+  q = [Number(await one('select rev from lots where id = $1', [soonest])), sold.rows[0] && Number(await one('select rev from lots where id = $1', [sold.rows[0].id])) === Number(sold.rows[0].rev), Number(await one('select rev from lots where id = $1', [L]))];
+  ok('screens: from there it goes up by one with each change, as it did; one that\'s sold, or never listed, is left as it was', q[0] === 3_000_001 + Number(before.rev) && q[1] !== false && q[2] < 100, JSON.stringify(q));
+
+  // ---- and telling people what may not have been kept
+  const move = Number(await one(`select id from city_moves where kind = 'lost'`));
+  const posts = Number(await one('select count(*)::int from status_posts'));
+  // (somebody who's done nothing else in all of these tests)
+  const quietOne = 'a1790000-0000-4000-8000-00000000000b';
+  await c.query(`insert into auth.users (id, email) values ($1, 'quiet.one@example.com')`, [quietOne]);
+  await c.query(`insert into bids (lot_id, bidder_id, amount, created_at) values ($1, $2, 101, $3::timestamptz - interval '2 minutes'), ($1, $4, 99, $3::timestamptz - interval '3 hours')`, [L, U.A, from, quietOne]);
+  const heard = async (who) => Number(await one(`select count(*)::int from notifications where user_id = $1 and title = 'Check what you last did on Tyrebiter'`, [who]));
+  r = [await svc('select city_lost_tell($1)', [move]), await heard(U.A), await heard(quietOne)];
+  q = [await svc('select city_lost_tell($1)', [move]), await heard(U.A), Number(await one('select count(*)::int from status_posts'))];
+  const post = (await c.query(`select p.title, p.status, p.impact, u.body from status_posts p join status_updates u on u.post_id = p.id order by p.id desc limit 1`)).rows[0];
+  ok('told: whoever had just done something, the status page and our team, once', r[0].people >= 1 && r[1] === 1 && r[2] === 0 && q[0].post === r[0].post && q[1] === 1 && q[2] === posts + 1 && post.title === "We've switched to our backup" && /last few seconds/.test(post.body)
+    && (await one(`select count(*)::int from outbox where link = '/admin/backup-city'`)) >= 1, JSON.stringify([r, q, post]));
+  ok('told: in words nobody has to look up', !/region|failover|replica|promot|database/i.test(post.body), post.body);
+  // carried on from a backup: everyone who'd done anything in the month before it was taken
+  await c.query(`insert into updates (release, asked_by, status, holder, seen_at, share) values ($1, 'rory', 'going', gen_random_uuid(), now(), 25)`, ['c'.repeat(40)]);
+  const fourth = await take({ city: 'melbourne', turn: 4, lost_from: from, backup: 'city-20261231-020000' });
+  r = await svc('select city_lost_tell(id) from city_moves where turn = 4');
+  q = (await c.query(`select u.body from status_updates u order by u.id desc limit 1`)).rows[0];
+  ok('told: with only a backup to carry on from, everyone who\'d done something in the month before it', r.people >= 2 && (await heard(quietOne)) === 1 && /whatever was done after that isn't there/.test(q.body) && err(await svc('select city_lost_tell(0)')).includes("there's no such move"), JSON.stringify([r, q]));
+
+  // ---- what was half way in a city that's gone has nobody to finish it: a move, and a version that was going up
+  q = (await c.query(`select (select to_jsonb(m) from city_moves m where turn = 3) m, (select to_jsonb(u) from updates u where status <> 'waiting' order by id desc limit 1) u, (select words from update_events order by id desc limit 1) e`)).rows[0];
+  ok('half way: a move that was going, and a version that was going up, are closed as one takes over from them', fourth.turn === 4 && q.m.status === 'stopped' && q.m.ended_at && q.m.words === 'Sydney went before it was finished.' && q.u.status === 'stopped' && q.u.share === 0 && q.u.holder === null && q.u.ended_at
+    && /^Sydney went while it was going up, so everyone's on the version before/.test(q.u.why) && q.e === q.u.why, JSON.stringify([fourth, q]));
+  await c.query(`insert into updates (release, asked_by, status, state) values ($1, 'rory', 'going', '{"undoing": "It was slower"}')`, ['d'.repeat(40)]);
+  await take({ turn: 5 });
+  q = (await c.query('select status, why from updates order by id desc limit 1')).rows[0];
+  ok('half way: one that was being put back has been: nobody\'s on it here', q.status === 'undone' && q.why === 'It was slower', JSON.stringify(q));
+  await c.query('delete from updates');
+
+  // ---- moving everyone in good order: when it can be asked for, by whom, and one at a time
+  await c.query('delete from city_moves'); await c.query(`update settings set value = '{"city": "sydney", "turn": 1}' where key = 'city'`);
+  const quiet = '2037-02-04T01:00:00Z';
+  const why = async (t = quiet) => (await svc('select city_not_now($1)', [t]))?.why ?? null;
+  r = [await why()];
+  await c.query(`insert into updates (release, asked_by, status) values ($1, 'rory', 'going')`, ['a'.repeat(40)]);
+  r.push(await why()); await c.query('delete from updates');
+  // (one that's been asked to be put back is on its way back, though it says it's done until it is)
+  const wasUp = async (what, state, turn) => { await c.query(`update settings set value = $1 where key = 'city'`, [JSON.stringify(turn)]); return Number(await one(`insert into updates (release, asked_by, status, what, took_over, ended_at, state) values ($1, 'rory', 'done', $2, $3, now(), $4) returning id`, ['e'.repeat(40), what, 'f'.repeat(40), JSON.stringify(state)])); };
+  const undone = async (id) => { try { await c.query(`select update_undo_core($1, null, 'It is no good')`, [id]); return (await why()) ?? 'nothing'; } catch (e) { return e.message; } finally { await c.query('delete from updates'); } };
+  const back = [await undone(await wasUp('version', { city: 'sydney' }, { city: 'melbourne', turn: 2 })), await undone(await wasUp('settings', { city: 'sydney' }, { city: 'melbourne', turn: 2 })), await undone(await wasUp('settings', {}, { city: 'sydney', turn: 1 })), await undone(await wasUp('settings', { city: 'sydney' }, { city: 'sydney', turn: 1 }))];
+  ok('a version can be put back in either city, but settings only in the one they went up in; and nobody\'s moved while it is', back[0] === 'update' && /moved to the other city since those settings went up/.test(back[1]) && back[2] === 'update' && back[3] === 'update', back.join(' | '));
+  await c.query(`insert into updates (release, asked_by, images, urgent) values ($1, 'rory', '{}', true)`, ['e'.repeat(40)]);
+  q = await svc(`select update_take('a1790000-0000-4000-8000-000000000002')`);
+  ok('each version that goes up keeps which city it went up in', q.do === 'go' && q.update.state.city === 'sydney', JSON.stringify(q));
+  await c.query('delete from updates');
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`update lots set status = 'live', bid_count = 2, ends_at = $2::timestamptz + interval '29 minutes' where id = $1`, [L, quiet]);
+  r.push(await why(), await why('2037-02-04T00:55:00Z'));
+  await c.query(`update lots set status = 'cancelled' where id = $1`, [L]);
+  await c.query(`set session_replication_role = origin`);
+  ok('not now: while a new version goes up, or with an auction about to close that has bids on it', r.join() === ',update,closing,', r.join());
+  const ask = async (to, reason, anyway = false) => svc('select city_move_ask($1, $2, null, $3, $4)', [to, reason, 'rory', anyway]);
+  // (auctions with bids on them are closing all the while in these tests: said to go ahead even so, as GitHub's can)
+  r = [err(await ask('melbourne', 'no', true)), err(await ask('sydney', 'A rehearsal', true)), await ask('melbourne', ' A rehearsal ', true), err(await ask('melbourne', 'Another one', true)), await why()];
+  ok('asked for: with why, to the other city, and one at a time', /say why/.test(r[0]) && /there already/.test(r[1]) && Number(r[2]) > 0 && /being moved already/.test(r[3]) && r[4] === 'going', JSON.stringify(r));
+  const id = Number(r[2]);
+  r = [await svc('select update_when(true)'), await svc(`select update_take('a1790000-0000-4000-8000-000000000001')`)];
+  ok('and no new version goes up meanwhile, however urgent', r[0].ok === false && r[0].why === 'moving' && r[1].do === null && r[1].why === 'moving', JSON.stringify(r));
+  await svc('select city_move_saw($1, $2)', [id, JSON.stringify({ status: 'going', turn: 2, began: from, facts: { behind: 40 } })]);
+  await svc('select city_move_saw($1, $2)', [id, JSON.stringify({ held: from, facts: { gap: 6 } })]);
+  await svc('select city_move_saw($1, $2)', [id, JSON.stringify({ status: 'done', words: "Everyone's in Melbourne.", began: new Date().toISOString() })]);
+  q = (await c.query('select city_move_doc(m) d from city_moves m where id = $1', [id])).rows[0].d;
+  ok('how it went is written down as it goes', q.status === 'done' && q.turn === 2 && new Date(q.began_at).toISOString() === from && q.held_at && q.ended_at && q.by === 'rory' && q.facts.behind === 40 && q.facts.gap === 6 && !('asked_by' in q) && !('nudged_at' in q), JSON.stringify(q));
+
+  // ---- our team's page
+  const hasBids = `update lots set ends_at = now() + interval '5 days' where status = 'live' and method = 'auction' and bid_count > 0 and ends_at < now() + interval '2 hours'`;
+  await c.query(`set session_replication_role = replica`); await c.query(hasBids); await c.query(`set session_replication_role = origin`);
+  r = [err(await staff(`select admin_city_move('melbourne', 'no')`)), await staff(`select admin_city_move('melbourne', 'To see that it works')`), err(await as('A', 'select admin_city()')), err(await as('anon', 'select admin_city()'))];
+  ok('our team: an owner asks for it, with why, and the page says it\'s been asked for', /say why/.test(r[0]) && r[1].going?.why === 'To see that it works' && r[1].going.by && r[1].not_now.why === 'going' && r[1].limits.hold === 60 && r[1].city.city === 'sydney' && /not_admin/.test(r[2]) && /permission denied/.test(r[3]), JSON.stringify([r[0], r[1].going, r[2], r[3]]));
+  const roles = (await c.query('select roles from staff_members where user_id = $1', [U.ADM])).rows[0]?.roles;
+  await c.query(`insert into staff_members (user_id, roles) values ($1, '{tech}') on conflict (user_id) do update set roles = '{tech}'`, [U.ADM]);
+  const tech = async (sql) => { await c.query('begin'); try { await c.query('set local role authenticated'); await c.query(`select set_config('request.jwt.claims', $1, true), set_config('tyrebiter.staff', $2, true)`, [JSON.stringify({ sub: U.ADM, role: 'authenticated', aal: 'aal2' }), U.ADM]); const x = await c.query(sql); await c.query('commit'); return Object.values(x.rows[0])[0]; } catch (e) { await c.query('rollback'); return { error: e.message }; } };
+  r = [await tech('select admin_city()'), err(await tech(`select admin_city_move('melbourne', 'To see that it works')`)), err(await tech('select admin_city_cancel()'))];
+  if (roles) await c.query('update staff_members set roles = $2 where user_id = $1', [U.ADM, roles]); else await c.query('delete from staff_members where user_id = $1', [U.ADM]);
+  ok('our team: tech look, and only an owner asks for it or lets go of it', r[0].going?.id > 0 && /only an owner/.test(r[1]) && /only an owner/.test(r[2]), JSON.stringify([r[0].going?.id, r[1], r[2]]));
+  r = [await staff('select admin_city_cancel()')];
+  await staff(`select admin_city_move('melbourne', 'To see that it works')`);
+  await c.query(`update city_moves set began_at = now(), status = 'going' where status = 'asked'`);
+  r.push(err(await staff('select admin_city_cancel()')));
+  ok('our team: let go of until it begins', r[0].going === null && r[0].moves[0].status === 'stopped' && /let go of before it began/.test(r[0].moves[0].words) && /it's begun/.test(r[1]), JSON.stringify([r[0].moves[0], r[1]]));
+  await c.query('delete from city_moves');
+
+  // ---- every backup
+  const b = Number(await svc(`select backup_began('sealed')`));
+  await svc('select backup_ended($1, $2)', [b, JSON.stringify({ ok: true, name: 'sealed-1', tables: 214, rows: 5200, bytes: 65011712, taken_at: from, words: 'All of it.', facts: { parts: 8 } })]);
+  await svc('select backup_ended($1, $2)', [b, JSON.stringify({ ok: false, words: 'Said twice' })]);
+  const silent = Number(await svc(`select backup_began('copied')`));
+  await c.query(`update backup_runs set started_at = now() - interval '25 hours' where id = $1`, [silent]);
+  const old = Number(await svc(`select backup_began('copied')`));
+  await c.query(`update backup_runs set started_at = now() - interval '731 days', ended_at = now() - interval '731 days', ok = true where id = $1`, [old]);
+  r = [await svc('select city_prune()'), (await c.query('select id, ok, words, tables, row_count, bytes, facts from backup_runs order by id')).rows];
+  ok('backups: each written down once, and one whose job stopped without a word says so; kept two years', r[0] === 1 && r[1].length === 2 && r[1][0].ok === true && r[1][0].tables === 214 && Number(r[1][0].row_count) === 5200 && r[1][0].facts.parts === 8 && r[1][1].ok === false && /without a word/.test(r[1][1].words), JSON.stringify(r));
+  q = await svc('select backup_look()');
+  ok('backups: what one that\'s been put back is held to', q.members > 10 && q.listings > 10 && q.bids > 10 && q.sales > 0 && q.newest_bid && Number(q.ledger.total) === 0 && Number(q.money) > 0, JSON.stringify(q));
+  await svc('select city_mark()');
+  q = await one(`select value from health_marks where key = 'city'`);
+  ok('Site health hears the last good one of each kind, the last there was, and the last move', q.city.city === 'sydney' && q.move === null && q.backups.sealed.good.name === 'sealed-1' && q.backups.copied.last.ok === false && !q.backups.copied.good, JSON.stringify(q));
+
+  // ---- what the clock sends for: Brisbane's clock (UTC+10 all year). A Tuesday
+  await c.query('delete from backup_runs'); await c.query(`delete from health_marks where key like 'city%' or key like 'backup%'`);
+  const set = { standby: true, copies: true, sealed: true, restores: true };
+  const due = async (t, s = set) => { const x = await svc('select city_due($1, $2)', [JSON.stringify(s), t]); return x?.error ?? (x ? [x.job, x.command, x.to].filter(Boolean).join(' ') : ''); };
+  const all = async (t, s = set) => { const out = []; for (let i = 0; i < 6; i++) { const x = await due(t, s); if (!x) break; out.push(x); } return out.join(); };
+  r = [await all('2027-02-15T15:59:00Z'), await all('2027-02-15T16:00:00Z'), await all('2027-02-15T17:00:00Z'), await all('2027-02-15T23:59:00Z')];
+  ok('the clock: before 2 am nothing; then the copy, and the sealed one from 3, each once', r.join('|') === '|backup copied|backup sealed|', r.join('|'));
+  r = [await all('2027-02-16T00:00:00Z'), await all('2027-02-16T00:30:00Z')];
+  ok('the clock: in the day it looks at the other city, and puts a backup back', r.join('|') === 'city check,backup restored|', r.join('|'));
+  // one that couldn't be sent for is sent for again straight away
+  await svc('select city_unsent($1)', [JSON.stringify({ job: 'city', command: 'check' })]); await svc('select city_unsent($1)', [JSON.stringify({ job: 'backup', command: 'restored' })]);
+  r = [await all('2027-02-16T00:31:00Z')];
+  await svc('select city_checked($1)', [JSON.stringify({ problems: [], behind: 12 })]);
+  await c.query(`update health_marks set at = '2027-02-16T00:40:00Z' where key = 'city_check'`);
+  for (const [k, o, t] of [['sealed', true, '2027-02-15T17:00:00Z'], ['restored', false, '2027-02-16T00:35:00Z']]) await c.query(`insert into backup_runs (kind, ok, started_at, ended_at) values ($1, $2, $3::timestamptz, $3::timestamptz + interval '10 minutes')`, [k, o, t]);
+  r.push(await all('2027-02-16T03:00:00Z'), await all('2027-02-17T03:00:00Z'));
+  ok('the clock: sent again when it couldn\'t be; the sealed one\'s opened once there is one; and one that went wrong is put back again the next day', r.join('|') === 'city check,backup restored|backup opened|city check,backup restored,backup opened', r.join('|'));
+  await c.query(`insert into backup_runs (kind, ok, started_at, ended_at) values ('restored', true, '2027-02-17T03:05:00Z', '2027-02-17T03:20:00Z'), ('opened', true, '2027-02-17T03:05:00Z', '2027-02-17T03:20:00Z')`);
+  await c.query(`update health_marks set at = '2027-02-17T03:05:00Z' where key = 'city_check'`);
+  r = [await all('2027-02-18T03:00:00Z'), await all('2027-02-19T03:00:00Z'), await all('2027-03-01T03:00:00Z'), await all('2027-03-02T03:00:00Z')];
+  ok('the clock: once a month, and only on a day there\'s somebody to hear that it went wrong', r.join('|') === 'city check|city check|city check|city check,backup restored,backup opened', r.join('|'));
+  await c.query('delete from backup_runs'); await c.query(`delete from health_marks where key like 'city%' or key like 'backup%'`);
+  r = [await all('2027-03-02T03:00:00Z', { restores: true }), await all('2027-03-02T17:00:00Z', { restores: true }), await all('2027-03-02T17:00:00Z', {})];
+  ok('the clock: only what\'s set up', r.join('|') === 'backup restored||', r.join('|'));
+  // a move first, sent for again only once it's had time to be long over, and let go of when nothing came
+  await c.query(`insert into city_moves (kind, from_city, to_city, why, asked_at) values ('over', 'sydney', 'melbourne', 'A rehearsal', '2027-03-02T03:00:00Z')`);
+  r = [await due('2027-03-02T03:01:00Z'), await due('2027-03-02T03:02:00Z'), await due('2027-03-02T03:12:00Z')];
+  await c.query(`update city_moves set status = 'going', began_at = '2027-03-02T03:13:00Z'`);
+  r.push(await due('2027-03-02T03:20:00Z'), await due('2027-03-02T03:24:00Z'));
+  await c.query(`update city_moves set status = 'asked', began_at = null, nudged_at = null, asked_at = '2027-03-02T01:00:00Z'`);
+  r.push(await due('2027-03-02T03:30:00Z', {}), await one('select status from city_moves'), await one('select words from city_moves'));
+  ok('the clock: a move before anything else, and one nothing came for in an hour is let go of', r.slice(0, 7).join('|') === 'city over melbourne||city over melbourne||city over melbourne||stopped' && /within an hour/.test(r[7]), r.join('|'));
+  await c.query(`insert into updates (release, asked_by, status) values ($1, 'rory', 'going')`, ['b'.repeat(40)]);
+  r = [await all('2027-03-03T03:00:00Z')];
+  await c.query('delete from updates');
+  ok('the clock: nothing of it while a new version\'s going up', r[0] === '', r[0]);
+
+  // ---- how far behind a copy is, and what's going on
+  r = [await svc('select city_beat()'), await svc('select city_beat_seen()'), await svc('select city_busy()'), await svc('select city_last()')];
+  ok('how far behind: a moment written down, and read back; nothing going on is nothing', r[0] === r[1] && Number(r[0]) > 1.7e9 && r[2] === 0 && Math.abs(Date.now() - new Date(r[3]).getTime()) < 60_000, JSON.stringify(r));
+
+  // ---- none of it is anybody else's
+  r = [];
+  for (const who of ['anon', 'A', 'ADM']) for (const sql of [`select city_now('sydney')`, `select city_start('sydney')`, 'select city_hold(5)', `select city_take_over('{}')`, 'select city_lost_tell(1)', `select city_move_ask('melbourne', 'A rehearsal', null, 'x')`, `select backup_began('copied')`, 'select backup_look()', `select city_due('{}')`, 'select city_raise(1)']) r.push(/permission denied/.test(err(await as(who, sql))));
+  for (const who of ['anon', 'A']) for (const t of ['city_moves', 'backup_runs']) { const x = await as(who, `select * from ${t}`); r.push(!!x.error || x.rows.length === 0); }
+  ok('none of it is for anybody but our own servers', r.every(Boolean), r.join());
+  await c.query('delete from city_moves'); await c.query('delete from backup_runs'); await c.query(`delete from settings where key = 'city'`); await c.query(`delete from health_marks where key like 'city%' or key like 'backup%'`);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

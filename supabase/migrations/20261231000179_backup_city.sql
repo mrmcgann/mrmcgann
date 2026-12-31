@@ -88,7 +88,7 @@ end $$;
 --   open listing's copy goes on by a million a turn (city_raise(), below: they're still going while people are let in, soonest closing first).
 create or replace function public.city_take_over(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v jsonb; s record; n integer := 0; v_turn integer := (p ->> 'turn')::int; v_city text := p ->> 'city'; v_move bigint;
+declare v jsonb; s record; n integer := 0; v_turn integer := (p ->> 'turn')::int; v_city text := p ->> 'city'; v_move bigint; v_was text;
   v_hours bigint := least(1000, greatest(1, ceil(extract(epoch from coalesce((p ->> 'lost_to')::timestamptz, now()) - coalesce((p ->> 'lost_from')::timestamptz, now())) / 3600)));
 begin
   if pg_is_in_recovery() then raise exception 'city:this database is still a copy'; end if;
@@ -96,13 +96,22 @@ begin
   if char_length(btrim(coalesce(p ->> 'why', ''))) < 5 then raise exception 'city:say why'; end if;
   perform pg_advisory_xact_lock(hashtext('tyrebiter.city'));
   select value into v from settings where key = 'city' for update;
-  -- (asked twice: it's been done)
-  if (v ->> 'turn')::int = v_turn and v ->> 'city' = v_city then return v || '{"already": true}'::jsonb; end if;
+  -- (asked twice, by one that was stopped before it had heard: it's been done)
+  if (v ->> 'turn')::int = v_turn and v ->> 'city' = v_city then
+    return v || jsonb_build_object('already', true, 'move', (select max(id) from city_moves where kind = 'lost' and turn = v_turn));
+  end if;
   if (v ->> 'turn')::int >= v_turn then raise exception 'city:it''s been moved since'; end if;
   for s in select schemaname, sequencename, coalesce(last_value, 0) as at, max_value from pg_sequences where schemaname in ('public', 'signin') loop
     perform setval(format('%I.%I', s.schemaname, s.sequencename)::regclass, least(s.max_value, s.at + v_hours * greatest(1000, s.at / 100)), true);
     n := n + 1;
   end loop;
+  -- what was half way there has nobody to finish it: a move that had been asked for or was going (this takes over from it), and a version that was
+  -- going up (the servers here are only changed once one's all the way up, so everyone's on the one before it)
+  v_was := initcap(coalesce(v ->> 'city', 'sydney'));
+  update city_moves set status = 'stopped', ended_at = now(), words = v_was || ' went before it was finished.' where status in ('asked', 'going');
+  with u as (update updates set status = case when state ? 'undoing' then 'undone' else 'stopped' end, share = 0, ended_at = now(), holder = null,
+      why = coalesce(state ->> 'undoing', v_was || ' went while it was going up, so everyone''s on the version before. Send it up again once things have settled.') where status = 'going' returning id, why)
+    insert into update_events (update_id, kind, words) select id, 'end', why from u;
   insert into city_moves (kind, from_city, to_city, turn, by_who, why, asked_at, began_at, open_at, status, lost_from, lost_to, facts)
     values ('lost', coalesce(v ->> 'city', 'sydney'), v_city, v_turn, left(p ->> 'by', 120), left(btrim(p ->> 'why'), 500), coalesce((p ->> 'asked')::timestamptz, now()),
       coalesce((p ->> 'began')::timestamptz, now()), now(), 'going', (p ->> 'lost_from')::timestamptz, (p ->> 'lost_to')::timestamptz, jsonb_strip_nulls(jsonb_build_object('counters', n, 'hours', v_hours, 'backup', p ->> 'backup')))
@@ -267,7 +276,7 @@ declare n integer;
 begin
   if not exists (select 1 from settings where key = 'city') then return '{"why": "one"}'::jsonb; end if;
   if exists (select 1 from city_moves where status in ('asked', 'going')) then return '{"why": "going"}'::jsonb; end if;
-  if exists (select 1 from updates where status = 'going') then return '{"why": "update"}'::jsonb; end if;
+  if exists (select 1 from updates where status = 'going' or (status = 'done' and undo_asked_at is not null)) then return '{"why": "update"}'::jsonb; end if;
   select count(*) into n from lots where status = 'live' and method = 'auction' and bid_count > 0 and ends_at between p_now - interval '5 minutes' and p_now + make_interval(mins => (city_limits() ->> 'closing')::int);
   if n > 0 then return jsonb_build_object('why', 'closing', 'n', n); end if;
   return null;
@@ -297,7 +306,7 @@ begin
 end $$;
 
 -- And no new version goes up, urgent or not, or is put back, while everyone's being moved: it'd be put up in the city they're leaving.
--- (Migration 178's, asking that first.)
+-- (Migration 178's, asking that first; and each update keeps which city it went up in.)
 create or replace function public.update_when(p_urgent boolean default false, p_now timestamptz default now()) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare v_hold jsonb; k jsonb := update_limits(); v_day date; v_local timestamp := p_now at time zone 'Australia/Brisbane'; v_open timestamptz; n integer;
@@ -339,8 +348,29 @@ begin
   if not found then return jsonb_build_object('do', null, 'why', 'nothing'); end if;
   w := update_when(u.urgent, p_now);
   if not (w ->> 'ok')::boolean then return jsonb_build_object('do', null, 'why', w ->> 'why', 'when', w); end if;
-  update updates set status = 'going', started_at = p_now, holder = p_holder, seen_at = p_now where id = u.id returning * into u;
+  update updates set status = 'going', started_at = p_now, holder = p_holder, seen_at = p_now, state = state || jsonb_strip_nulls(jsonb_build_object('city', (select value ->> 'city' from settings where key = 'city'))) where id = u.id returning * into u;
   return jsonb_build_object('do', 'go', 'update', to_jsonb(u));
+end $$;
+
+-- One can be put back wherever everyone is by then: the version before is put up there too (Updates/Updater.cs). But for settings: they're
+-- Terraform's, each city has its own, and what they were isn't kept anywhere but in the one they went up in. (Migration 178's, with that.)
+create or replace function public.update_undo_core(p_id bigint, p_by uuid, p_why text) returns void
+language plpgsql security definer set search_path = public as $$
+declare u updates%rowtype; v_city text;
+begin
+  select * into u from updates where id = p_id;
+  if u.undo_asked_at is not null and u.status in ('going', 'done') then raise exception 'site_update:it''s being put back already'; end if;
+  if u.status is distinct from 'going' and (u.status is distinct from 'done'
+     or exists (select 1 from updates x where x.status in ('done', 'undone', 'going') and x.id <> u.id and coalesce(x.ended_at, now()) > u.ended_at)) then
+    raise exception 'site_update:only the version everyone''s on now can be put back, and only to the one before it';
+  end if;
+  if u.status = 'done' and u.took_over is null then raise exception 'site_update:there''s no version before it to go back to'; end if;
+  select value ->> 'city' into v_city from settings where key = 'city';
+  if u.what = 'settings' and coalesce(u.state ->> 'city', v_city) is distinct from v_city then
+    raise exception 'site_update:everyone''s been moved to the other city since those settings went up: change them back in Terraform instead';
+  end if;
+  update updates set undo_asked_at = now(), undo_by = p_by, undo_why = p_why, nudged_at = null where id = p_id;
+  insert into update_events (update_id, kind, words) values (p_id, 'undo', 'Our team asked for it to be put back: ' || p_why);
 end $$;
 
 create or replace function public.city_move_doc(m public.city_moves) returns jsonb

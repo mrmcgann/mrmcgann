@@ -40,11 +40,11 @@ internal sealed class FakeCloud : HttpMessageHandler
     private readonly Dictionary<string, int> made = [];
     private int n;
 
-    public FakeCloud(string old = "old")
+    public FakeCloud(string old = "old", string registry = "reg")
     {
         foreach (var name in (string[])["api", "live", "web"])
         {
-            var image = $"reg/{(name == "web" ? "web" : "api")}@{old}";
+            var image = $"{registry}/{(name == "web" ? "web" : "api")}@{old}";
             images[$"{name}-1"] = image;
             Services[name] = new JsonObject
             {
@@ -140,6 +140,8 @@ internal sealed class FakeCloud : HttpMessageHandler
             }
             return Json(new JsonObject { ["name"] = path, ["template"] = new JsonObject { ["template"] = new JsonObject { ["containers"] = new JsonArray(new JsonObject { ["image"] = Jobs[last] }) } } });
         }
+        if (path.Contains("/revisions/", StringComparison.Ordinal))
+            return images.TryGetValue(last, out var its) ? Json(new JsonObject { ["name"] = path, ["containers"] = new JsonArray(new JsonObject { ["image"] = its }) }) : Error(HttpStatusCode.NotFound, $"There's no {last}");
         var s = Services[last];
         if (request.Method == HttpMethod.Get) return Json(s.DeepClone());
         if (body!["etag"]?.ToString() != s["etag"]!.ToString()) return Error(HttpStatusCode.Conflict, "Somebody else has changed it");
@@ -155,6 +157,7 @@ internal sealed class FakeCloud : HttpMessageHandler
             if (WontStart.Contains(Image(last))) return Begin(new JsonObject { ["code"] = 9, ["message"] = "The container didn't start and listen on its port in time." });
             s["latestReadyRevision"] = s["latestCreatedRevision"]!.ToString();
         }
+        if (mask.Contains("scaling.minInstanceCount")) s["scaling"] = body["scaling"]?.DeepClone();
         if (mask.Contains("annotations")) s["annotations"] = body["annotations"]?.DeepClone();
         if (mask.Contains("traffic"))
         {

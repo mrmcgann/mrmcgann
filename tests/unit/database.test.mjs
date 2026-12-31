@@ -66,7 +66,7 @@ ok('Terraform: AlloyDB on the PostgreSQL the tests run on (CI\'s postgres:16)', 
 ok('Terraform: the database job runs the API\'s image, migrate by default, never again by itself',
   /resource "google_cloud_run_v2_job" "database"/.test(db) && db.includes('args  = ["migrate"]') && db.includes('max_retries = 0') && db.includes('image = var.api_image'));
 for (const [env, secret] of [['ConnectionStrings__Database', 'database-admin-url'], ['ConnectionStrings__Source', 'supabase-database-url'], ['Move__SourceCa', 'supabase-database-ca']])
-  ok(`Terraform: the job's ${env} is the ${secret} secret`, new RegExp(`name = "${env}"\\s*\\n\\s*value_source \\{\\s*\\n\\s*secret_key_ref \\{\\s*\\n\\s*secret\\s*= google_secret_manager_secret\\.all\\["${secret}"\\]`).test(db));
+  ok(`Terraform: the job's ${env} is the ${secret} secret`, new RegExp(`name = "${env}"\\s*\\n\\s*value_source \\{\\s*\\n\\s*secret_key_ref \\{\\s*\\n\\s*secret\\s*= google_secret_manager_secret\\.all\\["${secret}${secret === 'database-admin-url' ? '\\$\\{each\\.value\\.tail\\}' : ''}"\\]`).test(db));
 ok('Terraform: only the jobs read the jobs\' secrets (never the API)',
   /"database-admin-url" = "jobs"/.test(secrets) && /"supabase-database-url" = "jobs"/.test(secrets) && /"supabase-database-ca"  = "jobs"/.test(secrets)
   && secrets.includes('for_each  = { for k, v in local.secrets : k => v if v == "jobs" }') && secrets.includes('serviceAccount:${google_service_account.database.email}'));
@@ -74,7 +74,8 @@ ok('Terraform: the API connects as its own login to the tyrebiter database, the 
   /"database_url"[\s\S]*?Username=\$\{google_alloydb_user\.api\.user_id\};Password=\$\{random_password\.database_api\.result\};Database=tyrebiter;/.test(secrets)
   && /"database_admin_url"[\s\S]*?Username=postgres;Password=\$\{random_password\.database\.result\};Database=tyrebiter;/.test(secrets));
 const run = read('infra/run.tf');
-ok('Terraform: the API still reads its connection from database-url', run.includes('secret  = google_secret_manager_secret.all["database-url"].secret_id'));
+// (each city's reads its own: "database-url" in Sydney, "database-url-melbourne" in Melbourne: cities.tf)
+ok('Terraform: the API still reads its connection from database-url', run.includes('secret  = google_secret_manager_secret.all["database-url${each.value.tail}"].secret_id') && /sydney = \{ region = var\.region, tail = "",/.test(read('infra/cities.tf')));
 
 // ---- the README walks through it
 const readme = read('infra/README.md');

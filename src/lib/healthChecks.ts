@@ -1,3 +1,4 @@
+import { BACKUP_HEALTH, CITY_LIMITS, behindBy, cityName, type BackupKind } from "./cityWords.ts";
 import { scrub } from "./errorTrack.ts";
 import { OUTSIDE } from "./outside.ts";
 import { STATUS_SITE_TIMES, statusHost } from "./statusWords.ts";
@@ -103,6 +104,8 @@ export type Setup = {
   // on-call texts can be replied to (register section 58): they come from a number of their own, and the API can check
   // Twilio's signature on each reply (only the API knows)
   replies?: boolean;
+  // the backup city and the backups (migration 179, infra/cities.tf; the API's): what's set up. Unset, nothing's said of them
+  cities?: { two?: boolean; copies?: boolean; sealed?: boolean; restores?: boolean };
 };
 
 export type Probe = { at: string; results: { path: string; status: number; ms: number; error?: string }[] } | null;
@@ -528,6 +531,57 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
                 ? { key: "website.updates", area: AREA_WEB, status: "warn", title: `${name(waiting).replace("v", "V")} has been waiting ${ago(waited)} to go up`, detail: `Updates go up on working days, ${UPDATE_LIMITS.from} am to ${UPDATE_LIMITS.to - 12} pm in Brisbane, when nothing's wrong and few auctions are closing.`, fix: "Admin → Updates says what it's waiting for, and can send it up now.", value: Math.round(waited / 1000) }
                 : { key: "website.updates", area: AREA_WEB, status: "ok", title: going ? `The update to ${name(going)} is on its way (${share} in a hundred people are on it)` : undoing ? `The update to ${name(undoing)} is being put back` : waiting ? `The update to ${name(waiting)} is waiting for its time`
                     : lastOne?.status === "done" ? `The last update went well (${name(lastOne)}${ended != null ? `, ${ago(ended)} ago` : ""})` : `No update since ${name(lastOne)} was ${lastOne?.status === "stopped" ? "stopped" : "put back"}${ended != null ? ` ${ago(ended)} ago` : ""}` });
+  }
+
+  // ---- The backup city and the backups (migration 179): only what's set up. Nobody using the site is touched by any of it today, so only what
+  // could leave us with nothing to go back to, or everyone half way, pages whoever's on call
+  const AREA_BACK = "Backups";
+  const has = setup.cities;
+  if (has) {
+    const told = part(s.marks?.city?.value), runs = part(told?.backups);
+    if (has.two) {
+      const said = (v: unknown) => (typeof v === "string" ? v : "");
+      const look = part(s.marks?.city_check?.value), looked = past(s.marks?.city_check?.at), m = part(told?.move);
+      const here = said(look?.city) || said(part(told?.city)?.city) || "sydney", there = cityName(said(look?.other) || (here === "sydney" ? "melbourne" : "sydney"));
+      const problems = (Array.isArray(look?.problems) ? look.problems : []).filter((x) => typeof x === "string") as string[];
+      const moving = m && (m.status === "asked" || m.status === "going") ? past(m.asked_at) : null, weren = m?.status === "stopped" && past(m.began_at) != null ? past(m.ended_at) : null;
+      const github = "In GitHub, Actions → Backup city → Run workflow → check does it now.";
+      const from = past(look?.backup), behind = typeof look?.behind === "number" ? look.behind : null;
+      add(moving != null && moving > CITY_LIMITS.asked * MIN
+        ? { key: "backups.city", area: AREA_BACK, status: "fail", title: `Moving everyone to ${cityName(said(m?.to_city))} has taken ${ago(moving)}`, detail: "It should take a few minutes.",
+            fix: "Admin → Backup city says where it's up to. In GitHub, Actions → Backup city → Run workflow → over carries on from there.", value: Math.round(moving / 1000) }
+        : weren != null && weren < 24 * 60 * MIN
+          ? { key: "backups.city", area: AREA_BACK, status: "warn", title: `Everyone was to be moved to ${cityName(said(m?.to_city))} ${ago(weren)} ago, and weren't`, detail: "They're where they were, and nothing was lost.",
+              fix: "Admin → Backup city says why. Once that's put right, ask for it again.", value: Math.round(weren / 1000) }
+          : looked == null
+            ? { key: "backups.city", area: AREA_BACK, status: "warn", title: "Nobody's looked at the backup city yet", detail: "It's looked at once a day, between 10 am and 4 pm in Brisbane. Until it has been, nobody can be moved to it.", fix: github }
+            : looked > CITY_LIMITS.check * 60 * MIN
+              ? { key: "backups.city", area: AREA_BACK, status: "warn", title: `The backup city hasn't been looked at for ${ago(looked)}`, detail: "It's looked at once a day, so something's keeping that from happening.", fix: `${github} In Google Cloud → Cloud Run → Jobs, the log of \"city\" says what it found.`, value: Math.round(looked / 1000) }
+              : problems.length
+                ? { key: "backups.city", area: AREA_BACK, status: "warn", title: `${there} isn't ready to take over`, detail: `${problems.join(". ")}.`, fix: `infra/README.md, "The backup city", says what to do about each. ${github}`, value: problems.length }
+                : { key: "backups.city", area: AREA_BACK, status: "ok", title: `${here === "sydney" ? "" : `Everyone's in ${cityName(here)}, and `}${there}'s ready to take ${here === "sydney" ? "over" : "them back"}${behind != null ? ` (its copy is ${behindBy(behind)} behind)` : from != null ? `, from a backup taken ${ago(from)} ago` : ""}`, value: Math.round(looked / 1000) });
+    }
+    for (const [kind, on, limit] of [
+      ["copied", has.copies, CITY_LIMITS.copy * 60 * MIN], ["sealed", has.sealed, CITY_LIMITS.sealed * 60 * MIN],
+      ["restored", has.restores, CITY_LIMITS.restored * 24 * 60 * MIN], ["opened", has.sealed && has.restores, CITY_LIMITS.restored * 24 * 60 * MIN],
+    ] as [BackupKind, boolean | undefined, number][]) {
+      if (!on) continue;
+      const w = BACKUP_HEALTH[kind], nightly = kind === "copied" || kind === "sealed";
+      const jobs = `In Google Cloud → Cloud Run → Jobs, the log of "backup" says why. The clock tries again the next ${nightly ? "night" : "Tuesday, Wednesday or Thursday"}.`;
+      const good = past(part(part(runs?.[kind])?.good)?.ended_at), last = part(part(runs?.[kind])?.last), bad = last?.ok === false ? past(last.ended_at) : null;
+      const key = `backups.${kind}`, words = typeof last?.words === "string" ? scrub(last.words, 300) : undefined, t = (title: string, ms: number) => title.replace("{t}", ago(ms));
+      add(bad != null && (!nightly || (good ?? Infinity) > 3 * limit)
+        ? { key, area: AREA_BACK, status: "fail", title: t(w.wrong, bad), detail: words, fix: jobs, value: Math.round(bad / 1000) }
+        : good != null && nightly && good > 3 * limit
+          ? { key, area: AREA_BACK, status: "fail", title: t(w.late, good), detail: "If the database were lost now, that's how much would go with it.", fix: jobs, value: Math.round(good / 1000) }
+          : bad != null
+            ? { key, area: AREA_BACK, status: "warn", title: t(w.wrong, bad), detail: words, fix: jobs, value: Math.round(bad / 1000) }
+            : good == null
+              ? { key, area: AREA_BACK, status: "warn", title: w.never, detail: nightly ? "It's done every night." : "It's done once a month, on a Tuesday, Wednesday or Thursday.", fix: "If it stays like this for a week, look in Google Cloud → Cloud Run → Jobs at the log of \"backup\"." }
+              : good > limit
+                ? { key, area: AREA_BACK, status: "warn", title: t(w.late, good), fix: jobs, value: Math.round(good / 1000) }
+                : { key, area: AREA_BACK, status: "ok", title: t(w.good, good), value: Math.round(good / 1000) });
+    }
   }
 
   // ---- Setup (the live site only)

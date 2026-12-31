@@ -114,6 +114,7 @@ import { REPORT as HISTORY, REPORT_LIMITS, REPORT_PAGE, REPORT_SAID } from '../.
 import { MONTH_END } from '../../src/lib/monthEnd.ts';
 import { BEFORE_YOU_BUY, INSPECTIONS_PAGE, MECHANICS_PAGE, PARTNER_CARD, inspectorFacts, nearState, partnerFrom, partnerPlaces, partnersFor, reportGo, workshopAway, workshopsFound } from '../../src/lib/beforeYouBuy.ts';
 import { PAGE_STATES, POST_STATUSES, STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
+import { BACKUP_HEALTH, CITY_LIMITS } from '../../src/lib/cityWords.ts';
 import { STATUS_SITE, serverNow } from '../../src/lib/statusSite.ts';
 import { OUTSIDE, OUTSIDE_TROUBLE, outsidePosts } from '../../src/lib/outside.ts';
 import { APP_STATUS, APP_STATUS_TIMES, appBanner, appReach, appTop, statusPageFor, troubled } from '../../src/lib/appStatus.ts';
@@ -2249,6 +2250,8 @@ const out = {
   // the status page kept apart from the site (src/lib/statusWords.ts; Words/StatusSiteTimes.cs): how often the API writes
   // it, and when the page and Site health say it's stopped
   statusSite: { times: { ...STATUS_SITE_TIMES } },
+  // the backup city (src/lib/cityWords.ts; Words/CityWords.cs, migration 179): its limits, and what Site health says of each kind of backup
+  city: { limits: { ...CITY_LIMITS }, health: BACKUP_HEALTH },
   // the companies we ask things of (src/lib/outside.ts; Words/OutsideWords.cs, migration 176): who each is, what stops
   // without it, what members are told, and what the status page says by itself
   outside: { companies: OUTSIDE, posts: outsidePosts(), trouble: OUTSIDE_TROUBLE },

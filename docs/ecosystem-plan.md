@@ -45,7 +45,7 @@ wait for it, parts 34, 36 and 37), with who to work with for inspections and mec
 6. **Trade Me's standard, every row** (built, but for what waits on a company or a price: each part says).
 7. **As solid as Trade Me's, or better** (now, to June 2027). Twelve builds, numbered on from the comparison's:
    23, a launch-day rush (built: part 1); 24, when something breaks, the rest keeps working (built: part 2); 25, live prices the moment
-   they change, and closing on the second (built: part 3); 26, safe updates that undo themselves (built: part 4); 27, a backup city; 28, knowing before members do; 29, security,
+   they change, and closing on the second (built: part 3); 26, safe updates that undo themselves (built: part 4); 27, a backup city (built, off until Rory says: part 5); 28, knowing before members do; 29, security,
    ready for an outside test; 30, accessibility; 31, robot testers on every change (and on other days: `tests/another-day.sh`); 32, our own numbers, asked in plain
    English; 33, market data and online ad booking, ready for a company and prices; 34, the move, rehearsed (the data and
    photos, the clocks and sign-in switched over). Then Zendesk, and the launch gate.
@@ -866,8 +866,8 @@ the Cloud Run job `database` (`infra/database.tf`), which runs from the API's ow
 
 The image is built from the repository's root now (it carries the migrations), and CI runs its migrate job.
 `infra/README.md` steps 5 and 16 walk through it. New versions put themselves up from
-there (stage 7, part 4). Still to come: moving the photos and files to Cloud Storage, practising a restore, and the switch-over itself
-(stage 7's last builds).
+there (stage 7, part 4). Every backup is put back each month to see that it works (stage 7, part 5). Still to come: moving
+the photos and files to Cloud Storage, and the switch-over itself (stage 7's last build).
 
 ## Stage 6, part 2: Fixed Price Offers (built)
 
@@ -1828,4 +1828,28 @@ Rory (31 December 2026 in Auckland): "Build 26 next please". Migration 178; regi
 
 Not yet: the same on Google Cloud itself, with the first version that goes up there.
 
-Next: build 27, a second city to carry on from.
+## Stage 7, part 5: a backup city, and backups that are tried (built; off until Rory says)
+
+Rory (31 December 2026 in Auckland): "Okay next please". Migration 179; register section 132; CLAUDE.md, "The backup city"; setting it up is
+`infra/README.md`, step 29, and what to do when a city goes is there too; what rehearsing it showed is in `tests/cities/README.md`.
+
+- **Everyone can be moved to Melbourne, and home again.** With nothing lost, at the press of a button (Admin → Backup city, an owner's): what's being
+  done is finished, the two databases change places, and everyone carries on; for a minute or two in the middle nothing's taken, and whoever presses
+  something is told to give it a moment. When Sydney's gone altogether, from GitHub: everyone's looking round Melbourne in seconds and bidding again
+  within a couple of minutes, with only the last few seconds before it went at risk.
+- **A person always decides.** The outside watcher texts whoever's on call; a cut in the line looks just like a city going, so nothing moves anyone by
+  itself. Whoever does it is told first if Sydney still answers.
+- **Never both at once.** Which city's in charge is said outside both of them, and one that's been cut off stops by itself. One that comes back does
+  nothing until it's been given a new copy; then everyone goes home.
+- **What may have been lost is owned up to**: on the status page, and to each member who'd just done something; no number's given out twice, no page is
+  left showing a price that never changes, and auctions that should have closed in the dark get more time.
+- **Backups that are tried.** Google's own are kept in Melbourne each night too; everything is sealed and sent to another company, for if Google itself
+  goes (or our account with it); and once a month the newest of each is put back as a database of its own, looked through, timed and done away with.
+  Site health says when one's late or wrong.
+- **Melbourne costs what a copy of the database does**: its servers are asleep until they're needed. The prices, and three ways to have it, are in
+  the comparison's decision 10.
+
+Not yet: any of it on Google Cloud itself, where the first move there and back will show how long Google's own part takes; and Rory's say on
+whether Melbourne's kept ready, and how ready.
+
+Next: build 28, knowing before members do.

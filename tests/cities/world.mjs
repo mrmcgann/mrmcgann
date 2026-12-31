@@ -96,6 +96,10 @@ export class World {
       // (the backups are taken by the login that owns everything: nothing less reads all of it)
       const owner = (address) => address.replace('Username=tyrebiter_api', 'Username=postgres');
       const backup = () => ({ ...job(), [`City__Databases__${c}`]: owner(at(c)), [`City__Databases__${other(c)}`]: owner(across(other(c))), ...w.sealing(), ...(w.keys ? { Backup__Key: w.keys.check.privateKey } : {}) });
+      const update = () => ({
+        ...job(), ConnectionStrings__Database: at(c), Update__Project: 'rehearsal', Update__Region: p.region, Update__RunUrl: `${google}/run/v2`, Update__MonitoringUrl: google, Update__Token: 'a-pass',
+        Update__SiteUrl: `http://127.0.0.1:${EDGE}`, Update__Pace__Poll: '200', Update__Pace__Start: '90',
+      });
       const run = { command: ['dotnet', DLL], cwd: path.dirname(DLL) };
       clouds[c] = new Cloud({
         place: `projects/rehearsal/locations/${p.region}`, port: p.port, idleMs: 25_000, logs: `${dirs}-logs/${c}`,
@@ -107,7 +111,7 @@ export class World {
             env: { API_ORIGIN: `http://127.0.0.1:${p.port + 1}`, PUBLIC_ORIGIN: `http://127.0.0.1:${EDGE}`, EDGE_SECRET, FILES_BASE: `http://127.0.0.1:${FILES}` },
           },
         },
-        jobs: { city: { image: 'api:now', ...run, args: ['city', 'check'], env: job, retries: 3 }, backup: { image: 'api:now', ...run, args: ['backup', 'copied'], env: backup, retries: 0 } },
+        jobs: { city: { image: 'api:now', ...run, args: ['city', 'check'], env: job, retries: 3 }, backup: { image: 'api:now', ...run, args: ['backup', 'copied'], env: backup, retries: 0 }, update: { image: 'api:now', ...run, args: ['update', 'go'], env: update, retries: 0 } },
         images: { 'api:now': { env: { RELEASE } }, 'web:now': { env: { RELEASE } }, 'web:before': { env: { RELEASE: BEFORE } } },
         log: (l) => log(`${c}: ${l}`),
       });
@@ -141,6 +145,8 @@ export class World {
     // any auction of it working to go by (migration 176 holds nothing until there is), as there'd be on any other day
     const db = await w.db('sydney');
     await db.query(`insert into site_minutes (minute, looks, missed, bids, bids_failed, asked, door) select date_trunc('minute', now()) - n * interval '1 minute', 120, 0, 5, 0, 200, true from generate_series(0, 40) n on conflict (minute) do nothing`);
+    // (and nothing about to close, however long ago the database they all begin with was made: everyone isn't moved with an auction about to)
+    await db.query(`update lots set ends_at = ends_at + interval '4 hours' where status = 'live' and method = 'auction' and ends_at < now() + interval '4 hours'`);
     await clouds.sydney.start();
     await clouds.melbourne.start();
     const fronts = (c) => ({ api: `127.0.0.1:${PLACES[c].front}`, live: `127.0.0.1:${PLACES[c].front + 1}`, web: `127.0.0.1:${PLACES[c].front + 2}` });

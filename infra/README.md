@@ -13,6 +13,8 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
 2. **A bucket for Terraform's state** (so the record of what exists is never on one laptop):
    `gcloud storage buckets create gs://PROJECT-terraform --location=australia-southeast1 --uniform-bucket-level-access`
    then `gcloud storage buckets update gs://PROJECT-terraform --versioning`.
+   (In two places at once is better, since it's needed most when one of them has gone: `--location=AU
+   --placement=australia-southeast1,australia-southeast2`.)
 3. **Apply**: with a Fastly API token in `FASTLY_API_KEY`,
    `terraform init -backend-config="bucket=PROJECT-terraform"` then `terraform plan` and `terraform apply`.
    Fastly shields everything from Sydney (`fastly_shield`, "sydney-au") and resizes photos with its Image Optimizer
@@ -20,6 +22,9 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
    Image Optimizer to the account first (it's a paid add-on), or set `fastly_image_optimizer = false` to serve every photo
    as it was uploaded. Try it once the site's live: a listing photo's address with `?width=320` added comes back 320 pixels
    wide (as WebP in a browser), and with `?width=321` as it was uploaded.
+   **Decide first** whether photos and files are kept in Sydney and Melbourne at once (`buckets_in_both_cities`, on unless it's
+   changed): a bucket stays for good where it was made. And whether there's a backup city (`backup_city`, off unless it's
+   changed; step 29): that can be switched on at any time.
 4. **The secrets Terraform can't make**: add each value once, straight into Secret Manager (never into a file):
    `printf '%s' "VALUE" | gcloud secrets versions add NAME --data-file=-` for `supabase-secret-key`, `jwt-secret`,
    `stripe-secret-key`, `stripe-webhook-secret`, `twilio-auth-token`, `resend-api-key`, `github-token` (Claude Code's
@@ -68,8 +73,9 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
    back; if it's any worse than the one before it puts itself back, and our team's told. Then:
    - **Putting one back when the site itself can't be used**: GitHub → Actions → Put it live → *Put the version before back*, saying why. It
      needs nothing of ours to be working, the database included.
-   - **A setting changed in Terraform** (a number of servers, a secret, a switch) makes a new version of the service that nobody's sent to:
-     *Put up settings Terraform has changed* sends people to it the same careful way. (Terraform never moves anyone, or an image, by itself.)
+   - **A setting changed in Terraform** (a secret, a switch, the most servers there can be) makes a new version of the service that nobody's
+     sent to: *Put up settings Terraform has changed* sends people to it the same careful way. (Terraform never moves anyone, or an image, by
+     itself.) How many are always kept going (`*_min_instances`) is said for the whole service, so that's so straight away.
    - **A change that can't work with the version before** isn't one that can go up this way: the check "The version before, on the new
      database" fails until it's made in two versions, the second taking away what nobody uses any more.
 7. **DNS**: when it's time to go live, point `tyrebiter.com.au` and `www` at Fastly and add the certificate
@@ -79,7 +85,8 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
    (emails, texts and alerts). Resume them once the API sends email (a Resend key in Secret Manager), and switch the
    website's own clock off at the same time: every step is safe to run twice at once, but Site health should be one
    clock's (each words the setup checks for where it runs). They call Cloud Run directly with the clock's Google-signed
-   token, which the API checks.
+   token, which the API checks. After the first apply Terraform never starts or stops them: a backup city's do when
+   everyone's moved there (step 29).
 9. **Google Search Console** (optional): add the API's service account (`terraform output api_service_account`) to
    the property as a user, then set `search_console_site`. The nightly job copies in what people searched to find us
    and resubmits the sitemap on Mondays; IndexNow (Bing and others) needs nothing set up.
@@ -346,6 +353,54 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       name as `NewCars__Supplier`. It's read each day; Site health says when it hasn't come (`jobs.new_cars`), and its prices go by
       themselves after a week.
     - **A partner's showroom in place of ours**: Admin → New Car Showroom → "Send people to a partner's showroom", with its name and address.
+29. **The backup city, and the backups** (`cities.tf`; docs/legal-basis.md section 132; CLAUDE.md, "The backup city"). Off until Rory says
+    otherwise. Backups are made and put back every month without any of it; each part below adds one more thing that can go.
+    - **Sydney gone** (`backup_city`): `standby` keeps a copy of the database ready in Melbourne, a moment behind, and everything else there
+      asleep; `copies` keeps everything there but the database, and one of its backups each night. Set it, `terraform apply`, then:
+      1. **The edge's own token**: at Fastly, Account → API tokens → an automation token for this one service, with only what it takes to
+         change it (`global` scope, limited to the service). `printf '%s' "TOKEN" | gcloud secrets versions add edge-token --data-file=-`.
+         It's what sends people to the other city, and it can touch nothing else.
+      2. **GitHub**: `terraform output cities` into the repository's Actions variables (beside step 6's and step 13's).
+      3. **Put it on the same version**: the next update does, or GitHub → Actions → **Backup city** → Run workflow → *check*, which looks at
+         everything there, puts right what it can, and says once and for all which city's in charge. Until it's been run nobody can be
+         moved. From then on the clock does it every day, and Site health says how it went (`backups.city`).
+      4. **Move everyone there and back** (Admin → Backup city, an owner) at a quiet time, before it's ever needed: the first move is what
+         shows how long Google's own part takes with a real database (it says nothing of that anywhere).
+      While everyone's in Melbourne, set `in_charge = "melbourne"` before any `terraform apply`, and back again afterwards. (The edge goes
+      on asking Sydney's servers how they are, so they don't sleep meanwhile.)
+
+      **When the daily look finds something** (Site health says it in these words), what to do about each:
+      - *its database doesn't say it's in charge*, *the edge's list sends people to* the other one: a move that stopped half way. Run *over* again,
+        for the same city: it carries on from where it was. If no move's half way (Admin → Backup city), somebody changed one of them by hand,
+        and has to change it back (at Fastly it's `in_charge` in the service's dictionary `cities`).
+      - *there's no copy of the database*, *the database there isn't a copy*: run *again*, which makes one.
+      - *its copy is more than 60 seconds behind*: look again in an hour. One that stays behind can't keep up with what's written here: give it
+        more processors (`backup_cpus`).
+      - *there's no backup of the database kept there*, *the newest backup kept there is more than 30 hours old*: the nightly one isn't being made.
+        Site health's own line about it (`backups.copied`) says why.
+      - *the API* (or *live prices*, or *the website*) *there wasn't ready*, *its servers don't say which city they're in*, *think they're in* another or
+        *in charge as well*: that service's log in Cloud Run says why. `terraform apply` puts their settings right.
+      - *the edge's list and token aren't set*: the first of the steps above.
+      - *its clock is stopped*, *some*, or *missing*: in the city everyone's in, set Cloud Scheduler's three jobs going (step 8); one that's missing
+        is made by `terraform apply`.
+      - *couldn't be looked at*, *couldn't be asked*: Google or Fastly didn't answer, or wouldn't let it, and what they said is beside it. Once is
+        nothing: *check* looks again now.
+    - **Google itself gone, or our account with it** (`backup_store`, `backup_owner_key`): everything in the database, sealed on our side, sent
+      to another company every night.
+      1. **A key only a person has**: on a computer of your own, `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -aes-256-cbc
+         -out tyrebiter-backups.pem` (it asks for a passphrase), then `openssl pkey -in tyrebiter-backups.pem -pubout`. What that prints is
+         `backup_owner_key`. Keep the file in two places, neither of them Google nor the company below, and the passphrase in neither
+         of them: without both nobody can open a sealed backup, us included.
+      2. **Somewhere to keep them**, in Australia, that speaks Amazon S3's language (Amazon's own in Sydney does): a private bucket made with
+         **Object Lock** on, set to keep each thing for at least 30 days in compliance mode (so nobody, whoever they are, can delete one
+         early), and a rule that deletes them after 60. A key for it that can write, read and list in that one bucket and see how long each thing's
+         locked for (at Amazon, `s3:PutObject`, `s3:GetObject`, `s3:ListBucket` and `s3:GetObjectRetention`), and not delete.
+         Its address, region, bucket and the key's id are `backup_store`; the key's secret goes in `backup-store-secret`.
+      3. `terraform apply`. The first goes that night, and the first Tuesday, Wednesday or Thursday after that one's opened again from
+         nothing but what's kept there, and looked through.
+    - **What isn't in any of it**: photos and files, which are kept in both cities and for a week after they're deleted, but not with
+      another company (and one put up in the last hour or so before a city went may be missing until it's back); and Fastly's and Terraform's
+      own records.
 
 ## When a version's no good
 
@@ -374,8 +429,38 @@ What each part does about it is in CLAUDE.md, "When something breaks", and `test
   health says when the service has stopped or isn't hearing of changes.
 - **A company isn't answering**: Admin → Site health says which, since when and what stops, and the status page says what members would
   notice after five minutes. There's nothing to do here but wait, or see that company's own status page.
-- **All of Sydney**: build 27 (a second city). Until then the status page, which is in Melbourne too, says what our team posts from GitHub
-  (step 13).
+- **All of Sydney**: "If a whole city goes", below. The status page is in Melbourne too, and says what our team posts from GitHub (step 13).
+
+## If a whole city goes
+
+Google has lost all of a region at once (Paris, April 2023: a fortnight later some of it still wasn't back). It looks the same from outside
+as a cut in the line to it, which is over in minutes, so nothing here ever moves everyone by itself: a person does.
+
+1. **Tell people**: GitHub → Actions → **Post to the status page**. It needs nothing of ours.
+2. **Is it the city?** Google's own status page (status.cloud.google.com) says so, or nothing in it can be opened in Google's console. If one part of ours
+   is down and the rest answers, it isn't this. If Tyrebiter still answers but Google says the city's in trouble, move everyone while it does:
+   Admin → **Backup city** (or *over*, below). Nothing's lost that way.
+3. **GitHub → Actions → Backup city → Run workflow → lost**, saying why. It asks what's left of the city first, and won't go on if that's
+   still answering (tick *anyway* if it answers and can't be used). It's a few minutes with a copy kept ready there; with only a backup,
+   as long as Google takes to put that back: an hour, or a few. (Without GitHub, from Google's Cloud Shell:
+   `gcloud run jobs execute city --region=australia-southeast2 --args="city,lost,--City:Why=All of Sydney has gone,--City:By=YOUR NAME"`.)
+4. **Afterwards**: everyone who'd just done something has been told to check it, and so have our team. Look at Admin → Money for payments
+   Stripe has that we don't, and close the post on the status page when you're happy. Whatever was done in the last few seconds (or since
+   the backup) is only in the city that went.
+5. **When it's back** it does nothing, even with its servers and database going: it's been told it isn't in charge. *again* backs up what it was
+   left with, keeps that as it is for somebody to look through, and makes a new copy there. Then move everyone home, or stay. (What *again*
+   makes has a name of its own that Terraform doesn't know: before the next `terraform apply`, `terraform state rm` the old cluster and its
+   machine, and `terraform import` the new one's.)
+
+**With no backup city** there's nowhere to move to: all of this has to be made again in Melbourne (these files with `region` changed, and other
+names for what's one of a kind in the project), and the database put back from the newest sealed backup, the only one that isn't in Sydney. That's
+a day of somebody's work at the least, and nobody's rehearsed it. With no sealed backups either, there's nothing of the database outside Sydney at all.
+
+**If all of Google's gone, or our account with it**: the images are gone too. On any machine with Docker and PostgreSQL 16, build this repository's
+image at the version the newest backup says it's from, then, with the other company's key, the file and the passphrase from step 29:
+`docker run -e Backup__Elsewhere__Url -e Backup__Elsewhere__Region -e Backup__Elsewhere__Bucket -e Backup__Elsewhere__KeyId -e Backup__Elsewhere__Secret IMAGE backup list`
+says what there is, and `… -v "$PWD/tyrebiter-backups.pem:/key.pem:ro" -e Backup__KeyFile=/key.pem -e Backup__Passphrase -e ConnectionStrings__Database IMAGE backup open` puts the newest into an
+empty database, checking every piece of it. Photos aren't in it.
 
 ## What it costs to run
 
@@ -392,6 +477,12 @@ Fastly's quote. The status page's load balancer is Google's minimum for forwardi
 month; its two rules are within the first five), and its bucket and CDN a few cents more. The outside watcher runs on
 GitHub Actions, which is free for a public repository (about US$54 a month once the code is private: step 22); its texts
 are Twilio's usual price, only when the site's down.
+The backup city, if it's switched on: its servers are asleep, so what it costs is a copy of the database. At Google's prices in
+December 2026 that's about US$300 a month for the smallest (2 processors, no spare beside it, made bigger as everyone's moved there), US$590 at 4 and
+US$1,180 with a spare as Sydney has, plus about 39 US cents a month for each gigabyte in it and 8 for each gigabyte that changes. With `copies` it's
+only a backup's storage, about 13 cents a gigabyte for each of the seven it keeps. Photos in both cities are about 3 cents a gigabyte a month
+more than in one. Putting a backup back each month is under a dollar. The sealed ones are packed small first (a twentieth of the database's size here,
+though real listings won't pack as well as made-up ones): a few cents a gigabyte at the other company, and Google's price for sending each one out.
 The on-call number is Twilio's monthly price for an Australian mobile number, and each reply Twilio's price for a text
 received. The spin blur is Cloud Vision's price for object localization (the first 1,000 pictures a month free, then
 US$2.25 a thousand), up to 24 pictures a spin, and at most 600 spins a day across the site (`BLUR_LIMITS`). Fastly's Image
@@ -406,4 +497,5 @@ about 5 US cents a month to keep, plus drawing each picture once (kept at the ed
 
 ## Checks
 
-CI runs `terraform fmt -check -recursive`, `terraform init -backend=false` and `terraform validate` on every change.
+CI runs `terraform fmt -check -recursive`, `terraform init -backend=false`, `terraform validate` and `terraform test` on every change (`tests/`:
+only Sydney, both kinds of backup city, one where everyone's in Melbourne, and the sealed backups, with nothing of Google's or Fastly's asked).

@@ -13,7 +13,7 @@ name: Put it live
 on:
   # each of the workflows a commit on main is checked by, as it finishes: the last of them finds that everything's passed
   workflow_run:
-    workflows: [Rebuild, Tests, Code scanning, "Updates, rehearsed"]
+    workflows: [Rebuild, Tests, Code scanning, "Updates, rehearsed", "Cities, rehearsed"]
     types: [completed]
     branches: [main]
   workflow_dispatch:

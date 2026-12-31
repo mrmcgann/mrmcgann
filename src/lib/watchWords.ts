@@ -131,7 +131,9 @@ export interface WatchText { id: string; name: string; mobile: string; kind: Tex
 export type IssueOp = { op: "open"; title: string; body: string } | { op: "comment" | "close" | "reopen"; body: string };
 /** One check: the time, what it saw, whether it checked in and can text, who said they're on it (GitHub, or a reply),
  *  a fresh code for a new round, and who replied without the code (textReplies()). */
-export interface WatchInput { now: string; saw: Saw; checkedIn: boolean; canText: boolean; ack: WatchAck | null; code?: string; nudge?: string[] }
+export interface WatchInput { now: string; saw: Saw; checkedIn: boolean; canText: boolean; ack: WatchAck | null; code?: string; nudge?: string[];
+  /** There's a backup city to move everyone to (migration 179; the Actions variable CITIES). */
+  cities?: boolean }
 export interface WatchStep { state: WatchState; texts: WatchText[]; issue: IssueOp[] }
 
 const MIN = 60_000;
@@ -171,7 +173,7 @@ export const WATCH_TEXTS = {
 /** The issue (public: no names, numbers or addresses; the times are Brisbane's). */
 export const WATCH_ISSUE = {
   title: (what: WhatKey) => `${WATCH_WHAT[what].title} (seen from outside)`,
-  body: (since: string, what: WhatKey, cant: string | null, replies = false) => [
+  body: (since: string, what: WhatKey, cant: string | null, replies = false, cities = false) => [
     `GitHub's watcher couldn't use Tyrebiter the way members do (through Fastly), and ${WATCH_WHAT[what].clause}, so nothing inside the site can text anyone about it. It has been down since ${onCallWhen(since)} (Brisbane time).`,
     replies
       ? "**If you're on it, reply to the text with its code, or assign yourself to this issue** (or say so in a comment here): the texts stop, and everyone who was texted hears."
@@ -179,6 +181,9 @@ export const WATCH_ISSUE = {
     `Until someone does, the person on call is texted, then the backup ${ONCALL_LIMITS.escalate} minutes later, then everyone on the team, and everyone again every ${ONCALL_LIMITS.repeat} minutes, ${ONCALL_LIMITS.repeats} more times. When Tyrebiter can be reached again, everyone who was texted hears, and this issue closes.`,
     ...(cant ? [`**Nobody can be texted:** ${cant}.`] : []),
     "To tell members while the site can't be used: Actions → Post to the status page.",
+    ...(cities && (what === "unreachable" || what === "database")
+      ? ["**If it's the whole city that's gone** (status.cloud.google.com says so, or nothing in Google Cloud can be opened there), an owner can decide to move everyone to the backup city: Actions → Backup city → Run workflow → lost. Whatever was done in the last few seconds goes with it (or since the last backup, when there's no copy kept ready there), so never for something that'll be back in a few minutes."]
+      : []),
   ].join("\n\n"),
   paged: (to: number, n: number, k: number) => to === 1 ? "Texted the person on call."
     : to === 2 ? "Texted the backup."
@@ -302,7 +307,7 @@ export function watchStep(prev: WatchState, input: WatchInput): WatchStep {
       } else {
         const r: WatchRound = { since: s.downSince, what, level: 0, repeats: 0, pagedAt: null, again: false, texted: [], ack: null, issue: null, code: fresh, nudged: [] };
         s.round = r;
-        issue.push({ op: "open", title: WATCH_ISSUE.title(what), body: WATCH_ISSUE.body(r.since, what, cant, replies && !!r.code) });
+        issue.push({ op: "open", title: WATCH_ISSUE.title(what), body: WATCH_ISSUE.body(r.since, what, cant, replies && !!r.code, input.cities === true) });
         escalate(r);
       }
     } else {

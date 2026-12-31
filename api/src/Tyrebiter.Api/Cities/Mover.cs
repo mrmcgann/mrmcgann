@@ -519,11 +519,13 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
                 if (left && (int)(said["raised"] ?? 0) == 0) await Task.Delay(100, ct);
                 await MeanwhileAsync(ct);
             }
-            await world.Databases.AskAsync(To, "select city_lost_tell($1)::text", [(long)(move["move"] ?? 0)], ct);
+            // (whatever's wrong with that, the clock still has to be started)
+            try { await world.Databases.AskAsync(To, "select city_lost_tell($1)::text", [(long)(move["move"] ?? 0)], ct); }
+            catch (PostgresException e) { Say($"People couldn't be told what may be missing: {e.MessageText}"); Facts["untold"] = true; }
         }
         if (!Past("settle")) await SettleAsync(ct);
         if (!Past("grow")) await GrowAsync(ct);
-        await EndAsync($"Everyone's in {Name(To)}.{(At("last") is { } word ? $" The last it had from {Name(From)} was at {Brisbane(word)}: anything done after that wasn't kept." : "")} When {Name(From)}'s back, it does nothing until it's given a new copy (\"again\").", ct);
+        await EndAsync($"Everyone's in {Name(To)}.{(At("last") is { } word ? $" The last it had from {Name(From)} was at {Brisbane(word)}: anything done after that wasn't kept." : "")}{(Facts["untold"] is null ? "" : " Nobody's been told that yet: say so on the status page.")} When {Name(From)}'s back, it does nothing until it's given a new copy (\"again\").", ct);
     }
 
     /// <summary>Asked of what's left of it, as far as that can be. A person's said it's gone, and can say "anyway"; this is so nobody's sorry they did.</summary>
@@ -551,7 +553,7 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
             if (await world.AlloyDb.ClusterAsync(region, Cluster(To), ct) is not null) return;
             var of = $"{world.AlloyDb.Place(world.Region(From))}/clusters/{Cluster(From)}";
             var newest = await world.AlloyDb.NewestAsync(region, of, ct)
-                ?? throw new CityStopException($"There's no copy of the database in {Name(To)}, and no backup of it there either. The one sealed and kept with another company is all there is (infra/README.md, \"If all of a city goes\").");
+                ?? throw new CityStopException($"There's no copy of the database in {Name(To)}, and no backup of it there either. The one sealed and kept with another company is all there is (infra/README.md, \"If a whole city goes\").");
             move["backup"] = newest["name"]!.ToString();
             move["last"] = CityWorld.Time(AlloyDb.TakenAt(newest));
             (move["clusters"] as JsonObject ?? [])[To] = $"{options.Cluster}-{Turn}";
@@ -618,6 +620,7 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
             return;
         }
         Say(why);
+        var gone = false;
         if (move["door"] is not null)
             try { await world.Door.SendToAsync(From, ct); move.Remove("door"); }
             catch (CloudException e) { why += $" People couldn't be sent back to {Name(From)} either ({e.Message}): that has to be put right at once."; }
@@ -626,11 +629,17 @@ public sealed class Mover(CityWorld world, string kind, bool last = false)
             holding = false;
             // (it lapses by itself within a minute, too)
             try { await world.Databases.AskAsync(From, "select city_hold(0)::text", [], ct); }
-            catch (Exception e) when (e is NpgsqlException or TimeoutException or IOException) { Say($"It couldn't be let go of straight away: {e.Message}"); }
+            catch (Exception e) when (e is NpgsqlException or TimeoutException or IOException)
+            {
+                Say($"It couldn't be let go of straight away: {e.Message}");
+                gone = true;
+            }
         }
         try { if (Step != "look") await world.KeepAsync(To, going: false, () => MeanwhileAsync(ct), ct); }
         catch (CloudException e) { Say($"{Name(To)}'s servers couldn't be put back to sleep, so they're costing us for nothing: {e.Message}"); }
-        var words = $"{why.TrimEnd('.')}. Nothing's changed: everyone's still in {Name(From)}.";
+        var words = $"{why.TrimEnd('.')}. " + (gone
+            ? $"Everyone's still sent to {Name(From)}, but its database doesn't answer now: if all of {Name(From)}'s gone, ask for the other one (\"lost\")."
+            : $"Nothing's changed: everyone's still in {Name(From)}.");
         move["status"] = "stopped";
         move["words"] = words;
         await SaveAsync(ct);

@@ -384,7 +384,8 @@ public sealed class WordsTests
                     (bool)su["email"]!, (bool)su["sms"]!, (bool)su["smsVerify"]!, (bool)su["cronSecret"]!, (bool)su["linkSecret"]!,
                     su["business"] is JsonArray b ? b.Select((x) => (string)x!).ToList() : null, (string?)su["smsSender"], (string?)su["signIn"], su["watch"] is JsonValue wv && wv.GetValueKind() == System.Text.Json.JsonValueKind.True,
                     su["replies"] is JsonValue rpv && rpv.GetValueKind() is System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False
-                        ? rpv.GetValueKind() == System.Text.Json.JsonValueKind.True : null);
+                        ? rpv.GetValueKind() == System.Text.Json.JsonValueKind.True : null,
+                    su["cities"] is JsonObject cs ? new HealthCities((bool?)cs["two"] ?? false, (bool?)cs["copies"] ?? false, (bool?)cs["sealed"] ?? false, (bool?)cs["restores"] ?? false) : null);
                 var clock = input["clock"]!;
                 var opts = input["opts"]!.AsObject();
                 var checks = HealthChecks.Evaluate(input["s"]!.AsObject(), setup, input["probe"] as JsonObject, new HealthClock((string)clock["day"]!, (int)clock["hour"]!, (int)clock["minute"]!),

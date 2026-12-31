@@ -15,6 +15,7 @@ on:
       - scripts/ship.mjs
       - src/lib/siteFiles.ts
       - tests/updates/**
+      - "!tests/updates/README.md"
       - web/src/numbers.ts
       - web/src/server.ts
   pull_request:
@@ -28,6 +29,7 @@ on:
       - scripts/ship.mjs
       - src/lib/siteFiles.ts
       - tests/updates/**
+      - "!tests/updates/README.md"
       - web/src/numbers.ts
       - web/src/server.ts
   workflow_dispatch:

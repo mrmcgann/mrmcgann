@@ -108,7 +108,8 @@ select 4`);
   ok('copies: staff_page_roles() is the one before with only this page', withChanges('staff_page_roles', [['"health": ["tech"],', '"health": ["tech"], "updates": ["tech"],']], file) === fnText(sql, 'staff_page_roles'));
   const written = [...new Set([...sql.matchAll(/create or replace function public\.(\w+)\(/g)].map((x) => x[1]))];
   ok("copies: that's the only one it writes out again", written.filter((n) => functionBefore(n, file)).join() === 'staff_page_roles', written.filter((n) => functionBefore(n, file)).join());
-  ok('copies: and nothing after it does (or this test moves on with it)', writtenAgain(['staff_page_roles'], file).length === 0);
+  // (179 adds the Backup city's page, and has no version go up while everyone's being moved: backupcity.test.mjs)
+  ok('copies: and nothing after it does but 179 (or this test moves on with it)', writtenAgain(['staff_page_roles'], file).filter((f) => !f.includes('000179_')).length === 0);
   ok('who: tech, and the owners', STAFF_PAGES.updates.join() === 'tech' && ['update-hold', 'update-now', 'update-undo'].every((a) => staffCanDo(['tech'], a) && !staffCanDo(['support'], a)));
   const said = updateWhenLine({ ok: false, why: 'hours', at: '2027-02-15T23:00:00Z' });
   ok('when: the hours are the limits', said.includes('between 9 am and 3 pm') && UPDATE_LIMITS.from === 9 && UPDATE_LIMITS.to === 15 && /^It goes up on Tue 16 Feb/.test(said), said);
@@ -142,13 +143,13 @@ select 4`);
   const all = [...jobs('rebuild.yml'), ...jobs('ci.yml'), ...jobs('codeql.yml')];
   ok("ready: it waits for every check there is but the iPhone app's", CHECKS.slice().sort().join('|') === all.sort().join('|'), all.join(' | '));
   const y = read('.github/workflows/ship.yml');
-  const names = ['rebuild.yml', 'ci.yml', 'codeql.yml', 'rehearse.yml'].map((f) => /^name: (.*)$/m.exec(read(`.github/workflows/${f}`))[1]);
+  const names = ['rebuild.yml', 'ci.yml', 'codeql.yml', 'rehearse.yml', 'rehearse-cities.yml'].map((f) => /^name: (.*)$/m.exec(read(`.github/workflows/${f}`))[1]);
   ok('ready: asked as each of them finishes', y.includes(`workflows: [${names.map((n) => (n.includes(',') ? `"${n}"` : n)).join(', ')}]`), names.join());
-  ok('ready: and the rehearsals too, on what they are run on', ALSO.join() === jobs('rehearse.yml').join() && ALSO.join() === names[3]
+  ok('ready: and the rehearsals too, on what they are run on', ALSO.join('|') === [...jobs('rehearse.yml'), ...jobs('rehearse-cities.yml')].join('|') && ALSO.join('|') === names.slice(3).join('|')
     && !readyOf([...CHECKS.map((name, id) => ({ id, name, status: 'completed', conclusion: 'success' })), { id: 80, name: ALSO[0], status: 'in_progress' }]).go
     && /rehearsed didn't pass/.test(readyOf([...CHECKS.map((name, id) => ({ id, name, status: 'completed', conclusion: 'success' })), { id: 80, name: ALSO[0], status: 'completed', conclusion: 'failure' }]).why));
   // what puts a version up is what they're run on
-  const rehearsed = read('.github/workflows/rehearse.yml').split('pull_request:').map((x) => [...x.split('workflow_dispatch:')[0].matchAll(/^      - (\S+)$/gm)].map((m) => m[1]));
+  const rehearsed = read('.github/workflows/rehearse.yml').split('pull_request:').map((x) => [...x.split('workflow_dispatch:')[0].matchAll(/^      - ([^"\s]+)$/gm)].map((m) => m[1]));
   ok("rehearsals: run when anything they'd tell on changes, on a pull request as on main", rehearsed[0].join() === rehearsed[1].join() && rehearsed[0].every((p) => fs.existsSync(new URL(`../../${p.replace(/\/\*\*$/, '')}`, import.meta.url))) && rehearsed[0].length > 8, rehearsed[0].join());
   ok('ready: and never by one of the others by itself', ['Rebuild', 'Tests', 'Code scanning'].every((n) => names.includes(n)) && /github\.event\.workflow_run\.event == 'push'/.test(y));
   const runs = (over = {}) => CHECKS.map((name, id) => ({ id, name, status: 'completed', conclusion: 'success', ...(over[name] ?? {}) }));
@@ -216,7 +217,7 @@ select 4`);
 // ---- Google Cloud, set up for it
 {
   const tf = read('infra/update.tf'), run = read('infra/run.tf'), live = read('infra/live.tf'), job = read('infra/database.tf');
-  ok('set up: which version has people on it is the updater\'s, never Terraform\'s', [run, live].join('').match(/ignore_changes = \[template\[0\]\.containers\[0\]\.image, template\[0\]\.revision, traffic, client, client_version\]/g)?.length === 3);
+  ok('set up: which version has people on it is the updater\'s, never Terraform\'s', [run, live].join('').match(/ignore_changes = \[template\[0\]\.containers\[0\]\.image, template\[0\]\.revision, template\[0\]\.scaling\[0\]\.min_instance_count, traffic, client, client_version\]/g)?.length === 3);
   const cs = read('api/src/Tyrebiter.Api/Updates/Updater.cs');
   ok('set up: the services and jobs are the ones it knows', ['api', 'web'].every((n) => run.includes(`name                = "${n}"`) || run.includes(`name     = "${n}"`)) && /name\s+= "live"/.test(live) && /name\s+= "database"/.test(job) && /name\s+= "update"/.test(tf)
     && cs.includes('Servers = ["api", "live"], Website = ["web"]') && cs.includes('JobImageAsync("database"') && cs.includes('JobImageAsync("update"'));

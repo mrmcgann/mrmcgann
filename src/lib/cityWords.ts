@@ -70,7 +70,7 @@ export const CITY_PAGE = {
   fromBackup: (when: string) => `It has no copy of the database, only a backup from ${when}: putting that back takes an hour or more, and whatever was done since would be lost.`,
   // moving everyone
   moveTitle: (city: string) => `Move everyone to ${city}`,
-  moveLead: "Nothing's lost, and pages stay open. For about ten seconds in the middle nobody can send anything: what they press goes in by itself straight afterwards.",
+  moveLead: "Nothing's lost, and pages stay open. For a minute or two in the middle nobody can send anything: they're told to give it a minute and try again, so pick a quiet time.",
   moveFromBackup: "Not from here: it only has a backup, so moving there would lose whatever was done since. It's for when this city has gone.",
   move: (city: string) => `Move everyone to ${city}`,
   moveWhy: "Why?",
@@ -81,7 +81,7 @@ export const CITY_PAGE = {
   goneTitle: (from: string, to: string) => `${from} has gone: switching to ${to}`,
   asked: "Waiting for the job that does it: a minute or so.",
   began: (to: string) => `Getting ${to} ready. Nobody's noticed anything yet.`,
-  held: "Nothing can be sent just now: a few seconds, while the last of it goes across.",
+  held: "Nothing can be sent just now, for a minute or two: the last of it's going across, and the two databases are changing places.",
   open: (to: string) => `${to}'s taking everything. The rest is tidying up.`,
   letGo: "Don't move everyone",
   // what's been done
@@ -151,6 +151,14 @@ export function backupFacts(b: BackupRun): string {
     b.tables && b.row_count ? `${b.tables} tables, ${b.row_count.toLocaleString("en-AU")} rows` : null, b.bytes ? weighs(b.bytes) : null, b.seconds != null ? `took ${lasted(Math.max(1, b.seconds))}` : null,
   ].filter(Boolean).join(", ");
 }
+
+/** What Site health says of each kind (src/lib/healthChecks.ts): how it went, for how long it hasn't, that it never has, and that it went wrong. */
+export const BACKUP_HEALTH: Record<BackupKind, { good: string; late: string; never: string; wrong: string }> = {
+  copied: { good: "A backup was kept in the other city {t} ago", late: "No backup's been kept in the other city for {t}", never: "No backup's been kept in the other city yet", wrong: "The backup that was to be kept in the other city went wrong {t} ago" },
+  sealed: { good: "Everything was sealed and sent to another company {t} ago", late: "Nothing's been sealed and sent to another company for {t}", never: "Nothing's been sealed and sent to another company yet", wrong: "Sealing everything and sending it to another company went wrong {t} ago" },
+  restored: { good: "A backup was put back {t} ago, and everything was in it", late: "No backup's been put back, to see that it can be, for {t}", never: "No backup's been put back yet, to see that it can be", wrong: "The backup that was put back {t} ago wasn't right" },
+  opened: { good: "The sealed backup was opened and put back {t} ago, and everything was in it", late: "The sealed backup hasn't been opened and put back for {t}", never: "The sealed backup hasn't been opened and put back yet", wrong: "The sealed backup that was opened {t} ago wasn't right" },
+};
 
 /** Which kinds are set up here, in the order they're shown. */
 export const backupsSet = (set: CityPage["set"]): BackupKind[] =>

@@ -271,7 +271,13 @@ const issueWords = [WATCH_ISSUE.body(at(0), 'clock', WATCH_CANT.noKey), WATCH_IS
   WATCH_ISSUE.ack('rory-m'), WATCH_ISSUE.ack('Pia Low', 'text'), WATCH_ISSUE.back('a minute')].join('\n');
 ok("the issue: points to the status page's own button", WATCH_ISSUE.body(at(0), 'clock', null).includes('Actions → Post to the status page')
   && fs.readFileSync(path.join(root, '.github/workflows/status-notice.yml'), 'utf8').includes('name: Post to the status page'));
-const staffWords = [issueWords, ...Object.values(WATCH_CANT), ...bodies, ...Object.values(WATCH_CARD).map((v) => (typeof v === 'function' ? v('x', 'y', 'z') : v))].join('\n');
+const withCities = (what, cities) => WATCH_ISSUE.body(at(0), what, null, false, cities);
+ok('the issue: how everyone\'s moved to the backup city, only when there is one and the city could be what\'s gone', withCities('unreachable', true).includes('Actions → Backup city → Run workflow → lost') && withCities('database', true).includes('Backup city')
+  && !withCities('clock', true).includes('Backup city') && !withCities('web', true).includes('Backup city') && !withCities('unreachable', false).includes('Backup city')
+  && fs.readFileSync(path.join(root, '.github/workflows/cities.yml'), 'utf8').includes('\nname: Backup city\n') && /- "lost: /.test(fs.readFileSync(path.join(root, '.github/workflows/cities.yml'), 'utf8')));
+st = watchStep(watchStep(s, { ...input(0), cities: true }).state, { ...input(5), cities: true });
+ok('the issue is opened saying so', st.issue.find((x) => x.op === 'open')?.body.includes('Backup city') === true);
+const staffWords = [issueWords, withCities('unreachable', true), ...Object.values(WATCH_CANT), ...bodies, ...Object.values(WATCH_CARD).map((v) => (typeof v === 'function' ? v('x', 'y', 'z') : v))].join('\n');
 ok("staff words: never the agent model's", !/\bvehicles?\b|\btrucks?\b|premium|all-in|hammer|deposit|depot|consultant|auction estimate|\bBID reference/i.test(staffWords) && !/\blots?\b/i.test(staffWords));
 
 // ---------- the script: sealed state, the copy, and a night's outage end to end ----------
