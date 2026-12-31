@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Services;
 
 namespace Tyrebiter.Api;
 
@@ -40,12 +41,15 @@ public static class EdgeGuard
             return next(ctx);
         });
         var expected = Encoding.UTF8.GetBytes(secret);
+        var city = app.ApplicationServices.GetService<Cities.InCharge>();
         return app.Use(async (ctx, next) =>
         {
-            Press.At = At(ctx, fromEdge: Matches(ctx.Request.Headers[Header].ToString(), expected));
+            var fromEdge = Matches(ctx.Request.Headers[Header].ToString(), expected);
+            Press.At = At(ctx, fromEdge);
+            // (somebody's been sent to this city: Cities/InCharge.cs. Our own, looking at it, haven't been)
+            if (fromEdge && city is { Only: false } && !VersionNumbers.Ours(ctx)) city.Visitor();
             // the clock comes straight from Cloud Scheduler with its own token (checked by CronAuth), not through Fastly
-            if (ctx.Request.Path.StartsWithSegments("/healthz", StringComparison.Ordinal) || ctx.Request.Path.StartsWithSegments("/api/cron", StringComparison.Ordinal)
-                || Matches(ctx.Request.Headers[Header].ToString(), expected))
+            if (ctx.Request.Path.StartsWithSegments("/healthz", StringComparison.Ordinal) || ctx.Request.Path.StartsWithSegments("/api/cron", StringComparison.Ordinal) || fromEdge)
             {
                 await next(ctx);
                 return;

@@ -30,7 +30,7 @@ public sealed class HealthMarks(Db db, ILogger<HealthMarks> log)
         }
         catch (Exception e) when (e is NpgsqlException or InvalidOperationException)
         {
-            log.LogWarning(e, "Couldn't note {Key} for Site health", key);
+            log.Log(DbTrouble.Level(e), e, "Couldn't note {Key} for Site health", key);
         }
     }
 }

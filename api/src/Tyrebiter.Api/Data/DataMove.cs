@@ -44,7 +44,8 @@ public sealed record MovePlan(IReadOnlyList<DbTable> Order, IReadOnlyDictionary<
     /// The plan, or why there isn't one: the database here must have had every migration the image carries, the same
     /// migrations as Supabase (where Supabase records them), and the same tables, columns and sequences.
     /// </summary>
-    public static (MovePlan? Plan, IReadOnlyList<string> Problems) Make(DbShape source, DbShape target, IEnumerable<string> carried)
+    /// <param name="on">Where the other one is, in words: "on Supabase", or "in the copy" (Backups/SealedCopy.cs).</param>
+    public static (MovePlan? Plan, IReadOnlyList<string> Problems) Make(DbShape source, DbShape target, IEnumerable<string> carried, string on = "on Supabase")
     {
         var problems = new List<string>();
         var image = carried.ToHashSet(StringComparer.Ordinal);
@@ -65,9 +66,9 @@ public sealed record MovePlan(IReadOnlyList<DbTable> Order, IReadOnlyDictionary<
         var src = source.Tables.ToDictionary((t) => t.Key, StringComparer.Ordinal);
         var dst = target.Tables.ToDictionary((t) => t.Key, StringComparer.Ordinal);
         foreach (var key in src.Keys.Where((k) => !dst.ContainsKey(k)).Order(StringComparer.Ordinal))
-            problems.Add($"{key} is on Supabase but not here.");
+            problems.Add($"{key} is {on} but not here.");
         foreach (var key in dst.Keys.Where((k) => !src.ContainsKey(k)).Order(StringComparer.Ordinal))
-            problems.Add($"{key} is here but not on Supabase.");
+            problems.Add($"{key} is here but not {on}.");
         foreach (var t in target.Tables.Where((t) => src.ContainsKey(t.Key)))
         {
             var s = src[t.Key];
@@ -75,18 +76,18 @@ public sealed record MovePlan(IReadOnlyList<DbTable> Order, IReadOnlyDictionary<
             foreach (var c in t.Columns)
             {
                 if (!theirs.TryGetValue(c.Name, out var sc))
-                    problems.Add($"{t.Key}.{c.Name} is here but not on Supabase.");
+                    problems.Add($"{t.Key}.{c.Name} is here but not {on}.");
                 else if (!t.Supabases && (sc.Type != c.Type || sc.NotNull != c.NotNull || sc.Generated != c.Generated))
-                    problems.Add($"{t.Key}.{c.Name} is {Describe(sc)} on Supabase but {Describe(c)} here.");
+                    problems.Add($"{t.Key}.{c.Name} is {Describe(sc)} {on} but {Describe(c)} here.");
             }
             if (t.Supabases) continue;
             foreach (var c in s.Columns.Where((c) => t.Columns.All((x) => x.Name != c.Name)))
-                problems.Add($"{t.Key}.{c.Name} is on Supabase but not here.");
+                problems.Add($"{t.Key}.{c.Name} is {on} but not here.");
         }
         foreach (var seq in source.Sequences.Except(target.Sequences, StringComparer.Ordinal).Order(StringComparer.Ordinal))
-            problems.Add($"The sequence {seq} is on Supabase but not here.");
+            problems.Add($"The sequence {seq} is {on} but not here.");
         foreach (var seq in target.Sequences.Except(source.Sequences, StringComparer.Ordinal).Order(StringComparer.Ordinal))
-            problems.Add($"The sequence {seq} is here but not on Supabase.");
+            problems.Add($"The sequence {seq} is here but not {on}.");
         if (problems.Count > 0) return (null, problems);
 
         // working counters (unlogged: rate limits) start again empty, and so does what's kept by a database's own transaction
@@ -158,7 +159,7 @@ public static class DataMove
     /// The same words for every value on both sides, so a row reads the same on each (and copies exactly); and never a
     /// row left out quietly: with row_security off, a table whose policies would hide rows from this login is an error.
     /// </summary>
-    private const string Settings = "set datestyle = 'ISO, MDY'; set intervalstyle = 'postgres'; set timezone = 'UTC'; set extra_float_digits = 3; " +
+    internal const string Settings = "set datestyle = 'ISO, MDY'; set intervalstyle = 'postgres'; set timezone = 'UTC'; set extra_float_digits = 3; " +
         "set bytea_output = 'hex'; set client_encoding = 'UTF8'; set statement_timeout = 0; set idle_in_transaction_session_timeout = 0; set row_security = off";
 
     public static string Quote(string name) => "\"" + name.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
@@ -200,14 +201,8 @@ public static class DataMove
             }
             say($"Moving {plan.Order.Count} tables from Supabase. Everything in them here is replaced, all at once.");
 
-            // 1. this database's own triggers off till everything's in: what Supabase did is moved as it is, never done again
-            foreach (var t in plan.Order.Where((t) => t.Triggers.Any((x) => x.Enabled != "D")))
-                await Migrator.ExecAsync(dst, $"alter table {t.Sql} " + string.Join(", ", t.Triggers.Where((x) => x.Enabled != "D").Select((x) => "disable trigger " + Quote(x.Name))), ct, tx);
-            // 2. what's here goes (the last rehearsal's, or the migrations' own rows: Supabase has the same, as it is now)
-            await Migrator.ExecAsync(dst, "truncate table " + string.Join(", ", plan.Order.Select((t) => t.Sql)), ct, tx);
-            // 3. keys between tables that name each other are checked at the end
-            foreach (var (t, k) in plan.Deferred)
-                await Migrator.ExecAsync(dst, $"alter table {t.Sql} alter constraint {Quote(k.Name)} deferrable initially deferred", ct, tx);
+            // 1 to 3. what's here goes
+            await EmptyAsync(dst, tx, plan, ct);
             // 4. each table, straight from Supabase's snapshot, as text (every type reads back exactly from its text, and
             //    Supabase's own columns can be of another type than ours)
             var buffer = new char[1 << 16];
@@ -220,34 +215,10 @@ public static class DataMove
                 while ((n = await from.ReadAsync(buffer, ct)) > 0)
                     await to.WriteAsync(buffer.AsMemory(0, n), ct);
             }
-            // 5. those keys checked, and back as they were
-            if (plan.Deferred.Count > 0)
-            {
-                await Migrator.ExecAsync(dst, "set constraints all immediate", ct, tx);
-                foreach (var (t, k) in plan.Deferred)
-                    await Migrator.ExecAsync(dst, $"alter table {t.Sql} alter constraint {Quote(k.Name)} " + (!k.Deferrable ? "not deferrable" : k.Deferred ? "deferrable initially deferred" : "deferrable initially immediate"), ct, tx);
-            }
-            // 6. each sequence carries on where Supabase's is
-            foreach (var seq in plan.Sequences)
-            {
-                long last;
-                bool called;
-                await using (var read = new NpgsqlCommand($"select last_value, is_called from {QuoteQualified(seq)}", src, snapshot))
-                await using (var rows = await read.ExecuteReaderAsync(ct))
-                {
-                    await rows.ReadAsync(ct);
-                    last = rows.GetInt64(0);
-                    called = rows.GetBoolean(1);
-                }
-                await using var set = new NpgsqlCommand("select setval($1::regclass, $2, $3)", dst, tx);
-                set.Parameters.Add(new NpgsqlParameter { Value = QuoteQualified(seq) });
-                set.Parameters.Add(new NpgsqlParameter { Value = last });
-                set.Parameters.Add(new NpgsqlParameter { Value = called });
-                await set.ExecuteNonQueryAsync(ct);
-            }
-            // 7. the triggers back on, each as it was
-            foreach (var t in plan.Order.Where((t) => t.Triggers.Any((x) => x.Enabled != "D")))
-                await Migrator.ExecAsync(dst, $"alter table {t.Sql} " + string.Join(", ", t.Triggers.Where((x) => x.Enabled != "D").Select(Enable)), ct, tx);
+            // 5 to 7. it's all in: each sequence carries on where Supabase's is
+            var places = new List<(string, long, bool)>();
+            foreach (var seq in plan.Sequences) places.Add(await PlaceAsync(src, snapshot, seq, ct));
+            await FilledAsync(dst, tx, plan, places, ct);
             // an API server already following what's for sale here (Search/LiveFeed.cs) reads all of it again
             if (here.Tables.Any((t) => t.Key == "public.live_changes"))
                 await Migrator.ExecAsync(dst, "insert into public.live_changes (id) values (0)", ct, tx);
@@ -274,6 +245,52 @@ public static class DataMove
         {
             try { await Migrator.ExecAsync(dst, Migrator.UnlockSql, CancellationToken.None); } catch (NpgsqlException) { }
         }
+    }
+
+    /// <summary>Everything in the tables goes, ready for what's to take its place; nothing the database does by itself as rows arrive is done meanwhile.</summary>
+    internal static async Task EmptyAsync(NpgsqlConnection dst, NpgsqlTransaction tx, MovePlan plan, CancellationToken ct)
+    {
+        // 1. this database's own triggers off till everything's in: what was done there is moved as it is, never done again
+        foreach (var t in plan.Order.Where((t) => t.Triggers.Any((x) => x.Enabled != "D")))
+            await Migrator.ExecAsync(dst, $"alter table {t.Sql} " + string.Join(", ", t.Triggers.Where((x) => x.Enabled != "D").Select((x) => "disable trigger " + Quote(x.Name))), ct, tx);
+        // 2. what's here goes (the last rehearsal's, or the migrations' own rows: what's coming has the same, as it is now)
+        await Migrator.ExecAsync(dst, "truncate table " + string.Join(", ", plan.Order.Select((t) => t.Sql)), ct, tx);
+        // 3. keys between tables that name each other are checked at the end
+        foreach (var (t, k) in plan.Deferred)
+            await Migrator.ExecAsync(dst, $"alter table {t.Sql} alter constraint {Quote(k.Name)} deferrable initially deferred", ct, tx);
+    }
+
+    /// <summary>It's all in: those keys checked, each sequence where it was, and the triggers back on.</summary>
+    internal static async Task FilledAsync(NpgsqlConnection dst, NpgsqlTransaction tx, MovePlan plan, IEnumerable<(string Name, long Last, bool Called)> sequences, CancellationToken ct)
+    {
+        // 5. those keys checked, and back as they were
+        if (plan.Deferred.Count > 0)
+        {
+            await Migrator.ExecAsync(dst, "set constraints all immediate", ct, tx);
+            foreach (var (t, k) in plan.Deferred)
+                await Migrator.ExecAsync(dst, $"alter table {t.Sql} alter constraint {Quote(k.Name)} " + (!k.Deferrable ? "not deferrable" : k.Deferred ? "deferrable initially deferred" : "deferrable initially immediate"), ct, tx);
+        }
+        // 6. each sequence carries on where it was
+        foreach (var (name, last, called) in sequences)
+        {
+            await using var set = new NpgsqlCommand("select setval($1::regclass, $2, $3)", dst, tx);
+            set.Parameters.Add(new NpgsqlParameter { Value = QuoteQualified(name) });
+            set.Parameters.Add(new NpgsqlParameter { Value = last });
+            set.Parameters.Add(new NpgsqlParameter { Value = called });
+            await set.ExecuteNonQueryAsync(ct);
+        }
+        // 7. the triggers back on, each as it was
+        foreach (var t in plan.Order.Where((t) => t.Triggers.Any((x) => x.Enabled != "D")))
+            await Migrator.ExecAsync(dst, $"alter table {t.Sql} " + string.Join(", ", t.Triggers.Where((x) => x.Enabled != "D").Select(Enable)), ct, tx);
+    }
+
+    /// <summary>Where a sequence has got to.</summary>
+    internal static async Task<(string Name, long Last, bool Called)> PlaceAsync(NpgsqlConnection conn, NpgsqlTransaction tx, string sequence, CancellationToken ct)
+    {
+        await using var read = new NpgsqlCommand($"select last_value, is_called from {QuoteQualified(sequence)}", conn, tx);
+        await using var rows = await read.ExecuteReaderAsync(ct);
+        await rows.ReadAsync(ct);
+        return (sequence, rows.GetInt64(0), rows.GetBoolean(1));
     }
 
     /// <summary>
@@ -332,9 +349,8 @@ public static class DataMove
         var differ = 0;
         foreach (var t in plan.Order)
         {
-            var sql = $"select count(*), coalesce(sum(hashtextextended(x::text, 0)), 0)::text from (select {string.Join(", ", plan.Columns[t.Key].Select(Quote))} from {t.Sql}) x";
-            var (theirs, theirSum) = await CountAsync(src, snapshot, sql, ct);
-            var (ours, ourSum) = await CountAsync(dst, tx, sql, ct);
+            var (theirs, theirSum) = await CountAsync(src, snapshot, t, plan.Columns[t.Key], ct);
+            var (ours, ourSum) = await CountAsync(dst, tx, t, plan.Columns[t.Key], ct);
             rows += ours;
             if (theirs == ours && theirSum == ourSum) continue;
             differ++;
@@ -343,9 +359,10 @@ public static class DataMove
         return (rows, differ);
     }
 
-    private static async Task<(long Count, string Sum)> CountAsync(NpgsqlConnection conn, NpgsqlTransaction tx, string sql, CancellationToken ct)
+    /// <summary>How many rows a table has, and a hash of every one of them as text, summed: the same rows in any order give the same.</summary>
+    internal static async Task<(long Count, string Sum)> CountAsync(NpgsqlConnection conn, NpgsqlTransaction tx, DbTable t, IEnumerable<string> columns, CancellationToken ct)
     {
-        await using var cmd = new NpgsqlCommand(sql, conn, tx) { CommandTimeout = 0 };
+        await using var cmd = new NpgsqlCommand($"select count(*), coalesce(sum(hashtextextended(x::text, 0)), 0)::text from (select {string.Join(", ", columns.Select(Quote))} from {t.Sql}) x", conn, tx) { CommandTimeout = 0 };
         await using var rows = await cmd.ExecuteReaderAsync(ct);
         await rows.ReadAsync(ct);
         return (rows.GetInt64(0), rows.GetString(1));

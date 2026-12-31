@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Services;
 
 namespace Tyrebiter.Api.Updates;
 
@@ -22,11 +23,10 @@ public static class UpdateJob
     {
         var options = config.GetSection("Update").Get<UpdateOptions>() ?? new UpdateOptions();
         // (a stop is Google's, a minute's notice at most: whoever comes next carries on from what's written down)
-        using var handler = new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2), AutomaticDecompression = System.Net.DecompressionMethods.All };
-        using var http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+        using var http = Broken.Client(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2), AutomaticDecompression = System.Net.DecompressionMethods.All });
         var cloud = new CloudRun(http, options, say);
         // (what's tried answers as it would to anyone: an address that sends us on is an answer too)
-        using var plain = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromSeconds(20) }) { Timeout = Timeout.InfiniteTimeSpan };
+        using var plain = Broken.Client(new SocketsHttpHandler { AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromSeconds(20) });
         var tries = new Tries(plain, options, Set(config["Edge:Secret"]));
         var address = Set(config.GetConnectionString("Database"));
         if (options.Project.Length == 0 || address.Length == 0)

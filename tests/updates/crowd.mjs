@@ -19,12 +19,12 @@ export class Crowd {
     this.oldFiles = null;
   }
 
-  call(method, path, { member, body, accept = 'application/json', timeout = 35_000 } = {}) {
+  call(method, path, { member, body, accept = 'application/json', timeout = 35_000, headers: more } = {}) {
     return new Promise((done) => {
       const text = body === undefined ? null : JSON.stringify(body);
       const headers = { Accept: accept, 'User-Agent': 'Mozilla/5.0 (rehearsal)', 'Fastly-Client-IP': address(), Host: this.at.host };
       if (member) headers.Authorization = `Bearer ${member}`;
-      if (text !== null) Object.assign(headers, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(text), 'Idempotency-Key': randomUUID() });
+      if (text !== null) Object.assign(headers, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(text), 'Idempotency-Key': randomUUID() }, more);
       const from = performance.now();
       const say = (status, text = '', why, h = {}) => done({ status, text, ms: performance.now() - from, why, headers: h });
       const req = http.request({ host: this.at.hostname, port: this.at.port, method, path, headers, agent: this.agent, timeout }, (res) => {

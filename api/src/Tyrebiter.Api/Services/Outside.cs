@@ -322,12 +322,37 @@ public sealed class OutsideHandler(Outside outside) : DelegatingHandler
     {
         ArgumentNullException.ThrowIfNull(request);
         return outside.At(request.RequestUri) is { } line
-            ? line.CallAsync((ct) => base.SendAsync(request, ct), static (res) => Wrong(res.StatusCode), request.Options.TryGetValue(Outside.Within, out var ms) ? ms : null, cancellationToken)
-            : base.SendAsync(request, cancellationToken);
+            ? line.CallAsync((ct) => Broken.AsOneAsync(() => base.SendAsync(request, ct)), static (res) => Wrong(res.StatusCode), request.Options.TryGetValue(Outside.Within, out var ms) ? ms : null, cancellationToken)
+            : Broken.AsOneAsync(() => base.SendAsync(request, cancellationToken));
     }
 
     /// <summary>An answer that's no better than none: the company's own trouble (500 and up), never a refusal or "slow down".</summary>
     internal static string? Wrong(HttpStatusCode status) => (int)status >= 500 && status != HttpStatusCode.NotImplemented ? $"it answered {(int)status}" : null;
+}
+
+/// <summary>
+/// A connection that's reset the moment it's made comes out of .NET as a bare socket error, when everything else that can go wrong on the way is an
+/// <see cref="HttpRequestException"/> (.NET 10; found by cutting a city off: tests/cities). It's one too from here on, so whatever copes with those
+/// copes with it.
+/// </summary>
+public sealed class Broken : DelegatingHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => AsOneAsync(() => base.SendAsync(request, cancellationToken));
+
+    internal static async Task<HttpResponseMessage> AsOneAsync(Func<Task<HttpResponseMessage>> send)
+    {
+        try
+        {
+            return await send();
+        }
+        catch (SocketException e)
+        {
+            throw new HttpRequestException(HttpRequestError.ConnectionError, e.Message, e);
+        }
+    }
+
+    /// <summary>A client of its own for a job, which has no use for the watch on each company.</summary>
+    public static HttpClient Client(SocketsHttpHandler handler) => new(new Broken { InnerHandler = handler }) { Timeout = Timeout.InfiniteTimeSpan };
 }
 
 /// <summary>Google's own library, through the same watch (photos, the status page, the map's file).</summary>

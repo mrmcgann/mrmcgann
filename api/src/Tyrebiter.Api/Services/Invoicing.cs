@@ -147,10 +147,13 @@ public sealed partial class Invoicing(Db db, IPayments payments, IOptions<SiteOp
             if (!site.Value.TestMode) return "error";
             return await ResultAsync(id, $"test_debit_{id}", "paid", null);
         }
+        // (named for the account and the day, never the payment's own number: if a city's lost with the last of what it did, that day's debit is
+        // made again here with another number, and Stripe must know it for the same one: migration 179)
+        var key = Js.String(d["key"]) is { Length: > 0 } named ? $"billing-{named}" : $"billing-debit-{id}";
         var outcome = await payments.ChargeSavedAsync(new SavedCharge(StripePayments.Cents(amount), Js.String(d["method"]), Js.String(d["customer"]), Js.String(d["payment_method"]),
             Js.Truthy(d["mandate"]) ? Js.String(d["mandate"]) : null,
             new Dictionary<string, string> { ["kind"] = "billing", ["payment_id"] = id.ToString(CultureInfo.InvariantCulture), ["user_id"] = Js.String(d["user"]) },
-            $"billing-debit-{id}", "Tyrebiter monthly invoice"));
+            key, "Tyrebiter monthly invoice"));
         if (outcome.Status == "error") return "error";
         var result = await ResultAsync(id, outcome.IntentId, outcome.Status, outcome.Failure);
         // a card taken: the card and Stripe's rating of the payment (migration 130; a direct debit has no card)

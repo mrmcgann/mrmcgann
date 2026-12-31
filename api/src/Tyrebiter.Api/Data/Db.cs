@@ -21,9 +21,18 @@ namespace Tyrebiter.Api.Data;
 /// with its answer: once it's committed, <paramref name="teller"/> tells every screen that's looking at it, whatever it was that
 /// changed it.
 /// </para>
+/// <para>
+/// With a second city (<paramref name="city"/>), only the one in charge changes anything: in the other every call's for reading only,
+/// whoever it's for, and one that tries to change something is refused as nobody's fault (<see cref="Trouble.Moving"/>).
+/// </para>
 /// </summary>
-public sealed class Db(DbPools pools, LiveTeller? teller = null)
+public sealed class Db(DbPools pools, LiveTeller? teller = null, Cities.InCharge? city = null)
 {
+    private const string Asking = "select set_config('role', $1, true), set_config('request.jwt.claims', $2, true), set_config('tyrebiter.staff', $3, true), set_config('tyrebiter.once', $4, true), set_config('tyrebiter.at', $5, true)";
+
+    /// <summary>The same in a city that isn't in charge: Postgres itself refuses anything that would change something.</summary>
+    private const string Reading = Asking + ", set_config('transaction_read_only', 'on', true)";
+
     /// <summary>A JSON parameter (jsonb).</summary>
     public static NpgsqlParameter Json(string json) => new() { Value = json, NpgsqlDbType = NpgsqlDbType.Jsonb };
 
@@ -63,6 +72,7 @@ public sealed class Db(DbPools pools, LiveTeller? teller = null)
             catch (Exception e) when (e is not DbBusyException && e is NpgsqlException or TimeoutException or System.IO.IOException or System.Net.Sockets.SocketException)
             {
                 var trouble = DbTrouble.Of(e);
+                if (trouble == Trouble.Moving) throw new DbBusyException(trouble, e);
                 if (trouble == Trouble.Lost) pool.Breaker.Failed();
                 if (trouble == Trouble.None)
                 {
@@ -87,7 +97,7 @@ public sealed class Db(DbPools pools, LiveTeller? teller = null)
         return value;
     }
 
-    private static async Task<(T Value, string? Changed)> AskAsync<T>(NpgsqlDataSource source, Caller who, string sql, IReadOnlyList<object?> args, bool again, Func<NpgsqlDataReader, Task<T>> read, CancellationToken ct)
+    private async Task<(T Value, string? Changed)> AskAsync<T>(NpgsqlDataSource source, Caller who, string sql, IReadOnlyList<object?> args, bool again, Func<NpgsqlDataReader, Task<T>> read, CancellationToken ct)
     {
         await using var conn = await source.OpenConnectionAsync(ct);
         // two statements in one message are one transaction to Postgres, committed when it's read to its end
@@ -96,7 +106,7 @@ public sealed class Db(DbPools pools, LiveTeller? teller = null)
         // for this transaction only; empty for everyone and everything else. tyrebiter.once: which press this is (Endpoints/Once.cs),
         // so what it makes is never made twice (migration 176). tyrebiter.at: when it reached us, so a bid that was here before an
         // auction closed counts (received_at(), migration 177)
-        var set = new NpgsqlBatchCommand("select set_config('role', $1, true), set_config('request.jwt.claims', $2, true), set_config('tyrebiter.staff', $3, true), set_config('tyrebiter.once', $4, true), set_config('tyrebiter.at', $5, true)");
+        var set = new NpgsqlBatchCommand(city is { MayChange: false } ? Reading : Asking);
         set.Parameters.Add(new NpgsqlParameter { Value = who.DbRole });
         set.Parameters.Add(new NpgsqlParameter { Value = who.Claims });
         set.Parameters.Add(new NpgsqlParameter { Value = who.Staff && who.UserId is { } staff ? staff.ToString() : "" });
@@ -165,7 +175,8 @@ internal static class AskedOften
 }
 
 /// <summary>What went wrong reaching the database, when it isn't something the statement itself was refused for.</summary>
-public enum Trouble { None, Lost, Full, Slow, Line }
+/// <remarks>Moving: this isn't the city that's in charge just now, so nothing can be changed here (Cities/InCharge.cs).</remarks>
+public enum Trouble { None, Lost, Full, Slow, Line, Moving }
 
 /// <summary>The database couldn't be reached, had no connection free, or didn't answer in time: "busy, try again", not a fault.</summary>
 public sealed class DbBusyException(Trouble trouble, Exception? inner = null) : NpgsqlException(trouble switch
@@ -173,6 +184,7 @@ public sealed class DbBusyException(Trouble trouble, Exception? inner = null) : 
     Trouble.Full => "The database has no connection free",
     Trouble.Slow => "The database didn't answer in time",
     Trouble.Line => "Too many people are waiting their turn",
+    Trouble.Moving => "Nothing can be changed in this city just now",
     _ => "The database can't be reached",
 } + (inner is null ? "" : $": {inner.Message}"), inner)
 {
@@ -189,8 +201,10 @@ internal static class DbTrouble
         // cancelled for taking too long; a lock not given in time
         PostgresException { SqlState: "57014" or "55P03" } => Trouble.Slow,
         PostgresException { SqlState: "53300" or "53400" or "57P05" } => Trouble.Full,
+        // a copy, or a city that isn't in charge
+        PostgresException { SqlState: "25006" } => Trouble.Moving,
         // shutting down, restarting or failing over; two transactions that would have waited on each other
-        PostgresException { SqlState: "57P01" or "57P02" or "57P03" or "25006" } => Trouble.Lost,
+        PostgresException { SqlState: "57P01" or "57P02" or "57P03" } => Trouble.Lost,
         PostgresException { SqlState: "40001" or "40P01" } => Trouble.Slow,
         PostgresException => Trouble.None,
         NpgsqlException n when n.InnerException is TimeoutException && n.Message.Contains("pool", StringComparison.OrdinalIgnoreCase) => Trouble.Full,

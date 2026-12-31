@@ -175,7 +175,7 @@ import {
 } from '../../src/lib/balance.ts';
 import { DELETE_PAGE } from '../../src/lib/pageWords.ts';
 import { PHOTO_RESIZABLE, PHOTO_WIDTHS, photoPixels, sizedPhoto } from '../../src/lib/photoSizes.ts';
-import { BUSY, ONCE } from '../../src/lib/errorWords.ts';
+import { BUSY, MOVING, ONCE } from '../../src/lib/errorWords.ts';
 import { CARD_FIELDS } from '../../src/lib/cardFields.ts';
 import { LATE_BID_MINUTES, ago, dateLong, dateTime, maskMobile, money, moneyAuto, timeLeft } from '../../src/lib/format.ts';
 
@@ -2292,7 +2292,7 @@ const out = {
   // what a card in a list needs of its listing (src/lib/cardFields.ts; PublicEndpoints.ListCard)
   listCards: { fields: CARD_FIELDS },
   // what the apps' settings are made from (src/lib/appConfig.ts; AppConfig.cs)
-  appConfig: { defaultFees: DEFAULT_FEES, marketFees: MARKET_FEES, marketCategories: MARKET_CATEGORIES, marketStates: MARKET_STATES, lateBidMinutes: LATE_BID_MINUTES, busy: BUSY, once: { ...ONCE },
+  appConfig: { defaultFees: DEFAULT_FEES, marketFees: MARKET_FEES, marketCategories: MARKET_CATEGORIES, marketStates: MARKET_STATES, lateBidMinutes: LATE_BID_MINUTES, busy: BUSY, moving: MOVING, once: { ...ONCE },
     mechanicFeeDefault: MECHANIC_FEE_DEFAULT },
   // the plain-English search reader (parseQuery() in src/lib/search.ts; Search/Reader.cs): its patterns as written, the
   // words it knows (kinds, options, states, makes and their models, nicknames) and the words it leaves out

@@ -8790,6 +8790,7 @@
     ],
     "lateBidMinutes": 2,
     "busy": "Tyrebiter is very busy right now. Try again in a moment.",
+    "moving": "Tyrebiter is switching to its backup system. Give it a minute or two, then try again.",
     "once": {
       "running": "We're still working on that. Give it a moment.",
       "done": "That's already gone through, so we haven't done it again. Refresh to see it.",
@@ -22416,6 +22417,9 @@
         "updates": [
           "tech"
         ],
+        "backup-city": [
+          "tech"
+        ],
         "site-status": [
           "tech"
         ],
@@ -22768,6 +22772,8 @@
         "update-undo": [
           "tech"
         ],
+        "city-move": [],
+        "city-cancel": [],
         "api-app": [
           "tech"
         ],

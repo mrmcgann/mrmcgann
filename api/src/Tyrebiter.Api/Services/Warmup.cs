@@ -13,7 +13,7 @@ namespace Tyrebiter.Api.Services;
 /// what most people ask for. It never keeps itself out of use for long: after twenty seconds it's ready whatever's happened,
 /// as one that has to ask the database for everything beats none.
 /// </summary>
-public sealed class Warmup(LiveFeed live, IServer server, IOptions<LiveOptions> options, IConfiguration config, IHostApplicationLifetime life, ILogger<Warmup> log) : BackgroundService
+public sealed class Warmup(LiveFeed live, IServer server, IOptions<LiveOptions> options, IConfiguration config, IHostApplicationLifetime life, ILogger<Warmup> log, Cities.InCharge? city = null) : BackgroundService
 {
     private static readonly TimeSpan Longest = TimeSpan.FromSeconds(20);
 
@@ -31,6 +31,8 @@ public sealed class Warmup(LiveFeed live, IServer server, IOptions<LiveOptions> 
             var started = new TaskCompletionSource();
             await using (life.ApplicationStarted.Register(started.SetResult)) await started.Task.WaitAsync(enough.Token);
             while (options.Value.EveryMs > 0 && !await live.ReadyAsync(ct: enough.Token)) await Task.Delay(100, enough.Token);
+            // (and whether this city's in charge, so the first person's bid isn't turned away for want of knowing)
+            while (city is { Known: false }) await Task.Delay(50, enough.Token);
             await AskAsync(enough.Token);
         }
         catch (Exception e) when (!stoppingToken.IsCancellationRequested)

@@ -1,3 +1,4 @@
+using Tyrebiter.Api.Cities;
 using Tyrebiter.Api.Services;
 
 namespace Tyrebiter.Api.Endpoints;
@@ -36,19 +37,24 @@ public static class ClockEndpoints
         return Results.Text(key, "text/plain; charset=utf-8");
     }
 
-    internal static async Task<IResult> Process(HttpContext ctx, CronAuth cron, Clock clock)
+    /// <summary>A city that isn't in charge (or is just handing over) has nothing to do each minute: the other one's clock does it (Cities/InCharge.cs).</summary>
+    private static IResult StandingBy(InCharge city) => Results.Json(new { ok = true, standing_by = city.Why });
+
+    internal static async Task<IResult> Process(HttpContext ctx, CronAuth cron, Clock clock, InCharge city)
     {
         Edge.Private(ctx);
         if (!await cron.AuthorisedAsync(ctx)) return Results.Text("Unauthorised", statusCode: 401);
+        if (!city.Yes) return StandingBy(city);
         // ?lane=prompt or chores: that half of the minute (Services/Clock.cs); neither: all of it
         var lane = ctx.Request.Query["lane"].ToString();
         return Results.Json(await clock.ProcessAsync(lane: lane is "prompt" or "chores" ? lane : null));
     }
 
-    internal static async Task<IResult> Send(HttpContext ctx, CronAuth cron, Clock clock)
+    internal static async Task<IResult> Send(HttpContext ctx, CronAuth cron, Clock clock, InCharge city)
     {
         Edge.Private(ctx);
         if (!await cron.AuthorisedAsync(ctx)) return Results.Text("Unauthorised", statusCode: 401);
+        if (!city.Yes) return StandingBy(city);
         return Results.Json(await clock.SendAsync(ctx.Request.Query["kick"] == "1"));
     }
 }

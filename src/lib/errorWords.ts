@@ -235,7 +235,7 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // risk scores (migration 100): "Looks fine" on a member at elevated or high risk
     "risk",
     // on call and the status page (migration 101): the rota, "I'm on it", posts, and moving auctions' closes later
-    "oncall", "site_status", "extend_closing", "site_update",
+    "oncall", "site_status", "extend_closing", "site_update", "city",
     // ad campaigns (migration 118): booking, changing, pausing and cancelling one, and its banners
     "ad_campaign",
     // ads in the apps (migration 121): reporting an ad, and our team saying it looks fine or taking it down
@@ -310,6 +310,9 @@ export const ONCE = {
 
 /** The database is too busy to answer, or can't be reached for a moment: nothing's wrong with what was asked (503). */
 export const BUSY = "Tyrebiter is very busy right now. Try again in a moment.";
+
+/** Everyone's being moved to the other city (migration 179): pages are still there to look at, but nothing's taken for a minute or two (503). */
+export const MOVING = "Tyrebiter is switching to its backup system. Give it a minute or two, then try again.";
 
 /** "deposit_short:<needed>:<free>" from the engine: the bidding deposit doesn't cover this amount. */
 export function depositShort(message?: string): { need: number; have: number } | null {

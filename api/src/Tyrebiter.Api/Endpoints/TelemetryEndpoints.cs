@@ -213,7 +213,7 @@ public static class TelemetryEndpoints
     /// GET: for an outside uptime monitor. 200 when the database is up and nothing is failing, 503 otherwise, and nothing
     /// more (the details are in Admin → Site health). Each server keeps its answer for 10 seconds; Fastly for 30.
     /// </summary>
-    internal static async Task<IResult> Health(HttpContext ctx, Db db)
+    internal static async Task<IResult> Health(HttpContext ctx, Db db, Cities.InCharge place)
     {
         // never kept by Fastly: it serves what it kept when the API can't be reached (stale-if-error), which would tell an
         // outside monitor all's well while it's down; each server keeps the answer 10 seconds instead
@@ -230,7 +230,9 @@ public static class TelemetryEndpoints
                   'stale', coalesce((select max(checked_at) from health_checks) < now() - interval '10 minutes', true))::text
                 """) ?? "{}")!;
             var reason = Js.Truthy(r["fails"]) ? "check" : Js.Truthy(r["stale"]) ? "clock" : null;
-            (status, body) = reason is null ? (200, """{"ok":true}""") : (503, $$"""{"ok":false,"reason":"{{reason}}"}""");
+            // (which city's answering, when there are two: what's moving everyone looks here, through the edge as anybody would)
+            var city = place.Only ? "" : $",\"city\":\"{place.Here}\"";
+            (status, body) = reason is null ? (200, $$"""{"ok":true{{city}}}""") : (503, $$"""{"ok":false,"reason":"{{reason}}"{{city}}}""");
         }
         catch (NpgsqlException)
         {

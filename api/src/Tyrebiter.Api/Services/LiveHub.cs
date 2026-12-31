@@ -80,7 +80,7 @@ public sealed class LiveHub(DbPools pools, IOptions<PriceOptions> options, IHost
     private int people;
     private long said, heard, spokeMs, marked = -MarkMs, deafFrom = Environment.TickCount64;
     private long sure = Environment.TickCount64;
-    private volatile bool hearing, dead, going;
+    private volatile bool hearing, dead, going, copy;
     private SomeToAsk? next;
 
     /// <summary>How many are waiting here, how many listings are being followed, whether changes are being heard, and how long one takes to get round.</summary>
@@ -381,14 +381,20 @@ public sealed class LiveHub(DbPools pools, IOptions<PriceOptions> options, IHost
                 await conn.OpenAsync(CancellationToken.None);
                 await using (var listen = new NpgsqlCommand($"listen {Channel}", conn)) await listen.ExecuteNonQueryAsync(CancellationToken.None);
                 Interlocked.Exchange(ref heard, Environment.TickCount64);
-                dead = false;
+                dead = copy = false;
                 failures = 0;
                 // (a second at a time, so it's seen that we're to stop, or that nothing's getting through)
                 while (!stop.IsCancellationRequested && !dead) await conn.WaitAsync(TimeSpan.FromSeconds(1), CancellationToken.None);
             }
             catch (Exception e) when (e is NpgsqlException or IOException or System.Net.Sockets.SocketException or InvalidOperationException or TimeoutException)
             {
-                if (failures++ is 0 or 20) log.LogWarning(e, "The live service isn't hearing of changes: it's asking for them until it is");
+                // (the other city's copy, which can be asked but never listened to: Cities/InCharge.cs)
+                copy = e is PostgresException { SqlState: "25006" };
+                if (failures++ is 0 or 20)
+                {
+                    if (copy) log.LogInformation("The live service is standing by: a copy can't be listened to, so it's asked instead");
+                    else log.LogWarning(e, "The live service isn't hearing of changes: it's asking for them until it is");
+                }
             }
             hearing = false;
             if (!stop.IsCancellationRequested) await Task.Delay(TimeSpan.FromMilliseconds(Math.Min(5_000, 250 * Math.Max(1, failures))), stop).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
@@ -419,7 +425,7 @@ public sealed class LiveHub(DbPools pools, IOptions<PriceOptions> options, IHost
                 foreach (var some in all.Count == 0 ? [[]] : all.Chunk(Some))
                 {
                     if (first) Interlocked.Exchange(ref said, Environment.TickCount64);
-                    foreach (var doc in await ReadAsync([.. some.Select((x) => x.Id)], [.. some.Select((x) => x.Rev)], first, first ? Mark(began) : null)) Hear(doc);
+                    foreach (var doc in await ReadAsync([.. some.Select((x) => x.Id)], [.. some.Select((x) => x.Rev)], first && !copy, first && !copy ? Mark(began) : null)) Hear(doc);
                     first = false;
                 }
                 Interlocked.Exchange(ref sure, Environment.TickCount64);

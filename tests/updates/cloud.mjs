@@ -3,14 +3,19 @@
 // request at a time; a version with a tag answers at an address of its own; one with nobody on it is told to stop (SIGTERM) and, ten
 // seconds later, stopped. And it counts what each answered (Cloud Monitoring v3), which it says a little late, as Google does.
 //
+// A service that's kept at no servers (`scaling.minInstanceCount` 0) is asleep until somebody asks it for something, and again once nobody has
+// for a while: how the backup city's are (tests/cities).
+//
 //   const cloud = new Cloud({ services, jobs, images }); await cloud.start(); … await cloud.stop();
+import fs from 'node:fs';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 
-const PLACE = 'projects/rehearsal/locations/here';
 const LATEST = 'TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST';
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const last = (name) => String(name ?? '').split('/').pop();
+/** What it's run with, as it is when it's started (a secret's newest, say). */
+const given = (env) => (typeof env === 'function' ? env() : env);
 
 export class Cloud {
   /**
@@ -18,16 +23,17 @@ export class Cloud {
    * @param jobs     { database: { command, env, image, args }, … }
    * @param images   { name: { env: {..}, command: { web: [..] } } }: what's in each image: its version, what's wrong with it, and what it runs
    *                 where that isn't the service's own
+   * @param logs     where to keep what each server says, as the start of a file's name; nowhere without it
    */
-  constructor({ services, jobs, images, port = 5300, behind = 5_000, log = () => {} }) {
-    Object.assign(this, { images, port, behind, log });
+  constructor({ services, jobs, images, port = 5300, behind = 5_000, log = () => {}, place = 'projects/rehearsal/locations/here', idleMs = 30_000, logs }) {
+    Object.assign(this, { images, port, behind, log, place, idleMs, logs });
     this.next = port + 100;
     this.services = {}; this.jobs = {}; this.operations = new Map(); this.executions = new Map(); this.servers = []; this.children = new Set();
     let at = port + 1;
     for (const [name, s] of Object.entries(services)) {
       this.services[name] = {
         name, ...s, port: at++, tags: new Map(), revisions: new Map(), made: 0, applied: [], counts: new Map(),
-        doc: { name: `${PLACE}/services/${name}`, etag: '1', template: { containers: [{ image: s.image }] }, traffic: [{ type: LATEST, percent: 100 }], annotations: {} },
+        doc: { name: `${this.place}/services/${name}`, etag: '1', template: { containers: [{ image: s.image }] }, traffic: [{ type: LATEST, percent: 100 }], annotations: {}, scaling: { minInstanceCount: s.least ?? 1 } },
       };
     }
     for (const [name, j] of Object.entries(jobs)) this.jobs[name] = { name, ...j };
@@ -38,11 +44,32 @@ export class Cloud {
     for (const s of Object.values(this.services)) {
       s.uri = `http://127.0.0.1:${s.port}`;
       const r = this.make(s);
-      await this.run(s, r);
+      if (this.kept(s)) await this.run(s, r);
       s.doc.latestReadyRevision = r.full;
       s.applied = [{ revision: r.name, percent: 100 }];
       await this.listen(s.port, (req, res) => this.pass(s, null, req, res));
     }
+  }
+
+  /** Whether its servers are kept going when nobody's asking. */
+  kept(s) { return (s.doc.scaling?.minInstanceCount ?? 0) > 0; }
+
+  /** Back to sleep once nobody's asked for anything for a while. */
+  rest(s) {
+    clearTimeout(s.resting);
+    if (this.kept(s) || this.ending) return;
+    s.resting = setTimeout(() => {
+      if (this.kept(s) || this.ending) return;
+      if (Date.now() - (s.asked ?? 0) < this.idleMs) return this.rest(s);
+      for (const r of s.revisions.values()) if (r.state === 'up') { r.state = 'stopping'; this.log(`${r.name} has gone to sleep`); r.child.kill('SIGTERM'); }
+    }, this.idleMs);
+    s.resting.unref();
+  }
+
+  /** Everything here stops dead, and can't be asked for anything: the whole region's gone. */
+  die() {
+    this.ending = this.away = this.dead = true;
+    for (const c of this.children) c.kill('SIGKILL');
   }
 
   async stop() {
@@ -74,13 +101,13 @@ export class Cloud {
     r.state = 'starting';
     r.port = this.next++;
     const c = r.template.containers[0];
-    const env = { ...process.env, ...s.env, ...Object.fromEntries((c.env ?? []).map((e) => [e.name, e.value])), ...(this.images[c.image]?.env ?? {}), PORT: String(r.port), K_REVISION: r.name, K_SERVICE: s.name };
+    const env = { ...process.env, ...given(s.env), ...Object.fromEntries((c.env ?? []).map((e) => [e.name, e.value])), ...(this.images[c.image]?.env ?? {}), PORT: String(r.port), K_REVISION: r.name, K_SERVICE: s.name };
     const command = this.images[c.image]?.command?.[s.name] ?? s.command;
     const child = spawn(command[0], command.slice(1).map((x) => x.replace('$PORT', r.port)), { cwd: s.cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
     this.children.add(child);
     r.child = child;
     const said = [];
-    const hear = (d) => { said.push(String(d)); if (this.loud) process.stdout.write(`[${r.name}] ${d}`); };
+    const hear = (d) => { said.push(String(d)); if (this.logs) fs.appendFile(`${this.logs}-${r.name}.log`, `${new Date().toISOString().slice(11, 23)} ${d}`, () => {}); if (this.loud) process.stdout.write(`[${r.name}] ${d}`); };
     child.stdout.on('data', hear); child.stderr.on('data', hear);
     child.on('exit', (code, signal) => {
       this.children.delete(child);
@@ -130,6 +157,8 @@ export class Cloud {
   }
 
   async pass(s, tag, req, res) {
+    if (this.dead) return req.socket.destroy();
+    s.asked = Date.now();
     const r = this.pick(s, tag);
     if (!r) { res.writeHead(404); return res.end(); }
     if (r.state !== 'up') {
@@ -163,7 +192,7 @@ export class Cloud {
   }
 
   begin(work) {
-    const name = `${PLACE}/operations/${Math.random().toString(36).slice(2)}`;
+    const name = `${this.place}/operations/${Math.random().toString(36).slice(2)}`;
     const op = { name, done: false };
     this.operations.set(name, op);
     work().then(() => { op.done = true; }, (e) => { op.done = true; op.error = { code: 9, message: e.message }; });
@@ -172,11 +201,18 @@ export class Cloud {
 
   async change(s, body, mask) {
     if (mask.includes('annotations')) s.doc.annotations = body.annotations ?? {};
+    if (mask.some((m) => m.startsWith('scaling'))) {
+      s.doc.scaling = { ...s.doc.scaling, ...body.scaling };
+      this.log(`${s.name}: ${this.kept(s) ? `${s.doc.scaling.minInstanceCount} kept going` : 'none kept going'}`);
+      if (this.kept(s)) for (const t of s.applied) if (t.percent > 0) void this.run(s, s.revisions.get(t.revision));
+      this.rest(s);
+    }
     let r = null;
     if (mask.includes('template') && JSON.stringify(body.template) !== JSON.stringify(s.doc.template)) {
       s.doc.template = body.template;
       r = this.make(s);
       this.log(`${s.name}: ${r.name} is ${body.template.containers[0].image}`);
+      this.rest(s);
       if (!(await this.run(s, r))) {
         s.failed = `Revision '${r.name}' is not ready and cannot serve traffic. The user-provided container failed to start and listen on the port defined provided by the PORT=${r.port} environment variable within the allocated timeout.`;
         throw new Error(s.failed);
@@ -207,19 +243,19 @@ export class Cloud {
     }
   }
 
-  runJob(name, args) {
+  runJob(name, args, e = { name: `${this.place}/jobs/${name}/executions/${name}-${Math.random().toString(36).slice(2, 7)}`, tries: 0 }) {
     const j = this.jobs[name];
-    const exec = `${PLACE}/jobs/${name}/executions/${name}-${Math.random().toString(36).slice(2, 7)}`;
-    const e = { name: exec };
-    this.executions.set(exec, e);
-    const child = spawn(j.command[0], [...j.command.slice(1), ...(args ?? j.args)], { cwd: j.cwd, env: { ...process.env, ...j.env, ...(this.images[j.image]?.env ?? {}) }, stdio: ['ignore', 'pipe', 'pipe'] });
+    this.executions.set(e.name, e);
+    const child = spawn(j.command[0], [...j.command.slice(1), ...(args ?? j.args)], { cwd: j.cwd, env: { ...process.env, ...given(j.env), ...(this.images[j.image]?.env ?? {}), CLOUD_RUN_TASK_ATTEMPT: String(e.tries) }, stdio: ['ignore', 'pipe', 'pipe'] });
     this.children.add(child);
     e.child = child;
-    e.said = '';
+    e.said ??= '';
     const hear = (d) => { e.said += d; for (const l of String(d).split('\n').filter(Boolean)) this.log(`  [${name}] ${l}`); };
     child.stdout.on('data', hear); child.stderr.on('data', hear);
     child.on('exit', (code) => {
       this.children.delete(child);
+      // (one that's stopped is started again, as many times as it's set up to be)
+      if (code !== 0 && e.tries < (j.retries ?? 0) && !this.ending) { e.tries++; this.log(`  [${name}] stopped (${code ?? 'killed'}): started again`); return void setTimeout(() => this.runJob(name, args, e), 500); }
       e.code = code; e.completionTime = new Date().toISOString();
       if (code === 0) e.succeededCount = 1; else e.failedCount = 1;
       e.done?.(code);
@@ -228,6 +264,7 @@ export class Cloud {
   }
 
   async admin(req, res) {
+    if (this.dead) return req.socket.destroy();
     const url = new URL(req.url, 'http://x');
     const parts = []; for await (const d of req) parts.push(d);
     const body = parts.length ? JSON.parse(Buffer.concat(parts)) : null;
@@ -243,6 +280,10 @@ export class Cloud {
       const { name, completionTime, succeededCount, failedCount } = this.executions.get(path);
       return say({ name, completionTime, succeededCount, failedCount });
     }
+    if ((m = /\/services\/(\w+)\/revisions\/([\w-]+)$/.exec(path))) {
+      const r = this.services[m[1]]?.revisions.get(m[2]);
+      return r ? say({ name: r.full, containers: r.template.containers }) : no(404, `Resource '${m[2]}' was not found`);
+    }
     if ((m = /\/services\/(\w+)$/.exec(path))) {
       const s = this.services[m[1]];
       if (!s) return no(404, `Resource '${m[1]}' was not found`);
@@ -254,9 +295,9 @@ export class Cloud {
     if ((m = /\/jobs\/(\w+)(:run)?$/.exec(path))) {
       const j = this.jobs[m[1]];
       if (!j) return no(404, `Resource '${m[1]}' was not found`);
-      if (m[2]) { const e = this.runJob(m[1], body?.overrides?.containerOverrides?.[0]?.args); return say({ name: `${PLACE}/operations/run`, metadata: { name: e.name } }); }
+      if (m[2]) { const e = this.runJob(m[1], body?.overrides?.containerOverrides?.[0]?.args); return say({ name: `${this.place}/operations/run`, metadata: { name: e.name } }); }
       if (req.method === 'PATCH') { j.image = body.template.template.containers[0].image; return say(this.begin(async () => {})); }
-      return say({ name: `${PLACE}/jobs/${m[1]}`, template: { template: { containers: [{ image: j.image }] } } });
+      return say({ name: `${this.place}/jobs/${m[1]}`, template: { template: { containers: [{ image: j.image }] } } });
     }
     return no(404, 'Not found');
   }

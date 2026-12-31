@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics;
+using Tyrebiter.Api.Cities;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Endpoints;
 using Tyrebiter.Api.Services;
@@ -23,6 +24,8 @@ public static class LiveServer
         Stop(builder.Services);
         builder.Services.Configure<DbOptions>(config.GetSection("Db"));
         builder.Services.AddSingleton<DbPools>();
+        // (whether its database is only the other city's copy: it changes nothing, but it writes down what it's counted)
+        builder.Services.AddCity(config);
         builder.Services.Configure<PulseOptions>(config.GetSection("Pulse"));
         builder.Services.AddHostedService<DbPulse>();
         builder.Services.AddSingleton<VersionNumbers>();
@@ -49,6 +52,7 @@ public static class LiveServer
         });
         app.MapGet("/healthz", () => Results.Text("ok")).ExcludeFromDescription();
         app.MapGet("/healthz/ready", () => Results.Text("ready")).ExcludeFromDescription();
+        app.MapCity();
         VersionEndpoints.MapVersion(app);
         app.MapLiveEndpoints();
         return app;

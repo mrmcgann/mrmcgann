@@ -24,6 +24,7 @@ internal static class Busy
     public static Task AnswerAsync(HttpContext ctx, Exception e)
     {
         if (e is StripeNoAnswerException s) return StripeAsync(ctx, s);
+        if (e is DbBusyException { Trouble: Trouble.Moving }) return MovingAsync(ctx);
         var why = e is DbBusyException b ? b.Trouble switch
         {
             Trouble.Full => "Every connection to the database was in use",
@@ -39,6 +40,18 @@ internal static class Busy
         var req = ctx.Request;
         if (e is not DbBusyException { MayBeDone: true } || HttpMethods.IsGet(req.Method) || HttpMethods.IsHead(req.Method)) return ctx.Response.WriteAsJsonAsync(new { error = AppConfig.Busy, code = "busy" });
         return ctx.Response.WriteAsJsonAsync(new { error = AppConfig.Once(req.Headers.ContainsKey(Once.Header) ? "unsure" : "unknown"), code = "busy", unsure = true });
+    }
+
+    /// <summary>
+    /// Nothing can be changed in this city just now: everyone's being moved to the other one, or to this one (Cities/InCharge.cs). It wasn't done,
+    /// so their page sends it again by itself for a while. Nothing's recorded: whoever's moving them is writing it all down.
+    /// </summary>
+    public static Task MovingAsync(HttpContext ctx)
+    {
+        ctx.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        ctx.Response.Headers.RetryAfter = "5";
+        ctx.Response.Headers.CacheControl = "no-store";
+        return ctx.Response.WriteAsJsonAsync(new { error = AppConfig.Moving, code = "busy" });
     }
 
     /// <summary>

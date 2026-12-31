@@ -4,6 +4,9 @@
 //   node tests/breaks/edge.mjs            on 8090, the API at 127.0.0.1:5080, the website at :4300 and live prices at :5090
 //   EDGE=8091 API=127.0.0.1:5081 WEB=127.0.0.1:4301 LIVE=127.0.0.1:5091 node tests/breaks/edge.mjs
 //
+// With a second city (CITIES, where each city's three are: the backup city's rehearsal, tests/cities), everyone's sent to the one it was last
+// told is in charge, as the list Fastly keeps says:  curl -X MOVE 127.0.0.1:8091/melbourne
+//
 // What it did is in each answer: X-Edge says "kept", "kept, being renewed", "asked", "old copy" or "our page". It forgets
 // everything it's kept when it's told to:  curl -X PURGE 127.0.0.1:8090/
 import http from 'node:http';
@@ -17,6 +20,8 @@ const words = tf.match(/synthetic \{"(\{ "error".*? \})"\};/)[1];
 const seconds = (name) => Number(tf.match(new RegExp(`name\\s+= "${name}"\\n\\s+address[\\s\\S]*?first_byte_timeout\\s+= (\\d+)`))[1]);
 const WAIT = { api: seconds('api'), web: seconds('web'), live: seconds('live'), old: Number(tf.match(/bereq\.first_byte_timeout = (\d+)s/)[1]) * 1000 };
 
+const CITIES = JSON.parse(process.env.CITIES || 'null'); // { sydney: { api, web, live }, melbourne: { … } }
+let inCharge = CITIES && Object.keys(CITIES)[0];
 const SECRET = process.env.EDGE_SECRET || ''; // what the API and live prices know a request that came through here by
 const kept = new Map(); // key → { status, headers, body, at, ttl, swr, sie, age }
 const asking = new Map();
@@ -27,7 +32,7 @@ function origin(req, body, wait) {
   const to = /^\/api\/live(\?|$)/.test(req.url) ? 'live' : /^\/(api|go|c)\//.test(req.url) ? 'api' : 'web';
   return new Promise((ok, no) => {
     const headers = { ...req.headers, 'x-forwarded-proto': 'http', 'x-forwarded-host': req.headers.host, 'x-received': String(req.received), ...(SECRET ? { 'x-edge-secret': SECRET } : {}) };
-    const up = http.request({ ...{ api: API, web: WEB, live: LIVE }[to], path: req.url, method: req.method, headers }, (r) => {
+    const up = http.request({ ...(CITIES ? at(CITIES[inCharge][to]) : { api: API, web: WEB, live: LIVE }[to]), path: req.url, method: req.method, headers }, (r) => {
       clearTimeout(late);
       const parts = [];
       r.on('data', (d) => parts.push(d)).on('error', no).on('end', () => ok({ status: r.statusCode, headers: r.headers, body: Buffer.concat(parts) }));
@@ -74,6 +79,7 @@ function ask(req, key, wait) {
 http.createServer(async (req, res) => {
   req.received = Date.now();
   if (req.method === 'PURGE') return kept.clear(), res.end('forgotten\n');
+  if (req.method === 'MOVE') return CITIES?.[req.url.slice(1)] ? (inCharge = req.url.slice(1), res.end(`${inCharge}\n`)) : res.writeHead(404).end();
   const parts = [];
   for await (const d of req) parts.push(d);
   const get = req.method === 'GET' || req.method === 'HEAD';

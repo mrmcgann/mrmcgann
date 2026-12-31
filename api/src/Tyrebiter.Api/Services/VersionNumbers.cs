@@ -18,7 +18,7 @@ namespace Tyrebiter.Api.Services;
 /// goes that this server's still here (version_servers): one that goes without having been told to has stopped by itself. The website's
 /// servers send theirs here to be written with ours.
 /// </summary>
-public sealed partial class VersionNumbers(DbPools pools, IConfiguration config, ILogger<VersionNumbers> log) : BackgroundService
+public sealed partial class VersionNumbers(DbPools pools, IConfiguration config, ILogger<VersionNumbers> log, Cities.InCharge? city = null) : BackgroundService
 {
     private const string UpdaterAgent = "Tyrebiter-Update", WarmupAgent = "Tyrebiter-Warmup";
 
@@ -52,12 +52,12 @@ public sealed partial class VersionNumbers(DbPools pools, IConfiguration config,
     private Slot At(long at, string service, string version) => slots.GetOrAdd((at / 10 * 10, service, version), static (_) => new Slot());
 
     /// <summary>Our own looking isn't people: the health checks, the clock, the watchers, what the servers tell each other, a version being tried.</summary>
-    private static bool Ours(HttpContext ctx)
+    internal static bool Ours(HttpContext ctx)
     {
         var p = ctx.Request.Path;
         if (p.StartsWithSegments("/healthz") || p.StartsWithSegments("/api/cron") || p.StartsWithSegments("/api/health") || p.StartsWithSegments("/api/watcher") || p.StartsWithSegments("/api/errors") || p.StartsWithSegments("/api/numbers")) return true;
         var agent = ctx.Request.Headers.UserAgent.ToString();
-        return agent.StartsWith(UpdaterAgent, StringComparison.Ordinal) || agent.StartsWith(WarmupAgent, StringComparison.Ordinal);
+        return agent.StartsWith(UpdaterAgent, StringComparison.Ordinal) || agent.StartsWith(WarmupAgent, StringComparison.Ordinal) || agent.StartsWith(Cities.CityServers.Agent, StringComparison.Ordinal);
     }
 
     /// <summary>Counts each answer once it's been given.</summary>
@@ -121,6 +121,8 @@ public sealed partial class VersionNumbers(DbPools pools, IConfiguration config,
 
     public async Task SaveAsync()
     {
+        // (a city that isn't in charge can't write any: what's been counted there waits, an hour's worth at most)
+        if (city is { MayChange: false }) return;
         var taken = new List<((long At, string Service, string Version) Key, Slot S)>();
         foreach (var key in slots.Keys)
             if (slots.TryRemove(key, out var s)) taken.Add((key, s));

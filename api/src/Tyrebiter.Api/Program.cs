@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using Tyrebiter.Api;
+using Tyrebiter.Api.Backups;
+using Tyrebiter.Api.Cities;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Endpoints;
 using Tyrebiter.Api.Maps;
@@ -37,6 +39,20 @@ if (args is [UpdateJob.Name, var command, .. var given] && UpdateJob.Commands.Co
     return;
 }
 
+// And the jobs that look after the backup city and the backups (Cities/CityJob.cs, Backups/BackupJob.cs; infra/cities.tf).
+if (args is [CityJob.Name, var cityCommand, .. var cityGiven] && CityJob.Commands.Contains(cityCommand))
+{
+    var how = new ConfigurationBuilder().AddEnvironmentVariables().AddCommandLine(cityGiven).Build();
+    Environment.ExitCode = await CityJob.RunAsync(cityCommand, how, Console.WriteLine);
+    return;
+}
+if (args is [BackupJob.Name, var backupCommand, .. var backupGiven] && BackupJob.Commands.Contains(backupCommand))
+{
+    var how = new ConfigurationBuilder().AddEnvironmentVariables().AddCommandLine(backupGiven).Build();
+    Environment.ExitCode = await BackupJob.RunAsync(backupCommand, how, Console.WriteLine);
+    return;
+}
+
 // CI's question to the image before it's used: can it draw our map pictures (Skia's library and the lettering are in it)?
 if (args is ["draw-check"])
 {
@@ -61,6 +77,8 @@ if (LiveServer.Wanted(config))
 LiveServer.Stop(builder.Services);
 builder.Services.Configure<DbOptions>(config.GetSection("Db"));
 builder.Services.AddSingleton<DbPools>();
+// which city's in charge, when there are two (Cities/InCharge.cs, migration 179): nothing's changed in the other one
+builder.Services.AddCity(config);
 builder.Services.AddSingleton<Db>();
 // a listing that changes is on every screen that shows it a moment later (Data/LiveTeller.cs; Services/LiveHub.cs answers them:
 // here in development and the tests, and in production on a service of its own, so nothing here listens until somebody asks it)
@@ -337,6 +355,8 @@ if (config["Update:Project"] is { Length: > 0 })
     builder.Services.AddSingleton<IUpdateStart>((sp) => new CloudUpdateStart(sp.GetRequiredService<IHttpClientFactory>().CreateClient("updates"), sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<UpdateOptions>>()));
 else builder.Services.AddSingleton<IUpdateStart, NoUpdateStart>();
 builder.Services.AddSingleton<UpdateStarter>();
+// the backup city (migration 179): the jobs that keep it ready, move everyone and look after the backups
+builder.Services.AddCityJobs(config);
 // the background blur for 360° spins (migration 144; register section 93): Google Cloud Vision's object localization,
 // signed in as the API's own service account (Vision__On "true" from Terraform once vision.googleapis.com is enabled;
 // Vision__ServiceAccount, a key's JSON, only off Google Cloud). Without it, the blur isn't offered.
@@ -581,6 +601,8 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
+// nothing's taken in a city that isn't in charge (Cities/CityServices.cs)
+app.UseCity();
 // a press sent again (its answer never came back) gets the first one's answer, and is never done twice (Endpoints/Once.cs)
 app.UseOnce();
 
@@ -607,6 +629,7 @@ app.Use(async (ctx, next) =>
 // that it's running, and (as it starts) that it has what it needs to take visitors
 app.MapGet("/healthz", () => Results.Text("ok")).ExcludeFromDescription();
 app.MapGet("/healthz/ready", (Warmup w) => w.Ready ? Results.Text("ready") : Results.Text("getting ready", statusCode: StatusCodes.Status503ServiceUnavailable)).ExcludeFromDescription();
+app.MapCity();
 app.MapVersionEndpoints();
 app.MapPublicEndpoints();
 app.MapLiveEndpoints();

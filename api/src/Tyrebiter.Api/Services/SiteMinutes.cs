@@ -11,10 +11,13 @@ namespace Tyrebiter.Api.Services;
 /// answered at all. Written every few seconds, and kept here while the database is away, so an outage is known about
 /// afterwards: auctions that were due to close in it get more time (<c>outage_check()</c>, before anything closes).
 /// </summary>
-public sealed class SiteMinutes(Db db, Microsoft.Extensions.Options.IOptions<PulseOptions> options, ILogger<SiteMinutes> log) : BackgroundService
+public sealed class SiteMinutes(Db db, Microsoft.Extensions.Options.IOptions<PulseOptions> options, ILogger<SiteMinutes> log, Cities.InCharge? city = null) : BackgroundService
 {
     /// <summary>The most minutes kept while there's no writing them: three days.</summary>
     private const int Most = 3 * 24 * 60;
+
+    /// <summary>How many minutes are kept in a city that isn't in charge.</summary>
+    private const int Standing = 30;
 
     private sealed class Minute
     {
@@ -64,6 +67,8 @@ public sealed class SiteMinutes(Db db, Microsoft.Extensions.Options.IOptions<Pul
         foreach (var at in minutes.Keys.Order())
             if (minutes.TryRemove(at, out var m)) taken.Add((at, m));
         if (taken.Count == 0) return;
+        // a city that isn't in charge has no say in it. (One that's about to be keeps its last few minutes: people were sent here, and couldn't bid.)
+        if (city is { MayChange: false }) taken = [.. taken.Where((x) => x.At > DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60 - Standing)];
         try
         {
             await db.ScalarAsync(Caller.Service, "select site_minutes_save($1)::text", [Db.Json(JsonSerializer.Serialize(taken.Select((x) => new object[]

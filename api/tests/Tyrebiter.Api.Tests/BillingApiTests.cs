@@ -222,7 +222,7 @@ public sealed class BillingApiTests(ApiFactory api)
         Assert.Equal(1, (long)ran["debits"]!);
         var charge = stripe.Charges.Single();
         Assert.Equal(((long)(total * 100), "direct_debit", "pm_becs_1", "mandate_1", "billing"), (charge.AmountCents, charge.Kind, charge.PaymentMethodId, charge.MandateId, charge.Metadata["kind"]));
-        Assert.StartsWith("billing-debit-", charge.IdempotencyKey, StringComparison.Ordinal);
+        Assert.StartsWith("billing-auto:", charge.IdempotencyKey, StringComparison.Ordinal);
         await invoicing.RunAsync(dueDay.AddMinutes(5), askStripe: false);
         Assert.Single(stripe.Charges);
         Assert.Equal("processing", (string?)await api.Database.RunAsync("select status from billing_payments where account_id = (select id from billing_accounts where user_id = $1)", biz));
