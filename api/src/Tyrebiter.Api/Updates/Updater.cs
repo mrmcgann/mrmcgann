@@ -491,7 +491,7 @@ public sealed class Updater(CloudRun cloud, IUpdateRecord record, Tries tries, U
                     {
                         var now = await cloud.CountedAsync(service, Revision("new", service)!, from, Now, ct);
                         var was = await cloud.CountedAsync(service, Revision("old", service)!, together ? from : Started.AddMinutes(-60), together ? Now : Started, ct);
-                        if (Verdict.Failing(now, was, together) is { } why) throw new PutBackException($"{Upper(Name(service))}, as Google counts it: {why}.{Verdict.Uncounted(now.Failed, own.GetValueOrDefault(service))}");
+                        if (Verdict.Failing(now, was, together) is { } why) throw new PutBackException($"{Upper(Name(service))}, as Google counts it: {why}.{Verdict.Uncounted(own.GetValueOrDefault(service))}");
                     }
                     catch (CloudException e)
                     {

@@ -188,7 +188,7 @@ const REHEARSALS = {
     images: { 'api:new': { env: { RELEASE: NEW, ...faulty('crash=16') } } },
     async go(s) { await s.ship(); await s.over(); },
     // (by what goes with each server that stops, which only Google can count, or by the servers that have gone: whichever's seen first)
-    wants: { status: ['undone', 'stopped'], on: OLD, wrong: 60, why: /as Google counts it.*haven't counted (?:any|most) of them|stopping by itself/, stops: true },
+    wants: { status: ['undone', 'stopped'], on: OLD, wrong: 60, why: /as Google counts it|stopping by itself/, stops: true },
   },
   newfault: {
     title: 'One where something new goes wrong behind answers that look fine',
