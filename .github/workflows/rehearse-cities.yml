@@ -54,7 +54,8 @@ concurrency:
 jobs:
   rehearse:
     name: Cities, rehearsed
-    runs-on: ubuntu-latest
+    # (each city has a PostgreSQL of its own, the one we run for real: this is the machine that has that one on it)
+    runs-on: ubuntu-24.04
     timeout-minutes: 75
     services:
       postgres:

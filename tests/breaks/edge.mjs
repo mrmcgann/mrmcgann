@@ -79,7 +79,11 @@ function ask(req, key, wait) {
 http.createServer(async (req, res) => {
   req.received = Date.now();
   if (req.method === 'PURGE') return kept.clear(), res.end('forgotten\n');
-  if (req.method === 'MOVE') return CITIES?.[req.url.slice(1)] ? (inCharge = req.url.slice(1), res.end(`${inCharge}\n`)) : res.writeHead(404).end();
+  if (req.method === 'MOVE') {
+    const to = Object.keys(CITIES ?? {}).find((c) => req.url === `/${c}`);
+    if (to) inCharge = to;
+    return res.writeHead(to ? 204 : 404).end();
+  }
   const parts = [];
   for await (const d of req) parts.push(d);
   const get = req.method === 'GET' || req.method === 'HEAD';

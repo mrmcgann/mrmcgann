@@ -59,7 +59,7 @@ export class Google {
   constructor({ port, cities, work, project = 'rehearsal', log = () => {}, edge, cron, switchMs = 1500 }) {
     Object.assign(this, { port, cities, work, project, log, edge, cron, switchMs });
     this.clusters = new Map(); this.backups = new Map(); this.operations = new Map(); this.objects = new Map(); this.secrets = new Map(); this.jobs = new Map(); this.asked = [];
-    this.next = 5450;
+    this.next = 5450; this.taken = 0;
   }
 
   at(region) { return Object.keys(this.cities).find((c) => this.cities[c].region === region); }
@@ -228,7 +228,7 @@ export class Google {
       const c = this.clusters.get(`${from}/${cluster}`);
       if (!c) return no(404, 'Cluster not found');
       return say(this.begin(`a backup of ${from}/${cluster} is kept in ${region} as ${q.get('backupId')}`, async () => {
-        const dir = `${this.work}/backup-${q.get('backupId')}`;
+        const dir = `${this.work}/kept-${++this.taken}`;
         fs.rmSync(dir, { recursive: true, force: true });
         await pg('pg_basebackup', ['-h', '127.0.0.1', '-p', String(c.postgres.port), '-U', 'postgres', '-D', dir, '-X', 'stream', '-c', 'fast']);
         this.backups.set(name, { name, region, dir, clusterName: body.clusterName, displayName: body.displayName, createTime: new Date().toISOString(), sizeBytes: '65000000' });
@@ -287,7 +287,8 @@ export class Google {
     if (method === 'GET') return c.postgres ? say(this.machine(key)) : no(404, 'Instance not found');
     if (method === 'PATCH') return say(this.begin(`${key} is made ${body.machineConfig.cpuCount} processors`, async () => { await sleep(300); c.cpus = body.machineConfig.cpuCount; c.availability = body.availabilityType ?? c.availability; }));
     return say(this.begin(`${key}'s machine is made`, async () => {
-      const port = this.next++, dir = `${this.work}/${key.replace('/', '-')}`;
+      // (each in a folder of our own naming: what it's called was typed by whoever asked for it)
+      const port = this.next++, dir = `${this.work}/at-${port}`;
       fs.rmSync(dir, { recursive: true, force: true });
       if (c.copyOf) {
         const [, region, of] = /\/locations\/([^/]+)\/clusters\/(.+)$/.exec(c.copyOf);
