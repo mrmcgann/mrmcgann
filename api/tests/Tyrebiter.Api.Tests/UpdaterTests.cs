@@ -235,6 +235,59 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
         Assert.Equal(("api-1 100", "web-1 100"), (cloud.On("api"), cloud.On("web")));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFewThatFailAtEachShareAddUpAndWhoeverCarriesOnKnowsOfThem(bool stops)
+    {
+        await using var first = Record();
+        await using var second = Record();
+        using var cloud = new FakeCloud();
+        await AskAsync(first);
+        var (on, going) = (0, true);
+        cloud.Sent = (service, share) =>
+        {
+            if (service == "api") on = share;
+            return stops && going && service == "live" && share == 25 ? throw new Stopped() : Task.CompletedTask;
+        };
+        // two of fourteen fail while 5 in a hundred are on it, and three of about forty after that: neither's enough to go by alone
+        var hour = DateTimeOffset.UtcNow.AddMinutes(-30);
+        Answers? Said(string version, DateTimeOffset from, DateTimeOffset? to) => from < hour ? null : (to is null ? on : 5, version) switch
+        {
+            (5, "api-2") => Of(14, 2), (5, "api-1") => Of(314, 0), (>= 25, "api-2") => Of(40, 3), (>= 25, "api-1") => Of(60, 0), _ => null,
+        };
+        if (stops)
+        {
+            await Assert.ThrowsAsync<Stopped>(() => RunAsync(cloud, new Lost(first, () => false, answers: Said)));
+            going = false;
+            await api.Database.RunAsync("update updates set seen_at = now() - interval '2 minutes'");
+        }
+        Assert.Equal(1, await RunAsync(cloud, new Lost(second, () => false, answers: Said)));
+        Assert.Equal(("undone", "The API: 5 of its 54 answers have failed since anybody was sent to it (9.3%), and 0 of 374 of the version before's (none)."), ((await LastAsync()).Status, (await LastAsync()).Why));
+        // (it goes on to the next share it was going to have, and no further)
+        Assert.Equal(stops ? "api new 50" : "api new 25", cloud.Did.Last((d) => d.StartsWith("api new", StringComparison.Ordinal) && !d.EndsWith(" 0", StringComparison.Ordinal)));
+        Assert.Equal(("api-1 100", "live-1 100"), (cloud.On("api"), cloud.On("live")));
+    }
+
+    /// <summary>The same as Google counts it; and its own servers are only said to have counted none when they've counted none at any share.</summary>
+    [Theory]
+    [InlineData(0, " Its own servers had counted none of those, which is how it looks when they stop half way.")]
+    [InlineData(1, "")]
+    public async Task AFewThatGoogleCountsAtEachShareAddUpToo(int own, string more)
+    {
+        await using var record = Record();
+        using var cloud = new FakeCloud();
+        await AskAsync(record);
+        (cloud.Counted[("api", "api-1")], cloud.Counted[("api", "api-2")]) = ((300, 0), (20, 2));
+        var on = 0;
+        cloud.Sent = (service, share) => { if (service == "api") on = share; return Task.CompletedTask; };
+        var hour = DateTimeOffset.UtcNow.AddMinutes(-30);
+        Answers? Said(string version, DateTimeOffset from, DateTimeOffset? to) => from < hour || version != "api-2" ? null : on == 5 || to is not null ? Of(14, own) : Of(40, 0);
+        Assert.Equal(1, await RunAsync(cloud, new Lost(record, () => false, answers: Said), Options(new Pace { Settle = 0, Look = 0, Least = 0, Asked = 0, Most = 1, AfterDatabase = 0, Watch = 0, Poll = 1, Lost = 5, Database = 20, Start = 20, Counted = 0 })));
+        Assert.Equal(("undone", $"The API, as Google counts it: 4 of its 40 answers have failed since anybody was sent to it (10%), and 0 of 600 of the version before's (none).{more}"), ((await LastAsync()).Status, (await LastAsync()).Why));
+        Assert.DoesNotContain("api new 50", cloud.Did);
+    }
+
     [Fact]
     public async Task OneServerThatStopsByItselfOrBothVersionsDoingItIsNobodysFault()
     {
@@ -418,14 +471,14 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
     }
 
     /// <summary>Our own record, out of reach from the moment <paramref name="lost"/> says so; how many of a version's servers have stopped by themselves; and what time it says it is.</summary>
-    private sealed class Lost(UpdateRecord real, Func<bool> lost, Func<string, int>? gone = null, Func<DateTimeOffset, Task<DateTimeOffset>>? clock = null) : IUpdateRecord
+    private sealed class Lost(UpdateRecord real, Func<bool> lost, Func<string, int>? gone = null, Func<DateTimeOffset, Task<DateTimeOffset>>? clock = null, Func<string, DateTimeOffset, DateTimeOffset?, Answers?>? answers = null) : IUpdateRecord
     {
         private T Reach<T>(Func<T> ask) => lost() ? throw new NpgsqlException("connection refused") : ask();
         public Task<JsonObject> AskAsync(JsonObject what, CancellationToken ct) => Reach(() => real.AskAsync(what, ct));
         public Task<JsonObject> TakeAsync(CancellationToken ct) => Reach(() => real.TakeAsync(ct));
         public Task<(bool Undo, string? Why)> SawAsync(long id, string? step, int? share, JsonObject? state, string? tookOver, IReadOnlyList<Happened> happened, CancellationToken ct) => Reach(() => real.SawAsync(id, step, share, state, tookOver, happened, ct));
         public Task EndAsync(long id, string status, string? why, CancellationToken ct) => Reach(() => real.EndAsync(id, status, why, ct));
-        public Task<Answers> AnswersAsync(string service, string version, DateTimeOffset from, DateTimeOffset? to, CancellationToken ct) => Reach(() => real.AnswersAsync(service, version, from, to, ct));
+        public Task<Answers> AnswersAsync(string service, string version, DateTimeOffset from, DateTimeOffset? to, CancellationToken ct) => Reach(() => answers?.Invoke(version, from, to) is { } said ? Task.FromResult(said) : real.AnswersAsync(service, version, from, to, ct));
         public Task<int> GoneAsync(string service, string version, DateTimeOffset from, CancellationToken ct) => Reach(() => gone is null ? real.GoneAsync(service, version, from, ct) : Task.FromResult(gone(version)));
         public Task<JsonArray> FaultsAsync(string release, DateTimeOffset from, CancellationToken ct) => Reach(() => real.FaultsAsync(release, from, ct));
         public Task<string?> DatabaseSaidAsync(DateTimeOffset from, CancellationToken ct) => Reach(() => real.DatabaseSaidAsync(from, ct));
@@ -528,10 +581,11 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
         Assert.Contains(said, (s) => s.StartsWith("Google didn't answer", StringComparison.Ordinal));
     }
 
+    private static Answers Of(long asked, long failed, int slot = 1) => new(asked, failed, [.. Enumerable.Range(0, 10).Select((i) => i == slot ? asked - failed : 0L)]);
+
     [Fact]
     public void AVersionIsBlamedOnlyForWhatItsMoreLikelyToHaveDoneThanNot()
     {
-        static Answers Of(long asked, long failed, int slot = 1) => new(asked, failed, [.. Enumerable.Range(0, 10).Select((i) => i == slot ? asked - failed : 0L)]);
         // a few of a few hundred, where the one before has had none in thousands
         Assert.NotNull(Verdict.Failing(Of(300, 4), Of(5700, 0)));
         // three might be anything; so might nine when the one before's having a bad moment too
@@ -556,6 +610,24 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
         Assert.NotNull(Verdict.Failing(Of(5000, 60), Of(5000, 5), together: false));
         // nobody's asked it anything
         Assert.Null(Verdict.Failing(Answers.None, Of(5000, 5)));
+
+        // two with a few people on it and three with more: neither would do alone, and together they're five of nobody else's
+        Assert.Null(Verdict.Failing(Of(14, 2), Of(314, 0)));
+        Assert.Null(Verdict.Failing(Of(32, 3), Of(128, 0)));
+        Assert.NotNull(Verdict.Failing([(Of(32, 3), Of(128, 0)), (Of(14, 2), Of(314, 0))]));
+        // three altogether is still nobody's fault
+        Assert.Null(Verdict.Failing([(Of(32, 1), Of(128, 0)), (Of(14, 2), Of(314, 0))]));
+        // a bad moment for both once half of everyone was on it: not its doing, though all of it in one heap would say so
+        Assert.NotNull(Verdict.Failing(Of(600, 40), Of(2400, 38)));
+        Assert.Null(Verdict.Failing([(Of(500, 40), Of(500, 38)), (Of(100, 0), Of(1900, 0))]));
+        // (nor with thousands of them, which are worked out another way)
+        Assert.Null(Verdict.Failing([(Of(50_000, 2_010), Of(50_000, 1_990)), (Of(1_000, 0), Of(19_000, 0))]));
+        Assert.NotNull(Verdict.Failing([(Of(50_000, 2_310), Of(50_000, 1_990)), (Of(1_000, 0), Of(19_000, 0))]));
+        // next to nothing to hold it to
+        Assert.Null(Verdict.Failing([(Of(30, 5), Of(30, 0)), (Of(5, 1), Of(60, 0))]));
+        Assert.Equal(Verdict.AtLeastOf(3, 7, 0.5), Verdict.AtLeastOf(3, [(4, 0.5), (3, 0.5)]), 9);
+        Assert.Equal(0.25 * 0.1, Verdict.AtLeastOf(3, [(2, 0.5), (1, 0.1)]), 9);
+        Assert.InRange(Verdict.AtLeastOf(1_300, [(2_000, 0.5), (1_000, 0.3)]), 0.49, 0.52);
 
         Assert.Null(Verdict.Slower(Of(300, 0, 1), Of(5000, 0, 1)));
         Assert.Null(Verdict.Slower(Of(39, 0, 6), Of(5000, 0, 1)));

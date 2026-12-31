@@ -13,6 +13,7 @@ import { SITE_FILE, SITE_FILE_KEPT, siteFileType } from '@/lib/siteFiles';
 import { statusPageFor } from '@/lib/steady';
 import { TROUBLE_SCRIPT, troublePage } from '@/lib/troublePage';
 import type { Drawing } from './app/core/steady';
+import { hold } from './connections';
 import { KeptPages, onlySaysWhereNext, squeezed, type Page } from './kept';
 import { Numbers } from './numbers';
 
@@ -253,6 +254,7 @@ function listen() {
     if (error) throw error;
     console.log(`Tyrebiter website listening on http://localhost:${port}`);
   });
+  const stop = hold(server);
   void numbers.save();
   setInterval(() => void numbers.save(), 5_000).unref();
   // told to stop (a new version, or fewer needed): what's being drawn is finished first, and what's been counted sent
@@ -260,8 +262,7 @@ function listen() {
     numbers.told = true;
     void numbers.save(1_000);
     const go = () => void numbers.save(1_000).finally(() => process.exit(0));
-    server.close(go);
-    server.closeIdleConnections();
+    stop(go);
     setTimeout(go, 8_000).unref();
   });
 }

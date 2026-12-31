@@ -91,6 +91,22 @@ public static class Verdict
         return $"{Count(now.Failed)} of its {Count(now.Asked)} answers failed ({Share(now)}), and {Count(before.Failed)} of {Count(before.Asked)} of the version before's ({Share(before)})";
     }
 
+    /// <summary>
+    /// The same of everything since anybody was sent to it, or null: two that failed while a few people were on it, and three once more were,
+    /// are five. Each of its shares is held to its own minutes, and only what failed is added up: how much of the asking it's had changes from
+    /// one to the next, so a bad moment both had while half of everyone was on it would look like its doing with all of it in one heap.
+    /// </summary>
+    public static string? Failing(IReadOnlyCollection<(Answers Now, Answers Before)> shares)
+    {
+        var (now, before) = (Added(shares.Select((s) => s.Now)), Added(shares.Select((s) => s.Before)));
+        if (now.Failed < Few || now.Failed * 10_000 < now.Asked * Trifling || before.Asked < ToGoBy) return null;
+        var failures = shares.Where((s) => s.Now.Failed + s.Before.Failed > 0).Select((s) => (s.Now.Failed + s.Before.Failed, (double)s.Now.Asked / (s.Now.Asked + s.Before.Asked)));
+        if (AtLeastOf(now.Failed, [.. failures]) >= Sure) return null;
+        return $"{Count(now.Failed)} of its {Count(now.Asked)} answers have failed since anybody was sent to it ({Share(now)}), and {Count(before.Failed)} of {Count(before.Asked)} of the version before's ({Share(before)})";
+    }
+
+    private static Answers Added(IEnumerable<Answers> all) => all.Aggregate(Answers.None, static (sum, a) => sum with { Asked = sum.Asked + a.Asked, Failed = sum.Failed + a.Failed });
+
     /// <summary>Why it's slower than the one before by more than anyone would put down to chance, or null.</summary>
     public static string? Slower(Answers now, Answers before, bool together = true)
     {
@@ -157,6 +173,33 @@ public static class Verdict
             choose += Math.Log((all - i) / (double)(i + 1));
         }
         return Math.Clamp(sum, 0, 1);
+    }
+
+    /// <summary>The same where they come in lots, each with a chance of its own.</summary>
+    public static double AtLeastOf(long times, IReadOnlyCollection<(long All, double Chance)> lots)
+    {
+        var all = lots.Sum((l) => l.All);
+        if (times <= 0) return 1;
+        if (times > all) return 0;
+        if (all > 2_000)
+        {
+            var (most, spread) = (lots.Sum((l) => l.All * l.Chance), lots.Sum((l) => l.All * l.Chance * (1 - l.Chance)));
+            return spread <= 0 ? (most >= times ? 1 : 0) : Normal((times - 0.5 - most) / Math.Sqrt(spread));
+        }
+        // how likely it is that so many have fallen that way, after each one
+        var so = new double[all + 1];
+        so[0] = 1;
+        var done = 0;
+        foreach (var (many, chance) in lots)
+            for (var i = 0; i < many; i++, done++)
+            {
+                for (var k = done; k >= 0; k--)
+                {
+                    so[k + 1] += so[k] * chance;
+                    so[k] *= 1 - chance;
+                }
+            }
+        return Math.Clamp(so.Skip((int)times).Sum(), 0, 1);
     }
 
     private static double Normal(double z)

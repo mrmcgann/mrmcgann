@@ -415,6 +415,12 @@ public sealed partial class Updater(CloudRun cloud, IUpdateRecord record, Tries 
             var held = (Environment.TickCount64 - began) / 1000;
             if (held >= least && (asked >= p.Asked || hurry || held >= p.Most)) break;
         }
+        // (what it's done with this many on it goes on counting once there are more)
+        if (share < 100)
+        {
+            var to = await NowAsync(ct);
+            foreach (var service in Changing(services)) Held(service).Add((JsonNode)new JsonArray(from.ToString("O", CultureInfo.InvariantCulture), to.ToString("O", CultureInfo.InvariantCulture)));
+        }
         await TellAsync(new Happened("look", $"{Held(began)} with {(share == 100 ? "everyone" : $"{share} in a hundred")} on it: {look.Words}", null, new JsonObject { ["share"] = share }));
     }
 
@@ -461,7 +467,10 @@ public sealed partial class Updater(CloudRun cloud, IUpdateRecord record, Tries 
                     was = together ? await record.AnswersAsync(service, Revision("old", service)!, since, null, ct) : await record.AnswersAsync(service, Revision("old", service)!, Started.AddMinutes(-60), Started, ct);
                     if (Verdict.Failing(now, was, together) is { } failing) throw new PutBackException($"{Upper(Name(service))}: {failing}.");
                 }
-                own[service] = now.Failed;
+                // (and since anybody was sent to it: a few that failed at each share are more than a few)
+                var each = await EachShareAsync(service, now, was, (version, a, b) => record.AnswersAsync(service, version, a, b, ct));
+                if (together && Verdict.Failing(each) is { } altogether) throw new PutBackException($"{Upper(Name(service))}: {altogether}.");
+                own[service] = each.Sum((s) => s.Now.Failed);
                 // (how long a price is waited for says nothing about how quick the live service is)
                 if (service != "live" && Verdict.Slower(now, was, together) is { } slower)
                 {
@@ -507,7 +516,9 @@ public sealed partial class Updater(CloudRun cloud, IUpdateRecord record, Tries 
                     {
                         var now = await cloud.CountedAsync(service, Revision("new", service)!, from, Now, ct);
                         var was = await cloud.CountedAsync(service, Revision("old", service)!, together ? from : Started.AddMinutes(-60), together ? Now : Started, ct);
-                        if (Verdict.Failing(now, was, together) is { } why) throw new PutBackException($"{Upper(Name(service))}, as Google counts it: {why}.{Verdict.Uncounted(own.GetValueOrDefault(service))}");
+                        var why = Verdict.Failing(now, was, together);
+                        if (together) why ??= Verdict.Failing(await EachShareAsync(service, now, was, (version, a, b) => cloud.CountedAsync(service, version, a, b, ct)));
+                        if (why is not null) throw new PutBackException($"{Upper(Name(service))}, as Google counts it: {why}.{Verdict.Uncounted(own.GetValueOrDefault(service))}");
                     }
                     catch (CloudException e)
                     {
@@ -525,6 +536,30 @@ public sealed partial class Updater(CloudRun cloud, IUpdateRecord record, Tries 
             say($"How it's doing can't be read just now: {e.Message}");
         }
         return least == long.MaxValue ? 0 : least;
+    }
+
+    /// <summary>
+    /// What it's answered at each share so far, and the version before with it: this one, and those before it, which are read again each time, as
+    /// some of what's done is only counted a while after (by Google, most of all).
+    /// </summary>
+    private async Task<List<(Answers Now, Answers Before)>> EachShareAsync(string service, Answers now, Answers was, Func<string, DateTimeOffset, DateTimeOffset, Task<Answers>> answered)
+    {
+        var shares = new List<(Answers, Answers)> { (now, was) };
+        foreach (var one in Held(service))
+        {
+            var (from, to) = (At(one![0]), At(one[1]));
+            shares.Add((await answered(Revision("new", service)!, from, to), await answered(Revision("old", service)!, from, to)));
+        }
+        return shares;
+        static DateTimeOffset At(JsonNode? x) => DateTimeOffset.Parse(x!.ToString(), CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>When it was held at each share so far, from and to: kept with where the update's up to, so whoever carries on with it knows.</summary>
+    private JsonArray Held(string service)
+    {
+        if (state["held"] is not JsonObject o) state["held"] = o = [];
+        if (o[service] is not JsonArray times) o[service] = times = [];
+        return times;
     }
 
     private DateTimeOffset Started => DateTimeOffset.Parse(state["started"]?.ToString() ?? Now.ToString("O", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);

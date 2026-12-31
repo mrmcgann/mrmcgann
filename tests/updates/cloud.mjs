@@ -88,7 +88,7 @@ export class Cloud {
   }
 
   listen(port, handle) {
-    const server = http.createServer(handle);
+    const server = http.createServer({ keepAliveTimeout: 620_000 }, handle); // (as long as Google's own)
     this.servers.push(server);
     return new Promise((ok) => server.listen(port, '127.0.0.1', ok));
   }

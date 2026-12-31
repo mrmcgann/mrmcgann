@@ -79,6 +79,12 @@ These were wrong in what we'd built, and wouldn't have been found by reading it:
   another so quickly that hardly anybody's told anything went wrong. Every server now says it's still here every few seconds, so two that
   go without having been told to are enough. Google counts what they took with them as failed, a few minutes later: when that's seen first
   and its own servers had counted none of them, why it was put back says so, and whoever has to mend it knows where to look.
+- **A few failures at each step were forgotten at the next.** Two of 14 while 5 in a hundred were on it, then three of 32 at 25: neither was
+  enough by itself, so half of everyone had it before it was put back. What it did at each step goes on counting now, each held to its own minutes.
+- **One page in 31,096 never came.** The website's server closed any connection that had been quiet for five seconds, and so did the stand-in
+  edge, which had done it at the very moment one was used again. Ours would have done the same to Google's front end. None of our servers
+  closes a quiet one first any more, and one that's told to stop says which answer's the last on each, so it's gone in a second and a half
+  where it had been seven.
 - **The same version handed over twice went up twice.**
 - **A search could be answered from a copy kept a moment before while a busy table was being changed.** The change waited up to a second for its
   turn, and everyone who wanted that table waited behind it. It now waits half a second, which is less than a search is given before that happens.

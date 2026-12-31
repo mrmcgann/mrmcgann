@@ -28,4 +28,11 @@ public sealed class HeadersTests(ApiFactory factory)
     {
         Assert.False(factory.Services.GetRequiredService<IOptions<KestrelServerOptions>>().Value.AddServerHeader);
     }
+
+    /// <summary>Google's load balancers keep a connection nobody's using for ten minutes, so it's never us that closes one as it's used again.</summary>
+    [Fact]
+    public void AQuietConnectionIsNeverClosedByUsFirst()
+    {
+        Assert.True(factory.Services.GetRequiredService<IOptions<KestrelServerOptions>>().Value.Limits.KeepAliveTimeout > TimeSpan.FromMinutes(10));
+    }
 }

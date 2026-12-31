@@ -61,8 +61,14 @@ if (args is ["draw-check"])
 }
 
 var builder = WebApplication.CreateBuilder(args);
-// The server never names itself in its answers (the reference site's don't either).
-builder.WebHost.ConfigureKestrel((o) => o.AddServerHeader = false);
+builder.WebHost.ConfigureKestrel((o) =>
+{
+    // The server never names itself in its answers (the reference site's don't either).
+    o.AddServerHeader = false;
+    // Whoever's in front of us keeps its connections open and asks again and again on each: never closed by us first, as now and then that
+    // would be the very moment one's used again, and what was asked would be lost (the website's: web/src/connections.ts)
+    o.Limits.KeepAliveTimeout = TimeSpan.FromSeconds(620);
+});
 var config = builder.Configuration;
 
 // This image as the live service, and nothing else (LiveServer.cs; infra/live.tf)

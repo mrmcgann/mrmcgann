@@ -17,7 +17,7 @@ export class Elsewhere {
   }
 
   async start() {
-    this.server = http.createServer((req, res) => void this.answer(req, res));
+    this.server = http.createServer({ keepAliveTimeout: 620_000 }, (req, res) => void this.answer(req, res));
     await new Promise((ok) => this.server.listen(this.port, '127.0.0.1', ok));
     return this;
   }

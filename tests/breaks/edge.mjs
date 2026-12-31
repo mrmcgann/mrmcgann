@@ -76,7 +76,8 @@ function ask(req, key, wait) {
   return mine;
 }
 
-http.createServer(async (req, res) => {
+// (a real one's in no hurry to close a connection, and whoever's here isn't a browser, which asks again by itself when one's closed as it's used)
+http.createServer({ keepAliveTimeout: 620_000 }, async (req, res) => {
   req.received = Date.now();
   if (req.method === 'PURGE') return kept.clear(), res.end('forgotten\n');
   if (req.method === 'MOVE') {
