@@ -48,7 +48,9 @@ public sealed class ErrorReports(Db db, IConfiguration config, ILogger<ErrorRepo
     }
 
     /// <summary>The release this server runs (the commit CI built it from), as the website's release().</summary>
-    public string Release => config["Release"] is { Length: > 0 } r ? (r.Length > 7 ? r[..7] : r) : "local";
+    public string Release => ReleaseOf(config);
+
+    public static string ReleaseOf(IConfiguration config) => config["Release"] is { Length: > 0 } r ? (r.Length > 7 ? r[..7] : r) : "local";
 
     public async Task<JsonNode?> ReportAsync(ErrorReport r)
     {

@@ -41,6 +41,7 @@ export const STAFF_ROUTES: Routes = [
   { path: 'seo', loadComponent: () => import('./seo').then((m) => m.AdminSeoPage) },
   { path: 'health', loadComponent: () => import('./health').then((m) => m.AdminHealthPage) },
   { path: 'health/errors/:id', loadComponent: () => import('./health-error').then((m) => m.AdminHealthErrorPage) },
+  { path: 'updates', loadComponent: () => import('./updates').then((m) => m.AdminUpdatesPage) },
   { path: 'on-call', loadComponent: () => import('./on-call').then((m) => m.AdminOnCallPage) },
   { path: 'site-status', loadComponent: () => import('./site-status').then((m) => m.AdminSiteStatusPage) },
   { path: 'api-apps', loadComponent: () => import('./api-apps').then((m) => m.AdminApiAppsPage) },

@@ -62,6 +62,7 @@ public static partial class AdminEndpoints
         MapChecks(app);
         MapPatterns(app);
         MapOnCall(app);
+        MapUpdates(app);
         MapAds(app);
         MapStaff(app);
         MapChats(app);
@@ -445,6 +446,10 @@ public static partial class AdminEndpoints
                     return await StatusNoticeAsync(ctx, b);
                 case "outages":
                     return await OutagesAsync(ctx, db, who, b);
+
+                // ---- Updates: held, sent now or put back (migration 178; AdminEndpoints.Updates.cs) ----
+                case "update-hold" or "update-now" or "update-undo":
+                    return await UpdateActionAsync(ctx, db, who, action, b);
 
                 // ---- The Staff page: adding someone, their roles, taking access away, confirming it (migration 128; AdminEndpoints.Staff.cs) ----
                 case "staff-add" or "staff-roles" or "staff-remove" or "staff-confirm":

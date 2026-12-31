@@ -1,0 +1,496 @@
+using System.Net;
+using System.Text.Json.Nodes;
+using Npgsql;
+using Tyrebiter.Api.Updates;
+
+namespace Tyrebiter.Api.Tests;
+
+/// <summary>
+/// The updater (Updates/Updater.cs; migration 178), against a stand-in for Google Cloud and our own real record: a good version goes to a
+/// few people first, then everyone, the servers before the website; one that's worse than the one before is put back by itself, and so is
+/// one our team asks for; one that won't start, or whose database change can't be made, never has anyone on it; one whose updater stopped
+/// half way is carried on by another; and all of it when Google or our own record can't be reached. (tests/updates does the same with the
+/// real servers and a crowd.)
+/// </summary>
+[Collection("api")]
+public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
+{
+    private const string New = "abcdef0";
+    private static readonly string Release = New + new string('1', 33);
+    private static readonly Pace Quick = new()
+    {
+        Settle = 0, Look = 0, Least = 0, Asked = 0, Most = 1, AfterDatabase = 0, Watch = 0, Poll = 1, Lost = 1, Database = 20, Start = 20,
+    };
+
+    private readonly List<string> said = [];
+
+    public async Task InitializeAsync()
+    {
+        await CleanAsync();
+        await api.Database.RunAsync("update incidents set status = 'resolved', resolved_at = now() where status <> 'resolved'");
+    }
+
+    public Task DisposeAsync() => CleanAsync();
+
+    private async Task CleanAsync()
+    {
+        await api.Database.RunAsync("delete from updates");
+        await api.Database.RunAsync("delete from version_slots");
+        await api.Database.RunAsync("delete from settings where key = 'updates'");
+    }
+
+    private static UpdateOptions Options(Pace? pace = null) => new()
+    {
+        Project = "p", Region = "l", RunUrl = FakeCloud.Run, MonitoringUrl = FakeCloud.Monitoring, Token = "a-pass", SiteUrl = FakeCloud.Site, Pace = pace ?? Quick,
+    };
+
+    private static async Task AskAsync(UpdateRecord record, string? release = null, object? more = null)
+    {
+        var r = release ?? Release;
+        var p = new JsonObject
+        {
+            ["release"] = r, ["by"] = "the pipeline", ["urgent"] = true, ["changes"] = new JsonArray("Something new"),
+            ["images"] = new JsonObject { ["api"] = $"reg/api@{r[..7]}", ["web"] = $"reg/web@{r[..7]}" },
+        };
+        foreach (var (k, v) in JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(more ?? new { }))!.AsObject()) p[k] = v?.DeepClone();
+        await record.AskAsync(p, default);
+    }
+
+    /// <summary>What a version has answered, in the next minute (so it's counted whenever the updater began looking), or before it all began.</summary>
+    private Task<object?> CountAsync(string service, string version, int asked, int failed, bool before = false, int slot = 1)
+    {
+        var times = new int[10];
+        times[slot] = asked - failed;
+        return api.Database.RunAsync(
+            "insert into version_slots (at, service, version, asked, failed, times) values (date_trunc('second', now()) + $1::interval, $2, $3, $4, $5, $6) on conflict (at, service, version) do update set asked = excluded.asked, failed = excluded.failed, times = excluded.times",
+            before ? "-20 minutes" : "1 minute", service, version, asked, failed, times);
+    }
+
+    private Task<int> RunAsync(FakeCloud cloud, IUpdateRecord record, UpdateOptions? options = null)
+    {
+        var o = options ?? Options();
+#pragma warning disable CA2000 // (the test's own, for as long as it runs)
+        var http = new HttpClient(cloud, disposeHandler: false);
+#pragma warning restore CA2000
+        return new Updater(new CloudRun(http, o, said.Add), record, new Tries(http, o, ""), o, said.Add).RunAsync(default);
+    }
+
+    private static UpdateRecord Record() => new(TestDatabase.ApiConnectionString);
+
+    private async Task<(string Status, string? Why, string? TookOver, int Share)> LastAsync()
+    {
+        var o = JsonNode.Parse((await api.Database.RunAsync("select jsonb_build_object('status', status, 'why', why, 'took', took_over, 'share', coalesce(share, -1))::text from updates order by id desc limit 1"))!.ToString()!)!;
+        return (o["status"]!.ToString(), o["why"]?.ToString(), o["took"]?.ToString(), (int)o["share"]!);
+    }
+
+    private async Task<string> HappenedAsync() => (await api.Database.RunAsync("select string_agg(words, E'\\n' order by id) from update_events where update_id = (select max(id) from updates)"))!.ToString()!;
+
+    [Fact]
+    public async Task AGoodVersionGoesToAFewPeopleFirstThenEveryoneTheServersBeforeTheWebsite()
+    {
+        await using var record = Record();
+        using var cloud = new FakeCloud();
+        await AskAsync(record);
+        foreach (var s in (string[])["api", "live", "web"])
+        {
+            await CountAsync(s, $"{s}-1", 5000, 2);
+            await CountAsync(s, $"{s}-1", 5000, 2, before: true);
+        }
+        cloud.Sent = async (service, share) => { if (share > 0) await CountAsync(service, CloudRun.Last(cloud.Services[service]["latestReadyRevision"])!, 300, 0); };
+        Assert.Equal(0, await RunAsync(cloud, record));
+
+        Assert.Equal("""
+            job database reg/api@abcdef0
+            api up reg/api@abcdef0
+            api new 0
+            api new 0
+            live up reg/api@abcdef0
+            live new 0
+            live new 0
+            api new 5
+            live new 5
+            api new 25
+            live new 25
+            api new 50
+            live new 50
+            api new 100
+            live new 100
+            web up reg/web@abcdef0
+            web new 0
+            web new 0
+            web new 5
+            web new 25
+            web new 50
+            web new 100
+            api new 100
+            live new 100
+            web new 100
+            """.ReplaceLineEndings("\n"), string.Join('\n', cloud.Did));
+        // the version before has stopped, but its name's kept; and this version looks after the next
+        Assert.All(cloud.Services, (s) => Assert.EndsWith(" 100", cloud.On(s.Key), StringComparison.Ordinal));
+        Assert.All(cloud.Services, (s) => Assert.Equal($"{s.Key}-1", s.Value["annotations"]![Updater.Was]!.ToString()));
+        Assert.Equal("reg/api@abcdef0", cloud.Jobs["update"]);
+        var last = await LastAsync();
+        Assert.Equal(("done", "old", 100), (last.Status, last.TookOver, last.Share));
+        var words = await HappenedAsync();
+        Assert.Contains("Everyone's on version old", words, StringComparison.Ordinal);
+        Assert.Contains("5 in a hundred people are on the new version of the API and live prices.", words, StringComparison.Ordinal);
+        Assert.Contains("the API answered 300 and couldn't 0 (the version before, 5,000 and 2), half of them within 38 thousandths of a second (38 thousandths of a second)", words, StringComparison.Ordinal);
+        Assert.Contains("Done: everyone's on it.", words, StringComparison.Ordinal);
+        // and there's nothing left to do
+        Assert.Equal(0, await RunAsync(cloud, record));
+        Assert.Equal("There's nothing to do.", said[^1]);
+    }
+
+    [Fact]
+    public async Task OneThatFailsMoreThanTheOneBeforeIsPutBackByItselfAndOurTeamsTold()
+    {
+        var (tess, email) = (Guid.NewGuid(), $"tess.{Guid.NewGuid():N}@example.com");
+        await api.Database.RunAsync("insert into auth.users (id, email) values ($1, $2)", tess, email);
+        await api.Database.RunAsync("update profiles set role = 'admin', first_name = 'Tess' where id = $1", tess);
+        await using var record = Record();
+        using var cloud = new FakeCloud();
+        await AskAsync(record);
+        await CountAsync("api", "api-1", 5000, 3);
+        cloud.Sent = async (service, share) => { if (service == "api" && share == 25) await CountAsync("api", "api-2", 900, 9); };
+        Assert.Equal(1, await RunAsync(cloud, record));
+
+        // (the website's new version never went up)
+        Assert.Equal(("api-1 100", "live-1 100", "web-1 100"), (cloud.On("api"), cloud.On("live"), cloud.On("web")));
+        Assert.DoesNotContain(cloud.Did, (d) => d.StartsWith("web", StringComparison.Ordinal));
+        var last = await LastAsync();
+        Assert.Equal(("undone", 0), (last.Status, last.Share));
+        Assert.Equal("The API: 9 of its 900 answers failed (1%), and 3 of 5,000 of the version before's (0.06%).", last.Why);
+        Assert.Equal("[\"old\"]", (await api.Database.RunAsync("select to_jsonb(releases_fine())::text"))!.ToString());
+        Assert.Equal("An update was put back: version abcdef0", (await api.Database.RunAsync("select title from outbox where user_id = $1 and channel = 'email' and link = '/admin/updates'", tess))?.ToString());
+        await api.Database.RunAsync("update profiles set role = 'buyer' where id = $1", tess);
+        // and it isn't taken again
+        await Assert.ThrowsAsync<PostgresException>(() => AskAsync(record));
+    }
+
+    [Theory]
+    [InlineData("slower")]
+    [InlineData("faults")]
+    [InlineData("google")]
+    [InlineData("silent")]
+    public async Task ItsPutBackForAnythingElseThatsWorse(string how)
+    {
+        await using var record = Record();
+        using var cloud = new FakeCloud();
+        await AskAsync(record);
+        await CountAsync("api", "api-1", 5000, 0, slot: 1);
+        await CountAsync("api", "api-1", 5000, 0, before: true, slot: 1);
+        cloud.Counted[("api", "api-1")] = (5000, 1);
+        var fingerprint = $"update-{Guid.NewGuid():N}";
+        cloud.Sent = async (service, share) =>
+        {
+            if (service != "api" || share != 5) return;
+            await CountAsync("api", "api-2", 400, 0, slot: how == "slower" ? 5 : 1);
+            if (how == "faults")
+                await api.Database.RunAsync("insert into app_errors (fingerprint, source, name, message, route, count, first_release, release, first_seen, last_seen) values ($1, 'server', 'NullReferenceException', 'Nothing there', '/api/home', 4, 'abcdef0', 'abcdef0', now() + interval '1 minute', now())", fingerprint);
+            if (how == "google") cloud.Counted[("api", "api-2")] = (400, 12);
+            if (how == "silent") cloud.Says = (image, path) => path == "/api/home" && image.EndsWith(New, StringComparison.Ordinal) ? (HttpStatusCode.BadGateway, "") : null;
+        };
+        // (long enough at each to look a few times)
+        Assert.Equal(1, await RunAsync(cloud, record, Options(new Pace { Settle = 0, Look = 0, Least = 0, Asked = 1_000_000, Most = 3, AfterDatabase = 0, Watch = 0, Poll = 1, Lost = 5, Database = 20, Start = 20, Counted = 0 })));
+        await api.Database.RunAsync("delete from app_errors where fingerprint = $1", fingerprint);
+        var last = await LastAsync();
+        Assert.Equal("undone", last.Status);
+        Assert.Equal(how switch
+        {
+            "slower" => "The API is slower: Half of its answers take up to 600 thousandths of a second, and the version before's 38 thousandths of a second.",
+            "faults" => "Something new went wrong 4 times on our servers: NullReferenceException: Nothing there (/api/home).",
+            "google" => "The API, as Google counts it: 12 of its 400 answers failed (3%), and 1 of 5,000 of the version before's (0.02%).",
+            _ => "The API stopped answering at its own address (/api/home: 502).",
+        }, last.Why);
+        Assert.Equal("api-1 100", cloud.On("api"));
+    }
+
+    [Fact]
+    public async Task OneThatWontStartNeverHasAnyoneOnIt()
+    {
+        await using var record = Record();
+        using var cloud = new FakeCloud { WontStart = { "reg/api@abcdef0" } };
+        await AskAsync(record);
+        Assert.Equal(2, await RunAsync(cloud, record));
+        Assert.Equal("api-1 100", cloud.On("api"));
+        var last = await LastAsync();
+        Assert.Equal("stopped", last.Status);
+        Assert.Equal("The new version of the API wouldn't start, so nobody was sent to it: The container didn't start and listen on its port in time.", last.Why);
+        Assert.DoesNotContain(cloud.Did, (d) => d.EndsWith(" 5", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task WhenTheDatabaseCantBeBroughtUpToDateNothingElseIsTouched()
+    {
+        await using var record = Record();
+        using var cloud = new FakeCloud { DatabaseFails = true };
+        await AskAsync(record);
+        await api.Database.RunAsync("insert into health_marks (key, at, value) values ('migrate', now() + interval '1 minute', '{\"said\": \"A migration needs something that is in use.\"}') on conflict (key) do update set at = excluded.at, value = excluded.value");
+        Assert.Equal(2, await RunAsync(cloud, record));
+        await api.Database.RunAsync("delete from health_marks where key = 'migrate'");
+        Assert.Equal(["job database reg/api@abcdef0"], cloud.Did);
+        var last = await LastAsync();
+        Assert.Equal(("stopped", "The database couldn't be brought up to date, so nothing else was touched and everyone's still on the version before. A migration needs something that is in use."), (last.Status, last.Why));
+    }
+
+    [Theory]
+    [InlineData("gone", "/api/lots/search: it doesn't say lots[].price, lots[].store any more, which pages and apps in people's hands still go by")]
+    [InlineData("fails", "/api/stores: 500, where the version before says 200")]
+    public async Task TriedAtItsOwnAddressFirstItHasToSayEverythingTheOneBeforeDoes(string how, string why)
+    {
+        await using var record = Record();
+        using var cloud = new FakeCloud();
+        cloud.Says = (image, path) => !image.EndsWith(New, StringComparison.Ordinal) ? null
+            : how == "gone" && path == "/api/lots/search" ? (HttpStatusCode.OK, """{"total":2,"lots":[{"id":7,"title":"A ute"},{"id":8,"title":"A boat","extra":1}]}""")
+            : how == "fails" && path == "/api/stores" ? (HttpStatusCode.InternalServerError, "") : null;
+        await AskAsync(record);
+        Assert.Equal(2, await RunAsync(cloud, record));
+        var last = await LastAsync();
+        Assert.Equal("stopped", last.Status);
+        Assert.Contains(why, last.Why, StringComparison.Ordinal);
+        Assert.Equal(("api-1 100", "web-1 100"), (cloud.On("api"), cloud.On("web")));
+    }
+
+    [Fact]
+    public async Task AWebsiteWhosePagesArentRightTakesTheServersBackWithIt()
+    {
+        await using var record = Record();
+        using var cloud = new FakeCloud();
+        cloud.Says = (image, path) => image == "reg/web@abcdef0" && path == "/sell" ? (HttpStatusCode.OK, "<html data-release=\"abcdef0\"><main></main><script src=\"main-missing1.js\"></script></html>") : null;
+        await AskAsync(record);
+        Assert.Equal(1, await RunAsync(cloud, record));
+        var last = await LastAsync();
+        Assert.Equal("undone", last.Status);
+        Assert.Contains("the website wasn't right: /main-missing1.js: 404 at the site's own address, where browsers will look for it.", last.Why, StringComparison.Ordinal);
+        Assert.Equal(("api-1 100", "live-1 100", "web-1 100"), (cloud.On("api"), cloud.On("live"), cloud.On("web")));
+    }
+
+    [Fact]
+    public async Task OneOurTeamAsksForIsPutBackWhileItsGoingAndOnceItsDone()
+    {
+        await using var record = Record();
+        using var cloud = new FakeCloud();
+        await AskAsync(record);
+        cloud.Sent = async (service, share) =>
+        {
+            if (service == "live" && share == 25) await record.UndoAsync("The photos are missing", "rory", default);
+        };
+        Assert.Equal(1, await RunAsync(cloud, record));
+        Assert.Equal("api-1 100", cloud.On("api"));
+        Assert.Equal("Our team asked for it to be put back: The photos are missing (asked for from outside, by rory)", (await LastAsync()).Why);
+
+        // the next one's fine, and is put back an hour later: the version before is started again first
+        cloud.Sent = null;
+        await AskAsync(record, new string('9', 40));
+        Assert.Equal(0, await RunAsync(cloud, record));
+        cloud.Did.Clear();
+        await record.UndoAsync("Bids are failing", "", default);
+        Assert.Equal(1, await RunAsync(cloud, record));
+        Assert.Equal(["web new 100", "web new 0", "api new 100", "api new 0", "live new 100", "live new 0", "web new 0", "api new 0", "live new 0"], cloud.Did);
+        Assert.Equal(("api-1 100", "live-1 100", "web-1 100"), (cloud.On("api"), cloud.On("live"), cloud.On("web")));
+        Assert.Equal(("undone", "Our team asked for it to be put back: Bids are failing"), ((await LastAsync()).Status, (await LastAsync()).Why));
+    }
+
+    private sealed class Stopped : Exception;
+
+    [Fact]
+    public async Task OneWhoseUpdaterStoppedHalfWayIsCarriedOnByAnother()
+    {
+        await using (var first = Record())
+        {
+            using var cloud = new FakeCloud();
+            await AskAsync(first);
+            cloud.Sent = (service, share) => service == "live" && share == 50 ? throw new Stopped() : Task.CompletedTask;
+            await Assert.ThrowsAsync<Stopped>(() => RunAsync(cloud, first));
+            cloud.Sent = null;
+
+            await using var second = Record();
+            // somebody has it until it's been quiet for a while
+            Assert.Equal(0, await RunAsync(cloud, second));
+            Assert.Equal("Another updater has it.", said[^1]);
+            await api.Database.RunAsync("update updates set seen_at = now() - interval '2 minutes'");
+            cloud.Did.Clear();
+            Assert.Equal(0, await RunAsync(cloud, second));
+            // (the database isn't done again, nor anyone sent back to fewer)
+            Assert.Equal(["api new 100", "live new 100", "web up reg/web@abcdef0"], cloud.Did.Take(3));
+            Assert.Equal("done", (await LastAsync()).Status);
+        }
+    }
+
+    [Fact]
+    public async Task OneThatWasBeingPutBackStillIs()
+    {
+        await using var first = Record();
+        using var cloud = new FakeCloud();
+        await AskAsync(first);
+        await CountAsync("api", "api-1", 5000, 3);
+        var stop = true;
+        cloud.Sent = async (service, share) =>
+        {
+            if (service == "api" && share == 25) await CountAsync("api", "api-2", 900, 90);
+            if (share == 0 && cloud.Did.Contains("api new 25") && stop) throw new Stopped();
+        };
+        await Assert.ThrowsAsync<Stopped>(() => RunAsync(cloud, first));
+        stop = false;
+        await api.Database.RunAsync("update updates set seen_at = now() - interval '2 minutes'");
+        await using var second = Record();
+        Assert.Equal(1, await RunAsync(cloud, second));
+        Assert.Equal(("api-1 100", "live-1 100"), (cloud.On("api"), cloud.On("live")));
+        Assert.StartsWith("The API: 90 of its 900", (await LastAsync()).Why, StringComparison.Ordinal);
+    }
+
+    /// <summary>Our own record, out of reach from the moment <paramref name="lost"/> says so.</summary>
+    private sealed class Lost(UpdateRecord real, Func<bool> lost) : IUpdateRecord
+    {
+        private T Reach<T>(Func<T> ask) => lost() ? throw new NpgsqlException("connection refused") : ask();
+        public Task<JsonObject> AskAsync(JsonObject what, CancellationToken ct) => Reach(() => real.AskAsync(what, ct));
+        public Task<JsonObject> TakeAsync(CancellationToken ct) => Reach(() => real.TakeAsync(ct));
+        public Task<(bool Undo, string? Why)> SawAsync(long id, string? step, int? share, JsonObject? state, string? tookOver, IReadOnlyList<Happened> happened, CancellationToken ct) => Reach(() => real.SawAsync(id, step, share, state, tookOver, happened, ct));
+        public Task EndAsync(long id, string status, string? why, CancellationToken ct) => Reach(() => real.EndAsync(id, status, why, ct));
+        public Task<Answers> AnswersAsync(string service, string version, DateTimeOffset from, DateTimeOffset? to, CancellationToken ct) => Reach(() => real.AnswersAsync(service, version, from, to, ct));
+        public Task<JsonArray> FaultsAsync(string release, DateTimeOffset from, CancellationToken ct) => Reach(() => real.FaultsAsync(release, from, ct));
+        public Task<string?> DatabaseSaidAsync(DateTimeOffset from, CancellationToken ct) => Reach(() => real.DatabaseSaidAsync(from, ct));
+        public Task<DateTimeOffset> NowAsync(CancellationToken ct) => Reach(() => real.NowAsync(ct));
+        public Task PutBackAsync(string why, CancellationToken ct) => Reach(() => real.PutBackAsync(why, ct));
+    }
+
+    [Fact]
+    public async Task WhenOurOwnRecordCantBeReachedEveryonesSentBack()
+    {
+        await using var record = Record();
+        using var cloud = new FakeCloud();
+        await AskAsync(record);
+        var gone = false;
+        var back = 0;
+        cloud.Sent = (service, share) =>
+        {
+            if (service == "live" && share == 25) gone = true;
+            // (it can be reached again a little after everyone's back)
+            if (gone && share == 0 && ++back == 4) gone = false;
+            return Task.CompletedTask;
+        };
+        // (looking again and again until there's enough to tell, which there never is)
+        Assert.Equal(1, await RunAsync(cloud, new Lost(record, () => gone), Options(new Pace { Settle = 0, Look = 0, Least = 0, Asked = 1_000_000, Most = 30, AfterDatabase = 0, Watch = 0, Poll = 1, Lost = 1, Database = 20, Start = 20, Shares = "25,100" })));
+        Assert.Equal(("api-1 100", "live-1 100"), (cloud.On("api"), cloud.On("live")));
+        Assert.Equal(("undone", "Our own record couldn't be reached for a minute, so nobody could tell how it was doing"), ((await LastAsync()).Status, (await LastAsync()).Why));
+    }
+
+    [Fact]
+    public async Task ItCanBePutBackWithNothingButGoogleToGoBy()
+    {
+        await using var record = Record();
+        using var cloud = new FakeCloud();
+        await AskAsync(record);
+        Assert.Equal(0, await RunAsync(cloud, record));
+        var o = Options();
+        using var http = new HttpClient(cloud, disposeHandler: false);
+        Assert.Equal(1, await new Updater(new CloudRun(http, o, said.Add), record, new Tries(http, o, ""), o, said.Add).BlindAsync("Nothing would load", default));
+        Assert.Equal(("api-1 100", "live-1 100", "web-1 100"), (cloud.On("api"), cloud.On("live"), cloud.On("web")));
+        Assert.Equal(("undone", "Nothing would load"), ((await LastAsync()).Status, (await LastAsync()).Why));
+    }
+
+    [Fact]
+    public async Task TheFirstOneGoesStraightToEveryoneAsThereIsNobodyToBeCarefulOf()
+    {
+        await using var record = Record();
+        using var cloud = new FakeCloud();
+        foreach (var s in cloud.Services.Values) s["template"]!["containers"]![0]!["image"] = "us-docker.pkg.dev/cloudrun/container/hello";
+        cloud.Says = (image, path) => null;
+        await AskAsync(record);
+        Assert.Equal(0, await RunAsync(cloud, record));
+        Assert.DoesNotContain(cloud.Did, (d) => d.EndsWith(" 5", StringComparison.Ordinal));
+        Assert.Equal(3, cloud.Did.Count((d) => d.Contains(" up ", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task WhenTheVersionBeforeDoesntGetOnWithTheDatabaseTheNewOneGoesUpWithoutWaiting()
+    {
+        await using var record = Record();
+        using var cloud = new FakeCloud();
+        await AskAsync(record);
+        await CountAsync("api", "api-1", 5000, 3, before: true);
+        await CountAsync("api", "api-1", 400, 60);
+        Assert.Equal(0, await RunAsync(cloud, record));
+        Assert.Equal(["api new 100", "live new 100"], cloud.Did.Where((d) => d.EndsWith(" 100", StringComparison.Ordinal)).Take(2));
+        Assert.DoesNotContain(cloud.Did, (d) => d.EndsWith(" 5", StringComparison.Ordinal) || d.EndsWith(" 50", StringComparison.Ordinal));
+        Assert.Contains("doesn't get on with what's changed in the database (the API: 60 of its 400 answers failed", await HappenedAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task NewSettingsGoUpTheSameWayWithoutTouchingTheDatabase()
+    {
+        await using var record = Record();
+        using var cloud = new FakeCloud();
+        await AskAsync(record);
+        Assert.Equal(0, await RunAsync(cloud, record));
+        cloud.Did.Clear();
+        // Terraform's given the API something to know, which nobody's on until it's sent up
+        cloud.Services["api"]["template"]!["containers"]![0]!["env"] = new JsonArray(new JsonObject { ["name"] = "Site__Phone", ["value"] = "07 3000 0000" });
+        cloud.Services["api"]["template"]!["containers"]![0]!["image"] = "reg/api@something-else";
+        await AskAsync(record, more: new { what = "settings" });
+        Assert.Equal(0, await RunAsync(cloud, record));
+        Assert.Equal("api up reg/api@abcdef0", cloud.Did[0]);
+        Assert.DoesNotContain(cloud.Did, (d) => d.StartsWith("job", StringComparison.Ordinal) || d.StartsWith("web up", StringComparison.Ordinal) || d.StartsWith("live up", StringComparison.Ordinal));
+        Assert.Contains(cloud.Did, (d) => d == "api new 5");
+    }
+
+    [Fact]
+    public async Task GoogleNotAnsweringForAMomentChangesNothing()
+    {
+        await using var record = Record();
+        using var cloud = new FakeCloud();
+        await AskAsync(record);
+        cloud.Sent = (service, share) =>
+        {
+            if (service == "api" && share is 5 or 50) cloud.Silent = 2;
+            return Task.CompletedTask;
+        };
+        Assert.Equal(0, await RunAsync(cloud, record));
+        Assert.Contains(said, (s) => s.StartsWith("Google didn't answer", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AVersionIsBlamedOnlyForWhatItsMoreLikelyToHaveDoneThanNot()
+    {
+        static Answers Of(long asked, long failed, int slot = 1) => new(asked, failed, [.. Enumerable.Range(0, 10).Select((i) => i == slot ? asked - failed : 0L)]);
+        // a few of a few hundred, where the one before has had none in thousands
+        Assert.NotNull(Verdict.Failing(Of(300, 4), Of(5700, 0)));
+        // three might be anything; so might nine when the one before's having a bad moment too
+        Assert.Null(Verdict.Failing(Of(300, 3), Of(5700, 0)));
+        Assert.Null(Verdict.Failing(Of(300, 9), Of(5700, 170)));
+        // a slow drip in a big crowd
+        Assert.Null(Verdict.Failing(Of(50_000, 60), Of(950_000, 1000)));
+        Assert.NotNull(Verdict.Failing(Of(50_000, 130), Of(950_000, 1000)));
+        // nobody's asked it anything
+        Assert.Null(Verdict.Failing(Answers.None, Of(5000, 5)));
+
+        Assert.Null(Verdict.Slower(Of(300, 0, 1), Of(5000, 0, 1)));
+        Assert.Null(Verdict.Slower(Of(100, 0, 6), Of(5000, 0, 1)));
+        Assert.NotNull(Verdict.Slower(Of(300, 0, 4), Of(5000, 0, 1)));
+        // (a cold start's a little slower)
+        Assert.Null(Verdict.Slower(Of(300, 0, 2), Of(5000, 0, 1)));
+
+        Assert.Equal(1, Verdict.AtLeast(0, 5));
+        Assert.Equal(0.5595, Verdict.AtLeast(5, 5), 3);
+        Assert.Equal(0.0183, Verdict.AtLeast(10, 5) * 0.575, 2);
+        Assert.InRange(Verdict.AtLeast(1000, 1000), 0.48, 0.52);
+        Assert.Equal((37.5, 1200, 12800.0), (Of(10, 0, 1).Took(0.5), Of(10, 0, 6).Took(0.5), Math.Round(Of(10, 0, 9).Took(1)!.Value)));
+        Assert.Equal([0, 0, 1, 9], new[] { 0.0, 25, 25.1, 9000 }.Select(Answers.SlotOf));
+    }
+
+    [Theory]
+    [InlineData("""{"a":1,"b":{"c":"x"}}""", """{"b":{"c":"y","d":2},"a":5,"e":null}""", "")]
+    [InlineData("""{"a":1,"b":{"c":"x"}}""", """{"a":1,"b":{}}""", "b.c")]
+    [InlineData("""{"a":1}""", """{"a":"1"}""", "a as a number")]
+    [InlineData("""{"on":true}""", """{"on":false}""", "")]
+    [InlineData("""{"lots":[{"id":1},{"id":2,"price":5}]}""", """{"lots":[{"id":3,"price":1}]}""", "")]
+    [InlineData("""{"lots":[{"id":1,"price":4}]}""", """{"lots":[{"id":3}]}""", "lots[].price")]
+    [InlineData("""{"lots":[{"id":1}]}""", """{"lots":[]}""", "")]
+    [InlineData("""{"store":{"name":"x"}}""", """{"store":null}""", "")]
+    [InlineData("""{"counts":{"cars":3,"boats":1}}""", """{"counts":{"cars":4}}""", "")]
+    [InlineData("""{"rows":[1]}""", """{"rows":{"n":1}}""", "rows as a list")]
+    [InlineData("""{"by":{"10432":{"n":1}}}""", """{"by":{}}""", "")]
+    public void WhatsGoneFromAnAnswerIsWhatPagesInPeoplesHandsWouldMiss(string was, string now, string gone) =>
+        Assert.Equal(gone, string.Join(", ", Tries.Gone(JsonNode.Parse(was), JsonNode.Parse(now))));
+}

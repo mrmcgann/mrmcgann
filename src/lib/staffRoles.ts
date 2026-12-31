@@ -22,7 +22,7 @@ export const STAFF_ROLES: Record<StaffRole, { name: string; does: string }> = {
   finance: { name: "Finance", does: "Balances, top-ups and cash-outs, refunds and adjustments, the money pages (the ledger, Stripe, the bank statement and month-end), monthly invoicing, prices, what vehicle checks cost us and paying creators." },
   sales: { name: "Sales", does: "Stores and dealers, ads and campaigns, partners and leads, creators and free promotions." },
   marketing: { name: "Marketing", does: "Insights, who comes back, SEO, the newsletter, Reviews & advice and the New Car Showroom." },
-  tech: { name: "Tech", does: "Site health and Claude Code's fixes (an owner puts a fix live), the on-call rota, the status page and more time to bid." },
+  tech: { name: "Tech", does: "Site health and Claude Code's fixes (an owner puts a fix live), new versions (holding them, sending one now or putting one back), the on-call rota, the status page and more time to bid." },
 };
 
 /**
@@ -52,7 +52,7 @@ export const STAFF_PAGES: Record<string, readonly StaffRole[]> = {
   insights: ["marketing"], customers: ["marketing"], seo: ["marketing"], newsletter: ["marketing"],
   // Reviews & advice, and what the New Car Showroom's menu opens (migration 168)
   articles: ["marketing"], "new-cars": ["marketing", "sales"],
-  health: ["tech"], "site-status": ["tech"], "api-apps": ["tech"],
+  health: ["tech"], updates: ["tech"], "site-status": ["tech"], "api-apps": ["tech"],
   security: [], staff: [],
 };
 
@@ -110,6 +110,8 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   queue: ANYONE, "incident-ack": ANYONE,
   // keeping the site up
   health: ["tech"], ask: ["tech"], "oncall-shift": ["tech"], "status-post": ["tech"], "extend-closing": ["tech"], "status-notice": ["tech"], outages: ["tech"],
+  // new versions (migration 178): held, sent now, or put back
+  "update-hold": ["tech"], "update-now": ["tech"], "update-undo": ["tech"],
   // the API for businesses (migration 140): its applications approved, declined, suspended or set going again
   "api-app": ["tech"],
   // the team itself: owners only

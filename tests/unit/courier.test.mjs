@@ -64,9 +64,10 @@ const written = [...new Set([...sql.matchAll(/create or replace function public\
 same('copies: every function it writes out again is one of these', written.filter((n) => functionBefore(n, file)).sort(), [...COPIES.map(([n]) => n), 'service_name'].sort());
 // (migration 163 adds lenders to the queue: listingoffers.test.mjs holds its copies to these; migration 165 a boost to
 // what's sold on its own: boosts.test.mjs; migration 168 its two staff pages: articles.test.mjs; and migration 170 the
-// listings Claude passed that a person looks at: checks.test.mjs. Migration 175 only reads from somewhere quicker: rush.test.mjs)
-const later = writtenAgain(COPIES.map(([n]) => n), file).filter((f) => !/000(163|165|168|170|175)_/.test(f));
-ok('copies: nothing after migration 162 changes them again but migrations 163, 165, 168, 170 and 175 (or this test moves on with them)', later.length === 0, later);
+// listings Claude passed that a person looks at: checks.test.mjs. Migration 175 only reads from somewhere quicker: rush.test.mjs; and 178 adds the Updates page:
+// safeupdates.test.mjs)
+const later = writtenAgain(COPIES.map(([n]) => n), file).filter((f) => !/000(163|165|168|170|175|178)_/.test(f));
+ok('copies: nothing after migration 162 changes them again but migrations 163, 165, 168, 170, 175 and 178 (or this test moves on with them)', later.length === 0, later);
 
 // ---------- the limits, and what a courier takes ----------
 same('limits: as courier_limits() has them', json('courier_limits'), COURIER_LIMITS);

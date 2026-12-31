@@ -1,10 +1,27 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Npgsql;
 
 namespace Tyrebiter.Api.Data;
 
 /// <summary>A migration as the image carries it: supabase/migrations/&lt;version&gt;_&lt;name&gt;.sql.</summary>
-public sealed record Migration(string Version, string Name, string Sql);
+public sealed record Migration(string Version, string Name, string Sql)
+{
+    /// <summary>
+    /// How a migration's first line starts when it can't be done in a transaction: an index built on a big table while people use it
+    /// (<c>create index concurrently</c>), which Postgres does in steps of its own.
+    /// </summary>
+    public const string Outside = "-- outside a transaction";
+
+    public bool OutsideTransaction => Sql.StartsWith(Outside, StringComparison.Ordinal);
+}
+
+/// <summary>
+/// How much a migration may hold anyone up, and how long it keeps trying: people are bidding while it runs. It waits a second for
+/// what it needs (everyone who wants the same thing after it is waiting too), lets go, and tries again a little later; and one that's
+/// had somebody waiting on it for two seconds is stopped, having changed nothing.
+/// </summary>
+public sealed record Patience(int WaitMs = 1_000, int HoldMs = 2_000, int Tries = 40, int Holds = 3, int PauseMs = 1_000, int LongestPauseMs = 20_000);
 
 /// <summary>Something the database jobs won't do, in words for whoever runs them (nothing was changed).</summary>
 public sealed class DatabaseJobException(string message) : Exception(message);
@@ -15,7 +32,8 @@ public sealed class DatabaseJobException(string message) : Exception(message);
 /// (Data/base.sql) once, then each migration the image carries that hasn't run, oldest first, each in its own transaction
 /// with its record. Then what AlloyDB needs that Supabase gave (EnsureAsync): the server's policy on every table with
 /// row-level security, and the API's own login able to act as each caller. Safe to run again: nothing runs twice, and two
-/// runs at once take turns.
+/// runs at once take turns. It runs while the site's open, with the version before still answering everyone, so it never keeps
+/// anyone waiting (<see cref="Patience"/>), and what each migration does has to suit that version too (CLAUDE.md, "Safe updates").
 /// </summary>
 public static partial class Migrator
 {
@@ -69,23 +87,23 @@ public static partial class Migrator
 
     /// <summary>
     /// Brings the database up to date (making it first if it isn't there) and says what it did; the base is the
-    /// production one unless another is given (the tests' own). Throws DatabaseJobException for what it won't do.
+    /// production one unless another is given (the tests' own). Returns the migrations it ran. Throws DatabaseJobException
+    /// for what it won't do.
     /// </summary>
-    public static async Task RunAsync(string connectionString, Action<string> say, string? baseSql = null, CancellationToken ct = default)
+    public static async Task<IReadOnlyList<Migration>> RunAsync(string connectionString, Action<string> say, string? baseSql = null,
+        IReadOnlyList<Migration>? migrations = null, Patience? patience = null, CancellationToken ct = default)
     {
         await using var conn = await OpenOrMakeAsync(connectionString, say, ct);
-        await RunAsync(conn, say, baseSql ?? Base, ct);
+        return await RunAsync(conn, connectionString, say, baseSql ?? Base, migrations ?? All, patience ?? new Patience(), ct);
     }
 
-    internal static async Task RunAsync(NpgsqlConnection conn, Action<string> say, string baseSql, CancellationToken ct)
+    private static async Task<IReadOnlyList<Migration>> RunAsync(NpgsqlConnection conn, string address, Action<string> say, string baseSql, IReadOnlyList<Migration> all, Patience patience, CancellationToken ct)
     {
-        // another job first (a deploy's migrate, a move) is waited for; then a migration waits at most 30 seconds for a
-        // table's lock (the clock's and members' transactions are short): longer means something's stuck, and every
-        // request queued behind the migration would wait too
+        // another job first (an update's migrate, a move) is waited for; after that nothing's waited for long
         await ExecAsync(conn, LockSql, ct);
         try
         {
-            await ExecAsync(conn, "set lock_timeout = '30s'", ct);
+            await ExecAsync(conn, $"set lock_timeout = {patience.WaitMs}", ct);
             if (await ScalarAsync<bool>(conn, "select to_regclass('supabase_migrations.schema_migrations') is null", ct))
             {
                 if (await ScalarAsync<bool>(conn, "select exists (select 1 from pg_namespace where nspname = 'auth')", ct))
@@ -99,34 +117,43 @@ public static partial class Migrator
 
             var applied = await AppliedAsync(conn, ct);
             var newest = applied.Count == 0 ? "" : applied.Max(StringComparer.Ordinal)!;
-            var pending = All.Where((m) => !applied.Contains(m.Version)).ToList();
+            var pending = all.Where((m) => !applied.Contains(m.Version)).ToList();
             var early = pending.FirstOrDefault((m) => string.CompareOrdinal(m.Version, newest) < 0);
             if (early is not null)
                 throw new DatabaseJobException($"Migration {early.Version}_{early.Name} is older than {newest}, which has already run here: migrations run in order, so nothing was changed.");
 
             foreach (var m in pending)
             {
-                var started = DateTime.UtcNow;
-                await using var tx = await conn.BeginTransactionAsync(ct);
-                await ExecAsync(conn, m.Sql, ct, tx);
-                await using (var record = new NpgsqlCommand("insert into supabase_migrations.schema_migrations (version, name) values ($1, $2)", conn, tx))
+                var name = $"{m.Version}_{m.Name}";
+                double took;
+                if (m.OutsideTransaction)
                 {
-                    record.Parameters.Add(new NpgsqlParameter { Value = m.Version });
-                    record.Parameters.Add(new NpgsqlParameter { Value = m.Name });
-                    await record.ExecuteNonQueryAsync(ct);
+                    var started = Environment.TickCount64;
+                    await OutsideAsync(conn, m, ct);
+                    await RecordAsync(conn, m, null, ct);
+                    took = Environment.TickCount64 - started;
                 }
-                await tx.CommitAsync(ct);
-                say($"Ran {m.Version}_{m.Name} ({(DateTime.UtcNow - started).TotalSeconds:0.0} s).");
+                else
+                {
+                    took = await QuicklyAsync(conn, address, name, patience, say, async (tx) =>
+                    {
+                        await ExecAsync(conn, m.Sql, ct, tx);
+                        await RecordAsync(conn, m, tx, ct);
+                    }, ct);
+                }
+                say($"Ran {name} ({(took / 1000).ToString("0.0", CultureInfo.InvariantCulture)} s).");
             }
 
-            var unknown = applied.Where((v) => All.All((m) => m.Version != v)).Order(StringComparer.Ordinal).ToList();
+            var unknown = applied.Where((v) => all.All((m) => m.Version != v)).Order(StringComparer.Ordinal).ToList();
             if (unknown.Count > 0)
                 say($"This image is older than the database: it doesn't carry {unknown.Count} that ran here ({string.Join(", ", unknown)}).");
 
-            var (policies, grants) = await EnsureAsync(conn, ct);
-            say($"Up to date: {pending.Count} migration{(pending.Count == 1 ? "" : "s")} run now, {All.Count} in all"
+            var (policies, grants) = (0, 0);
+            await QuicklyAsync(conn, address, "What AlloyDB needs", patience, say, async (tx) => (policies, grants) = await EnsureAsync(conn, tx, ct), ct);
+            say($"Up to date: {pending.Count} migration{(pending.Count == 1 ? "" : "s")} run now, {all.Count} in all"
                 + (policies > 0 ? $", the server's policy added to {policies} table{(policies == 1 ? "" : "s")}" : "")
                 + (grants > 0 ? $", {ApiLogin} given {grants} right{(grants == 1 ? "" : "s")}" : "") + ".");
+            return pending;
         }
         finally
         {
@@ -135,15 +162,180 @@ public static partial class Migrator
         }
     }
 
+    private static async Task RecordAsync(NpgsqlConnection conn, Migration m, NpgsqlTransaction? tx, CancellationToken ct)
+    {
+        await using var record = new NpgsqlCommand("insert into supabase_migrations.schema_migrations (version, name) values ($1, $2)", conn, tx);
+        record.Parameters.Add(new NpgsqlParameter { Value = m.Version });
+        record.Parameters.Add(new NpgsqlParameter { Value = m.Name });
+        await record.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>
+    /// Does something in one transaction without holding anyone up, however many tries it takes (<see cref="Patience"/>): none of it's
+    /// kept until all of it's done. Returns how long the try that did it took, in thousandths of a second.
+    /// </summary>
+    private static async Task<double> QuicklyAsync(NpgsqlConnection conn, string address, string name, Patience p, Action<string> say, Func<NpgsqlTransaction, Task> work, CancellationToken ct)
+    {
+        var held = 0;
+        for (var go = 1; ; go++)
+        {
+            var started = Environment.TickCount64;
+            string why;
+            await using var lookout = await Lookout.StartAsync(address, conn.ProcessID, p, ct);
+            try
+            {
+                await using var tx = await conn.BeginTransactionAsync(ct);
+                await work(tx);
+                await lookout.DisposeAsync();
+                await tx.CommitAsync(ct);
+                return Environment.TickCount64 - started;
+            }
+            catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.QueryCanceled && lookout.Stopped)
+            {
+                if (++held >= p.Holds)
+                    throw new DatabaseJobException($"{name} had people waiting for more than {Seconds(p.HoldMs)} each of the {held} times it was tried, so it hasn't been done: do it in smaller pieces (CLAUDE.md, \"Safe updates\").");
+                why = $"{name} had somebody waiting for {Seconds(p.HoldMs)}, so it was stopped and none of it was kept";
+            }
+            catch (PostgresException e) when (e.SqlState is PostgresErrorCodes.LockNotAvailable or PostgresErrorCodes.DeadlockDetected)
+            {
+                why = $"{name} needs something that's in use{(lookout.Whose is { } whose ? $" ({whose})" : "")}, so it let go";
+            }
+            if (go >= p.Tries)
+                throw new DatabaseJobException($"{why}. That was {go} tries, so it hasn't been done: find what's using it, then run this again.");
+            var pause = (int)Math.Min(p.LongestPauseMs, p.PauseMs * Math.Pow(2, Math.Min(go - 1, 16)));
+            say($"{why}: trying again in {Seconds(pause)}.");
+            await Task.Delay(pause + Random.Shared.Next(1 + pause / 4), ct);
+        }
+    }
+
+    private static string Seconds(int ms) => ms == 1000 ? "a second" : $"{(ms / 1000.0).ToString("0.#", CultureInfo.InvariantCulture)} seconds";
+
+    /// <summary>
+    /// Looks on while a migration's going, from a connection of its own: anyone who's been waiting for something it has for too long, and
+    /// it's stopped (which undoes it). What it's waiting for itself is noted, to say whose it was.
+    /// </summary>
+    private sealed class Lookout : IAsyncDisposable
+    {
+        private readonly NpgsqlConnection look;
+        private readonly CancellationTokenSource done = new();
+        private readonly Task looking;
+        private volatile bool stopped;
+        private volatile string? whose;
+
+        /// <summary>Whether it was us that stopped it.</summary>
+        public bool Stopped => stopped;
+
+        public string? Whose => whose;
+
+        private Lookout(NpgsqlConnection look, int pid, Patience p)
+        {
+            this.look = look;
+            looking = Task.Run(() => LookAsync(pid, p));
+        }
+
+        public static async Task<Lookout> StartAsync(string address, int pid, Patience p, CancellationToken ct)
+        {
+            var look = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(address)
+            {
+                Pooling = false, GssEncryptionMode = GssEncryptionMode.Disable, ApplicationName = "tyrebiter-lookout", CommandTimeout = 5,
+            }.ConnectionString);
+            await look.OpenAsync(ct);
+            return new Lookout(look, pid, p);
+        }
+
+        private async Task LookAsync(int pid, Patience p)
+        {
+            try
+            {
+                while (!done.IsCancellationRequested)
+                {
+                    await using var ask = new NpgsqlCommand("""
+                        select (select max(extract(epoch from clock_timestamp() - l.waitstart) * 1000) from pg_locks l
+                                where not l.granted and l.pid <> $1 and $1 = any(pg_blocking_pids(l.pid)))::float8,
+                               (select string_agg(distinct coalesce(nullif(a.application_name, ''), 'somebody') || ' for ' || round(extract(epoch from clock_timestamp() - a.xact_start)) || ' s', ', ')
+                                from pg_stat_activity a where exists (select 1 from pg_locks m where m.pid = $1 and not m.granted) and a.pid = any(pg_blocking_pids($1)))
+                        """, look);
+                    ask.Parameters.Add(new NpgsqlParameter { Value = pid });
+                    double? waited = null;
+                    await using (var r = await ask.ExecuteReaderAsync())
+                    {
+                        await r.ReadAsync();
+                        if (!await r.IsDBNullAsync(0)) waited = r.GetDouble(0);
+                        if (!await r.IsDBNullAsync(1)) whose = r.GetString(1);
+                    }
+                    if (waited >= p.HoldMs && !done.IsCancellationRequested)
+                    {
+                        stopped = true;
+                        await using var stop = new NpgsqlCommand("select pg_cancel_backend($1)", look);
+                        stop.Parameters.Add(new NpgsqlParameter { Value = pid });
+                        await stop.ExecuteNonQueryAsync();
+                        return;
+                    }
+                    await Task.Delay(100, done.Token);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // it's done
+            }
+            catch (NpgsqlException)
+            {
+                // nobody's looking on any more: it still waits no longer than a second for anything
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            if (done.IsCancellationRequested) return;
+            await done.CancelAsync();
+            await looking;
+            await look.DisposeAsync();
+            done.Dispose();
+        }
+    }
+
+    [GeneratedRegex(@"^(create (unique )?index concurrently if not exists (?<index>[a-z_][a-z0-9_]*) on|drop index concurrently if exists|analyze|alter table [a-z_.]+ validate constraint) ?", RegexOptions.IgnoreCase)]
+    private static partial Regex OutsideStatement();
+
+    /// <summary>What a migration outside a transaction asks for, one at a time (its comments left out).</summary>
+    internal static List<string> OutsideStatements(Migration m)
+    {
+        var text = string.Join('\n', m.Sql.Split('\n').Where((l) => !l.TrimStart().StartsWith("--", StringComparison.Ordinal)));
+        var all = text.Split(';').Select((x) => string.Join(' ', x.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))).Where((x) => x.Length > 0).ToList();
+        var other = all.FirstOrDefault((x) => !OutsideStatement().IsMatch(x));
+        if (other is not null)
+            throw new DatabaseJobException($"Migration {m.Version}_{m.Name} says it's outside a transaction, where only indexes are built or dropped (concurrently, if not exists or if exists), constraints validated and tables analysed. This isn't one of those: {(other.Length > 80 ? other[..80] + "…" : other)}");
+        return all;
+    }
+
+    /// <summary>
+    /// Each of them by itself, waiting as long as it needs: none of them keeps anyone from reading or changing anything. One that was
+    /// stopped half way leaves an index nothing uses, which is taken away first, so running it again is safe.
+    /// </summary>
+    private static async Task OutsideAsync(NpgsqlConnection conn, Migration m, CancellationToken ct)
+    {
+        var all = OutsideStatements(m);
+        await using var was = new NpgsqlCommand("select current_setting('lock_timeout')", conn);
+        var before = (string)(await was.ExecuteScalarAsync(ct))!;
+        await ExecAsync(conn, "set lock_timeout = 0", ct);
+        foreach (var statement in all)
+        {
+            if (OutsideStatement().Match(statement).Groups["index"] is { Success: true, Value: var index }
+                && await ScalarAsync<bool>(conn, $"select exists (select 1 from pg_index where indexrelid = to_regclass('{index}') and not indisvalid)", ct))
+                await ExecAsync(conn, $"drop index concurrently {index}", ct);
+            await ExecAsync(conn, statement, ct);
+        }
+        await ExecAsync(conn, $"set lock_timeout = '{before}'", ct);
+    }
+
     /// <summary>
     /// What AlloyDB needs that Supabase gave: the server (service_role) reaches every row of every table with row-level
     /// security through a policy of its own (AlloyDB's postgres user can't give it BYPASSRLS), and the API's login, once
     /// it's there, can act as each caller and nothing else (never inheriting what they can do). Returns how many of each
     /// it added (none when they're all there).
     /// </summary>
-    internal static async Task<(int Policies, int Grants)> EnsureAsync(NpgsqlConnection conn, CancellationToken ct)
+    private static async Task<(int Policies, int Grants)> EnsureAsync(NpgsqlConnection conn, NpgsqlTransaction tx, CancellationToken ct)
     {
-        await using var tx = await conn.BeginTransactionAsync(ct);
         var tables = new List<string>();
         await using (var find = new NpgsqlCommand(
             "select c.oid::regclass::text from pg_class c join pg_namespace s on s.oid = c.relnamespace " +
@@ -178,7 +370,6 @@ public static partial class Migrator
                 grants++;
             }
         }
-        await tx.CommitAsync(ct);
         return (tables.Count, grants);
     }
 
@@ -200,7 +391,7 @@ public static partial class Migrator
     internal static async Task<NpgsqlConnection> OpenOrMakeAsync(string connectionString, Action<string> say, CancellationToken ct)
     {
         // never Kerberos (the image has no library for it: asking only writes an error to the log)
-        var csb = new NpgsqlConnectionStringBuilder(connectionString) { Pooling = false, GssEncryptionMode = GssEncryptionMode.Disable };
+        var csb = new NpgsqlConnectionStringBuilder(connectionString) { Pooling = false, GssEncryptionMode = GssEncryptionMode.Disable, ApplicationName = "tyrebiter-migrate" };
         var conn = new NpgsqlConnection(csb.ConnectionString);
         try
         {

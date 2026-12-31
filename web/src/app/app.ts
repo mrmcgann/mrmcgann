@@ -4,6 +4,7 @@ import { filter } from 'rxjs';
 import { SiteHeader } from './layout/site-header';
 import { SiteFooter } from './layout/site-footer';
 import { CompareTray } from './shared/compare';
+import { Afresh } from './shared/afresh';
 import { TroubleStrip } from './shared/trouble-strip';
 import { Steady } from './core/steady';
 import { Site } from './core/site';
@@ -13,7 +14,7 @@ import { SKIP_TO_CONTENT } from '@/lib/marketplace';
 
 @Component({
   selector: 'tb-root',
-  imports: [RouterOutlet, SiteHeader, SiteFooter, CompareTray, TroubleStrip],
+  imports: [RouterOutlet, SiteHeader, SiteFooter, CompareTray, Afresh, TroubleStrip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (site.config.testMode) { <div class="demo">Test mode: <b>no real payments, SMS or ID checks.</b> Use SMS code 123456.</div> }
@@ -22,7 +23,7 @@ import { SKIP_TO_CONTENT } from '@/lib/marketplace';
     <tb-trouble-strip />
     <main class="page" id="main" tabindex="-1"><router-outlet /></main>
     <tb-site-footer />
-    @defer (on idle) { <tb-compare-tray /> }
+    @defer (on idle) { <tb-compare-tray /><tb-afresh /> }
   `,
 })
 export class App {

@@ -1,6 +1,7 @@
 import pg from 'pg';
 import fs from 'fs';
 import path from 'path';
+import { runMigration } from '../../scripts/sql.mjs';
 // In CI, a crash shows as an annotation on the run (the full log isn't always at hand)
 if (process.env.GITHUB_ACTIONS) process.on('uncaughtException', (e) => { console.log('::error title=Database test crashed::' + String(e?.stack || e).replace(/\n/g, ' | ').slice(0, 1500)); process.exit(1); });
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
@@ -12,7 +13,7 @@ await admin.query('drop database if exists supertrucker_test'); await admin.quer
 const c = new pg.Client({ ...PG, database: 'supertrucker_test' });
 await c.connect();
 await c.query(fs.readFileSync(ROOT + '/tests/db/supabase_base.sql', 'utf8'));
-for (const f of fs.readdirSync(M + 'migrations').sort()) { await c.query(fs.readFileSync(M + 'migrations/' + f, 'utf8')); }
+for (const f of fs.readdirSync(M + 'migrations').sort()) await runMigration((q) => c.query(q), fs.readFileSync(M + 'migrations/' + f, 'utf8'));
 // Tyrebiter is a marketplace (migration 44, selling.model 'platform'). Every check below until the marketplace block
 // at the end was written for the agent model (we sold for the owner), so they run with the switch on 'agent', which
 // leaves every agent setting as it was; the marketplace block switches it back and checks the new way.
@@ -19684,6 +19685,169 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   for (const who of ['anon', 'LPA']) { r = await as(who, 'select * from lot_failures'); ok(`${who} can't read what failed`, !!r.error || r.rows.length === 0, JSON.stringify(r)); }
   r = await as('anon', `select bid_live(null, ${L4}, 400, false)`); ok("a visitor can't bid", !!r.error, JSON.stringify(r));
   await c.query(`update lots set ends_at = now() + interval '9 days' where seller_id = $1 and status = 'live'`, [U.LPS]);
+}
+
+// ---------- safe updates (migration 178): what each version answers, a new one handed over, taken, watched and put back, and what our team and the clock can do ----------
+{
+  let r; let q;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const one = async (sql, params = []) => Object.values((await c.query(sql, params)).rows[0] ?? {})[0];
+  const svc = async (sql, params = []) => { const x = await as('service', sql, params); return x.error ? { error: x.error } : Object.values(x.rows[0] ?? {})[0]; };
+  const staff = async (sql, params = []) => { const x = await as('ADM', sql, params); return x.error ? { error: x.error } : Object.values(x.rows[0] ?? {})[0]; };
+  await c.query(`update incidents set status = 'resolved', resolved_at = now() where status <> 'resolved'`);
+  await c.query(`delete from settings where key = 'updates'`);
+  await c.query('delete from updates'); await c.query('delete from version_slots');
+
+  // ---- what each version has answered, ten seconds at a time
+  const at = Math.floor(Date.now() / 1000) - 120;
+  const slot = (service, version, asked, failed, quick, more = {}) => ({ at, service, version, asked, failed, times: [quick, 0, asked - failed - quick, 0, 0, 0, 0, 0, 0, 0], ...more });
+  r = await svc('select version_slots_save($1)', [JSON.stringify([slot('api', 'api-00012-abc', 100, 1, 90), slot('api', 'api-00013-def', 5, 0, 5)])]);
+  r = [r, await svc('select version_slots_save($1)', [JSON.stringify([slot('api', 'api-00012-abc', 50, 2, 40), slot('web', 'web-00012-abc', 7, 0, 0)])])];
+  q = await svc(`select version_numbers('api', 'api-00012-abc', now() - interval '5 minutes')`);
+  ok('versions: what each server counts is added to what the rest have, by version', same(r, [2, 2]) && q.asked === 150 && q.failed === 3 && same(q.times, [130, 0, 17, 0, 0, 0, 0, 0, 0, 0]), JSON.stringify([r, q]));
+  q = [await svc(`select version_numbers('api', 'api-00013-def', now() - interval '5 minutes')`), await svc(`select version_numbers('api', 'api-00012-abc', now() - interval '1 minute')`)];
+  ok('versions: one at a time, and only since then', q[0].asked === 5 && q[1].asked === 0 && same(q[1].times, []), JSON.stringify(q));
+  await svc('select version_slots_save($1)', [JSON.stringify([slot('api', 'api-00012-abc', 9, 9, 0, { at: at - 7200 }), slot('api', 'api-00012-abc', 9, 9, 0, { at: at + 7200 })])]);
+  ok("versions: nothing's counted for hours ago, or hours ahead", (await one(`select count(*)::int from version_slots where failed = 9`)) === 0);
+  r = [(await as('anon', `select version_numbers('api', 'x', now())`)).error, (await as('ADM', `select version_slots_save('[]')`)).error, (await as('ADM', 'select * from version_slots')).rows?.length ?? 0, (await as('anon', 'select releases_fine()')).error];
+  ok('versions: only our own servers read or write them', /permission denied/.test(r[0]) && /permission denied/.test(r[1]) && !r[2] && /permission denied/.test(r[3]), JSON.stringify(r));
+
+  // ---- when one may start: Brisbane's clock (UTC+10 all year), with Queensland's holidays
+  const when = async (t, urgent = false) => svc('select update_when($1, $2)', [urgent, t]);
+  const TUE = '2027-02-16T00:00:00Z'; // 10 am on a Tuesday
+  q = { ok: await when(TUE), early: await when('2027-02-15T22:59:00Z'), late: await when('2027-02-16T05:00:00Z'), friday: await when('2027-02-19T05:00:00Z'), easter: await when('2027-03-25T06:00:00Z') };
+  ok('when: a working day between 9 and 3', q.ok.ok === true && q.early.why === 'hours' && q.late.why === 'hours', JSON.stringify(q));
+  ok('when: else the next one, past a weekend and past public holidays', new Date(q.early.at).toISOString() === '2027-02-15T23:00:00.000Z' && new Date(q.late.at).toISOString() === '2027-02-16T23:00:00.000Z'
+    && new Date(q.friday.at).toISOString() === '2027-02-21T23:00:00.000Z' && new Date(q.easter.at).toISOString() === '2027-03-29T23:00:00.000Z', JSON.stringify(q));
+  await c.query(`insert into incidents (title) values ('Something is wrong')`);
+  q = [await when(TUE), await when(TUE, true)];
+  await c.query(`delete from incidents where title = 'Something is wrong'`);
+  ok('when: not while something is wrong already, unless it is the fix', q[0].why === 'trouble' && q[1].ok === true, JSON.stringify(q));
+  await c.query(`set session_replication_role = replica`);
+  await c.query(`insert into live_lots (id, method, bid_count, ends_at, category, state, seller_type, write_off_status, pickup, ship_free, has_reserve, reserve_met, current_bid, start_price, boosted, direct)
+    select 88178000 + n, 'auction', 3, $1::timestamptz + interval '20 minutes', 'cars', 'QLD', 'private', 'unknown', 'allow', false, false, true, 100, 1, false, true from generate_series(1, 40) n`, [TUE]);
+  q = [await when(TUE), await when('2027-02-16T00:25:00Z'), await when(TUE, true)];
+  await c.query('delete from live_lots where id between 88178000 and 88178100');
+  await c.query(`set session_replication_role = origin`);
+  ok('when: not while a lot of auctions with bids on them are about to close', q[0].why === 'closing' && q[0].n === 40 && q[1].ok === true && q[2].ok === true, JSON.stringify(q));
+
+  // ---- handed over
+  const A = 'a'.repeat(40); const B = 'b'.repeat(40); const C2 = 'c'.repeat(40); const D = 'd'.repeat(40);
+  const ask = async (release, more = {}) => svc('select update_ask($1)', [JSON.stringify({ release, by: 'the pipeline', changes: ['A quicker search', '', '  Two more words  '], images: { api: 'reg/api@' + release.slice(0, 4), web: 'reg/web@' + release.slice(0, 4) }, urgent: true, ...more })]);
+  const H = (n) => `a1780000-0000-4000-8000-00000000000${n}`;
+  const take = async (n, now = null) => svc('select update_take($1, coalesce($2::timestamptz, now()))', [H(n), now]);
+  const saw = async (id, n, p) => svc('select update_saw($1, $2, $3)', [id, H(n), JSON.stringify(p)]);
+  const end = async (id, n, status, why = null) => svc('select update_end($1, $2, $3, $4)', [id, H(n), status, why]);
+  const told = async () => Number(await one(`select count(*)::int from outbox where channel = 'email' and link = '/admin/updates'`).catch(() => one(`select count(*)::int from notifications where link = '/admin/updates'`)));
+  r = await svc(`select update_ask('{"what": "settings"}')`);
+  ok('handed over: new settings need a version to be up already', /site_update:no version has gone up this way yet/.test(r?.error ?? ''), JSON.stringify(r));
+  const a = await ask(A);
+  ok('handed over: written down, and told when', a.id > 0 && a.when.ok === true, JSON.stringify(a));
+  r = await ask(A);
+  ok('handed over: not twice', /site_update:that version is on its way up already/.test(r?.error ?? ''), JSON.stringify(r));
+  const b = await ask(B);
+  q = (await c.query('select id, status, changes, asked_by from updates order by id')).rows;
+  ok("handed over: the newest takes the place of one that's waiting", q.length === 2 && q[0].status === 'replaced' && q[1].status === 'waiting' && same(q[1].changes, ['A quicker search', 'Two more words']) && q[1].asked_by === 'the pipeline', JSON.stringify(q));
+
+  // ---- taken, and carried on by another when its updater goes quiet
+  await c.query(`update updates set urgent = false where id = $1`, [b.id]);
+  r = [await take(1, '2027-02-15T12:00:00Z'), await svc(`select releases_fine()`)];
+  ok('taken: not before its time', r[0].do === null && r[0].why === 'hours' && same(r[1], []), JSON.stringify(r));
+  r = await take(1, TUE);
+  ok('taken: when it is', r.do === 'go' && r.update.id === Number(b.id) && r.update.status === 'going', JSON.stringify(r));
+  await c.query('update updates set seen_at = now() where id = $1', [b.id]);
+  r = [await take(2), await saw(b.id, 2, {})];
+  ok("taken: by one updater at a time", r[0].why === 'taken' && /site_update:another updater has it now/.test(r[1]?.error ?? ''), JSON.stringify(r));
+  r = await saw(b.id, 1, { step: 'servers', share: 25, took_over: '9999999', state: { done: ['database'], old: { api: 'api-1' }, new: { api: 'api-2' } }, events: [{ kind: 'share', words: '25 in a hundred' }, { kind: 'look', service: 'api', words: 'Fine', facts: { n: 1 } }] });
+  q = (await c.query('select step, share, took_over, state from updates where id = $1', [b.id])).rows[0];
+  ok("on the way: where it's up to and what's happened are kept", r.undo === false && q.step === 'servers' && q.share === 25 && q.took_over === '9999999' && q.state.new.api === 'api-2'
+    && (await one(`select count(*)::int from update_events where update_id = $1`, [b.id])) === 3, JSON.stringify([r, q]));
+  q = await svc('select releases_fine()');
+  ok('open pages: on the version everyone is on or the one going up, and no other', same(q, ['9999999', 'bbbbbbb']), JSON.stringify(q));
+  await c.query(`update updates set seen_at = now() - interval '2 minutes' where id = $1`, [b.id]);
+  r = [await svc('select update_check()'), await svc('select update_check()')];
+  ok("the clock: sends for another when its updater's gone quiet, and not again straight away", r[0].start === true && r[1].start === false, JSON.stringify(r));
+  r = await take(2);
+  ok("taken: another carries on from what's written down", r.do === 'carry_on' && r.update.state.done[0] === 'database' && r.update.share === 25, JSON.stringify(r));
+  r = await saw(b.id, 1, {});
+  ok('taken: and the first hears that it has', /another updater has it now/.test(r?.error ?? ''), JSON.stringify(r));
+  r = [await end(b.id, 2, 'done'), await end(b.id, 2, 'done')];
+  q = (await c.query('select status, holder, ended_at from updates where id = $1', [b.id])).rows[0];
+  ok("done: and saying so twice changes nothing", !r[0]?.error && !r[1]?.error && q.status === 'done' && q.holder === null && (await one(`select count(*)::int from update_events where update_id = $1 and kind = 'end'`, [b.id])) === 1, JSON.stringify([r, q]));
+  q = await svc('select releases_fine()');
+  ok('open pages: and the one before stays fine once it is done', same(q, ['9999999', 'bbbbbbb']), JSON.stringify(q));
+
+  // ---- worse than the one before: put back, our team told, and not sent up again
+  const was = await told();
+  const cc = await ask(C2);
+  r = await take(3);
+  await saw(cc.id, 3, { share: 5, took_over: 'bbbbbbb', state: {} });
+  await end(cc.id, 3, 'undone', '7 of its 300 answers failed.');
+  q = [(await c.query('select status, share, why from updates where id = $1', [cc.id])).rows[0], await svc('select releases_fine()'), (await told()) - was];
+  ok('put back: with why, and our team is told', r.do === 'go' && q[0].status === 'undone' && q[0].share === 0 && /7 of its 300/.test(q[0].why) && q[2] > 0, JSON.stringify(q));
+  ok("open pages: one on a version that was put back isn't fine", same(q[1], ['9999999', 'bbbbbbb']), JSON.stringify(q[1]));
+  r = [await ask(C2), await ask(C2, { again: true })];
+  ok("put back: it isn't handed over again, unless somebody means it", /site_update:that version was put back once already/.test(r[0]?.error ?? '') && r[1].id > 0, JSON.stringify(r));
+  const s0 = await take(3); await end(s0.update.id, 3, 'stopped', "It wouldn't start.");
+  ok('stopped: before anyone was on it, which says so', (await one('select status from updates where id = $1', [s0.update.id])) === 'stopped' && same(await svc('select releases_fine()'), ['9999999', 'bbbbbbb']));
+
+  // ---- our team: hold, send now, put back
+  r = [await staff(`select admin_update_hold(true, 'no')`), await staff(`select admin_update_hold(true, 'Easter sale on')`), (await as('A', 'select admin_updates()')).error ?? 'let in'];
+  ok('our team: they are held only with a why, and only by staff', /reason_needed/.test(r[0]?.error ?? '') && r[1].hold.why === 'Easter sale on' && r[2] !== 'let in', JSON.stringify([r[0], r[1].hold, r[2]]));
+  const d = await ask(D, { urgent: true });
+  r = [d.when, await take(4), await staff('select admin_updates()')];
+  ok('our team: held, nothing goes up, however urgent', r[0].why === 'hold' && r[1].why === 'hold' && r[2].waiting.release === D && r[2].waiting.when.why === 'hold' && r[2].live.release === 'bbbbbbb', JSON.stringify(r));
+  await staff(`select admin_update_hold(false)`);
+  await c.query('update updates set urgent = false where id = $1', [d.id]);
+  r = [await staff(`select admin_update_now($1, 'It is the fix')`, [d.id]), await take(4)];
+  ok('our team: let go, and sent now', r[0].hold === null && r[0].waiting.urgent === true && r[1].do === 'go', JSON.stringify([r[0].hold, r[0].waiting?.urgent, r[1].do]));
+  await saw(d.id, 4, { share: 100, took_over: 'bbbbbbb', state: { undoing: null } });
+  r = [await staff(`select admin_update_undo($1, 'The photos are missing')`, [d.id]), await staff(`select admin_update_undo($1, 'The photos are missing')`, [d.id]), await saw(d.id, 4, {})];
+  ok('our team: asked for it to be put back, and its updater hears', r[0].going.undo.why === 'The photos are missing' && /it's being put back already/.test(r[1]?.error ?? '') && r[2].undo === true && r[2].why === 'The photos are missing', JSON.stringify([r[0].going?.undo, r[1], r[2]]));
+  await end(d.id, 4, 'undone', 'Our team asked for it to be put back: The photos are missing');
+  r = [await staff('select admin_update_undo($1, $2)', [d.id, 'once more']), await staff('select admin_update_undo($1, $2)', [a.id, 'that old one'])];
+  ok('our team: only the one everyone is on', r.every((x) => /site_update:only the version everyone's on now/.test(x?.error ?? '')), JSON.stringify(r));
+
+  // ---- one that's done, put back later: at once, whoever finished it
+  const e = await ask('e'.repeat(40)); await take(5); await saw(e.id, 5, { share: 100, took_over: 'bbbbbbb' }); await end(e.id, 5, 'done');
+  r = [await staff('select admin_update_undo($1, $2)', [e.id, 'Bids are failing']), await svc('select update_check()'), await take(6)];
+  ok('put back later: the updater is sent for and starts straight away', !r[0].error && r[1].start === true && r[2].do === 'undo' && r[2].update.undo_why === 'Bids are failing', JSON.stringify([r[1], r[2].do]));
+  q = await one(`select value from health_marks where key = 'updates'`);
+  ok('Site health: hears which one is being put back', q.undoing.release === 'eeeeeee' && q.last.status === 'done', JSON.stringify(q));
+  await end(e.id, 6, 'undone', 'Our team asked for it');
+  // from outside, when the site can't be used, and when none of this could be reached
+  const f = await ask('f'.repeat(40)); await take(7); await saw(f.id, 7, { share: 100, took_over: 'bbbbbbb' }); await end(f.id, 7, 'done');
+  r = [await svc(`select update_undo_ask('Nobody can log in', 'rory')`), await take(7)];
+  ok('put back from outside: the same, saying who asked', Number(r[0]) === Number(f.id) && r[1].do === 'undo' && r[1].update.undo_why === 'Nobody can log in (asked for from outside, by rory)', JSON.stringify([r[0], r[1].update?.undo_why]));
+  await end(f.id, 7, 'undone', 'x');
+  const g = await ask('1'.repeat(40)); await take(8); await saw(g.id, 8, { share: 100, took_over: 'bbbbbbb' }); await end(g.id, 8, 'done');
+  await svc(`select update_put_back('Nothing would load')`);
+  q = (await c.query('select status, why from updates where id = $1', [g.id])).rows[0];
+  ok('put back blind: written down once it can be', q.status === 'undone' && q.why === 'Nothing would load', JSON.stringify(q));
+
+  // ---- the same version with other settings
+  r = await svc(`select update_ask('{"what": "settings", "urgent": true, "by": "Terraform"}')`);
+  q = (await c.query('select release, images, what from updates where id = $1', [r.id])).rows[0];
+  ok("new settings: for the version everyone's on, whatever was tried since", q.release === B && q.images.api === 'reg/api@bbbb' && q.what === 'settings', JSON.stringify(q));
+  await take(9); await saw(r.id, 9, { share: 100, took_over: 'bbbbbbb' }); await end(r.id, 9, 'done');
+  q = await svc('select releases_fine()');
+  ok('open pages: new settings leave every page as fine as it was', same(q, ['9999999', 'bbbbbbb']), JSON.stringify(q));
+
+  // ---- faults nobody had seen before
+  await c.query(`insert into app_errors (fingerprint, source, name, message, route, count, first_release, first_seen, last_seen, release) values ('f178', 'server', 'TypeError', 'x is not a function', '/api/home', 5, 'bbbbbbb', now(), now(), 'bbbbbbb'), ('f179', 'server', 'Old', 'seen before', '/api/home', 9, 'aaaaaaa', now() - interval '9 days', now(), 'bbbbbbb')`);
+  q = await svc(`select update_faults($1, now() - interval '1 hour')`, [B]);
+  ok('faults: only what was first seen in this version, since it went up', q.length === 1 && q[0].name === 'TypeError' && q[0].count === 5, JSON.stringify(q));
+  await c.query(`delete from app_errors where fingerprint in ('f178', 'f179')`);
+
+  // ---- one of them opened, and tidying up
+  q = [await staff('select admin_update($1)', [b.id]), await staff('select admin_update(0)'), await staff('select admin_updates()')];
+  ok("our team: one opened says what happened, and there's no such one", q[0].events.length >= 4 && Array.isArray(q[0].minutes) && /site_update:there's no update with that number/.test(q[1]?.error ?? '') && q[2].recent.length >= 7 && !q[2].recent.some((x) => x.status === 'replaced'), JSON.stringify([q[0].events.length, q[1], q[2].recent.length]));
+  await c.query(`update updates set ended_at = now() - interval '3 years' where id = $1`, [cc.id]);
+  await c.query(`update version_slots set at = at - interval '4 days'`);
+  r = await svc('select updates_prune()');
+  ok('tidied up: what was answered after three days, an update after two years', r === 1 && (await one('select count(*)::int from version_slots')) === 0 && (await one('select count(*)::int from updates where id = $1', [cc.id])) === 0, String(r));
+  await c.query('delete from updates');
+  await c.query(`delete from settings where key = 'updates'`);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

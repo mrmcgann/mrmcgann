@@ -235,7 +235,7 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // risk scores (migration 100): "Looks fine" on a member at elevated or high risk
     "risk",
     // on call and the status page (migration 101): the rota, "I'm on it", posts, and moving auctions' closes later
-    "oncall", "site_status", "extend_closing",
+    "oncall", "site_status", "extend_closing", "site_update",
     // ad campaigns (migration 118): booking, changing, pausing and cancelling one, and its banners
     "ad_campaign",
     // ads in the apps (migration 121): reporting an ad, and our team saying it looks fine or taking it down

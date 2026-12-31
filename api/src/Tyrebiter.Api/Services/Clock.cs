@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Updates;
 using Tyrebiter.Api.Maps;
 using Tyrebiter.Api.Wording;
 
@@ -31,7 +32,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
     StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, AutoPay autopay, SuggestEmails suggestEmails,
     ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails, BackgroundChecks background, FuelFigures fuel, ArticleFeeds articles, NewCars newCars,
     VehicleReports vehicleReports, ServiceSales services, PlateValues plateValues, CourierDesk couriers, ListingOfferDesk listingOffers, StoreMaps maps, PaymentFinder payments,
-    OutsideWatch outside)
+    OutsideWatch outside, UpdateStarter updates)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -39,7 +40,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
     {
         ["metrics"] = "today's numbers", ["metricsYesterday"] = "overnight numbers", ["indexNow"] = "search engine ping", ["seoAudit"] = "SEO audit",
         ["searchConsole"] = "Google Search Console", ["insights"] = "insights", ["health"] = "health checks", ["claudeCode"] = "Claude Code updates",
-        ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers", ["ledgerCheck"] = "money check", ["prices"] = "price changes",
+        ["updates"] = "new versions", ["updatesPrune"] = "new versions tidy-up", ["healthPrune"] = "health tidy-up", ["storeStats"] = "stores' monthly numbers", ["ledgerCheck"] = "money check", ["prices"] = "price changes",
         ["dealerNumbers"] = "dealer numbers", ["marketInsights"] = "market insights", ["stockPrune"] = "stock files tidy-up", ["leadsPrune"] = "leads inbox tidy-up",
         ["entitlements"] = "what's on show check", ["offersPrune"] = "watchlist offers tidy-up", ["spinsPrune"] = "360° spins tidy-up",
         ["successDue"] = "success fees still to take", ["disputesPrune"] = "dispute reports tidy-up", ["queuePrune"] = "queue tidy-up", ["waitsPrune"] = "waiting times tidy-up", ["monthEnd"] = "month-end check", ["memberGroups"] = "who comes back", ["memberWeeksPrune"] = "who comes back tidy-up",
@@ -587,6 +588,10 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
             }
         }
 
+        // a new version whose time has come, one whose updater stopped half way, or one to put back: the updater's sent for
+        // (migration 178; it's a job of its own, so nothing it does can be stopped by what it's changing)
+        if (Left() > 60_000) await Step("updates", async () => await updates.CheckAsync());
+
         // 11. Site health: every check, every minute (admins hear when something breaks); the site loaded from outside
         // every 5 minutes; Claude Code's fixes in progress every 5; old rows tidied nightly
         if (Left() > 60_000)
@@ -813,6 +818,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("price_tests_prune", 5, 25) && Left() > 60_000)
         {
             if (await Step("priceTestsPrune", async () => JsonValue.Create(await CountAsync("price_tests_prune")))) await Done("price_tests_prune");
+        }
+        // new versions (migration 178): what each answered, three days on, and what happened as one went up, two years on
+        if (Due("updates_prune", 5, 35) && Left() > 60_000)
+        {
+            if (await Step("updatesPrune", async () => JsonNode.Parse(await CallAsync("updates_prune") ?? "null"))) await Done("updates_prune");
         }
         // online shops (migration 139): sales sent to a shop, a year on; a shop disconnected 30 days ago, with its products
         if (Due("shops_prune", 5, 10) && Left() > 60_000)

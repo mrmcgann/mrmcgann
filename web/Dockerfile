@@ -13,8 +13,11 @@ RUN npx ng build
 # the server bundle carries everything it needs: no node_modules at run time
 FROM node:24-slim
 WORKDIR /app
+# the commit it's built from, which every page and every fault says (CI passes it)
+ARG RELEASE=local
 ENV NODE_ENV=production \
-    PORT=8080
+    PORT=8080 \
+    RELEASE=$RELEASE
 COPY --from=build /repo/web/dist/web ./dist/web
 USER node
 EXPOSE 8080

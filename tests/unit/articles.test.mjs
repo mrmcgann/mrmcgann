@@ -31,7 +31,7 @@ const list = (t) => t.split(',').map((x) => x.trim().replaceAll("'", '')).filter
   const written = [...new Set([...sql.matchAll(/create or replace function public\.(\w+)\(/g)].map((x) => x[1]))];
   same('copies: every function it writes out again is that one', written.filter((n) => functionBefore(n, before)), ['staff_page_roles']);
   // (migration 170 adds the last of the staff tools' pages: checks.test.mjs holds its copy to this one)
-  ok('copies: nothing after it changes that one again but migration 170 (or this test moves on with it)', writtenAgain(['staff_page_roles'], before).filter((f) => !f.includes('000170_')).length === 0);
+  ok('copies: nothing after it changes that one again but migrations 170 and 178 (or this test moves on with it)', writtenAgain(['staff_page_roles'], before).filter((f) => !/000(170|178)_/.test(f)).length === 0);
 }
 same('limits', JSON.parse(/select '(\{[^']*\})'::jsonb/.exec(fnText(sql, 'article_limits'))[1]), { ...A.ARTICLE_LIMITS });
 same('sections, in the menu\'s order', list(/array\[([^\]]*)\]/.exec(fnText(sql, 'article_sections'))[1]), A.ARTICLE_SECTIONS.map((s) => s.key));

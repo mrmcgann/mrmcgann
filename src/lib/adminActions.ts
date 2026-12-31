@@ -89,6 +89,12 @@ export const ACTION_WORDS = {
   outagesOn: "On: auctions get more time by themselves when nobody can bid.",
   outagesOff: "Off: auctions close on time, whatever happens.",
   statusUpdated: "Added to the status page.",
+  // new versions (migration 178)
+  updateItem: "We couldn't find that update.",
+  updatesHeld: "Updates are on hold: nothing new goes up until you let them go again.",
+  updatesLetGo: "Updates go up again.",
+  updateNow: "It goes up in the next minute.",
+  updateUndone: "It's being put back: everyone's on the version before within a couple of minutes.",
   extendTimes: "Choose when the window starts and ends, and how many hours later.",
   extendedOne: "Done: 1 auction closes later, and its bidders, watchers and seller have been told.",
   extended: "Done: {n} auctions close later, and their bidders, watchers and sellers have been told.",

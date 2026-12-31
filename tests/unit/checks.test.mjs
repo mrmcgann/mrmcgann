@@ -31,7 +31,9 @@ for (const [name, changes] of [
     ['"balances": ["finance"], "money": ["finance"],', '"waits": ["support", "safety", "finance", "sales", "tech"],\n    "balances": ["finance"], "money": ["finance"], "month-end": ["finance"],'],
     ['"insights": ["marketing"],', '"insights": ["marketing"], "customers": ["marketing"],']]],
 ]) ok(`${name}: as it was, with the new part`, now(name) === withChanges(name, changes, file), (withChanges(name, changes, file) ?? '').slice(0, 160));
-ok('none of them has been written out again since', writtenAgain(['queue_days', 'staff_queue_roles', 'admin_screen_checks', 'admin_screen_again', 'staff_page_roles', 'admin_screen_clear'], file).length === 0, writtenAgain(['queue_days', 'staff_queue_roles', 'staff_page_roles'], file).join());
+// (migration 178 adds the Updates page to who opens what: safeupdates.test.mjs holds its copy to this one)
+const since = writtenAgain(['queue_days', 'staff_queue_roles', 'admin_screen_checks', 'admin_screen_again', 'staff_page_roles', 'admin_screen_clear'], file).filter((f) => !f.includes('000178_'));
+ok('none of them has been written out again since but by migration 178', since.length === 0, since.join());
 ok('the queue\'s own kinds are read as they were, and the new one beside them', /alter function public\.queue_items\(\) rename to queue_items_core;/.test(sql) && /select \* from queue_items_core\(\)\s+union all/.test(now('queue_items')));
 
 // ----- a share, and how sure we can be -----

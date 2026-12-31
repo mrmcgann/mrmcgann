@@ -14,6 +14,7 @@ using Tyrebiter.Api.Endpoints;
 using Tyrebiter.Api.Maps;
 using Tyrebiter.Api.Search;
 using Tyrebiter.Api.Services;
+using Tyrebiter.Api.Updates;
 
 // The Tyrebiter API: one service for the website (Angular), the iPhone app (Swift) and the Android app (Kotlin), the way
 // the reference site runs: C# on .NET, on Google Cloud Run, behind Fastly, on a PostgreSQL database (AlloyDB). The money, bidding
@@ -25,6 +26,14 @@ if (args.Length > 0 && DatabaseJobs.Names.Contains(args[0]))
 {
     var jobs = new ConfigurationBuilder().AddEnvironmentVariables().AddCommandLine(args[1..]).Build();
     Environment.ExitCode = await DatabaseJobs.RunAsync(args[0], jobs, Console.WriteLine);
+    return;
+}
+
+// So does the updater, which puts new versions up and back (Updates/UpdateJob.cs; the Cloud Run job "update", infra/update.tf).
+if (args is [UpdateJob.Name, var command, .. var given] && UpdateJob.Commands.Contains(command))
+{
+    var how = new ConfigurationBuilder().AddEnvironmentVariables().AddCommandLine(given).Build();
+    Environment.ExitCode = await UpdateJob.RunAsync(command, how, Console.WriteLine);
     return;
 }
 
@@ -49,6 +58,7 @@ if (LiveServer.Wanted(config))
 
 // The database: a few connections each for public reads, everyone else and the clock (Data/DbPools.cs), and what's kept in
 // memory counted in megabytes.
+LiveServer.Stop(builder.Services);
 builder.Services.Configure<DbOptions>(config.GetSection("Db"));
 builder.Services.AddSingleton<DbPools>();
 builder.Services.AddSingleton<Db>();
@@ -62,6 +72,9 @@ builder.Services.Configure<PulseOptions>(config.GetSection("Pulse"));
 builder.Services.AddSingleton<SiteMinutes>();
 builder.Services.AddHostedService((sp) => sp.GetRequiredService<SiteMinutes>());
 builder.Services.AddHostedService<DbPulse>();
+// what this version answers, which a new one is held to as it goes up (Services/VersionNumbers.cs, migration 178)
+builder.Services.AddSingleton<VersionNumbers>();
+builder.Services.AddHostedService((sp) => sp.GetRequiredService<VersionNumbers>());
 builder.Services.AddMemoryCache((o) => o.SizeLimit = Math.Clamp(config.GetValue("Cache:Megabytes", 192), 16, 8192) * 1024L * 1024L);
 builder.Services.AddSingleton<PublicCache>();
 builder.Services.Configure<SiteOptions>(config.GetSection("Site"));
@@ -316,6 +329,14 @@ builder.Services.AddSingleton<ShopSync>();
 builder.Services.AddSingleton<SpinStore>();
 builder.Services.AddSingleton<SpinBlurer>();
 builder.Services.AddSingleton<ListingOfferDesk>();
+// new versions (migration 178; Updates/Updater.cs puts them up, from a job of its own): the API can only send for it, once
+// Terraform has made it (Update__Project)
+builder.Services.Configure<UpdateOptions>(config.GetSection("Update"));
+builder.Services.AddHttpClient("updates", (c) => c.Timeout = TimeSpan.FromSeconds(25));
+if (config["Update:Project"] is { Length: > 0 })
+    builder.Services.AddSingleton<IUpdateStart>((sp) => new CloudUpdateStart(sp.GetRequiredService<IHttpClientFactory>().CreateClient("updates"), sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<UpdateOptions>>()));
+else builder.Services.AddSingleton<IUpdateStart, NoUpdateStart>();
+builder.Services.AddSingleton<UpdateStarter>();
 // the background blur for 360° spins (migration 144; register section 93): Google Cloud Vision's object localization,
 // signed in as the API's own service account (Vision__On "true" from Terraform once vision.googleapis.com is enabled;
 // Vision__ServiceAccount, a key's JSON, only off Google Cloud). Without it, the blur isn't offered.
@@ -519,6 +540,7 @@ builder.Services.AddRateLimiter((o) =>
 
 var app = builder.Build();
 ErrorReports.Attach(app.Services);
+app.Use(app.Services.GetRequiredService<VersionNumbers>().CountAsync);
 // whether people could bid, minute by minute (Services/SiteMinutes.cs): every request but our own clock's and watchers'
 var kept = app.Services.GetRequiredService<SiteMinutes>();
 app.Use(async (ctx, next) =>
@@ -585,6 +607,7 @@ app.Use(async (ctx, next) =>
 // that it's running, and (as it starts) that it has what it needs to take visitors
 app.MapGet("/healthz", () => Results.Text("ok")).ExcludeFromDescription();
 app.MapGet("/healthz/ready", (Warmup w) => w.Ready ? Results.Text("ready") : Results.Text("getting ready", statusCode: StatusCodes.Status503ServiceUnavailable)).ExcludeFromDescription();
+app.MapVersionEndpoints();
 app.MapPublicEndpoints();
 app.MapLiveEndpoints();
 app.MapMemberEndpoints();

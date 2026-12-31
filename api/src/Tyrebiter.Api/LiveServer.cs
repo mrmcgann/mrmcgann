@@ -20,15 +20,19 @@ public static class LiveServer
     public static WebApplication Build(WebApplicationBuilder builder)
     {
         var config = builder.Configuration;
+        Stop(builder.Services);
         builder.Services.Configure<DbOptions>(config.GetSection("Db"));
         builder.Services.AddSingleton<DbPools>();
         builder.Services.Configure<PulseOptions>(config.GetSection("Pulse"));
         builder.Services.AddHostedService<DbPulse>();
+        builder.Services.AddSingleton<VersionNumbers>();
+        builder.Services.AddHostedService((sp) => sp.GetRequiredService<VersionNumbers>());
         AddHub(builder.Services, config);
         // it's what it's for: listening from the start, so the first people aren't waiting for it, and Site health hears that it is
         builder.Services.PostConfigure<PriceOptions>((o) => o.Always = true);
 
         var app = builder.Build();
+        app.Use(app.Services.GetRequiredService<VersionNumbers>().CountAsync);
         app.UseOurHeaders();
         app.UseEdgeGuard(config["Edge:Secret"]);
         app.UseExceptionHandler(new ExceptionHandlerOptions
@@ -45,9 +49,16 @@ public static class LiveServer
         });
         app.MapGet("/healthz", () => Results.Text("ok")).ExcludeFromDescription();
         app.MapGet("/healthz/ready", () => Results.Text("ready")).ExcludeFromDescription();
+        VersionEndpoints.MapVersion(app);
         app.MapLiveEndpoints();
         return app;
     }
+
+    /// <summary>
+    /// A server that's told to stop (a new version has taken over, or there are fewer people about) finishes what it's been asked and
+    /// writes down what it's counted before it goes. Cloud Run gives it ten seconds and then takes it away, so it's done in nine.
+    /// </summary>
+    public static void Stop(IServiceCollection services) => services.Configure<HostOptions>((o) => o.ShutdownTimeout = TimeSpan.FromSeconds(9));
 
     /// <summary>What follows listings, here and (for development and the tests) in the API itself.</summary>
     public static void AddHub(IServiceCollection services, IConfiguration config)

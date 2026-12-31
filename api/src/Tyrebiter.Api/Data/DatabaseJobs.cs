@@ -26,8 +26,18 @@ public static class DatabaseJobs
             switch (job)
             {
                 case "migrate":
-                    await Migrator.RunAsync(database, say, null, ct);
-                    return 0;
+                    try
+                    {
+                        var from = Environment.TickCount64;
+                        var ran = await Migrator.RunAsync(database, say, ct: ct);
+                        await SaidAsync(database, Did(ran, Environment.TickCount64 - from));
+                        return 0;
+                    }
+                    catch (Exception e) when (e is DatabaseJobException or PostgresException)
+                    {
+                        await SaidAsync(database, e is PostgresException p ? $"A migration couldn't be done, and none of it was kept: {p.MessageText}." : e.Message);
+                        throw;
+                    }
                 case "live":
                     await using (var here = Open(database))
                         return await DataMove.MarkLiveAsync(here, say, ct) ? 0 : 2;
@@ -49,6 +59,26 @@ public static class DatabaseJobs
         {
             say("It stopped, and what it was doing wasn't kept: " + (e is PostgresException p ? $"{p.MessageText}{(p.Detail is { } d ? $" ({d})" : "")}" : e.Message));
             return 3;
+        }
+    }
+
+    private static string Did(IReadOnlyList<Migration> ran, long ms) => ran.Count == 0
+        ? "The database had nothing to change."
+        : $"The database took {(ran.Count == 1 ? "a change" : $"{ran.Count} changes")} ({string.Join(", ", ran.Take(5).Select((m) => m.Name.Replace('_', ' ')))}{(ran.Count > 5 ? "…" : "")}) in {(ms / 1000.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} seconds.";
+
+    /// <summary>What the migrate job did, left where the updater reads it (Updates/UpdateRecord.cs); it's only words, so nothing stops for it.</summary>
+    private static async Task SaidAsync(string database, string said)
+    {
+        try
+        {
+            await using var here = Open(database);
+            await using var mark = here.CreateCommand("insert into public.health_marks (key, at, value) values ('migrate', clock_timestamp(), jsonb_build_object('said', $1::text)) on conflict (key) do update set at = excluded.at, value = excluded.value");
+            mark.Parameters.Add(new NpgsqlParameter { Value = said });
+            await mark.ExecuteNonQueryAsync();
+        }
+        catch (NpgsqlException)
+        {
+            // (a database so new it has nowhere to say it)
         }
     }
 

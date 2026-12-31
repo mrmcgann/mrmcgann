@@ -139,7 +139,7 @@ export class ReportingErrorHandler extends ErrorHandler {
       const key = `${f.name}|${f.message}`.slice(0, 300);
       if (this.sent.has(key)) return;
       this.sent.add(key);
-      send('/api/errors', { m: f.message.slice(0, 1500), n: (f.name || 'Error').slice(0, 100), s: f.stack.slice(0, 4000), p: window.location.pathname, k: 'error' });
+      send('/api/errors', { m: f.message.slice(0, 1500), n: (f.name || 'Error').slice(0, 100), s: f.stack.slice(0, 4000), p: window.location.pathname, k: 'error', r: document.documentElement.dataset['release'] });
     } catch { /* reporting must never cause an error itself */ }
   }
 }

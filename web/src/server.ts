@@ -13,6 +13,7 @@ import { statusPageFor } from '@/lib/steady';
 import { TROUBLE_SCRIPT, troublePage } from '@/lib/troublePage';
 import type { Drawing } from './app/core/steady';
 import { KeptPages, onlySaysWhereNext, squeezed, type Page } from './kept';
+import { Numbers } from './numbers';
 
 // The website's server (Cloud Run, behind Fastly). It renders every page on the server and says how long Fastly may
 // keep it; /api never reaches it in production (Fastly sends that to the API), except where API_PROXY is set for a
@@ -41,6 +42,11 @@ const angularApp = new AngularNodeAppEngine({
 
 app.get('/healthz', (_req, res) => { res.setHeader('Cache-Control', 'no-store'); res.send('ok'); });
 
+// Which version this is (the commit it was built from), for the updater, which tries each one before anyone's sent to it, and on
+// every page, so one that's left open knows its own (shared/afresh.ts) and a fault in a browser says whose it was.
+const release = /^[0-9a-f]{7,40}$/.test(process.env['RELEASE'] || '') ? process.env['RELEASE']!.slice(0, 7) : 'local';
+app.get('/healthz/version', (_req, res) => { res.setHeader('Cache-Control', 'no-store'); res.type('text/plain').send(release); });
+
 // Only Fastly may reach the website: in production it adds the edge secret (made by Terraform, kept in Secret Manager)
 // to every request, and anything without it is refused, so nobody can go around the edge's cache and firewall by
 // calling Cloud Run's own address. The health check above stays open (Cloud Run calls it directly); with no secret set
@@ -66,6 +72,12 @@ async function fromApi(path: string): Promise<Response> {
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return r;
 }
+// what this server's drawn, sent to be written down with the API's own numbers (numbers.ts)
+const numbers = new Numbers(process.env['K_REVISION'] || release, async (body, ms) => {
+  const secret = process.env['EDGE_SECRET'];
+  const r = await fetch(`${apiOrigin}/api/numbers`, { method: 'POST', body, headers: { 'Content-Type': 'application/json', ...(secret ? { 'X-Edge-Secret': secret } : {}) }, signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw new Error(`/api/numbers: ${r.status}`);
+});
 /** Fastly keeps it for `seconds` and serves the old copy while it fetches a new one (or while the API is down). */
 const edgeFor = (res: express.Response, seconds: number) => {
   res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
@@ -184,7 +196,7 @@ async function draw(req: express.Request): Promise<Page | null> {
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   // when what's on it was so goes with it, so one the edge gives out later can say how old it is (core/steady.ts)
-  const html = (await response.text()).replace('<html', `<html data-drawn="${new Date(Date.now() - drawing.behind * 1000).toISOString()}"`);
+  const html = (await response.text()).replace('<html', `<html data-release="${release}" data-drawn="${new Date(Date.now() - drawing.behind * 1000).toISOString()}"`);
   // a page's content security policy: our own address, and this page's own inline scripts by fingerprint
   if ((response.headers.get('content-type') || '').includes('text/html')) {
     const hashes = inlineScripts(html).map((code) => createHash('sha256').update(code, 'utf8').digest('base64'));
@@ -195,10 +207,15 @@ async function draw(req: express.Request): Promise<Page | null> {
 }
 
 app.use(async (req, res, next) => {
+  // counted once it's been sent (not the updater's own looking, and not one nobody waited for)
+  const from = performance.now();
+  let drew = false;
+  if (!String(req.headers['user-agent'] || '').startsWith('Tyrebiter-')) res.on('finish', () => numbers.count(res.statusCode, drew ? performance.now() - from : null));
+  const drawn = () => { drew = true; return draw(req); };
   try {
     const mine = PRIVATE_PAGES.test(req.path);
     const seconds = req.method !== 'GET' && req.method !== 'HEAD' ? 0 : !mine ? 10 : onlySaysWhereNext(req.originalUrl) ? 60 : 0;
-    const page = seconds > 0 ? await kept.get(`${req.headers['x-forwarded-host'] || req.headers.host} ${req.originalUrl}`, seconds, () => draw(req)) : await draw(req);
+    const page = seconds > 0 ? await kept.get(`${req.headers['x-forwarded-host'] || req.headers.host} ${req.originalUrl}`, seconds, drawn) : await drawn();
     if (!page) return next();
     const { body, encoding } = await squeezed(page, String(req.headers['accept-encoding'] || ''));
     res.status(page.status);
@@ -223,11 +240,13 @@ function listen() {
     if (error) throw error;
     console.log(`Tyrebiter website listening on http://localhost:${port}`);
   });
-  // told to stop (a new version, or fewer needed): what's being drawn is finished first
+  setInterval(() => void numbers.save(), 5_000).unref();
+  // told to stop (a new version, or fewer needed): what's being drawn is finished first, and what's been counted sent
   process.on('SIGTERM', () => {
-    server.close(() => process.exit(0));
+    const go = () => void numbers.save(1_000).finally(() => process.exit(0));
+    server.close(go);
     server.closeIdleConnections();
-    setTimeout(() => process.exit(0), 9_000).unref();
+    setTimeout(go, 8_000).unref();
   });
 }
 
