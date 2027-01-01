@@ -131,6 +131,7 @@
    "not_admin": "You don't have permission to do that.",
    "not_at_depot": "It isn't at our depot yet. We'll tell you as soon as it arrives, so you can book a time to collect it.",
    "not_confirmed": "This collection hasn't been confirmed yet.",
+   "not_found": "We couldn't find that in your account.",
    "not_live_sale": "That isn't a live auction.",
    "not_market": "That isn't a marketplace listing: change it in the listing editor.",
    "not_referred": "This vehicle isn't waiting on a referral decision.",

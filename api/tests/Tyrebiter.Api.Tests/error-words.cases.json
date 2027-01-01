@@ -25042,7 +25042,7 @@
  {
   "fn": "friendly",
   "input": "not_found",
-  "expect": "Something went wrong. Please try again.",
+  "expect": "We couldn't find that in your account.",
   "unexpected": false
  },
  {
@@ -25063,7 +25063,7 @@
  {
   "fn": "friendly",
   "input": "not_found:123",
-  "expect": "Something went wrong. Please try again.",
+  "expect": "We couldn't find that in your account.",
   "unexpected": false
  },
  {
@@ -25084,7 +25084,7 @@
  {
   "fn": "friendly",
   "input": "not_found:4500:1200",
-  "expect": "Something went wrong. Please try again.",
+  "expect": "We couldn't find that in your account.",
   "unexpected": false
  },
  {
@@ -25105,7 +25105,7 @@
  {
   "fn": "friendly",
   "input": "not_found:the seller has until Friday 5pm",
-  "expect": "Something went wrong. Please try again.",
+  "expect": "We couldn't find that in your account.",
   "unexpected": false
  },
  {

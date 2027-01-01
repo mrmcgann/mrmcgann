@@ -56,6 +56,7 @@ public static partial class AdminEndpoints
         var staff = who with { Staff = true, Roles = roles };
         if (!StaffRoles.CanOpen(roles, page)) return (staff, Members.Fail(StaffRoles.Word("notYourRole"), 403));
         await SeenAsync(db, who.UserId!.Value);
+        Security.Doors.StaffLetIn(ctx);
         return (staff, null);
     }
 

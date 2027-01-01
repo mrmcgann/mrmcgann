@@ -117,8 +117,11 @@ public sealed class Db(DbPools pools, LiveTeller? teller = null, Cities.InCharge
         set.Parameters.Add(new NpgsqlParameter { Value = Press.At > 0 ? Press.At.ToString(System.Globalization.CultureInfo.InvariantCulture) : "" });
         batch.BatchCommands.Add(set);
         var cmd = new NpgsqlBatchCommand(sql);
-        foreach (var a in args)
+        foreach (var given in args)
+        {
+            var a = Letters.Clean(given, sql, cmd.Parameters.Count + 1);
             cmd.Parameters.Add(a is NpgsqlParameter p ? (again ? p.Clone() : p) : new NpgsqlParameter { Value = a ?? DBNull.Value });
+        }
         batch.BatchCommands.Add(cmd);
         // the listings it changed, in the same trip (what anyone can see changes nothing)
         if (who.Kind != CallerKind.Anon) batch.BatchCommands.Add(new NpgsqlBatchCommand("select current_setting('tyrebiter.lots', true)"));

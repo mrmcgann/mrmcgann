@@ -166,9 +166,10 @@ public static partial class TradeEndpoints
         var b = await Body.ReadAsync(ctx);
         if (ctx.Member() is not { } who) return Members.Fail("Log in to make an offer.", 401);
         var amount = Js.Round(b.Number("amount"));
+        if (Js.Id(b.Number("lotId")) is not { } lotId) return Members.Fail("Which listing?");
         try
         {
-            var id = await db.ScalarAsync(who, "select make_offer($1, $2::numeric)::text", [Js.Id(b.Number("lotId")), double.IsFinite(amount) ? amount : null]);
+            var id = await db.ScalarAsync(who, "select make_offer($1, $2::numeric)::text", [lotId, double.IsFinite(amount) ? amount : null]);
             outbox.Kick(ctx);
             return Results.Json(new { offerId = id });
         }

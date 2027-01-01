@@ -15,7 +15,7 @@ namespace Tyrebiter.Api.Endpoints;
 /// </summary>
 public static class DirectoryEndpoints
 {
-    public static void MapDirectoryEndpoints(this WebApplication app)
+    public static void MapDirectoryEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/dealers", List);
         app.MapGet("/api/dealers/index", Index);

@@ -287,10 +287,12 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("no_bids")) return say("That member hasn't bid on this listing.");
   if (m.includes("reason_required")) return say("Give a reason. It's sent to the bidder and kept on record.");
   if (m.includes("end_reason")) return say("Say whether it's sold or no longer for sale.");
+  // (last of them, so a code that says what wasn't found has had its say)
+  if (/(^|[^a-z_])not_found/.test(m)) return say("We couldn't find that in your account.");
   // Anything else wasn't expected (a database change not applied, a bug): record it for Admin → Site health.
   // Not the engine's own answers (codes like "media_limit" or "reserve_locked:…"), and not bad input someone typed or
   // sent (a word where a number goes): those are expected, not the site breaking.
-  if (m && !/^[a-z][a-z_]+(:|$)/.test(m.trim()) && !/invalid input syntax|invalid input value|out of range|value too long|violates check constraint|malformed|JSON object requested, multiple \(or no\) rows|Results contain 0 rows/i.test(m)) {
+  if (m && !/^[a-z][a-z_]+(:|$)/.test(m.trim()) && !/invalid input syntax|invalid input value|out of range|value too long|violates check constraint|malformed|unsupported Unicode escape sequence|invalid byte sequence|JSON object requested, multiple \(or no\) rows|Results contain 0 rows/i.test(m)) {
     return { text: "Something went wrong. Please try again.", unexpected: true };
   }
   return say("Something went wrong. Please try again.");

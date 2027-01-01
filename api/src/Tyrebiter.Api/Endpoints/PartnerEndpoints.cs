@@ -183,6 +183,7 @@ public static class PartnerEndpoints
             ctx.Response.Headers.RetryAfter = "60";
             return (null, Fail("rate_limited", Partner.Words("limited"), 429));
         }
+        Security.Doors.TokenGood(ctx);
         var who = new Software((long)Js.Number(row["client"]), Js.String(row["name"]), (long)Js.Number(row["store"]), Js.String(row["slug"]), Js.String(row["store_name"]),
             Guid.Parse(Js.String(row["owner"])), (row["scopes"] as JsonArray ?? []).Select((s) => Js.String(s)).ToArray());
         if (scope is not null && !who.Scopes.Contains(scope))

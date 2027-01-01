@@ -210,7 +210,7 @@ public static partial class ErrorWords
     private static bool Truthy(double v) => !double.IsNaN(v) && v != 0;
 
     [GeneratedRegex(@"^[a-z][a-z_]+(:|\z)")] private static partial Regex EngineCode();
-    [GeneratedRegex(@"invalid input syntax|invalid input value|out of range|value too long|violates check constraint|malformed|JSON object requested, multiple \(or no\) rows|Results contain 0 rows", RegexOptions.IgnoreCase)] private static partial Regex Benign();
+    [GeneratedRegex(@"invalid input syntax|invalid input value|out of range|value too long|violates check constraint|malformed|unsupported Unicode escape sequence|invalid byte sequence|JSON object requested, multiple \(or no\) rows|Results contain 0 rows", RegexOptions.IgnoreCase)] private static partial Regex Benign();
     [GeneratedRegex(@"deposit_short:(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)")] private static partial Regex DepositShortRe();
     [GeneratedRegex(@"topup_min:([\d.]+)")] private static partial Regex TopupMin();
     [GeneratedRegex(@"topup_max:([\d.]+)")] private static partial Regex TopupMax();
