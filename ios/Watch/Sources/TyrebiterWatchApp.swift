@@ -48,7 +48,7 @@ final class WatchDelegate: NSObject, WKApplicationDelegate, UNUserNotificationCe
         }
     }
 
-    /// Asked for half an hour on; the watch says when.
+    /// Asked for half an hour on; the watch says when. (Its pass has run out by then, so the iPhone's asked for another.)
     private static func later() {
         WKApplication.shared().scheduleBackgroundRefresh(withPreferredDate: Date(timeIntervalSinceNow: 1_800), userInfo: nil) { @Sendable _ in }
     }

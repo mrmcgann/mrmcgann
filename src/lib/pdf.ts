@@ -411,7 +411,6 @@ export async function sellerAgreementPdf(o: {
     s.line(24);
   };
   const room = (h: number) => { if (s.y - h < 56) fresh(); };
-  const strip = (t: string) => t.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"");
   const para = (t: string, size = 9, color = MUTED, x = 50, width = 495) => {
     const words = safe(strip(t)).split(/\s+/);
     let cur = "";
@@ -458,7 +457,12 @@ export async function sellerAgreementPdf(o: {
   return doc.save();
 }
 
-const strip = (t: string) => t.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'");
+/** The words of our own copy: its tags gone, until there are none left, then its entities read, & last so nothing's read twice. */
+function strip(copy: string): string {
+  let t = copy, before: string;
+  do { before = t; t = t.replace(/<[^<>]*>/g, ""); } while (t !== before);
+  return t.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+}
 
 // The seller's appointment of us on Queensland's approved form (Form 9) as they signed it (seller_agreements.appointment):
 // the nine parts, the end of the approved form, Annexure A, both signatures and the dates. It's the signed copy the

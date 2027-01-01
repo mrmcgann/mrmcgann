@@ -16,9 +16,11 @@ ok('limits: wait_limits()', JSON.stringify(JSON.parse(sql.match(/select '(\{"mon
 const asked = sql.match(/queue_asked_kinds\(\) returns text\[\][\s\S]*?select array\[([^\]]+)\]/)[1].match(/'(\w+)'/g).map((x) => x.slice(1, -1));
 ok('the kinds a member waits to hear about', JSON.stringify(asked) === JSON.stringify(QUEUE_ASKED));
 ok('and every one is a kind there is', QUEUE_ASKED.every((k) => QUEUE_KINDS.some((x) => x.key === k)));
-const names = Object.fromEntries([...sql.slice(sql.indexOf('queue_kind_name(p_kind text)'), sql.indexOf('else p_kind end')).matchAll(/when '(\w+)' then '([^']+)'/g)].map((m) => [m[1], m[2]]));
+// (migration 184 adds the accounts members say somebody's been in, which nobody waits to hear about)
+const m184 = migration('184_alarms').sql;
+const names = Object.fromEntries([...m184.slice(m184.indexOf('queue_kind_name(p_kind text)'), m184.indexOf('else p_kind end')).matchAll(/when '(\w+)' then '([^']+)'/g)].map((m) => [m[1], m[2]]));
 ok('each kind\'s name in the spreadsheet is the queue\'s', QUEUE_KINDS.every((k) => names[k.key] === k.label) && Object.keys(names).length === QUEUE_KINDS.length, JSON.stringify(QUEUE_KINDS.filter((k) => names[k.key] !== k.label)));
-const dealt = sql.slice(sql.indexOf('function public.queue_dealt('), sql.indexOf('end case;'));
+const dealt = sql.slice(sql.indexOf('function public.queue_dealt('), sql.indexOf('end case;')) + (/if p_kind <> 'locked' then return queue_dealt_core\(/.test(m184) ? "when 'locked' then" : '');
 ok('when each kind was dealt with is read from its own table', Object.keys(QUEUE_DAYS).every((k) => dealt.includes(`when '${k}' then`)), Object.keys(QUEUE_DAYS).filter((k) => !dealt.includes(`when '${k}' then`)).join());
 ok('nothing about whose it was, or who dealt with it, is kept', !/user_id|staff|member|name/.test(sql.slice(sql.indexOf('create table public.queue_waits'), sql.indexOf(');', sql.indexOf('create table public.queue_waits')))));
 

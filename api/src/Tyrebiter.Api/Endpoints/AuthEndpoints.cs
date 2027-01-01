@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
 
@@ -12,35 +13,50 @@ namespace Tyrebiter.Api.Endpoints;
 /// Signing in, through one door (docs/rebuild-plan.md, phase 1): joining with a code by email, signing in, a forgotten
 /// password, staying signed in, signing out, a new password or email, and the admins' two-step sign-in, in the website's
 /// words (src/lib/authWords.ts). The provider sits behind ISignIn (Supabase Auth now; our own, the reference site's way, from the
-/// data move: AuthEndpoints.Own.cs). A browser's session goes in cookies its pages can't read (tb_access with every
+/// data move: AuthEndpoints.Own.cs). A browser's session goes in cookies its pages can't read (Cookies: tb_access with every
 /// request, tb_refresh only to /api/auth, and tb_in, holding nothing, to say someone's signed in); an app gets the
 /// tokens in the answer, and a browser never does.
 /// </summary>
 public static partial class AuthEndpoints
 {
-    public const string AccessCookie = "tb_access";
-    public const string RefreshCookie = "tb_refresh";
-    public const string SignedInCookie = "tb_in";
-    public const string VerifierCookie = "tb_pkce";
-    public const string DeviceCookie = "tb_dev";
+    /// <summary>
+    /// What each cookie's called. On the live site their names say what a browser has to hold them to: "__Host-" only ever from this very site,
+    /// over HTTPS, for all of it; "__Secure-" over HTTPS. So nothing else on our domain, or on the way, can plant one in their place.
+    /// </summary>
+    public static class Cookies
+    {
+        public static string Access(IHostEnvironment env) => env.IsProduction() ? "__Host-tb_access" : "tb_access";
+        public static string Refresh(IHostEnvironment env) => env.IsProduction() ? "__Secure-tb_refresh" : "tb_refresh";
+        public static string Verifier(IHostEnvironment env) => env.IsProduction() ? "__Secure-tb_pkce" : "tb_pkce";
+        public static string Device(IHostEnvironment env) => env.IsProduction() ? "__Secure-tb_dev" : "tb_dev";
+
+        /// <summary>It holds nothing: the page reads it to know somebody's logged in.</summary>
+        public const string SignedIn = "tb_in";
+    }
+
+    private static IHostEnvironment EnvOf(HttpContext ctx) => ctx.RequestServices.GetRequiredService<IHostEnvironment>();
     public const string DeviceHeader = "X-Device";
+
+    /// <summary>An app's own key, made on the device and never able to leave it (its public half), and what it signs to carry a session on.</summary>
+    public const string DeviceKeyHeader = "X-Device-Key", DeviceProofHeader = "X-Device-Proof";
     private const string AuthPath = "/api/auth";
     private static readonly TimeSpan Kept = TimeSpan.FromDays(400);
 
     public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
         var auth = app.MapGroup(AuthPath).RequireRateLimiting("member");
-        auth.MapPost("/signin", SignInAsync);
-        auth.MapPost("/join", JoinAsync);
-        auth.MapPost("/join/verify", JoinVerifyAsync);
-        auth.MapPost("/join/resend", ResendAsync);
-        auth.MapPost("/forgot", ForgotAsync);
-        auth.MapPost("/forgot/verify", ForgotVerifyAsync);
+        // (the ones that are asked about an address take as long whether or not there's an account: Security/Evenly.cs)
+        auth.MapPost("/signin", SignInAsync).AddEndpointFilter(Security.Evenly.Hold(refused: true));
+        auth.MapPost("/join", JoinAsync).AddEndpointFilter(Security.Evenly.Hold(refused: false));
+        auth.MapPost("/join/verify", JoinVerifyAsync).AddEndpointFilter(Security.Evenly.Hold(refused: true));
+        auth.MapPost("/join/resend", ResendAsync).AddEndpointFilter(Security.Evenly.Hold(refused: false));
+        auth.MapPost("/forgot", ForgotAsync).AddEndpointFilter(Security.Evenly.Hold(refused: false));
+        auth.MapPost("/forgot/verify", ForgotVerifyAsync).AddEndpointFilter(Security.Evenly.Hold(refused: true));
         auth.MapPost("/callback", CallbackAsync);
         auth.MapPost("/refresh", RefreshAsync);
         auth.MapPost("/signout", SignOutAsync);
         auth.MapPost("/password", PasswordAsync);
-        auth.MapPost("/email", EmailAsync);
+        auth.MapPost("/email", EmailAsync).AddEndpointFilter(Security.Evenly.Hold(refused: false));
         auth.MapGet("/two-step", TwoStepStateAsync);
         auth.MapPost("/two-step", TwoStepAsync);
         MapOwnEndpoints(auth);
@@ -50,13 +66,22 @@ public static partial class AuthEndpoints
     /// The website's cross-site check (its middleware, crossSite()), here: a request that changes something with a session
     /// cookie, or any request to /api/auth from a browser, must come from our own site, so no other website can sign
     /// someone in or out or act for them. SameSite keeps the cookies off another site's posts already; this is the
-    /// second lock, as on the website.
+    /// second lock, as on the website. And nothing here is ever another site's to use, even to look at: a page of theirs can't read
+    /// an answer, but could learn something from how long one takes or whether it came. Nor is anything here a script. (Somebody
+    /// following a link to us is always fine: that's a page being opened.)
     /// </summary>
     public static IApplicationBuilder UseSameSiteGuard(this IApplicationBuilder app, string siteUrl) => app.Use(async (ctx, next) =>
     {
         var r = ctx.Request;
+        if (NotForThem(r))
+        {
+            ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+            ctx.Response.Headers.CacheControl = "private, no-store";
+            return;
+        }
         var writes = !HttpMethods.IsGet(r.Method) && !HttpMethods.IsHead(r.Method) && !HttpMethods.IsOptions(r.Method);
-        var cookieSigned = !r.Headers.ContainsKey("Authorization") && (r.Cookies.ContainsKey(AccessCookie) || r.Cookies.ContainsKey(RefreshCookie));
+        var env = EnvOf(ctx);
+        var cookieSigned = !r.Headers.ContainsKey("Authorization") && (r.Cookies.ContainsKey(Cookies.Access(env)) || r.Cookies.ContainsKey(Cookies.Refresh(env)));
         if (writes && (cookieSigned || r.Path.StartsWithSegments(AuthPath)) && CrossSite(r, siteUrl))
         {
             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -67,9 +92,15 @@ public static partial class AuthEndpoints
         await next();
     });
 
+    /// <summary>Another site's page using something of ours as if it were theirs, or anybody's asking for an answer of ours as a script, a worker or something to put inside a page.</summary>
+    private static bool NotForThem(HttpRequest r) =>
+        r.Headers["Sec-Fetch-Dest"].ToString() is "script" or "worker" or "sharedworker" or "serviceworker" or "audioworklet" or "paintworklet" or "xslt" or "embed" or "object"
+        || (r.Headers["Sec-Fetch-Site"].ToString() == "cross-site" && r.Headers["Sec-Fetch-Mode"].ToString() is not ("navigate" or ""));
+
     /// <summary>
     /// crossSite(): a browser's request from another website, by its Origin (or Sec-Fetch-Site when there's no Origin).
-    /// Ours is the site's own address (Site:SiteUrl) or the host the request came to.
+    /// Ours is the site's own address (Site:SiteUrl) or the host the request came to, and https where the site is: a page with our name
+    /// that came without it was written by whoever's on the wire.
     /// </summary>
     public static bool CrossSite(HttpRequest r, string siteUrl)
     {
@@ -78,7 +109,9 @@ public static partial class AuthEndpoints
         {
             if (!Uri.TryCreate(origin, UriKind.Absolute, out var o) || o.Scheme is not ("http" or "https")) return true;
             var from = HostOf(o);
-            string[] ours = [Uri.TryCreate(siteUrl, UriKind.Absolute, out var s) ? HostOf(s) : "", r.Headers["X-Forwarded-Host"].ToString().Split(',')[0].Trim(), r.Host.Value ?? ""];
+            var known = Uri.TryCreate(siteUrl, UriKind.Absolute, out var s);
+            if (known && s!.Scheme == "https" && o.Scheme != "https") return true;
+            string[] ours = [known ? HostOf(s!) : "", r.Headers["X-Forwarded-Host"].ToString().Split(',')[0].Trim(), r.Host.Value ?? ""];
             return !ours.Any((h) => h.Length > 0 && string.Equals(h, from, StringComparison.OrdinalIgnoreCase));
         }
         var site = r.Headers["Sec-Fetch-Site"].ToString();
@@ -95,14 +128,19 @@ public static partial class AuthEndpoints
     {
         var h = ctx.Request.Headers.Authorization.ToString();
         if (h.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) return h[7..].Trim();
-        return ctx.Request.Cookies[AccessCookie] is { Length: > 0 } c ? c : null;
+        return ctx.Request.Cookies[Cookies.Access(EnvOf(ctx))] is { Length: > 0 } c ? c : null;
     }
 
-    private static SignInCall Call(HttpContext ctx, string? redirectTo = null, string? challenge = null)
+    internal static SignInCall Call(HttpContext ctx, string? redirectTo = null, string? challenge = null, JsonNode? puzzle = null)
     {
         var (device, name) = DeviceOf(ctx);
-        return new(Limits.ClientIp(ctx), redirectTo, challenge, device, name);
+        var h = ctx.Request.Headers;
+        var app = !FromBrowser(ctx.Request);
+        return new(Limits.ClientIp(ctx), redirectTo, challenge, device, name, PlaceOf(ctx), app ? DeviceProof.KeyOf(h[DeviceKeyHeader]) : null, app ? h[DeviceProofHeader].ToString() : null, puzzle, app ? null : SignInCodes.Hash(Whereabouts.Given(ctx)));
     }
+
+    /// <summary>Roughly where a request came from, as the edge works it out from its network: a state ("QLD"), "overseas", or not known.</summary>
+    internal static string? PlaceOf(HttpContext ctx) => Traffic.RegionOf(ctx.Request.Headers["X-Geo-Country"], ctx.Request.Headers["X-Geo-Region"]);
 
     /// <summary>
     /// The device a request comes from, for our own sign-in (a device the member has checked needs no emailed code): the
@@ -116,13 +154,13 @@ public static partial class AuthEndpoints
         string? key;
         if (FromBrowser(ctx.Request))
         {
-            key = ctx.Request.Cookies[DeviceCookie];
+            key = ctx.Request.Cookies[Cookies.Device(EnvOf(ctx))];
             if (!DeviceKeyOk(key))
             {
                 key = SignInCodes.Token();
-                ctx.Response.Cookies.Append(DeviceCookie, key, new CookieOptions
+                ctx.Response.Cookies.Append(Cookies.Device(EnvOf(ctx)), key, new CookieOptions
                 {
-                    HttpOnly = true, Secure = ctx.RequestServices.GetRequiredService<IHostEnvironment>().IsProduction(), SameSite = SameSiteMode.Strict, Path = AuthPath,
+                    HttpOnly = true, Secure = EnvOf(ctx).IsProduction(), SameSite = SameSiteMode.Strict, Path = AuthPath,
                     MaxAge = Kept, IsEssential = true,
                 });
             }
@@ -161,7 +199,7 @@ public static partial class AuthEndpoints
     {
         var verifier = SignInTokens.Verifier();
         if (FromBrowser(ctx.Request))
-            ctx.Response.Cookies.Append(VerifierCookie, verifier, new CookieOptions
+            ctx.Response.Cookies.Append(Cookies.Verifier(env), verifier, new CookieOptions
             {
                 HttpOnly = true, Secure = env.IsProduction(), SameSite = SameSiteMode.Lax, Path = AuthPath, MaxAge = TimeSpan.FromHours(1), IsEssential = true,
             });
@@ -180,22 +218,38 @@ public static partial class AuthEndpoints
         return Edge.Json(o.ToJsonString(), status);
     }
 
-    private static IResult Said(string key, IReadOnlyDictionary<string, string>? blanks = null) =>
-        Edge.Json(new JsonObject { ["ok"] = true, ["message"] = AuthWords.Fill(AuthWords.Word(key), blanks ?? new Dictionary<string, string>()) }.ToJsonString());
+    /// <param name="digits">How many the code they've been sent has, when it isn't always 6.</param>
+    private static IResult Said(string key, IReadOnlyDictionary<string, string>? blanks = null, int? digits = null)
+    {
+        var o = new JsonObject { ["ok"] = true, ["message"] = AuthWords.Fill(AuthWords.Word(key), blanks ?? new Dictionary<string, string>()) };
+        if (digits is { } n) o["digits"] = n;
+        return Edge.Json(o.ToJsonString());
+    }
+
+    /// <summary>A device we don't know, while somebody's trying passwords here by the thousand: a small sum first, then the same again.</summary>
+    private static IResult PuzzleFirst(PuzzleNeededException e)
+    {
+        Early.Journeys.AskedFirst();
+        return Edge.Json(new JsonObject { ["error"] = AuthWords.Word("puzzle"), ["code"] = "puzzle", ["puzzle"] = e.Puzzle.DeepClone() }.ToJsonString(), 403);
+    }
 
     private static IResult Refused(HttpContext ctx, IHostEnvironment env, SignInRefusedException e)
     {
-        Early.Journeys.TurnedAway(e.Reason);
+        if (e.Reason == "memberFirst") return Members.SignInFirst();
+        if (e.Reason == "freshFirst") Early.Journeys.AskedFirst();
+        else Early.Journeys.TurnedAway(e.Reason);
         var (status, code) = e.Reason switch
         {
             "tooMany" => (StatusCodes.Status429TooManyRequests, null),
-            "signInAgain" => (StatusCodes.Status401Unauthorized, "signed_out"),
+            "signInAgain" or "everyoneOut" => (StatusCodes.Status401Unauthorized, "signed_out"),
             "signInFresh" => (StatusCodes.Status401Unauthorized, "sign_in_fresh"),
             "totpSignInAgain" => (StatusCodes.Status401Unauthorized, "two_step"),
             "confirmFirst" => (StatusCodes.Status403Forbidden, "confirm_email"),
-            "locked" => (StatusCodes.Status429TooManyRequests, "locked"),
-            "checkExpired" => (StatusCodes.Status400BadRequest, "check_expired"),
-            "manageFirst" => (StatusCodes.Status403Forbidden, "manage_first"),
+            "shut" => (StatusCodes.Status429TooManyRequests, "shut"),
+            "lockedByYou" => (StatusCodes.Status403Forbidden, "locked_by_you"),
+            "freshFirst" => (StatusCodes.Status403Forbidden, "fresh"),
+            "notMeGone" => (StatusCodes.Status400BadRequest, "not_me_gone"),
+            "checkExpired" or "freshExpired" => (StatusCodes.Status400BadRequest, "check_expired"),
             "linkElsewhere" => (StatusCodes.Status400BadRequest, "link_elsewhere"),
             "down" => (StatusCodes.Status503ServiceUnavailable, null),
             // (the company that sends them: asking again at once won't help, so it isn't a 503, which is asked again by itself)
@@ -203,6 +257,8 @@ public static partial class AuthEndpoints
             "codesDown" => (StatusCodes.Status400BadRequest, "codes_down"),
             _ => (StatusCodes.Status400BadRequest, (string?)null),
         };
+        // one the browser looks after itself (AuthEndpoints.Device.cs): it's just renewed it on the way here, or it couldn't
+        if (e.Reason == "bound") return ctx.Member() is not null ? Edge.Json("""{"ok":true}""") : Words("signInAgain", 401, "bound");
         if (code == "signed_out" && FromBrowser(ctx.Request)) Forget(ctx, env);
         return Words(e.Reason, status, code);
     }
@@ -211,25 +267,29 @@ public static partial class AuthEndpoints
     {
         var secure = env.IsProduction();
         var c = ctx.Response.Cookies;
-        c.Append(AccessCookie, s.AccessToken, new CookieOptions
-        {
-            HttpOnly = true, Secure = secure, SameSite = SameSiteMode.Lax, Path = "/", MaxAge = TimeSpan.FromSeconds(Math.Max(1, s.ExpiresIn)), IsEssential = true,
-        });
-        c.Append(RefreshCookie, s.RefreshToken, new CookieOptions { HttpOnly = true, Secure = secure, SameSite = SameSiteMode.Strict, Path = AuthPath, MaxAge = Kept, IsEssential = true });
-        c.Append(SignedInCookie, "1", new CookieOptions { HttpOnly = false, Secure = secure, SameSite = SameSiteMode.Lax, Path = "/", MaxAge = Kept, IsEssential = true });
+        KeepAccess(ctx, env, s);
+        c.Append(Cookies.Refresh(env), s.RefreshToken, new CookieOptions { HttpOnly = true, Secure = secure, SameSite = SameSiteMode.Strict, Path = AuthPath, MaxAge = Kept, IsEssential = true });
+        c.Append(Cookies.SignedIn, "1", new CookieOptions { HttpOnly = false, Secure = secure, SameSite = SameSiteMode.Lax, Path = "/", MaxAge = Kept, IsEssential = true });
+        AskForKey(ctx, s);
     }
+
+    private static void KeepAccess(HttpContext ctx, IHostEnvironment env, SignedIn s) =>
+        ctx.Response.Cookies.Append(Cookies.Access(env), s.AccessToken, new CookieOptions
+        {
+            HttpOnly = true, Secure = env.IsProduction(), SameSite = SameSiteMode.Lax, Path = "/", MaxAge = TimeSpan.FromSeconds(Math.Max(1, s.ExpiresIn)), IsEssential = true,
+        });
 
     private static void Forget(HttpContext ctx, IHostEnvironment env)
     {
-        foreach (var (name, path) in new[] { (AccessCookie, "/"), (RefreshCookie, AuthPath), (SignedInCookie, "/"), (VerifierCookie, AuthPath) })
-            ctx.Response.Cookies.Delete(name, new CookieOptions { Path = path, Secure = env.IsProduction(), HttpOnly = name != SignedInCookie, IsEssential = true });
+        foreach (var (name, path) in new[] { (Cookies.Access(env), "/"), (Cookies.Refresh(env), AuthPath), (Cookies.SignedIn, "/"), (Cookies.Verifier(env), AuthPath) })
+            ctx.Response.Cookies.Delete(name, new CookieOptions { Path = path, Secure = env.IsProduction(), HttpOnly = name != Cookies.SignedIn, IsEssential = true });
     }
 
     /// <summary>
     /// Signed in: the website's cookies, or an app's tokens. twoStep: this account has two-step sign-in and this session
-    /// hasn't passed it yet, so the code comes next.
+    /// hasn't passed it yet, so the code comes next. `here`: the page's own word, when they've just shown it who they are (Security/Whereabouts.cs).
     /// </summary>
-    private static IResult Session(HttpContext ctx, IHostEnvironment env, SignedIn s, JsonObject? more = null)
+    private static IResult Session(HttpContext ctx, IHostEnvironment env, SignedIn s, JsonObject? more = null, bool here = true)
     {
         var o = new JsonObject
         {
@@ -237,10 +297,14 @@ public static partial class AuthEndpoints
             ["user"] = new JsonObject { ["id"] = s.UserId.ToString(), ["email"] = s.Email },
             ["twoStep"] = s.TwoStepReady && s.Level != "aal2",
         };
-        if (FromBrowser(ctx.Request)) Keep(ctx, env, s);
+        if (FromBrowser(ctx.Request))
+        {
+            Keep(ctx, env, s);
+            if (here) o["here"] = Whereabouts.Given(ctx);
+        }
         else o["session"] = new JsonObject
         {
-            ["access_token"] = s.AccessToken, ["refresh_token"] = s.RefreshToken, ["expires_at"] = s.ExpiresAt, ["expires_in"] = s.ExpiresIn, ["token_type"] = "bearer",
+            ["access_token"] = s.AccessToken, ["refresh_token"] = s.RefreshToken, ["expires_at"] = s.ExpiresAt, ["expires_in"] = s.ExpiresIn, ["token_type"] = "bearer", ["tied"] = s.Tied,
         };
         foreach (var (k, v) in more ?? new JsonObject()) o[k] = v?.DeepClone();
         return Edge.Json(o.ToJsonString());
@@ -271,17 +335,24 @@ public static partial class AuthEndpoints
     private static string Password(Body b) => b["password"] is null ? "" : Js.String(b["password"]);
 
     /// <summary>POST { email, password }: signed in, or why not ("confirm_email": the code we emailed comes first).</summary>
-    internal static async Task<IResult> SignInAsync(HttpContext ctx, ISignIn signIn, Limits limits, IHostEnvironment env)
+    internal static async Task<IResult> SignInAsync(HttpContext ctx, ISignIn signIn, Limits limits, IHostEnvironment env, Security.Alarms alarms)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
         var email = AuthWords.CleanEmail(b["email"]);
         var password = Password(b);
         if (email.Length == 0 || password.Length == 0) return Words("enterBoth");
-        if (!await limits.AllowAsync($"auth:signin:ip:{Ip(ctx)}", 60, 300) || !await limits.AllowAsync($"auth:signin:{Key(email)}", 10, 900)) return Words("tooMany", 429);
+        // (a few members aren't real: whoever has one's address has a copy of our list. They see what anybody does: Security/Alarms.cs)
+        alarms.Used(ctx, email);
+        // (our own counts wrong ones by the account and the device, so nobody's locked out by what somebody else has tried: OwnSignIn)
+        if (!await limits.AllowAsync($"auth:signin:ip:{Ip(ctx)}", 60, 300) || (signIn is not OwnSignIn && !await limits.AllowAsync($"auth:signin:{Key(email)}", 10, 900))) return Words("tooMany", 429);
         try
         {
-            return Session(ctx, env, await signIn.PasswordAsync(email, password, Call(ctx), ctx.RequestAborted));
+            return Session(ctx, env, await signIn.PasswordAsync(email, password, Call(ctx, puzzle: b["puzzle"]), ctx.RequestAborted));
+        }
+        catch (PuzzleNeededException e)
+        {
+            return PuzzleFirst(e);
         }
         catch (SecondStepNeededException e)
         {
@@ -297,23 +368,28 @@ public static partial class AuthEndpoints
     /// POST { email, password, creator, terms: true }: a new account, and a code emailed to confirm it ({ confirm: true }),
     /// or each field's problem ({ errors }), as the website's join form says them.
     /// </summary>
-    internal static async Task<IResult> JoinAsync(HttpContext ctx, ISignIn signIn, Limits limits, IOptions<SiteOptions> site, IHostEnvironment env, Db db, SignedLinks links)
+    internal static async Task<IResult> JoinAsync(HttpContext ctx, ISignIn signIn, Limits limits, IOptions<SiteOptions> site, IHostEnvironment env, Db db, SignedLinks links, Security.Alarms alarms)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
         var form = AuthWords.JoinForm.From(b["email"], b["password"], b["creator"], b["terms"]);
         var problems = AuthWords.JoinProblems(form);
         if (problems.Count > 0) return Edge.Json(new JsonObject { ["errors"] = problems }.ToJsonString(), 400);
+        alarms.Used(ctx, form.Email);
         if (!await limits.AllowAsync($"auth:join:ip:{Ip(ctx)}", 20, 3600) || !await limits.AllowAsync($"auth:join:{Key(form.Email)}", 5, 3600)) return Words("tooMany", 429);
         // a creator's code is kept with the sign-in and counted when the account is opened (creator agreement 6.2)
         var data = new JsonObject();
         if (form.Creator.Length > 0) data["creator_code"] = form.Creator;
         try
         {
-            var s = await signIn.JoinAsync(form.Email, form.Password, data, Call(ctx, Back(site, "/join"), Challenge(ctx, env)), ctx.RequestAborted);
+            var s = await signIn.JoinAsync(form.Email, form.Password, data, Call(ctx, Back(site, "/join"), Challenge(ctx, env), b["puzzle"]), ctx.RequestAborted);
             if (s is null) return Edge.Json(new JsonObject { ["ok"] = true, ["confirm"] = true }.ToJsonString());
             await JoinedAsync(ctx, db, links, env, s.UserId);
             return Session(ctx, env, s);
+        }
+        catch (PuzzleNeededException e)
+        {
+            return PuzzleFirst(e);
         }
         catch (SignInRefusedException e) when (e.Reason is "emailTaken" or "badEmail" or "breached" or "shortPassword" or "longPassword")
         {
@@ -326,14 +402,15 @@ public static partial class AuthEndpoints
         }
     }
 
-    /// <summary>The 6-digit code we emailed, checked: (email, code), or the words that say what's wrong.</summary>
-    private static async Task<(string Email, string Code, IResult? Wrong)> CodeAsync(HttpContext ctx, Body b, Limits limits)
+    /// <summary>The code we emailed, all its digits there: (email, code), or the words that say what's wrong.</summary>
+    private static async Task<(string Email, string Code, IResult? Wrong)> CodeAsync(HttpContext ctx, ISignIn signIn, Body b, Limits limits, int digits = 6)
     {
         var email = AuthWords.CleanEmail(b["email"]);
         var code = AuthWords.CodeDigits(b["code"]);
-        if (code.Length != 6) return (email, code, Words("sixDigits"));
+        if (code.Length != digits) return (email, code, Edge.Json(new JsonObject { ["error"] = AuthWords.Fill(AuthWords.Word("allDigits"), new Dictionary<string, string> { ["n"] = $"{digits}" }) }.ToJsonString(), 400));
         if (!AuthWords.EmailOk(email)) return (email, code, Words("badEmail"));
-        if (!await limits.AllowAsync($"auth:code:ip:{Ip(ctx)}", 60, 900) || !await limits.AllowAsync($"auth:code:{Key(email)}", 10, 900)) return (email, code, Words("tooMany", 429));
+        // (our own codes each have five tries, on the device that asked for them: nobody can use up somebody else's)
+        if (!await limits.AllowAsync($"auth:code:ip:{Ip(ctx)}", 60, 900) || (signIn is not OwnSignIn && !await limits.AllowAsync($"auth:code:{Key(email)}", 10, 900))) return (email, code, Words("tooMany", 429));
         return (email, code, null);
     }
 
@@ -341,7 +418,7 @@ public static partial class AuthEndpoints
     internal static async Task<IResult> JoinVerifyAsync(HttpContext ctx, ISignIn signIn, Limits limits, IHostEnvironment env, Db db, SignedLinks links)
     {
         Edge.Private(ctx);
-        var (email, code, wrong) = await CodeAsync(ctx, await Body.ReadAsync(ctx), limits);
+        var (email, code, wrong) = await CodeAsync(ctx, signIn, await Body.ReadAsync(ctx), limits);
         if (wrong is not null) return wrong;
         try
         {
@@ -378,15 +455,25 @@ public static partial class AuthEndpoints
     }
 
     /// <summary>POST { email }: a code (and a link) to reset a forgotten password, said the same whether or not there's an account.</summary>
-    internal static async Task<IResult> ForgotAsync(HttpContext ctx, ISignIn signIn, Limits limits, IOptions<SiteOptions> site, IHostEnvironment env)
+    internal static async Task<IResult> ForgotAsync(HttpContext ctx, ISignIn signIn, Limits limits, IOptions<SiteOptions> site, IHostEnvironment env, Security.Alarms alarms)
     {
         Edge.Private(ctx);
-        var email = AuthWords.CleanEmail((await Body.ReadAsync(ctx))["email"]);
+        var b = await Body.ReadAsync(ctx);
+        var email = AuthWords.CleanEmail(b["email"]);
         if (!AuthWords.EmailOk(email)) return Words("badEmail");
-        if (!await limits.AllowAsync($"auth:forgot:ip:{Ip(ctx)}", 20, 3600) || !await limits.AllowAsync($"auth:forgot:{Key(email)}", 5, 3600)) return Words("tooMany", 429);
+        alarms.Used(ctx, email);
+        var call = Call(ctx, Back(site, "/reset"), Challenge(ctx, env), b["puzzle"]);
+        // (five an hour to an address, so nobody's inbox is filled; and five of its own for a device that's been used on the account, so nobody
+        // else can use up the member's)
+        var mine = signIn is OwnSignIn own && await own.KnownAsync(email, call, ctx.RequestAborted) ? $"auth:forgot:mine:{Convert.ToHexString(call.Device!)[..20]}:{Key(email)}" : $"auth:forgot:{Key(email)}";
+        if (!await limits.AllowAsync($"auth:forgot:ip:{Ip(ctx)}", 20, 3600) || !await limits.AllowAsync(mine, 5, 3600)) return Words("tooMany", 429);
         try
         {
-            await signIn.ForgotAsync(email, Call(ctx, Back(site, "/reset"), Challenge(ctx, env)), ctx.RequestAborted);
+            await signIn.ForgotAsync(email, call, ctx.RequestAborted);
+        }
+        catch (PuzzleNeededException e)
+        {
+            return PuzzleFirst(e);
         }
         catch (SignInRefusedException e) when (e.Reason is "tooMany" or "down" or "mailDown")
         {
@@ -396,14 +483,14 @@ public static partial class AuthEndpoints
         {
             // said the same either way
         }
-        return Said("resetSent", new Dictionary<string, string> { ["email"] = email });
+        return Said("resetSent", new Dictionary<string, string> { ["email"] = email }, signIn.ResetDigits);
     }
 
     /// <summary>POST { email, code }: the reset code; they're signed in to choose a new password (POST /api/auth/password).</summary>
     internal static async Task<IResult> ForgotVerifyAsync(HttpContext ctx, ISignIn signIn, Limits limits, IHostEnvironment env)
     {
         Edge.Private(ctx);
-        var (email, code, wrong) = await CodeAsync(ctx, await Body.ReadAsync(ctx), limits);
+        var (email, code, wrong) = await CodeAsync(ctx, signIn, await Body.ReadAsync(ctx), limits, signIn.ResetDigits);
         if (wrong is not null) return wrong;
         try
         {
@@ -429,12 +516,12 @@ public static partial class AuthEndpoints
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
         var code = b.Text("code") ?? "";
-        if (code.Length == 0 || !FromBrowser(ctx.Request) || ctx.Request.Cookies[VerifierCookie] is not { Length: > 0 } verifier) return Words("linkElsewhere", 400, "link_elsewhere");
+        if (code.Length == 0 || !FromBrowser(ctx.Request) || ctx.Request.Cookies[Cookies.Verifier(env)] is not { Length: > 0 } verifier) return Words("linkElsewhere", 400, "link_elsewhere");
         if (!await limits.AllowAsync($"auth:link:ip:{Ip(ctx)}", 30, 900)) return Words("tooMany", 429);
         try
         {
             var s = await signIn.ExchangeAsync(code, verifier, Call(ctx), ctx.RequestAborted);
-            ctx.Response.Cookies.Delete(VerifierCookie, new CookieOptions { Path = AuthPath, Secure = env.IsProduction(), HttpOnly = true, IsEssential = true });
+            ctx.Response.Cookies.Delete(Cookies.Verifier(env), new CookieOptions { Path = AuthPath, Secure = env.IsProduction(), HttpOnly = true, IsEssential = true });
             if (b.Text("next") == "/join") await JoinedAsync(ctx, db, links, env, s.UserId);
             return Session(ctx, env, s);
         }
@@ -449,7 +536,7 @@ public static partial class AuthEndpoints
     {
         Edge.Private(ctx);
         var browser = FromBrowser(ctx.Request);
-        var token = browser ? ctx.Request.Cookies[RefreshCookie] : (await Body.ReadAsync(ctx)).Text("refresh_token");
+        var token = browser ? ctx.Request.Cookies[Cookies.Refresh(env)] : (await Body.ReadAsync(ctx)).Text("refresh_token");
         if (string.IsNullOrEmpty(token))
         {
             if (browser) Forget(ctx, env);
@@ -458,7 +545,7 @@ public static partial class AuthEndpoints
         if (!await limits.AllowAsync($"auth:refresh:ip:{Ip(ctx)}", 300, 300)) return Words("tooMany", 429);
         try
         {
-            return Session(ctx, env, await signIn.RefreshAsync(token, Call(ctx), ctx.RequestAborted));
+            return Session(ctx, env, await signIn.RefreshAsync(token, Call(ctx), ctx.RequestAborted), here: false);
         }
         catch (SignInRefusedException e)
         {
@@ -473,10 +560,11 @@ public static partial class AuthEndpoints
         var browser = FromBrowser(ctx.Request);
         var token = ctx.Member() is not null ? TokenOf(ctx) : null;
         // an access token that's run out: a refresh gets one to sign out with, so the session ends there too
-        var refresh = browser ? ctx.Request.Cookies[RefreshCookie] : (await Body.ReadAsync(ctx)).Text("refresh_token");
+        var refresh = browser ? ctx.Request.Cookies[Cookies.Refresh(env)] : (await Body.ReadAsync(ctx)).Text("refresh_token");
         try
         {
-            if (token is null && !string.IsNullOrEmpty(refresh)) token = (await signIn.RefreshAsync(refresh, Call(ctx), ctx.RequestAborted)).AccessToken;
+            if (token is null && !string.IsNullOrEmpty(refresh) && signIn is OwnSignIn own) await own.SignOutByAsync(refresh, ctx.RequestAborted);
+            else if (token is null && !string.IsNullOrEmpty(refresh)) token = (await signIn.RefreshAsync(refresh, Call(ctx), ctx.RequestAborted)).AccessToken;
             if (token is not null) await signIn.SignOutAsync(token, Call(ctx), ctx.RequestAborted);
         }
         catch (SignInRefusedException e)

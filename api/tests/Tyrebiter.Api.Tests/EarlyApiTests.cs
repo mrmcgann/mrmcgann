@@ -63,7 +63,7 @@ public sealed class EarlyApiTests(ApiFactory api) : IAsyncLifetime
         Assert.Single(page["journeys"]!["bid"]!["days"]!.AsArray());
         // (nothing's running here but what a test asks for)
         Assert.Equal((false, false, false, 8), ((bool)page["set"]!["on"]!, (bool)page["set"]!["claude"]!, (bool)page["set"]!["logs"]!, (int)page["set"]!["most"]!));
-        Assert.Equal(8, page["switches"]!.AsObject().Count);
+        Assert.Equal(9, page["switches"]!.AsObject().Count);
         Assert.All(page["switches"]!.AsObject(), (s) => Assert.True((bool)s.Value!["on"]!));
         // our team's only, and only whoever looks after the site
         using (var r = await api.CreateClient().GetAsync(new Uri("/api/admin/early-warning", UriKind.Relative))) Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode);

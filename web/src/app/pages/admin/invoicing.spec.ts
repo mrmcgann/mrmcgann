@@ -64,7 +64,7 @@ describe('AdminInvoicingPage', () => {
     const { q, sent, settle, type, openAccount } = await open([account(), account({ status: 'open', credit_limit: 3000 })], { billing: () => of({ account: { status: 'open' } }) });
     await openAccount();
     const card = q('invoicing-account-4')!.textContent!;
-    expect(card).toContain('billiebizz · billie@example.com');
+    expect(card).toContain('billiebizz ·\u00a0billie@example.com');
     expect(card).toContain('ABN 51 824 753 556');
     expect(card).toContain(INVOICING_ADMIN.storeCard('Billie Bizz Wreckers'));
     expect(q('invoicing-unbilled')!.textContent).toContain('Success fee: Four alloy wheels (Listing #9)');

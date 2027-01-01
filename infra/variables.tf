@@ -353,6 +353,18 @@ variable "health_alert_email" {
   default     = ""
 }
 
+variable "lock_for_good" {
+  description = "Lock what nobody should ever be able to change: what's kept of who did what in Google Cloud for 400 days (watched.tf), and the website's own files for three years (update.tf). It can't be unlocked: set it before the launch."
+  type        = bool
+  default     = false
+}
+
+variable "in_organisation" {
+  description = "This project belongs to an organisation of ours in Google Cloud, and whoever runs Terraform may set its rules (watched.tf; README.md, step 32)."
+  type        = bool
+  default     = false
+}
+
 variable "search_console_site" {
   description = "The Google Search Console property (sc-domain:tyrebiter.com.au). Empty leaves Search Console off; add the API's service account to the property as a user first."
   type        = string

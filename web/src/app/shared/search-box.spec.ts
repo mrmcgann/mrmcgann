@@ -53,6 +53,18 @@ describe('SearchBox', () => {
     (Array.from(panel.querySelectorAll('button')).find((b) => b.textContent === 'Close') as HTMLButtonElement).click();
     expect(document.querySelector('[data-testid="photo-search"]')).toBeNull();
   });
+  it('remembers what was searched for, and only ever shows a page of ours', async () => {
+    localStorage.setItem('tb-recent-searches', JSON.stringify([
+      { label: 'Somewhere else', href: '//elsewhere.example/x' }, { label: 'Script', href: 'javascript:alert(1)' }, { href: '/auctions?q=no-name' }, null,
+      { label: 'hilux', href: '/auctions?q=hilux%20sr5' },
+    ]));
+    const { el, input, f } = await box();
+    input.dispatchEvent(new Event('focus'));
+    f.detectChanges();
+    const rows = [...el.querySelectorAll<HTMLAnchorElement>('a.sb-row')];
+    expect(rows.map((a) => [a.textContent?.trim().replace('↺', ''), a.getAttribute('href')])).toEqual([['hilux', '/auctions?q=hilux%20sr5']]);
+    localStorage.removeItem('tb-recent-searches');
+  });
   it("drops down the API's suggestions as someone types, a store among them, with what it has live", async () => {
     const { el, type, asked } = await box();
     await type('bea t');

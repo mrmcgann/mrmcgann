@@ -11,7 +11,7 @@ export const EARLY_LIMITS = { minutes: 1560, slots: 36, days: 800, reasons: 8, w
 
 // ---- the parts that can be turned off
 
-export type SwitchKey = "live" | "closer" | "memory" | "photo_search" | "describe" | "screening" | "spin_blur" | "causes";
+export type SwitchKey = "live" | "closer" | "memory" | "photo_search" | "describe" | "screening" | "spin_blur" | "device" | "causes";
 /** early_switches(), in the order the page shows them: what each is called, what's left without it, and when it's worth doing. */
 export const SWITCHES: Record<SwitchKey, { name: string; without: string; when: string }> = {
   live: { name: "Live prices", without: "Prices stop being sent as they change. Every page and app looks for itself every few seconds instead.", when: "Prices on screens are wrong or stuck, or the live servers are what's struggling." },
@@ -21,6 +21,7 @@ export const SWITCHES: Record<SwitchKey, { name: string; without: string; when: 
   describe: { name: "Write it for me", without: "Sellers write their own descriptions.", when: "It's failing, or writing something it shouldn't." },
   screening: { name: "The automatic checks", without: "Claude stops looking over new listings and questions. What members report still comes to the queue.", when: "They're flagging everything, or costing too much." },
   spin_blur: { name: "Blurring a spin's background", without: "New 360° spins show the background as it was.", when: "It's failing." },
+  device: { name: "Log-ins tied to the computer", without: "Chrome and Edge stop being asked to tie each log-in to the computer it's made on, and ones that are go on without it. A copied log-in could be used somewhere else until it's ended.", when: "Members on Chrome or Edge keep being logged out." },
   causes: { name: "Claude's look into problems", without: "What changed just before a problem is still worked out by our own rules. Claude isn't asked.", when: "It's pointing the wrong way, or costing too much." },
 };
 export const SWITCH_KEYS = Object.keys(SWITCHES) as SwitchKey[];
@@ -176,7 +177,7 @@ export function hourSaid(hour: Went | null, how: EarlyPage["names"][number]["how
 
 /** Each step of our own rounds, in order (the API's Early/Rounds.cs does them). */
 export const ROUND_STEPS: Record<string, string> = {
-  home: "Open the site", script: "Load its scripts", search: "Search", listing: "Open a listing", photo: "See its photo", live: "Follow its price", login: "Log in", me: "Open its own account", bid: "Try a bid that has to be refused", logout: "Log out",
+  home: "Open the site", script: "Load its scripts", search: "Search", listing: "Open a listing", photo: "See its photo", live: "Follow its price", ours: "Check our pages are as we built them", login: "Log in", me: "Open its own account", bid: "Try a bid that has to be refused", logout: "Log out",
 };
 
 export const dueIn = (days: number) => (days < -1 ? `${-days} days ago` : days === -1 ? "yesterday" : days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`);

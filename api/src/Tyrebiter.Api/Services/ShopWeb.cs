@@ -60,7 +60,7 @@ public sealed class GuardedShopWeb : IShopWeb, IDisposable
         using var req = new HttpRequestMessage(call.Method, uri);
         if (call.Body is not null)
         {
-            req.Content = new StringContent(call.Body, Encoding.UTF8);
+            req.Content = new ByteArrayContent(Encoding.UTF8.GetBytes(call.Body));
             req.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(call.ContentType ?? "application/json");
         }
         req.Headers.Accept.ParseAdd("application/json");

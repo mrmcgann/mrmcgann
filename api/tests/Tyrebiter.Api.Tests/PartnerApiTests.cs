@@ -22,7 +22,7 @@ public sealed class PartnerApiTests(ApiFactory api)
     private static int mobiles;
 
     private static readonly byte[] Png = Convert.FromBase64String(
-        "iVBORw0KGgoAAAANSUhEUgEBAQEBAQEBAQEBAQEBAgMEAAAACXBIWXMCAgICAgICAgIBAgMEAAAAA0lEQVQFBgcBAgMEAAAAAElFTkQBAgME");
+        "iVBORw0KGgoAAAANSUhEUgAAAQEAAAEBCAIAAAABAgMEAAAACXBIWXMCAgICAgICAgIBAgMEAAAAA0lEQVQFBgcBAgMEAAAAAElFTkQBAgME");
 
     private static readonly string[] AllAcks = ["stock", "price", "duties", "true", "handover"];
     private static readonly string[] Both = ["stock", "leads"];

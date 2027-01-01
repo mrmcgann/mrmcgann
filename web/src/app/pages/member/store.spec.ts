@@ -17,7 +17,7 @@ const mine = {
   private: { dealer_licence: null, dealer_licence_state: null, licence_checked_at: null, cancel_at: null, note: null, declined_why: null, plan: 'store', listing_limit: null,
     next_plan: null, next_limit: null, next_from: null, cleared: false },
   payments: [], setup_due: true,
-  business: { company_name: 'Dirk Motors Pty Ltd', abn: '51824753556', id_status: 'verified', first_name: 'Dirk', last_name: 'Dealer', dob: null },
+  business: { company_name: 'Dirk Motors Pty Ltd', abn: '51824753556', id_status: 'verified', first_name: 'Dirk', last_name: 'Dealer' },
   price: 71.5, setup: 359.7, dealer: { packages: null, limits: null, used: 0 },
 };
 
@@ -64,6 +64,13 @@ describe('Your store: where it is (migration 110)', () => {
     expect(sent.length).toBe(1);
     expect(sent[0][0]).toBe('/api/stores');
     expect(sent[0][1]).toMatchObject({ suburb: 'Launceston', state: 'TAS', street: '14 Example Street', postcode: '7250' });
+  });
+});
+
+describe('Your store: its name (migration 185)', () => {
+  it("says who changes it once our team has looked at it", async () => {
+    const { q } = await open();
+    expect(q('store-name-hint')!.textContent).toBe(STORE_WORDS.nameHint);
   });
 });
 

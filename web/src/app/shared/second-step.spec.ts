@@ -181,4 +181,32 @@ describe('SecondStep', () => {
     expect(s.q('second-step-other')).toBeNull();
     expect(s.q('second-step-code')).not.toBeNull();
   });
+
+  it("none of them can be used any more: a code to their email, then when they come off; and the way back", async () => {
+    const s = step({ ticket: 't9', methods: ['totp', 'recovery'] }, {
+      '/api/auth/check/lost': (b) => of(b['code'] ? { ok: true, message: 'Done. Your second steps come off at 4:05 pm on Tuesday 5 January, Brisbane time.' } : { check: { ticket: 't10', methods: ['email'], to: 'r•••@x.example' } }),
+    });
+    expect(s.q('second-step-lost')).toBeNull();
+    await s.click('second-step-other');
+    await s.click('second-step-lost');
+    for (let i = 0; i < 50 && !s.q('lost-steps'); i++) { await wait(); s.f.detectChanges(); }
+    expect(s.q('lost-steps')?.textContent).toContain('It takes three days');
+    expect(s.q('second-step')).toBeNull();
+    const press = async () => { (s.el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true })); await wait(); s.f.detectChanges(); };
+    await press();
+    expect(s.q('lost-steps')?.textContent).toContain('r•••@x.example');
+    (s.q('lost-code') as HTMLInputElement).value = '12';
+    await press();
+    expect(s.q('lost-error')?.textContent).toContain('6');
+    (s.q('lost-code') as HTMLInputElement).value = '123 456';
+    await press();
+    expect(s.posts).toEqual([['/api/auth/check/lost', { ticket: 't9' }], ['/api/auth/check/lost', { ticket: 't10', code: '123456' }]]);
+    expect(s.q('lost-done')?.textContent).toContain('4:05 pm on Tuesday 5 January');
+    await s.click('lost-back');
+    expect(s.q('second-step')).not.toBeNull();
+  });
+
+  it("a code to their email can't be lost that way, nor is it offered to somebody who's logged in", () => {
+    expect(step({ ticket: 't', methods: ['email'], to: 'r•••@x.example' }, {}).q('second-step-lost')).toBeNull();
+  });
 });

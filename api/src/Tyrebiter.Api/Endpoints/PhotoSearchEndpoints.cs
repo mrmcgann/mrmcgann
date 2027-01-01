@@ -75,7 +75,7 @@ public static class PhotoSearchEndpoints
         var net = Traffic.IpKey(Limits.ClientIp(ctx));
         if (!await limits.AllowAsync($"photo-search:{net}", max.Hour, 3600)) return Fail("hour", 429);
         if (!await limits.AllowAsync($"photo-search-day:{net}", max.Day, 86400)) return Fail("day", 429);
-        if (!await limits.AllowAsync("photo-search-site", max.Site, 86400)) return Fail("busy", 503);
+        if (!await limits.AllowAsync("photo-search-site", max.Site, 86400, costs: true)) return Fail("busy", 503);
 
         JsonObject answer;
         using (var cts = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted))

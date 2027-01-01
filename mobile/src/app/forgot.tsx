@@ -2,6 +2,7 @@ import { useState } from "react";
 import { SITE } from "~/lib/env";
 import { supabase } from "~/lib/supabase";
 import { Button, Field, Notice, Screen, T } from "~/ui/kit";
+import { emailOk } from "@/lib/emailAddress";
 
 // Sends the same reset email as the website; the link opens the website's reset page.
 export default function Forgot() {
@@ -9,7 +10,7 @@ export default function Forgot() {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   async function submit() {
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return;
+    if (!emailOk(email.trim())) return;
     setBusy(true);
     await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${SITE}/auth/callback?next=/reset` }).catch(() => undefined);
     setBusy(false);

@@ -45,6 +45,7 @@ public static class OutsideCompanies
             new("youtube", ["www.youtube.com"], 6_000, 16, new("https://www.youtube.com/robots.txt")),
             new("pwned", ["api.pwnedpasswords.com"], 3_000, 32, new("https://api.pwnedpasswords.com/")),
             new("github", ["api.github.com"], 45_000, 8, new("https://api.github.com/")),
+            new("osv", ["api.osv.dev"], 20_000, 4, new("https://api.osv.dev/")),
         ];
         return all.Select((c) => c with { Hosts = c.Hosts.Distinct(StringComparer.OrdinalIgnoreCase).ToArray() }).ToList();
     }

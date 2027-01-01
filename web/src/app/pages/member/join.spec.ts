@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { MEMBERSHIPS, MEMBERSHIP_WORDS } from '@/lib/memberWords';
+import { BIRTHDAY, MEMBERSHIPS, MEMBERSHIP_WORDS } from '@/lib/memberWords';
 import type { Profile } from '@/lib/types';
 import { Api } from '../../core/api';
 import { Session, type Me } from '../../core/session';
@@ -78,6 +78,22 @@ describe('JoinPage: personal or business, as the reference site asks (migration 
     p.q('join-details')!.dispatchEvent(new Event('submit', { cancelable: true }));
     await wait();
     expect(p.posts[0][1]).toEqual(expect.objectContaining({ membership: 'business', company: 'Mel Motors', gst: true }));
+  });
+
+  it("asks for a date of birth when they join or change the name on their account, and never otherwise: we don't keep it (migration 183)", async () => {
+    const p = await page(member({ details_done: false, membership: 'personal' }, [2, 3, 4]));
+    expect(p.input('dob')).not.toBeNull();
+    expect(p.q('join-dob-why')!.textContent).toBe(BIRTHDAY.hint);
+    TestBed.resetTestingModule();
+    const back = await page(member({ details_done: true, membership: 'personal', first_name: 'Mel', last_name: "O'Brien" }, [3, 4]), { step: '2' });
+    expect(back.input('dob')).toBeNull();
+    const type = (name: string, v: string) => { back.input(name).value = v; back.input(name).dispatchEvent(new Event('input', { bubbles: true })); back.f.detectChanges(); };
+    // the same name however it's written isn't another one
+    type('last_name', 'OBrien');
+    expect(back.input('dob')).toBeNull();
+    type('last_name', 'Married');
+    expect(back.input('dob')).not.toBeNull();
+    expect(back.q('join-dob-why')!.textContent).toBe(BIRTHDAY.renamed);
   });
 
   it('a personal member\'s details say nothing about a business', async () => {

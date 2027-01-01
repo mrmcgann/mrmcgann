@@ -35,6 +35,16 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
    `database-admin-url` (the database jobs'), `edge-secret`, `link-secret` (which signs the links in emails) and `auth-factor-key` itself. The business's details (`business_*` in `terraform.tfvars`)
    go on tax invoices: Site health fails until they're real.
 
+   **The vault's key**: what's most private (account numbers, passwords, the check that somebody's 18) is sealed with it before the
+   database ever sees it, so a stolen copy of the database opens none of it (`Security/Vault.cs`; docs/what-we-keep.md). Make it by hand,
+   so it isn't in Terraform's record either: `openssl rand -base64 32 | tr -d '\n' | gcloud secrets versions add vault-key --data-file=-`.
+   The live site doesn't start without it, and **nobody can log in if it's ever lost**: read it back once (`gcloud secrets versions access
+   latest --secret=vault-key`) and keep it with the backups' own key (step 29), on paper or in a password manager, never beside a copy of
+   the database. To change it, put a new one in front of the one there is, a space between, and put up the settings (step 6):
+   `printf '%s %s' "$(openssl rand -base64 32)" "$(gcloud secrets versions access latest --secret=vault-key)" | gcloud secrets versions
+   add vault-key --data-file=-`. Everything's sealed again with the new one by the next morning; the old one stays after it, since the marks
+   that say whether two accounts are the same are made with it.
+
    **Signing in** (Supabase Auth until phase 4): set `supabase_url` in `terraform.tfvars`, and put a Supabase secret key
    (Project Settings → API Keys → a secret key, `sb_secret_…`; never the publishable or the legacy `service_role` key)
    in `supabase-secret-key`. Then in Supabase turn on **Authentication → Rate Limits → Enable IP address forwarding**:
@@ -50,7 +60,7 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
    Manager, `openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt | gcloud secrets versions
    add auth-signing-key --data-file=-`, then set `signin_provider = "own"` in `terraform.tfvars` and apply. The public
    half is published at `/api/auth/keys`. To change the key later, add the new one and keep the old one's PEM in
-   `Auth__RetiredSigningKey` for a day (an access token lasts an hour). Passwords move across with the data as they
+   `Auth__RetiredSigningKey` for an hour (an access token lasts a quarter of one). Passwords move across with the data as they
    are (both are bcrypt), so nobody has to choose a new one (run `select signin.move_from_supabase()` once, after the
    data's across); members log in once more, as Supabase's sessions don't carry over. With `android_cert_sha256` set, a
    passkey made in the Android app works there too.
@@ -179,6 +189,10 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       secrets.
 
 17. **Card payments, saved cards, AutoPay, Apple Pay and Google Pay** (Stripe; docs/legal-basis.md sections 80 and 81):
+    - **The key** (`stripe-secret-key`): a restricted one (`rk_live_…`: Developers → API keys → Create restricted key), never the account's own
+      (`sk_live_…`), so whoever got hold of it could do no more than we do. Write: Customers, PaymentIntents, SetupIntents, Payment methods, Charges and
+      refunds, Checkout sessions, Products, Subscriptions, Invoices, Identity verification sessions. Read: Events, Balance transactions, Accounts.
+      Everything else none, and above all Payouts and anything about our bank account. Site health says so while it's the other kind.
     - **Stripe's messages**: in Stripe, Developers → Webhooks, add `https://tyrebiter.com.au/api/stripe/webhook` with
       `payment_intent.succeeded` (and an AutoPay charge paid), `payment_intent.payment_failed` (and an AutoPay charge
       that didn't go through), `invoice.paid`, `customer.subscription.deleted`, `identity.verification_session.verified`,
@@ -272,8 +286,8 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
     - **Code scanning** (`codeql.yml`) stops: on a private repository it needs GitHub Code Security (US$30 a month for each
       person who commits), sold only to an organisation on the Team plan (US$4 a person a month), so the repository moves
       from Rory's own account to one. `GitHub:Repo`, `github_repo` in Terraform (which lets GitHub put versions up and post the
-      status notice) and the watcher's settings then name the new one. Do it the same day, or take `analyze` out of `CHECKS` in
-      `scripts/ship.mjs`: no new version goes up while that check's failing.
+      status notice) and the watcher's settings then name the new one. Do it the same day, or take the three
+      `Code scanning` ones out of `CHECKS` in `scripts/ship.mjs`: no new version goes up while they're failing.
       The secrets check (gitleaks), Dependabot and every other check go on as they are.
     - **Who can open what.** The watcher's issue and Site health's links to a fix open only for people added to the
       repository. Anyone on call can still say they're on it by replying to the text (step 15).
@@ -399,7 +413,8 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       1. **A key only a person has**: on a computer of your own, `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -aes-256-cbc
          -out tyrebiter-backups.pem` (it asks for a passphrase), then `openssl pkey -in tyrebiter-backups.pem -pubout`. What that prints is
          `backup_owner_key`. Keep the file in two places, neither of them Google nor the company below, and the passphrase in neither
-         of them: without both nobody can open a sealed backup, us included.
+         of them: without both nobody can open a sealed backup, us included. (Keep the vault's key with it, step 4: a backup that's opened
+         without that has nobody's password or account number in it that anything can read.)
       2. **Somewhere to keep them**, in Australia, that speaks Amazon S3's language (Amazon's own in Sydney does): a private bucket made with
          **Object Lock** on, set to keep each thing for at least 30 days in compliance mode (so nobody, whoever they are, can delete one
          early), and a rule that deletes them after 60. A key for it that can write, read and list in that one bucket and see how long each thing's
@@ -433,6 +448,51 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       variable `WATCH_WORKER`, so GitHub's knows where to find it. It puts itself up again whenever it's changed.
     - **Try it**: Admin → On call says when each of them last looked. Then run **Watch from outside** by hand with the test ticked: one text comes
       from each, and each says which it is.
+
+32. **Lock it** (docs/legal-basis.md section 134; CLAUDE.md, "Security"). Most of it is there already. These are the parts only a person can do,
+    and they're worth more than all the rest: nearly everybody who's been broken into lost one person's log-in first. Before the launch:
+    - **Every account anything of ours depends on**: Google (Workspace and Cloud), GitHub, Fastly, Stripe, Twilio, Resend, Cloudflare, Apple, Google
+      Play, and above all the domain's registrar. Each on the business's email, never a person's own; each with a passkey or a security key as its
+      second step, never a text message; each with two people in it and nobody else. Take off every phone number that could be used to get back in.
+      Turn on whatever says "require two-step for everybody".
+    - **The domain**: ask the registrar to lock it, so it can't be moved without ringing somebody (they call it a registry lock, or a transfer lock).
+    - **Email nobody can fake**. An email that looks just like ours is how most people are talked out of an account. Where the domain's kept, add:
+      - what Resend gives you (Domains → the domain): it signs each email we send;
+      - a TXT record on the domain itself saying who may send as us: one only, and ending `-all`, so nobody else can. With Google Workspace for
+        our own mail: `v=spf1 include:_spf.google.com -all` (Resend sends from a name under ours, and gives you that one's);
+      - a TXT record at `_dmarc`: start with `v=DMARC1; p=none; rua=mailto:dmarc@DOMAIN` for a fortnight, see that everything we send passes, then
+        `v=DMARC1; p=reject; sp=reject; rua=mailto:dmarc@DOMAIN`. From then on anything that says it's from us and isn't is thrown away;
+      - three CAA records, so only the two that make our certificates can: `0 issue "certainly.com"` (Fastly's), `0 issue "pki.goog"` (Google's, for
+        the status page), and `0 issuewild ";"`.
+
+      Site health looks at all of these each morning, and at whether the domain's still kept where it was the day before.
+    - **Codes by text message**: in Twilio, Verify → our service → its settings, turn on the line that says not to give the code to anybody. Our emails say
+      it already. Most people who lose an account are talked into reading one out.
+    - **Google Cloud in an organisation** (it comes with Google Workspace), then `in_organisation = true`: nobody, the project's owner included, can make
+      a key for one of our services' accounts any more. And in Workspace's admin page: two-step for everybody, only passkeys and security keys.
+    - **What nobody should ever be able to change, locked**: `lock_for_good = true`, and apply. From then on nobody at all, an owner included, can shorten
+      or delete the record of who did what for 400 days, or change a file of the website's for three years, and **it can't be undone**, so do it last.
+    - **A mailbox that catches whatever's sent to an address of ours that doesn't exist** (Workspace → Gmail → Default routing), read by somebody: a few
+      members of ours aren't real, and nobody should ever write to them (`Security/Alarms.cs`).
+    - **See that the alarms ring.** With somebody on call: read `watch-secret` by hand (`gcloud secrets versions access latest --secret=watch-secret`).
+      Within a few minutes there's an email, and a text. Say what it was on Admin → Alarms. An apply of yours sets a few off too, for the same reason:
+      it's somebody doing by hand what only our own services do.
+    - **`docs/break-in.md`**, printed, with the numbers filled in, for each owner. Then practise it once.
+    - **An outside firm's test**, finished a month before the launch, with everything above done. `docs/outside-test.md` is the page to send them for a price,
+      and how to choose one. Give them `docs/legal-basis.md` section 134 and a copy of the site of their own (these same files, applied to a project of
+      its own, with a made-up town in it): we've already tried what's in `tests/attacks`, so they start where we stopped.
+
+## Nothing will start: it isn't signed
+
+Google won't start anything here that our own workflow didn't sign (`signed.tf`). If it's the signing that's broken, and something has to go up now:
+
+- **What was running before** is signed already: put it back (Admin → Updates, or step 6). That's nearly always the answer.
+- **A server that won't start at all**, when what's in it is right: `gcloud run services update NAME --region=REGION --breakglass="why"`. It goes up
+  without being signed, it's written down for good, and it sets an alarm off: say what it was.
+- **The signing key's gone**: it can be had back for 30 days (`gcloud kms keys versions restore`). If not, `terraform apply` makes another, and the next
+  version that goes up is signed with that. What's running keeps running, but can't be started again until then, so send one straight away.
+
+Never turn the rule off to get round it: that's exactly what somebody who'd got in would do next, and the alarm for it is the same.
 
 ## When a version's no good
 

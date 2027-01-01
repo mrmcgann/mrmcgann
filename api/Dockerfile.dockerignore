@@ -2,6 +2,7 @@
 # code and the database's migrations, never the rest (the website, the apps, infrastructure, tests, secrets).
 *
 !api/Directory.Build.props
+!api/nuget.config
 !api/Tyrebiter.slnx
 !api/src/
 !supabase/migrations/

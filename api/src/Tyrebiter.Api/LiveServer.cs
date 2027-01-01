@@ -81,7 +81,8 @@ public static class LiveServer
     /// error that's our own words from one that only says we couldn't be reached (infra/fastly.tf). And when it was asked for and
     /// when it's sent, to the thousandth of a second, so every countdown goes by our clock and never the device's
     /// (src/lib/serverClock.ts; the edge says its own as it sends each one on, so an answer it's kept a while never says an old
-    /// time). Put on as it's sent, so an answer made after something went wrong has them too.
+    /// time). Put on as it's sent, so an answer made after something went wrong has them too. And whatever's in it, a browser that's
+    /// shown one by itself runs nothing it finds there, and no other site's page can use one (but a PDF, which its reader needs to draw).
     /// </summary>
     public static IApplicationBuilder UseOurHeaders(this IApplicationBuilder app) => app.Use((ctx, next) =>
     {
@@ -92,6 +93,8 @@ public static class LiveServer
             h.XFrameOptions = "DENY";
             h["Referrer-Policy"] = "strict-origin-when-cross-origin";
             h["X-Tyrebiter"] = "api";
+            h["Cross-Origin-Resource-Policy"] = "same-origin";
+            if (h.ContentSecurityPolicy.Count == 0 && !h.ContentType.ToString().StartsWith("application/pdf", StringComparison.Ordinal)) h.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'; sandbox";
             h["X-Now"] = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{came} {Math.Max(came, Now())}");
             return Task.CompletedTask;
         }, (ctx.Response.Headers, Now()));

@@ -158,8 +158,9 @@ export function parseClaudeComment(body: string, at = ""): ClaudeComment | null 
     || /\/compare\/[^.\s)]+\.\.\.([^?\s)]+)/.exec(b)?.[1]
     || /\/tree\/(claude[^\s)"']+)/.exec(b)?.[1] || null;
   const parts = b.split(/\n---\n/);
-  const rest = (parts.length > 1 ? parts.slice(1).join("\n---\n") : b)
-    .replace(/<img[^>]*>/gi, "")
+  let words = parts.length > 1 ? parts.slice(1).join("\n---\n") : b, before: string;
+  do { before = words; words = words.replace(/<img[^<>]*>/gi, ""); } while (words !== before);
+  const rest = words
     .replace(/Claude Code is working[….]{1,3}/gi, "")
     .replace(/\[View job run\]\([^)]*\)/g, "")
     .replace(/\n{3,}/g, "\n\n")

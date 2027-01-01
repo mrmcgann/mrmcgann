@@ -11,6 +11,7 @@ import { privatePage } from '../../core/page';
 import { saidNote, staffData } from '../../core/staff';
 import { OnlyOne, onlyOneId } from '../../shared/only-one';
 import { StaffAction } from '../../shared/staff-action';
+import { Shown } from '../../shared/shown';
 import { StaffState } from '../../shared/staff-state';
 
 /** A sale that fell through (sale_problems, migration 44), with its invoice and listing; since migration 142, whether
@@ -32,7 +33,7 @@ type Person = { first_name: string | null; last_name: string | null; mobile: str
  */
 @Component({
   selector: 'tb-admin-problems',
-  imports: [NgTemplateOutlet, RouterLink, OnlyOne, StaffAction, StaffState],
+  imports: [NgTemplateOutlet, RouterLink, OnlyOne, StaffAction, StaffState, Shown],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
@@ -66,7 +67,7 @@ type Person = { first_name: string | null; last_name: string | null; mobile: str
         <span>
           <b>{{ p.lots?.title }}</b> · <a class="blue" [routerLink]="['/admin/listings', p.lot_id]">{{ w.listing(p.lot_id) }}</a> · {{ p.invoices?.ref }} · {{ money(p.invoices?.price || 0) }}
           <br /><span>{{ reason(p.reason) }}{{ p.note ? ': ' + p.note : '' }}</span>
-          <br /><span class="muted">{{ w.people(person(p.reported_by), person(p.invoices?.buyer_id), when(p.created_at)) }}{{ p.invoices?.due_at ? w.due(when(p.invoices.due_at)) : '' }}</span>
+          <br /><span class="muted">{{ w.seller }} {{ person(p.reported_by) }}@if (mobile(p.reported_by); as m) {&nbsp;(<tb-shown [value]="m" [about]="p.reported_by" what="mobile" page="sales-problems" />)} @else { ({{ w.noMobile }})} · {{ w.buyer }} {{ person(p.invoices?.buyer_id) }}@if (mobile(p.invoices?.buyer_id); as m) {&nbsp;(<tb-shown [value]="m" [about]="p.invoices?.buyer_id" what="mobile" page="sales-problems" />)} @else { ({{ w.noMobile }})} · {{ w.said(when(p.created_at)) }}{{ p.invoices?.due_at ? w.due(when(p.invoices.due_at)) : '' }}</span>
           @if (p.invoices?.buyer_says_paid_at) { <br /><b>{{ w.saysPaid(when(p.invoices.buyer_says_paid_at)) }}</b> }
           @if (p.status === 'open') {
             @if (p.answer === 'going_ahead') { <br /><b [attr.data-testid]="'problem-answer-' + p.id">{{ w.buyerSays(p.answer_note || '') }}</b> }
@@ -128,7 +129,11 @@ export class AdminProblemsPage {
 
   person(id: string | null | undefined): string {
     const p = id ? this.page.data()?.people[id] : null;
-    return p ? this.w.person(`${p.first_name || ''} ${p.last_name || ''}`.trim(), p.mobile) : '–';
+    return p ? `${p.first_name || ''} ${p.last_name || ''}`.trim() : '–';
+  }
+
+  mobile(id: string | null | undefined): string | null {
+    return (id ? this.page.data()?.people[id]?.mobile : null) ?? null;
   }
 
   outcome(p: SaleProblem): string {

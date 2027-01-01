@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Services;
 
 namespace Tyrebiter.Api.Tests;
@@ -29,6 +30,9 @@ internal sealed class FakeEmail : IEmail
     /// <summary>Whoever sends our emails isn't answering: what's sent straight away (a code, a notice) doesn't go.</summary>
     public bool Gone { get; set; }
 
+    /// <summary>Whoever sends our emails is slow: nothing goes until this is done.</summary>
+    public Task? Until { get; set; }
+
     public Task<SendResult> SendMailAsync(Wording.Mail mail)
     {
         lock (Batches) Batches.Add([mail]);
@@ -44,15 +48,16 @@ internal sealed class FakeEmail : IEmail
         }
     }
 
-    public Task<bool> SendAsync(string to, string subject, string text, string? replyTo = null)
+    public async Task<bool> SendAsync(string to, string subject, string text, string? replyTo = null)
     {
-        if (Gone) return Task.FromResult(false);
+        if (Until is { } until) await until;
+        if (Gone) return false;
         lock (Sent)
         {
             Sent.Add((to, subject, text));
             ReplyTo.Add(replyTo);
         }
-        return Task.FromResult(true);
+        return true;
     }
 }
 
@@ -137,16 +142,56 @@ public sealed class AccountApiTests(ApiFactory api)
 
         form["dob"] = "1990-05-12";
         Assert.True((bool)(await Json(await Post(client, "/api/profile", form)))["ok"]!);
-        Assert.Equal("Sal|Seller|1990-05-12|0412345678|NSW|2750|sell|t", (string?)await api.Database.RunAsync(
+        // (the date of birth isn't kept: only a mark that says whether the same one's given again, and a code that says whether anybody's
+        // been here by that name and birthday before)
+        Assert.Equal("Sal|Seller|0412345678|NSW|2750|sell|t", (string?)await api.Database.RunAsync(
             "select concat_ws('|', first_name, last_name, dob, mobile, state, postcode, intent, details_done) from profiles where id = $1", member));
+        var vault = api.Services.GetRequiredService<Vault>();
+        Assert.Equal(vault.Birthday(member, "1990-05-12"), (string?)await api.Database.RunAsync("select mark from member_ages where user_id = $1", member));
+        Assert.Equal(1L, (long)(await api.Database.RunAsync("select count(*) from identity_keys where user_id = $1 and kind = 'person' and hash ~ '^k[0-9a-f]{64}$'", member))!);
 
-        // an intent that isn't one of the three is "buy"; a date the database can't read isn't saved
+        // an intent that isn't one of the three is "buy", and it isn't asked for again
         form["intent"] = "lurk";
-        form["dob"] = "1990-02-30";
-        Assert.Equal("We couldn't save your details. Please try again.", await ErrorOf(await Post(client, "/api/profile", form)));
-        form["dob"] = "1990-05-12";
-        await Post(client, "/api/profile", form);
+        form.Remove("dob");
+        Assert.True((bool)(await Json(await Post(client, "/api/profile", form)))["ok"]!);
         Assert.Equal("buy", (string?)await api.Database.RunAsync("select intent from profiles where id = $1", member));
+        // one that's given is held to the first
+        form["dob"] = "1990-05-13";
+        Assert.Equal("That isn't the date of birth you gave us when you joined. If it was typed wrong then, contact us.", (string?)(await Json(await Post(client, "/api/profile", form)))["errors"]!["dob"]);
+    }
+
+    [Fact]
+    public async Task AnotherNameOnAnAccountNeedsTheDateOfBirthItWasJoinedWith()
+    {
+        var member = await MemberAsync("renames@example.com", details: false);
+        var client = api.MemberClient(member, "renames@example.com");
+        var form = new Dictionary<string, object>
+        {
+            ["first_name"] = "Nora", ["last_name"] = "O'Brien", ["dob"] = "1985-11-02", ["mobile"] = "0412 345 699", ["street"] = "12 Mulgoa Road",
+            ["suburb"] = "Penrith", ["state"] = "NSW", ["postcode"] = "2750", ["intent"] = "buy",
+        };
+        Assert.True((bool)(await Json(await Post(client, "/api/profile", form)))["ok"]!);
+        // the same name however it's written, without it
+        form.Remove("dob");
+        form["last_name"] = "OBrien";
+        Assert.True((bool)(await Json(await Post(client, "/api/profile", form)))["ok"]!);
+        // another one: asked for, held to the one they gave, and only so many tries at it
+        form["last_name"] = "Thief";
+        Assert.Equal("Enter your date of birth: the name on your account is changing.", (string?)(await Json(await Post(client, "/api/profile", form)))["errors"]!["dob"]);
+        for (var i = 0; i < 4; i++)
+        {
+            form["dob"] = $"1985-11-1{i}";
+            Assert.StartsWith("That isn't the date of birth", (string?)(await Json(await Post(client, "/api/profile", form)))["errors"]!["dob"], StringComparison.Ordinal);
+        }
+        form["dob"] = "1985-11-02";
+        form["last_name"] = "Married";
+        Assert.True((bool)(await Json(await Post(client, "/api/profile", form)))["ok"]!);
+        Assert.Equal("Nora Married", (string?)await api.Database.RunAsync("select first_name || ' ' || last_name from profiles where id = $1", member));
+        // (both names are hers, for whoever comes looking later)
+        Assert.Equal(2L, (long)(await api.Database.RunAsync("select count(*) from identity_keys where user_id = $1 and kind = 'person'", member))!);
+        form["last_name"] = "Thief";
+        Assert.StartsWith("That's a lot of tries", (string?)(await Json(await Post(client, "/api/profile", form)))["errors"]!["dob"], StringComparison.Ordinal);
+        Assert.Equal("Married", (string?)await api.Database.RunAsync("select last_name from profiles where id = $1", member));
     }
 
     [Fact]
@@ -260,7 +305,7 @@ public sealed class AccountApiTests(ApiFactory api)
         var member = await MemberAsync("leaving@example.com");
         var client = Signed(withFakes.CreateClient(), member, "leaving@example.com");
         Assert.Equal("Type DELETE to confirm.", await ErrorOf(await Post(client, "/api/account/delete", new { confirm = "delete" })));
-        Assert.Equal("Type DELETE to confirm.", await ErrorOf(await Post(withFakes.CreateClient(), "/api/account/delete", new { })));
+        Assert.Equal("Log in first.", await ErrorOf(await Post(withFakes.CreateClient(), "/api/account/delete", new { })));
         Assert.Equal(HttpStatusCode.Unauthorized, (await Post(withFakes.CreateClient(), "/api/account/delete", new { confirm = "DELETE" })).StatusCode);
 
         // something still for sale: say what (the marketplace's words, migration 60), and keep the account

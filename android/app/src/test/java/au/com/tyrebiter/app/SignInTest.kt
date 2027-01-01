@@ -1,18 +1,24 @@
 package au.com.tyrebiter.app
 
 import au.com.tyrebiter.app.data.DeviceKey
+import au.com.tyrebiter.app.data.DeviceSigner
 import au.com.tyrebiter.app.data.MeConfig
 import au.com.tyrebiter.app.data.CodeSent
 import au.com.tyrebiter.app.data.MemoryTokenStore
+import au.com.tyrebiter.app.data.Puzzle
 import au.com.tyrebiter.app.data.SecondStepCheck
 import au.com.tyrebiter.app.data.SecurityLines
 import au.com.tyrebiter.app.data.SecurityPage
 import au.com.tyrebiter.app.data.Shared
+import au.com.tyrebiter.app.data.Tokens
 import au.com.tyrebiter.app.data.TyrebiterApi
+import au.com.tyrebiter.app.data.Words
 import au.com.tyrebiter.app.data.check
 import au.com.tyrebiter.app.data.checkPasskey
 import au.com.tyrebiter.app.data.checkSend
 import au.com.tyrebiter.app.data.confirmEmail
+import au.com.tyrebiter.app.data.freshCheck
+import au.com.tyrebiter.app.data.logOutThere
 import au.com.tyrebiter.app.data.newRecoveryCodes
 import au.com.tyrebiter.app.data.passkeyAddFinish
 import au.com.tyrebiter.app.data.passkeyAddStart
@@ -20,8 +26,6 @@ import au.com.tyrebiter.app.data.passkeyLogIn
 import au.com.tyrebiter.app.data.passkeyOptions
 import au.com.tyrebiter.app.data.removeFactor
 import au.com.tyrebiter.app.data.security
-import au.com.tyrebiter.app.data.securityCode
-import au.com.tyrebiter.app.data.securityConfirm
 import au.com.tyrebiter.app.data.setFirst
 import au.com.tyrebiter.app.data.smsStart
 import au.com.tyrebiter.app.data.smsVerify
@@ -40,6 +44,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.time.ZoneId
 
 /**
  * Our own sign-in from the phone: the second step after the password, passkeys, this phone's device key, and Log-in
@@ -117,13 +122,14 @@ class SignInTest {
     }
 
     @Test fun loginAndSecurity() = runBlocking {
-        val page = """{"factors":[{"id":"f1","kind":"passkey","name":"Pixel 9","verified":true,"created":"2026-12-19T01:00:00Z","used":null,"phone":null},{"id":"f2","kind":"totp","name":"","verified":false,"created":"2026-12-19T02:00:00Z"}],"recoveryLeft":10,"admin":false,"manage":true,"email":"tia@example.com"}"""
+        val page = """{"factors":[{"id":"f1","kind":"passkey","name":"Pixel 9","verified":true,"created":"2026-12-19T01:00:00Z","used":null,"phone":null},{"id":"f2","kind":"totp","name":"","verified":false,"created":"2026-12-19T02:00:00Z"}],"recoveryLeft":10,"admin":false,"sessions":[{"id":"s1","device":"Chrome on Mac","place":"QLD","began":"2026-12-19T01:00:00Z","seen":"2027-01-02T01:00:00Z","here":true,"tied":true},{"id":"s2","device":"the Tyrebiter app on Android","place":"overseas","began":"2026-12-20T01:00:00Z","seen":"2027-01-01T01:00:00Z","here":false,"tied":false}],"changes":[{"kind":"step_added","what":"A passkey","device":"Chrome on Mac","place":null,"at":"2027-01-02T01:00:00Z"}],"email":"tia@example.com"}"""
         val codes = """{"ok":true,"recoveryCodes":["aaaaa-bbbbb","ccccc-ddddd"]}"""
         val fake = FakeApi { r ->
             when {
                 r.method == "GET" && r.path == "/api/auth/security" -> 200 to page
                 r.path != "/api/auth/security" -> 404 to "{}"
-                r.str("op") == "code" -> 200 to """{"ok":true,"message":"We've emailed a code to t•••@example.com."}"""
+                r.str("op") == "end" -> 200 to """{"ok":true,"message":"Logged out there."}"""
+                r.str("op") == "end-rest" -> 200 to """{"ok":true,"message":"Logged out everywhere else."}"""
                 r.str("op") == "sms-start" -> 200 to """{"ok":true,"to":"•••• ••• 678","channel":"whatsapp"}"""
                 r.str("op") == "sms-verify" || r.str("op") == "recovery-new" -> 200 to codes
                 r.str("op") == "passkey-start" -> 200 to """{"ok":true,"ticket":"pk2","options":{"challenge":"AAEC","rp":{"name":"Tyrebiter","id":"tyrebiter.com.au"},"user":{"id":"dTE","name":"tia@example.com"}}}"""
@@ -132,9 +138,11 @@ class SignInTest {
         }
         val api = fake.api()
         val p = api.security()
-        assertTrue(p.manage && p.recoveryLeft == 10 && p.steps.map { it.id } == listOf("f1") && p.has("passkey") && !p.has("totp"))
-        assertEquals("We've emailed a code to t•••@example.com.", api.securityCode())
-        api.securityConfirm("111222")
+        assertTrue(p.recoveryLeft == 10 && p.steps.map { it.id } == listOf("f1") && p.has("passkey") && !p.has("totp"))
+        assertTrue(p.sessions.map { it.here } == listOf(true, false) && p.sessions.last().device == "the Tyrebiter app on Android" && p.sessions.last().place == "overseas")
+        assertTrue(p.changes.single().kind == "step_added" && p.changes.single().what == "A passkey" && p.changes.single().place == null)
+        assertEquals("Logged out there.", api.logOutThere("s2"))
+        assertEquals("Logged out everywhere else.", api.logOutThere(null))
         assertEquals(CodeSent("•••• ••• 678", "whatsapp"), api.smsStart("whatsapp"))
         assertEquals(listOf("aaaaa-bbbbb", "ccccc-ddddd"), api.smsVerify("333444", "whatsapp"))
         api.setFirst("sms")
@@ -144,7 +152,7 @@ class SignInTest {
         api.removeFactor("f1")
         assertEquals(2, api.newRecoveryCodes().size)
         val bodies = fake.requests.mapNotNull { it.json }
-        assertTrue(json.parseToJsonElement("""{"op":"confirm","code":"111222"}""").jsonObject in bodies)
+        assertTrue(json.parseToJsonElement("""{"op":"end","id":"s2"}""").jsonObject in bodies && json.parseToJsonElement("""{"op":"end-rest"}""").jsonObject in bodies)
         assertTrue(json.parseToJsonElement("""{"op":"remove","factorId":"f1"}""").jsonObject in bodies)
         assertTrue(json.parseToJsonElement("""{"op":"sms-start","channel":"whatsapp"}""").jsonObject in bodies)
         assertTrue(json.parseToJsonElement("""{"op":"sms-verify","code":"333444","channel":"whatsapp"}""").jsonObject in bodies)
@@ -170,11 +178,98 @@ class SignInTest {
             fake.requests.map { it.json },
         )
 
-        val page = json.decodeFromString(SecurityPage.serializer(), """{"factors":[{"id":"f1","kind":"totp","name":"","verified":true,"created":"2026-12-19T01:00:00Z","channel":null},{"id":"f2","kind":"sms","name":"WhatsApp","verified":true,"created":"2026-12-19T01:05:00Z","phone":"•••• ••• 678","channel":"whatsapp","current":false}],"recoveryLeft":9,"admin":false,"manage":true,"email":"tia@example.com","first":"sms","whatsApp":true}""")
+        val page = json.decodeFromString(SecurityPage.serializer(), """{"factors":[{"id":"f1","kind":"totp","name":"","verified":true,"created":"2026-12-19T01:00:00Z","channel":null},{"id":"f2","kind":"sms","name":"WhatsApp","verified":true,"created":"2026-12-19T01:05:00Z","phone":"•••• ••• 678","channel":"whatsapp","current":false}],"recoveryLeft":9,"admin":false,"email":"tia@example.com","first":"sms","whatsApp":true}""")
         assertTrue(page.first == "sms" && page.whatsApp && page.kinds == 2)
         assertTrue(page.steps.last().channel == "whatsapp" && page.steps.last().current == false && page.steps.first().current == null)
-        val older = json.decodeFromString(SecurityPage.serializer(), """{"factors":[],"recoveryLeft":0,"admin":false,"manage":false,"email":"tia@example.com"}""")
+        val older = json.decodeFromString(SecurityPage.serializer(), """{"factors":[],"recoveryLeft":0,"admin":false,"email":"tia@example.com"}""")
         assertTrue(older.first == null && !older.whatsApp && older.kinds == 0)
+    }
+
+    /** A key that signs by writing what it was given the other way round: what's signed, and when, is what's being tried. */
+    private class FakeSigner(override val publicKey: String? = "the-devices-public-key", private val can: Boolean = true) : DeviceSigner {
+        override fun sign(text: String): String? = if (can) text.reversed() else null
+    }
+
+    @Test fun aSessionIsCarriedOnByThisDevicesOwnKey() = runBlocking {
+        val fake = FakeApi { r ->
+            when (r.path) {
+                "/api/auth/refresh", "/api/auth/signin" -> 200 to session
+                "/api/balance" -> if (r.token == "old") 401 to """{"error":"Log in first."}""" else 200 to """{"ok":true}"""
+                else -> 404 to "{}"
+            }
+        }
+        val api = fake.api(MemoryTokenStore(Tokens("old", "r0")), signer = FakeSigner())
+        api.call("GET", "/api/balance")
+        // the key goes only with logging in, and the proof only with carrying one on: of that refresh token, and no other
+        assertEquals(listOf("/api/balance", "/api/auth/refresh", "/api/balance"), fake.requests.map { it.path })
+        assertEquals(listOf(null, "the-devices-public-key", null), fake.requests.map { it.key })
+        assertEquals(listOf(null, "tyrebiter refresh r0".reversed(), null), fake.requests.map { it.proof })
+        api.signIn("tia@example.com", "correct-horse-battery")
+        assertTrue(fake.requests.last().key == "the-devices-public-key" && fake.requests.last().proof == null)
+
+        // it can't sign just now: still logged in, and asked again later
+        val waiting = MemoryTokenStore(Tokens("old", "r0", tied = true))
+        val sent = fake.requests.size
+        assertTrue(failure { fake.api(waiting, signer = FakeSigner(can = false)).call("GET", "/api/balance") }.offline)
+        assertTrue(waiting.load()?.refresh == "r0" && fake.requests.size == sent + 1)
+
+        // a device that can't keep a key, so its session isn't tied to one: as it was before there were any
+        val plain = MemoryTokenStore(Tokens("old", "r0"))
+        fake.api(plain, signer = FakeSigner(null, can = false)).call("GET", "/api/balance")
+        assertTrue(fake.requests.takeLast(2).first().proof == null && plain.load()?.refresh == "r1")
+    }
+
+    @Test fun aSmallSumFirstThenTheSameLogIn() = runBlocking {
+        val asks = """{"error":"We couldn't check that in time. Try again.","code":"puzzle","puzzle":{"id":"aaaaaaaaaaaaaaaaaaaaaa","bits":8,"until":2000000000,"sig":"sss"}}"""
+        val fake = FakeApi { r -> if (r.json?.get("puzzle")?.jsonObject?.get("n") == null) 403 to asks else 200 to session }
+        assertEquals("a1", fake.api().signIn("tia@example.com", "correct-horse-battery").session?.access)
+        assertEquals(
+            json.parseToJsonElement("""{"email":"tia@example.com","password":"correct-horse-battery","puzzle":{"id":"aaaaaaaaaaaaaaaaaaaaaa","bits":8,"until":2000000000,"sig":"sss","n":924}}"""),
+            fake.requests.last().json,
+        )
+        // once: one that isn't taken is said, in the API's words
+        val never = FakeApi { 403 to asks }
+        assertEquals("We couldn't check that in time. Try again.", failure { never.api().signIn("tia@example.com", "x") }.message)
+        assertEquals(2, never.requests.size)
+    }
+
+    @Test fun theSumIsTheWebsites() {
+        assertTrue(list("puzzles").size >= 3)
+        for (c in list("puzzles")) {
+            val p = Puzzle(c.str("id").orEmpty(), c.str("bits")!!.toInt())
+            val n = c.str("n")!!.toLong()
+            assertTrue("$c", p.right(n) && (0 until n).none { p.right(it) })
+            c.str("wrong")?.let { assertFalse(p.right(it.toLong())) }
+        }
+        assertNull(Puzzle.of(json.parseToJsonElement("""{"id":"aaaaaaaaaaaaaaaaaaaaaa","bits":40,"sig":"s"}""")))
+        assertTrue(Puzzle.of(null) == null && Puzzle.of(json.parseToJsonElement("""{"bits":8}""")) == null)
+    }
+
+    @Test fun whatMattersIsAskedForAgainOnceTheyveShownItsThem() = runBlocking {
+        var times = 0
+        var says = true
+        val fake = FakeApi { r ->
+            when (r.path) {
+                "/api/account/close" -> if (times == 0 || !says) 403 to """{"error":"Check it's you first.","code":"fresh"}""" else 200 to """{"ok":true}"""
+                "/api/auth/fresh" -> 200 to """{"ok":true,"check":{"ticket":"t9","methods":["email"],"to":"t•••@example.com"}}"""
+                "/api/auth/check" -> 200 to """{"ok":true,"fresh":true}"""
+                else -> 404 to "{}"
+            }
+        }
+        val store = MemoryTokenStore(Tokens("a0", "r0"))
+        val api = fake.api(store, fresh = { times++; says })
+        val why = json.parseToJsonElement("""{"why":"moving"}""").jsonObject
+        api.call("POST", "/api/account/close", why)
+        assertEquals(1, times)
+        assertEquals(listOf(why, why), fake.requests.map { it.json })
+        // they said no: it isn't done, and the refusal is the API's own
+        says = false
+        assertEquals("fresh", failure { api.call("POST", "/api/account/close", why) }.code)
+        assertTrue(times == 2 && fake.requests.size == 3)
+        // the check itself: what they have, then finished without a new session
+        val check = api.freshCheck()!!
+        assertTrue(check.ticket == "t9" && check.methods == listOf("email"))
+        assertTrue(api.check("t9", "email", "123456").session == null && store.load()?.access == "a0")
     }
 
     @Test fun aNewEmailIsConfirmedByItsCode() = runBlocking {
@@ -205,6 +300,19 @@ class SignInTest {
         for (c in list("stepLine")) {
             assertEquals("$c", c.str("out"), SecurityLines.line(c.str("created").orEmpty(), c.str("used"), shared.words.loginSecurity))
             assertEquals(c.str("date"), SecurityLines.date(c.str("created")))
+        }
+        val w = shared.words
+        for (c in list("changeTitle")) assertEquals("$c", c.str("out"), SecurityLines.changeTitle(c.str("kind").orEmpty(), c.str("what").orEmpty(), w.accountChanges))
+        assertTrue(list("changeLine").size >= 5)
+        for (c in list("changeLine")) {
+            val (zone, now) = ZoneId.of(c.str("zone")) to Words.instant(c.str("now"))!!
+            assertEquals("$c", c.str("out"), SecurityLines.changeLine(c.str("at").orEmpty(), c.str("device"), c.str("place"), w.statePlaces, zone, now))
+        }
+        for (c in list("sessionName")) assertEquals("$c", c.str("out"), SecurityLines.sessionName(c.str("device"), w.loginSecurity))
+        assertTrue(list("sessionLine").size >= 3)
+        for (c in list("sessionLine")) {
+            val (zone, now) = ZoneId.of(c.str("zone")) to Words.instant(c.str("now"))!!
+            assertEquals("$c", c.str("out"), SecurityLines.sessionLine(c.str("began").orEmpty(), c.str("seen").orEmpty(), c.str("place"), w.statePlaces, w.loginSecurity, zone, now))
         }
         assertEquals("Log in with a passkey", shared.words.label("passkeyLogin"))
         assertTrue(shared.words.security("recoveryLeft", mapOf("n" to "9")).startsWith("9 of 10 left."))

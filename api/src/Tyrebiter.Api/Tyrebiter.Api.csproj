@@ -5,6 +5,11 @@
     <!-- never invariant: the words are Australian (en-AU dates, money and numbers, held to the website's by exported
          cases), from ICU in the "-extra" image (Dockerfile) -->
     <UserSecretsId>tyrebiter-api</UserSecretsId>
+    <!-- every one of .NET's own security checks, not only the recommended ones, and each is an error: a weak cipher, a certificate taken
+         without looking, a secret made from numbers anybody could work out (which is why waits are made from proper ones too). The ones that follow a
+         request through the code don't know endpoints like ours and take a quarter of an hour: GitHub's scanner does that (codeql.yml) -->
+    <AnalysisLevelSecurity>latest-all</AnalysisLevelSecurity>
+    <NoWarn>$(NoWarn);CA2100;CA3001;CA3002;CA3003;CA3004;CA3005;CA3006;CA3007;CA3008;CA3009;CA3010;CA3011;CA3012</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -35,6 +40,8 @@
     <EmbeddedResource Include="Guides/*.md" LogicalName="guides/%(Filename)%(Extension)" />
     <!-- the status page kept apart from the site, as scripts/export-status-site.mjs writes it (Services/StatusSite.cs puts it up) -->
     <EmbeddedResource Include="Status/*" LogicalName="status/%(Filename)%(Extension)" />
+    <!-- the record of everything this version's built from (scripts/parts.mjs list, as GitHub puts it together: Security/BuiltFrom.cs) -->
+    <EmbeddedResource Include="Security/parts.json" LogicalName="parts.json" Condition="Exists('Security/parts.json')" />
     <!-- the database the jobs make and keep (Data/DatabaseJobs.cs): what Supabase gives a database that AlloyDB doesn't,
          then every migration -->
     <EmbeddedResource Include="Data/base.sql" LogicalName="database/base.sql" />

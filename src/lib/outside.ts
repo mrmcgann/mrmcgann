@@ -94,6 +94,7 @@ export const OUTSIDE: OutsideCompany[] = [
   { key: "youtube", name: "YouTube", stops: "checking a listing's video can play (it's kept without)" },
   { key: "pwned", name: "Have I Been Pwned", stops: "checking a new password against ones that have leaked (it's taken without)" },
   { key: "github", name: "GitHub", stops: "Claude Code's fixes" },
+  { key: "osv", name: "OSV", stops: "the morning look at what's known against anything we're built from" },
 ];
 
 export const OUTSIDE_TROUBLE = {

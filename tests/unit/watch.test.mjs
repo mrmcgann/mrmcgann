@@ -425,7 +425,7 @@ ok('workflow: checks out only scripts and src/lib', /sparse-checkout: \|\n\s+scr
 ok('workflow: runs the script with its setup', wf.includes('node --experimental-strip-types --no-warnings scripts/watch.mjs')
   && ['SITE: ${{ vars.WATCH_SITE }}', 'WATCH_SECRET: ${{ secrets.WATCH_SECRET }}', 'TWILIO_KEY_SID: ${{ secrets.TWILIO_KEY_SID }}', 'TWILIO_KEY_SECRET: ${{ secrets.TWILIO_KEY_SECRET }}',
     'GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}', 'TEST: ${{ inputs.test }}'].every((l) => wf.includes(l)));
-ok('workflow: keeps its state in the cache, only when it changed', wf.includes('uses: actions/cache/restore@v4') && wf.includes('uses: actions/cache/save@v4')
+ok('workflow: keeps its state in the cache, only when it changed', /uses: actions\/cache\/restore@[0-9a-f]{40} # v4/.test(wf) && /uses: actions\/cache\/save@[0-9a-f]{40} # v4/.test(wf)
   && wf.includes("if: always() && steps.watch.outputs.save == 'true'") && wf.includes('restore-keys: watch-v1-'));
 ok('workflow: one at a time', /concurrency:\n {2}group: watch\n {2}cancel-in-progress: false/.test(wf));
 

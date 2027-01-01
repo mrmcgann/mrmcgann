@@ -55,7 +55,7 @@ public static class CourierEndpoints
         var l = CourierWords.Limits;
         if (!await limits.AllowAsync($"courier-{what}:{user}", hour, 3600)) return Members.Fail(CourierWords.Said("hour"), 429);
         if (!await limits.AllowAsync($"courier-day:{user}", l.QuotesDay, 86400)) return Members.Fail(CourierWords.Said("day"), 429);
-        return await limits.AllowAsync("courier-site", l.SiteDay, 86400) ? null : Members.Fail(CourierWords.Said("busy"), 503);
+        return await limits.AllowAsync("courier-site", l.SiteDay, 86400, costs: true) ? null : Members.Fail(CourierWords.Said("busy"), 503);
     }
 
     internal static async Task<IResult> List(HttpContext ctx, Db db)

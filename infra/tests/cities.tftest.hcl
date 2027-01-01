@@ -8,6 +8,13 @@ mock_provider "google" {
       email = "somebody@tyrebiter-test.iam.gserviceaccount.com"
     }
   }
+  mock_data "google_kms_crypto_key_version" {
+    defaults = {
+      id         = "//cloudkms.googleapis.com/v1/projects/tyrebiter-test/locations/somewhere/keyRings/tyrebiter-signing/cryptoKeys/images/cryptoKeyVersions/1"
+      name       = "projects/tyrebiter-test/locations/somewhere/keyRings/tyrebiter-signing/cryptoKeys/images/cryptoKeyVersions/1"
+      public_key = [{ pem = "a key", algorithm = "EC_SIGN_P256_SHA256" }]
+    }
+  }
 }
 mock_provider "fastly" {
   mock_resource "fastly_service_vcl" {
@@ -42,8 +49,12 @@ run "only_sydney" {
     error_message = "Backups are put back and looked through with only the one city too."
   }
   assert {
-    condition     = length(fastly_service_vcl.site.dictionary) == 0 && length([for b in fastly_service_vcl.site.backend : b.name if endswith(b.name, "-melbourne")]) == 0 && length(output.cities) == 0
+    condition     = [for d in fastly_service_vcl.site.dictionary : d.name] == ["doors"] && length([for b in fastly_service_vcl.site.backend : b.name if endswith(b.name, "-melbourne")]) == 0 && length(output.cities) == 0
     error_message = "The edge has nowhere else to send anyone."
+  }
+  assert {
+    condition     = fastly_service_dictionary_items.doors.items == tomap({ shut = "no" }) && !fastly_service_dictionary_items.doors.manage_items
+    error_message = "The whole site's own door begins open, and is a person's to shut and open after that."
   }
   assert {
     condition     = sort(keys(google_cloud_scheduler_job.clock)) == tolist(["chores", "clock", "sender"])
@@ -93,7 +104,7 @@ run "from_a_backup" {
     error_message = "Melbourne's website comes before the API's and live prices' own, and its API and live prices after Sydney's."
   }
   assert {
-    condition     = fastly_service_dictionary_items.cities[0].items == tomap({ in_charge = "sydney" }) && !fastly_service_dictionary_items.cities[0].manage_items && [for d in fastly_service_vcl.site.dictionary : d.name] == ["cities"]
+    condition     = fastly_service_dictionary_items.cities[0].items == tomap({ in_charge = "sydney" }) && !fastly_service_dictionary_items.cities[0].manage_items && sort([for d in fastly_service_vcl.site.dictionary : d.name]) == tolist(["cities", "doors"])
     error_message = "The list begins with Sydney, and isn't Terraform's to change after that."
   }
   assert {

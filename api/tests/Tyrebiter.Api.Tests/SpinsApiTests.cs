@@ -42,7 +42,7 @@ public sealed class SpinsApiTests(ApiFactory api)
     }
 
     private static readonly byte[] Png = Convert.FromBase64String(
-        "iVBORw0KGgoAAAANSUhEUgEBAQEBAQEBAQEBAQEBAgMEAAAACXBIWXMCAgICAgICAgIBAgMEAAAAA0lEQVQFBgcBAgMEAAAAAElFTkQBAgME");
+        "iVBORw0KGgoAAAANSUhEUgAAAQEAAAEBCAIAAAABAgMEAAAACXBIWXMCAgICAgICAgIBAgMEAAAAA0lEQVQFBgcBAgMEAAAAAElFTkQBAgME");
 
     private static MultipartFormDataContent Form(long lot, IEnumerable<byte[]> frames, string source = "video", bool reverse = false)
     {

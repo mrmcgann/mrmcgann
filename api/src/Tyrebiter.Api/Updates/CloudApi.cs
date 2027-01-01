@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using Google.Apis.Auth.OAuth2;
@@ -62,7 +63,7 @@ public sealed class CloudApi(HttpClient http, CloudToken token, int pollMs, Acti
                 inner = e;
             }
             if (go >= tries) throw new CloudException(why, inner);
-            var pause = Math.Min(15, Math.Pow(2, go - 1)) * (0.5 + Random.Shared.NextDouble() / 2);
+            var pause = Math.Min(15, Math.Pow(2, go - 1)) * (0.5 + RandomNumberGenerator.GetInt32(500) / 1000.0);
             say?.Invoke($"{why}. Asking again in {pause.ToString("0.0", CultureInfo.InvariantCulture)} seconds.");
             await Task.Delay(TimeSpan.FromSeconds(pause), ct);
         }

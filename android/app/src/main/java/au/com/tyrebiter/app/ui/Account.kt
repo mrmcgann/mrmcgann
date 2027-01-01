@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.AppConfig
+import au.com.tyrebiter.app.data.Birthday
 import au.com.tyrebiter.app.data.Details
 import au.com.tyrebiter.app.data.Me
 import au.com.tyrebiter.app.data.MemberWords
@@ -329,13 +330,14 @@ fun DetailsScreen(shared: Shared, nav: Nav, fresh: Boolean = true) {
             ScreenHead("Your details.", w.join.detailsSub)
             message?.let { (text, ok) -> Notice(text, ok = ok) }
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                DetailsFields(details, { details = it }, errors, shared)
+                DetailsFields(details, { details = it }, errors, shared, member.profile)
                 PillButton(if (busy) "Saving…" else "Save my details", {
                     busy = true
                     scope.launch {
                         try {
                             // the business's details are the Membership panel's (saved on their own)
-                            api.saveDetails(details.copy(business = false))
+                            api.saveDetails(details.copy(business = false, dob = details.dob.takeIf { Birthday.asked(member.profile, details, refused = errors["dob"] != null) }.orEmpty()))
+                            details = details.copy(dob = "")
                             errors = emptyMap()
                             message = "Your details are saved." to true
                             member.load()

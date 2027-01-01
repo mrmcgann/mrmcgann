@@ -43,6 +43,7 @@
    "billing_overdue": "Something on it is still overdue. Record the payment, and it comes off hold by itself.",
    "billing_status": "That account has changed since the page loaded. Reload it.",
    "buy_now_unavailable": "Buy Now is no longer available on this listing.",
+   "cashouts_shut": "We're not paying any cash-outs just now while we look into something. Your money's still on your balance, and it's safe. Try again tomorrow.",
    "change_not_answered": "First tell us whether you're going ahead after the change our driver noted (on your invoice).",
    "collect_locked": "Where a vehicle is collected from can't change once bidding has opened.",
    "correct_closed": "Only an open listing can be corrected, and this one has closed.",
@@ -131,6 +132,7 @@
    "not_admin": "You don't have permission to do that.",
    "not_at_depot": "It isn't at our depot yet. We'll tell you as soon as it arrives, so you can book a time to collect it.",
    "not_confirmed": "This collection hasn't been confirmed yet.",
+   "not_found": "We couldn't find that in your account.",
    "not_live_sale": "That isn't a live auction.",
    "not_market": "That isn't a marketplace listing: change it in the listing editor.",
    "not_referred": "This vehicle isn't waiting on a referral decision.",
@@ -230,6 +232,12 @@
    "xero_code": "A Xero account code is up to 10 letters and numbers."
   },
   "passthrough": {
+   "account_lock": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "ad_campaign": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
@@ -962,6 +970,18 @@
     "punct": true,
     "trim": true
    },
+   "security_alarm": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
+   "security_door": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "seller_not_agreed": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
@@ -1064,6 +1084,12 @@
     "punct": true,
     "trim": true
    },
+   "store_name": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "store_pin": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
@@ -1118,6 +1144,12 @@
     "punct": false,
     "trim": true
    },
+   "two_people": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "vehicle_costs": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
@@ -1170,6 +1202,7 @@
    "topup_max",
    "withdrawal_min",
    "withdrawal_over",
+   "withdrawal_waiting",
    "balance_short",
    "not_authenticated",
    "edit_fee",
@@ -1218,6 +1251,7 @@
    "withdrawal_over",
    "withdrawal_open",
    "withdrawal_closed",
+   "withdrawal_waiting",
    "autopay_owe",
    "autopay_over"
   ]

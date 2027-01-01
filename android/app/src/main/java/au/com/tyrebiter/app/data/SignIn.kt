@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.security.SecureRandom
+import java.time.Instant
 import java.time.ZoneId
 import java.util.Base64
 
@@ -72,21 +73,39 @@ data class SecurityFactor(
     val current: Boolean? = null,
 )
 
+/** Somewhere they're logged in. */
+@Serializable
+data class SecurityWhere(
+    val id: String = "",
+    val device: String = "",
+    /** The state it's in ("QLD"), or "overseas", when that's known. */
+    val place: String? = null,
+    val began: String = "",
+    val seen: String = "",
+    /** This one. */
+    val here: Boolean = false,
+)
+
+/** Something that's been changed about how they log in, or where their money goes. */
+@Serializable
+data class SecurityChange(val kind: String = "", val what: String = "", val device: String = "", val place: String? = null, val at: String = "")
+
 /**
- * Log-in and security: the second steps, the step asked for first, the recovery codes left, whether changes are open (the
- * emailed code entered in the last 15 minutes), and whether codes can go by WhatsApp.
+ * Log-in and security: the second steps, the step asked for first, the recovery codes left, whether codes can go by WhatsApp,
+ * everywhere they're logged in and what's been changed lately (migration 181).
  */
 @Serializable
 data class SecurityPage(
     val factors: List<SecurityFactor> = emptyList(),
     val recoveryLeft: Int = 0,
     val admin: Boolean = false,
-    val manage: Boolean = false,
     val email: String = "",
     /** The step asked for first when they log in (their choice, else the strongest they have). */
     val first: String? = null,
     /** Codes can go by WhatsApp here (else only by text message). */
     val whatsApp: Boolean = false,
+    val sessions: List<SecurityWhere> = emptyList(),
+    val changes: List<SecurityChange> = emptyList(),
 ) {
     /** The steps that work (one being added isn't one yet). */
     val steps: List<SecurityFactor> get() = factors.filter { it.verified }
@@ -131,17 +150,22 @@ suspend fun TyrebiterApi.passkeyOptions(): PasskeyStart = decode(PasskeyStart.se
 suspend fun TyrebiterApi.passkeyLogIn(ticket: String, credential: JsonElement): SessionAnswer =
     session(call("POST", "/api/auth/passkey", buildJsonObject { put("ticket", ticket); put("credential", credential) }))
 
+@Serializable
+private class FreshAnswer(val check: SecondStepCheck? = null)
+
+/**
+ * Showing it's them again, before something that matters is changed (the API said "fresh"): null when they have in the last quarter of an
+ * hour, else the check to make, with a code on its way when that's the first of their ways. check() finishes it.
+ */
+suspend fun TyrebiterApi.freshCheck(): SecondStepCheck? = decode(FreshAnswer.serializer(), call("POST", "/api/auth/fresh", JsonObject(emptyMap()))).check
+
 suspend fun TyrebiterApi.security(): SecurityPage = decode(SecurityPage.serializer(), call("GET", "/api/auth/security"))
 
 private suspend fun TyrebiterApi.securityOp(op: String, extra: JsonObjectBuilder.() -> Unit = {}): String =
     call("POST", "/api/auth/security", buildJsonObject { put("op", op); extra() })
 
-/** The code that opens changes for 15 minutes, emailed: what the API said. */
-suspend fun TyrebiterApi.securityCode(): String = said(securityOp("code"))
-
-suspend fun TyrebiterApi.securityConfirm(code: String) {
-    securityOp("confirm") { put("code", code) }
-}
+/** Logged out on one of their devices (that one can do nothing more from this moment), or on every one but this: what the API said. */
+suspend fun TyrebiterApi.logOutThere(id: String?): String = said(if (id == null) securityOp("end-rest") else securityOp("end") { put("id", id) })
 
 /**
  * Codes to the checked mobile, by WhatsApp or text message (again: the other way, or their new mobile): the first code
@@ -210,6 +234,35 @@ object SecurityLines {
     fun line(created: String, used: String?, words: Map<String, String>): String {
         val added = MemberWords.fill(words["added"].orEmpty(), mapOf("date" to date(created)))
         return if (used.isNullOrEmpty()) added else "$added · ${MemberWords.fill(words["used"].orEmpty(), mapOf("date" to date(used)))}"
+    }
+
+    /** " on Chrome on Mac, in Queensland": where something was done, and nothing we can't say (doneWhere()). */
+    private fun whereDone(device: String?, place: String?, places: Map<String, String>): String {
+        val on = if (!device.isNullOrEmpty() && device != "a new device") " on $device" else ""
+        val at = if (place == "overseas") "outside Australia" else places[place.orEmpty()]?.let { "in $it" }.orEmpty()
+        return if (at.isEmpty()) on else "$on${if (on.isEmpty()) "" else ","} $at"
+    }
+
+    /** "Second step added: A passkey" (changeTitle()). */
+    fun changeTitle(kind: String, what: String, changes: Map<String, String>): String =
+        MemberWords.fill(changes[kind] ?: changes["software"].orEmpty(), mapOf("what" to what))
+
+    /** "Yesterday, 4:05 pm on Chrome on Mac, in Queensland", on the reader's own clock (changeLine()). */
+    fun changeLine(at: String, device: String?, place: String?, places: Map<String, String>, zone: ZoneId, now: Instant): String =
+        BuyLines.whenOn(at, zone, now) + whereDone(device, place, places)
+
+    /** "Chrome on Mac", "The Tyrebiter app on Android" (sessionName()). */
+    fun sessionName(device: String?, words: Map<String, String>): String =
+        if (device.isNullOrEmpty() || device == "a new device") words["unknownDevice"].orEmpty() else device.replaceFirstChar(Char::uppercaseChar)
+
+    /** "In Queensland · Last used 5:03 pm · Logged in 22 December 2026" (sessionLine()). */
+    fun sessionLine(began: String, seen: String, place: String?, places: Map<String, String>, words: Map<String, String>, zone: ZoneId, now: Instant): String {
+        val last = BuyLines.whenOn(seen, zone, now).replaceFirstChar(Char::lowercaseChar)
+        return listOf(
+            whereDone(null, place, places).trim().replaceFirstChar(Char::uppercaseChar),
+            MemberWords.fill(words["seen"].orEmpty(), mapOf("date" to last)),
+            MemberWords.fill(words["began"].orEmpty(), mapOf("date" to date(began))),
+        ).filter { it.isNotEmpty() }.joinToString(" · ")
     }
 }
 

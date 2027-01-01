@@ -48,7 +48,7 @@ ok('cash-outs: what to look at', riskLine({ key: 'card', amount: 50, count: 1 })
   && riskSummary([{}, {}]) === '2 things to look at first' && CASHOUT_WORDS.heldLine(null) === 'Held' && CASHOUT_WORDS.heldLine('Why.') === 'Held: Why.');
 ok('member page: its lines', MEMBER_PAGE.feedback(12, 1, 0) === 'Feedback: 12 positive, 1 neutral, 0 negative' && MEMBER_PAGE.card('visa', '4242') === 'Visa ending 4242'
   && MEMBER_PAGE.cleared('Ada Admin', 'Tue 22 Dec', 'Flatmates.') === 'Ada Admin said it looks fine, Tue 22 Dec: "Flatmates."'
-  && MEMBER_PAGE.cleared(null, 'Tue 22 Dec', null) === 'Our team said it looks fine, Tue 22 Dec' && MEMBER_PAGE.mobile('0491570201', false) === '0491570201 (not checked)');
+  && MEMBER_PAGE.cleared(null, 'Tue 22 Dec', null) === 'Our team said it looks fine, Tue 22 Dec' && MEMBER_PAGE.notChecked === '(not checked)');
 
 // ----- the staff action and the admin log -----
 ok('action: its words', !!ACTION_WORDS.patternItem && !!ACTION_WORDS.patternDo && !!ACTION_WORDS.patternCleared

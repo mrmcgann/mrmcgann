@@ -1,6 +1,7 @@
 // The "Sell your vehicle" form: its questions, how answers are checked and tidied, and the drawn signature.
 // Shared by the website, the server and the app (no Node or Next imports). Unit-tested in tests/unit/sell.test.mjs.
 import { CAT, type CategoryKey } from "./vehicles.ts";
+import { emailOk } from "./emailAddress.ts";
 import { MEDIA_MAX } from "./videos.ts";
 import { REGO_STATES, isPlate, normalizePlate, normalizeVin, tidyFuel, tidyTransmission } from "./rego.ts";
 
@@ -190,7 +191,7 @@ export function validateSell(b: SellInput, opts: { requireSignature?: boolean; n
   const name = txt(b.name, 120), mobile = txt(b.mobile, 20).replace(/[^\d+ ]/g, ""), email = txt(b.email, 200);
   if (name.split(/\s+/).length < 2) e.name = "Enter your first and last name.";
   if (mobile.replace(/\D/g, "").length < 8) e.mobile = "Enter a mobile number so we can call you.";
-  if (!/^\S+@\S+\.\S+$/.test(email)) e.email = "Enter your email. We send you a copy of what you sign.";
+  if (!emailOk(email)) e.email = "Enter your email. We send you a copy of what you sign.";
   const photos = (Array.isArray(b.photos) ? b.photos : []).filter((p): p is string => typeof p === "string" && /^[\w-]+\/[\w.-]+$/.test(p)).slice(0, PHOTO_MAX);
   if (photos.length < PHOTO_MIN) e.photos = "Add at least one photo (the front corner is best).";
   const signed_name = txt(b.signed_name, 120);

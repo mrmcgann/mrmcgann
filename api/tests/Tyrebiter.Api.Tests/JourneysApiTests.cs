@@ -66,7 +66,7 @@ public sealed class JourneysApiTests(ApiFactory api) : IAsyncLifetime
         }
         Assert.True(unknown.Count == 0, $"Say what these are part of (JourneyList.Addresses), or that nobody came for them (NotPeople):\n{string.Join("\n", unknown.Distinct().Order())}");
         // (the website's own pages and scripts, codes and card payments are counted another way)
-        Assert.Equal(["code", "crash", "files", "pages", "paid"], JourneyList.All.Select((j) => j.Key).Except(used).Order());
+        Assert.Equal(["blocked", "code", "crash", "files", "pages", "paid"], JourneyList.All.Select((j) => j.Key).Except(used).Order());
     }
 
     [Theory]
@@ -125,6 +125,33 @@ public sealed class JourneysApiTests(ApiFactory api) : IAsyncLifetime
     }
 
     /// <summary>A fault of ours is told as politely as a refusal is ("Something went wrong", 400): it's ours all the same (found by tests/warnings).</summary>
+    [Fact]
+    public async Task WhatOurTeamHasShutIsntCountedAsSomebodyBeingTurnedAway()
+    {
+        await using var host = Own();
+        var client = host.CreateClient();
+        var team = host.Services.GetRequiredService<Security.EndedSessions>();
+        async Task<HttpStatusCode> AskedAsync() => (await client.SendAsync(Ask(HttpMethod.Get, "/api/partner/v1/metadata", "DealerDesk/2.1", "203.0.113.77"))).StatusCode;
+        Assert.Equal(HttpStatusCode.OK, await AskedAsync());
+        Assert.Equal("other 1 1 0 0 0", await CountedAsync(host, "business"));
+        try
+        {
+            await api.Database.RunAsync("insert into settings (key, value) values ('doors', '{\"software\": {}}') on conflict (key) do update set value = settings.value || excluded.value");
+            await team.LookAsync();
+            Assert.Equal(HttpStatusCode.Locked, await AskedAsync());
+            Assert.Equal("other 1 1 0 0 0", await CountedAsync(host, "business"));
+            // (with any others that have been touched in the last hour)
+            Assert.Equal(true, await api.Database.RunAsync("select 'software' = any(doors_lately())"));
+        }
+        finally
+        {
+            await api.Database.RunAsync("update settings set value = value - 'software' where key = 'doors'");
+            await team.LookAsync();
+        }
+        Assert.Equal(HttpStatusCode.OK, await AskedAsync());
+        Assert.Equal("other 2 2 0 0 0", await CountedAsync(host, "business"));
+    }
+
     [Fact]
     public async Task AFaultOfOursIsntSomebodyBeingTurnedAwayHoweverPolitelyItsSaid()
     {

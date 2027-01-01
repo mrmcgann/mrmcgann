@@ -6,6 +6,7 @@ import { type Observable, of, throwError } from 'rxjs';
 import { MEMBER_PAGE, PATTERN_KINDS } from '@/lib/patternWords';
 import { RISK_PAGE } from '@/lib/riskWords';
 import { NOTES_WORDS, type MemberNote } from '@/lib/noteWords';
+import { LOOKS, LOST_EMAIL } from '@/lib/staffRoles';
 import { Api } from '../../core/api';
 import { AdminMemberPage, type StaffCardBlock, type StaffCardPayment, type StaffMemberHistory } from './member';
 import { Staff } from '../../core/staff';
@@ -34,7 +35,7 @@ const history = (more: Partial<StaffMemberHistory> = {}): StaffMemberHistory => 
       cleared_at: '2026-12-02T00:00:00Z', cleared_by: 'Quinn Staff', cleared_note: 'Changed their mind both times.' },
   ],
   listings: [], purchases: [], sales: [], reports: [], disputes: [], audit: [],
-  bids: [{ lot: 10901, title: 'Holden VE bonnet', status: 'live', max: 500, at: '2026-12-22T02:00:00Z', removed: false, won: false, seller: { id: SAL, name: 'Sal Seller', member_name: 'sals' } }],
+  bids: [{ lot: 10901, title: 'Holden VE bonnet', status: 'live', bid: 450, at: '2026-12-22T02:00:00Z', removed: false, won: false, seller: { id: SAL, name: 'Sal Seller', member_name: 'sals' } }],
   topups: [{ id: 3, amount: 50, method: 'card', status: 'paid', at: '2026-12-20T00:00:00Z', card_brand: 'visa', card_last4: '4242', card_country: 'AU' }],
   cashouts: [{ id: 9, amount: 30, payout: 25.9, status: 'requested', at: '2026-12-22T03:00:00Z', paid_at: null, held_at: null, held_reason: null, account_name: 'J Other',
     account_end: '093', risks: [{ key: 'name' }, { key: 'patterns', count: 1 }] }],
@@ -354,5 +355,56 @@ describe('Price tests on a member (migration 145)', () => {
     expect(r.q('member-test-3')!.textContent).toContain('Standard for less');
     expect(r.q('member-test-3')!.textContent).toContain('Running: in its test group, first saw its prices on 22 December 2026');
     expect(r.q('member-test-4')!.textContent).toContain('Planned: in its test group, emailed about it');
+  });
+
+  it("hides how to reach them until it's asked for, and what they'd go to always (migration 182)", async () => {
+    const base = history();
+    const r = await open([{ ...base, profile: { ...base.profile, email: 'b•••@patterns.example', mobile: '•••• ••• 201' } }], { show: (b) => of({ value: b['what'] === 'address' ? '12 Ann St, Brisbane City QLD 4000' : '0491570201' }) });
+    expect(r.el.textContent).toContain('b•••@patterns.example');
+    expect(r.el.textContent).toContain('••• Brisbane City QLD'.replace('••• ', '•••, '));
+    await r.click('show-mobile');
+    expect(r.sent.pop()).toEqual({ path: '/api/admin/show', body: { about: BEA, what: 'mobile', page: 'users' } });
+    expect(r.q('shown-mobile')!.textContent).toBe('0491570201');
+    await r.click('show-address');
+    expect(r.q('shown-address')!.textContent).toBe('12 Ann St, Brisbane City QLD 4000');
+    expect(r.q('admin-member-trading')!.textContent).toContain('$450');
+  });
+
+  it("starts moving an account whose email they've lost, keeping what was typed while somebody else is asked", async () => {
+    let asked = 0;
+    const r = await open([history(), history({ lift: { kind: 'email', email: 'n•••@new.example', asked: '2027-01-02T00:00:00Z', at: '2027-01-05T00:00:00Z', staff: true, how: 'Rang back' } })], {
+      'account-email': () => (asked++ ? of({ ok: true, note: 'It moves on Tuesday 5 January.' }) : throwError(() => new HttpErrorResponse({ status: 409, error: { error: 'This takes two people. Olive Owner has been asked.', code: 'second' } }))),
+    });
+    expect(r.q('lost-email')!.textContent).toContain(LOST_EMAIL.lede);
+    await r.click('lost-email-open');
+    const type = (id: string, value: string) => { const i = r.q(id) as HTMLInputElement; i.value = value; i.dispatchEvent(new Event('input')); };
+    type('lost-email-to', 'new@new.example');
+    type('lost-email-how', 'Rang the mobile on the account; knew the last three top-ups.');
+    await r.click('lost-email-go');
+    expect(r.sent[0]).toEqual({ path: '/api/admin/account-email', body: { userId: BEA, email: 'new@new.example', how: 'Rang the mobile on the account; knew the last three top-ups.' } });
+    expect(r.q('lost-email-said')!.textContent).toContain('Olive Owner has been asked');
+    expect((r.q('lost-email-to') as HTMLInputElement).value).toBe('new@new.example');
+    await r.click('lost-email-go');
+    expect(r.q('admin-member-notice')!.textContent).toContain('It moves on');
+    expect(r.q('lost-email-lift')!.textContent).toContain('n•••@new.example');
+    expect(r.q('lost-email-open')).toBeNull();
+    expect(r.q('lost-email-stop')).not.toBeNull();
+  });
+
+  it("shows who on the team has looked, to owners and trust & safety", async () => {
+    const looks = [{ at: '2027-01-02T01:00:00Z', who: 'Sam Support', kind: 'detail', page: 'users', what: 'mobile' }, { at: '2027-01-02T00:00:00Z', who: 'Sam Support', kind: 'people', page: 'users', what: null }];
+    const r = await open([history({ looks })]);
+    expect(r.q('admin-member-looks')!.textContent).toContain('Sam Support asked for their mobile');
+    expect(r.q('admin-member-looks')!.textContent).toContain('Sam Support looked');
+    TestBed.resetTestingModule();
+    staffRoles.splice(0, 1, 'support');
+    try {
+      const s = await open([history()]);
+      expect(s.q('admin-member-looks')).toBeNull();
+      expect(s.el.textContent).not.toContain(LOOKS.lede);
+      expect(s.q('lost-email')).not.toBeNull();
+    } finally {
+      staffRoles.splice(0, 1, 'owner');
+    }
   });
 });

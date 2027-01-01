@@ -46,7 +46,7 @@ wait for it, parts 34, 36 and 37), with who to work with for inspections and mec
 7. **As solid as Trade Me's, or better** (now, to June 2027). Twelve builds, numbered on from the comparison's:
    23, a launch-day rush (built: part 1); 24, when something breaks, the rest keeps working (built: part 2); 25, live prices the moment
    they change, and closing on the second (built: part 3); 26, safe updates that undo themselves (built: part 4); 27, a backup city (built, off until Rory says: part 5); 28, knowing before members do (built: part 6); 29, security,
-   ready for an outside test; 30, accessibility; 31, robot testers on every change (and on other days: `tests/another-day.sh`); 32, our own numbers, asked in plain
+   attacked on purpose and ready for an outside test (built: part 7); 30, accessibility; 31, robot testers on every change (and on other days: `tests/another-day.sh`); 32, our own numbers, asked in plain
    English; 33, market data and online ad booking, ready for a company and prices; 34, the move, rehearsed (the data and
    photos, the clocks and sign-in switched over). Then Zendesk, and the launch gate.
 8. **More data and AI**, after launch.
@@ -1890,3 +1890,31 @@ Somebody trying passwords from a browser is a word in the day; one doing it with
 security build's to notice, wherever it comes from.
 
 Next: build 29, security.
+
+## Stage 7, part 7: security (built)
+
+Rory (2 January 2027 in Auckland): "the security has to be built like fort Knox even better than trademes/any other tech site in australia but model it on trademe".
+Migrations 181 to 184; register section 134; CLAUDE.md, "Security"; setting it up is `infra/README.md`, step 32; what attacking it on purpose showed is in
+`tests/attacks/README.md`; what to do on the day is `docs/break-in.md`.
+
+- **Every address has somebody it's for**, on one list. One that isn't on it is shut to everybody, and nothing meant for a member ever goes to anybody else.
+- **A log-in only works on the device it was made on**, in both apps and in Chrome. Stolen cookies can't be carried on, and logged out means out within a second.
+- **What matters asks them to show it's them again**, and tells them: a new password, email or second step, a bank account, a cash-out, letting software in. "This
+  wasn't me" in that email locks the account and puts everything back. A cash-out waits three days after any of the first three.
+- **Stolen passwords tried by the thousand** get nowhere: a sum to do first on a device we've never seen, a code to their email after it, and our team told.
+- **No one person on our team, and no one of their log-ins, can empty the place**: a passkey an owner's said yes to and nothing else, used again for what moves money, two
+  people for the riskiest, a limit on how many members anybody can look at, and nobody at all shown the most a bidder would pay.
+- **What we keep is no use to a thief**: passwords, account numbers and keys sealed with a key the database doesn't have; dates of birth not kept; everything else for as
+  long as it's needed and no longer, each table on one page.
+- **Only what we built can run**, on our servers and in people's browsers: every part pinned, a week old and looked up each morning, images signed, scripts by their
+  fingerprints, and our own robot holding our pages to what we built every five minutes.
+- **Alarms and traps**: keys, members and secrets that are only there to be found, and Google Cloud saying when anybody does by hand what only our servers do. An alarm wakes
+  whoever's on call and stays until somebody says what it was.
+- **Doors shut with one press**: everybody logged out, cash-outs stopped, other companies' software out, nothing new taken, the staff pages for owners only, each within a
+  second or two; and the whole site at the edge.
+- **All of it attacked on purpose**, as a real one is, by a rehearsal that runs whenever any of it changes.
+
+Not yet: any of it on Google Cloud and Fastly, where the alarms are to be rung for real; an outside firm's test before the launch, which is Rory's to book; and the
+things only he can lock (`infra/README.md`, step 32: each company's account, the domain, the DNS records that stop anybody writing as us, and the log nobody can delete).
+
+Next: build 30, accessibility.

@@ -66,7 +66,7 @@ const pub = read('api/src/Tyrebiter.Api/Endpoints/PublicEndpoints.cs');
 ok("the listing's page carries its similar listings, in order", new RegExp(`SimilarShown = ${S.SUGGEST_LIMITS.similar};`).test(pub) && pub.includes('await search.SimilarAsync(id, SimilarShown)') && pub.includes('select to_json(lot_similar($1, $2))::text'));
 const sug = read('api/src/Tyrebiter.Api/Endpoints/SuggestEndpoints.cs');
 ok("a member's at /api/suggestions, never kept at the edge", /MapGet\("\/api\/suggestions"/.test(sug) && /Edge\.Private\(ctx\)/.test(sug) && /my_suggestions\(\$1::int\)/.test(sug));
-ok('mapped', read('api/src/Tyrebiter.Api/Program.cs').includes('app.MapSuggestEndpoints();'));
+ok('mapped', read('api/src/Tyrebiter.Api/Program.cs').includes('doors.MapSuggestEndpoints();'));
 const recent = read('api/src/Tyrebiter.Api/Endpoints/RecentEndpoints.cs');
 ok('the switch rides on Recently viewed', recent.includes("'suggest', p.suggest_listings and p.deleted_at is null") && recent.includes('select suggestions_on($1::boolean)'));
 

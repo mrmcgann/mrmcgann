@@ -1,0 +1,11 @@
+{
+  "name": "tyrebiter-watcher",
+  "private": true,
+  "description": "What puts the outside watcher up at Cloudflare (.github/workflows/watcher.yml), at the very versions the lock file names. The watcher itself uses nothing but what's in this repository.",
+  "scripts": {
+    "up": "wrangler deploy --config wrangler.json"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
+}

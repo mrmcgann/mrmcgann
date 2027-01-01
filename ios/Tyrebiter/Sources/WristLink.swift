@@ -3,7 +3,7 @@ import TyrebiterKit
 import WatchConnectivity
 
 /// The iPhone's end of the watch app (register section 128). The watch talks to the API itself, with a pass it's lent from
-/// here when it asks: the hour's access token this app has, never what gets another one (the kit's `lend`). It's told who's
+/// here when it asks: the quarter of an hour's access token this app has, never what gets another one (the kit's `lend`). It's told who's
 /// logged in as that changes, so logging out here logs it out there too. Nothing on an iPad, or without the watch app.
 @MainActor
 final class WristLink: NSObject, WCSessionDelegate {

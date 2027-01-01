@@ -12,7 +12,7 @@ import { SHOWROOM } from "./newCars.ts";
 /** Where crawlers aren't sent: members' own pages, staff pages, the API, links that only redirect. A business's dealer
  *  dashboard is /dealer and below, written so the dealer directory (/dealers) stays open to them. */
 export const ROBOTS_DISALLOW = ["/admin", "/account", "/api/", "/u/", "/handover/", "/sell/agreement/", "/sell/dashboard", "/sell/new", "/sell/shipping-templates", "/watchlist",
-  "/dealer$", "/dealer/", "/go/", "/c/", "/oauth/"];
+  "/dealer$", "/dealer/", "/go/", "/c/", "/oauth/", "/not-me"];
 
 /** robots.txt, pointing at the sitemap. */
 export function robotsTxt(siteUrl: string): string {

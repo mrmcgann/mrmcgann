@@ -26,7 +26,7 @@ public static class EarlyServices
             return line;
         });
         services.AddSingleton((sp) => new Rounds(sp.GetRequiredService<IHttpClientFactory>().CreateClient("rounds"), sp.GetRequiredService<Db>(), sp.GetRequiredService<IOptions<SiteOptions>>(), sp.GetRequiredService<IOptions<EarlyOptions>>(),
-            sp.GetRequiredService<ISignIn>(), sp.GetService<SignInKeys>(), sp.GetRequiredService<IHostEnvironment>(), sp.GetRequiredService<Cities.InCharge>(), sp.GetRequiredService<ILogger<Rounds>>()));
+            sp.GetRequiredService<ISignIn>(), sp.GetService<SignInKeys>(), sp.GetRequiredService<Security.Vault>(), sp.GetRequiredService<Security.Alarms>(), sp.GetRequiredService<IHostEnvironment>(), sp.GetRequiredService<Cities.InCharge>(), sp.GetRequiredService<ILogger<Rounds>>()));
         services.AddHostedService((sp) => sp.GetRequiredService<Rounds>());
 
         // what's going to run out
@@ -39,10 +39,11 @@ public static class EarlyServices
             var messages = sp.GetRequiredService<MessageOptions>();
             return new ComingSetup(HostOf(sp.GetRequiredService<IOptions<SiteOptions>>().Value.SiteUrl), HostOf(sp.GetRequiredService<IOptions<StatusSiteOptions>>().Value.Url), messages, messages.EmailFrom, Set(git.Token), git.ApiUrl,
                 Set(config["Anthropic:ApiKey"]), ask.BaseUrl,
-                [ask.Model, insights, sp.GetRequiredService<IOptions<ScreenOptions>>().Value.Model, sp.GetRequiredService<IOptions<PhotoSearchOptions>>().Value.Model, sp.GetRequiredService<IOptions<DescribeOptions>>().Value.Model, sp.GetRequiredService<IOptions<CauseOptions>>().Value.Model]);
+                [ask.Model, insights, sp.GetRequiredService<IOptions<ScreenOptions>>().Value.Model, sp.GetRequiredService<IOptions<PhotoSearchOptions>>().Value.Model, sp.GetRequiredService<IOptions<DescribeOptions>>().Value.Model, sp.GetRequiredService<IOptions<CauseOptions>>().Value.Model],
+                Security.BuiltFrom.Here);
         });
         services.AddSingleton((sp) => new Coming(sp.GetRequiredService<IHttpClientFactory>().CreateClient("outside"), sp.GetRequiredService<Db>(), sp.GetRequiredService<ICertificates>(), sp.GetRequiredService<IPayments>(),
-            sp.GetRequiredService<ComingSetup>(), sp.GetRequiredService<ILogger<Coming>>()));
+            sp.GetRequiredService<ComingSetup>(), sp.GetRequiredService<ILogger<Coming>>(), sp.GetRequiredService<Security.Alarms>()));
 
         // why something's gone wrong
         services.Configure<CauseOptions>((o) =>

@@ -51,8 +51,7 @@ ok('the view count keeps a member\'s look first', view.indexOf('tally.RecentAsyn
 ok("the clock's daily tidy-up", /Due\("recent_prune", 3, 45\)[\s\S]{0,200}recently_viewed_prune/.test(read('api/src/Tyrebiter.Api/Services/Clock.cs')));
 
 // the website
-const routes = read('web/src/app/app.routes.ts');
-ok('the page: /account/recently-viewed', routes.includes("path: 'account/recently-viewed'"));
+ok('the page: /account/recently-viewed', read('web/src/app/pages/member/routes.ts').includes("path: 'recently-viewed'"));
 ok("My Tyrebiter's menu, after Favourite sellers", /fragment="sellers">Favourite sellers<\/a>\s*<a routerLink="\/account\/recently-viewed"/.test(read('web/src/app/shared/account-nav.ts')));
 ok("the header's My Tyrebiter, after Won (a phone's way in)", /fragment="invoices">Won<\/a>\s*<a routerLink="\/account\/recently-viewed">Recently viewed<\/a>/.test(read('web/src/app/layout/site-header.ts')));
 const home = read('web/src/app/pages/home.ts');

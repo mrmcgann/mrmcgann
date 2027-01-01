@@ -175,9 +175,9 @@ app's name in it.
 ## The Apple Watch app
 
 `Watch/Sources` (`docs/legal-basis.md` section 128), for watchOS 10 and later. It comes with the iPhone app and needs it: a member
-logs in on the iPhone, and the watch asks it for a pass when it needs one (`PhoneLink`, and the iPhone's `WristLink`: the hour's
-access token, never what gets another). With that it talks to the API itself, so it works on Wi-Fi or its own mobile connection for
-the rest of the hour, with the iPhone left behind.
+logs in on the iPhone, and the watch asks it for a pass when it needs one (`PhoneLink`, and the iPhone's `WristLink`: the access
+token, never what gets another). With that it talks to the API itself, so it works on Wi-Fi or its own mobile connection with the iPhone
+left behind, for the quarter of an hour the token lasts once we sign members in ourselves.
 
 - `HomeView`: where they've been outbid, what's waiting for their answer, what closes next, their latest alerts, how their
   listings are going (`GET /api/glance`, laid out by the kit's `GlanceBoard`, and every place it leads by `WristPlace`).

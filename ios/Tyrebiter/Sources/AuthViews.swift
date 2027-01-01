@@ -230,7 +230,6 @@ struct JoinFlow: View {
             if member.signedIn, let me = await member.load() {
                 details = Details(me.profile)
                 if asBusiness { details.business = true }
-                if let d = Self.date(details.dob) { dob = d; dobChosen = true }
                 if step <= 1 || !me.missing.contains(step) { step = me.missing.first ?? 5 }
                 if step == 3 { await sendCode(silent: true) }
             }
@@ -394,12 +393,14 @@ struct JoinFlow: View {
     }
 
     private func submitDetails() async {
-        details.dob = dobChosen ? Self.text(dob) : ""
+        details.dob = dobChosen && Birthday.asked(member.profile, details, refused: errors["dob"] != nil) ? Self.text(dob) : ""
         busy = true
         defer { busy = false }
         do {
             try await app.api.saveDetails(details)
             errors = [:]
+            details.dob = ""
+            dobChosen = false
             let me = await member.load()
             let missing = me?.missing ?? []
             if missing.contains(3) {
@@ -504,15 +505,6 @@ struct JoinFlow: View {
         f.dateFormat = "yyyy-MM-dd"
         return f.string(from: d)
     }
-
-    static func date(_ s: String) -> Date? {
-        guard !s.isEmpty else { return nil }
-        let f = DateFormatter()
-        f.calendar = Calendar(identifier: .gregorian)
-        f.locale = Locale(identifier: "en_AU_POSIX")
-        f.dateFormat = "yyyy-MM-dd"
-        return f.date(from: String(s.prefix(10)))
-    }
 }
 
 /// The joining steps as dots, the one they're on filled.
@@ -597,9 +589,11 @@ struct BusinessFields: View {
     }
 }
 
-/// The details form's fields: name, date of birth, mobile, address. Each field's problem from the API sits under it.
+/// The details form's fields: name, mobile, address, and a date of birth when it's asked for (`Birthday`). Each field's problem from the API
+/// sits under it.
 struct DetailsFields: View {
     @Environment(AppModel.self) private var app
+    @Environment(MemberSession.self) private var member
     @Binding var details: Details
     @Binding var dob: Date
     @Binding var dobChosen: Bool
@@ -613,26 +607,7 @@ struct DetailsFields: View {
                 FieldBox(label: "First name", text: $details.firstName, error: errors["first_name"], kind: .givenName)
                 FieldBox(label: "Last name", text: $details.lastName, error: errors["last_name"], kind: .familyName)
             }
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Date of birth").font(Txt.label).foregroundStyle(Palette.ink)
-                if dobChosen {
-                    DatePicker("Date of birth", selection: $dob, in: ...latest, displayedComponents: .date)
-                        .datePickerStyle(.wheel)
-                        .labelsHidden()
-                        .environment(\.locale, Locale(identifier: "en_AU"))
-                } else {
-                    Button {
-                        dob = Calendar.current.date(from: DateComponents(year: 1990, month: 1, day: 1)) ?? latest
-                        dobChosen = true
-                    } label: {
-                        Text("Choose your date of birth").font(Txt.body).foregroundStyle(Palette.blue)
-                            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 16)
-                            .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    }
-                    .buttonStyle(PressStyle())
-                }
-                if let e = errors["dob"] { Text(e).font(Txt.small).foregroundStyle(Palette.badInk) }
-            }
+            if Birthday.asked(member.profile, details, refused: errors["dob"] != nil) { birthday }
             FieldBox(label: "Mobile", text: $details.mobile, error: errors["mobile"], kind: .phone, placeholder: "04xx xxx xxx")
             FieldBox(label: "Street address", text: $details.street, error: errors["street"], kind: .street)
             HStack(alignment: .top, spacing: 12) {
@@ -651,6 +626,32 @@ struct DetailsFields: View {
                 .frame(width: 104)
             }
             FieldBox(label: "Postcode", text: $details.postcode, error: errors["postcode"], kind: .postcode)
+        }
+    }
+
+    /// Their date of birth, and why it's asked for: we don't keep it.
+    private var birthday: some View {
+        let w = app.words.account?.birthday ?? WordSet()
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(w["label"]).font(Txt.label).foregroundStyle(Palette.ink)
+            if dobChosen {
+                DatePicker(w["label"], selection: $dob, in: ...latest, displayedComponents: .date)
+                    .datePickerStyle(.wheel)
+                    .labelsHidden()
+                    .environment(\.locale, Locale(identifier: "en_AU"))
+            } else {
+                Button {
+                    dob = Calendar.current.date(from: DateComponents(year: 1990, month: 1, day: 1)) ?? latest
+                    dobChosen = true
+                } label: {
+                    Text("Choose your date of birth").font(Txt.body).foregroundStyle(Palette.blue)
+                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 16)
+                        .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .buttonStyle(PressStyle())
+            }
+            if let e = errors["dob"] { Text(e).font(Txt.small).foregroundStyle(Palette.badInk) }
+            Text(w[Birthday.renames(member.profile, details) ? "renamed" : "hint"]).font(Txt.small).foregroundStyle(Palette.muted)
         }
     }
 }
@@ -679,6 +680,8 @@ struct ForgotForm: View {
     @State private var stage = 1
     @State private var secondStep: SecondStepCheck?
     @State private var code = ""
+    /// How many digits the code has: the API says, as it sends one.
+    @State private var digits = 6
     @State private var password = ""
     @State private var error: String?
     @State private var notice: String?
@@ -706,7 +709,7 @@ struct ForgotForm: View {
                         PillButton(title: busy ? "Sending…" : "Send the code", wide: true, height: 58) { Task { await send() } }.disabled(busy)
                     case 2:
                         if let notice { NoticeBox(text: notice, ok: true) }
-                        FieldBox(label: "Code", text: $code, kind: .code, placeholder: "••••••")
+                        FieldBox(label: "Code", text: $code, kind: .code, placeholder: String(repeating: "•", count: digits))
                         if let error { NoticeBox(text: error) }
                         PillButton(title: busy ? "Checking…" : "Continue", wide: true, height: 58) { Task { await check() } }.disabled(busy)
                         Button("Send a new code") { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
@@ -733,10 +736,11 @@ struct ForgotForm: View {
         busy = true
         defer { busy = false }
         do {
-            let said = try await app.api.forgot(email: e)
+            let sent = try await app.api.forgot(email: e)
             email = e
             error = nil
-            notice = said.isEmpty ? app.words.auth("resetSent", ["email": e]) : said
+            digits = sent.digits
+            notice = sent.message.isEmpty ? app.words.auth("resetSent", ["email": e]) : sent.message
             stage = 2
         } catch {
             self.error = member.words(error)
@@ -744,15 +748,15 @@ struct ForgotForm: View {
     }
 
     private func check() async {
-        let digits = code.filter(\.isNumber)
-        guard digits.count == 6 else {
-            error = app.words.auth("sixDigits")
+        let typed = code.filter(\.isNumber)
+        guard typed.count == digits else {
+            error = app.words.auth("allDigits", ["n": String(digits)])
             return
         }
         busy = true
         defer { busy = false }
         do {
-            let answer = try await app.api.forgotCode(email: email, code: digits)
+            let answer = try await app.api.forgotCode(email: email, code: typed)
             error = nil
             if let c = answer.check {
                 secondStep = c

@@ -468,6 +468,7 @@
       "creatorCode": "Check the code: letters, numbers and hyphens only.",
       "terms": "Tick the box to confirm you’re 18 or over and agree to the terms.",
       "sixDigits": "Enter all 6 digits.",
+      "allDigits": "Enter all {n} digits.",
       "badCode": "That code doesn't match or has expired. Check your email or send a new one.",
       "newCode": "New code sent.",
       "resetSent": "If an account exists for {email}, we've emailed a code to reset your password.",
@@ -484,6 +485,8 @@
       "totpSignInAgain": "Log in again, then come back to this page.",
       "totpAdmins": "Two-step sign-in is for admin accounts.",
       "signInAgain": "Log in again.",
+      "everyoneOut": "We've logged everybody out of Tyrebiter, to be safe. Log in again.",
+      "sharing": "Somebody else may be able to see it, or it's being recorded. If somebody who rang or messaged you asked you to share it, it's a scam, whoever they said they were. Stop sharing and hang up. We never ask to see your screen.",
       "signInFresh": "Log in again first: it's been a while since you did.",
       "tooMany": "Too many tries. Wait a few minutes, then try again.",
       "down": "Logging in isn't working right now. Try again in a minute.",
@@ -501,22 +504,43 @@
       "checkWhatsAppAsk": "We'll send a code to WhatsApp on your checked mobile.",
       "whatsAppDown": "We couldn't send it by WhatsApp. Send it by text instead.",
       "checkWrong": "That code doesn't match. Check it and try again.",
+      "lostLede": "If you've lost your second steps and your recovery codes, we can take your second steps off your account, so you can log in without them. It takes three days (a week, if you've forgotten your password too), so that whoever's account it is has time to stop it. First, we'll email you a code.",
+      "lostCode": "We've emailed a code to {to}. Enter it, and we'll start.",
+      "lostDone": "Done. Your second steps come off at {at}, and we'll email you then. If you find one of them before that, just use it to log in, and nothing will change.",
       "checkExpired": "That took too long, or there were too many tries. Log in again.",
       "checkMethod": "That way isn't set up for your account. Choose another.",
       "recoveryEnter": "Enter one of your recovery codes.",
       "passkeyFailed": "Your passkey couldn't be checked. Try again, or choose another way.",
       "passkeyTaken": "That passkey is already used by another account.",
-      "manageCode": "We've emailed a code to {email}. Enter it to change how you log in.",
-      "manageFirst": "Enter the code we emailed you first.",
       "totpHave": "You already have an authenticator app set up. Remove it first to add another.",
       "adminNeedsStep": "Staff accounts need an authenticator app or a passkey. Add another before removing this one.",
       "factorGone": "That's already been removed.",
       "smsNoMobile": "Check your mobile number on your account page first.",
       "emailCode": "We've emailed a code to {email}. Enter it to change your email.",
-      "emailChanged": "Email changed."
+      "emailChanged": "Email changed.",
+      "shut": "There have been too many wrong passwords for this email, so new devices can't use one for a while. Log in on a device you've used before, or with a passkey, or reset your password.",
+      "puzzle": "We couldn't check that in time. Try again.",
+      "lockedByYou": "This account is locked, because we were told a change to it wasn't made by its owner. To open it, choose a new password with “Forgot your password?”.",
+      "freshFirst": "Check it's you first.",
+      "staffPasskey": "The staff pages open with a passkey, and you haven't added one yet. Add it under Log-in and security.",
+      "freshLede": "This changes something that matters, so show us it's you first.",
+      "staffLede": "Use your passkey, and we'll carry on with what you pressed.",
+      "staffNoPasskeys": "This browser can't use a passkey, so it can't open the staff pages. Use an up-to-date Chrome, Edge, Safari or Firefox.",
+      "freshEmail": "We've emailed a code to {to}. Enter it to carry on.",
+      "freshSms": "We've texted a code to {to}. Enter it to carry on.",
+      "freshWhatsApp": "We've sent a code to WhatsApp on {to}. Enter it to carry on. If it isn't there, check your archived chats.",
+      "freshPasskeyAsk": "Use your passkey to carry on.",
+      "freshExpired": "That took too long, or there were too many tries. Start again.",
+      "sessionEnded": "Logged out there.",
+      "sessionsEnded": "Logged out everywhere else.",
+      "notMeGone": "That link has run out, or some of it is missing. If you can't get into your account, choose a new password with “Forgot your password?”, or contact us.",
+      "notMeDone": "Your account is locked and everyone is logged out of it. To open it again, choose a new password: we'll email a code to {email}.",
+      "notMeAgain": "You've already told us about this one, and your account was locked then. To open it, choose a new password with “Forgot your password?”."
     },
     "authLabels": {
       "checkTitle": "Check it's you",
+      "sharingTitle": "Your screen's being shared",
+      "sharingMine": "It's only me",
       "code": "Code",
       "recoveryCode": "Recovery code",
       "continue": "Continue",
@@ -531,18 +555,20 @@
       "checkApp": "Use your authenticator app",
       "checkRecovery": "Use a recovery code",
       "checkOther": "Use another way",
+      "cancel": "Cancel",
+      "again": "Try again",
       "passkeyLogin": "Log in with a passkey",
       "methodPasskey": "A passkey",
       "methodTotp": "An authenticator app",
       "methodSms": "A code by text message",
-      "methodWhatsApp": "A code by WhatsApp"
+      "methodWhatsApp": "A code by WhatsApp",
+      "lost": "I can't use any of these",
+      "lostSend": "Email me a code"
     },
     "loginSecurity": {
       "title": "Log-in and security",
       "heading": "Log-in and security.",
       "lede": "Add a second step, so your password alone can't open your account. We'll ask for it each time you log in.",
-      "gate": "To change how you log in, we'll email you a code first.",
-      "gateButton": "Email me a code",
       "stepsHeading": "Your second steps",
       "none": "You haven't added a second step yet.",
       "added": "Added {date}",
@@ -578,10 +604,49 @@
       "recoveryKeep": "Keep these somewhere safe, away from your phone. Each works once to log in if you lose it. We won't show them again.",
       "recoveryDone": "I've saved them",
       "copy": "Copy",
-      "copied": "Copied"
+      "copied": "Copied",
+      "whereHeading": "Where you're logged in",
+      "whereLede": "If there's anything here you don't know, log it out, then change your password.",
+      "here": "This device",
+      "unknownDevice": "A device we can't name",
+      "began": "Logged in {date}",
+      "seen": "Last used {date}",
+      "logOut": "Log out",
+      "logOutRest": "Log out everywhere else",
+      "changesHeading": "Changed lately",
+      "changesLede": "We email you about each of these. If one wasn't you, press “This wasn't me” in that email."
+    },
+    "accountChanges": {
+      "password": "Password changed",
+      "reset": "Password reset",
+      "email_asked": "Asked to change the email to {what}",
+      "email": "Email changed to {what}",
+      "step_added": "Second step added: {what}",
+      "step_removed": "Second step removed: {what}",
+      "lost_steps_asked": "Asked for every second step to be taken off",
+      "lost_steps": "Every second step taken off",
+      "recovery": "New recovery codes made",
+      "device": "Logged in on a new device",
+      "mobile": "Mobile changed to {what}",
+      "bank": "The account buyers pay changed to one ending {what}",
+      "cashout": "Cash-out asked for, to an account ending {what}",
+      "software": "Something else allowed to use the account: {what}",
+      "business": "Business details changed",
+      "locked": "Account locked: “This wasn't me” was pressed",
+      "opened": "Account opened again with a new password"
+    },
+    "statePlaces": {
+      "ACT": "the Australian Capital Territory",
+      "NSW": "New South Wales",
+      "NT": "the Northern Territory",
+      "QLD": "Queensland",
+      "SA": "South Australia",
+      "TAS": "Tasmania",
+      "VIC": "Victoria",
+      "WA": "Western Australia"
     },
     "passwordMin": 10,
-    "emailPattern": "^\\S+@\\S+\\.\\S+$",
+    "emailPattern": "^[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+$",
     "join": {
       "accountTitle": "Create your account.",
       "emailTitle": "Check your email.",
@@ -713,6 +778,14 @@
             "line": "For selling in trade: your listings show you're a business."
           }
         ]
+      },
+      "birthday": {
+        "label": "Date of birth",
+        "hint": "To check you're 18 or over. We don't keep it.",
+        "renamed": "You're changing the name on your account, so we check it's you: enter the date of birth you gave us when you joined.",
+        "again": "Enter your date of birth: the name on your account is changing.",
+        "other": "That isn't the date of birth you gave us when you joined. If it was typed wrong then, contact us.",
+        "tries": "That's a lot of tries for today. Try again tomorrow, or contact us."
       }
     },
     "notifications": {
@@ -1346,6 +1419,17 @@
           "whyMax": 300,
           "noteDays": 28
         }
+      },
+      "cashout": {
+        "wait": "It can be paid from {when}, Brisbane time. {why}, and after a change like that money waits three days before it goes out, in case it wasn't you.",
+        "why": {
+          "reset": "Your password was reset with a code we emailed",
+          "email": "The email address on your account was changed",
+          "step": "A second step was taken off your account",
+          "locked": "Your account was locked",
+          "other": "How you log in was changed"
+        },
+        "held": "We're checking it before we pay it, and we've told you why."
       }
     },
     "deleteAccount": {
@@ -1353,7 +1437,7 @@
       "waitTitle": "Something still in progress?",
       "wait": "We can’t delete an account while it has a bid on a listing that’s still open, an offer or bid waiting on a seller, a sale that isn’t finished (the seller hasn’t confirmed the buyer’s payment), a listing that’s still open, a cash-out on its way, a store still being paid for, or money on its balance or owed on it. Cash out what’s on your balance first (if it’s too little to cash out, ask us and we’ll pay it back), or contact us and we’ll help.",
       "keepTitle": "What we delete and what we keep.",
-      "keep": "We delete your name, contact details and address, your watchlist, saved searches and favourite sellers, your alerts and app notification settings, any listing you hadn’t finished, and the bank account your buyers paid you into. A store you had comes down. We keep the records of what you bought, sold and paid us (your listings and sales, tax invoices, and your balance, with the account we paid your cash-outs into) for as long as Australian tax law requires, then delete them. Feedback you’ve left or received stays, under your member name."
+      "keep": "We delete your name, contact details and address, your watchlist, saved searches and favourite sellers, your alerts and app notification settings, any listing you hadn’t finished, and the bank account your buyers paid you into. A store you had comes down. We keep the records of what you bought, sold and paid us (your listings and sales, tax invoices, and your balance, with the last three digits of the account we paid your cash-outs into) for as long as Australian tax law requires, then delete them. Feedback you’ve left or received stays, under your member name."
     },
     "states": [
       "QLD",
@@ -1774,6 +1858,9 @@
       },
       "purchase": {
         "back": "Your purchases",
+        "changed": "The seller gave us this account on {day}, after you bought it. Before you pay, read it back to them over the phone, on a number you've already spoken to them on. If you can't, contact us first.",
+        "putBack": "Somebody who'd got into the seller's account changed where you pay, and we've put it back. If you've paid a different account, ring your bank now, then contact us.",
+        "gone": "We can't show the seller's account just now, and our team's looking into it. Wait until it's here to pay, and don't pay an account anybody sends you.",
         "saidPaid": "You told the seller you've paid. They confirm once it's in their account.",
         "iPaid": "I've paid the seller",
         "noAccount": "The seller's account details aren't ready yet. We'll let you know when they are. Don't pay anyone in the meantime.",

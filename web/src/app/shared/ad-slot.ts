@@ -95,8 +95,8 @@ export class AdSlot {
   readonly spot = input.required<AdSpot>();
   /** which of a spot's banners, so two spots on one page can differ */
   readonly n = input(0);
-  /** only on this kind of screen (the feed's spot after the 3rd listing on a phone, the 6th on anything wider) */
-  readonly only = input<AdScreen | null>(null);
+  /** shown on this kind of screen and no other (the feed's spot after the 3rd listing on a phone, the 6th on anything wider) */
+  readonly screen = input<AdScreen | null>(null);
   /** a class of the page's own (the home page's band) */
   readonly extra = input('');
   /** what the page is about, as a campaign can be aimed at it (searchContext(), listingContext()); none: every page */
@@ -126,7 +126,7 @@ export class AdSlot {
   /** why a business's Dealer Ads are this person's (migration 149), for its options */
   readonly chosen = computed(() => { const p = this.pick(); return p && p.show === 'banner' ? adChosen(p.banner, this.ctx() ?? {}, this.ads.mine()) : null; });
   readonly label = computed(() => { const p = this.pick(); return !p ? '' : p.show === 'ask' ? AD_LABEL.ask : AD_LABEL[p.banner.kind]; });
-  readonly shape = computed(() => `${SHAPE[this.spot()]}${this.only() ? ` ad-only-${this.only()}` : ''}${this.extra() ? ` ${this.extra()}` : ''}`);
+  readonly shape = computed(() => `${SHAPE[this.spot()]}${this.screen() ? ` ad-only-${this.screen()}` : ''}${this.extra() ? ` ${this.extra()}` : ''}`);
   /** the size it's shown at, once the space is known */
   readonly size = computed(() => (this.live() && this.width() > 0 ? boxFor(this.spot(), this.width()) : null));
   readonly image = computed(() => {
@@ -149,9 +149,9 @@ export class AdSlot {
     afterNextRender(() => {
       this.live.set(true);
       this.roll.set(Math.floor(Math.random() * 1000));
-      const only = this.only();
-      if (only) {
-        const mq = window.matchMedia(MEDIA[only]);
+      const screen = this.screen();
+      if (screen) {
+        const mq = window.matchMedia(MEDIA[screen]);
         const on = () => this.fits.set(mq.matches);
         on();
         mq.addEventListener('change', on);

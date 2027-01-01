@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
 
@@ -54,7 +55,7 @@ public static class StripeWebhook
     } is { Length: > 0 } id ? id : null;
 
     internal static async Task<IResult> Receive(HttpContext ctx, IPayments payments, IConfiguration config, Db db, ListingFees fees, Outbox outbox,
-        HealthMarks health, ILoggerFactory logs, AutoPay autopay, ServiceSales services)
+        HealthMarks health, AutoPay autopay, ServiceSales services)
     {
         var secret = config["Stripe:WebhookSecret"];
         if (!payments.Ready || string.IsNullOrEmpty(secret) || secret == "none") return Results.Text("Not configured", statusCode: 400);
@@ -76,7 +77,6 @@ public static class StripeWebhook
         var type = (string?)ev["type"] ?? "";
         var obj = ev["data"]?["object"] as JsonObject ?? [];
         await health.MarkAsync("stripe_webhook", new JsonObject { ["type"] = type });
-        var log = logs.CreateLogger("Tyrebiter.Api.StripeWebhook");
         switch (type)
         {
             // a store's month (migration 49): recorded once, whichever comes first
@@ -87,7 +87,7 @@ public static class StripeWebhook
                 if ((string?)obj["metadata"]?["kind"] == "store") await StoreEndedAsync(db, obj);
                 break;
             case "identity.verification_session.verified" or "identity.verification_session.requires_input" or "identity.verification_session.canceled":
-                if ((string?)obj["id"] is { } session) await SyncIdentityAsync(db, payments, session);
+                if ((string?)obj["id"] is { } session) await SyncIdentityAsync(db, payments, ctx.RequestServices.GetRequiredService<Vault>(), session);
                 break;
             case "payment_intent.succeeded":
                 if (await PaymentSucceededAsync(db, fees, obj, payments, services)) outbox.Kick(ctx);
@@ -127,8 +127,8 @@ public static class StripeWebhook
                 // any card payment to us Stripe Radar blocked as too risky (migration 147): counted in its member's risk score
                 await CardBlocks.RecordAsync(db, payments, obj, ctx.RequestAborted);
                 break;
+            // (whatever else Stripe tells us needs nothing done)
             default:
-                log.LogDebug("Stripe sent {Type}; nothing to do", type);
                 break;
         }
         return Results.Text("ok");
@@ -263,13 +263,13 @@ public static class StripeWebhook
 
     /// <summary>
     /// syncIdentity(): an ID check's result, with the document's name and date of birth checked against the member's
-    /// own details (verified only when they match).
+    /// own details (verified only when they match). Theirs is only a mark (migration 183), so the document's is marked the same way.
     /// </summary>
-    internal static async Task<string?> SyncIdentityAsync(Db db, IPayments payments, string sessionId)
+    internal static async Task<string?> SyncIdentityAsync(Db db, IPayments payments, Vault vault, string sessionId)
     {
         var s = await payments.IdentityAsync(sessionId);
         if (s?.UserId is not { } user || !Guid.TryParse(user, out var userId)) return null;
-        var p = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select jsonb_build_object('first_name', first_name, 'last_name', last_name, 'dob', dob)::text from profiles where id = $1", [userId]) ?? "{}")!;
+        var p = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select jsonb_build_object('first_name', first_name, 'last_name', last_name, 'dob', dob, 'mark', (select mark from member_ages a where a.user_id = profiles.id))::text from profiles where id = $1", [userId]) ?? "{}")!;
         static string Norm(string? v) => new((v ?? "").Trim().ToLowerInvariant().Where((c) => c is >= 'a' and <= 'z').ToArray());
         var status = "pending";
         if (s.Status == "verified")
@@ -277,7 +277,8 @@ public static class StripeWebhook
             var first = Norm((string?)p["first_name"]);
             var nameOk = Norm(s.LastName) == Norm((string?)p["last_name"]) && Norm(s.FirstName).StartsWith(first[..Math.Min(3, first.Length)], StringComparison.Ordinal);
             var dob = s.Dob?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            status = nameOk && (dob is null || dob == (string?)p["dob"]) ? "verified" : "failed";
+            var bornOk = dob is null || ((string?)p["mark"] is { } mark ? vault.Birthday(userId, dob) == mark : dob == (string?)p["dob"]);
+            status = nameOk && bornOk ? "verified" : "failed";
         }
         else if (s.Status is "requires_input" or "canceled")
         {

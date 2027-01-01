@@ -22,11 +22,21 @@ public static partial class AdminEndpoints
 
     /// <summary>GET /api/admin/disputes?status=open|closed.</summary>
     internal static Task<IResult> DisputesPage(HttpContext ctx, Db db) =>
-        AsAdminAsync(ctx, db, "disputes", "select admin_disputes($1::text)::text", [ctx.Request.Query["status"].ToString() == "closed" ? "closed" : "open"]);
+        PeopleAsync(ctx, db, "disputes", "select admin_disputes($1::text)::text", [ctx.Request.Query["status"].ToString() == "closed" ? "closed" : "open"]);
 
     /// <summary>GET /api/admin/disputes/{id}: one report, or null.</summary>
-    internal static Task<IResult> DisputePage(HttpContext ctx, Db db, string id) =>
-        AsAdminAsync(ctx, db, "disputes", "select dispute_view($1::bigint)::text", [Js.Id(Js.StringToNumber(id)) ?? 0]);
+    internal static async Task<IResult> DisputePage(HttpContext ctx, Db db, string id)
+    {
+        var (who, refused) = await GateAsync(ctx, db, "disputes");
+        if (refused is not null) return refused;
+        var n = Js.Id(Js.StringToNumber(id)) ?? 0;
+        // whose it is, so that who looked is kept about each of them, and their details can be asked for
+        var both = await db.ScalarAsync(Caller.Service, "select jsonb_build_object('buyer_id', buyer_id, 'seller_id', seller_id)::text from trade_disputes where id = $1", [n], ctx.RequestAborted);
+        var people = both is null ? [] : (JsonObject)JsonNode.Parse(both)!;
+        foreach (var (_, one) in people)
+            if (Guid.TryParse((string?)one, out var about) && await Security.OurTeam.LookAsync(ctx, db, who!.Value, "people", about, $"disputes/{n}") is { } enough) return enough;
+        return Edge.Json(await db.ScalarAsync(who!.Value, "select (dispute_view($1::bigint) || $2::jsonb)::text", [n, people.ToJsonString()], ctx.RequestAborted));
+    }
 
     private static async Task<(int Status, JsonObject Answer)> DisputeActionAsync(HttpContext ctx, Db db, Caller who, Body b)
     {

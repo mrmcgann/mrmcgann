@@ -7,7 +7,9 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Early;
+using Tyrebiter.Api.Security;
 
 namespace Tyrebiter.Api.Tests;
 
@@ -30,7 +32,13 @@ public sealed class RoundsApiTests(ApiFactory api) : IAsyncLifetime
     public Task InitializeAsync() => ClearAsync();
     public Task DisposeAsync() => ClearAsync();
 
-    private async Task ClearAsync() => await api.Database.RunAsync("with a as (delete from rounds), b as (delete from health_marks where key in ('rounds', 'early')) select 1");
+    private async Task ClearAsync()
+    {
+        await api.Database.RunAsync("with a as (delete from rounds), b as (delete from health_marks where key in ('rounds', 'early')), c as (delete from security_alarms) select 1");
+        // what the version that's up is made of, as its servers say when they start
+        await api.Database.RunAsync("delete from site_built");
+        Assert.True(await OurPages.SaveAsync(api.Services.GetRequiredService<Db>(), OurPages.Read(OurPagesTests.Given())!));
+    }
 
     /// <summary>The front door: the website's pages, a photo, and everything else to the API.</summary>
     private sealed class FrontDoor(Func<HttpMessageHandler> behind) : HttpMessageHandler
@@ -38,11 +46,25 @@ public sealed class RoundsApiTests(ApiFactory api) : IAsyncLifetime
         public string Home { get; set; } = "<html><script src=\"main-ABCD1234.js\" type=\"module\"></script></html>";
         public Dictionary<string, HttpStatusCode> Broken { get; } = new(StringComparer.Ordinal);
         public List<string> Asked { get; } = [];
+        /// <summary>What anybody's browser is given, which is what the robot looks at without saying it's us (the step "ours").</summary>
+        public Func<string, string> Given { get; set; } = (path) => path switch { "/main-ABCD1234.js" => OurPagesTests.Code, "/styles-ABCD1234.css" => "a{}", "/chunk-WXYZ5678.js" => "lazy()", _ => OurPagesTests.Page() };
+        public string Rules { get; set; } = OurPagesTests.Policy(OurPagesTests.Theme);
+        public List<string> AsAnybody { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var path = request.RequestUri!.AbsolutePath;
-            Assert.Equal(Rounds.Agent, request.Headers.UserAgent.ToString());
+            if (request.Headers.UserAgent.ToString() is { } who && who != Rounds.Agent)
+            {
+                // (as a browser would ask, in every way: nothing about it says it's ours)
+                Assert.StartsWith("Mozilla/5.0 (", who, StringComparison.Ordinal);
+                Assert.DoesNotContain("yrebiter", string.Join(' ', request.Headers.SelectMany((h) => h.Value)), StringComparison.Ordinal);
+                lock (AsAnybody) AsAnybody.Add(path);
+                var given = Page(Given(path));
+                given.Headers.TryAddWithoutValidation("Content-Security-Policy", Rules);
+                given.Headers.TryAddWithoutValidation("Strict-Transport-Security", "max-age=63072000");
+                return given;
+            }
             lock (Asked) Asked.Add($"{request.Method} {path}");
             if (Broken.FirstOrDefault((b) => path.StartsWith(b.Key, StringComparison.Ordinal)) is { Key: not null } wrong) return new HttpResponseMessage(wrong.Value) { Content = new StringContent("{\"error\":\"no\"}") };
             if (path == "/") return Page(Home);
@@ -99,8 +121,10 @@ public sealed class RoundsApiTests(ApiFactory api) : IAsyncLifetime
             var steps = await StepsAsync();
             Assert.True(ok, Said(steps));
             Assert.Equal(n, steps.Count);
-            Assert.Equal(["home", "script", "search", "listing", "live", "login", "me", "bid", "logout"], steps.Select((s) => s!["key"]!.ToString()).Where((k) => k != "photo"));
+            Assert.Equal(["home", "script", "search", "listing", "live", "ours", "login", "me", "bid", "logout"], steps.Select((s) => s!["key"]!.ToString()).Where((k) => k != "photo"));
         }
+        // it looked at a page and our files as anybody would
+        Assert.Contains("/main-ABCD1234.js", door.AsAnybody);
         // one account, made the first time, that's suspended; nothing of its own; and nobody's left logged in as it
         const string Mine = "(select user_id from signin.accounts where email = 'rounds@tyrebiter.com.au')";
         Assert.Equal("1", await api.Database.RunAsync("select count(*)::text from signin.accounts where email like 'rounds@%'"));
@@ -121,7 +145,7 @@ public sealed class RoundsApiTests(ApiFactory api) : IAsyncLifetime
         door.Broken["/api/lots/search"] = HttpStatusCode.InternalServerError;
         var (ok, _) = await rounds.GoAsync();
         Assert.False(ok);
-        Assert.Equal("home, script, search: it was answered 500", Said(await StepsAsync()));
+        Assert.Equal("home, script, search: it was answered 500, ours", Said(await StepsAsync()));
         // tried again before it's said
         Assert.Equal(2, door.Asked.Count((a) => a.EndsWith("/api/lots/search", StringComparison.Ordinal)));
 
@@ -134,6 +158,64 @@ public sealed class RoundsApiTests(ApiFactory api) : IAsyncLifetime
         var checks = await host.Services.GetRequiredService<EarlyWarning>().ChecksAsync(DateTimeOffset.UtcNow);
         var site = checks.Single((c) => c.Key == "rounds.site");
         Assert.Equal(("fail", "Our own robot can't get round the site"), (site.Status, site.Title));
+    }
+
+    [Fact]
+    public async Task APageSomebodysChangedSetsAnAlarmOffAndOneWeDidntFinishBuildingDoesnt()
+    {
+        var (host, door) = Site(own: false);
+        using var __ = host;
+        var rounds = host.Services.GetRequiredService<Rounds>();
+        async Task<string> Goes()
+        {
+            await rounds.GoAsync();
+            return (await StepsAsync()).Single((s) => s!["key"]!.ToString() == "ours")!["why"]?.ToString() ?? "ok";
+        }
+        async Task<string?> Alarm() => (await api.Database.RunAsync("select level || ' ' || times || ': ' || detail from security_alarms where key = 'website.changed' and closed_at is null"))?.ToString();
+        var right = door.Given;
+        Assert.Equal("ok", await Goes());
+        Assert.Null(await Alarm());
+
+        // half an answer the first time isn't anybody's doing: it's asked for again before anybody's woken
+        var first = true;
+        door.Given = (path) => path.StartsWith("/main", StringComparison.Ordinal) && first && !(first = false) ? "console.lo" : right(path);
+        Assert.Equal("ok", await Goes());
+        Assert.Null(await Alarm());
+
+        // every page is looked at each time, by more than one browser: whoever changes one wouldn't change them all, or wait for its turn
+        string[] pages = ["/", "/signin", "/join", "/forgot", "/auctions", "/stores", "/sell", "/account/balance", "/account/security"];
+        door.AsAnybody.Clear();
+        Assert.Equal("ok", await Goes());
+        Assert.All(pages, (p) => Assert.Single(door.AsAnybody, p));
+
+        // a few lines somebody's added, which is how card details are taken from other shops
+        foreach (var one in (string[])["/account/security", "/"])
+        {
+            door.Given = (path) => path == one ? OurPagesTests.Page(more: "<script src=\"https://pay.example/t.js\"></script>") : right(path);
+            Assert.Equal($"{one} has a script from somewhere else (https://pay.example/t.js)", await Goes());
+        }
+        Assert.StartsWith("now 2: / has", await Alarm(), StringComparison.Ordinal);
+        // one of our own files changed, which no page would show; rules that let more in; and a version we never built
+        door.Given = (path) => path.StartsWith("/main", StringComparison.Ordinal) ? $"{OurPagesTests.Code};fetch('https://pay.example')" : right(path);
+        Assert.Equal("/main-ABCD1234.js isn't the file we built", await Goes());
+        door.Given = right;
+        door.Rules = OurPagesTests.Policy(OurPagesTests.Theme).Replace("connect-src 'self'", "connect-src *", StringComparison.Ordinal);
+        Assert.Contains("has different rules (connect-src: *)", await Goes(), StringComparison.Ordinal);
+        door.Rules = OurPagesTests.Policy(OurPagesTests.Theme);
+        door.Given = (path) => path.Contains('.') ? right(path) : OurPagesTests.Page("fee1bad");
+        Assert.Contains("says it's from version fee1bad, which we never built", await Goes(), StringComparison.Ordinal);
+        Assert.StartsWith("now 5: /", await Alarm(), StringComparison.Ordinal);
+
+        // put right by itself, and it's still there to be explained: whoever did it was in
+        door.Given = right;
+        Assert.Equal("ok", await Goes());
+        Assert.NotNull(await Alarm());
+        var check = (await host.Services.GetRequiredService<SecurityWatch>().ChecksAsync(DateTimeOffset.UtcNow)).Single((c) => c.Key == "security.alarms");
+        Assert.Equal("fail", check.Status);
+        // and the same version never says it's made of something else
+        var other = OurPagesTests.Given();
+        other["files"]!["/main-ABCD1234.js"] = OurPages.Fingerprint("something else"u8);
+        Assert.False(await OurPages.SaveAsync(host.Services.GetRequiredService<Db>(), OurPages.Read(other)!));
     }
 
     [Fact]

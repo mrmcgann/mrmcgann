@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Services;
 
 namespace Tyrebiter.Api.Early;
@@ -52,15 +53,15 @@ public sealed class Certificates : ICertificates
 }
 
 /// <summary>What the morning look asks each company with.</summary>
-public sealed record ComingSetup(string SiteHost, string StatusHost, MessageOptions Messages, string MailFrom, string GitHubToken, string GitHubApi, string AnthropicKey, string AnthropicBase, IReadOnlyList<string> Models);
+public sealed record ComingSetup(string SiteHost, string StatusHost, MessageOptions Messages, string MailFrom, string GitHubToken, string GitHubApi, string AnthropicKey, string AnthropicBase, IReadOnlyList<string> Models, IReadOnlyList<Part>? Parts = null);
 
 /// <summary>
 /// Each morning, what's going to run out or be turned off if nobody does anything, while there's still time to do it: the certificates the
 /// site can't open without, what's left with the company that sends texts, whether our emails are still allowed to be sent as us, what
-/// Stripe's waiting for, GitHub's pass, and that each of the Claude models we ask is still there. Left in health_marks 'coming' for Site
+/// Stripe's waiting for, GitHub's pass, whether anybody else could pass for us by email (OurName.cs), and that each of the Claude models we ask is still there. Left in health_marks 'coming' for Site
 /// health to say (EarlyChecks.OfComing). A date only a person knows is in kept_dates.
 /// </summary>
-public sealed class Coming(HttpClient http, Db db, ICertificates certificates, IPayments payments, ComingSetup setup, ILogger<Coming> log)
+public sealed class Coming(HttpClient http, Db db, ICertificates certificates, IPayments payments, ComingSetup setup, ILogger<Coming> log, Alarms? alarms = null)
 {
     private sealed record Item(string Key, string Status, string Title, string? Detail = null, string? Fix = null)
     {
@@ -103,10 +104,12 @@ public sealed class Coming(HttpClient http, Db db, ICertificates certificates, I
         if (setup.StatusHost.Length > 0)
             await Look("status_certificate", "the status page's certificate", async (_) => (Certificate("status_certificate", "The status page's certificate", await ShownAsync(setup.StatusHost, ct), now, "Google makes a new one by itself: see what it says about it (Google Cloud → Certificate Manager)."), null));
         if (setup.Messages.TwilioAccountSid.Length > 0 && setup.Messages.TwilioAuthToken.Length > 0) await Look("texts", "what's left for texts", (was) => TextsAsync(was, now, ct));
+        if (OurName.Domain(setup.SiteHost) is { } domain) await Look("name", "our domain's own records", (was) => NameAsync(domain, was, ct));
         if (setup.Messages.ResendApiKey.Length > 0) await Look("emails", "whether our emails may be sent as us", async (_) => (await EmailsAsync(ct), null));
         if (payments.Ready) await Look("stripe", "what Stripe's waiting for", async (_) => (await StripeAsync(now), null));
         if (setup.GitHubToken.Length > 0) await Look("github", "our pass for GitHub", async (_) => (await GitHubAsync(now, ct), null));
         if (setup.AnthropicKey.Length > 0) await Look("claude", "the Claude models we ask", async (_) => (await ModelsAsync(ct), null));
+        if (setup.Parts is { Count: > 0 } parts) await Look("parts", "what's known against anything we're built from", async (_) => (await PartsAsync(parts, ct), null));
         await db.ScalarAsync(Caller.Service, "select early_mark('coming', $1::jsonb, $2)::text", [Db.Json(new JsonObject { ["items"] = items }.ToJsonString()), now], ct);
         return wrong;
     }
@@ -195,6 +198,20 @@ public sealed class Coming(HttpClient http, Db db, ICertificates certificates, I
             : new("emails", "fail", "Our emails aren't allowed to be sent as us any more", $"Resend says {ours} is “{domain["status"]}”.", Fix);
     }
 
+    /// <summary>Our name (OurName.cs). A domain that's moved since yesterday is an alarm: it stays until somebody says it was us.</summary>
+    private async Task<(Item? Item, JsonNode? Kept)> NameAsync(string domain, JsonObject? was, CancellationToken ct)
+    {
+        async Task<IReadOnlyList<string>> Ask(string name, string what, int type)
+        {
+            using var r = await http.GetAsync(new Uri($"https://dns.google/resolve?name={Uri.EscapeDataString(name)}&type={what}"), ct);
+            r.EnsureSuccessStatusCode();
+            return OurName.Read(JsonNode.Parse(await r.Content.ReadAsStringAsync(ct)), type);
+        }
+        var said = OurName.Of(domain, await Ask(domain, "TXT", 16), await Ask($"_dmarc.{domain}", "TXT", 16), await Ask(domain, "CAA", 257), await Ask(domain, "NS", 2), was?["kept"]?["servers"]?.ToString());
+        if (said.Moved && alarms is not null) await alarms.RingAsync("domain.moved", Alarms.Now, said.Title, $"{said.Detail} {said.Fix}", ct: ct);
+        return (new("name", said.Status, said.Title, said.Detail, said.Fix), new JsonObject { ["servers"] = said.Servers });
+    }
+
     /// <summary>What Stripe's waiting for from us, and by when: it stops paying out, then stops taking payments.</summary>
     private async Task<Item?> StripeAsync(DateTimeOffset now)
     {
@@ -240,6 +257,26 @@ public sealed class Coming(HttpClient http, Db db, ICertificates certificates, I
         }
         return gone.Count == 0 ? new("claude", "ok", "The Claude models we ask", "Every one's still there.")
             : new("claude", "warn", $"{string.Join(" and ", gone)} {(gone.Count == 1 ? "has" : "have")} been turned off", "What asked it (the automatic checks, search by photo, writing a listing, Ask Claude) has stopped working.", "Give the API a newer one (Anthropic__…Model), or have Claude Code change the one it starts with.");
+    }
+
+    /// <summary>
+    /// Whether anything in the version that's running has turned out to have a hole in it, or to be a trap (Security/BuiltFrom.cs). What runs in
+    /// front of people matters; of what only builds it, only a trap does.
+    /// </summary>
+    private async Task<Item?> PartsAsync(IReadOnlyList<Part> parts, CancellationToken ct)
+    {
+        var all = (await BuiltFrom.KnownAsync(parts, http, ct)).Where(BuiltFrom.Matters).ToList();
+        static string Say(IGrouping<(string Name, string Version), Hole> g) =>
+            $"{g.Key.Name} {g.Key.Version} ({g.First().Part.In}): {g.First().What.TrimEnd('.')}{(g.SelectMany((h) => h.Fixed).Distinct(StringComparer.Ordinal).ToList() is { Count: > 0 } f ? $". Fixed in {string.Join(" or ", f)}" : "")} ({string.Join(", ", g.Select((h) => h.Id).Take(3))}).";
+        var traps = all.Where((h) => h.Bad == "trap").GroupBy((h) => (h.Part.Name, h.Part.Version)).ToList();
+        if (traps.Count > 0)
+            return new("parts", "fail", traps.Count == 1 ? $"Something we're built from is a trap: {traps[0].Key.Name} {traps[0].Key.Version}" : $"{traps.Count} of the parts we're built from are traps", string.Join(" ", traps.Take(5).Select(Say)),
+                "Put back the last version that hadn't got it (Admin → Updates), then follow the plan for a break-in (docs/break-in.md): what it was in could have read whatever that could.");
+        var holes = all.GroupBy((h) => (h.Part.Name, h.Part.Version)).ToList();
+        return holes.Count > 0
+            ? new("parts", "warn", holes.Count == 1 ? $"A hole has been found in something we're built from: {holes[0].Key.Name} {holes[0].Key.Version}" : $"Holes have been found in {holes.Count} of the parts we're built from", string.Join(" ", holes.Take(5).Select(Say)),
+                "GitHub has a pull request with the newer one in it, or will have by tomorrow: merge it once its checks have passed.")
+            : new("parts", "ok", "What we're built from", $"Nothing's known against any of its {parts.Count.ToString("N0", CultureInfo.InvariantCulture)} parts.");
     }
 
     private async Task<JsonObject> JsonAsync(HttpRequestMessage ask, CancellationToken ct)

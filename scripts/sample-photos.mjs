@@ -47,7 +47,21 @@ async function api(params) {
   }
   throw new Error(`Commons API failed: ${u}`);
 }
-const strip = (h) => String(h || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+// what they say about a photo, as words: its tags gone, until there are none left
+function strip(h) {
+  let t = String(h || ''), before;
+  do { before = t; t = t.replace(/<[^<>]*>/g, ''); } while (t !== before);
+  return t.replace(/\s+/g, ' ').trim();
+}
+
+/** One photo: from the library's own address, and a JPEG by what's in it, of a size a photo is; null for anything else. */
+async function photo(url) {
+  if (new URL(url).origin !== 'https://upload.wikimedia.org') return null;
+  const r = await fetch(url, { headers: { 'User-Agent': UA }, redirect: 'error' });
+  if (!r.ok) return null;
+  const bytes = Buffer.from(await r.arrayBuffer());
+  return bytes.length > 1000 && bytes.length < 20_000_000 && bytes.readUIntBE(0, 3) === 0xffd8ff ? bytes : null;
+}
 
 async function candidates(query) {
   const j = await api({ action: 'query', generator: 'search', gsrsearch: `filetype:bitmap ${query}`, gsrnamespace: 6, gsrlimit: 40,
@@ -105,9 +119,9 @@ for (const lot of LOTS) {
     const credit = `${c.author}, Wikimedia Commons, ${c.licence}`;
     console.log(`  ${file}  ${c.licence}  ${c.author}  ${c.page}`);
     if (!DRY) {
-      const r = await fetch(c.url, { headers: { 'User-Agent': UA } });
-      if (!r.ok) { console.log(`    download failed (${r.status}), skipped`); n--; continue; }
-      fs.writeFileSync(path.join(OUT, file), Buffer.from(await r.arrayBuffer()));
+      const bytes = await photo(c.url);
+      if (!bytes) { console.log('    not a photo we can use, skipped'); n--; continue; }
+      fs.writeFileSync(path.join(OUT, file), bytes);
       await sleep(250);
     }
     // CC BY and BY-SA need the author, the licence and a link to the source: credit_url is the file page.

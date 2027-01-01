@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, afterNextRender, computed, inject, 
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { PAY_SELLER_STEPS, PAY_SELLER_WARNING } from '@/lib/marketplace';
-import { PURCHASE, phoneShown } from '@/lib/buyWords';
+import { PURCHASE, accountNote, phoneShown } from '@/lib/buyWords';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
 import { privatePage } from '../../core/page';
@@ -23,7 +23,7 @@ type Party = { name: string; company: string | null; mobile: string | null; emai
 /** sale_contacts(): the seller, the account to pay and (once it's paid) where to pick it up. */
 type Contacts = {
   ref: string; price: number; due_at: string | null; status: string; seller: Party;
-  pay: { account_name: string; bsb: string; account_number: string; payid: string | null } | null;
+  pay: { account_name: string; bsb: string; account_number: string; payid: string | null; changed_day?: string | null; put_back?: boolean; gone?: boolean } | null;
   /** the two of them arrange how it's paid (migration 150): an asking price sold by an offer, or no bank transfer or PayID */
   arrange?: boolean | null;
   pickup: { address: string | null; notes: string | null } | null;
@@ -200,6 +200,9 @@ type Purchase = {
               <b style="font-size:22px;letter-spacing:-0.02em">{{ w.pay(who(), c?.total ?? p.price, p.due_at) }}</b>
               <!-- into the seller's account, or (migration 150) the way the two of them agree -->
               @if (c?.pay; as pay) {
+              <!-- the account's changed since they bought it: ring the seller first (migration 181) -->
+              @if (note(pay); as n) { <span class="notice bad" style="margin:0" role="alert" data-testid="pay-changed">{{ n }}</span> }
+              @if (!pay.gone) {
               <div class="allin" style="border-top:0;padding-top:0">
                 <div><span class="muted">Account name</span><b>{{ pay.account_name }}</b></div>
                 <div><span class="muted">BSB</span><b>{{ pay.bsb }}</b></div>
@@ -207,6 +210,7 @@ type Purchase = {
                 @if (pay.payid) { <div><span class="muted">Or PayID</span><b>{{ pay.payid }}</b></div> }
                 <div><span class="muted">Reference</span><b>{{ p.ref }}</b></div>
               </div>
+              }
               } @else { <span data-testid="pay-arrange">{{ aw.lead }}</span> }
               <span class="notice bad" style="font-size:14px;margin:0"><b>Scam warning:</b> {{ c?.pay ? warning : aw.warning }}</span>
               <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">@for (s of c?.pay ? steps : aw.steps; track s) { <li>{{ s }}</li> }</ol>
@@ -278,6 +282,7 @@ export class PurchasePage {
   private readonly session = inject(Session);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') || '';
   readonly w = PURCHASE;
+  readonly note = accountNote;
   /** nobody registers parts or gear */
   readonly parts = isParts;
   readonly steps = PAY_SELLER_STEPS;

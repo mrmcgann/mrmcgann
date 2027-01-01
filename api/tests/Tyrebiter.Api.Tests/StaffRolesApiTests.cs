@@ -143,6 +143,8 @@ public sealed class StaffRolesApiTests(ApiFactory api)
         // the team, each with their roles and two-step; not for anyone else on it
         var page = await Json(await o.GetAsync("/api/admin/staff"));
         Assert.Equal(owner.ToString(), (string?)page["me"]);
+        // (somebody else signs members in here, so nothing's said of passkeys)
+        Assert.False((bool)page["own"]!);
         var listed = page["staff"]!.AsArray();
         Assert.Equal("""["support"]""", listed.Single((x) => (string?)x!["id"] == helper.ToString())!["roles"]!.ToJsonString());
         Assert.Null(listed.Single((x) => (string?)x!["id"] == owner.ToString())!["pauses_at"]);

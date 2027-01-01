@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
 
@@ -99,7 +100,7 @@ public static class ShopEndpoints
             switch (b.Text("op"))
             {
                 case "connect":
-                    return await ConnectAsync(ctx, b, db, who, shops, web, limits);
+                    return await Fresh.FirstAsync(ctx) ?? await ConnectAsync(ctx, b, db, who, shops, web, limits);
                 case "settings":
                 {
                     var s = b.Object("settings") ?? [];

@@ -1,6 +1,90 @@
 [
  {
   "fn": "friendly",
+  "input": "account_lock",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "account_lock",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "account_lock",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "account_lock",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "account_lock:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "account_lock:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "account_lock:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "account_lock:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "account_lock:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "account_lock:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "account_lock:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "account_lock:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "account_lock:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "account_lock:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "account_lock:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "account_lock:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "account_suspended",
   "expect": "Your account can't bid at the moment. If you think that's a mistake, call us.",
   "unexpected": false
@@ -9949,6 +10033,90 @@
  {
   "fn": "balance",
   "input": "cashout_fee_refund:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "cashouts_shut",
+  "expect": "We're not paying any cash-outs just now while we look into something. Your money's still on your balance, and it's safe. Try again tomorrow.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "cashouts_shut",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "cashouts_shut",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "cashouts_shut",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "cashouts_shut:123",
+  "expect": "We're not paying any cash-outs just now while we look into something. Your money's still on your balance, and it's safe. Try again tomorrow.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "cashouts_shut:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "cashouts_shut:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "cashouts_shut:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "cashouts_shut:4500:1200",
+  "expect": "We're not paying any cash-outs just now while we look into something. Your money's still on your balance, and it's safe. Try again tomorrow.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "cashouts_shut:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "cashouts_shut:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "cashouts_shut:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "cashouts_shut:the seller has until Friday 5pm",
+  "expect": "We're not paying any cash-outs just now while we look into something. Your money's still on your balance, and it's safe. Try again tomorrow.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "cashouts_shut:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "cashouts_shut:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "cashouts_shut:the seller has until Friday 5pm",
   "expect": null
  },
  {
@@ -25042,7 +25210,7 @@
  {
   "fn": "friendly",
   "input": "not_found",
-  "expect": "Something went wrong. Please try again.",
+  "expect": "We couldn't find that in your account.",
   "unexpected": false
  },
  {
@@ -25063,7 +25231,7 @@
  {
   "fn": "friendly",
   "input": "not_found:123",
-  "expect": "Something went wrong. Please try again.",
+  "expect": "We couldn't find that in your account.",
   "unexpected": false
  },
  {
@@ -25084,7 +25252,7 @@
  {
   "fn": "friendly",
   "input": "not_found:4500:1200",
-  "expect": "Something went wrong. Please try again.",
+  "expect": "We couldn't find that in your account.",
   "unexpected": false
  },
  {
@@ -25105,7 +25273,7 @@
  {
   "fn": "friendly",
   "input": "not_found:the seller has until Friday 5pm",
-  "expect": "Something went wrong. Please try again.",
+  "expect": "We couldn't find that in your account.",
   "unexpected": false
  },
  {
@@ -34281,6 +34449,174 @@
  },
  {
   "fn": "friendly",
+  "input": "security_alarm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "security_alarm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "security_alarm",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "security_alarm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "security_alarm:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "security_alarm:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "security_alarm:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "security_alarm:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "security_alarm:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "security_alarm:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "security_alarm:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "security_alarm:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "security_alarm:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "security_alarm:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "security_alarm:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "security_alarm:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "security_door",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "security_door",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "security_door",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "security_door",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "security_door:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "security_door:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "security_door:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "security_door:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "security_door:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "security_door:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "security_door:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "security_door:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "security_door:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "security_door:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "security_door:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "security_door:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "seller_not_agreed",
   "expect": "Something went wrong. Please try again.",
   "unexpected": false
@@ -36045,6 +36381,90 @@
  },
  {
   "fn": "friendly",
+  "input": "staff_looks",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "staff_looks",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "staff_looks",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "staff_looks",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "staff_looks:123",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "staff_looks:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "staff_looks:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "staff_looks:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "staff_looks:4500:1200",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "staff_looks:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "staff_looks:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "staff_looks:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "staff_looks:the seller has until Friday 5pm",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "staff_looks:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "staff_looks:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "staff_looks:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "status_locked",
   "expect": "This vehicle has already sold or closed, so it can't be put back on sale from here.",
   "unexpected": false
@@ -37049,6 +37469,90 @@
  {
   "fn": "balance",
   "input": "store_makes:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_name",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_name",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_name",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "store_name",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_name:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_name:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_name:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "store_name:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_name:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_name:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_name:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "store_name:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "store_name:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "store_name:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "store_name:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "store_name:the seller has until Friday 5pm",
   "expect": null
  },
  {
@@ -40649,6 +41153,90 @@
  {
   "fn": "balance",
   "input": "transport_step:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "two_people",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "two_people",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "two_people",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "two_people",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "two_people:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "two_people:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "two_people:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "two_people:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "two_people:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "two_people:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "two_people:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "two_people:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "two_people:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "two_people:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "two_people:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "two_people:the seller has until Friday 5pm",
   "expect": null
  },
  {
@@ -44806,6 +45394,142 @@
    "min_withdrawal": 5
   },
   "expect": "Your balance is $0, so you can't withdraw more than that."
+ },
+ {
+  "fn": "friendly",
+  "input": "withdrawal_waiting",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "withdrawal_waiting",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "withdrawal_waiting",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "withdrawal_waiting",
+  "expect": null
+ },
+ {
+  "fn": "balance",
+  "input": "withdrawal_waiting",
+  "rules": {
+   "min_topup": 20,
+   "max_topup": 5000,
+   "topup_fee_rate": 0.03,
+   "topup_fee_min": 2,
+   "withdrawal_fee": 5.5,
+   "min_withdrawal": 5
+  },
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "withdrawal_waiting:123",
+  "expect": "That cash-out can't be paid before 123, Brisbane time. How they log in has just been changed, so it waits three days in case it wasn't them.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "withdrawal_waiting:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "withdrawal_waiting:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "withdrawal_waiting:123",
+  "expect": "That cash-out can't be paid before 123, Brisbane time. How they log in has just been changed, so it waits three days in case it wasn't them."
+ },
+ {
+  "fn": "balance",
+  "input": "withdrawal_waiting:123",
+  "rules": {
+   "min_topup": 20,
+   "max_topup": 5000,
+   "topup_fee_rate": 0.03,
+   "topup_fee_min": 2,
+   "withdrawal_fee": 5.5,
+   "min_withdrawal": 5
+  },
+  "expect": "That cash-out can't be paid before 123, Brisbane time. How they log in has just been changed, so it waits three days in case it wasn't them."
+ },
+ {
+  "fn": "friendly",
+  "input": "withdrawal_waiting:4500:1200",
+  "expect": "That cash-out can't be paid before 4500:1200, Brisbane time. How they log in has just been changed, so it waits three days in case it wasn't them.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "withdrawal_waiting:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "withdrawal_waiting:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "withdrawal_waiting:4500:1200",
+  "expect": "That cash-out can't be paid before 4500:1200, Brisbane time. How they log in has just been changed, so it waits three days in case it wasn't them."
+ },
+ {
+  "fn": "balance",
+  "input": "withdrawal_waiting:4500:1200",
+  "rules": {
+   "min_topup": 20,
+   "max_topup": 5000,
+   "topup_fee_rate": 0.03,
+   "topup_fee_min": 2,
+   "withdrawal_fee": 5.5,
+   "min_withdrawal": 5
+  },
+  "expect": "That cash-out can't be paid before 4500:1200, Brisbane time. How they log in has just been changed, so it waits three days in case it wasn't them."
+ },
+ {
+  "fn": "friendly",
+  "input": "withdrawal_waiting:the seller has until Friday 5pm",
+  "expect": "That cash-out can't be paid before the seller has until Friday 5pm, Brisbane time. How they log in has just been changed, so it waits three days in case it wasn't them.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "withdrawal_waiting:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "withdrawal_waiting:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "withdrawal_waiting:the seller has until Friday 5pm",
+  "expect": "That cash-out can't be paid before the seller has until Friday 5pm, Brisbane time. How they log in has just been changed, so it waits three days in case it wasn't them."
+ },
+ {
+  "fn": "balance",
+  "input": "withdrawal_waiting:the seller has until Friday 5pm",
+  "rules": {
+   "min_topup": 20,
+   "max_topup": 5000,
+   "topup_fee_rate": 0.03,
+   "topup_fee_min": 2,
+   "withdrawal_fee": 5.5,
+   "min_withdrawal": 5
+  },
+  "expect": "That cash-out can't be paid before the seller has until Friday 5pm, Brisbane time. How they log in has just been changed, so it waits three days in case it wasn't them."
  },
  {
   "fn": "friendly",

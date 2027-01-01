@@ -200,7 +200,7 @@ ok('copies: the old ad_count and admin_ad_save are dropped, so nothing calls the
 // ---- the website: placed and played as the rules say
 const large = read('web/src/app/shared/large-ad.ts');
 const feed = read('web/src/app/shared/feed-ad.ts');
-ok('website: the first ad place is the large one, where inSearchLarge() says', /<tb-large-ad \[ctx\]="ctx\(\)" \/>/.test(feed) && /<tb-large-ad only="wide" \[ctx\]="ctx\(\)" \/>/.test(feed)
+ok('website: the first ad place is the large one, where inSearchLarge() says', /<tb-large-ad \[ctx\]="ctx\(\)" \/>/.test(feed) && /<tb-large-ad screen="wide" \[ctx\]="ctx\(\)" \/>/.test(feed)
   && large.includes('inSearchLarge(d.settings, d.banners, now, ctx, this.ads.mine())'));
 const tag = /<video #player[^>]*>/.exec(large)?.[0] ?? '';
 ok('website: it plays muted and inline, loads only when near, never loops', /^<video #player class="vid" muted playsinline preload="none"/.test(tag) && !/\bloop\b/.test(tag)
@@ -212,7 +212,7 @@ ok('website: a phone, or anything under 640 wide, keeps the banner between resul
 ok('website: nothing counted for a browser asking not to be tracked', large.includes("nav.doNotTrack === '1'") && large.includes('globalPrivacyControl'));
 ok('website: its buttons, in words', VIDEO_AD.play === 'Play video' && VIDEO_AD.pause === 'Pause video' && VIDEO_AD.again === 'Watch again' && VIDEO_AD.soundOn === 'Turn the sound on');
 const search = read('web/src/app/pages/search.ts'), css = read('web/src/styles.css');
-ok('website: the rail beside results from 1,200 px, a skyscraper, then a half page from 1,440', search.includes('<tb-ad-slot spot="rail" only="desk"')
+ok('website: the rail beside results from 1,200 px, a skyscraper, then a half page from 1,440', search.includes('<tb-ad-slot spot="rail" screen="desk"')
   && /@media \(min-width:1200px\)\{\s*\.srch-results\.with-rail\{grid-template-columns:minmax\(0,1fr\) 160px\}/.test(css)
   && /@media \(min-width:1440px\)\{\s*\.srch-results\.with-rail\{grid-template-columns:minmax\(0,1fr\) 300px\}/.test(css));
 ok("website: staff upload a video with its own action, finance can't", STAFF_ACTIONS['ad-video']?.join() === 'sales');

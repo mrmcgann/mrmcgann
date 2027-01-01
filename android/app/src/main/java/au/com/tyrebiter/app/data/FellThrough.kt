@@ -182,6 +182,19 @@ data class FeeRefund(
 @Serializable
 data class RefundList(val refunds: List<FeeRefund> = emptyList())
 
+/** A cash-out that isn't paid the next business day (src/lib/cashout.ts; held by app.json's cashoutLines cases). */
+object Cashout {
+    /** The lines under one that's on its way (cashoutLines(); [w]: BalanceWords.cashout): none, for most of them. */
+    fun lines(waitUntil: String?, why: String?, held: Boolean, now: Instant = Instant.now(), w: WordSet): List<String> = buildList {
+        if (held) add(w["held"])
+        val until = waitUntil?.let { Words.instant(it) }
+        if (until != null && until > now) {
+            val reasons = w.map("why")
+            add(MemberWords.fill(w["wait"], mapOf("when" to FellThrough.whenText(waitUntil), "why" to (reasons[why ?: "other"] ?: reasons["other"].orEmpty()))))
+        }
+    }
+}
+
 /** Where a refund's written down, as the balance names it. */
 data class RefundPaper(val kind: String, val label: String)
 

@@ -23,7 +23,7 @@ public static class ClaudeProgress
     private static readonly Regex CompareLink = JsRegex.Create(@"\/compare\/[^.\s)]+\.\.\.([^?\s)]+)");
     private static readonly Regex TreeLink = JsRegex.Create(@"\/tree\/(claude[^\s)""']+)");
     private static readonly Regex Rule = JsRegex.Create(@"\n---\n");
-    private static readonly Regex Image = JsRegex.Create("<img[^>]*>", ignoreCase: true);
+    private static readonly Regex Image = JsRegex.Create("<img[^<>]*>", ignoreCase: true);
     private static readonly Regex JobRun = JsRegex.Create(@"\[View job run\]\([^)]*\)");
     private static readonly Regex Gaps = JsRegex.Create(@"\n{3,}");
 
@@ -42,8 +42,19 @@ public static class ClaudeProgress
             if (m.Success && m.Groups[1].Value.Length > 0) { branch = m.Groups[1].Value; break; }
         }
         var parts = Rule.Split(b);
-        var rest = Js.Trim(Gaps.Replace(JobRun.Replace(Working.Replace(Image.Replace(parts.Length > 1 ? string.Join("\n---\n", parts.Skip(1)) : b, ""), ""), ""), "\n\n"));
+        var rest = Js.Trim(Gaps.Replace(JobRun.Replace(Working.Replace(NoPictures(parts.Length > 1 ? string.Join("\n---\n", parts.Skip(1)) : b), ""), ""), "\n\n"));
         return new(error ? "error" : done ? "done" : "working", branch is null ? null : Js.DecodeUriComponent(branch), Js.Cut(rest, 3000), at);
+    }
+
+    /// <summary>Its pictures gone, until there are none left.</summary>
+    private static string NoPictures(string words)
+    {
+        while (true)
+        {
+            var less = Image.Replace(words, "");
+            if (less.Length == words.Length) return less;
+            words = less;
+        }
     }
 
     // GitHub and the database write times differently: compare instants, not text (a time that isn't one is 0)

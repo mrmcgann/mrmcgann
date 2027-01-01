@@ -31,7 +31,6 @@ public static partial class AdminActions
     private static readonly string[] SizeOrder = [.. Ads["sizes"]!.AsObject().Select((kv) => kv.Key)];
     private static readonly Dictionary<string, string[]> SpotSizes = Ads["spotSizes"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => Strings(kv.Value), StringComparer.Ordinal);
     private static readonly Regex ImagePath = JsRegex.Create((string)Ads["imagePath"]!["source"]!);
-    private static readonly Regex Email = JsRegex.Create(@"^\S+@\S+\.\S+$");
     private static readonly Regex IsoDay = JsRegex.Create(@"^\d{4}-\d{2}-\d{2}$");
     private static readonly Regex MemberId = JsRegex.Create("^[0-9a-f-]{36}$", ignoreCase: true);
 
@@ -106,7 +105,7 @@ public static partial class AdminActions
     public static string? MemberEmail(JsonNode? raw)
     {
         var e = Js.Lower(Js.Trim(Js.Truthy(raw) ? Js.String(raw) : ""));
-        return Email.IsMatch(e) ? e : null;
+        return AuthWords.EmailOk(e) ? e : null;
     }
 
     /// <summary>likeExact(): for an exact ilike match, its wildcards (% and _) and backslashes read as themselves.</summary>
@@ -483,7 +482,6 @@ public static partial class AdminActions
     private static readonly string[] PartnerStates = Strings(PartnerLists["states"]);
     private static readonly string[] PartnerCategories = Strings(PartnerLists["categories"]);
     private static readonly Regex PartnerSlug = JsRegex.Create("^[a-z0-9-]{2,40}$");
-    private static readonly Regex LeadEmail = JsRegex.Create(@"^[^\s@]+@[^\s@]+\.[^\s@]+$");
 
     private static string PartnerLabel(string key) => (string)PartnerLists["labels"]![key]!;
 
@@ -566,7 +564,7 @@ public static partial class AdminActions
             row["features"] = features;
         }
         var email = Js.Lower(S("lead_email"));
-        if (email.Length > 0 && !LeadEmail.IsMatch(email)) return (null, Word("partnerEmail"));
+        if (email.Length > 0 && !AuthWords.EmailOk(email)) return (null, Word("partnerEmail"));
         var id = Str(b["partnerId"]) is { Length: > 0 } pid ? pid : null;
         return (new PartnerSave(id, row, new JsonObject
         {

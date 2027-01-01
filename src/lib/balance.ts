@@ -130,6 +130,8 @@ export function balanceError(message: string | null | undefined, s?: BalanceSett
   if (/withdrawal_min/.test(m)) return `Withdraw at least ${cents(n(/withdrawal_min:([\d.]+)/) || minWithdrawal(s))}.`;
   if (/withdrawal_over/.test(m)) return `Your balance is ${cents(Math.max(n(/withdrawal_over:(-?[\d.]+)/) || 0, 0))}, so you can't withdraw more than that.`;
   if (/withdrawal_open/.test(m)) return "You already have a withdrawal on its way. Wait for it, or cancel it first.";
+  const waits = /withdrawal_waiting:([^\n]+)/.exec(m);
+  if (waits) return `That cash-out can't be paid before ${waits[1].trim()}, Brisbane time. How they log in has just been changed, so it waits three days in case it wasn't them.`;
   if (/withdrawal_closed/.test(m)) return "That withdrawal has already been paid or cancelled.";
   return null;
 }

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { CATEGORIES } from "@/lib/vehicles";
 import { useSellCategories } from "@/components/SiteSettings";
 import { describe, parseQuery, searchHref, suggest, type Facets, type Suggestion } from "@/lib/search";
+import { ourPage } from "@/lib/safePath";
 
 // One request per visit for the counts beside suggestions (edge-cached for 30 s).
 let facetsPromise: Promise<Facets | null> | null = null;
@@ -14,7 +15,9 @@ export function loadFacets() {
 
 type Recent = { label: string; href: string };
 const RECENT_KEY = "tb-recent-searches";
-function readRecent(): Recent[] { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]").slice(0, 5); } catch { return []; } }
+// What's remembered is only ever one of our own pages, whatever this browser was told to keep.
+const ours = (r: Recent): Recent[] => { const href = ourPage(r?.href); return href && typeof r.label === "string" ? [{ label: r.label, href }] : []; };
+function readRecent(): Recent[] { try { return (JSON.parse(localStorage.getItem(RECENT_KEY) || "[]") as Recent[]).flatMap(ours).slice(0, 5); } catch { return []; } }
 function pushRecent(r: Recent) { try { localStorage.setItem(RECENT_KEY, JSON.stringify([r, ...readRecent().filter((x) => x.href !== r.href)].slice(0, 5))); } catch { /* private mode */ } }
 
 const ICON: Record<Suggestion["kind"], string> = { smart: "↵", model: "●", make: "●", category: "▦", type: "▦", state: "⌖", district: "⌖", near: "⌖", store: "⌂", lot: "#", keyword: "⌕" };

@@ -65,7 +65,7 @@ public static class ListingHelpEndpoints
         // each description is a call to Claude: a member's in an hour and a day, and the whole site's in a day
         if (!await limits.AllowAsync($"describe:{user}", max.Hour, 3600)) return Fail("hour", 429);
         if (!await limits.AllowAsync($"describe-day:{user}", max.Day, 86400)) return Fail("day", 429);
-        if (!await limits.AllowAsync("describe-site", max.Site, 86400)) return Fail("busy", 503);
+        if (!await limits.AllowAsync("describe-site", max.Site, 86400, costs: true)) return Fail("busy", 503);
         // a business's buyers' rights stand in its description too (migration 112), as List an item checks
         var business = await db.ScalarAsync(Caller.Service, "select (membership = 'business')::text from profiles where id = $1", [user]) == "true";
         var ask = Describe.Ask(f, Describe.TagLabels(f.S("category"), keys) ?? [], notes, f.S("description"));

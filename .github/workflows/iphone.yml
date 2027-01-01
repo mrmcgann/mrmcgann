@@ -27,7 +27,9 @@ jobs:
     runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       # an Intel one opens an older Xcode unless it's told
       - name: The newest Xcode here
         if: ${{ inputs.mac }}

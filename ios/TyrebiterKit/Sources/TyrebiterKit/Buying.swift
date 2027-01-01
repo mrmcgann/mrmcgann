@@ -581,8 +581,23 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
         public var bsb: String
         public var accountNumber: String
         public var payId: String?
+        /// The day it was changed when that's since they bought it, and whether we've put back one a thief changed (migration 181).
+        public var changedDay: String?
+        public var putBack: Bool
+        /// It's there, and it couldn't be opened (the API's vault): nobody's shown a guess.
+        public var gone: Bool
 
-        enum CodingKeys: String, CodingKey { case bsb, accountName = "account_name", accountNumber = "account_number", payId = "payid" }
+        enum CodingKeys: String, CodingKey {
+            case bsb, gone, accountName = "account_name", accountNumber = "account_number", payId = "payid", changedDay = "changed_day", putBack = "put_back"
+        }
+
+        /// What to say above it when it isn't the account they were first shown (accountNote(); `words`: BuyWords.purchase).
+        public func note(words w: WordSet) -> String? {
+            if gone { return w["gone"] }
+            if putBack { return w["putBack"] }
+            guard let changedDay, !changedDay.isEmpty else { return nil }
+            return Words.fill(w["changed"], ["day": Words.enquiryDay(changedDay)])
+        }
 
         public init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -590,6 +605,9 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
             bsb = c.or(.bsb, "")
             accountNumber = c.or(.accountNumber, "")
             payId = c.maybe(.payId)
+            changedDay = c.maybe(.changedDay)
+            putBack = c.or(.putBack, false)
+            gone = c.or(.gone, false)
         }
     }
 

@@ -22,7 +22,7 @@ namespace Tyrebiter.Api.Early;
 /// thing that would notice. Something that doesn't work is tried again at once, and a round that goes wrong is done again a minute later;
 /// twice running, and somebody's told (EarlyChecks.OfRounds).
 /// </summary>
-public sealed partial class Rounds(HttpClient http, Db db, IOptions<SiteOptions> site, IOptions<EarlyOptions> options, ISignIn signIn, SignInKeys? keys, IHostEnvironment env, InCharge city, ILogger<Rounds> log) : BackgroundService
+public sealed partial class Rounds(HttpClient http, Db db, IOptions<SiteOptions> site, IOptions<EarlyOptions> options, ISignIn signIn, SignInKeys? keys, Security.Vault vault, Security.Alarms alarms, IHostEnvironment env, InCharge city, ILogger<Rounds> log) : BackgroundService
 {
     /// <summary>How it's known: never counted with the people who come here (VersionNumbers.Ours).</summary>
     public const string Agent = "Tyrebiter-Rounds/1.0";
@@ -37,14 +37,17 @@ public sealed partial class Rounds(HttpClient http, Db db, IOptions<SiteOptions>
     /// <summary>What it does, in order, as "our own robot can't …".</summary>
     private static readonly Dictionary<string, string> Steps = new(StringComparer.Ordinal)
     {
-        ["home"] = "open the site", ["script"] = "load the site's scripts", ["search"] = "search", ["listing"] = "open a listing", ["photo"] = "see a listing's photo", ["live"] = "follow a price as it changes",
+        ["home"] = "open the site", ["script"] = "load the site's scripts", ["search"] = "search", ["listing"] = "open a listing", ["photo"] = "see a listing's photo", ["live"] = "follow a price as it changes", ["ours"] = "find our pages as we built them",
         ["login"] = "log in", ["me"] = "open its own account", ["bid"] = "get as far as bidding", ["logout"] = "log out",
     };
 
     public static string Can(string? step) => step is not null && Steps.TryGetValue(step, out var s) ? s : "get round the site";
 
     /// <summary>A step that didn't go as it should, and why, in a few words our team will read.</summary>
-    private sealed class NoGood(string why) : Exception(why);
+    private class NoGood(string why) : Exception(why);
+
+    /// <summary>What we were given isn't what we built.</summary>
+    private sealed class NotOurs(string what) : NoGood(what);
 
     /// <summary>Any of the API's servers does the next one, whichever gets to it first when it's time (round_take()): so it goes on whatever else is stuck.</summary>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -53,7 +56,7 @@ public sealed partial class Rounds(HttpClient http, Db db, IOptions<SiteOptions>
         using var lane = DbPools.AsClock();
         while (!stoppingToken.IsCancellationRequested)
         {
-            await Task.Delay(TimeSpan.FromSeconds(15 + Random.Shared.NextDouble() * 10), stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            await Task.Delay(TimeSpan.FromMilliseconds(RandomNumberGenerator.GetInt32(15_000, 25_000)), stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             if (stoppingToken.IsCancellationRequested || !city.Yes) continue;
             try
             {
@@ -90,6 +93,12 @@ public sealed partial class Rounds(HttpClient http, Db db, IOptions<SiteOptions>
                 {
                     await step();
                     why = null;
+                    break;
+                }
+                catch (NotOurs e)
+                {
+                    // (looked at twice already, and said)
+                    why = e.Message;
                     break;
                 }
                 catch (NoGood e)
@@ -158,10 +167,95 @@ public sealed partial class Rounds(HttpClient http, Db db, IOptions<SiteOptions>
                 if ((said["lots"] as JsonArray)?.Count is not > 0) throw new NoGood("it said nothing was newer");
             });
         }
+        await Try("ours", () => OursAsync(lot, ct));
         if (signIn is OwnSignIn && keys is not null) await MemberAsync(Try, lot, ct);
 
         await db.ScalarAsync(Caller.Service, "select round_save($1::jsonb)::text", [Db.Json(new JsonObject { ["ok"] = ok, ["ms"] = (long)Stopwatch.GetElapsedTime(from).TotalMilliseconds, ["steps"] = steps }.ToJsonString())], ct);
         return (ok, steps.Count);
+    }
+
+    // ---- as anybody
+
+    private static readonly string[] Browsers =
+    [
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36",
+    ];
+
+    /// <summary>
+    /// Our pages and some of our files, asked for as anybody's browser asks and never saying it's us (whoever had changed them would leave them as
+    /// they were for our own robot), and held to what that version's made of (OurPages.cs): every one of these pages each time, by a different
+    /// browser from the time before, and every file within the hour.
+    /// </summary>
+    private async Task OursAsync(long lot, CancellationToken ct)
+    {
+        var turn = (int)(DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 300 % 100_000);
+        try
+        {
+            await OurPagesAsync(lot, turn, ct);
+        }
+        catch (NotOurs)
+        {
+            // (half an answer looks just the same, so it's asked for again before anybody's woken)
+            await Task.Delay(TimeSpan.FromSeconds(2), ct);
+            try
+            {
+                await OurPagesAsync(lot, turn, ct);
+            }
+            catch (NotOurs e)
+            {
+                // (it stays until somebody says what it was, even if it's put right by itself: whoever did it was there)
+                await alarms.RingAsync("website.changed", Security.Alarms.Now, "Our pages aren't as we built them", $"{e.Message}. Somebody may have changed what people are given, which is how card details are taken from other sites. Put the version before back (Admin, Updates), then look at who has been into Google Cloud and Fastly. docs/break-in.md says what to do, in order.", ct: ct);
+                throw;
+            }
+        }
+    }
+
+    private async Task OurPagesAsync(long lot, int turn, CancellationToken ct)
+    {
+        string[] pages = ["/", "/signin", "/join", "/forgot", lot > 0 ? $"/lot/{lot}" : "/makes", "/auctions", "/stores", "/sell", "/account/balance", "/account/security"];
+        var files = new Dictionary<string, (string Fingerprint, string Browser)>(StringComparer.Ordinal);
+        for (var i = 0; i < pages.Length; i++)
+        {
+            var path = pages[i];
+            var browser = Browsers[(turn + i) % Browsers.Length];
+            using var page = await LookAsync(path, browser, (turn + i) % 2 == 0 ? "https://www.google.com/" : null, ct);
+            var html = await page.Content.ReadAsStringAsync(ct);
+            if (OurPages.ReleaseOf(html) is not { } release) throw new NoGood($"{path} didn't say which version it's from");
+            // (a site that's run by hand, which hasn't said what it's made of)
+            if (release == "local") return;
+            if (await OurPages.OfAsync(db, release, ct) is not { } built) throw new NotOurs($"{path} says it's from version {release}, which we never built");
+            if (OurPages.Strange(html, page.Headers.TryGetValues("Content-Security-Policy", out var policy) ? string.Join(", ", policy) : null, built) is { Count: > 0 } odd)
+                throw new NotOurs($"{path} has {string.Join(", and ", odd.Take(3))}");
+            if (Address.StartsWith("https://", StringComparison.Ordinal) && !page.Headers.Contains("Strict-Transport-Security")) throw new NoGood($"{path} didn't say to keep to https");
+            // (two versions can be up at once, each with files of its own)
+            var all = built.Files.Keys.Order(StringComparer.Ordinal).ToList();
+            var some = (all.Count / 12) + 1;
+            foreach (var file in OurPages.Files(html).Concat(i == 0 ? all.Skip(turn % 12 * some).Take(some) : []))
+                files.TryAdd(file, (built.Files.TryGetValue(file, out var was) ? was : "", browser));
+        }
+        foreach (var (file, (was, browser)) in files)
+        {
+            using var given = await LookAsync(file, browser, null, ct);
+            if (OurPages.Fingerprint(await given.Content.ReadAsByteArrayAsync(ct)) != was) throw new NotOurs($"{file} isn't the file we built");
+        }
+    }
+
+    private async Task<HttpResponseMessage> LookAsync(string path, string browser, string? from, CancellationToken ct)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(Longest);
+        using var ask = new HttpRequestMessage(HttpMethod.Get, $"{Address}{path}");
+        ask.Headers.TryAddWithoutValidation("User-Agent", browser);
+        ask.Headers.TryAddWithoutValidation("Accept", path.Contains('.') ? "*/*" : "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+        ask.Headers.TryAddWithoutValidation("Accept-Language", "en-AU,en;q=0.9");
+        if (from is not null) ask.Headers.TryAddWithoutValidation("Referer", from);
+        var r = await http.SendAsync(ask, HttpCompletionOption.ResponseContentRead, limit.Token);
+        if (r.IsSuccessStatusCode) return r;
+        var status = (int)r.StatusCode;
+        r.Dispose();
+        throw new NoGood($"{path} was answered {status}");
     }
 
     // ---- as a member
@@ -182,7 +276,7 @@ public sealed partial class Rounds(HttpClient http, Db db, IOptions<SiteOptions>
             if (said["session"] is null)
             {
                 // the first time it's needed, or our key's been changed: it's given its account (or its new password) and tries again
-                await db.ScalarAsync(Caller.Service, "select rounds_robot($1, $2, $3)::text", [email, await PasswordHashes.HashAsync(password, ct), SHA256.HashData(Encoding.UTF8.GetBytes(device))], ct);
+                await db.ScalarAsync(Caller.Service, "select rounds_robot($1, $2, $3)::text", [email, vault.KeepJoining(email, await PasswordHashes.HashAsync(password, ct)), SHA256.HashData(Encoding.UTF8.GetBytes(device))], ct);
                 said = await LogInAsync();
             }
             if (said["session"] is not JsonObject session) throw new NoGood(said["check"] is not null ? "it was asked for a code" : said["error"]?.ToString() ?? "it wasn't let in");

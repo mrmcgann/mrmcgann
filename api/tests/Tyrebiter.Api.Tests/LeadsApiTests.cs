@@ -59,12 +59,13 @@ public sealed class LeadsApiTests(ApiFactory api)
     public async Task EnquiriesCarryTheMembersOwnDetailsAndTheConsentTheyGave()
     {
         var anon = api.CreateClient();
-        Assert.Equal("Choose what you'd like help with.", (string?)(await Ask(anon, new { kind = "lunch" })).Body["error"]);
-        Assert.Equal("Tick the box so we can pass your details on.", (string?)(await Ask(anon, new { kind = "finance", consent = "true" })).Body["error"]);
+        Assert.Equal("Log in first.", (string?)(await Ask(anon, new { kind = "lunch" })).Body["error"]);
         var signedOut = await Ask(anon, new { kind = "finance", consent = true });
         Assert.Equal((HttpStatusCode.Unauthorized, "Log in first."), (signedOut.Status, (string?)signedOut.Body["error"]));
 
         var unverified = await MemberAsync(verified: false);
+        Assert.Equal("Choose what you'd like help with.", (string?)(await Ask(api.MemberClient(unverified.Id, unverified.Email), new { kind = "lunch" })).Body["error"]);
+        Assert.Equal("Tick the box so we can pass your details on.", (string?)(await Ask(api.MemberClient(unverified.Id, unverified.Email), new { kind = "finance", consent = "true" })).Body["error"]);
         var notYet = await Ask(api.MemberClient(unverified.Id, unverified.Email), new { kind = "finance", consent = true });
         Assert.Equal((HttpStatusCode.Forbidden, "Verify your mobile first, so the partner can reach you."), (notYet.Status, (string?)notYet.Body["error"]));
 

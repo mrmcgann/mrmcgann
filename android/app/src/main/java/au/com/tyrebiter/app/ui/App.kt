@@ -93,6 +93,8 @@ fun TyrebiterApp(
     keepStatusPage: (String) -> Unit = {},
     /** Told which screen's showing, for what's said of a crash (CrashWatch). */
     turned: (String) -> Unit = {},
+    /** Showing it's them again before something that matters is changed, over whatever's on screen (none in the screenshots). */
+    fresh: FreshAsk? = null,
     onLinkHandled: () -> Unit = {},
 ) {
     var config by remember { mutableStateOf<AppConfig?>(null) }
@@ -252,6 +254,9 @@ fun TyrebiterApp(
     val showing = "$tab ${stack.size} ${stack.last().key}"
     remember(showing) { showing.also { steady?.turned(it); turned(it) } }
 
+    // their own screens, and logging in over the top: never in the app switcher's picture, nor shown to somebody on the phone without asking
+    KeepPrivate(auth != null || stack.last().isPrivate, shared)
+
     CompositionLocalProvider(
         LocalMember provides member, LocalAppConfig provides config, LocalComparing provides comparing, LocalDeliverTo provides deliverTo,
         LocalAds provides ads, LocalPhotoNotes provides photoNotes, LocalBacks provides backs,
@@ -286,6 +291,7 @@ fun TyrebiterApp(
                     if (next != null) go(next) else if (joined && tab != Tab.Discover) home(Tab.Account)
                 }
             }
+            fresh?.let { FreshCheck(it, shared) }
         }
     }
 }

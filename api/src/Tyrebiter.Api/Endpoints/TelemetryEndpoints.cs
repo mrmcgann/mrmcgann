@@ -70,6 +70,7 @@ public static class TelemetryEndpoints
     {
         app.MapPost("/api/t", Track);
         app.MapPost("/api/errors", Errors);
+        app.MapPost("/api/blocked", Blocked);
         app.MapGet("/api/health", Health);
         app.MapPost("/api/ads/seen", BannerSeen);
     }
@@ -209,6 +210,46 @@ public static class TelemetryEndpoints
                 ["browser"] = Traffic.BrowserOf(ua),
             }, release));
         return Results.NoContent();
+    }
+
+    /// <summary>
+    /// What a browser refused to do for a page of ours (its rules' reports, in either of the two ways browsers send them: src/lib/webSecurity.ts):
+    /// a script that isn't ours, something sent somewhere else, words turned into markup. Counted by what it was and how many people it
+    /// happened to (Early warning), and none of it's kept. Most of them are something the person's added to their own browser.
+    /// </summary>
+    internal static async Task<IResult> Blocked(HttpContext ctx, Early.Journeys journeys, IOptions<SiteOptions> site)
+    {
+        var raw = await TextAsync(ctx, 32_000);
+        if (raw.Length > 32_000) return Results.StatusCode(413);
+        if (!Body.TryParse(raw.Length == 0 ? "{}" : raw, out var node)) return Results.StatusCode(400);
+        if (ErrorHits.Limited($"blocked:{Traffic.IpKey(Limits.ClientIp(ctx))}")) return Results.StatusCode(429);
+        var said = node is JsonArray all ? all.OfType<JsonObject>().Where((x) => (string?)x["type"] == "csp-violation").Select((x) => x["body"] as JsonObject) : [(node as JsonObject)?["csp-report"] as JsonObject];
+        foreach (var what in said.Take(20).Select((r) => BlockedWhat(r, site.Value.SiteUrl)).OfType<string>().Distinct(StringComparer.Ordinal)) journeys.Refused(ctx, what);
+        return Results.NoContent();
+    }
+
+    /// <summary>"script-src-elem from evil.example", "script-src-elem written into the page", or null for something of the browser's own (an extension), or that wasn't a page of ours.</summary>
+    internal static string? BlockedWhat(JsonObject? r, string siteUrl)
+    {
+        if (r is null) return null;
+        string Text(params string[] keys) => keys.Select((k) => r[k] is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : null).FirstOrDefault((x) => !string.IsNullOrEmpty(x)) ?? "";
+        if (Text("disposition") == "report") return null;
+        if (!Uri.TryCreate(Text("documentURL", "document-uri"), UriKind.Absolute, out var page) || !Uri.TryCreate(siteUrl, UriKind.Absolute, out var ours) || !string.Equals(page.Host.Replace("www.", "", StringComparison.Ordinal), ours.Host.Replace("www.", "", StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase)) return null;
+        var rule = Text("effectiveDirective", "effective-directive", "violated-directive").Split(' ')[0].ToLowerInvariant();
+        if (rule.Length is 0 or > 40 || rule.Any((c) => !char.IsAsciiLetterLower(c) && c != '-')) return null;
+        string blocked = Text("blockedURL", "blocked-uri"), from = Text("sourceFile", "source-file");
+        // (a scheme that isn't the web's is the browser's own, or something added to it)
+        static bool Own(string a) => a.IndexOf(':', StringComparison.Ordinal) is > 0 and var i && a[..i] is not ("http" or "https" or "wss" or "ws" or "data" or "blob");
+        if (Own(blocked) || Own(from)) return null;
+        var source = blocked switch
+        {
+            "inline" => "written into the page",
+            "eval" or "wasm-eval" => "made as it went",
+            "trusted-types-sink" or "trusted-types-policy" or "" => "",
+            _ when Uri.TryCreate(blocked, UriKind.Absolute, out var b) => b.Scheme is "data" or "blob" ? $"from a {b.Scheme}: address" : $"from {b.Host.ToLowerInvariant()}",
+            _ => "",
+        };
+        return source.Length == 0 ? rule : $"{rule} {source}";
     }
 
     /// <summary>

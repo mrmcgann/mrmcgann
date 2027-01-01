@@ -106,6 +106,30 @@ export const MEMBERSHIPS: [value: "personal" | "business", label: string, line: 
   ["business", "Business", "For selling in trade: your listings show you're a business."],
 ];
 
+/**
+ * A date of birth: asked for once, to see they're 18, and never kept (migration 183). When the name on an account changes it's asked for
+ * again: somebody who'd got into it would change the name to their own, and they don't know this.
+ */
+export const BIRTHDAY = {
+  label: "Date of birth",
+  hint: "To check you're 18 or over. We don't keep it.",
+  renamed: "You're changing the name on your account, so we check it's you: enter the date of birth you gave us when you joined.",
+  again: "Enter your date of birth: the name on your account is changing.",
+  other: "That isn't the date of birth you gave us when you joined. If it was typed wrong then, contact us.",
+  tries: "That's a lot of tries for today. Try again tomorrow, or contact us.",
+} as const;
+
+/** Whether two are the same name: its letters, however they're spaced, hyphenated or capitalised (the API's rule, AccountEndpoints.Letters()). */
+export function sameName(a: string | null | undefined, b: string | null | undefined): boolean {
+  const letters = (s: string | null | undefined) => (s ?? "").replace(/[^\p{L}]/gu, "").toLowerCase();
+  return letters(a) === letters(b);
+}
+
+/** Whether what's been typed is another name for an account that has one: that's when their date of birth's asked for again. */
+export function newName(p: { details_done?: boolean | null; first_name?: string | null; last_name?: string | null } | null | undefined, first: string, last: string): boolean {
+  return !!p?.details_done && (!sameName(first, p.first_name) || !sameName(last, p.last_name));
+}
+
 /** The words for a membership: the join page's choice and the business's details, My Tyrebiter's Membership panel and
  *  List an item's line ({name} and {date} are filled in where they're shown). The field errors are the database's own
  *  words (profile_business(), migration 87), so the API's checks before it says the same. */

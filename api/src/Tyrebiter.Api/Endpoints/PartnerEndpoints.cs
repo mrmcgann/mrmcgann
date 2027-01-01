@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
 
@@ -183,6 +184,7 @@ public static class PartnerEndpoints
             ctx.Response.Headers.RetryAfter = "60";
             return (null, Fail("rate_limited", Partner.Words("limited"), 429));
         }
+        Security.Doors.TokenGood(ctx);
         var who = new Software((long)Js.Number(row["client"]), Js.String(row["name"]), (long)Js.Number(row["store"]), Js.String(row["slug"]), Js.String(row["store_name"]),
             Guid.Parse(Js.String(row["owner"])), (row["scopes"] as JsonArray ?? []).Select((s) => Js.String(s)).ToArray());
         if (scope is not null && !who.Scopes.Contains(scope))
@@ -574,6 +576,7 @@ public static class PartnerEndpoints
             {
                 case "connect":
                 {
+                    if (await Fresh.FirstAsync(ctx) is { } first) return first;
                     if (!await limits.AllowAsync($"partner-connect:{store}", 20, 3600)) return Members.Fail("Too many connections made in an hour. Try again soon.", 429);
                     var scopes = (b["scopes"] as JsonArray ?? []).Select((s) => s is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : "").ToArray();
                     var clientId = "tbc_" + Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(24));
@@ -582,6 +585,7 @@ public static class PartnerEndpoints
                         [store, who.UserId!.Value, b.Text("name") ?? "", scopes, clientId, StockImport.KeyHash(secret), secret[^4..]], ctx.RequestAborted);
                     var answer = await ListedAsync(db, store, list, ctx.RequestAborted);
                     answer["made"] = new JsonObject { ["client_id"] = clientId, ["secret"] = secret };
+                    await Fresh.ToldAsync(ctx, "software", "noticeSoftware", Js.Slice(b.Text("name") ?? "", 60), new() { ["name"] = Js.Slice(b.Text("name") ?? "", 60) });
                     Once.HoldsSecret(ctx);
                     return Results.Json(answer);
                 }

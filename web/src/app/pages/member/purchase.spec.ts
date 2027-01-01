@@ -195,6 +195,17 @@ describe('Your purchase: one the two of you arrange (migration 150)', () => {
     const q = await open({ ...agreed, pay: { account_name: 'Tia Template', bsb: '064-000', account_number: '1234 5678', payid: null }, status: 'deposit_paid' }, 'deposit_paid');
     expect(q('pay-seller')!.textContent).toContain('064-000');
     expect(q('pay-arrange')).toBeNull();
+    expect(q('pay-changed')).toBeNull();
+  });
+
+  it("says when the account's been changed since they bought it, and when we've put back one a thief changed (migration 181)", async () => {
+    const pay = { account_name: 'Tia Template', bsb: '064-000', account_number: '1234 5678', payid: null };
+    const q = await open({ ...agreed, pay: { ...pay, changed_day: '2026-12-29', put_back: false }, status: 'deposit_paid' }, 'deposit_paid');
+    expect(q('pay-changed')!.textContent).toBe("The seller gave us this account on Tuesday 29 December, after you bought it. Before you pay, read it back to them over the phone, on a number you've already spoken to them on. If you can't, contact us first.");
+    expect(q('pay-changed')!.getAttribute('role')).toBe('alert');
+    TestBed.resetTestingModule();
+    const back = await open({ ...agreed, pay: { ...pay, changed_day: '2026-12-29', put_back: true }, status: 'deposit_paid' }, 'deposit_paid');
+    expect(back('pay-changed')!.textContent).toContain("we've put it back. If you've paid a different account, ring your bank now");
   });
 });
 

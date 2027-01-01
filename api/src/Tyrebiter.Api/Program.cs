@@ -16,6 +16,7 @@ using Tyrebiter.Api.Early;
 using Tyrebiter.Api.Endpoints;
 using Tyrebiter.Api.Maps;
 using Tyrebiter.Api.Search;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Updates;
 
@@ -76,9 +77,13 @@ var config = builder.Configuration;
 // This image as the live service, and nothing else (LiveServer.cs; infra/live.tf)
 if (LiveServer.Wanted(config))
 {
+    Safe.Check(config, builder.Environment.IsProduction(), onlyLive: true);
     await LiveServer.Build(builder).RunAsync();
     return;
 }
+
+// the live site never starts with one of its own locks left open (Security/Safe.cs)
+Safe.Check(config, builder.Environment.IsProduction());
 
 // The database: a few connections each for public reads, everyone else and the clock (Data/DbPools.cs), and what's kept in
 // memory counted in megabytes.
@@ -87,7 +92,28 @@ builder.Services.Configure<DbOptions>(config.GetSection("Db"));
 builder.Services.AddSingleton<DbPools>();
 // which city's in charge, when there are two (Cities/InCharge.cs, migration 179): nothing's changed in the other one
 builder.Services.AddCity(config);
+// what's most private is sealed with a key the database never has (Security/Vault.cs, migration 183)
+builder.Services.Configure<VaultOptions>(config.GetSection("Vault"));
+builder.Services.PostConfigure<VaultOptions>((o) =>
+{
+    o.Key = Set(o.Key);
+    o.Old = Set(o.Old);
+});
+builder.Services.AddSingleton<Vault>();
 builder.Services.AddSingleton<Db>();
+builder.Services.AddSingleton<KeptDesk>();
+// sessions that have ended, and what our team's shut in a hurry, which every server hears of within a second or so (migrations 181 and 184);
+// and alarms: what only somebody who's got in would do (Security/Alarms.cs, infra/watched.tf)
+builder.Services.Configure<SecurityOptions>(config.GetSection("Security"));
+builder.Services.AddSingleton<EndedSessions>();
+builder.Services.AddHostedService((sp) => sp.GetRequiredService<EndedSessions>());
+builder.Services.AddSingleton<Evenly>();
+builder.Services.AddHostedService((sp) => sp.GetRequiredService<Evenly>());
+builder.Services.Configure<AlarmOptions>(config.GetSection("Alarms"));
+builder.Services.PostConfigure<AlarmOptions>((o) => o.Secret = Set(o.Secret));
+builder.Services.AddSingleton<Alarms>();
+builder.Services.AddSingleton<RealSessions>();
+builder.Services.AddSingleton<SecurityWatch>();
 // a listing that changes is on every screen that shows it a moment later (Data/LiveTeller.cs; Services/LiveHub.cs answers them:
 // here in development and the tests, and in production on a service of its own, so nothing here listens until somebody asks it)
 builder.Services.AddSingleton<LiveTeller>();
@@ -207,12 +233,12 @@ builder.Services.AddSingleton(messages);
 builder.Services.AddHttpClient("messages", (c) => c.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddSingleton<IEmail>((sp) => messages.ResendApiKey.Length > 0
     ? new ResendEmail(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages, sp.GetRequiredService<ILogger<ResendEmail>>())
-    : new LoggedEmail(sp.GetRequiredService<ILogger<LoggedEmail>>()));
+    : new LoggedEmail(sp.GetRequiredService<ILogger<LoggedEmail>>(), sp.GetRequiredService<IHostEnvironment>()));
 // texts (staff alerts only: members are never texted) through Twilio's Messaging, and the sender
 builder.Services.AddSingleton<ISms>((sp) => messages.TwilioAccountSid.Length > 0 && messages.TwilioAuthToken.Length > 0
     && (messages.TwilioMessagingServiceSid.Length > 0 || messages.TwilioFrom.Length > 0 || messages.OnCallNumber.Length > 0)
     ? new TwilioSms(sp.GetRequiredService<IHttpClientFactory>().CreateClient("messages"), messages)
-    : new LoggedSms(sp.GetRequiredService<ILogger<LoggedSms>>()));
+    : new LoggedSms(sp.GetRequiredService<ILogger<LoggedSms>>(), sp.GetRequiredService<IHostEnvironment>()));
 // pushes: the iPhone app's through Apple's own service (HTTP/2), the Android app's through Google's, the first app's
 // through Expo's until it's retired
 builder.Services.AddHttpClient("apns", (c) => c.Timeout = TimeSpan.FromSeconds(20))
@@ -464,6 +490,9 @@ if (ownSignIn)
     builder.Services.AddSingleton<IBreachedPasswords>((sp) => config["Auth:BreachCheck"] == "off" ? new NoBreachCheck()
         : new PwnedPasswords(sp.GetRequiredService<IHttpClientFactory>().CreateClient("pwned"), sp.GetRequiredService<ILogger<PwnedPasswords>>()));
     builder.Services.AddSingleton<OwnSignIn>();
+    // passwords tried by scripts (migration 181)
+    builder.Services.AddSingleton<Guesses>();
+    builder.Services.AddHostedService((sp) => sp.GetRequiredService<Guesses>());
     // passkeys: .NET's own checks (ASP.NET Core Identity), finding members and their passkeys in our sign-in tables. A
     // passkey belongs to the site's own domain; the Android app's origin comes from its signing fingerprints
     // (Auth:AndroidCertSha256, the ones assetlinks.json names), and any other in Auth:PasskeyOrigins (the iPhone app's
@@ -520,17 +549,32 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
             // and so are the API for businesses' (PublicApiEndpoints): an application's access token is checked there
             if (ctx.Request.Headers.Authorization.ToString() is var auth
                 && (auth.StartsWith("Bearer tbt_", StringComparison.OrdinalIgnoreCase) || auth.StartsWith("Bearer tbx_", StringComparison.OrdinalIgnoreCase))) ctx.NoResult();
-            else if (!ctx.Request.Headers.ContainsKey("Authorization") && ctx.Request.Cookies[AuthEndpoints.AccessCookie] is { Length: > 0 } token) ctx.Token = token;
+            else if (!ctx.Request.Headers.ContainsKey("Authorization") && ctx.Request.Cookies[AuthEndpoints.Cookies.Access(builder.Environment)] is { Length: > 0 } token) ctx.Token = token;
             return Task.CompletedTask;
+        },
+        // a session that's been ended is over from that moment, whatever its token says
+        OnTokenValidated = async (ctx) =>
+        {
+            Guid? session = Guid.TryParse(ctx.Principal?.FindFirst("session_id")?.Value, out var id) ? id : null;
+            var made = long.TryParse(ctx.Principal?.FindFirst("iat")?.Value, out var at) ? DateTimeOffset.FromUnixTimeSeconds(at) : DateTimeOffset.MinValue;
+            var services = ctx.HttpContext.RequestServices;
+            if (services.GetRequiredService<EndedSessions>().Over(session, made)) ctx.Fail("That session has ended.");
+            else if (Whereabouts.Abroad(ctx.HttpContext, ctx.Principal?.FindFirst(Whereabouts.Claim)?.Value)) ctx.Fail("That was made in another country.");
+            // and one of ours is only as good as the session it's for: the key it's signed with opens nothing by itself
+            else if (ownKeys is not null && ctx.SecurityToken?.Issuer == ownKeys.Issuer
+                && !await services.GetRequiredService<RealSessions>().RealAsync(ctx.HttpContext, session, Guid.TryParse(ctx.Principal?.FindFirst("sub")?.Value, out var who) ? who : null, made))
+                ctx.Fail("There's no such session.");
         },
     };
     o.TokenValidationParameters = new TokenValidationParameters
     {
         IssuerSigningKey = secret.Length > 0 ? new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)) : null,
         IssuerSigningKeys = ownKeys?.PublicKeys,
-        ValidAlgorithms = [SecurityAlgorithms.HmacSha256, SecurityAlgorithms.EcdsaSha256, SecurityAlgorithms.RsaSha256],
-        ValidateIssuer = !string.IsNullOrEmpty(config["Auth:Issuer"]),
-        ValidIssuer = config["Auth:Issuer"],
+        // only the ways the keys we have sign: with our own sign-in by itself, ours and nobody else's
+        ValidAlgorithms = [.. ownKeys is not null || keysUrl.Length > 0 ? [SecurityAlgorithms.EcdsaSha256] : Array.Empty<string>(),
+            .. keysUrl.Length > 0 ? [SecurityAlgorithms.RsaSha256] : Array.Empty<string>(), .. secret.Length > 0 ? [SecurityAlgorithms.HmacSha256] : Array.Empty<string>()],
+        ValidateIssuer = !string.IsNullOrEmpty(config["Auth:Issuer"]) || (ownKeys is not null && keysUrl.Length == 0 && secret.Length == 0),
+        ValidIssuer = config["Auth:Issuer"] is { Length: > 0 } from ? from : ownKeys?.Issuer,
         ValidateAudience = true,
         ValidAudience = "authenticated",
         ClockSkew = TimeSpan.FromSeconds(30),
@@ -552,15 +596,13 @@ builder.Services.Configure<ForwardedHeadersOptions>((o) =>
 
 // Writes are limited per member, far beyond any person: 120 a minute. Logged out it's per network, and a phone company can put
 // thousands of people behind one address, so there it's only a flood guard (what matters is held elsewhere: ten wrong passwords
-// lock an account, and codes, photos and anything that costs us have limits of their own).
+// shut that way into an account, a list tried on many of them is given a sum to do for each, and codes, photos and anything that costs us have limits of their own).
 builder.Services.AddRateLimiter((o) =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    o.OnRejected = (c, _) =>
-    {
-        c.HttpContext.Response.Headers.RetryAfter = "30";
-        return ValueTask.CompletedTask;
-    };
+    o.OnRejected = (c, ct) => Floods.RefusedAsync(c.HttpContext, ct);
+    // and reading has a pace too: one machine asking for everything as fast as it can (Security/Floods.cs)
+    o.GlobalLimiter = Floods.Limiter();
     static FixedWindowRateLimiterOptions AMinute(int most) => new() { PermitLimit = most, Window = TimeSpan.FromMinutes(1) };
     o.AddPolicy("member", (ctx) => RateLimitPartition.GetFixedWindowLimiter(Limits.Who(ctx), (_) => AMinute(ctx.User.FindFirst("sub") is null ? 1200 : 120)));
     // A chat that's open asks what's new every few seconds (live chat, migration 137): reads of it are kept to 300 a minute
@@ -582,7 +624,7 @@ app.Use(async (ctx, next) =>
 {
     var p = ctx.Request.Path;
     await next();
-    if (p.StartsWithSegments("/healthz") || p.StartsWithSegments("/api/cron") || p.StartsWithSegments("/api/health") || p.StartsWithSegments("/api/watcher") || p.StartsWithSegments("/api/errors") || p.StartsWithSegments("/api/live")) return;
+    if (p.StartsWithSegments("/healthz") || p.StartsWithSegments("/api/cron") || p.StartsWithSegments("/api/health") || p.StartsWithSegments("/api/watcher") || p.StartsWithSegments("/api/errors") || p.StartsWithSegments("/api/blocked") || p.StartsWithSegments("/api/live")) return;
     kept.Request(ctx.Response.StatusCode, HttpMethods.IsPost(ctx.Request.Method) && (p.StartsWithSegments("/api/bid") || p.StartsWithSegments("/api/buy-now") || p.StartsWithSegments("/api/price-offer")));
 });
 app.UseOurHeaders();
@@ -614,9 +656,13 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
         await ctx.Response.WriteAsJsonAsync(new { error = "Something went wrong. Please try again." });
     },
 });
+// (a key that's only there to be found, tried on us: Security/Alarms.cs)
+app.UseDecoys();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
+// what our team's shut for now, to look into something (Security/EndedSessions.cs)
+app.UseShutDoors();
 // nothing's taken in a city that isn't in charge (Cities/CityServices.cs)
 app.UseCity();
 // a press sent again (its answer never came back) gets the first one's answer, and is never done twice (Endpoints/Once.cs)
@@ -634,7 +680,7 @@ app.Use(async (ctx, next) =>
     var p = ctx.Request.Path;
     if (!HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method) && !HttpMethods.IsOptions(ctx.Request.Method)
         && ctx.Response.StatusCode < 400 && p.StartsWithSegments("/api")
-        && !(p.StartsWithSegments("/api/t") || p.StartsWithSegments("/api/errors") || p.StartsWithSegments("/api/ads/seen") || p.StartsWithSegments("/api/auth") || p.StartsWithSegments("/api/cron")
+        && !(p.StartsWithSegments("/api/t") || p.StartsWithSegments("/api/errors") || p.StartsWithSegments("/api/blocked") || p.StartsWithSegments("/api/ads/seen") || p.StartsWithSegments("/api/auth") || p.StartsWithSegments("/api/cron")
             || p.StartsWithSegments("/api/listings/category")))
     {
         indexer.Kick();
@@ -642,68 +688,73 @@ app.Use(async (ctx, next) =>
     }
 });
 
+// Every endpoint, with the list of who each address is for standing behind it (Security/Doors.cs): an answer leaves only by the door
+// it's meant to, and an address that isn't on the list is closed to everybody
+var doors = app.MapGroup("").AddEndpointFilter(Tyrebiter.Api.Security.Doors.KeepAsync);
+
 // that it's running, and (as it starts) that it has what it needs to take visitors
-app.MapGet("/healthz", () => Results.Text("ok")).ExcludeFromDescription();
-app.MapGet("/healthz/ready", (Warmup w) => w.Ready ? Results.Text("ready") : Results.Text("getting ready", statusCode: StatusCodes.Status503ServiceUnavailable)).ExcludeFromDescription();
-app.MapCity();
-app.MapVersionEndpoints();
-app.MapPublicEndpoints();
-app.MapLiveEndpoints();
-app.MapMemberEndpoints();
-app.MapBuyingEndpoints();
-app.MapGlanceEndpoints();
-app.MapDisputeEndpoints();
-app.MapTradeEndpoints();
-app.MapBalanceEndpoints();
-app.MapCardsEndpoints();
-app.MapAutoPayEndpoints();
-app.MapPhotoSearchEndpoints();
-app.MapListingHelpEndpoints();
-app.MapSellingEndpoints();
-app.MapListingsEndpoints();
-app.MapShipTemplateEndpoints();
-app.MapStoreEndpoints();
-app.MapStoreMapEndpoints();
-app.MapDealerEndpoints();
-app.MapStockEndpoints();
-app.MapShopEndpoints();
-app.MapInboxEndpoints();
-app.MapLocationsEndpoints();
-app.MapMakesEndpoints();
-app.MapDirectoryEndpoints();
-app.MapOffersEndpoints();
-app.MapListingOffersEndpoints();
-app.MapFixedOfferEndpoints();
-app.MapPriceOfferEndpoints();
-app.MapChatEndpoints();
-app.MapSpinsEndpoints();
-app.MapTeamEndpoints();
-app.MapPartnerEndpoints();
-app.MapPublicApiEndpoints();
-app.MapOAuthEndpoints();
-app.MapBillingEndpoints();
-app.MapAdvertiserEndpoints();
-app.MapAccountEndpoints();
-app.MapTelemetryEndpoints();
-app.MapAdEndpoints();
-app.MapSiteEndpoints();
-app.MapGoEndpoints();
-app.MapLeadsEndpoints();
-app.MapClockEndpoints();
-app.MapWatchEndpoints();
-app.MapRecentEndpoints();
-app.MapSavedSearchEndpoints();
-app.MapSuggestEndpoints();
-app.MapReadingEndpoints();
-app.MapPlacesEndpoints();
-app.MapValueEndpoints();
-app.MapServiceEndpoints();
-app.MapCourierEndpoints();
-app.MapOnCallReplyEndpoints();
-app.MapPaperEndpoints();
-app.MapStripeWebhook();
-app.MapAuthEndpoints();
-app.MapAdminEndpoints();
+doors.MapGet("/healthz", () => Results.Text("ok")).ExcludeFromDescription();
+doors.MapGet("/healthz/ready", (Warmup w) => w.Ready ? Results.Text("ready") : Results.Text("getting ready", statusCode: StatusCodes.Status503ServiceUnavailable)).ExcludeFromDescription();
+doors.MapCity();
+doors.MapVersionEndpoints();
+doors.MapPublicEndpoints();
+doors.MapLiveEndpoints();
+doors.MapMemberEndpoints();
+doors.MapBuyingEndpoints();
+doors.MapGlanceEndpoints();
+doors.MapDisputeEndpoints();
+doors.MapTradeEndpoints();
+doors.MapBalanceEndpoints();
+doors.MapCardsEndpoints();
+doors.MapAutoPayEndpoints();
+doors.MapPhotoSearchEndpoints();
+doors.MapListingHelpEndpoints();
+doors.MapSellingEndpoints();
+doors.MapListingsEndpoints();
+doors.MapShipTemplateEndpoints();
+doors.MapStoreEndpoints();
+doors.MapStoreMapEndpoints();
+doors.MapDealerEndpoints();
+doors.MapStockEndpoints();
+doors.MapShopEndpoints();
+doors.MapInboxEndpoints();
+doors.MapLocationsEndpoints();
+doors.MapMakesEndpoints();
+doors.MapDirectoryEndpoints();
+doors.MapOffersEndpoints();
+doors.MapListingOffersEndpoints();
+doors.MapFixedOfferEndpoints();
+doors.MapPriceOfferEndpoints();
+doors.MapChatEndpoints();
+doors.MapSpinsEndpoints();
+doors.MapTeamEndpoints();
+doors.MapPartnerEndpoints();
+doors.MapPublicApiEndpoints();
+doors.MapOAuthEndpoints();
+doors.MapBillingEndpoints();
+doors.MapAdvertiserEndpoints();
+doors.MapAccountEndpoints();
+doors.MapTelemetryEndpoints();
+doors.MapAdEndpoints();
+doors.MapSiteEndpoints();
+doors.MapGoEndpoints();
+doors.MapLeadsEndpoints();
+doors.MapClockEndpoints();
+doors.MapWatchEndpoints();
+doors.MapAlarmEndpoints();
+doors.MapRecentEndpoints();
+doors.MapSavedSearchEndpoints();
+doors.MapSuggestEndpoints();
+doors.MapReadingEndpoints();
+doors.MapPlacesEndpoints();
+doors.MapValueEndpoints();
+doors.MapServiceEndpoints();
+doors.MapCourierEndpoints();
+doors.MapOnCallReplyEndpoints();
+doors.MapPaperEndpoints();
+doors.MapStripeWebhook();
+doors.MapAuthEndpoints();
+doors.MapAdminEndpoints();
 app.Run();
 
 /// <summary>For the integration tests (WebApplicationFactory).</summary>

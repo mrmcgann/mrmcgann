@@ -49,12 +49,14 @@ jobs:
     # (a new copy, or a backup put back because there's no copy, can take hours. It goes on in Google Cloud whether or not this is watching)
     timeout-minutes: 350
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
       - id: auth
-        uses: google-github-actions/auth@v3
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ vars.STATUS_IDENTITY_PROVIDER }}
           service_account: ${{ vars.CITIES_SERVICE_ACCOUNT }}

@@ -66,7 +66,7 @@ export default async function Balances() {
               <tr key={x.id} data-testid={`withdrawal-${x.id}`}>
                 <td><b>{who(x.user_id)}</b></td>
                 <td><b>{money(x.payout, true)}</b><br /><span className="muted">{w.lessFee(money(x.amount, true))}</span></td>
-                <td>{x.name}<br />{w.account(bsb(x.bsb), x.account)}</td>
+                <td>{x.name}<br />{w.bsb(bsb(x.bsb))}{x.account}</td>
                 <td><span style={{ whiteSpace: "nowrap" }}>{when(x.at)}</span></td>
                 <td><span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   <AdminAction action="balance-withdrawal" payload={{ id: x.id, decision: "paid" }} label={w.paid} input={{ name: "note", placeholder: w.paidRef }} tone="blue" />

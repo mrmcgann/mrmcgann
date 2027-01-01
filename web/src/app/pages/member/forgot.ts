@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AUTH_WORDS, PASSWORD_MIN, cleanEmail, codeDigits, emailOk } from '@/lib/authWords';
@@ -44,7 +44,7 @@ const H1 = 'font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-0.05e
             <form (submit)="checkCode($event)" novalidate data-testid="forgot-code">
               <h1 [style]="h1">Check your email.</h1>
               <span class="muted" style="font-size:16px">{{ message() }}</span>
-              <tb-field name="code" label="Code" inputmode="numeric" autocomplete="one-time-code" [maxlength]="6" placeholder="••••••" [error]="err()" [inputStyle]="codeStyle" testid="forgot-code-input" />
+              <tb-field name="code" label="Code" inputmode="numeric" autocomplete="one-time-code" [maxlength]="digits()" [placeholder]="dots()" [error]="err()" [inputStyle]="codeStyle" testid="forgot-code-input" />
               <button class="btn btn-blue" style="height:60px;font-size:18px" [disabled]="busy()">{{ busy() ? 'Checking…' : 'Continue' }}</button>
               <button type="button" class="linkbtn" style="align-self:center;color:var(--muted)" (click)="stage.set('email'); err.set('')">Use a different email</button>
             </form>
@@ -76,6 +76,9 @@ export class ForgotPage {
   readonly check = signal<Check | null>(null);
   readonly email = signal('');
   readonly message = signal('');
+  /** how many digits the code we've sent has: the API says */
+  readonly digits = signal(6);
+  readonly dots = computed(() => '•'.repeat(this.digits()));
   readonly err = signal('');
   readonly busy = signal(false);
 
@@ -92,8 +95,9 @@ export class ForgotPage {
     const email = cleanEmail(new FormData(e.target as HTMLFormElement).get('email'));
     if (!emailOk(email)) { this.err.set(AUTH_WORDS.badEmail); return; }
     return this.run(async () => {
-      const d = await firstValueFrom(this.api.post<{ message?: string }>('/api/auth/forgot', { email }));
+      const d = await firstValueFrom(this.api.post<{ message?: string; digits?: number }>('/api/auth/forgot', { email }));
       this.email.set(email);
+      this.digits.set(d.digits ?? 6);
       this.message.set(d.message || AUTH_WORDS.resetSent.replace('{email}', email));
       this.stage.set('code');
     });
@@ -102,7 +106,7 @@ export class ForgotPage {
   checkCode(e: Event) {
     e.preventDefault();
     const code = codeDigits(new FormData(e.target as HTMLFormElement).get('code'));
-    if (code.length !== 6) { this.err.set(AUTH_WORDS.sixDigits); return; }
+    if (code.length !== this.digits()) { this.err.set(AUTH_WORDS.allDigits.replace('{n}', String(this.digits()))); return; }
     return this.run(async () => {
       const d = await firstValueFrom(this.api.post<{ check?: Check }>('/api/auth/forgot/verify', { email: this.email(), code }));
       if (d?.check) { this.check.set(d.check); this.stage.set('check'); return; }

@@ -13,6 +13,7 @@ import { Site } from '../../core/site';
 import { Staff, saidNote, staffData } from '../../core/staff';
 import { CreatorForm, type StaffCreator } from '../../shared/creator-form';
 import { StaffAction } from '../../shared/staff-action';
+import { Shown } from '../../shared/shown';
 import { StaffState } from '../../shared/staff-state';
 
 interface CreatorDue {
@@ -37,7 +38,7 @@ const anyMoney = (s: CreatorStats | null | undefined) => !!s && (Number(s.pendin
 @Component({
   selector: 'tb-creator-panel',
   host: { style: 'display:contents' },
-  imports: [RouterLink, CreatorForm, StaffAction, StaffState],
+  imports: [RouterLink, CreatorForm, StaffAction, StaffState, Shown],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="admin-card" style="display:flex;flex-direction:column;gap:16px;border-color:var(--blue)" data-testid="creator-detail">
@@ -98,7 +99,7 @@ const anyMoney = (s: CreatorStats | null | undefined) => !!s && (Number(s.pendin
           <span class="hint">{{ w.membersHint }}</span>
           @for (m of d.members; track m.id) {
             <div class="vw-row" [attr.data-testid]="'creator-member-' + m.member_id">
-              <span>{{ name(m) }}&nbsp;<span class="muted">{{ m.email }}</span><br /><span class="muted">{{ w.joinedBy(day(m.created_at), m.via, m.reason) }}</span></span>
+              <span>{{ name(m) }}&nbsp;<span class="muted"><tb-shown [value]="m.email" [about]="m.member_id" what="email" page="creators" /></span><br /><span class="muted">{{ w.joinedBy(day(m.created_at), m.via, m.reason) }}</span></span>
               <tb-staff-action action="creator-detach" [payload]="{ member: m.member_id, creatorId: d.creator.id }" [label]="w.takeOff" tone="bad" [field]="{ name: 'reason', placeholder: w.takeOffWhy }" [testid]="'creator-detach-' + m.member_id" (done)="did(w.takenOff)" />
             </div>
           }

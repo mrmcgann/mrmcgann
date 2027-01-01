@@ -23,7 +23,7 @@ export default async function SalesProblems() {
   const rows = (data || []) as unknown as P[];
   const ids = [...new Set(rows.flatMap((p) => [p.reported_by, p.invoices?.buyer_id].filter(Boolean) as string[]))];
   const { data: people } = ids.length ? await db.from("profiles").select("id, first_name, last_name, mobile").in("id", ids) : { data: [] };
-  const who = (u?: string | null) => { const p = ((people || []) as { id: string; first_name: string | null; last_name: string | null; mobile: string | null }[]).find((x) => x.id === u); return p ? w.person(`${p.first_name || ""} ${p.last_name || ""}`.trim(), p.mobile) : "–"; };
+  const who = (u?: string | null) => { const p = ((people || []) as { id: string; first_name: string | null; last_name: string | null; mobile: string | null }[]).find((x) => x.id === u); return p ? `${`${p.first_name || ""} ${p.last_name || ""}`.trim()} (${p.mobile || w.noMobile})` : "–"; };
   const reason = (r: string) => (FAILED_SALE_REASONS as unknown as [string, string][]).find(([k]) => k === r)?.[1] || r;
   const bans = (p: P) => (p.reason === "no_pay" || p.reason === "pulled_out") && !p.paid;
   const row = (p: P) => (
@@ -31,7 +31,7 @@ export default async function SalesProblems() {
       <span>
         <b>{p.lots?.title}</b> · <Link className="blue" href={`/admin/listings/${p.lot_id}`}>{w.listing(p.lot_id)}</Link> · {p.invoices?.ref} · {money(p.invoices?.price || 0)}
         <br /><span>{reason(p.reason)}{p.note ? `: ${p.note}` : ""}</span>
-        <br /><span className="muted">{w.people(who(p.reported_by), who(p.invoices?.buyer_id), dateTime(p.created_at))}{p.invoices?.due_at ? w.due(dateTime(p.invoices.due_at)) : ""}</span>
+        <br /><span className="muted">{w.seller} {who(p.reported_by)} · {w.buyer} {who(p.invoices?.buyer_id)} · {w.said(dateTime(p.created_at))}{p.invoices?.due_at ? w.due(dateTime(p.invoices.due_at)) : ""}</span>
         {p.invoices?.buyer_says_paid_at && <><br /><b>{w.saysPaid(dateTime(p.invoices.buyer_says_paid_at))}</b></>}
         {p.status === "open" && p.answer === "going_ahead" && <><br /><b>{w.buyerSays(p.answer_note || "")}</b></>}
         {p.status === "open" && p.answer !== "going_ahead" && p.paid && <><br /><span>{w.paid}</span></>}

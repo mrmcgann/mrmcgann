@@ -25,8 +25,8 @@ import { NativeAd } from './native-ad';
       @if (i() === 6 && count() > 7) { <tb-native-ad [ctx]="ctx()" /> }
       @if (i() === 9 && count() > 10) { <tb-ad-slot spot="search" [n]="1" [ctx]="ctx()" /> }
     } @else {
-      @if (i() === 2 && count() > 3) { <tb-ad-slot spot="search" only="phone" [ctx]="ctx()" /> }
-      @if (i() === 5 && count() > 6) { <tb-large-ad only="wide" [ctx]="ctx()" /> }
+      @if (i() === 2 && count() > 3) { <tb-ad-slot spot="search" screen="phone" [ctx]="ctx()" /> }
+      @if (i() === 5 && count() > 6) { <tb-large-ad screen="wide" [ctx]="ctx()" /> }
       @if (i() === 11 && count() > 12) { <tb-native-ad [ctx]="ctx()" /> }
       @if (i() === 17 && count() > 18) { <tb-ad-slot spot="search" [n]="1" [ctx]="ctx()" /> }
     }

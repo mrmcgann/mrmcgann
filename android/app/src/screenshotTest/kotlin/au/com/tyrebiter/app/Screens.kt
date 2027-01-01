@@ -95,8 +95,11 @@ import au.com.tyrebiter.app.data.SafetyModel
 import au.com.tyrebiter.app.data.SavedCards
 import au.com.tyrebiter.app.data.SavedSeen
 import au.com.tyrebiter.app.data.SearchPage
+import au.com.tyrebiter.app.data.SecondStepCheck
+import au.com.tyrebiter.app.data.SecurityChange
 import au.com.tyrebiter.app.data.SecurityFactor
 import au.com.tyrebiter.app.data.SecurityPage
+import au.com.tyrebiter.app.data.SecurityWhere
 import au.com.tyrebiter.app.data.SellerQuestion
 import au.com.tyrebiter.app.data.SellingDays
 import au.com.tyrebiter.app.data.ServiceWays
@@ -152,6 +155,7 @@ import au.com.tyrebiter.app.ui.FileDisputeModel
 import au.com.tyrebiter.app.ui.FilterPanel
 import au.com.tyrebiter.app.ui.FinanceContent
 import au.com.tyrebiter.app.ui.FinanceOfferPanel
+import au.com.tyrebiter.app.ui.FreshCheckBody
 import au.com.tyrebiter.app.ui.Front
 import au.com.tyrebiter.app.ui.HelpContent
 import au.com.tyrebiter.app.ui.InsideHow
@@ -1752,12 +1756,12 @@ fun InsurancePreview() = Frame(Tab.Discover, shopping) {
 }
 
 /**
- * Log-in and security as Tia would see it with a passkey and codes by WhatsApp, her passkey asked for first, changes
- * open (the emailed code entered).
+ * Log-in and security as Tia would see it with a passkey and codes by WhatsApp, her passkey asked for first, logged in on her phone and
+ * her computer.
  */
 @PreviewTest
-@Preview(name = "Log-in and security", widthDp = 412, heightDp = 2000, showBackground = true)
-@Preview(name = "Log-in and security, at night", widthDp = 412, heightDp = 2000, showBackground = true, uiMode = NIGHT)
+@Preview(name = "Log-in and security", widthDp = 412, heightDp = 2700, showBackground = true)
+@Preview(name = "Log-in and security, at night", widthDp = 412, heightDp = 2700, showBackground = true, uiMode = NIGHT)
 @Composable
 fun SecurityPreview() = Frame(Tab.Account, shopping, me()) {
     val page = SecurityPage(
@@ -1765,9 +1769,34 @@ fun SecurityPreview() = Frame(Tab.Account, shopping, me()) {
             SecurityFactor("f1", "passkey", "Pixel 9", true, "2026-12-19T01:00:00Z", "2026-12-19T05:30:00Z"),
             SecurityFactor("f2", "sms", "WhatsApp", true, "2026-12-19T01:05:00Z", null, "•••• ••• 678", "whatsapp", true),
         ),
-        recoveryLeft = 9, manage = true, email = "tia@example.com", first = "passkey", whatsApp = true,
+        recoveryLeft = 9, email = "tia@example.com", first = "passkey", whatsApp = true,
+        sessions = listOf(
+            SecurityWhere("s1", "the Tyrebiter app on Android", "QLD", "2026-12-19T01:00:00Z", "2026-12-19T05:40:00Z", here = true),
+            SecurityWhere("s2", "Chrome on Mac", "QLD", "2026-11-30T01:00:00Z", "2026-12-18T09:12:00Z"),
+        ),
+        changes = listOf(
+            SecurityChange("step_added", "A passkey", "the Tyrebiter app on Android", "QLD", "2026-12-19T01:00:00Z"),
+            SecurityChange("mobile", "•••• ••• 678", "Chrome on Mac", "QLD", "2026-12-02T03:20:00Z"),
+        ),
     )
     SecurityContent(page, SecurityState(), shared, false, null, SecurityActions(addPasskey = {}))
+}
+
+/** Showing it's you again before something that matters is changed: the code that's gone to their mobile. */
+@PreviewTest
+@Preview(name = "Check it's you, before a change", widthDp = 412, heightDp = 760, showBackground = true)
+@Composable
+fun FreshCheckPreview() {
+    val session = remember { MemberSession(api).also { it.show(me()) } }
+    CompositionLocalProvider(LocalMember provides session) {
+        TyrebiterTheme {
+            Raised {
+                SheetPage("${shared.words.label("checkTitle")}.", {}) {
+                    FreshCheckBody(SecondStepCheck("t1", listOf("sms", "recovery"), "•••• ••• 678", "whatsapp", listOf("whatsapp", "sms")), null, shared, {}, {}) {}
+                }
+            }
+        }
+    }
 }
 
 /** While couriers can be booked (migration 162). */

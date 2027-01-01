@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Tyrebiter.Api.Data;
@@ -16,7 +15,6 @@ namespace Tyrebiter.Api.Endpoints;
 /// </summary>
 public static class SiteEndpoints
 {
-    private static readonly Regex EmailShape = JsRegex.Create(@"^\S+@\S+\.\S+$");
 
     public static void MapSiteEndpoints(this IEndpointRouteBuilder app)
     {
@@ -123,7 +121,7 @@ public static class SiteEndpoints
         var from = Cut(Js.Trim(Or(b["email"])), 200);
         var topic = Cut(Js.Truthy(b["topic"]) ? Js.String(b["topic"]) : "General", 60);
         var message = Cut(Js.Trim(Or(b["message"])), 4000);
-        if (name.Length == 0 || !EmailShape.IsMatch(from) || message.Length < 10) return Members.Fail("Please add your name, a valid email and a message.");
+        if (name.Length == 0 || !AuthWords.EmailOk(from) || message.Length < 10) return Members.Fail("Please add your name, a valid email and a message.");
         if (!await limits.AllowAsync($"contact:{Limits.ClientIp(ctx)}", 5, 3600)) return Members.Fail("Too many messages. Please call us instead.", 429);
         try
         {

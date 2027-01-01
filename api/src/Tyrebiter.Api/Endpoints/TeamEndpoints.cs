@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
 
@@ -102,12 +103,15 @@ public static class TeamEndpoints
             switch (op)
             {
                 case "invite":
+                    if (await Fresh.FirstAsync(ctx) is { } first) return first;
                     if (!await limits.AllowAsync($"team-invite:{who.UserId}", 30, 3600)) return Members.Fail("Too many invitations in an hour. Try again soon.", 429);
                     answer = await db.ScalarAsync(who, "select dealer_team_invite($1, $2)::text",
                         [Js.Slice(b.TextOrEmpty("email"), 300), Js.Slice(b.TextOrEmpty("role"), 20)], ctx.RequestAborted);
                     break;
                 case "role" or "remove" or "again" or "cancel":
                     if (Id(b) is not { } id) return Members.Fail("Choose who on the team.");
+                    // (more than they could do before; taking somebody off is never held up)
+                    if (op == "role" && await Fresh.FirstAsync(ctx) is { } check) return check;
                     answer = await db.ScalarAsync(who, "select dealer_team_change($1, $2, $3)::text",
                         [id, op, op == "role" ? Js.Slice(b.TextOrEmpty("role"), 20) : null], ctx.RequestAborted);
                     break;

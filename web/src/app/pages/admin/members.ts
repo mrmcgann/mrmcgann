@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
-import { dateTime, maskMobile, money } from '@/lib/format';
+import { dateTime, money } from '@/lib/format';
 import { RISK_PAGE, riskReasonLine, type RiskBrief } from '@/lib/riskWords';
 import { MEMBERS_PAGE } from '@/lib/staffWords';
 import { NOTES_WORDS } from '@/lib/noteWords';
@@ -65,7 +65,7 @@ export interface StaffMember {
                   @if (p.risk; as rk) { &nbsp;<tb-risk-chip [risk]="rk" testid="member-risk" /> @if (rk.top) { <br /><span class="muted" style="font-size:13px">{{ top(rk.top) }}</span> } }
                   @if (p.notes) { <br /><span class="muted" style="font-size:13px" data-testid="member-notes">{{ nw.listCount(p.notes) }}</span> }
                   @if (p.suspended && p.suspended_reason) { <br /><span class="errmsg" style="font-size:13px">{{ p.suspended_reason }}</span> }
-                  <br /><span class="muted">{{ p.email }}<br />{{ mobile(p.mobile) }}</span></td>
+                  <br /><span class="muted">{{ p.email }}<br />{{ p.mobile || '' }}</span></td>
                 <td>{{ w.memberName(p.member_name) }}<br /><span class="muted">{{ w.mobile(p.mobile_verified) }} · {{ p.authenticated_at ? w.authenticated(when(p.authenticated_at)) : w.notAuthenticated }}</span></td>
                 <td><b>{{ money(p.balance, true) }}</b></td>
                 <td>{{ when(p.created_at) }}</td>
@@ -104,7 +104,6 @@ export class AdminMembersPage {
   readonly notice = signal<string | null>(null);
   readonly money = (n: number | null | undefined, cents = false) => money(n, cents);
   readonly when = dateTime;
-  readonly mobile = maskMobile;
 
   constructor() {
     privatePage(`${MEMBERS_PAGE.title} · Admin`);

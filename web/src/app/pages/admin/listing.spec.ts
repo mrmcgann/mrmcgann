@@ -21,7 +21,7 @@ const listing = (more: Partial<StaffListing> = {}, lot: Record<string, unknown> 
     fees: { pay_mode: 'direct' }, start_price: 12000, current_bid: 0, bid_count: 0, ends_at: '2027-01-08T09:00:00Z', package: 'standard', extras: [], views: 40, take: 'Serviced on time.',
     published_at: '2026-12-20T01:00:00Z', ...lot,
   },
-  private: { reserve_price: 12000, withdrawn_reason: null, withdrawn_by: null },
+  private: { reserve_price: null, reserve_hidden: true, withdrawn_reason: null, withdrawn_by: null },
   seller: { ...person('Enid', 'Entwistle'), id: 'seller-1', email: 'enid@example.com', mobile: '0491570110', member_name: 'enidscars', authenticated_at: '2026-12-01T00:00:00Z',
     suspended: false, balance: 231, listed_year: 1, store: null },
   photos: [],
@@ -307,7 +307,7 @@ describe("a listing for staff: its hotspots (migration 144)", () => {
 
 describe('a listing for staff: each tool is its role\'s (migration 128)', () => {
   it('shows customer support correcting and giving, never taking down, refunding or removing bids', async () => {
-    const live = listing({ bidders: [{ user_id: 'b-1', first_name: 'Bea', last_name: 'Bidder', email: 'bea@example.com', mobile: null, member_name: 'bea', max: 12500, leading: true } as never],
+    const live = listing({ bidders: [{ user_id: 'b-1', first_name: 'Bea', last_name: 'Bidder', email: 'bea@example.com', mobile: null, member_name: 'bea', bid: 12500, leading: true } as never],
       reports: [{ id: 5, type: 'scam', email: 'r@example.com', details: 'Looks off', status: 'open', created_at: '2026-12-21T00:00:00Z' } as never] }, { youtube: 'dQw4w9WgXcQ' });
     let r = await open([live], {}, [checksOf()]);
     expect(['take-down', 'video-off', 'remove-bids', 'check-fine'].map((id) => !!r.q(id))).toEqual([true, true, true, true]);

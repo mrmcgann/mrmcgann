@@ -3,6 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
+import type { LocksData } from '@/lib/alarmWords';
 import { dateTime, money } from '@/lib/format';
 import { PRICE_WAYS } from '@/lib/priceWays';
 import { MEMBERS_PAGE } from '@/lib/staffWords';
@@ -17,11 +18,17 @@ import { Staff, saidNote, staffData } from '../../core/staff';
 import { RiskChip } from '../../shared/risk-chip';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
+import { Shown } from '../../shared/shown';
+import { LostEmail, type AccountLift } from './lost-email';
+import { LOOKS, staffHas } from '@/lib/staffRoles';
+import { MemberLocks } from './member-locks';
 import { MemberNotes } from './member-notes';
 import { FeeRefunds, type FeeRefundsData } from '../../shared/fee-refunds';
 import { PRICE_TESTS_PAGE, brisbaneDayOf, type PriceTestState } from '@/lib/priceTests';
 import { priceDay } from '@/lib/staffWords';
 
+/** Once somebody on the team looked at them (admin_staff_looks(), migration 182). */
+export interface StaffLook { at: string; who: string | null; kind: string; page: string; what: string | null }
 type Someone = { id: string; name: string | null; member_name: string | null } | null;
 /** admin_member() (migration 99): a member's history for our team. */
 export interface StaffMemberHistory {
@@ -34,7 +41,7 @@ export interface StaffMemberHistory {
   patterns: { id: number; kind: string; status: 'open' | 'cleared'; as: 'member' | 'other'; member: Someone; other: Someone; facts: Record<string, unknown>;
     opened_at: string; evidence_at: string; cleared_at: string | null; cleared_by: string | null; cleared_note: string | null }[];
   listings: { id: number; title: string; status: string; method: string; created_at: string; ends_at: string | null; bids: number | null; price: number | null }[];
-  bids: { lot: number; title: string; status: string; max: number | null; at: string; removed: boolean; won: boolean; seller: Someone }[];
+  bids: { lot: number; title: string; status: string; bid: number | null; at: string; removed: boolean; won: boolean; seller: Someone }[];
   purchases: { id: string; ref: string | null; lot: number; title: string; price: number; status: string; created_at: string }[];
   sales: { id: string; ref: string | null; lot: number; title: string; price: number; status: string; created_at: string }[];
   topups: { id: number; amount: number; method: string; status: string; at: string; card_brand: string | null; card_last4: string | null; card_country: string | null }[];
@@ -56,6 +63,12 @@ export interface StaffMemberHistory {
   saved?: (SavedCard & { country: string | null })[];
   /** their AutoPay (migration 133: admin_member_autopay()) */
   autopay?: StaffAutoPay | null;
+  /** who on the team has looked at them (owners and trust & safety are given it: migration 182) */
+  looks?: StaffLook[];
+  /** their account on its way to another email address, or their second steps coming off (migration 181) */
+  lift?: AccountLift | null;
+  /** each time they've told us a change to their account wasn't them, and whether it's locked now (migration 184: admin_account_locks()) */
+  locks?: LocksData | null;
   /** the fees we took from them, what's left of each, and the refunds (migration 142: admin_fees()) */
   fee_refunds?: FeeRefundsData | null;
   /** the price tests they saw or were told of, and those planned or running they're in (migration 145: admin_member_price_tests()) */
@@ -93,7 +106,7 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
  */
 @Component({
   selector: 'tb-admin-member',
-  imports: [RouterLink, RiskChip, StaffAction, StaffState, MemberNotes, FeeRefunds],
+  imports: [RouterLink, RiskChip, StaffAction, StaffState, MemberNotes, MemberLocks, FeeRefunds, Shown, LostEmail],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .mh-head { display: flex; flex-direction: column; gap: 10px; }
@@ -116,7 +129,7 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
           @if (d.profile.deleted_at) { <span class="tag" style="background:var(--panel)">{{ w.deleted }}</span> }
           @if (d.profile.suspended && !d.profile.deleted_at) { <span class="tag" style="background:var(--berry)" data-testid="admin-member-closed">{{ w.closed(d.profile.suspended_reason) }}</span> }
         </span>
-        <span class="muted">{{ d.profile.email }} · {{ w.mobile(d.profile.mobile, d.profile.mobile_verified) }} · {{ w.memberName(d.profile.member_name) }}</span>
+        <span class="muted"><tb-shown [value]="d.profile.email" [about]="d.profile.id" what="email" />&nbsp;·&nbsp;@if (d.profile.mobile) {<tb-shown [value]="d.profile.mobile" [about]="d.profile.id" what="mobile" />{{ d.profile.mobile_verified ? '' : ' ' + w.notChecked }}} @else {{{ w.noMobile }}}@if (!d.profile.deleted_at) {&nbsp;·&nbsp;<tb-shown [value]="where(d)" [about]="d.profile.id" what="address" />} · {{ w.memberName(d.profile.member_name) }}</span>
         <span class="muted">{{ w.joined(when(d.profile.created_at)) }} · {{ w.authenticated(d.profile.authenticated_at ? when(d.profile.authenticated_at) : null) }}
           · {{ w.balance(money(d.profile.balance, true)) }} · {{ w.feedback(d.feedback.positive, d.feedback.neutral, d.feedback.negative) }}</span>
         @for (n of pinned(d); track n.id) {
@@ -150,6 +163,10 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
           </details>
         </div>
       }
+
+      @if (d.locks; as k) { @if (!d.profile.deleted_at && (k.items.length || staff.can('account-lock'))) { <tb-member-locks [user]="d.profile.id" [of]="k" [picked]="lock()" /> } }
+
+      @if (d.lift || staff.can('account-email')) { <tb-lost-email [userId]="d.profile.id" [lift]="d.lift ?? null" [deleted]="!!d.profile.deleted_at" (changed)="after($event)" /> }
 
       <tb-member-notes [userId]="d.profile.id" [notes]="d.notes ?? []" [deleted]="!!d.profile.deleted_at" (changed)="after($event)" />
 
@@ -248,7 +265,7 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px;overflow-x:auto" data-testid="admin-member-trading">
         <h2 style="font-size:22px;font-weight:800">{{ w.bids }}</h2>
         @for (b of d.bids; track $index) {
-          <span><a class="blue" [routerLink]="['/admin/listings', b.lot]">{{ b.title }}</a> · {{ money(b.max) }}
+          <span><a class="blue" [routerLink]="['/admin/listings', b.lot]">{{ b.title }}</a> · {{ b.bid ? money(b.bid) : w.noBid }}
             @if (b.seller) { · <a class="blue" [routerLink]="['/admin/users', b.seller.id]">{{ someone(b.seller) }}</a> }
             @if (b.won) { · <b>{{ w.won }}</b> } @if (b.removed) { · {{ w.removed }} } · <span class="muted">{{ when(b.at) }}</span></span>
         } @empty { <span class="muted">{{ w.none }}</span> }
@@ -271,6 +288,15 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
         <p class="hint" style="margin:0">{{ w.latest }}</p>
       </div>
 
+      @if (seesLooks()) {
+        <div class="admin-card" style="display:flex;flex-direction:column;gap:8px" data-testid="admin-member-looks">
+          <h2 style="font-size:22px;font-weight:800">{{ lw.title }}</h2>
+          <p class="hint" style="margin:0">{{ lw.lede }}</p>
+          @for (x of d.looks ?? []; track $index) { <span>{{ lw.line(x) }} · <span class="muted">{{ when(x.at) }}</span></span> }
+          @empty { <span class="muted">{{ lw.none }}</span> }
+        </div>
+      }
+
       <div class="admin-card" style="display:flex;flex-direction:column;gap:8px" data-testid="admin-member-audit">
         <h2 style="font-size:22px;font-weight:800">{{ w.audit }}</h2>
         @for (a of d.audit; track $index) { <span>{{ a.action }} · {{ a.outcome }} · {{ a.by }} · <span class="muted">{{ when(a.at) }}</span></span> }
@@ -292,9 +318,16 @@ export class AdminMemberPage {
   readonly rw = RISK_PAGE;
   readonly cash = CASHOUT_WORDS;
   readonly nw = NOTES_WORDS;
+  readonly lw = LOOKS;
+  /** owners and trust & safety see who's looked */
+  readonly seesLooks = computed(() => staffHas(this.staff.roles(), ['safety']));
   readonly id = computed(() => this.params()?.get('id') ?? '');
   /** opened from the queue: that pattern, picked out */
   readonly picked = computed(() => this.query()?.get('pattern') ?? '');
+  /** or that time they told us something wasn't them */
+  readonly lock = computed(() => this.query()?.get('lock') ?? '');
+  /** where they live, until it's asked for: the street hidden, the suburb not */
+  where(d: StaffMemberHistory): string { return ['•••', [d.profile.suburb, d.profile.state].filter(Boolean).join(' ')].filter(Boolean).join(', '); }
   readonly missing = signal(false);
   readonly notice = signal<string | null>(null);
   readonly one = staffData(async () => {

@@ -9,6 +9,8 @@
 //
 // What it did is in each answer: X-Edge says "kept", "kept, being renewed", "asked", "old copy" or "our page". It forgets
 // everything it's kept when it's told to:  curl -X PURGE 127.0.0.1:8090/
+//
+// The whole site's shut and opened by hand as the list Fastly keeps would (docs/break-in.md):  curl -X SHUT 127.0.0.1:8090/yes   (or /no)
 import http from 'node:http';
 import fs from 'node:fs';
 
@@ -19,6 +21,16 @@ const page = fs.readFileSync(new URL('../../infra/trouble.html', import.meta.url
 const words = tf.match(/synthetic \{"(\{ "error".*? \})"\};/)[1];
 const seconds = (name) => Number(tf.match(new RegExp(`name\\s+= "${name}"\\n\\s+address[\\s\\S]*?first_byte_timeout\\s+= (\\d+)`))[1]);
 const WAIT = { api: seconds('api'), web: seconds('web'), live: seconds('live'), old: Number(tf.match(/bereq\.first_byte_timeout = (\d+)s/)[1]) * 1000 };
+
+// the edge's first rules: how something may be asked for, what's never a script, and what nobody may say about themselves
+const METHODS = new RegExp(/req\.method !~ "([^"]+)"/.exec(tf)[1]), SITE_FILE = new RegExp(/site_file = "([^"]+)"/.exec(tf)[1].replaceAll('\\\\', '\\'));
+const AS_SCRIPT = new RegExp(/Sec-Fetch-Dest ~ "([^"]+)"/.exec(tf)[1]);
+const NOT_THEIRS = [...tf.matchAll(/unset req\.http\.((?!X-Fastly)[A-Za-z-]+);/g)].map((m) => m[1].toLowerCase());
+const COMES_THROUGH = new RegExp(/table\.lookup\(doors, "shut", "no"\) == "yes" && req\.url\.path !~ "([^"]+)"/.exec(tf)[1]);
+// (and what every answer says, whoever's it is: keep to https from now on)
+const KEEP_TO_HTTPS = /destination = "http\.Strict-Transport-Security"\s+source\s+= "\\"([^"\\]+)\\""/.exec(tf)[1];
+let shut = false;
+const refuse = (res, status) => res.writeHead(status, { 'x-tyrebiter': 'edge', 'x-edge': 'refused', 'cache-control': 'no-store', 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff' }).end();
 
 const CITIES = JSON.parse(process.env.CITIES || 'null'); // { sydney: { api, web, live }, melbourne: { … } }
 let inCharge = CITIES && Object.keys(CITIES)[0];
@@ -31,7 +43,7 @@ const number = (from, name) => Number(new RegExp(`(?:^|[,\\s])${name}=(\\d+)`).e
 function origin(req, body, wait) {
   const to = /^\/api\/live(\?|$)/.test(req.url) ? 'live' : /^\/(api|go|c)\//.test(req.url) ? 'api' : 'web';
   return new Promise((ok, no) => {
-    const headers = { ...req.headers, 'x-forwarded-proto': 'http', 'x-forwarded-host': req.headers.host, 'x-received': String(req.received), ...(SECRET ? { 'x-edge-secret': SECRET } : {}) };
+    const headers = { ...req.headers, 'x-forwarded-proto': process.env.PROTO || 'http', 'x-forwarded-host': req.headers.host, 'x-received': String(req.received), ...(SECRET ? { 'x-edge-secret': SECRET } : {}) };
     const up = http.request({ ...(CITIES ? at(CITIES[inCharge][to]) : { api: API, web: WEB, live: LIVE }[to]), path: req.url, method: req.method, headers }, (r) => {
       clearTimeout(late);
       const parts = [];
@@ -79,12 +91,28 @@ function ask(req, key, wait) {
 // (a real one's in no hurry to close a connection, and whoever's here isn't a browser, which asks again by itself when one's closed as it's used)
 http.createServer({ keepAliveTimeout: 620_000 }, async (req, res) => {
   req.received = Date.now();
+  res.setHeader('strict-transport-security', KEEP_TO_HTTPS);
   if (req.method === 'PURGE') return kept.clear(), res.end('forgotten\n');
   if (req.method === 'MOVE') {
     const to = Object.keys(CITIES ?? {}).find((c) => req.url === `/${c}`);
     if (to) inCharge = to;
     return res.writeHead(to ? 204 : 404).end();
   }
+  // (the whole site shut by hand, and opened)
+  if (req.method === 'LOCK' || req.method === 'UNLOCK') {
+    shut = req.method === 'LOCK';
+    return res.writeHead(204).end();
+  }
+  // (what nobody may ask for: strict_recv)
+  const path = req.url.split('?')[0];
+  if (!METHODS.test(req.method)) return refuse(res, 405);
+  if (AS_SCRIPT.test(req.headers['sec-fetch-dest'] || '') && !SITE_FILE.test(path)) return refuse(res, 404);
+  if (shut && !COMES_THROUGH.test(path)) return away(res, req);
+  for (const h of NOT_THEIRS) delete req.headers[h];
+  // (where somebody is, which the real edge knows for itself: here whoever's in front of this says it, "AU/QLD")
+  const [country, region] = String(req.headers['x-seen-from'] ?? '').split('/');
+  delete req.headers['x-seen-from'];
+  if (country) Object.assign(req.headers, { 'x-geo-country': country }, region ? { 'x-geo-region': region } : {});
   const parts = [];
   for await (const d of req) parts.push(d);
   const get = req.method === 'GET' || req.method === 'HEAD';

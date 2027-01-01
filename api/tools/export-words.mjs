@@ -328,10 +328,10 @@ const jpegs = [
 const chunk = (type, data) => [(data.length >>> 24) & 255, (data.length >> 16) & 255, (data.length >> 8) & 255, data.length & 255, ...bytes(type), ...data, 1, 2, 3, 4];
 const pngHead = [0x89, ...bytes('PNG\r\n\x1a\n')];
 const pngs = [
-  [...pngHead, ...chunk('IHDR', Array(13).fill(1)), ...chunk('tEXt', bytes('Location\0Paddington')), ...chunk('eXIf', bytes('MM\0*GPS')), ...chunk('tIME', [7, 234, 12, 13, 1, 2, 3]),
+  [...pngHead, ...chunk('IHDR', [0, 0, 1, 1, 0, 0, 1, 1, 8, 2, 0, 0, 0]), ...chunk('tEXt', bytes('Location\0Paddington')), ...chunk('eXIf', bytes('MM\0*GPS')), ...chunk('tIME', [7, 234, 12, 13, 1, 2, 3]),
     ...chunk('iTXt', bytes('Author\0\0\0\0\0Sam')), ...chunk('prVW', [9, 9]), ...chunk('pHYs', Array(9).fill(2)), ...chunk('IDAT', [5, 6, 7]), ...chunk('IEND', []), 9, 9],
-  [...pngHead, ...chunk('IHDR', Array(13).fill(1)), ...chunk('IDAT', [5])],
-  [...pngHead, ...chunk('IHDR', Array(13).fill(1)).slice(0, 10)],
+  [...pngHead, ...chunk('IHDR', [0, 0, 1, 1, 0, 0, 1, 1, 8, 2, 0, 0, 0]), ...chunk('IDAT', [5])],
+  [...pngHead, ...chunk('IHDR', [0, 0, 1, 1, 0, 0, 1, 1, 8, 2, 0, 0, 0]).slice(0, 10)],
 ];
 const le = (n) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
 const wchunk = (type, data) => [...bytes(type), ...le(data.length), ...data, ...(data.length % 2 ? [0] : [])];
@@ -670,6 +670,12 @@ const outboxRows = [['ending', 'u1', '/lot/12'], ['outbid', 'u2', null], ['won',
   [null, 'Stella Parts is offering you the NGK spark plug BKR6E for $35 each (3 to sell), until Thu 31st Dec, 9:05am Perth time. Each member who accepts chooses how many, while there are some left.'],
 ].map(([user_id, body], i) => ({
   id: 500 + i, user_id, channel: 'email', to_addr: 'bidder@example.com', kind: 'fixed_offer', title: 'A Fixed Price Offer on the Holden VN bonnet', body, link: '/lot/10836', meta: {},
+})), [
+  // somebody else's words (migration 185): the last line says so, unless we send them for a business, which the email says already
+  ['chat', '/dealer/chat?c=7', {}], ['chat', '/account/chats/7', { email_extra: 'Sent by Tyrebiter for Stella Motors Pty Ltd, ABN 51 824 753 556.' }], ['question', '/lot/10599#questions', {}],
+  ['seller', '/lot/10599', { reply_to: 'tom@x.au' }], ['seller', '/sell/dashboard', { reply_to: 'tom@x.au' }], ['dealer_reply', '/lot/10599', { reply_to: 'sales@x.au', from_name: 'Stella Motors' }],
+].map(([kind, link, meta], i) => ({
+  id: 700 + i, user_id: 'u' + i, channel: 'email', to_addr: 'member@example.com', kind, title: 'About the 2015 Mazda 3', body: 'Tom wrote: "Is it still for sale?"', link, meta,
 })), [
   // Listings you might like by email (migration 135): its cards after the first paragraph, "See more you might like", and
   // the opt-out link; cards that aren't a list, and an email with none

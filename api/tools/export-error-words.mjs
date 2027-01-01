@@ -21,10 +21,10 @@ const read = (p) => fs.readFileSync(new URL(p, root), 'utf8');
 // the codes whose words carry amounts or a reason: written in C# (api/src/Tyrebiter.Api/Words/ErrorWords.cs)
 const SPECIAL = {
   friendly: ['too_low', 'offer_not_higher', 'deposit_short', 'withdraw_too_much', 'not_ready',
-    'topup_min', 'topup_max', 'withdrawal_min', 'withdrawal_over', 'balance_short', 'not_authenticated', 'edit_fee', 'autopay_owe', 'autopay_over'],
+    'topup_min', 'topup_max', 'withdrawal_min', 'withdrawal_over', 'withdrawal_waiting', 'balance_short', 'not_authenticated', 'edit_fee', 'autopay_owe', 'autopay_over'],
   marketplace: ['not_due'],
   balance: ['not_authenticated', 'topup_min', 'topup_max', 'topup_busy', 'bad_method', 'balance_short', 'withdrawal_min', 'withdrawal_over', 'withdrawal_open', 'withdrawal_closed',
-    'autopay_owe', 'autopay_over'],
+    'withdrawal_waiting', 'autopay_owe', 'autopay_over'],
 };
 
 const codes = new Set();

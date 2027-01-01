@@ -172,6 +172,7 @@ export interface StaffConnection {
           @if (s.locations?.length) {
             <tb-staff-action action="location-out" [payload]="{ id: s.id }" [label]="w.locationOut" tone="bad" [field]="{ name: 'note', placeholder: w.locationOutWhy }" testid="store-location-out" (done)="after($event)" />
           }
+          <tb-staff-action action="store-name" [payload]="{ id: s.id }" [label]="w.newName" tone="soft" [field]="{ name: 'name', placeholder: w.newNameWhat }" testid="store-new-name" (done)="after($event)" />
           @if (pinOf(s)) {
             <tb-staff-action action="store-pin-off" [payload]="{ id: s.id }" [label]="w.pinOff" tone="bad" [field]="{ name: 'note', placeholder: w.pinOffWhy }" testid="store-pin-off" (done)="after($event)" />
           }

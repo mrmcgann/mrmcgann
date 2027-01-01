@@ -59,11 +59,11 @@ afterEach(() => {
   delete (window as { matchMedia?: unknown }).matchMedia;
 });
 
-async function mount(answer: object, ctx: object | null = page, only: 'wide' | null = null) {
+async function mount(answer: object, ctx: object | null = page, screen: 'wide' | null = null) {
   TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
   const f = TestBed.createComponent(LargeAd);
   f.componentRef.setInput('ctx', ctx);
-  f.componentRef.setInput('only', only);
+  f.componentRef.setInput('screen', screen);
   const http = TestBed.inject(HttpTestingController);
   http.expectOne((r) => r.url.endsWith('/api/ads')).flush(answer);
   await f.whenStable();

@@ -53,6 +53,27 @@ describe('the balance with AutoPay (migration 133)', () => {
   });
 });
 
+describe('the balance: a cash-out that waits (migration 181)', () => {
+  const out = { id: 4, amount: 30, fee: 4.1, payout: 25.9, status: 'requested', account: '•••678', at: '2027-01-02T00:00:00Z', paid_at: null };
+  const soon = () => new Date(Date.now() + 2 * 86400e3).toISOString();
+
+  it("says until when and why, and that we're checking it while it's held", async () => {
+    const { q, settle } = open(balance({ balance: 0, withdrawals: [{ ...out, wait_until: soon(), wait_why: 'reset', held: true }] }));
+    await settle();
+    const t = q('withdrawal-open')!.textContent!;
+    expect(t).toContain('$25.90 on its way to the account ending 678.');
+    expect(t).toContain("We're checking it before we pay it, and we've told you why.");
+    expect(t).toMatch(/It can be paid from \d+:\d\d[ap]m on \w+day \d+ \w+, Brisbane time\. Your password was reset with a code we emailed, and after a change like that money waits three days/);
+  });
+
+  it('says nothing more for one on its way as usual', async () => {
+    const { q, settle } = open(balance({ balance: 0, withdrawals: [{ ...out, wait_until: null, wait_why: null, held: false }] }));
+    await settle();
+    expect(q('withdrawal-open')).not.toBeNull();
+    expect(q('withdrawal-waits')).toBeNull();
+  });
+});
+
 describe('the balance: refunds of our fees (migration 142)', () => {
   it('lists each, where it went, why, and its adjustment note or GST receipt', async () => {
     const { q, settle } = open(balance(), [

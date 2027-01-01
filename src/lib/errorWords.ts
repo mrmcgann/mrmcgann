@@ -89,6 +89,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("refund_live")) return say("Only the fees of a listing that never went live, or that we took down, can be refunded.");
   if (m.includes("nothing_to_refund")) return say("There's no fee to refund on that listing.");
   if (m.includes("reason_needed")) return say("Say why, in a few words.");
+  // every cash-out's stopped for now (migration 184: Admin → Alarms)
+  if (m.includes("cashouts_shut")) return say(HELD.cashouts);
   // patterns (migration 99): a cash-out held while we look into it
   if (m.includes("withdrawal_held")) return say("That cash-out is held already: pay it or cancel it once you've looked into it.");
   // the money ledger (migration 71): Admin → Money
@@ -201,6 +203,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     "watch_offer_soon",
     // a business's standard subtitle and text for every listing (migration 86), and a listing's own words (migration 112)
     "listing_text", "listing_words",
+    // a store's name, and our team changing one (migration 185)
+    "store_name",
     // a business's dealer services (migration 107), its top picks (migration 108), its other locations (migration 109) and
     // the makes it's an authorised dealer for (migration 111)
     "dealer_services", "top_picks", "store_locations", "store_makes",
@@ -241,7 +245,7 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     // ads in the apps (migration 121): reporting an ad, and our team saying it looks fine or taking it down
     "ad_complaint",
     // staff roles (migration 128): who's on the team and what each can do, changed by an owner
-    "staff",
+    "staff", "two_people",
     // Fixed Price Offers (migration 131): sending one, answering it, asking for one, and what waits while one is open
     "fixed_offer", "fixed_offer_open",
     // offers on an open listing (migration 150)
@@ -252,6 +256,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     "car_ratings",
     // staff notes on a member (migration 129): writing, pinning and removing one
     "member_note",
+    // alarms, the doors our team can shut, and locking one account (migration 184)
+    "security_alarm", "security_door", "account_lock",
     // saved cards (migration 132): saving one, paying with one, and removing one
     "saved_card",
     // AutoPay (migration 133): turning it on, changing its card, turning it off, and its charges
@@ -287,10 +293,12 @@ export function errorWords(message: string | undefined): { text: string; unexpec
   if (m.includes("no_bids")) return say("That member hasn't bid on this listing.");
   if (m.includes("reason_required")) return say("Give a reason. It's sent to the bidder and kept on record.");
   if (m.includes("end_reason")) return say("Say whether it's sold or no longer for sale.");
+  // (last of them, so a code that says what wasn't found has had its say)
+  if (/(^|[^a-z_])not_found/.test(m)) return say("We couldn't find that in your account.");
   // Anything else wasn't expected (a database change not applied, a bug): record it for Admin → Site health.
   // Not the engine's own answers (codes like "media_limit" or "reserve_locked:…"), and not bad input someone typed or
   // sent (a word where a number goes): those are expected, not the site breaking.
-  if (m && !/^[a-z][a-z_]+(:|$)/.test(m.trim()) && !/invalid input syntax|invalid input value|out of range|value too long|violates check constraint|malformed|JSON object requested, multiple \(or no\) rows|Results contain 0 rows/i.test(m)) {
+  if (m && !/^[a-z][a-z_]+(:|$)/.test(m.trim()) && !/invalid input syntax|invalid input value|out of range|value too long|violates check constraint|malformed|unsupported Unicode escape sequence|invalid byte sequence|JSON object requested, multiple \(or no\) rows|Results contain 0 rows/i.test(m)) {
     return { text: "Something went wrong. Please try again.", unexpected: true };
   }
   return say("Something went wrong. Please try again.");
@@ -311,8 +319,18 @@ export const ONCE = {
 /** The database is too busy to answer, or can't be reached for a moment: nothing's wrong with what was asked (503). */
 export const BUSY = "Tyrebiter is very busy right now. Try again in a moment.";
 
+/** One machine asking for more in a minute than anybody reads is held to a pace (429): a person who's told so was behind the same address as one. Their page asks again by itself. */
+export const TOO_FAST = "You've asked for a lot in the last minute. Wait a moment, then try again.";
+
 /** Everyone's being moved to the other city (migration 179): pages are still there to look at, but nothing's taken for a minute or two (503). */
 export const MOVING = "Tyrebiter is switching to its backup system. Give it a minute or two, then try again.";
+
+/** Something's been shut by our team while they look into it (Admin → Alarms; migration 184): what was asked is refused, and nothing's wrong with it (423). */
+export const HELD = {
+  changes: "Tyrebiter isn't taking anything new just now. We're looking into something, and we'd rather be careful. Nothing of yours has changed, and auctions wait. Try again a little later.",
+  software: "Tyrebiter isn't taking requests from other software just now. We're looking into something. Nothing of yours has changed. Try again in an hour.",
+  cashouts: "We're not paying any cash-outs just now while we look into something. Your money's still on your balance, and it's safe. Try again tomorrow.",
+} as const;
 
 /** "deposit_short:<needed>:<free>" from the engine: the bidding deposit doesn't cover this amount. */
 export function depositShort(message?: string): { need: number; have: number } | null {

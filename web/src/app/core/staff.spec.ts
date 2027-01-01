@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Staff, saidNote, staffData } from './staff';
 
@@ -70,11 +70,28 @@ describe('Staff.door', () => {
   });
 });
 
+describe("the door, once we sign members in ourselves (migration 182)", () => {
+  it('wants a passkey, says where theirs is up to, and lets them in once it has been used', async () => {
+    const { s, http, went } = staff();
+    const first = s.door('/admin/listings');
+    http.expectOne((r) => r.url.endsWith('/api/admin/access')).flush({ access: 'key', key: { state: 'waiting', since: '2027-01-02T00:00:00Z', opens: null }, roles: [] });
+    expect(await first).toBe('key');
+    expect(s.key()).toEqual({ state: 'waiting', since: '2027-01-02T00:00:00Z', opens: null });
+    expect(s.roles()).toEqual([]);
+    const then = s.door('/admin/listings');
+    http.expectOne((r) => r.url.endsWith('/api/admin/access')).flush({ access: 'ok', roles: ['support'], broken: 0 });
+    expect(await then).toBe('ok');
+    expect(s.key()).toBeNull();
+    expect(went).toEqual([]);
+  });
+});
+
 describe('staffData and saidNote', () => {
   it('keeps only the latest answer, and says when it failed', async () => {
     let n = 0;
     const answers: ((v: number) => void)[] = [];
-    const d = staffData(() => new Promise<number>((resolve) => { n += 1; answers.push(resolve); }));
+    const { s } = staff();
+    const d = TestBed.runInInjectionContext(() => staffData(() => new Promise<number>((resolve) => { n += 1; answers.push(resolve); })));
     const first = d.load();
     const second = d.load();
     answers[1](2);
@@ -82,9 +99,18 @@ describe('staffData and saidNote', () => {
     await Promise.all([first, second]);
     expect(n).toBe(2);
     expect(d.data()).toBe(2);
-    const bad = staffData(() => Promise.reject(new Error('no')));
+    const bad = TestBed.runInInjectionContext(() => staffData(() => Promise.reject(new Error('no'))));
     await bad.load();
     expect(bad.failed()).toBe(true);
+    expect(s.shut()).toBe(0);
+  });
+
+  it("sends them back to the door when it's been shut behind them: their passkey taken off, or off the team (migration 182)", async () => {
+    const { s } = staff();
+    const d = TestBed.runInInjectionContext(() => staffData(() => Promise.reject(new HttpErrorResponse({ status: 403, error: { error: 'Use your passkey.', code: 'staff_key', key: { state: 'no' } } }))));
+    await d.load();
+    expect(d.failed()).toBe(true);
+    expect(s.shut()).toBe(1);
   });
 
   it('reads what an action said: its note, or its message', () => {

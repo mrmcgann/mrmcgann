@@ -4,6 +4,7 @@ import { getSettingsCached } from "@/lib/cache";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { json, fail } from "@/lib/api";
+import { emailOk } from "@/lib/emailAddress";
 import { env } from "@/lib/env";
 import { allow, clientIp } from "@/lib/ratelimit";
 import { kickOutbox } from "@/lib/notify";
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
   if (!/^\d{4}$/.test(b.postcode || "")) err.postcode = "Enter a 4-digit postcode.";
   if (!clip(b.name, 120)) err.name = "Tell us your name.";
   if (!clip(b.mobile, 20) && !clip(b.email, 200)) err.mobile = "Add a mobile or an email so we can reach you.";
-  if (b.email && !/^\S+@\S+\.\S+$/.test(b.email)) err.email = "Check the email address.";
+  if (b.email && !emailOk(String(b.email))) err.email = "Check the email address.";
 
   // What we know about the vehicle: the lookup (if they used it), then anything they typed.
   const admin = supabaseAdmin();

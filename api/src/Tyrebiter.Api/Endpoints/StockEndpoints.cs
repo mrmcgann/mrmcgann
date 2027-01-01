@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Http.Features;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
 
@@ -117,6 +118,7 @@ public static class StockEndpoints
                 {
                     var store = await stock.StoreAsync(seller, ctx.RequestAborted);
                     if (store["cant"] is JsonValue c && Js.String(c) is "no_store" or "not_live") return Members.Fail(Stock.Words($"cant.{Js.String(c)}"), 403);
+                    if (await Fresh.FirstAsync(ctx) is { } first) return first;
                     var key = await stock.NewKeyAsync(seller, ctx.RequestAborted);
                     await ActivityAsync(db, storeId, who, "feed_key", ctx);
                     Once.HoldsSecret(ctx);

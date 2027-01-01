@@ -16,7 +16,8 @@ export function InsuranceTool({ insurers, lot, initial, market = false }: { insu
   const [postcode, setPostcode] = useState("");
   const [cover, setCover] = useState(COVERS[0]);
   const vehicle = lot ? (market ? `${lot.title} (Listing #${lot.id})` : `${lot.title} (lot ${lot.id})`) : [year, make, model].filter(Boolean).join(" ") || undefined;
-  const q = new URLSearchParams({ src: "insurance", make, model, year, postcode, ...(lot ? { lot: String(lot.id) } : {}) }).toString();
+  // (what they've typed goes on to the insurer: each written as part of an address is, so it can't be anything else)
+  const q = Object.entries({ src: "insurance", make, model, year, postcode, ...(lot ? { lot: String(lot.id) } : {}) }).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
   const shown = (v: string | number | boolean | undefined, k: string) => v == null || v === "" ? W.notStated : k === "excess_from" && typeof v === "number" ? money(v) : v === true ? W.yes : v === false ? W.no : String(v);
 
   return (

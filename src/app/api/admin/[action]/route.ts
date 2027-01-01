@@ -14,6 +14,7 @@ import { sendEmail, mailHtml } from "@/lib/email";
 import { getStripe, cents } from "@/lib/stripe";
 import { money } from "@/lib/format";
 import { liveError } from "@/lib/live";
+import { emailOk } from "@/lib/emailAddress";
 import { env } from "@/lib/env";
 import { copySellerPhotos } from "@/lib/sellerPhotos";
 import { sendAppointmentCopy } from "@/lib/appointmentServer";
@@ -934,7 +935,7 @@ async function run(req: Request, action: string, session: Awaited<ReturnType<typ
       const priv = { address: t(b.address), phone: t(b.phone, 30) || null, email: t(b.email, 120) || null, contact_name: t(b.contactName, 80) || null, notes: t(b.notes, 1000) || null };
       if (row.name.length < 2 || row.suburb.length < 2 || !/^\d{4}$/.test(row.postcode) || !["QLD", "NSW", "VIC", "SA", "WA", "TAS", "ACT", "NT"].includes(row.state)) return fail("Add the depot's name, suburb, state and 4-digit postcode.");
       if (priv.address.length < 5) return fail("Add the depot's street address (buyers get it with a confirmed collection).");
-      if (priv.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(priv.email)) return fail("Check the depot's email.");
+      if (priv.email && !emailOk(priv.email)) return fail("Check the depot's email.");
       let depotId = /^[0-9a-f-]{36}$/.test(String(b.id || "")) ? String(b.id) : null;
       if (depotId) {
         const { error } = await db.from("depots").update(row).eq("id", depotId);

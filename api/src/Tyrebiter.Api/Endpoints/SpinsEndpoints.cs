@@ -226,7 +226,7 @@ public static class SpinsEndpoints
         var max = SpinBlur.Limits;
         if (!await limits.AllowAsync($"spin-blur:{who.UserId}", max.Hour, 3600)) return BlurFail("hour", 429);
         if (!await limits.AllowAsync($"spin-blur-day:{who.UserId}", max.Day, 86400)) return BlurFail("day", 429);
-        if (!await limits.AllowAsync("spin-blur-site", max.Site, 86400)) return BlurFail("busy", 503);
+        if (!await limits.AllowAsync("spin-blur-site", max.Site, 86400, costs: true)) return BlurFail("busy", 503);
         var frames = (int)spin["frames"]!;
         List<byte[]>? blurred;
         try

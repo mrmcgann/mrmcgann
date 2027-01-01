@@ -161,9 +161,7 @@ resource "google_alloydb_instance" "melbourne" {
     cpu_count = var.backup_cpus
   }
 
-  database_flags = {
-    "max_connections" = tostring(local.database_connections)
-  }
+  database_flags = local.database_flags
 
   lifecycle {
     ignore_changes = [instance_type, availability_type, machine_config]
@@ -236,6 +234,11 @@ resource "google_cloud_run_v2_job" "city" {
   for_each = local.two ? local.cities : {}
   name     = "city"
   location = each.value.region
+
+  # only an image we've built and signed can be started (signed.tf)
+  binary_authorization {
+    use_default = true
+  }
 
   template {
     task_count = 1
@@ -343,6 +346,11 @@ resource "google_cloud_run_v2_job" "backup" {
   for_each = local.cities
   name     = "backup"
   location = each.value.region
+
+  # only an image we've built and signed can be started (signed.tf)
+  binary_authorization {
+    use_default = true
+  }
 
   template {
     task_count = 1

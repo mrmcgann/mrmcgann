@@ -239,14 +239,14 @@ section{padding-block:clamp(64px,9vw,120px) 0}
 .done{border-radius:40px;padding:clamp(32px,5vw,64px);display:flex;flex-direction:column;gap:18px;align-items:flex-start}
 .join{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding-top:16px;min-height:calc(100vh - 120px)}
 .join .side{border-radius:36px;background:var(--blueberry);color:#FFFFFF;padding:clamp(28px,4vw,52px);display:flex;flex-direction:column;justify-content:space-between;gap:32px;min-height:560px;position:relative}
-.join .side .car{width:78%;bottom:34%}
+.join .side .car{position:static;transform:none;width:78%;align-self:center}
 .join .perks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;position:relative}
 .join .perks div{padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.14);font-size:15px;font-weight:600}
 .join .formwrap{display:flex;align-items:center;justify-content:center;padding:clamp(8px,3vw,32px)}
 .join form{width:min(500px,100%);display:flex;flex-direction:column;gap:15px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chips button{height:46px;padding:0 26px;border:0;border-radius:23px;background:var(--field,var(--panel));font-size:15px;font-weight:700}
-@media (max-width:900px){.join{grid-template-columns:1fr}.join .side{min-height:420px}}
+@media (max-width:900px){.join{grid-template-columns:1fr;grid-template-rows:auto 1fr}.join .formwrap{align-items:flex-start}.join .side{min-height:0}.join .side :is(.car,.perks,.perks~p){display:none}}
 
 /* watchlist */
 .acctgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:56px;padding-top:56px}

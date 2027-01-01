@@ -206,7 +206,9 @@ export function SellForm({ clauses, phone, categories = ["trucks"], states = ["Q
       const replaced = target ? next.find((s) => s.slot === target) : undefined;
       if (replaced) { URL.revokeObjectURL(replaced.url); next = next.filter((s) => s !== replaced); }
       if (next.length >= PHOTO_MAX) { setPhotoNote(`That's the most we take here (${PHOTO_MAX}). Remove one to add another.`); break; }
-      const shot: Shot = { id: rand(), slot: target, url: URL.createObjectURL(file), path: null, status: "up", src: file };
+      // the picture's address is the browser's own (a blob: address of a wrapper round the file), never words from the page
+      const url = encodeURI(URL.createObjectURL(new Blob([file], { type: file.type })));
+      const shot: Shot = { id: rand(), slot: target, url, path: null, status: "up", src: file };
       next.push(shot);
       started.push(shot);
     }

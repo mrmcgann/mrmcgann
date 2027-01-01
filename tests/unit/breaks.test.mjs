@@ -28,7 +28,7 @@ ok('the later migrations keep these', writtenAgain(['record_topup', 'admin_exten
 // ---- the companies we ask things of: one list, and what people are told while one isn't answering
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const watched = [...read('api/src/Tyrebiter.Api/Services/Outside.cs').matchAll(/^ {12}new\("([a-z-]+)", \[?/gm)].map((m) => m[1]);
-ok('each company the API watches has its words, and the other way round', watched.length === 15 && [...watched].sort().join() === OUTSIDE.map((c) => c.key).sort().join(), watched.join());
+ok('each company the API watches has its words, and the other way round', watched.length === 16 && [...watched].sort().join() === OUTSIDE.map((c) => c.key).sort().join(), watched.join());
 const between = (s, [least, most]) => s.length >= least && s.length <= most;
 const posts = Object.entries(outsidePosts());
 ok("the status page's posts are within its limits, about parts it has", posts.length >= 8 && posts.every(([, p]) => between(p.title, STATUS_LIMITS.title) && between(p.body, STATUS_LIMITS.body) && between(p.over, STATUS_LIMITS.body)

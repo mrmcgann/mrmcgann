@@ -61,7 +61,7 @@ final class WristModel {
         // and what time it is by our clock, as every answer says
         let clock = ServerClock(), network = URLSessionTransport(clock: clock)
         let transport: any Transport = shared.words.steady.map { SteadyTransport(network, steady: Steady(words: $0)) } ?? network
-        // its own place in the watch's Keychain, holding an hour's pass and nothing to get another with
+        // its own place in the watch's Keychain, holding a quarter of an hour's pass and nothing to get another with
         let api = TyrebiterAPI(site: site, transport: transport, auth: Auth(store: KeychainTokenStore(service: "au.com.tyrebiter.app.watch")), clock: clock, renew: { failed in
             switch await ask(failed) {
             case let .pass(p)?: return .fresh(p.tokens)

@@ -41,11 +41,19 @@ public static partial class AdminEndpoints
     {
         var (who, refused) = await GateAsync(ctx, db, "users");
         if (refused is not null) return refused;
+        // who looked is kept, with a limit nobody's job gets near (Security/OurTeam.cs)
+        if (await Security.OurTeam.LookAsync(ctx, db, who!.Value, "people", id, "users") is { } enough) return enough;
         try
         {
-            return Edge.Json(await db.ScalarAsync(who!.Value,
+            var o = (JsonObject)JsonNode.Parse(await db.ScalarAsync(who.Value,
                 "select (admin_member($1::uuid) || jsonb_build_object('risk', admin_member_risk($1::uuid), 'notes', admin_member_notes($1::uuid), 'cards', admin_member_cards($1::uuid), 'card_blocks', admin_member_card_blocks($1::uuid), 'saved', admin_member_saved_cards($1::uuid), 'autopay', admin_member_autopay($1::uuid), 'fee_refunds', admin_fees($1::uuid, null), 'price_tests', admin_member_price_tests($1::uuid)))::text",
-                [id], ctx.RequestAborted) ?? "null");
+                [id], ctx.RequestAborted) ?? "{}")!;
+            // who's looked at them (the owners' and trust & safety's), and their account on its way to another email address
+            o["looks"] = JsonNode.Parse(await db.ScalarAsync(who.Value, "select admin_staff_looks($1)::text", [id], ctx.RequestAborted) ?? "[]");
+            o["lift"] = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select signin.lift_of($1)::text", [id], ctx.RequestAborted) ?? "null");
+            // and each time they've told us a change to it wasn't them (migration 184)
+            o["locks"] = await LocksOfAsync(db, who.Value, id, ctx.RequestAborted);
+            return Edge.Json(o.ToJsonString());
         }
         catch (PostgresException e) when (e.MessageText.Contains("member_not_found", StringComparison.Ordinal))
         {

@@ -191,6 +191,22 @@ describe("stores: a business's pin on the map (migration 166)", () => {
   });
 });
 
+describe("stores: a store's name (migration 185)", () => {
+  it('is our team\'s to change once they\'ve looked at it, as its owner asks', async () => {
+    const { q, sent, settle } = await open();
+    q('store-new-name', q('store-2')!)!.click();
+    await settle();
+    const ask = q('store-new-name-open', q('store-2')!)!, name = ask.querySelector('input') as HTMLInputElement;
+    expect(name.placeholder).toBe(STORES_ADMIN.newNameWhat);
+    name.value = 'Westside Commercials';
+    name.dispatchEvent(new Event('input'));
+    await settle();
+    [...ask.querySelectorAll('button')].find((b) => b.textContent?.trim() === STAFF_ACTION.confirm)!.click();
+    await settle();
+    expect(sent[0]).toEqual(['/api/admin/store-name', { id: 2, name: 'Westside Commercials' }]);
+  });
+});
+
 describe('stores: the makes businesses ask us to show (migration 111)', () => {
   it("lists the stores with a make to check, says where each is up to, and approves one saying how it was checked", async () => {
     const { el, q, sent, settle } = await open();

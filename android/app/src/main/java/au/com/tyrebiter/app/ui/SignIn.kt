@@ -2,7 +2,9 @@ package au.com.tyrebiter.app.ui
 
 import android.app.Activity
 import android.content.ClipData
+import android.content.ClipDescription
 import android.os.Build
+import android.os.PersistableBundle
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -52,13 +55,12 @@ import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.check
 import au.com.tyrebiter.app.data.checkPasskey
 import au.com.tyrebiter.app.data.checkSend
+import au.com.tyrebiter.app.data.logOutThere
 import au.com.tyrebiter.app.data.newRecoveryCodes
 import au.com.tyrebiter.app.data.passkeyAddFinish
 import au.com.tyrebiter.app.data.passkeyAddStart
 import au.com.tyrebiter.app.data.removeFactor
 import au.com.tyrebiter.app.data.security
-import au.com.tyrebiter.app.data.securityCode
-import au.com.tyrebiter.app.data.securityConfirm
 import au.com.tyrebiter.app.data.setFirst
 import au.com.tyrebiter.app.data.smsStart
 import au.com.tyrebiter.app.data.smsVerify
@@ -120,10 +122,11 @@ fun rememberPasskeys(): Passkeys? {
  * the API offers that this phone can do (a passkey, the authenticator app's code, a code to their mobile by WhatsApp or
  * text message with the other way a tap away, an emailed code for a new phone); "Use another way" lists the rest, and
  * picking one starts it (the passkey's prompt, a code sent). `done` says
- * whether it was a forgotten password's (a new password next); `restart` goes back to the start with the API's words.
+ * whether it was a forgotten password's (a new password next); `restart` goes back to the start with the API's words. `bare`: inside
+ * the check before something that matters (FreshCheck), which has the heading, so the words are about carrying on.
  */
 @Composable
-fun SecondStep(check: SecondStepCheck, shared: Shared, done: (reset: Boolean) -> Unit, restart: (String) -> Unit) {
+fun SecondStep(check: SecondStepCheck, shared: Shared, done: (reset: Boolean) -> Unit, restart: (String) -> Unit, bare: Boolean = false) {
     val member = LocalMember.current
     val api = member.api
     val w = shared.words
@@ -216,10 +219,10 @@ fun SecondStep(check: SecondStepCheck, shared: Shared, done: (reset: Boolean) ->
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Text("${w.label("checkTitle")}.", style = T.d2.copy(letterSpacing = (-1.2).sp), modifier = Modifier.semantics { heading() })
+        if (!bare) Text("${w.label("checkTitle")}.", style = T.d2.copy(letterSpacing = (-1.2).sp), modifier = Modifier.semantics { heading() })
         when {
             method == "passkey" -> {
-                Text(w.auth("checkPasskeyAsk"), style = T.muted)
+                Text(w.auth(if (bare) "freshPasskeyAsk" else "checkPasskeyAsk"), style = T.muted)
                 PillButton(w.label(if (busy) "checking" else "checkPasskey"), ::usePasskey, Modifier.fillMaxWidth(), enabled = !busy, height = 58.dp)
             }
             method == "sms" && to == null -> {
@@ -228,8 +231,8 @@ fun SecondStep(check: SecondStepCheck, shared: Shared, done: (reset: Boolean) ->
             }
             else -> {
                 val prompt = when (method) {
-                    "email" -> w.auth("checkEmail", mapOf("to" to to.orEmpty()))
-                    "sms" -> w.auth(if (by == "whatsapp") "checkWhatsApp" else "checkSms", mapOf("to" to to.orEmpty()))
+                    "email" -> w.auth(if (bare) "freshEmail" else "checkEmail", mapOf("to" to to.orEmpty()))
+                    "sms" -> w.auth(if (by == "whatsapp") (if (bare) "freshWhatsApp" else "checkWhatsApp") else if (bare) "freshSms" else "checkSms", mapOf("to" to to.orEmpty()))
                     "recovery" -> w.auth("recoveryEnter")
                     else -> w.auth("checkTotp")
                 }
@@ -270,20 +273,22 @@ fun SecondStep(check: SecondStepCheck, shared: Shared, done: (reset: Boolean) ->
     }
 }
 
-/** What Log-in and security is doing: adding (or moving) codes to their mobile (where and which way they went), or showing new recovery codes once. */
+/** What Log-in and security is doing: adding (or moving) codes to their mobile (where and which way they went), showing new recovery codes
+ *  once, or what the last log-out said. */
 data class SecurityState(
-    val gateSent: String? = null,
     val smsTo: CodeSent? = null,
     val codes: List<String>? = null,
     val copied: Boolean = false,
+    val said: String? = null,
 )
 
 /**
  * Log-in and security (the website's /account/security), the reference site's way: the second steps a member has, which is asked
- * for first, and their recovery codes. Changing them needs a code we email first (15 minutes to make changes); the first
- * step added comes with ten recovery codes, shown once; every change to how they log in is emailed to them. A passkey and
- * codes to their mobile (by WhatsApp or text message, moved to the other way or a new mobile) are added here; an
- * authenticator app on the website, where its QR code can be scanned.
+ * for first, and their recovery codes; then everywhere they're logged in, each theirs to log out, and what's been changed
+ * lately. Changing anything needs them to show it's them first, asked for as it's needed (FreshCheck); the first step added
+ * comes with ten recovery codes, shown once; every change to how they log in is emailed to them. A passkey and codes to their
+ * mobile (by WhatsApp or text message, moved to the other way or a new mobile) are added here; an authenticator app on the
+ * website, where its QR code can be scanned.
  */
 @Composable
 fun SecurityScreen(shared: Shared, nav: Nav) {
@@ -311,7 +316,7 @@ fun SecurityScreen(shared: Shared, nav: Nav) {
     }
     LaunchedEffect(Unit) { load() }
 
-    /** One change: the page read again after it, or the API's refusal in its words (a window that's run out asks again). */
+    /** One change: the page read again after it, or the API's refusal in its words. */
     fun act(work: suspend () -> Unit) {
         busy = true
         error = null
@@ -322,13 +327,7 @@ fun SecurityScreen(shared: Shared, nav: Nav) {
             } catch (c: CancellationException) {
                 throw c
             } catch (x: Exception) {
-                if (!Passkeys.cancelled(x)) {
-                    error = if (x is ApiFailure) member.words(x) else w.auth("passkeyFailed")
-                    if (x is ApiFailure && x.code == "manage_first") {
-                        state = SecurityState()
-                        load()
-                    }
-                }
+                if (!Passkeys.cancelled(x)) error = if (x is ApiFailure) member.words(x) else w.auth("passkeyFailed")
             } finally {
                 busy = false
             }
@@ -336,13 +335,9 @@ fun SecurityScreen(shared: Shared, nav: Nav) {
     }
 
     val actions = SecurityActions(
-        emailCode = { act { state = state.copy(gateSent = api.securityCode().ifEmpty { w.auth("newCode") }) } },
-        confirm = { code ->
-            val digits = code.filter(Char::isDigit)
-            if (digits.length != 6) error = w.auth("sixDigits") else act {
-                api.securityConfirm(digits)
-                state = state.copy(gateSent = null)
-            }
+        logOut = { id ->
+            state = state.copy(said = null)
+            act { state = state.copy(said = api.logOutThere(id)) }
         },
         addPasskey = passkeys?.let { p ->
             {
@@ -380,8 +375,8 @@ fun SecurityScreen(shared: Shared, nav: Nav) {
 
 /** What Log-in and security's buttons do (the screen's own calls; nothing in the screenshots). */
 data class SecurityActions(
-    val emailCode: () -> Unit = {},
-    val confirm: (String) -> Unit = {},
+    /** Logged out on one of their devices, or (null) on every one but this. */
+    val logOut: (String?) -> Unit = {},
     /** Null where the phone can't make passkeys. */
     val addPasskey: (() -> Unit)? = null,
     /** Codes to their checked mobile, the way given ("whatsapp" or "sms"); again to move them to the other way or a new mobile. */
@@ -397,13 +392,12 @@ data class SecurityActions(
     val website: () -> Unit = {},
 )
 
-/** Log-in and security as it's drawn: the steps, the recovery codes, the emailed code first, then what can be added. */
+/** Log-in and security as it's drawn: the steps, the recovery codes, what can be added, where they're logged in and what's changed lately. */
 @Composable
 fun SecurityContent(page: SecurityPage?, state: SecurityState, shared: Shared, busy: Boolean, error: String?, actions: SecurityActions) {
     val w = shared.words
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    var gateCode by remember { mutableStateOf("") }
     var smsCode by remember { mutableStateOf("") }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 20.dp),
@@ -422,16 +416,14 @@ fun SecurityContent(page: SecurityPage?, state: SecurityState, shared: Shared, b
                         Text(SecurityLines.line(f.created, f.used, w.loginSecurity), style = T.small)
                         if (page.kinds > 1 && f.kind == page.first) Text(w.security("first"), style = T.label)
                         if (f.kind == "sms" && f.current == false) Text(w.security("notCurrent"), style = T.small.copy(color = C.badInk))
-                        if (page.manage) {
-                            if (page.kinds > 1 && f.kind != page.first) TextLink(w.security("makeFirst"), { if (!busy) actions.makeFirst(f) })
-                            if (f.kind == "sms" && f.current == false) {
-                                TextLink(w.security("useNewMobile"), { if (!busy) actions.addTexts(f.channel ?: "sms") })
-                            } else if (f.kind == "sms" && page.whatsApp) {
-                                val whatsApp = f.channel == "whatsapp"
-                                TextLink(w.security(if (whatsApp) "toSms" else "toWhatsApp"), { if (!busy) actions.addTexts(if (whatsApp) "sms" else "whatsapp") })
-                            }
-                            TextLink(w.security("remove"), { if (!busy) actions.remove(f) }, colour = C.badInk)
+                        if (page.kinds > 1 && f.kind != page.first) TextLink(w.security("makeFirst"), { if (!busy) actions.makeFirst(f) })
+                        if (f.kind == "sms" && f.current == false) {
+                            TextLink(w.security("useNewMobile"), { if (!busy) actions.addTexts(f.channel ?: "sms") })
+                        } else if (f.kind == "sms" && page.whatsApp) {
+                            val whatsApp = f.channel == "whatsapp"
+                            TextLink(w.security(if (whatsApp) "toSms" else "toWhatsApp"), { if (!busy) actions.addTexts(if (whatsApp) "sms" else "whatsapp") })
                         }
+                        TextLink(w.security("remove"), { if (!busy) actions.remove(f) }, colour = C.badInk)
                     }
                 }
             }
@@ -449,7 +441,7 @@ fun SecurityContent(page: SecurityPage?, state: SecurityState, shared: Shared, b
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         PillButton(w.security(if (state.copied) "copied" else "copy"), {
                             scope.launch {
-                                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(w.security("recoveryHeading"), codes.joinToString("\n"))))
+                                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(w.security("recoveryHeading"), codes.joinToString("\n")).kept()))
                                 actions.copied()
                             }
                         }, kind = ButtonKind.Soft)
@@ -460,21 +452,10 @@ fun SecurityContent(page: SecurityPage?, state: SecurityState, shared: Shared, b
                 Panel(fill = C.panel) {
                     Text(w.security("recoveryHeading"), style = T.title)
                     Text(w.security("recoveryLeft", mapOf("n" to page.recoveryLeft.toString())), style = T.muted)
-                    if (page.manage) PillButton(w.security("recoveryNew"), actions.newCodes, kind = ButtonKind.White, enabled = !busy)
+                    PillButton(w.security("recoveryNew"), actions.newCodes, kind = ButtonKind.White, enabled = !busy)
                 }
             }
-            if (!page.manage) {
-                Panel(fill = C.panel) {
-                    Text(state.gateSent ?: w.security("gate"), style = T.muted.copy(color = C.ink))
-                    if (state.gateSent == null) {
-                        PillButton(w.security("gateButton"), actions.emailCode, kind = ButtonKind.Dark, enabled = !busy)
-                    } else {
-                        Field(w.label("code"), gateCode, { gateCode = it }, kind = FieldKind.Code, placeholder = "••••••")
-                        PillButton(w.label(if (busy) "checking" else "continue"), { actions.confirm(gateCode) }, Modifier.fillMaxWidth(), enabled = !busy)
-                        TextLink(w.label("sendCode"), actions.emailCode)
-                    }
-                }
-            } else if (codes == null) {
+            if (codes == null) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(w.security("addHeading"), style = T.title)
                     val smsTo = state.smsTo
@@ -513,6 +494,54 @@ fun SecurityContent(page: SecurityPage?, state: SecurityState, shared: Shared, b
             }
         }
         error?.let { Notice(it) }
+        if (page != null) {
+            WhereThey(page, state.said, shared, busy, actions.logOut)
+            Changed(page, shared)
+        }
+    }
+}
+
+/** Everywhere they're logged in, as the API gives them, and each but this one theirs to log out. */
+@Composable
+private fun WhereThey(page: SecurityPage, said: String?, shared: Shared, busy: Boolean, logOut: (String?) -> Unit) {
+    if (page.sessions.isEmpty()) return
+    val w = shared.words
+    val zone = LocalZone.current
+    val now = LocalNow.current()
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(w.security("whereHeading"), style = T.title, modifier = Modifier.semantics { heading() })
+        Text(w.security("whereLede"), style = T.muted)
+        page.sessions.forEach { s ->
+            val name = SecurityLines.sessionName(s.device, w.loginSecurity)
+            Panel {
+                Text(name, style = T.strong)
+                Text(SecurityLines.sessionLine(s.began, s.seen, s.place, w.statePlaces, w.loginSecurity, zone, now), style = T.small)
+                if (s.here) Text(w.security("here"), style = T.label)
+                else TextLink(w.security("logOut"), { if (!busy) logOut(s.id) }, Modifier.semantics { contentDescription = "${w.security("logOut")}, $name" }, colour = C.badInk)
+            }
+        }
+        if (page.sessions.any { !it.here }) PillButton(w.security("logOutRest"), { logOut(null) }, kind = ButtonKind.White, enabled = !busy)
+        said?.let { Notice(it, ok = true) }
+    }
+}
+
+@Composable
+private fun Changed(page: SecurityPage, shared: Shared) {
+    if (page.changes.isEmpty()) return
+    val w = shared.words
+    val zone = LocalZone.current
+    val now = LocalNow.current()
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(w.security("changesHeading"), style = T.title, modifier = Modifier.semantics { heading() })
+        Text(w.security("changesLede"), style = T.muted)
+        Panel {
+            page.changes.forEach { c ->
+                Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(SecurityLines.changeTitle(c.kind, c.what, w.accountChanges), style = T.strong)
+                    Text(SecurityLines.changeLine(c.at, c.device, c.place, w.statePlaces, zone, now), style = T.small)
+                }
+            }
+        }
     }
 }
 
@@ -523,4 +552,9 @@ private fun AddOption(title: String, note: String, button: String, busy: Boolean
         Text(note, style = T.small)
         PillButton(button, onClick, kind = kind, enabled = !busy, height = 44.dp)
     }
+}
+
+/** Something copied that nobody else should see: the device doesn't show what it says as it's copied. */
+private fun ClipData.kept(): ClipData = apply {
+    if (Build.VERSION.SDK_INT >= 33) description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
 }

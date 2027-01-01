@@ -56,7 +56,7 @@ ok("never that something was done or wasn't when we can't know", /can't say yet/
 const once = read('api/src/Tyrebiter.Api/Endpoints/Once.cs'), oldCopy = read('api/src/Tyrebiter.Api/Data/OldCopy.cs');
 ok("a press's name goes in the header the API reads", once.includes(`Header = "${STEADY.header}"`));
 ok('logging in never takes a name (a password goes with it)', /Never = \[[^\]]*"\/api\/auth"/.test(once) && read('ios/TyrebiterKit/Sources/TyrebiterKit/Steady.swift').includes('hasPrefix("/api/auth/")')
-  && read('android/app/src/main/java/au/com/tyrebiter/app/data/Api.kt').includes('text == null || path.startsWith("/api/auth/")) null') && read('web/src/app/core/steady.ts').includes('NAMELESS = /^\\/api\\/auth\\//'));
+  && /val ours = path\.startsWith\("\/api\/auth\/"\)[\s\S]{0,900}text == null \|\| ours\) null/.test(read('android/app/src/main/java/au/com/tyrebiter/app/data/Api.kt')) && read('web/src/app/core/steady.ts').includes('NAMELESS = /^\\/api\\/auth\\//'));
 // Privacy says these aren't kept, so no answer to them ever is
 ok("what we say we don't keep never is", ['/api/places', '/api/listings/category', '/api/listings/describe'].every((p) => new RegExp(`Never = \\[[^\\]]*"${p}"`).test(once)));
 ok("only what anyone can see is kept on a device", read('ios/TyrebiterKit/Sources/TyrebiterKit/Steady.swift').includes('SteadyRules.anyones(a.headers["cache-control"])')

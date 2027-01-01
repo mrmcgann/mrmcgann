@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Endpoints;
 using Tyrebiter.Api.Search;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Services;
@@ -24,6 +25,7 @@ public sealed class ArticleFeeds(Db db, IWebFetch web, ArticlePictures pictures,
     /// <summary>Every feed that's due, for as long as it's given: how many pieces are new or changed.</summary>
     public async Task<int> RunAsync(DateTimeOffset now, TimeSpan budget, CancellationToken cancel = default)
     {
+        if (await db.NothingFromOthersAsync(cancel)) return 0;
         var due = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select coalesce(jsonb_agg(to_jsonb(f)), '[]'::jsonb)::text from article_feeds_due($1::timestamptz) f", [now.UtcDateTime], cancel) ?? "[]")!.AsArray();
         var until = DateTimeOffset.UtcNow + budget;
         var count = 0;

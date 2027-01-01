@@ -7,6 +7,7 @@ import { Api } from '../core/api';
 import { Passkeys } from '../core/passkeys';
 import { errorCode, errorText } from '../core/errors';
 import { CODE_STYLE, Field } from './field';
+import { LostSteps } from './lost-steps';
 
 /** A login's second step, as the API asks for it (`{ check: { ticket, methods, to, channel, channels, trouble } }`). */
 export interface Check {
@@ -27,6 +28,9 @@ const WAYS: Record<string, string> = {
   passkey: AUTH_LABELS.checkPasskey, totp: AUTH_LABELS.checkApp, sms: AUTH_LABELS.checkSmsSend, recovery: AUTH_LABELS.checkRecovery,
 };
 
+/** What's said of a code that's gone, when it's to carry on with something and not to log in. */
+const CARRY_ON = { checkEmail: 'freshEmail', checkSms: 'freshSms', checkWhatsApp: 'freshWhatsApp' } as const;
+
 /**
  * Our own sign-in's second step (the reference site's way): after the password (or a forgotten password's code), the member's
  * passkey, their authenticator app's code, a code to their mobile (by WhatsApp or text message, the way they chose, with
@@ -37,15 +41,18 @@ const WAYS: Record<string, string> = {
  */
 @Component({
   selector: 'tb-second-step',
-  imports: [Field],
+  imports: [Field, LostSteps],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
+    @if (lost()) {
+      @defer (on immediate) { <tb-lost-steps [ticket]="check().ticket" (back)="lost.set(false)" (restart)="restart.emit($event)" /> }
+    } @else {
     <form (submit)="submit($event)" novalidate data-testid="second-step">
-      <h1 style="font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-0.05em;line-height:1">{{ labels.checkTitle }}.</h1>
+      @if (!bare()) { <h1 style="font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-0.05em;line-height:1">{{ labels.checkTitle }}.</h1> }
       @switch (method()) {
         @case ('passkey') {
-          <span class="muted" style="font-size:16px">{{ words.checkPasskeyAsk }}</span>
+          <span class="muted" style="font-size:16px">{{ bare() ? words.freshPasskeyAsk : words.checkPasskeyAsk }}</span>
           <button type="button" class="btn btn-blue" style="height:60px;font-size:18px" [disabled]="busy()" (click)="usePasskey()" data-testid="second-step-passkey">{{ busy() ? labels.checking : labels.checkPasskey }}</button>
         }
         @case ('sms') {
@@ -82,20 +89,26 @@ const WAYS: Record<string, string> = {
         @if (choosing() || trouble()) {
           <div class="ways" style="display:flex;flex-direction:column;gap:8px">
             @for (m of others(); track m) {
-              <button type="button" class="btn btn-white" style="height:48px" (click)="pick(m)" [attr.data-testid]="'second-step-way-' + m">{{ way(m) }}</button>
+              <button type="button" class="btn btn-soft" style="height:48px" (click)="pick(m)" [attr.data-testid]="'second-step-way-' + m">{{ way(m) }}</button>
             }
           </div>
         } @else {
           <button type="button" class="linkbtn" style="align-self:center;color:var(--muted)" (click)="choosing.set(true)" data-testid="second-step-other">{{ labels.checkOther }}</button>
         }
       }
+      @if (losable() && (choosing() || trouble() || !others().length)) {
+        <button type="button" class="linkbtn" style="align-self:center;color:var(--muted)" (click)="lost.set(true)" data-testid="second-step-lost">{{ labels.lost }}</button>
+      }
     </form>
+    }
   `,
 })
 export class SecondStep {
   private readonly api = inject(Api);
   private readonly passkeys = inject(Passkeys);
   readonly check = input.required<Check>();
+  /** in a dialog that says what it's for: no heading of its own, and its words are about carrying on, not logging in */
+  readonly bare = input(false);
   /** right: logged in (`reset`: a forgotten password's, so a new password comes next) */
   readonly done = output<{ reset: boolean }>();
   /** the step ran out or was tried too often: back to the start, with these words */
@@ -107,6 +120,8 @@ export class SecondStep {
   readonly err = signal('');
   readonly notice = signal('');
   readonly choosing = signal(false);
+  /** none of them can be used any more (LostSteps) */
+  readonly lost = signal(false);
   /** the way chosen (null: the first the API offered) */
   private readonly chosen = signal<string | null>(null);
   /** where the code went, once one has (the API's `to`, then a new one's) */
@@ -118,6 +133,8 @@ export class SecondStep {
   private readonly usable = computed(() => this.check().methods.filter((m) => m !== 'passkey' || this.passkeys.works));
   readonly method = computed(() => this.chosen() ?? this.usable()[0] ?? 'email');
   readonly others = computed(() => this.usable().filter((m) => m !== this.method()));
+  /** logging in with second steps of their own, which can be lost (a code to their email can't be) */
+  readonly losable = computed(() => !this.bare() && !this.check().methods.includes('email'));
   /** where the code went: a new one's, else the API's when it sent one for this way at login */
   readonly to = computed(() => this.sentTo() ?? (this.method() === this.check().methods[0] ? this.check().to ?? null : null));
   /** which way a code to their mobile went: a new one's, else the API's when it sent one at login */
@@ -130,7 +147,7 @@ export class SecondStep {
   readonly other = computed(() => otherChannel(this.check().channels ?? [], this.by()));
 
   said(key: 'checkEmail' | 'checkSms' | 'checkWhatsApp'): string {
-    return fillAuth(AUTH_WORDS[key], { to: this.to() ?? '' });
+    return fillAuth(AUTH_WORDS[this.bare() ? CARRY_ON[key] : key], { to: this.to() ?? '' });
   }
 
   /** "Use another way"'s button: a code to their mobile is offered the way they chose. */

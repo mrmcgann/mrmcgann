@@ -12,7 +12,11 @@ export function crossSite(r: { method: string; headers: { get(name: string): str
   const host = r.headers.get("x-forwarded-host") || r.headers.get("host") || r.host;
   const origin = r.headers.get("origin");
   if (origin) {
-    try { return new URL(origin).host !== host; } catch { return true; }
+    // (and https where we are: a page with our name that came without it was written by whoever's on the wire)
+    try {
+      const o = new URL(origin);
+      return o.host !== host || (r.headers.get("x-forwarded-proto")?.split(",")[0].trim() === "https" && o.protocol !== "https:");
+    } catch { return true; }
   }
   const site = r.headers.get("sec-fetch-site");
   return site !== null && site !== "same-origin" && site !== "none";

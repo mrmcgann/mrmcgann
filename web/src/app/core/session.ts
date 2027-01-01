@@ -86,7 +86,7 @@ export class Session {
 
   private async ask(): Promise<Me> {
     let me = await this.fetchMe();
-    // signed in, but the pass has run out (it lasts an hour): a fresh one from the refresh cookie, then ask again
+    // signed in, but the pass has run out (it lasts a quarter of an hour): a fresh one from the refresh cookie, then ask again
     if (!me.user && this.hasCookie() && (await this.refresh())) me = await this.fetchMe();
     this.me.set(me);
     this.mark(!!me.user);

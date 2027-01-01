@@ -31,6 +31,11 @@ resource "google_cloud_run_v2_service" "live" {
   ingress             = "INGRESS_TRAFFIC_ALL"
   deletion_protection = true
 
+  # only an image we've built and signed can be started (signed.tf)
+  binary_authorization {
+    use_default = true
+  }
+
   # (between two versions, while a new one's going up; and how many are kept going: run.tf)
   scaling {
     min_instance_count = each.key == var.in_charge ? var.live_min_instances : 0

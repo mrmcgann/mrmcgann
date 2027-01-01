@@ -284,9 +284,9 @@ ok('seller agreement: our auction, by a licensed auctioneer, in the format that 
     && /MDCA Act s 11 \(meaning of in charge\), ss 51-55/.test(reg));
   ok('register: the weekly auction, the fees and the card hold, with their sources (section 21)', /## 21\. The weekly online auction, Truck Dealers Australia's fees and the card hold/.test(reg)
     && /MDCA Regulation 2014 \(Qld\) s 28\(2\), \(4\)\(b\)/.test(reg) && /SGA \(Qld\) s 59/.test(reg) && /Visa merchant-initiated holds shortened to 5 days/.test(reg)
-    && /We don't charge their flat \$5,000 cancellation fee/.test(reg) && /docs\.stripe\.com\/payments\/place-a-hold-on-a-payment-method/.test(reg));
+    && /We don't charge their flat \$5,000 cancellation fee/.test(reg) && reg.includes('docs.stripe.com/payments/place-a-hold-on-a-payment-method'));
   ok('register: every truck sold unregistered, with the Queensland sources (section 22)', /## 22\. Every truck sold unregistered/.test(reg)
-    && /no longer required before offering a registered vehicle for sale/.test(reg) && /qld\.gov\.au\/transport\/buying\/rules\/selling/.test(reg)
+    && /no longer required before offering a registered vehicle for sale/.test(reg) && reg.includes('qld.gov.au/transport/buying/rules/selling')
     && /`lot_unregistered_rule`/.test(reg) && /re-register/.test(reg));
   ok('register: the creator programme, with its tax and privacy sources (section 23)', /## 23\. The creator programme/.test(reg)
     && /Recipient Created Tax Invoice Determination 2023 \(F2023L00785\) ss 6\(2\), 7\(b\), 8/.test(reg) && /Taxation Administration Act 1953 \(Cth\) Sch 1 s 12-190/.test(reg)
@@ -297,7 +297,7 @@ ok('seller agreement: our auction, by a licensed auctioneer, in the format that 
   ok('register: advertising we place ourselves, with its sources (section 24)', /## 24\. Advertising we place ourselves/.test(reg)
     && /AANA Code of Ethics cl 2\.7/.test(reg) && /Google Inc v ACCC \[2013\] HCA 1/.test(reg) && /ACL s 209/.test(reg)
     && /Public Health \(Tobacco and Other Products\) Act 2023 \(Cth\) Part 2\.2/.test(reg) && /`admin_ad_save`/.test(reg) && /`adFreePath`/.test(reg)
-    && /Privacy Amendment \(Personal Data Protection\) Bill 2026, exposure draft/.test(reg) && /hcourt\.gov\.au\/sites\/default\/files\/eresources\/2013\/HCA\/1\.pdf/.test(reg));
+    && /Privacy Amendment \(Personal Data Protection\) Bill 2026, exposure draft/.test(reg) && reg.includes('hcourt.gov.au/sites/default/files/eresources/2013/HCA/1.pdf'));
   ok('privacy: our ads set no cookies, aren\'t chosen by anything about you, and advertisers get totals only', /\["Advertising","Some pages show ads, each marked “Advertisement”/.test(pv)
     && /They set no cookies, load nothing from anyone else and don’t follow you around the web/.test(pv) && /give the advertiser those totals and nothing else: never your name/.test(pv)
     && /We don’t put ads in the live auction room/.test(pv));

@@ -6,6 +6,7 @@ import { fnText, functionBefore, migration, migrations, withChanges, writtenAgai
 import { OUTSIDE, statements } from '../../scripts/sql.mjs';
 import { madeBy, problems } from '../../scripts/safe-migrations.mjs';
 import { failedIn, gone, onPurpose } from '../../scripts/version-before.mjs';
+import { HALVES } from '../../scripts/api-tests.mjs';
 import { ALSO, CHECKS, askOf, filesIn, readyOf, run as ship, uploadOf } from '../../scripts/ship.mjs';
 import { SITE_FILE, siteFileType } from '../../src/lib/siteFiles.ts';
 import { UPDATES_PAGE, UPDATE_LIMITS, updateMinutes, updateQuiet, updateStep, updateWhenLine } from '../../src/lib/updateWords.ts';
@@ -108,8 +109,8 @@ select 4`);
   ok('copies: staff_page_roles() is the one before with only this page', withChanges('staff_page_roles', [['"health": ["tech"],', '"health": ["tech"], "updates": ["tech"],']], file) === fnText(sql, 'staff_page_roles'));
   const written = [...new Set([...sql.matchAll(/create or replace function public\.(\w+)\(/g)].map((x) => x[1]))];
   ok("copies: that's the only one it writes out again", written.filter((n) => functionBefore(n, file)).join() === 'staff_page_roles', written.filter((n) => functionBefore(n, file)).join());
-  // (179 adds the Backup city's page, and has no version go up while everyone's being moved: backupcity.test.mjs; 180 Early warning's page)
-  ok('copies: and nothing after it does but 179 and 180 (or this test moves on with it)', writtenAgain(['staff_page_roles'], file).filter((f) => !/000(179|180)_/.test(f)).length === 0);
+  // (179 adds the Backup city's page, and has no version go up while everyone's being moved: backupcity.test.mjs; 180 Early warning's page; 182 Two people: staffroles.test.mjs)
+  ok('copies: and nothing after it does but 179, 180 and 182 (or this test moves on with it)', writtenAgain(['staff_page_roles'], file).filter((f) => !/000(179|180|182)_/.test(f)).length === 0);
   ok('who: tech, and the owners', STAFF_PAGES.updates.join() === 'tech' && ['update-hold', 'update-now', 'update-undo'].every((a) => staffCanDo(['tech'], a) && !staffCanDo(['support'], a)));
   const said = updateWhenLine({ ok: false, why: 'hours', at: '2027-02-15T23:00:00Z' });
   ok('when: the hours are the limits', said.includes('between 9 am and 3 pm') && UPDATE_LIMITS.from === 9 && UPDATE_LIMITS.to === 15 && /^It goes up on Tue 16 Feb/.test(said), said);
@@ -133,19 +134,30 @@ select 4`);
   ok("answers: how many of each there are isn't something it says", is({ cars: 12, boats: 3 }, { cars: 9 }) === '' && is({ cats: { cars: 12, boats: 3 } }, { cats: { cars: 1 } }) === '' && is({ 'lots:12': 1, x: 'y' }, { x: 'y' }) === '');
   const trx = '<UnitTestResult testId="1" testName="A.B.One" outcome="Passed"/><UnitTestResult testName="A.B.Two(how: &quot;x&quot;)" duration="1" outcome="Failed" ><Output/></UnitTestResult><UnitTestResult outcome="Failed" testName="A.C.Three"/>';
   ok('tests: the ones that failed, by name', failedIn(trx).join() === 'A.B.Two,A.C.Three', failedIn(trx).join());
+  // in halves, on two machines: every test in one of them, and only one
+  const inHalf = (filter, name) => (filter.includes('|') ? filter.split('|').some((f) => name.includes(f.split('~')[1])) : filter.split('&').every((f) => !name.includes(f.split('!~')[1])));
+  const classes = fs.readdirSync(new URL('../../api/tests/Tyrebiter.Api.Tests', import.meta.url), { recursive: true }).filter((f) => /Tests\.cs$/.test(f)).map((f) => `Tyrebiter.Api.Tests.${f.replace('.cs', '').replaceAll('/', '.')}.ATest`);
+  const where = classes.map((c) => Object.values(HALVES).filter((h) => inHalf(h, c)).length);
+  ok('halves: every test class is in just one of them, and there are some in each', classes.length > 100 && where.every((n) => n === 1) && Object.values(HALVES).every((h) => classes.filter((c) => inHalf(h, c)).length > 30), `${classes.length}`);
+  const rebuild = read('.github/workflows/rebuild.yml');
+  ok("halves: GitHub has the same two, for this version's and the one before's", [...rebuild.matchAll(/half: \[(.*)\]/g)].map((m) => m[1]).join('|') === [Object.keys(HALVES).join(', '), Object.keys(HALVES).join(', ')].join('|'));
   const p = onPurpose('# a note\nATests.One   because nobody would notice\nATests.Two\nlot.json:a.b  it was never read\n');
   ok('on purpose: only with why', p.size === 2 && p.get('ATests.One') === 'because nobody would notice' && !p.has('ATests.Two'));
 }
 
 // ---- handed over by GitHub: once everything's passed, with everything that goes with it
 {
-  const jobs = (f) => [...read(`.github/workflows/${f}`).split(/^jobs:\n/m)[1].matchAll(/^  ([\w-]+):\n(?:    #.*\n)*(?:    name: (.*)\n)?/gm)].map((m) => m[2] ?? m[1]);
+  // (a job in halves is a check for each: its name, with each half's in it)
+  const jobs = (f) => read(`.github/workflows/${f}`).split(/^jobs:\n/m)[1].split(/^(?=  [\w-]+:\n)/m).filter((j) => /^  [\w-]+:\n/.test(j)).flatMap((j) => {
+    const name = /^    name: (.*)$/m.exec(j)?.[1] ?? /^  ([\w-]+):/.exec(j)[1], halves = /^        (half|language): \[(.*)\]$/m.exec(j);
+    return halves ? halves[2].split(', ').map((h) => name.replace(`\${{ matrix.${halves[1]} }}`, h)) : [name];
+  });
   const all = [...jobs('rebuild.yml'), ...jobs('ci.yml'), ...jobs('codeql.yml')];
   ok("ready: it waits for every check there is but the iPhone app's", CHECKS.slice().sort().join('|') === all.sort().join('|'), all.join(' | '));
   const y = read('.github/workflows/ship.yml');
-  const names = ['rebuild.yml', 'ci.yml', 'codeql.yml', 'rehearse.yml', 'rehearse-cities.yml', 'rehearse-warnings.yml'].map((f) => /^name: (.*)$/m.exec(read(`.github/workflows/${f}`))[1]);
+  const names = ['rebuild.yml', 'ci.yml', 'codeql.yml', 'rehearse.yml', 'rehearse-cities.yml', 'rehearse-warnings.yml', 'rehearse-attacks.yml'].map((f) => /^name: (.*)$/m.exec(read(`.github/workflows/${f}`))[1]);
   ok('ready: asked as each of them finishes', y.includes(`workflows: [${names.map((n) => (n.includes(',') ? `"${n}"` : n)).join(', ')}]`), names.join());
-  ok('ready: and the rehearsals too, on what they are run on', ALSO.join('|') === [...jobs('rehearse.yml'), ...jobs('rehearse-cities.yml'), ...jobs('rehearse-warnings.yml')].join('|') && ALSO.join('|') === names.slice(3).join('|')
+  ok('ready: and the rehearsals too, on what they are run on', ALSO.join('|') === [...jobs('rehearse.yml'), ...jobs('rehearse-cities.yml'), ...jobs('rehearse-warnings.yml'), ...jobs('rehearse-attacks.yml')].join('|') && ALSO.join('|') === names.slice(3).join('|')
     && !readyOf([...CHECKS.map((name, id) => ({ id, name, status: 'completed', conclusion: 'success' })), { id: 80, name: ALSO[0], status: 'in_progress' }]).go
     && /rehearsed didn't pass/.test(readyOf([...CHECKS.map((name, id) => ({ id, name, status: 'completed', conclusion: 'success' })), { id: 80, name: ALSO[0], status: 'completed', conclusion: 'failure' }]).why));
   // what puts a version up is what they're run on
@@ -192,8 +204,13 @@ select 4`);
   ok("put back: Google's asked again when it doesn't answer", r.code === 0 && n === 4, `${n} ${r.said}`);
   r = await go(['update'], { TOKEN: '' }, running());
   ok("not signed in: it says what's missing", r.code === 1 && /terraform output ship/.test(r.said) && r.calls.length === 0);
-  r = await go(['ready'], { REPO: 'o/r' }, () => ({ body: { check_runs: runs() } }));
-  ok('ready: said to GitHub', r.out === 'go=true' && r.calls[0][0] === `https://api.github.com/repos/o/r/commits/${env.RELEASE}/check-runs?per_page=100&page=1`);
+  const main = (status) => (a) => ({ body: a.includes('/compare/') ? { status } : { check_runs: runs() } });
+  r = await go(['ready'], { REPO: 'o/r' }, main('ahead'));
+  ok('ready: said to GitHub, with the commit the rest goes by', r.out === `go=true,release=${env.RELEASE}` && r.calls[0][0] === `https://api.github.com/repos/o/r/commits/${env.RELEASE}/check-runs?per_page=100&page=1`
+    && r.calls[1][0] === `https://api.github.com/repos/o/r/compare/${env.RELEASE}...main`, r.out);
+  ok("ready: never one that isn't on main, whatever's passed on it, nor anything that isn't a commit", (await go(['ready'], { REPO: 'o/r' }, main('diverged'))).out === 'go=false' && (await go(['ready'], { REPO: 'o/r' }, main('behind'))).out === 'go=false'
+    && (await go(['ready'], { REPO: 'o/r' }, main('identical'))).out.startsWith('go=true') && (await go(['ready'], { REPO: 'o/r', RELEASE: 'main' }, main('ahead'))).code === 1);
+  ok('ready: and everything after it goes by that one commit', (y.match(/RELEASE: \$\{\{ (?!needs\.ready\.outputs\.release)/g) ?? []).length === 1 && (y.match(/^ {10}ref: (.*)$/gm) ?? []).every((l) => l.endsWith('${{ needs.ready.outputs.release }}')) && (y.match(/^ {10}ref: /gm) ?? []).length === 2);
 
   // the website's files
   const dir = fs.mkdtempSync(`${process.env.TMPDIR ?? '/tmp'}/site-files-`);
@@ -230,7 +247,7 @@ select 4`);
   ok("set up: GitHub's account can put files up and never change one", /resource "google_storage_bucket_iam_member" "ship"[\s\S]*?role   = "roles\/storage\.objectCreator"/.test(tf) && !/ship[\s\S]{0,200}objectAdmin/.test(tf) && tf.includes('.github/workflows/ship.yml@refs/heads/main'));
   const outs = read('infra/outputs.tf'), y = read('.github/workflows/ship.yml');
   const vars = [...new Set([...y.matchAll(/vars\.(SHIP_\w+)/g)].map((m) => m[1]))];
-  ok('set up: what GitHub needs is what Terraform gives it', vars.length === 6 && vars.every((v) => new RegExp(`^    ${v} +=`, 'm').test(outs)), vars.join());
+  ok('set up: what GitHub needs is what Terraform gives it', vars.length === 8 && vars.every((v) => new RegExp(`^    ${v} +=`, 'm').test(outs)), vars.join());
 }
 
 console.log(`safeupdates: ${pass} passed, ${fails.length} failed`);

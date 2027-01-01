@@ -26,6 +26,8 @@ public struct APIFailure: Error, Equatable, Sendable {
     public var account: Bool
     /// Something pressed that was never answered, however often it was sent: it may have been done (Steady).
     public var unanswered: Bool
+    /// The small sum the API wants first from a device it doesn't know (code "puzzle").
+    public var puzzle: Puzzle?
 
     public init(status: Int, message: String, code: String? = nil, fields: [String: String] = [:], blockers: [String] = [], due: Double? = nil, account: Bool = false,
                 unanswered: Bool = false) {
@@ -61,13 +63,16 @@ public struct APIFailure: Error, Equatable, Sendable {
             var due: JSON?
             var account: JSON?
             var unanswered: Bool?
+            var puzzle: JSON?
         }
         let a = try? JSONDecoder().decode(Answer.self, from: data)
         let fields = a?.errors ?? [:]
         let message = a?.error ?? fields.values.sorted().first ?? fallback
         let due = a?.due.map(\.jsNumber).flatMap { $0.isFinite ? $0 : nil }
-        return APIFailure(status: status, message: message, code: a?.code, fields: fields, blockers: a?.blockers ?? [], due: due, account: a?.account?.bool ?? false,
-                          unanswered: a?.unanswered ?? false)
+        var failure = APIFailure(status: status, message: message, code: a?.code, fields: fields, blockers: a?.blockers ?? [], due: due, account: a?.account?.bool ?? false,
+                                 unanswered: a?.unanswered ?? false)
+        failure.puzzle = Puzzle(a?.puzzle)
+        return failure
     }
 }
 
@@ -82,6 +87,10 @@ public struct APIRequest: Sendable, Equatable {
     public var contentType: String?
     /// This phone's key for our own sign-in (X-Device), on /api/auth calls only.
     public var device: String?
+    /// The public half of the key this device signs with (X-Device-Key), on /api/auth calls only, and what it's signed (X-Device-Proof)
+    /// when a session's being carried on (DeviceSigner).
+    public var key: String?
+    public var proof: String?
     /// Asked for, or sent, just the once: it's asked for again in a moment anyway (a live price), or nobody pressed it.
     public var once = false
     /// Beside what's on the screen (the app's settings, the ads), so it says nothing about how old that is.
@@ -236,6 +245,8 @@ public struct URLSessionTransport: Transport {
         r.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token = request.token { r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let device = request.device { r.setValue(device, forHTTPHeaderField: "X-Device") }
+        if let key = request.key { r.setValue(key, forHTTPHeaderField: "X-Device-Key") }
+        if let proof = request.proof { r.setValue(proof, forHTTPHeaderField: "X-Device-Proof") }
         if let name = request.name { r.setValue(name, forHTTPHeaderField: APIRequest.nameHeader) }
         if request.body != nil { r.setValue(request.contentType ?? "application/json", forHTTPHeaderField: "Content-Type") }
         return r
@@ -307,6 +318,11 @@ public struct TyrebiterAPI: Sendable {
     /// This phone's key for our own sign-in (DeviceKey), sent as X-Device on /api/auth calls, so a phone the member has
     /// logged in on before isn't asked for an emailed code. Nil: none sent.
     public let device: String?
+    /// This device's own key, which a session that began here can't be carried on without. Nil: none (the watch, the tests).
+    let signer: (any DeviceSigner)?
+    /// Asks the member to show it's them again, before something that matters ("fresh"), and says whether they did: then the same call's
+    /// made again by itself. Nil: nobody to ask (the watch, the tests), so the refusal's all there is.
+    let fresh: (@Sendable () async -> Bool)?
     /// Where a new access token comes from once one's run out (given the one that was refused): the watch asks its iPhone
     /// (WristReply). Nil, as on the iPhone: the API itself, with the refresh token.
     let renew: (@Sendable (String) async -> RefreshAnswer)?
@@ -314,12 +330,15 @@ public struct TyrebiterAPI: Sendable {
     public let clock: ServerClock
 
     public init(site: URL, transport: any Transport = URLSessionTransport(), auth: Auth = Auth(store: MemoryTokenStore()), device: String? = nil,
-                clock: ServerClock = ServerClock(), renew: (@Sendable (String) async -> RefreshAnswer)? = nil) {
+                clock: ServerClock = ServerClock(), signer: (any DeviceSigner)? = nil, fresh: (@Sendable () async -> Bool)? = nil,
+                renew: (@Sendable (String) async -> RefreshAnswer)? = nil) {
         self.site = site
         self.transport = transport
         self.auth = auth
         self.device = device
         self.clock = clock
+        self.signer = signer
+        self.fresh = fresh
         self.renew = renew
     }
 
@@ -350,10 +369,13 @@ public struct TyrebiterAPI: Sendable {
     }
 
     func raw(_ method: String, _ path: String, data: Data?, contentType: String?, token: String?, once: Bool = false, within: Double? = nil,
-             gone: (@Sendable (Double) -> Void)? = nil) async throws -> (Data, Int) {
+             proof: String? = nil, gone: (@Sendable (Double) -> Void)? = nil) async throws -> (Data, Int) {
         do {
-            let request = APIRequest(method: method, url: try url(path), token: token, body: data, contentType: contentType,
-                                     device: path.hasPrefix("/api/auth/") ? device : nil, once: once, within: within)
+            let ours = path.hasPrefix("/api/auth/")
+            var request = APIRequest(method: method, url: try url(path), token: token, body: data, contentType: contentType,
+                                     device: ours ? device : nil, once: once, within: within)
+            request.key = ours ? signer?.publicKey : nil
+            request.proof = proof
             if let gone { return try await transport.send(request, gone: gone) }
             return try await transport.send(request)
         } catch {
@@ -369,9 +391,24 @@ public struct TyrebiterAPI: Sendable {
     }
 
     /// A call with a body of its own kind (a photo, as multipart form data), refreshed the same way. `gone`: it's a big one, or
-    /// takes the API a while, so it's given minutes, and says how much of it has gone, from 0 to 1.
+    /// takes the API a while, so it's given minutes, and says how much of it has gone, from 0 to 1. When the API wants something first (a
+    /// small sum from a device it doesn't know, or the member to show it's them again), that's seen to and the same call made once more.
     public func call(_ method: String, _ path: String, data body: Data?, contentType: String?, once: Bool = false, within: Double? = nil,
                      gone: (@Sendable (Double) -> Void)? = nil) async throws -> Data {
+        do {
+            return try await called(method, path, data: body, contentType: contentType, once: once, within: within, gone: gone)
+        } catch let f as APIFailure where f.status == 403 {
+            if f.code == "puzzle", let puzzle = f.puzzle, case var .object(asked)? = body.flatMap({ try? JSONDecoder().decode(JSON.self, from: $0) }) {
+                asked["puzzle"] = await puzzle.solved()
+                return try await called(method, path, data: try Self.written(.object(asked)), contentType: contentType, once: once, within: within, gone: gone)
+            }
+            guard f.code == "fresh", let fresh, await fresh() else { throw f }
+            return try await called(method, path, data: body, contentType: contentType, once: once, within: within, gone: gone)
+        }
+    }
+
+    private func called(_ method: String, _ path: String, data body: Data?, contentType: String?, once: Bool, within: Double?,
+                        gone: (@Sendable (Double) -> Void)?) async throws -> Data {
         let token = await auth.access
         var (data, status) = try await raw(method, path, data: body, contentType: contentType, token: token, once: once, within: within, gone: gone)
         if status == 401, let token {
@@ -392,7 +429,11 @@ public struct TyrebiterAPI: Sendable {
 
     /// POST /api/auth/refresh with the refresh token: a new session, signed out, or not now.
     func refreshed(_ refresh: String) async -> RefreshAnswer {
-        guard let (data, status) = try? await raw("POST", "/api/auth/refresh", body: ["refresh_token": .string(refresh)], token: nil) else { return .offline }
+        // one that's tied to this device is never carried on without its proof (the API would end it), so when it can't sign just now it waits
+        let proof = signer?.proof(of: refresh)
+        if proof == nil, await auth.current?.tied == true { return .offline }
+        guard let body = try? Self.written(["refresh_token": .string(refresh)]),
+              let (data, status) = try? await raw("POST", "/api/auth/refresh", data: body, contentType: nil, token: nil, proof: proof) else { return .offline }
         if status == 401 { return .signedOut }
         guard (200..<300).contains(status), let tokens = (try? JSONDecoder().decode(SessionAnswer.self, from: data))?.session else { return .offline }
         return .fresh(tokens)

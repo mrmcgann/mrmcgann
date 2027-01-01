@@ -125,7 +125,7 @@ export default function Search() {
     void apply(p.f, describe(p.f) || t);
   }
   function pick(sg: Suggestion) {
-    if (sg.kind === "lot") { Keyboard.dismiss(); setFocused(false); router.push(sg.href.replace(/^\/lot\//, "/lot/") as never); return; }
+    if (sg.kind === "lot") { Keyboard.dismiss(); setFocused(false); router.push(sg.href as never); return; }
     // a store's page is on the website (the app has no store screens yet)
     if (sg.kind === "store") { Keyboard.dismiss(); setFocused(false); void WebBrowser.openBrowserAsync(`${SITE}${sg.href}`); return; }
     void apply(sg.f, describe(sg.f) || sg.label);

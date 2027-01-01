@@ -76,7 +76,7 @@ const send = (body: string) => {
   `,
   template: `
     @if (pick(); as b) {
-      <div [class]="'ad-first' + (only() ? ' ad-only-' + only() : '')">
+      <div [class]="'ad-first' + (screen() ? ' ad-only-' + screen() : '')">
         <aside #box class="ad ad-large" data-spot="large" [attr.aria-label]="label()">
           <div class="ad-fig">
             <div class="ad-head">
@@ -131,7 +131,7 @@ const send = (body: string) => {
         <tb-ad-about [banner]="b" spot="large" [chosen]="chosen(b)" (closed)="shut()" />
       }
     } @else {
-      <tb-ad-slot spot="search" [only]="only()" [ctx]="ctx()" />
+      <tb-ad-slot spot="search" [screen]="screen()" [ctx]="ctx()" />
     }
   `,
 })
@@ -140,8 +140,8 @@ export class LargeAd {
   readonly ctx = input<AdContext | null>(null);
   /** why a business's Dealer Ads are this person's (migration 149), for its options */
   readonly chosen = (b: Banner) => adChosen(b, this.ctx() ?? {}, this.ads.mine());
-  /** only on this kind of screen (a category grid's place after the 6th card is "wide") */
-  readonly only = input<'wide' | null>(null);
+  /** shown on this kind of screen and no other (a category grid's place after the 6th card is "wide") */
+  readonly screen = input<'wide' | null>(null);
   private readonly ads = inject(Ads);
   private readonly site = inject(Site);
   private readonly path = inject(Router).url.split(/[?#]/)[0];

@@ -250,7 +250,7 @@ export class BankUploadForm {
               <tr><td colspan="5" style="font-weight:800;padding-top:16px">{{ w.groups[k] }}</td></tr>
               @for (a of ofKind(d, k); track a.code) {
                 <tr [attr.data-testid]="'account-' + a.code">
-                  <td><b>{{ a.name }}</b> <span class="muted">{{ a.code }}</span><br /><span class="muted" style="font-size:13px">{{ a.about }}</span></td>
+                  <td><b>{{ a.name }}</b>&ngsp;<span class="muted">{{ a.code }}</span><br /><span class="muted" style="font-size:13px">{{ a.about }}</span></td>
                   <td style="font-variant-numeric:tabular-nums">{{ amount(natural(a.kind, a.opening)) }}</td>
                   <td style="font-variant-numeric:tabular-nums">{{ amount(a.debit) }}</td>
                   <td style="font-variant-numeric:tabular-nums">{{ amount(a.credit) }}</td>

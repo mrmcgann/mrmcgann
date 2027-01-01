@@ -26,10 +26,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      # its tools, at the very versions the lock file names and nothing else's: they're what the keys below are handed to
+      - name: Its tools
+        working-directory: watcher
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Put it up
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -44,7 +50,7 @@ jobs:
           # its secrets go in a file only this step can read, never on a command line
           umask 077
           node -e 'const k=["WATCH_SECRET","TWILIO_KEY_SID","TWILIO_KEY_SECRET"]; require("fs").writeFileSync(process.env.RUNNER_TEMP+"/secrets.json", JSON.stringify(Object.fromEntries(k.map((x)=>[x,process.env[x]||""]))))'
-          npx --yes wrangler@4.176.0 deploy --config watcher/wrangler.json --var "SITE:$SITE" --var "REPO:$REPO" --var "CITIES:$CITIES" --secrets-file "$RUNNER_TEMP/secrets.json"
+          WRANGLER_HIDE_BANNER=true ./watcher/node_modules/.bin/wrangler deploy --config watcher/wrangler.json --var "SITE:$SITE" --var "REPO:$REPO" --var "CITIES:$CITIES" --secrets-file "$RUNNER_TEMP/secrets.json"
       - name: Nothing left behind
         if: always()
         run: rm -f "$RUNNER_TEMP/secrets.json"

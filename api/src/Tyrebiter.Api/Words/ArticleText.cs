@@ -41,7 +41,7 @@ public static partial class ArticleText
     [GeneratedRegex(@"\A\|?[\s:|-]+\|?\z")]
     private static partial Regex TableRule();
 
-    [GeneratedRegex(@"\*\*(.+?)\*\*|\*(\S(?:.*?\S)?)\*|\[([^\]]+)\]\(([^)\s]+)\)")]
+    [GeneratedRegex(@"\*\*(.+?)\*\*|\*([^\s*](?:[^*]*[^\s*])?)\*|\[([^\[\]]+)\]\(([^)\s\[\]]+)\)")]
     private static partial Regex Inline();
 
     /// <summary>What our team typed, as blocks. A problem is a sentence they can act on; what's readable is still read.</summary>

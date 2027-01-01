@@ -126,7 +126,7 @@ internal sealed class FakeMobileCheck(bool whatsApp, bool whatsAppDown = false) 
 /// forgotten password that still asks for the second step, a new email, staff two-step, and the keys tokens are signed with.
 /// </summary>
 [Collection("api")]
-public sealed class OwnSignInTests(ApiFactory api)
+public sealed partial class OwnSignInTests(ApiFactory api)
 {
     private const string Password = "a-long-test-passphrase";
     private const string Origin = "https://tyrebiter.com.au";
@@ -142,7 +142,7 @@ public sealed class OwnSignInTests(ApiFactory api)
     /// The API with our own sign-in switched on (made-up keys), codes to a mobile in test mode (123456) or through the
     /// fake given, and emails kept here.
     /// </summary>
-    private (WebApplicationFactory<Program> Host, FakeEmail Mail) Own(IMobileCheck? mobile = null)
+    private (WebApplicationFactory<Program> Host, FakeEmail Mail) Own(IMobileCheck? mobile = null, int evenMs = 0)
     {
         var mail = new FakeEmail();
         var host = api.WithWebHostBuilder((b) =>
@@ -152,6 +152,7 @@ public sealed class OwnSignInTests(ApiFactory api)
             b.UseSetting("Auth:FactorKey", FactorKey);
             b.UseSetting("Auth:BreachCheck", "off");
             b.UseSetting("Site:TestMode", "true");
+            b.UseSetting("Security:EvenMs", $"{evenMs}");
             b.ConfigureTestServices((s) =>
             {
                 s.AddSingleton<IEmail>(mail);
@@ -190,7 +191,7 @@ public sealed class OwnSignInTests(ApiFactory api)
         lock (mail.Sent)
         {
             var m = mail.Sent.Last((s) => string.Equals(s.To, to, StringComparison.OrdinalIgnoreCase) && s.Subject.Contains(subjectHas, StringComparison.Ordinal));
-            return Regex.Match(m.Subject, @"^\d{6}").Value;
+            return Regex.Match(m.Subject, @"^\d+").Value;
         }
     }
 
@@ -222,14 +223,24 @@ public sealed class OwnSignInTests(ApiFactory api)
         return await Json(res);
     }
 
-    /// <summary>The emailed code that opens the security page for 15 minutes.</summary>
+    /// <summary>
+    /// They show it's them again, which opens what matters for a quarter of an hour: nothing when they just have, a code to their mobile
+    /// when that's their second step, else a code to their email.
+    /// </summary>
     private static async Task ManageAsync(HttpClient c, FakeEmail mail, Member m, string ip)
     {
-        var res = await Post(c, "/api/auth/security", new JsonObject { ["op"] = "code" }, ip, m.Device, m.Access);
+        var said = await Json(await Post(c, "/api/auth/fresh", [], ip, m.Device, m.Access));
+        if (said["fresh"] is not null) return;
+        var check = said["check"]!.AsObject();
+        var method = check["methods"]![0]!.ToString();
+        var code = method == "sms" ? TestMobileCheck.Code : CodeFor(mail, m.Email, "is your Tyrebiter security code");
+        var res = await Post(c, "/api/auth/check", new JsonObject { ["ticket"] = check["ticket"]!.ToString(), ["method"] = method, ["code"] = code }, ip, m.Device, m.Access);
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
-        res = await Post(c, "/api/auth/security", new JsonObject { ["op"] = "confirm", ["code"] = CodeFor(mail, m.Email, "is your Tyrebiter security code") }, ip, m.Device, m.Access);
-        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal("""{"ok":true,"fresh":true}""", await res.Content.ReadAsStringAsync());
     }
+
+    /// <summary>A quarter of an hour on: being logged in is all this session shows.</summary>
+    private Task<object?> StaleAsync(Member m) => api.Database.RunAsync("update signin.sessions set manage_until = null where user_id = $1", m.Id);
 
     private static byte[] FromBase32(string s)
     {
@@ -331,6 +342,11 @@ public sealed class OwnSignInTests(ApiFactory api)
             var keys = await Json(await c.GetAsync(new Uri("/api/auth/keys", UriKind.Relative)));
             Assert.Equal(new JsonWebToken(m.Access).Kid, keys["keys"]![0]!["kid"]!.ToString());
             Assert.Equal("ES256", new JsonWebToken(m.Access).Alg);
+
+            // and it says which account and session it's for, and nothing of who that is: an old one's no use to anybody who finds it. We still know
+            var said = JsonNode.Parse(Encoding.UTF8.GetString(System.Buffers.Text.Base64Url.DecodeFromChars(m.Access.Split('.')[1])))!.AsObject();
+            Assert.Equal(["aal", "amr", "aud", "exp", "iat", "is_anonymous", "iss", "nbf", "role", "session_id", "sub"], said.Select((x) => x.Key).Where((k) => k != "from").Order(StringComparer.Ordinal));
+            Assert.Equal(m.Email, (await Json(await c.SendAsync(Req(HttpMethod.Get, "/api/me", null, ip, null, m.Access))))["user"]!["email"]!.ToString());
         }
     }
 
@@ -353,12 +369,8 @@ public sealed class OwnSignInTests(ApiFactory api)
             var res = await Post(c, "/api/auth/check", new JsonObject { ["ticket"] = check["ticket"]!.ToString(), ["method"] = "email", ["code"] = CodeFor(mail, email, "log-in code") }, ip, device);
             Assert.Equal(id.ToString(), (await Json(res))["user"]!["id"]!.ToString());
 
-            // ten wrong passwords in a row lock logging in for 15 minutes, even with the right one
             var own = host.Services.GetRequiredService<OwnSignIn>();
             var call = new SignInCall(ip);
-            for (var i = 0; i < OwnSignIn.LockAfter; i++)
-                Assert.Equal("badLogin", (await Assert.ThrowsAsync<SignInRefusedException>(() => own.PasswordAsync(email, "not-the-password", call))).Reason);
-            Assert.Equal("locked", (await Assert.ThrowsAsync<SignInRefusedException>(() => own.PasswordAsync(email, Password, call))).Reason);
             // no account: the same words, after the same work
             Assert.Equal("badLogin", (await Assert.ThrowsAsync<SignInRefusedException>(() => own.PasswordAsync($"nobody-{id:N}@example.com", Password, call))).Reason);
             // too long for bcrypt: refused, never cut short
@@ -455,7 +467,7 @@ public sealed class OwnSignInTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task AnAuthenticatorAppIsAskedForAtLoginAndOpensStaffTools()
+    public async Task AnAuthenticatorAppIsAskedForAtLoginAndNeverOpensTheStaffPages()
     {
         var (host, mail) = Own();
         using (host)
@@ -463,14 +475,19 @@ public sealed class OwnSignInTests(ApiFactory api)
             var c = host.CreateClient();
             var ip = NewIp();
             var m = await JoinAsync(c, mail, ip);
+            // they've just typed the code we emailed, so for a quarter of an hour there's nothing more to ask
             var security = await Json(await c.SendAsync(Req(HttpMethod.Get, "/api/auth/security", null, ip, m.Device, m.Access)));
+            Assert.True((bool)security["manage"]!);
+            await StaleAsync(m);
+            security = await Json(await c.SendAsync(Req(HttpMethod.Get, "/api/auth/security", null, ip, m.Device, m.Access)));
             Assert.False((bool)security["manage"]!);
             Assert.Empty(security["factors"]!.AsArray());
-            // changing how they log in needs the emailed code first
+            // changing how they log in needs them to show it's them first
             var first = await Post(c, "/api/auth/security", new JsonObject { ["op"] = "totp-start" }, ip, m.Device, m.Access);
-            Assert.Equal("manage_first", (await Json(first))["code"]!.ToString());
-            Assert.Equal(HttpStatusCode.OK, (await Post(c, "/api/auth/security", new JsonObject { ["op"] = "code" }, ip, m.Device, m.Access)).StatusCode);
-            Assert.Equal(AuthWords.Word("badCode"), Error(await Json(await Post(c, "/api/auth/security", new JsonObject { ["op"] = "confirm", ["code"] = "000000" }, ip, m.Device, m.Access))));
+            Assert.Equal(HttpStatusCode.Forbidden, first.StatusCode);
+            Assert.Equal("fresh", (await Json(first))["code"]!.ToString());
+            var asked = (await Json(await Post(c, "/api/auth/fresh", [], ip, m.Device, m.Access)))["check"]!;
+            Assert.Equal(AuthWords.Word("checkWrong"), Error(await Json(await Post(c, "/api/auth/check", new JsonObject { ["ticket"] = asked["ticket"]!.ToString(), ["method"] = "email", ["code"] = "000000" }, ip, m.Device, m.Access))));
             var (key, step, recovery) = await AddAppAsync(c, mail, m, ip);
             Assert.Equal(10, recovery.Count);
             Assert.Equal(1, Mails(mail, m.Email, "A change to your Tyrebiter log-in"));
@@ -498,10 +515,16 @@ public sealed class OwnSignInTests(ApiFactory api)
             check = (await SignInAsync(c, m.Email, ip, m.Device))["check"]!.AsObject();
             Assert.Equal(AuthWords.Word("checkWrong"), Error(await Json(await Post(c, "/api/auth/check", new JsonObject { ["ticket"] = check["ticket"]!.ToString(), ["method"] = "recovery", ["code"] = recovery[0] }, ip, m.Device))));
 
-            // staff tools: an admin's app (aal2) opens them, a recovery code (aal1) is sent to two-step first
+            // the staff pages: not with an app's code (which can be typed into a page that looks like ours, or read out over a phone), nor a
+            // recovery code: they've to add a passkey first (OwnSignInTests.Team.cs)
             await api.Database.RunAsync("update profiles set role = 'admin' where id = $1", m.Id);
-            Assert.Equal("ok", (await Json(await c.SendAsync(Req(HttpMethod.Get, "/api/admin/access", null, ip, m.Device, strong.Access))))["access"]!.ToString());
-            Assert.Equal("mfa", (await Json(await c.SendAsync(Req(HttpMethod.Get, "/api/admin/access", null, ip, m.Device, recovered.Access))))["access"]!.ToString());
+            foreach (var session in new[] { strong, recovered })
+            {
+                var door = await Json(await c.SendAsync(Req(HttpMethod.Get, "/api/admin/access", null, ip, m.Device, session.Access)));
+                Assert.Equal(("key", "none"), (door["access"]!.ToString(), door["key"]!["state"]!.ToString()));
+                Assert.Equal(HttpStatusCode.Forbidden, (await c.SendAsync(Req(HttpMethod.Get, "/api/admin/home", null, ip, m.Device, session.Access))).StatusCode);
+            }
+            Assert.Equal(AuthWords.Word("staffPasskey"), Error(await Json(await Post(c, "/api/auth/fresh", new JsonObject { ["staff"] = true }, ip, m.Device, strong.Access))));
             // the two-step page raises that session with the app's code (one used already is refused)
             res = await Post(c, "/api/auth/two-step", new JsonObject { ["op"] = "verify", ["code"] = Totp.Code(key, step + 1) }, ip, m.Device, recovered.Access);
             Assert.Equal(AuthWords.Word("totpWrong"), Error(await Json(res)));
@@ -509,9 +532,11 @@ public sealed class OwnSignInTests(ApiFactory api)
             res = await Post(c, "/api/auth/two-step", new JsonObject { ["op"] = "verify", ["code"] = Totp.Code(key, Totp.Step(DateTimeOffset.UtcNow)) }, ip, m.Device, recovered.Access);
             Assert.Equal(HttpStatusCode.OK, res.StatusCode);
             Assert.Equal("aal2", Claim((await Json(res))["session"]!["access_token"]!.ToString(), "aal"));
-            // an admin keeps a strong second step
-            await ManageAsync(c, mail, m, ip);
+            // somebody on the team keeps a strong second step; and it's asked for before it's taken off, as from anybody
             var factor = security["factors"]![0]!["id"]!.ToString();
+            await StaleAsync(m);
+            Assert.Equal("fresh", (await Json(await Post(c, "/api/auth/security", new JsonObject { ["op"] = "remove", ["factorId"] = factor }, ip, m.Device, m.Access)))["code"]!.ToString());
+            await api.Database.RunAsync("update signin.sessions set manage_until = now() + interval '5 minutes' where user_id = $1", m.Id);
             Assert.Equal(AuthWords.Word("adminNeedsStep"), Error(await Json(await Post(c, "/api/auth/security", new JsonObject { ["op"] = "remove", ["factorId"] = factor }, ip, m.Device, m.Access))));
             await api.Database.RunAsync("update profiles set role = 'buyer' where id = $1", m.Id);
             Assert.Equal(HttpStatusCode.OK, (await Post(c, "/api/auth/security", new JsonObject { ["op"] = "remove", ["factorId"] = factor }, ip, m.Device, m.Access)).StatusCode);
@@ -659,7 +684,7 @@ public sealed class OwnSignInTests(ApiFactory api)
             Assert.Equal(("+61412345678", "sms"), phone.Sent[^1]);
             var added = await Op(c, m, ip, new JsonObject { ["op"] = "sms-verify", ["code"] = TestMobileCheck.Code, ["channel"] = "whatsapp" });
             Assert.Equal(10, added["recoveryCodes"]!.AsArray().Count);
-            Assert.Equal(AuthWords.Fill(AuthWords.Mail("noticeMailText"), new Dictionary<string, string> { ["what"] = "A code by WhatsApp was added to how you log in to Tyrebiter." }), LastNotice(mail, m.Email));
+            Assert.StartsWith("A code by WhatsApp was added to how you log in to Tyrebiter.\n\nIt was done on the Tyrebiter app on iPhone. If that was you,", LastNotice(mail, m.Email), StringComparison.Ordinal);
             var page = await SecurityOf(c, m, ip);
             var codes = page["factors"]!.AsArray().Select((x) => x!.AsObject()).Single((x) => x["kind"]!.ToString() == "sms");
             Assert.Equal("whatsapp", codes["channel"]!.ToString());
@@ -707,7 +732,7 @@ public sealed class OwnSignInTests(ApiFactory api)
             var changed = await Op(c, m, ip, new JsonObject { ["op"] = "sms-verify", ["code"] = TestMobileCheck.Code, ["channel"] = "sms" });
             Assert.True((bool)changed["ok"]!);
             Assert.Null(changed["recoveryCodes"]);
-            Assert.Equal(AuthWords.Fill(AuthWords.Mail("noticeMailText"), new Dictionary<string, string> { ["what"] = "Your Tyrebiter log-in codes now go to •••• ••• 678 by text message." }), LastNotice(mail, m.Email));
+            Assert.StartsWith("Your Tyrebiter log-in codes now go to •••• ••• 678 by text message.\n\n", LastNotice(mail, m.Email), StringComparison.Ordinal);
             page = await SecurityOf(c, m, ip);
             codes = page["factors"]!.AsArray().Select((x) => x!.AsObject()).Single((x) => x["kind"]!.ToString() == "sms");
             Assert.Equal("sms", codes["channel"]!.ToString());
@@ -725,14 +750,14 @@ public sealed class OwnSignInTests(ApiFactory api)
             await Op(c, m, ip, new JsonObject { ["op"] = "sms-start", ["channel"] = "whatsapp" });
             Assert.Equal(("+61498765432", "whatsapp"), phone.Sent[^1]);
             await Op(c, m, ip, new JsonObject { ["op"] = "sms-verify", ["code"] = TestMobileCheck.Code, ["channel"] = "whatsapp" });
-            Assert.Equal(AuthWords.Fill(AuthWords.Mail("noticeMailText"), new Dictionary<string, string> { ["what"] = "Your Tyrebiter log-in codes now go to WhatsApp on •••• ••• 432." }), LastNotice(mail, m.Email));
+            Assert.StartsWith("Your Tyrebiter log-in codes now go to WhatsApp on •••• ••• 432.\n\n", LastNotice(mail, m.Email), StringComparison.Ordinal);
             codes = (await SecurityOf(c, m, ip))["factors"]!.AsArray().Select((x) => x!.AsObject()).Single((x) => x["kind"]!.ToString() == "sms");
             Assert.True((bool)codes["current"]!);
             Assert.Equal("•••• ••• 432", codes["phone"]!.ToString());
 
             // removed: the choice goes with them, the email names them, and the app is asked for first again
             Assert.Equal(HttpStatusCode.OK, (await Post(c, "/api/auth/security", new JsonObject { ["op"] = "remove", ["factorId"] = codes["id"]!.ToString() }, ip, m.Device, m.Access)).StatusCode);
-            Assert.Equal(AuthWords.Fill(AuthWords.Mail("noticeMailText"), new Dictionary<string, string> { ["what"] = "A code by WhatsApp was removed from how you log in to Tyrebiter." }), LastNotice(mail, m.Email));
+            Assert.StartsWith("A code by WhatsApp was removed from how you log in to Tyrebiter.\n\n", LastNotice(mail, m.Email), StringComparison.Ordinal);
             Assert.Equal("totp", (await SecurityOf(c, m, ip))["first"]!.ToString());
             check = (await SignInAsync(c, m.Email, ip, m.Device))["check"]!.AsObject();
             Assert.Equal(["totp", "recovery"], Texts(check["methods"]));
@@ -807,6 +832,38 @@ public sealed class OwnSignInTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task AForgottenPasswordsCodeIsLongerAndAWrongOneIsAGuess()
+    {
+        var (host, mail) = Own();
+        using (host)
+        {
+            var c = host.CreateClient();
+            var m = await JoinAsync(c, mail, NewIp());
+            var (ip, device) = (NewIp(), SignInCodes.Token());
+            // eight digits, as it opens an account by itself; and the page and the apps are told how many
+            Assert.Equal(8, (int)(await Json(await Post(c, "/api/auth/forgot", new JsonObject { ["email"] = m.Email }, ip, device)))["digits"]!);
+            var code = CodeFor(mail, m.Email, "reset your Tyrebiter password");
+            Assert.Matches("^[0-9]{8}$", code);
+            async Task<JsonObject> WithAsync(string typed) => await Json(await Post(c, "/api/auth/forgot/verify", new JsonObject { ["email"] = m.Email, ["code"] = typed }, ip, device));
+            Assert.Equal("Enter all 8 digits.", Error(await WithAsync(code[..6])));
+
+            // wrong ones, from a device they've never used, count with the wrong passwords
+            var guesses = host.Services.GetRequiredService<Tyrebiter.Api.Security.Guesses>();
+            async Task<long> WrongAsync()
+            {
+                await guesses.SayAsync();
+                return Convert.ToInt64(await api.Database.RunAsync("select coalesce(sum(wrong), 0) from signin.guess_minutes"), System.Globalization.CultureInfo.InvariantCulture);
+            }
+            var before = await WrongAsync();
+            var other = code == "00000000" ? "00000001" : "00000000";
+            for (var i = 0; i < OwnSignIn.MaxTries; i++) Assert.Equal(AuthWords.Word("badCode"), Error(await WithAsync(other)));
+            Assert.True(await WrongAsync() >= before + OwnSignIn.MaxTries);
+            // and after that many even the right one's no good
+            Assert.Equal(AuthWords.Word("badCode"), Error(await WithAsync(code)));
+        }
+    }
+
+    [Fact]
     public async Task ANewEmailIsConfirmedByItsCode()
     {
         var (host, mail) = Own();
@@ -816,14 +873,27 @@ public sealed class OwnSignInTests(ApiFactory api)
             var ip = NewIp();
             var m = await JoinAsync(c, mail, ip);
             var taken = await JoinAsync(c, mail, ip);
-            Assert.Equal(AuthWords.Word("emailInUse"), Error(await Json(await Post(c, "/api/auth/email", new JsonObject { ["email"] = taken.Email }, ip, m.Device, m.Access))));
+            // an address that has an account: nobody's told so but whoever's it is, once a day, and no code for it is right
+            for (var n = 0; n < 2; n++)
+            {
+                var asked = await Post(c, "/api/auth/email", new JsonObject { ["email"] = taken.Email }, ip, m.Device, m.Access);
+                Assert.Equal(HttpStatusCode.OK, asked.StatusCode);
+                Assert.True((bool)(await Json(asked))["code"]!);
+            }
+            Assert.Contains($"change your Tyrebiter email address to {taken.Email}", LastNotice(mail, m.Email), StringComparison.Ordinal);
+            Assert.Equal(1, Mails(mail, taken.Email, AuthWords.Mail("moveTakenMailSubject")));
+            Assert.Equal(0, Mails(mail, taken.Email, "change your Tyrebiter email"));
+            Assert.Equal(AuthWords.Word("badCode"), Error(await Json(await Post(c, "/api/auth/email/verify", new JsonObject { ["code"] = "123456" }, ip, m.Device, m.Access))));
             var moved = $"moved-{Guid.NewGuid():N}@example.com";
             var said = await Json(await Post(c, "/api/auth/email", new JsonObject { ["email"] = moved }, ip, m.Device, m.Access));
             Assert.True((bool)said["code"]!);
-            Assert.Equal(1, Mails(mail, m.Email, "Your Tyrebiter email is changing"));
+            Assert.Contains($"change your Tyrebiter email address to {moved}", LastNotice(mail, m.Email), StringComparison.Ordinal);
             Assert.Equal(AuthWords.Word("badCode"), Error(await Json(await Post(c, "/api/auth/email/verify", new JsonObject { ["code"] = "000000" }, ip, m.Device, m.Access))));
             said = await Json(await Post(c, "/api/auth/email/verify", new JsonObject { ["code"] = CodeFor(mail, moved, "change your Tyrebiter email") }, ip, m.Device, m.Access));
             Assert.Equal(moved, said["email"]!.ToString());
+            // the address it was is told it's been changed, and how to put it back
+            Assert.Contains($"email address was changed to {moved}", LastNotice(mail, m.Email), StringComparison.Ordinal);
+            Assert.Contains("/not-me#", LastNotice(mail, m.Email), StringComparison.Ordinal);
             Assert.Equal(moved, await api.Database.RunAsync("select email from profiles where id = $1", m.Id));
             Assert.Equal(AuthWords.Word("badLogin"), Error(await SignInAsync(c, m.Email, ip, m.Device)));
             Assert.NotNull((await SignInAsync(c, moved, ip, m.Device))["session"]);
@@ -834,6 +904,94 @@ public sealed class OwnSignInTests(ApiFactory api)
             Assert.Equal(AuthWords.Word("badLogin"), Error(await SignInAsync(c, moved, ip, m.Device)));
             Assert.Equal(1L, await api.Database.RunAsync("select count(*) from auth.users where id = $1 and email is null", m.Id));
         }
+    }
+
+    [Fact]
+    public async Task HowLongAnAnswerTakesNeverSaysWhoHasAnAccount()
+    {
+        const int Even = 400;
+        var (host, mail) = Own(evenMs: Even);
+        using (host)
+        {
+            var c = host.CreateClient();
+            var ip = NewIp();
+            var m = await JoinAsync(c, mail, ip);
+            string nobody = $"nobody-{Guid.NewGuid():N}@example.com", device = SignInCodes.Token();
+
+            async Task<(int Status, string Said, double Ms)> Ask(string path, JsonObject body)
+            {
+                var from = System.Diagnostics.Stopwatch.GetTimestamp();
+                var address = body["email"]!.ToString();
+                var res = await Post(c, path, body, ip, device);
+                // (what's said has the address they typed in it)
+                var said = (await res.Content.ReadAsStringAsync()).Replace(address, "them", StringComparison.Ordinal);
+                return ((int)res.StatusCode, said, System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds);
+            }
+
+            // whoever sends our emails takes as long as they like: nobody waits to hear
+            var sent = new TaskCompletionSource();
+            mail.Until = sent.Task;
+            foreach (var (path, body) in new (string, Func<string, JsonObject>)[]
+            {
+                ("/api/auth/forgot", (e) => new JsonObject { ["email"] = e }),
+                ("/api/auth/join", (e) => new JsonObject { ["email"] = e, ["password"] = Password, ["terms"] = true }),
+                ("/api/auth/join/resend", (e) => new JsonObject { ["email"] = e }),
+            })
+            {
+                var hers = await Ask(path, body(m.Email));
+                var nobodys = await Ask(path, body(nobody));
+                Assert.Equal((200, nobodys.Said), (hers.Status, hers.Said));
+                Assert.Equal(200, nobodys.Status);
+                Assert.All(new[] { hers.Ms, nobodys.Ms }, (ms) => Assert.InRange(ms, Even - 20, 10_000));
+            }
+            Assert.Equal(0, Mails(mail, m.Email, AuthWords.Mail("joinTakenMailSubject")));
+            sent.SetResult();
+            mail.Until = null;
+            for (var n = 0; n < 50 && (Mails(mail, m.Email, AuthWords.Mail("joinTakenMailSubject")) == 0 || Mails(mail, nobody, "is your Tyrebiter code") < 2 || Mails(mail, m.Email, "reset your Tyrebiter password") == 0); n++) await Task.Delay(50);
+            Assert.Equal(1, Mails(mail, m.Email, AuthWords.Mail("joinTakenMailSubject")));
+            Assert.Equal(2, Mails(mail, nobody, "is your Tyrebiter code"));
+            Assert.Equal(1, Mails(mail, m.Email, "reset your Tyrebiter password"));
+
+            // and a password or a code that's wrong, somebody's or nobody's
+            foreach (var (path, body) in new (string, Func<string, JsonObject>)[]
+            {
+                ("/api/auth/signin", (e) => new JsonObject { ["email"] = e, ["password"] = "not-the-password-at-all" }),
+                ("/api/auth/forgot/verify", (e) => new JsonObject { ["email"] = e, ["code"] = "12345678" }),
+                ("/api/auth/join/verify", (e) => new JsonObject { ["email"] = e, ["code"] = "123456" }),
+            })
+            {
+                var hers = await Ask(path, body(m.Email));
+                var nobodys = await Ask(path, body($"nobody-{Guid.NewGuid():N}@example.com"));
+                Assert.Equal((400, nobodys.Said), (hers.Status, hers.Said));
+                Assert.Equal(400, nobodys.Status);
+                Assert.All(new[] { hers.Ms, nobodys.Ms }, (ms) => Assert.InRange(ms, Even - 20, 10_000));
+            }
+
+            // somebody who's let in waits for nothing
+            var from = System.Diagnostics.Stopwatch.GetTimestamp();
+            Assert.NotNull((await SignInAsync(c, m.Email, ip, m.Device))["session"]);
+            Assert.True(System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds < 10_000);
+        }
+    }
+
+    [Fact]
+    public async Task AServerThatsToldToStopFinishesWhatItWasSendingFirst()
+    {
+        var evenly = new Security.Evenly(Microsoft.Extensions.Logging.Abstractions.NullLogger<Security.Evenly>.Instance);
+        TaskCompletionSource one = new(), two = new();
+        evenly.Later(() => one.Task);
+        evenly.Later(() => two.Task);
+        evenly.Later(() => throw new InvalidOperationException("this one broke"));
+        var stop = evenly.StopAsync(CancellationToken.None);
+        one.SetResult();
+        await Task.Delay(50);
+        Assert.False(stop.IsCompleted);
+        two.SetException(new InvalidOperationException("and so did this, later"));
+        await stop;
+        // (never for longer than a server has)
+        evenly.Later(() => new TaskCompletionSource().Task);
+        using var soon = new CancellationTokenSource(50);
+        await evenly.StopAsync(soon.Token);
     }
 
     [Fact]

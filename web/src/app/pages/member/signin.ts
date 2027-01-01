@@ -53,7 +53,7 @@ import { HEADER_WORDS } from '@/lib/marketplace';
           @if (err()) { <div class="notice bad" role="alert" data-testid="signin-error">{{ err() }}</div> }
           <button class="btn btn-blue" style="height:60px;font-size:18px" [disabled]="busy()" data-testid="signin-go">{{ busy() ? header.loggingIn : header.logIn }}</button>
           @if (passkeyReady()) {
-            <button type="button" class="btn btn-white" style="height:52px;font-size:16px" [disabled]="busy()" (click)="passkey()" data-testid="signin-passkey">{{ labels.passkeyLogin }}</button>
+            <button type="button" class="btn btn-soft" style="height:52px;font-size:16px" [disabled]="busy()" (click)="passkey()" data-testid="signin-passkey">{{ labels.passkeyLogin }}</button>
           }
         </form>
         }

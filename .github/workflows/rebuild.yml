@@ -21,8 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -40,8 +42,13 @@ jobs:
       - run: node --experimental-strip-types --no-warnings api/tools/export-error-words.mjs --check
       - run: node --experimental-strip-types --no-warnings api/tools/export-words.mjs --check
 
+  # (in halves, each on a machine and a database of its own: scripts/api-tests.mjs)
   api:
-    name: API (C#/.NET)
+    name: API (C#/.NET), ${{ matrix.half }}
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [A to K, L to Z]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -69,21 +76,44 @@ jobs:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: 10.0.x
       - name: Build (warnings are errors) and test
         working-directory: api
-        # each test's name as it finishes, and a test stuck for 5 minutes stopped and named (all of them take about a quarter of an hour)
-        run: dotnet test --logger "console;verbosity=normal" --blame-hang --blame-hang-timeout 5m --blame-hang-dump-type none
+        # each test's name as it finishes, and a test stuck for 5 minutes stopped and named
+        env:
+          HALF: ${{ matrix.half }}
+        run: dotnet test --filter "$(node ../scripts/api-tests.mjs "$HALF")" --logger "console;verbosity=normal" --blame-hang --blame-hang-timeout 5m --blame-hang-dump-type none
       - name: Known security holes in the packages
         working-directory: api
         run: |
           dotnet list package --vulnerable --include-transitive | tee vulnerable.txt
           ! grep -q "has the following vulnerable packages" vulnerable.txt
-      - name: The image Cloud Run runs (built from the root, as it carries the database's migrations)
-        run: docker build -f api/Dockerfile --build-arg RELEASE=${{ github.sha }} -t tyrebiter-api .
+
+  api-image:
+    name: The API's image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The image Cloud Run runs (built from the root, as it carries the database's migrations and the record of its parts)
+        run: node scripts/parts.mjs list api/src/Tyrebiter.Api/Security/parts.json && docker build -f api/Dockerfile --build-arg RELEASE=${{ github.sha }} -t tyrebiter-api .
+      - name: The image has no shell in it
+        run: '! docker run --rm --entrypoint sh tyrebiter-api -c true'
       - name: The image can draw our map pictures (Skia's own library and the lettering are in it)
         run: docker run --rm tyrebiter-api draw-check
       # the database job as Cloud Run runs it, from that image: a database made and brought up to date, then again
@@ -97,9 +127,13 @@ jobs:
   # while a new version goes up, the one before is still answering people, on the database as the new one has changed it: its own tests,
   # on that; and nothing pages and apps in people's hands go by has gone from what the API says (CLAUDE.md, "Safe updates")
   before:
-    name: The version before, on the new database
+    name: The version before, on the new database, ${{ matrix.half }}
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [A to K, L to Z]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
@@ -113,10 +147,11 @@ jobs:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       # the one everyone's on, once there's a site to ask; until then the one this is made from
@@ -129,27 +164,31 @@ jobs:
       - run: git worktree add --detach ../before ${{ steps.before.outputs.sha }}
       - name: Everything the API used to say, it still does
         run: node scripts/version-before.mjs shapes ../before
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         if: steps.before.outputs.changed == 'true'
         with:
           dotnet-version: 10.0.x
       - name: Its own tests, on the new database
         if: steps.before.outputs.changed == 'true'
-        run: node scripts/version-before.mjs test ../before
+        env:
+          HALF: ${{ matrix.half }}
+        run: node scripts/version-before.mjs test ../before "$HALF"
 
   web:
     name: Website (Angular)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
       - working-directory: web
-        run: npm ci
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build (server rendering included)
         working-directory: web
         run: npx ng build
@@ -161,31 +200,42 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - name: The image Cloud Run runs
         run: docker build -f web/Dockerfile -t tyrebiter-web .
+      - name: The image starts, with no shell in it and nothing it can change
+        run: |
+          docker run -d --name web --read-only --cap-drop ALL --security-opt no-new-privileges -p 8081:8080 -e API_ORIGIN=http://127.0.0.1:1 tyrebiter-web
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8081/healthz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8081/healthz
+          ! docker exec web sh -c true
 
   android:
     name: Android app (Kotlin)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
         with:
           packages: "platforms;android-37.2 build-tools;37.0.0"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - name: Tests, lint, the app, and the screens against their screenshots
         working-directory: android
-        # the screens in two halves: what each is drawn on is only given back when its process ends (app/build.gradle.kts)
+        # the screens in two halves: what each is drawn on is only given back when its process ends (app/build.gradle.kts). The second's drawn
+        # whatever the first said, so one run shows every screen that's changed
         run: |
           ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
-          ./gradlew :app:validateDebugScreenshotTest -Pscreens=first
+          ./gradlew :app:validateDebugScreenshotTest -Pscreens=first || first=changed
+          cp -r app/build/reports/screenshotTest app/build/reports/screenshotTest-first
           ./gradlew :app:validateDebugScreenshotTest -Pscreens=rest
+          [ -z "$first" ]
       - name: Keep the reports when something fails
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: android-reports
           path: android/app/build/reports/
@@ -196,7 +246,9 @@ jobs:
     timeout-minutes: 15
     container: swift:6.4.3-noble
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - working-directory: ios/TyrebiterKit
         run: swift test
 
@@ -205,8 +257,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_version: 1.17.3
       - run: terraform fmt -check -recursive

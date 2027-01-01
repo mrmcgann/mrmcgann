@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
@@ -47,7 +48,7 @@ public sealed class Causes(Db db, IClaudeChat chat, AskClaude tools, IGitHub git
         while (!stoppingToken.IsCancellationRequested)
         {
             // (a little apart, so every server isn't asking at the same moment)
-            await Task.Delay(TimeSpan.FromSeconds(12 + Random.Shared.NextDouble() * 6), stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            await Task.Delay(TimeSpan.FromMilliseconds(RandomNumberGenerator.GetInt32(12_000, 18_000)), stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             if (stoppingToken.IsCancellationRequested || !city.Yes) continue;
             try
             {

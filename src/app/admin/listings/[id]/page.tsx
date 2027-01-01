@@ -15,14 +15,14 @@ import { ListingCorrect } from "./ListingCorrect";
 type Person = { first_name: string | null; last_name: string | null };
 type Data = {
   lot: Record<string, unknown> & { id: number; title: string; status: string; category: string; state: string | null; seller_id: string | null; withdrawn_at: string | null; fees: { pay_mode?: string } | null };
-  private: { reserve_price: number | null; withdrawn_reason: string | null; withdrawn_by: Person | null };
+  private: { reserve_price: number | null; reserve_hidden?: boolean; withdrawn_reason: string | null; withdrawn_by: Person | null };
   seller: (Person & { id: string; email: string | null; mobile: string | null; member_name: string | null; authenticated_at: string | null; suspended: boolean; balance: number; listed_year: number;
     store: { slug: string; name: string; status: string } | null }) | null;
   photos: { id: number; path: string }[];
   fees: { id: number; kind: string; amount: number; gst: number; status: string; reason: string | null; paid_at: string; refunded_at: string | null; paid_by: string | null; plan: { raised?: boolean; package?: string } | null }[];
   balance: { id: number; kind: string; amount: number; note: string | null; created_at: string }[];
-  bidders: (Person & { user_id: string; max: number; mobile: string | null; email: string | null; member_name: string | null; leading: boolean; first_set_at: string })[];
-  removed: (Person & { bidder: string | null; max: number | null; reason: string; created_at: string })[];
+  bidders: (Person & { user_id: string; bid: number | null; mobile: string | null; email: string | null; member_name: string | null; leading: boolean; first_set_at: string })[];
+  removed: (Person & { bidder: string | null; reason: string; created_at: string })[];
   watchers: number;
   questions: { id: number; question: string; answer: string | null; status: string; created_at: string; asker: string | null }[];
   reports: { id: number; type: string; details: string | null; status: string; created_at: string; email: string | null }[];
@@ -69,7 +69,7 @@ export default async function AdminListing({ params }: { params: Promise<{ id: s
         <h2 style={h2}>{w.listing}</h2>
         <div className="rows">
           <div><span>{w.start}</span><b>{money(n("start_price"))}</b></div>
-          <div><span>{w.reserve}</span><b>{d.private.reserve_price != null ? money(d.private.reserve_price) : w.none}</b></div>
+          <div><span>{w.reserve}</span><b>{d.private.reserve_hidden ? w.reserveHidden : d.private.reserve_price != null ? money(d.private.reserve_price) : w.none}</b></div>
           {n("buy_now_price") ? <div><span>{w.buyNow}</span><b>{money(n("buy_now_price"))}</b></div>
             : n("buy_now_was") ? <div><span>{w.buyNow}</span><b>{w.buyNowGone(money(n("buy_now_was")), !!l.has_reserve)}</b></div> : null}
           <div><span>{l.status === "sold" ? w.soldFor : w.currentBid}</span><b>{l.status === "sold" && !n("sold_price") ? LISTINGS_PAGE.soldByOffer : money(l.status === "sold" ? n("sold_price") : n("current_bid"))} {w.bids(Number(l.bid_count ?? 0))}</b></div>
@@ -110,11 +110,11 @@ export default async function AdminListing({ params }: { params: Promise<{ id: s
           <p className="hint" style={{ margin: 0 }}>{w.biddersNote}</p>
           {d.bidders.map((m) => (
             <div key={m.user_id} style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
-              <span><b>{nameOf(m)}</b> {m.member_name ? `(${m.member_name}) ` : ""}<span className="muted">{m.mobile || m.email} · {w.max(money(m.max))}{m.leading ? ` · ${w.leading}` : ""}</span></span>
+              <span><b>{nameOf(m)}</b> {m.member_name ? `(${m.member_name}) ` : ""}<span className="muted">{m.mobile || m.email} · {m.bid ? w.hasBid(money(m.bid)) : w.noBid}{m.leading ? ` · ${w.leading}` : ""}</span></span>
               {l.status === "live" && <AdminAction action="remove-bidder" payload={{ lotId: l.id, userId: m.user_id }} label={w.removeBids} input={{ name: "reason", placeholder: w.removeWhy }} tone="bad" />}
             </div>
           ))}
-          {d.removed.map((r, i) => <span key={i} className="muted" style={{ fontSize: 14 }}>{w.removed(nameOf(r), money(r.max), dateTime(r.created_at), r.reason)}</span>)}
+          {d.removed.map((r, i) => <span key={i} className="muted" style={{ fontSize: 14 }}>{w.removed(nameOf(r), dateTime(r.created_at), r.reason)}</span>)}
         </div>
       )}
 

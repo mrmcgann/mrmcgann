@@ -7,15 +7,17 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { directorySitemap, marketSitemap, readingSitemap, robotsTxt, sitemapXml, type SitemapRows, vehicleSitemap } from '@/lib/sitemap';
-import { SECURITY_HEADERS, contentSecurityPolicy, inlineScripts } from '@/lib/webSecurity';
+import { SECURITY_HEADERS, contentSecurityPolicy, inlineScripts, ourScripts } from '@/lib/webSecurity';
 import { appleAppSiteAssociation, assetLinks, securityTxt } from '@/lib/appLinks';
 import { SITE_FILE, SITE_FILE_KEPT, siteFileType } from '@/lib/siteFiles';
 import { statusPageFor } from '@/lib/steady';
 import { isBot } from '@/lib/traffic';
 import { TROUBLE_SCRIPT, troublePage } from '@/lib/troublePage';
 import type { Drawing } from './app/core/steady';
+import { builtHere, fingerprint } from './built';
 import { hold } from './connections';
 import { KeptPages, onlySaysWhereNext, squeezed, type Page } from './kept';
+import { Pace } from './pace';
 import { kindOf, Numbers } from './numbers';
 
 // The website's server (Cloud Run, behind Fastly). It renders every page on the server and says how long Fastly may
@@ -63,6 +65,16 @@ if (edgeSecret.length) {
   });
 }
 
+// A browser says what it wants a file for. Only what we built is ever given to one as a script, whatever else is at our address: not a
+// photo somebody uploaded, nor an answer of ours with their words in it (the edge says the same for the rest of it: infra/fastly.tf).
+app.use((req, res, next) => {
+  if (/^(?:script|worker|sharedworker|serviceworker|audioworklet|paintworklet|xslt|embed|object)$/.test(String(req.headers['sec-fetch-dest'] || '')) && !SITE_FILE.test(req.path)) {
+    res.status(404).setHeader('Cache-Control', 'no-store').end();
+    return;
+  }
+  next();
+});
+
 // For search engines: robots.txt, the sitemap and IndexNow's key, from the website's own rules (src/lib/sitemap.ts, the
 // first website's too) and the API's data, fetched straight from the API with the edge secret (never through a browser).
 const apiOrigin = (process.env['API_ORIGIN'] || 'http://localhost:3000').replace(/\/$/, '');
@@ -81,6 +93,12 @@ const numbers = new Numbers(process.env['K_REVISION'] || release, async (body, m
   const r = await fetch(`${apiOrigin}/api/numbers`, { method: 'POST', body, headers: { 'Content-Type': 'application/json', ...(secret ? { 'X-Edge-Secret': secret } : {}) }, signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error(`/api/numbers: ${r.status}`);
 });
+// (and what this version's made of, so our own robot can hold what anybody's given to it: built.ts)
+const built = builtHere();
+const rules = { https: publicOrigin.startsWith('https://'), media: [photoBase] };
+numbers.built = built && release !== 'local' ? { release, files: built.files, scripts: [...built.scripts].map(fingerprint), policy: contentSecurityPolicy([], rules) } : null;
+/** Every file's fingerprint, as the build writes them into a page. */
+const EVERY_FILE = /<script type="importmap">[\s\S]*?<\/script>\s*/;
 /** A search engine, a link's preview or the like, by its own account of itself. */
 const bot = (req: express.Request) => isBot(req.headers['user-agent']);
 /** Something of ours having a look (the updater, our own rounds): nobody's waiting for it. */
@@ -173,7 +191,7 @@ app.get(SITE_FILE, async (req, res) => {
 // Pages only for the person on them (signing in, joining, an emailed link, an alert's /u/ link, their account and
 // listings, a business's dealer dashboard, two-step sign-in and the staff pages): never kept at the edge or in a
 // browser's cache, so an address carrying a code (a link's, or Stripe's on the way back) isn't stored.
-export const PRIVATE_PAGES = /^\/(?:signin|join|forgot|reset|auth|oauth|account|watchlist|u|admin|security|dealer)(?:\/|$)|^\/sell\/(?:new|dashboard|agreement|shipping-templates)(?:\/|$)/;
+export const PRIVATE_PAGES = /^\/(?:signin|join|forgot|reset|auth|oauth|account|watchlist|u|not-me|admin|security|dealer)(?:\/|$)|^\/sell\/(?:new|dashboard|agreement|shipping-templates)(?:\/|$)/;
 /** Never an old copy: what's working and what isn't, which is what an old copy would get wrong. */
 const NEVER_OLD = /^\/status\/?$/;
 // Public, but kept out of search engines: a member's profile (member names can be people's own).
@@ -184,12 +202,16 @@ export const NOINDEX_PAGES = /^\/members\//;
 // server's memory a minute (everyone logs in or joins at once when it matters most), never at the edge or in a browser.
 const kept = new KeptPages();
 
+// And one machine asking for page after page is held to so many drawn a minute (pace.ts): over it, they get this page of ours, which opens the
+// one they wanted by itself a little later.
+const pace = new Pace(240);
+
 // When the API didn't answer about what a page is for, the page would say that isn't there, or that there's nothing for sale. So
 // that's never sent: the edge gives its last good copy instead (infra/fastly.tf), or this page of ours, which opens the one they
 // wanted as soon as it can. Nor is anyone kept waiting: a page that isn't drawn in time gets the same.
 const LONGEST = 10_000;
 const troubleHtml = Buffer.from(troublePage({ status: statusPageFor(publicOrigin), scriptHash: createHash('sha256').update(TROUBLE_SCRIPT, 'utf8').digest('base64') }), 'utf8');
-const trouble = (status: 500 | 503): Page => ({
+const trouble = (status: 429 | 500 | 503): Page => ({
   status, html: troubleHtml,
   headers: [['content-type', 'text/html; charset=utf-8'], ['cache-control', 'no-store'], ['retry-after', '10'], ['x-robots-tag', 'noindex']],
 });
@@ -216,12 +238,16 @@ async function draw(req: express.Request): Promise<Page | null> {
   if (NOINDEX_PAGES.test(req.path)) response.headers.set('X-Robots-Tag', 'noindex, follow');
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  // when what's on it was so goes with it, so one the edge gives out later can say how old it is (core/steady.ts)
-  const html = (await response.text()).replace('<html', `<html data-release="${release}" data-drawn="${new Date(Date.now() - drawing.behind * 1000).toISOString()}"`);
-  // a page's content security policy: our own address, and this page's own inline scripts by fingerprint
+  // when what's on it was so goes with it, so one the edge gives out later can say how old it is (core/steady.ts). And each page's own files
+  // say what they have to be (their fingerprints, in the tags: a browser runs nothing else), but not the other 290, which is all the map is:
+  // it'd weigh as much as the page, and they can't be changed where they're kept (infra/update.tf)
+  const html = (await response.text()).replace(EVERY_FILE, '').replace('<html', `<html data-release="${release}" data-drawn="${new Date(Date.now() - drawing.behind * 1000).toISOString()}"`);
+  // a page's content security policy: our own address, and the scripts we wrote into this page by their fingerprints. Any other that's in
+  // it isn't given one, so no browser runs it, and our team hears (it's something typed that got through as it was)
   if ((response.headers.get('content-type') || '').includes('text/html')) {
-    const hashes = inlineScripts(html).map((code) => createHash('sha256').update(code, 'utf8').digest('base64'));
-    response.headers.set('Content-Security-Policy', contentSecurityPolicy(hashes, { https: publicOrigin.startsWith('https://'), media: [photoBase] }));
+    const { ours, others } = built ? ourScripts(html, built.scripts) : { ours: inlineScripts(html), others: [] };
+    for (const code of others) numbers.strange(req.path, code);
+    response.headers.set('Content-Security-Policy', contentSecurityPolicy(ours.map(fingerprint), rules));
   }
   response.headers.delete('content-length');
   return { status: response.status, headers: [...response.headers], html: Buffer.from(html, 'utf8'), nowhere: drawing.nowhere };
@@ -232,8 +258,12 @@ app.use(async (req, res, next) => {
   // among what people do: it reads every page there is on some nights, and none on others)
   const from = performance.now();
   let drew = false, nowhere = false;
-  if (!ours(req)) res.on('finish', () => numbers.count(res.statusCode, drew ? performance.now() - from : null, bot(req) ? null : kindOf(req.path, PRIVATE_PAGES.test(req.path), nowhere)));
-  const drawn = () => { drew = true; return draw(req); };
+  if (!ours(req)) res.on('finish', () => { if (res.statusCode !== 429) numbers.count(res.statusCode, drew ? performance.now() - from : null, bot(req) ? null : kindOf(req.path, PRIVATE_PAGES.test(req.path), nowhere)); });
+  const drawn = async () => {
+    if (!pace.one(String(req.headers['fastly-client-ip'] ?? '') || undefined)) return trouble(429);
+    drew = true;
+    return draw(req);
+  };
   try {
     const mine = PRIVATE_PAGES.test(req.path);
     const seconds = req.method !== 'GET' && req.method !== 'HEAD' ? 0 : !mine ? 10 : onlySaysWhereNext(req.originalUrl) ? 60 : 0;
@@ -249,7 +279,8 @@ app.use(async (req, res, next) => {
     res.end(req.method === 'HEAD' ? undefined : body);
   } catch (e) {
     if (res.headersSent) return next(e);
-    console.error(`${req.path} couldn't be drawn`, e);
+    // (an address is anybody's to write: said in one line, whatever's in it)
+    console.error("%s couldn't be drawn", JSON.stringify(req.path.slice(0, 300)), e);
     const page = trouble(500);
     res.status(page.status);
     for (const [k, v] of page.headers) res.setHeader(k, v);

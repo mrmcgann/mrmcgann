@@ -13,6 +13,9 @@ public sealed record SignedIn(string AccessToken, string RefreshToken, long Expi
 {
     /// <summary>How the session was signed in: aal1 (a password or an emailed code), aal2 (with two-step sign-in too).</summary>
     public string Level => SignInTokens.Claim(AccessToken, "aal") ?? "aal1";
+
+    /// <summary>It's tied to the app's own key, so it can't be carried on without its proof (the app never asks without one).</summary>
+    public bool Tied { get; init; }
 }
 
 /// <summary>
@@ -26,9 +29,13 @@ public sealed class SignInRefusedException(string reason, string? detail = null)
 
 /// <summary>
 /// Who's asking (their own address, so the provider counts its limits per person, not per API), where an emailed link
-/// leads, and the PKCE challenge that link's code is tied to.
+/// leads, and the PKCE challenge that link's code is tied to. For our own sign-in: the device, what it is ("Chrome on Mac") and
+/// roughly where (a state, or "overseas"); the key an app made on it that can't leave it, and its proof that it has it; and the
+/// answer to a small sum, when one was asked for (Security/Puzzles.cs); and the mark of the word the page that's asking is known by from
+/// here on (Security/Whereabouts.cs).
 /// </summary>
-public sealed record SignInCall(string Ip, string? RedirectTo = null, string? CodeChallenge = null, byte[]? Device = null, string DeviceName = "");
+public sealed record SignInCall(string Ip, string? RedirectTo = null, string? CodeChallenge = null, byte[]? Device = null, string DeviceName = "",
+    string? Place = null, byte[]? Key = null, string? Proof = null, JsonNode? Puzzle = null, byte[]? Page = null);
 
 /// <summary>
 /// The password (or the code we emailed for a reset) was right, and a second step comes next: a passkey, an
@@ -67,6 +74,9 @@ public interface ISignIn
     /// or "missing" (none set up): Site health's setup.signin.
     /// </summary>
     string Addresses { get; }
+
+    /// <summary>How many digits a forgotten password's code has: the pages and the apps are told as they ask for one.</summary>
+    int ResetDigits => 6;
 
     Task<SignedIn> PasswordAsync(string email, string password, SignInCall call, CancellationToken ct = default);
 
@@ -246,6 +256,11 @@ public sealed class SupabaseSignIn(HttpClient http, string url, string key, ILog
         return body;
     }
 
+    private static readonly string[] Parts = ["/token", "/signup", "/verify", "/resend", "/recover", "/logout", "/user", "/factors"];
+
+    /// <summary>Which part of it was asked, for our logs: never anything that was sent.</summary>
+    private static string Asked(string path) => Array.Find(Parts, (p) => path.StartsWith(p, StringComparison.Ordinal)) ?? "something else";
+
     private async Task<JsonNode?> SendAsync(HttpMethod method, string path, JsonObject? body, SignInCall call, string? memberToken, CancellationToken ct)
     {
         var target = auth + path;
@@ -266,7 +281,7 @@ public sealed class SupabaseSignIn(HttpClient http, string url, string key, ILog
         }
         catch (Exception e) when (e is HttpRequestException || (e is TaskCanceledException && !ct.IsCancellationRequested))
         {
-            log.LogWarning(e, "Supabase Auth didn't answer {Path}", path.Split('?')[0]);
+            log.LogWarning(e, "Supabase Auth didn't answer {What}", Asked(path));
             throw new SignInRefusedException("down", e.Message);
         }
         using (res)
@@ -284,7 +299,7 @@ public sealed class SupabaseSignIn(HttpClient http, string url, string key, ILog
             if (res.IsSuccessStatusCode) return said;
             var code = res.Headers.TryGetValues("X-Sb-Error-Code", out var h) ? h.FirstOrDefault() : null;
             var refused = Refusal((int)res.StatusCode, code, said as JsonObject);
-            if (refused.Reason is "down") log.LogWarning("Supabase Auth refused {Path}: {Status} {Detail}", path.Split('?')[0], (int)res.StatusCode, refused.Message);
+            if (refused.Reason is "down") log.LogWarning("Supabase Auth refused {What}: {Status} {Detail}", Asked(path), (int)res.StatusCode, refused.Message);
             throw refused;
         }
     }

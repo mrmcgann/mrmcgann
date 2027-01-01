@@ -206,8 +206,8 @@ struct Room {
 /// The API's saved answers in place of the network (tests/fixtures/api: the kit's tests and the Android app read them too).
 struct SavedAnswers: Transport {
     let folder: URL
-    /// The file each address answers with, or the answer itself. Any other address, and anything but a read, isn't in the
-    /// picture.
+    /// The file each address answers with, or the answer itself ("POST /api/auth/fresh" for something that isn't a read). Any
+    /// other isn't in the picture.
     let files: [String: String]
 
     /// The ones that are the same in every picture.
@@ -226,7 +226,7 @@ struct SavedAnswers: Transport {
     func send(_ request: APIRequest) async throws -> (Data, Int) {
         // a picture on a dispute report
         if request.url.path.contains("/pictures/") { return (SavedPhotos.road, 200) }
-        guard request.method == "GET", let answer = files[request.url.path] else { return (Data(#"{"error":"That isn't in this picture."}"#.utf8), 404) }
+        guard let answer = files[request.method == "GET" ? request.url.path : "\(request.method) \(request.url.path)"] else { return (Data(#"{"error":"That isn't in this picture."}"#.utf8), 404) }
         if answer.hasPrefix("{") || answer.hasPrefix("[") { return (Data(answer.utf8), 200) }
         return (try Data(contentsOf: folder.appendingPathComponent(answer)), 200)
     }

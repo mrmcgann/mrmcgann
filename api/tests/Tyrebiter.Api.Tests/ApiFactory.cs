@@ -44,7 +44,7 @@ internal sealed class FakeKeys : HttpMessageHandler
 }
 
 /// <summary>The API, running in the test against the test database, and tokens for members.</summary>
-public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     /// <summary>The tests' own signing key: made up here, never a real one (and nothing a secret scanner mistakes for one).</summary>
     public static readonly string Secret = new('k', 48);
@@ -53,11 +53,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public static readonly ECDsa SigningKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     public const string SigningKeyId = "tests-es256";
     public const string KeysUrl = "https://auth.example/auth/v1/.well-known/jwks.json";
-    public TestDatabase Database { get; } = new();
+    public TestDatabase Database { get; }
+
+    public ApiFactory() : this(TestDatabase.Name) { }
+
+    /// <summary>With a database of its own, for tests whose doings the others mustn't trip over.</summary>
+    protected ApiFactory(string database) => Database = new(database);
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseSetting("ConnectionStrings:Database", TestDatabase.ApiConnectionString);
+        builder.UseSetting("ConnectionStrings:Database", Database.ApiConnection);
         builder.UseSetting("Auth:JwtSecret", Secret);
         builder.UseSetting("Auth:JwksUrl", KeysUrl);
         builder.UseSetting("Site:PhotoBase", "https://photos.example/storage");
@@ -69,6 +74,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // nothing's looked at by itself (whether the database answers, whether people could bid, who isn't answering): a test that's about it does
         builder.UseSetting("Pulse:EveryMs", "0");
         builder.UseSetting("Outside:EveryMs", "0");
+        // sessions that have ended, and passwords tried by scripts, are looked at when a test asks
+        builder.UseSetting("Security:EndedEveryMs", "0");
+        builder.UseSetting("Security:GuessesEveryMs", "0");
+        builder.UseSetting("Security:EvenMs", "0");
         // and nothing closes by itself the second it's due (Services/Closer.cs)
         builder.UseSetting("Closer:On", "false");
         builder.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> { ["Logging:LogLevel:Default"] = "Warning" }));

@@ -16,9 +16,20 @@ public static partial class Members
         if (user.Identity?.IsAuthenticated != true) return null;
         // an application a member allowed (the API for businesses, migration 140) calls as them, with its name ("via")
         return Guid.TryParse(user.FindFirstValue("sub"), out var id)
-            ? Caller.Member(id, user.FindFirstValue("aal") ?? "aal1", user.FindFirstValue("email")) with { Via = user.FindFirstValue("via") }
+            ? Caller.Member(id, user.FindFirstValue("aal") ?? "aal1", user.FindFirstValue("email")) with
+            {
+                Via = user.FindFirstValue("via"),
+                Session = Guid.TryParse(user.FindFirstValue("session_id"), out var session) ? session : null,
+            }
             : null;
     }
+
+    /// <summary>
+    /// The address they log in with. A pass of ours doesn't have it in it: an old one, out of a copy of somebody's browser, would say who they are for
+    /// good. (Supabase's do, until our own takes over.)
+    /// </summary>
+    public static async Task<string?> EmailAsync(this Caller who, Db db, CancellationToken ct = default) =>
+        who.Email ?? (who.UserId is { } id ? await db.ScalarAsync(Caller.Service, "select signin.account_email($1)", [id], ct) : null);
 
     public static IResult SignInFirst(string message = "Log in first.") => Results.Json(new { error = message }, statusCode: 401);
 

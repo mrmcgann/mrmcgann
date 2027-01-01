@@ -91,9 +91,12 @@ ok("photo: a broken JPEG is refused, not published as it is", stripImageMetadata
 
 const be32 = (n) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
 const chunk = (type, data) => [...be32(data.length), ...enc(type), ...data, 0, 0, 0, 0];
-const png = Uint8Array.from([0x89, ...enc('PNG\r\n\x1a\n'), ...chunk('IHDR', new Array(13).fill(1)), ...chunk('tEXt', enc('Location\0Paddington QLD')),
+const png = Uint8Array.from([0x89, ...enc('PNG\r\n\x1a\n'), ...chunk('IHDR', [0, 0, 1, 1, 0, 0, 1, 1, 8, 2, 0, 0, 0]), ...chunk('tEXt', enc('Location\0Paddington QLD')),
   ...chunk('eXIf', enc('MM\0*GPS')), ...chunk('iTXt', enc('Author\0\0\0\0\0Sam')), ...chunk('IDAT', [5, 6, 7]), ...chunk('IEND', [])]);
 const pn = stripImageMetadata(png);
+const sized = (w, h) => Uint8Array.from([0x89, ...enc('PNG\r\n\x1a\n'), ...chunk('IHDR', [...[w, h].flatMap((n) => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]), 8, 2, 0, 0, 0]), ...chunk('IDAT', [5]), ...chunk('IEND', [])]);
+ok('photo: one that’s enormous once it’s opened is never taken', !!stripImageMetadata(sized(8160, 6120)) && !!stripImageMetadata(sized(10_000, 6_500))
+  && [[10_001, 10], [9_000, 9_000], [60_000, 60_000]].every(([w, h]) => stripImageMetadata(sized(w, h)) === null));
 ok('photo: a PNG keeps its picture, without text or EXIF', pn?.kind === 'png' && has(pn.bytes, 'IHDR') && has(pn.bytes, 'IDAT') && has(pn.bytes, 'IEND') && !has(pn.bytes, 'Paddington') && !has(pn.bytes, 'eXIf') && !has(pn.bytes, 'Sam'));
 
 const le = (n) => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];

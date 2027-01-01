@@ -14,6 +14,7 @@ import { errorText } from '../../core/errors';
 import { privatePage } from '../../core/page';
 import { staffData } from '../../core/staff';
 import { StaffAction } from '../../shared/staff-action';
+import { Shown } from '../../shared/shown';
 import { StaffState } from '../../shared/staff-state';
 
 type NumberKey = 'owing' | 'due' | 'overdue' | 'pending' | 'unbilled' | 'room';
@@ -45,7 +46,7 @@ export interface StaffBillingAccount {
  */
 @Component({
   selector: 'tb-admin-invoicing',
-  imports: [RouterLink, StaffAction, StaffState],
+  imports: [RouterLink, StaffAction, StaffState, Shown],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .iv-l{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px;padding:8px 0;border-top:1px solid var(--line)}
@@ -63,7 +64,7 @@ export interface StaffBillingAccount {
         @let a = d.account;
         <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" [attr.data-testid]="'invoicing-account-' + a.id">
           <h2 style="font-size:22px;font-weight:800;margin:0">{{ d.member.company_name || d.member.email }}</h2>
-          <span>{{ w.member(d.member.member_name || '', d.member.email) }}@if (d.member.abn) { · {{ w.abn(abn(d.member.abn)) }} }</span>
+          <span>{{ d.member.member_name || w.noMemberName }} ·&nbsp;<tb-shown [value]="d.member.email" [about]="d.member.id" what="email" page="invoicing" />@if (d.member.abn) { · {{ w.abn(abn(d.member.abn)) }} }</span>
           <span><b>{{ stateLine(a.status, a.hold) }}</b> · {{ w.columns[2] }}: {{ method(a.pay_by, a.method_brand, a.method_last4) }} · {{ w.columns[3] }}: {{ a.credit_limit != null ? money(a.credit_limit) : w.noLimit }}</span>
           @if (a.asked_at && a.status === 'asked') { <span class="muted">{{ w.asked(long(a.asked_at)) }}</span> }
           @if (a.opened_at && a.status === 'open') { <span class="muted">{{ w.opened(long(a.opened_at)) }}</span> }

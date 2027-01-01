@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using Npgsql;
 using NpgsqlTypes;
 using Tyrebiter.Api.Services;
@@ -26,10 +27,14 @@ namespace Tyrebiter.Api.Data;
 /// With a second city (<paramref name="city"/>), only the one in charge changes anything: in the other every call's for reading only,
 /// whoever it's for, and one that tries to change something is refused as nobody's fault (<see cref="Trouble.Moving"/>).
 /// </para>
+/// <para>
+/// The codes that say two accounts share a mobile or an address, and that somebody's been closed before, are made with a key the database
+/// is told for as long as each call takes and never keeps (<paramref name="vault"/>; migration 183). Nobody who isn't logged in makes any.
+/// </para>
 /// </summary>
-public sealed class Db(DbPools pools, LiveTeller? teller = null, Cities.InCharge? city = null)
+public sealed class Db(DbPools pools, LiveTeller? teller = null, Cities.InCharge? city = null, Security.Vault? vault = null)
 {
-    private const string Asking = "select set_config('role', $1, true), set_config('request.jwt.claims', $2, true), set_config('tyrebiter.staff', $3, true), set_config('tyrebiter.once', $4, true), set_config('tyrebiter.at', $5, true)";
+    private const string Asking = "select set_config('role', $1, true), set_config('request.jwt.claims', $2, true), set_config('tyrebiter.staff', $3, true), set_config('tyrebiter.once', $4, true), set_config('tyrebiter.at', $5, true), set_config('tyrebiter.marks', $6, true) is null";
 
     /// <summary>The same in a city that isn't in charge: Postgres itself refuses anything that would change something.</summary>
     private const string Reading = Asking + ", set_config('transaction_read_only', 'on', true)";
@@ -86,7 +91,7 @@ public sealed class Db(DbPools pools, LiveTeller? teller = null, Cities.InCharge
                 if (changesNothing && pool.Fallback is { } main && trouble != Trouble.Slow) pool = main;
                 else if (tries >= 3 || !(DbTrouble.NothingDone(e) || (changesNothing && trouble == Trouble.Lost)))
                     throw new DbBusyException(trouble, e) { MayBeDone = !changesNothing && DbTrouble.MayBeDone(e, trouble) };
-                else await Task.Delay(Random.Shared.Next(15, 60) * tries, ct);
+                else await Task.Delay(RandomNumberGenerator.GetInt32(15, 60) * tries, ct);
             }
         }
     }
@@ -115,10 +120,14 @@ public sealed class Db(DbPools pools, LiveTeller? teller = null, Cities.InCharge
         set.Parameters.Add(new NpgsqlParameter { Value = who.Staff && who.UserId is { } staff ? staff.ToString() : "" });
         set.Parameters.Add(new NpgsqlParameter { Value = Press.Now ?? "" });
         set.Parameters.Add(new NpgsqlParameter { Value = Press.At > 0 ? Press.At.ToString(System.Globalization.CultureInfo.InvariantCulture) : "" });
+        set.Parameters.Add(new NpgsqlParameter { Value = who.Kind == CallerKind.Anon ? "" : vault?.ForTheDatabase ?? "" });
         batch.BatchCommands.Add(set);
         var cmd = new NpgsqlBatchCommand(sql);
-        foreach (var a in args)
+        foreach (var given in args)
+        {
+            var a = Letters.Clean(given, sql, cmd.Parameters.Count + 1);
             cmd.Parameters.Add(a is NpgsqlParameter p ? (again ? p.Clone() : p) : new NpgsqlParameter { Value = a ?? DBNull.Value });
+        }
         batch.BatchCommands.Add(cmd);
         // the listings it changed, in the same trip (what anyone can see changes nothing)
         if (who.Kind != CallerKind.Anon) batch.BatchCommands.Add(new NpgsqlBatchCommand("select current_setting('tyrebiter.lots', true)"));

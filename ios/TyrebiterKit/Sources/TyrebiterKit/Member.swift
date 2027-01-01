@@ -35,6 +35,20 @@ public struct SessionAnswer: Decodable, Sendable, Equatable {
     }
 }
 
+/// A forgotten password's code, on its way: what to say, and how many digits to look for.
+public struct ResetSent: Decodable, Sendable, Equatable {
+    public var message: String
+    public var digits: Int
+
+    enum CodingKeys: String, CodingKey { case message, digits }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        message = c.or(.message, "")
+        digits = c.or(.digits, 6)
+    }
+}
+
 /// A member's place in a business: their role on its team, and the business's name.
 public struct DealerSeat: Decodable, Sendable, Equatable {
     public var role: String
@@ -47,7 +61,6 @@ public struct Profile: Decodable, Sendable, Equatable {
     public var id: String
     public var firstName: String?
     public var lastName: String?
-    public var dob: String?
     public var mobile: String?
     public var mobileVerified: Bool
     public var street: String?
@@ -86,7 +99,7 @@ public struct Profile: Decodable, Sendable, Equatable {
     public var dealer: DealerSeat?
 
     enum CodingKeys: String, CodingKey {
-        case id, dob, mobile, street, suburb, state, postcode, intent, email, suspended, unread, marketplace, authenticated, balance, notify, abn, membership, invoicing, reports, couriers, dealer
+        case id, mobile, street, suburb, state, postcode, intent, email, suspended, unread, marketplace, authenticated, balance, notify, abn, membership, invoicing, reports, couriers, dealer
         case firstName = "first_name", lastName = "last_name", mobileVerified = "mobile_verified", detailsDone = "details_done"
         case suspendedReason = "suspended_reason", watchCount = "watch_count", isSeller = "is_seller", termsCurrent = "terms_current"
         case remindDefault = "remind_default", companyName = "company_name", businessSince = "business_since", gstRegistered = "gst_registered"
@@ -97,7 +110,6 @@ public struct Profile: Decodable, Sendable, Equatable {
         id = c.or(.id, "")
         firstName = c.maybe(.firstName)
         lastName = c.maybe(.lastName)
-        dob = c.maybe(.dob)
         mobile = c.maybe(.mobile)
         mobileVerified = c.or(.mobileVerified, false)
         street = c.maybe(.street)
@@ -467,8 +479,13 @@ public struct Withdrawal: Decodable, Sendable, Identifiable, Hashable {
     public var account: String
     public var at: String?
     public var paidAt: String?
+    /// It waits three days after how they log in was changed (until when, and which change it was), or our team's looking at it first
+    /// (`Cashout.lines`).
+    public var waitUntil: String?
+    public var waitWhy: String?
+    public var held: Bool
 
-    enum CodingKeys: String, CodingKey { case id, amount, fee, payout, status, account, at, paidAt = "paid_at" }
+    enum CodingKeys: String, CodingKey { case id, amount, fee, payout, status, account, at, held, paidAt = "paid_at", waitUntil = "wait_until", waitWhy = "wait_why" }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -480,6 +497,9 @@ public struct Withdrawal: Decodable, Sendable, Identifiable, Hashable {
         account = c.or(.account, "")
         at = c.maybe(.at)
         paidAt = c.maybe(.paidAt)
+        waitUntil = c.maybe(.waitUntil)
+        waitWhy = c.maybe(.waitWhy)
+        held = c.or(.held, false)
     }
 }
 
@@ -530,7 +550,7 @@ public struct TopupStarted: Decodable, Sendable {
 public struct Details: Sendable, Equatable {
     public var firstName = ""
     public var lastName = ""
-    /// yyyy-mm-dd
+    /// yyyy-mm-dd, only when it's asked for (`Birthday`): we don't keep it.
     public var dob = ""
     public var mobile = ""
     public var street = ""
@@ -550,7 +570,6 @@ public struct Details: Sendable, Equatable {
         guard let p else { return }
         firstName = p.firstName ?? ""
         lastName = p.lastName ?? ""
-        dob = p.dob ?? ""
         mobile = p.mobile ?? ""
         street = p.street ?? ""
         suburb = p.suburb ?? ""
@@ -564,8 +583,9 @@ public struct Details: Sendable, Equatable {
     }
 
     var json: JSON {
-        var j: [String: JSON] = ["first_name": .string(firstName), "last_name": .string(lastName), "dob": .string(dob), "mobile": .string(mobile), "street": .string(street),
+        var j: [String: JSON] = ["first_name": .string(firstName), "last_name": .string(lastName), "mobile": .string(mobile), "street": .string(street),
                                  "suburb": .string(suburb), "state": .string(state), "postcode": .string(postcode), "intent": .string(intent)]
+        if !dob.isEmpty { j["dob"] = .string(dob) }
         if business {
             j["membership"] = .string("business")
             j["company"] = .string(company)
@@ -574,6 +594,36 @@ public struct Details: Sendable, Equatable {
         }
         return .object(j)
     }
+}
+
+/// A date of birth: asked for as they join, to see they're 18, and never kept (migration 183). Asked for again only when the name on the
+/// account changes, or when the API says so (BIRTHDAY in src/lib/memberWords.ts; held by app.json's sameName and newName cases).
+public enum Birthday {
+    /// Whether two are the same name: its letters, however they're spaced, hyphenated or capitalised (sameName()).
+    public static func sameName(_ a: String?, _ b: String?) -> Bool { letters(a) == letters(b) }
+
+    private static func letters(_ s: String?) -> String {
+        var out = String.UnicodeScalarView()
+        for u in (s ?? "").unicodeScalars {
+            switch u.properties.generalCategory {
+            case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter: out.append(u)
+            default: continue
+            }
+        }
+        return String(out).lowercased()
+    }
+
+    /// Whether what's been typed is another name for an account that has one (newName()).
+    public static func newName(done: Bool, first: String?, last: String?, typedFirst: String, typedLast: String) -> Bool {
+        done && (!sameName(typedFirst, first) || !sameName(typedLast, last))
+    }
+
+    public static func renames(_ p: Profile?, _ d: Details) -> Bool {
+        newName(done: p?.detailsDone == true, first: p?.firstName, last: p?.lastName, typedFirst: d.firstName, typedLast: d.lastName)
+    }
+
+    /// Whether the form asks for it: `refused` when the API has.
+    public static func asked(_ p: Profile?, _ d: Details, refused: Bool) -> Bool { refused || p?.detailsDone != true || renames(p, d) }
 }
 
 /// The member's own calls: signing in and joining, their account, alerts, watchlist and balance. Each runs as the member
@@ -610,8 +660,8 @@ extension TyrebiterAPI {
         said(try await call("POST", "/api/auth/join/resend", body: ["email": .string(email)])) ?? ""
     }
 
-    public func forgot(email: String) async throws -> String {
-        said(try await call("POST", "/api/auth/forgot", body: ["email": .string(email)])) ?? ""
+    public func forgot(email: String) async throws -> ResetSent {
+        try JSONDecoder().decode(ResetSent.self, from: try await call("POST", "/api/auth/forgot", body: ["email": .string(email)]))
     }
 
     /// The reset code: signed in, to choose a new password.

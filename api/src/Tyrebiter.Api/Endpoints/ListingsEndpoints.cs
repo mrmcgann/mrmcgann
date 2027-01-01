@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
 
@@ -115,7 +116,7 @@ public static partial class ListingsEndpoints
             ["addressNotes"] = Js.Truthy(priv?["pickup_notes"]) ? priv!["pickup_notes"]!.DeepClone() : "",
             // the account their buyers pay into, from their last listing (they check it on the last step), and how many
             // photos this one can have (lot_media_max: 10, or 20 on Standard and Premium)
-            ["bank"] = extra["bank"]?.DeepClone(), ["mediaMax"] = Js.Truthy(extra["media_max"]) ? extra["media_max"]!.DeepClone() : 10,
+            ["bank"] = Opened(ctx, who.UserId!.Value, extra["bank"] as JsonObject), ["mediaMax"] = Js.Truthy(extra["media_max"]) ? extra["media_max"]!.DeepClone() : 10,
             // its YouTube video (migration 124), and whether this seller can add one to parts and gear
             ["video"] = lot["youtube"]?.DeepClone(), ["videoStore"] = Js.Truthy(extra["video_store"]),
             ["priceWays"] = Ways(extra["price_ways"], lot),
@@ -360,6 +361,10 @@ public static partial class ListingsEndpoints
         if (needsBank && (!SixDigits().IsMatch(bsb) || !AccountDigits().IsMatch(account) || bankName.Length < 2))
             return Members.Fail("Add the account the buyer pays into (name, 6-digit BSB and account number). They see it only once they've won.");
         if (needsBank && form.PayMethods.Contains("payid") && payid.Length < 5) return Members.Fail("Add your PayID (an email address, mobile number or ABN).");
+        // the account buyers pay into: the first thing somebody who'd got into a seller's account would change
+        var vault = ctx.RequestServices.GetRequiredService<Vault>();
+        var bankMoved = needsBank && !await SameBankAsync(db, vault, userId, bankName, bsb, account, payid);
+        if (bankMoved && await Fresh.FirstAsync(ctx, "The account your buyers pay can only be added or changed on Tyrebiter itself. Once it's there, list with the same one.") is { } first) return first;
         // a business's listing when its membership is a business one (migration 87), with its ABN and GST as the member
         // gave them; never what this form says (the database holds a listing to its seller's membership too)
         var abn = business && Js.Truthy(me["abn"]) ? Js.String(me["abn"]) : null;
@@ -389,7 +394,7 @@ public static partial class ListingsEndpoints
             await db.ScalarAsync(Caller.Service, """
                 insert into seller_agreements (lot_id, seller_id, version, signed_name, fees, disclosures, gst_registered, abn, owner_type, acknowledgements, ip, user_agent)
                 values ($1, $2, $3, $4, jsonb_build_object('listing_fee', coalesce($5::numeric, 49)::float8), jsonb_build_object('business', $6::text), $7, $8, $9, $10, $11, $12)
-                """, [id, userId, $"market-{ListItem.TermsVersion}", signed.Length > 0 ? signed : who.Email, fee, business ? "yes" : "no", gst, abn,
+                """, [id, userId, $"market-{ListItem.TermsVersion}", signed.Length > 0 ? signed : await who.EmailAsync(db), fee, business ? "yes" : "no", gst, abn,
                     business ? "company" : "individual", acks, Limits.ClientIp(ctx), ctx.Request.Headers.UserAgent.ToString()]);
         }
         catch (NpgsqlException)
@@ -405,13 +410,35 @@ public static partial class ListingsEndpoints
                 insert into lot_private (lot_id, seller_address, pickup_notes) values ($1, $2, $3)
                 on conflict (lot_id) do update set seller_address = excluded.seller_address, pickup_notes = excluded.pickup_notes
                 """, [id, address, notes.Length > 0 ? notes : null]));
-        if (needsBank)
+        // (sealed: Security/Vault.cs. The one they had is kept a while, and a buyer who's still to pay is told: migration 181)
+        if (bankMoved)
             await UncheckedAsync(ctx, () => db.ScalarAsync(Caller.Service, """
                 insert into seller_bank (seller_id, account_name, bsb, account_number, payid, confirmed_at, updated_at) values ($1, $2, $3, $4, $5, null, now())
                 on conflict (seller_id) do update set account_name = excluded.account_name, bsb = excluded.bsb, account_number = excluded.account_number,
                   payid = excluded.payid, confirmed_at = null, updated_at = now()
-                """, [userId, bankName, $"{bsb[..3]}-{bsb[3..]}", account, payid.Length > 0 ? payid : null]));
+                """, [userId, bankName, $"{bsb[..3]}-{bsb[3..]}", vault.KeepAccount(Vault.Sellers, userId, bsb, account), payid.Length > 0 ? vault.KeepPayId(userId, payid) : null]));
+        if (bankMoved) await Fresh.ToldAsync(ctx, "bank", "noticeBank", account[^3..], new() { ["to"] = account[^3..] });
         return Results.Json(new { ok = true });
+    }
+
+    /// <summary>Whether that's the account (its name and PayID with it) their buyers pay already.</summary>
+    private static async Task<bool> SameBankAsync(Db db, Vault vault, Guid seller, string name, string bsb, string account, string payid)
+    {
+        if (JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select to_jsonb(b)::text from seller_bank b where seller_id = $1", [seller]) ?? "null") is not JsonObject has) return false;
+        string Has(string key) => Js.Truthy(has[key]) ? Js.String(has[key]) : "";
+        return NotDigit().Replace(Has("bsb"), "") == bsb && vault.Account(Vault.Sellers, seller, Has("account_number")) == account
+            && string.Equals(vault.PayId(seller, Has("payid")) ?? "", payid, StringComparison.OrdinalIgnoreCase) && string.Equals(Has("account_name").Trim(), name, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The account their own buyers pay, opened for the seller who gave it, to check on List an item's last step.</summary>
+    private static JsonObject? Opened(HttpContext ctx, Guid seller, JsonObject? bank)
+    {
+        if (bank is null) return null;
+        var vault = ctx.RequestServices.GetRequiredService<Vault>();
+        var mine = bank.DeepClone().AsObject();
+        mine["account"] = vault.Account(Vault.Sellers, seller, (string?)bank["account"]) ?? "";
+        mine["payid"] = vault.PayId(seller, (string?)bank["payid"]) ?? "";
+        return mine;
     }
 
     /// <summary>{ op: "delete", id }: a draft that isn't paid for is cancelled, and its photos removed.</summary>
@@ -480,6 +507,7 @@ public static partial class ListingsEndpoints
             await file.CopyToAsync(ms, ctx.RequestAborted);
             raw = ms.ToArray();
         }
+        if (ImageMetadata.TooBig(raw)) return Members.Fail("That photo's too big across. Save it smaller, then try again.");
         if (ImageMetadata.Strip(raw) is not { } clean) return Members.Fail("Photos must be JPEG, PNG or WebP.");
         var count = long.Parse(await db.ScalarAsync(Caller.Service, "select count(*) from lot_photos where lot_id = $1", [lotId]) ?? "0", CultureInfo.InvariantCulture);
         var path = $"{lotId}/{Guid.NewGuid()}.{ImageMetadata.Extension(clean.Kind)}";

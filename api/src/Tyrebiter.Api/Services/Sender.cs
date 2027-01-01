@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -96,7 +97,7 @@ public sealed class Sender(Db db, IEmail email, ISms sms, IPush push, SignedLink
             var bad = new List<(long Id, string Err, int? Later)>();
             void Done(long id) { lock (ok) ok.Add(id); }
             void Fail(long id, string err) { lock (bad) bad.Add((id, err, null)); }
-            void Later(long id, string err) { lock (bad) bad.Add((id, err, 30 + Random.Shared.Next(30))); }
+            void Later(long id, string err) { lock (bad) bad.Add((id, err, RandomNumberGenerator.GetInt32(30, 60))); }
 
             var emails = rows.Where((r) => r.Channel == "email").ToList();
             var plain = emails.Where((r) => r.Meta?["invoice_id"] is null).ToList();

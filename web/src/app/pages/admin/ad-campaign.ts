@@ -67,7 +67,7 @@ export interface CampaignView extends CampaignRow {
           <dd data-testid="campaign-account">{{ !c.contact ? w.noContact : c.account ? w.account(c.account.name || c.account.member || c.contact) : w.noAccount }}</dd>
           @if (c.note) { <dt>{{ w.facts.note }}</dt><dd>{{ c.note }}</dd> }
         </dl>
-        <p style="margin:0"><b>{{ w.soFar }}:</b> <span data-testid="campaign-delivery">{{ delivery(c) }}</span>@if (state().tone === 'run') {<span class="muted"> · {{ w.today(c.today) }}</span>}</p>
+        <p style="margin:0"><b>{{ w.soFar }}:</b>&ngsp;<span data-testid="campaign-delivery">{{ delivery(c) }}</span>@if (state().tone === 'run') {<span class="muted"> · {{ w.today(c.today) }}</span>}</p>
         @if (c.taken) { <p class="notice" style="margin:0" data-testid="campaign-taken">{{ w.taken(c.taken) }}</p> }
         @if (c.store && c.store.live === false && c.status !== 'cancelled') { <p class="notice" style="margin:0;background:var(--sun)" data-testid="campaign-store-off">{{ w.storeOff }}</p> }
         @if (c.status === 'cancelled') { <p class="notice bad" style="margin:0" data-testid="campaign-cancelled">{{ w.cancelledLine(c.cancelled_why || '') }}</p> }

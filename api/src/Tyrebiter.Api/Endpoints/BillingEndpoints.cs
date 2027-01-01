@@ -57,7 +57,7 @@ public static class BillingEndpoints
                 case "method":
                 {
                     var name = await db.ScalarAsync(Caller.Service, "select coalesce(nullif(btrim(company_name), ''), btrim(coalesce(first_name, '') || ' ' || coalesce(last_name, ''))) from profiles where id = $1", [user]);
-                    var (url, saved, error) = await invoicing.MethodStartAsync(who, b.Text("pay") ?? "", who.Email, name);
+                    var (url, saved, error) = await invoicing.MethodStartAsync(who, b.Text("pay") ?? "", await who.EmailAsync(db), name);
                     if (error is not null) return Members.Fail(error);
                     outbox.Kick(ctx);
                     return saved ? await WithPage(invoicing, who, new JsonObject { ["saved"] = true, ["said"] = Billing.Page("methodSaved") }) : Edge.Json(new JsonObject { ["url"] = url }.ToJsonString());
@@ -83,7 +83,7 @@ public static class BillingEndpoints
                 }
                 case "pay":
                 {
-                    var (url, paid, error) = await invoicing.PayNowAsync(who, who.Email);
+                    var (url, paid, error) = await invoicing.PayNowAsync(who, await who.EmailAsync(db));
                     if (error is not null) return Members.Fail(error);
                     if (paid) outbox.Kick(ctx);
                     return paid ? await WithPage(invoicing, who, new JsonObject { ["paid"] = true, ["said"] = Billing.Page("paid") }) : Edge.Json(new JsonObject { ["url"] = url }.ToJsonString());

@@ -115,30 +115,76 @@ public struct SecurityFactor: Decodable, Sendable, Equatable, Identifiable {
     }
 }
 
-/// Log-in and security: the member's second steps, the step asked for first, the recovery codes left, whether changes
-/// are open (the emailed code entered in the last 15 minutes), and whether codes can go by WhatsApp.
+/// Somewhere they're logged in.
+public struct SecurityWhere: Decodable, Sendable, Equatable, Identifiable {
+    public var id: String
+    public var device: String
+    /// The state it's in ("QLD"), or "overseas", when that's known.
+    public var place: String?
+    public var began: String
+    public var seen: String
+    /// This one.
+    public var here: Bool
+
+    enum CodingKeys: String, CodingKey { case id, device, place, began, seen, here }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.or(.id, "")
+        device = c.or(.device, "")
+        place = c.maybe(.place)
+        began = c.or(.began, "")
+        seen = c.or(.seen, "")
+        here = c.or(.here, false)
+    }
+}
+
+/// Something that's been changed about how they log in, or where their money goes.
+public struct SecurityChange: Decodable, Sendable, Equatable {
+    public var kind: String
+    public var what: String
+    public var device: String
+    public var place: String?
+    public var at: String
+
+    enum CodingKeys: String, CodingKey { case kind, what, device, place, at }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = c.or(.kind, "")
+        what = c.or(.what, "")
+        device = c.or(.device, "")
+        place = c.maybe(.place)
+        at = c.or(.at, "")
+    }
+}
+
+/// Log-in and security: the member's second steps, the step asked for first, the recovery codes left, whether codes can go by
+/// WhatsApp, everywhere they're logged in and what's been changed lately (migration 181).
 public struct SecurityPage: Decodable, Sendable, Equatable {
     public var factors: [SecurityFactor]
     public var recoveryLeft: Int
     public var admin: Bool
-    public var manage: Bool
     public var email: String
     /// The step asked for first when they log in (their choice, else the strongest they have).
     public var first: String?
     /// Codes can go by WhatsApp here (else only by text message).
     public var whatsApp: Bool
+    public var sessions: [SecurityWhere]
+    public var changes: [SecurityChange]
 
-    enum CodingKeys: String, CodingKey { case factors, recoveryLeft, admin, manage, email, first, whatsApp }
+    enum CodingKeys: String, CodingKey { case factors, recoveryLeft, admin, email, first, whatsApp, sessions, changes }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         factors = c.or(.factors, [])
         recoveryLeft = c.or(.recoveryLeft, 0)
         admin = c.or(.admin, false)
-        manage = c.or(.manage, false)
         email = c.or(.email, "")
         first = c.maybe(.first)
         whatsApp = c.or(.whatsApp, false)
+        sessions = c.or(.sessions, [])
+        changes = c.or(.changes, [])
     }
 
     /// The steps that work (one being added isn't one yet).
@@ -200,6 +246,13 @@ extension TyrebiterAPI {
 
     // MARK: Log-in and security
 
+    /// Showing it's them again, before something that matters is changed (the API said "fresh"): nil when they have in the last
+    /// quarter of an hour, else the check to make, with a code on its way when that's the first of their ways. check() finishes it.
+    public func freshCheck() async throws -> SecondStepCheck? {
+        struct Answer: Decodable { var check: SecondStepCheck? }
+        return try decode(Answer.self, try await call("POST", "/api/auth/fresh", body: [:])).check
+    }
+
     public func security() async throws -> SecurityPage { try decode(SecurityPage.self, try await call("GET", "/api/auth/security")) }
 
     private func security(_ op: String, _ extra: [String: JSON] = [:]) async throws -> Data {
@@ -210,10 +263,12 @@ extension TyrebiterAPI {
 
     private struct Codes: Decodable { var recoveryCodes: [String]? }
 
-    /// The code that opens changes for 15 minutes, emailed: what the API said.
-    public func securityCode() async throws -> String { said(try await security("code")) ?? "" }
-
-    public func securityConfirm(code: String) async throws { _ = try await security("confirm", ["code": .string(code)]) }
+    /// Logged out on one of their devices (that one can do nothing more from this moment), or on every one but this: what the API said.
+    public func logOutThere(_ id: String?) async throws -> String {
+        let answer: Data
+        if let id { answer = try await security("end", ["id": .string(id)]) } else { answer = try await security("end-rest") }
+        return said(answer) ?? ""
+    }
 
     /// Codes to the checked mobile, by WhatsApp or text message (again: the other way, or their new mobile): the first
     /// code sent (where and which way it went come back).
@@ -283,6 +338,40 @@ public enum SecurityLines {
         let added = Words.fill(words["added"] ?? "", ["date": date(created)])
         guard let used, !used.isEmpty else { return added }
         return "\(added) · \(Words.fill(words["used"] ?? "", ["date": date(used)]))"
+    }
+}
+
+extension SecurityLines {
+    /// " on Chrome on Mac, in Queensland": where something was done, and nothing we can't say (doneWhere()).
+    static func whereDone(_ device: String?, _ place: String?, places: [String: String]) -> String {
+        let on = device.map { !$0.isEmpty && $0 != "a new device" ? " on \($0)" : "" } ?? ""
+        let at = place == "overseas" ? "outside Australia" : place.flatMap { places[$0] }.map { "in \($0)" } ?? ""
+        return at.isEmpty ? on : "\(on)\(on.isEmpty ? "" : ",") \(at)"
+    }
+
+    /// "Second step added: A passkey" (changeTitle()).
+    public static func changeTitle(_ kind: String, _ what: String, changes: [String: String]) -> String {
+        Words.fill(changes[kind] ?? changes["software"] ?? "", ["what": what])
+    }
+
+    /// "Yesterday, 4:05 pm on Chrome on Mac, in Queensland", on the reader's own clock (changeLine()).
+    public static func changeLine(at: String, device: String?, place: String?, places: [String: String], zone: TimeZone = .current, now: Date = Date()) -> String {
+        Words.whenOn(at, zone: zone, now: now) + whereDone(device, place, places: places)
+    }
+
+    /// "Chrome on Mac", "The Tyrebiter app on iPhone" (sessionName()).
+    public static func sessionName(_ device: String?, words: [String: String]) -> String {
+        guard let device, !device.isEmpty, device != "a new device" else { return words["unknownDevice"] ?? "" }
+        return device.prefix(1).uppercased() + String(device.dropFirst())
+    }
+
+    /// "In Queensland · Last used 5:03 pm · Logged in 22 December 2026" (sessionLine()).
+    public static func sessionLine(began: String, seen: String, place: String?, places: [String: String], words: [String: String], zone: TimeZone = .current, now: Date = Date()) -> String {
+        let at = whereDone(nil, place, places: places).trimmingCharacters(in: .whitespaces), last = Words.whenOn(seen, zone: zone, now: now)
+        let there: String = at.prefix(1).uppercased() + String(at.dropFirst())
+        let used: String = last.prefix(1).lowercased() + String(last.dropFirst())
+        let parts: [String] = [there, Words.fill(words["seen"] ?? "", ["date": used]), Words.fill(words["began"] ?? "", ["date": date(began)])]
+        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
 

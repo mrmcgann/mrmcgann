@@ -240,8 +240,15 @@ struct ScreenPicture {
         .link("Log-in and security", "/account/security", at: shopping, member: true, answers: ["/api/auth/security": """
         {"factors":[{"id":"f1","kind":"passkey","name":"iPhone 17","verified":true,"created":"2026-12-19T01:00:00Z","used":"2026-12-19T05:30:00Z"},
         {"id":"f2","kind":"sms","name":"WhatsApp","verified":true,"created":"2026-12-19T01:05:00Z","phone":"•••• ••• 678","channel":"whatsapp","current":true}],
-        "recoveryLeft":9,"manage":true,"email":"tia@example.com","first":"passkey","whatsApp":true}
+        "recoveryLeft":9,"email":"tia@example.com","first":"passkey","whatsApp":true,
+        "sessions":[{"id":"s1","device":"the Tyrebiter app on iPhone","place":"QLD","began":"2026-12-19T01:00:00Z","seen":"2026-12-19T05:40:00Z","here":true,"tied":true},
+        {"id":"s2","device":"Chrome on Mac","place":"QLD","began":"2026-11-30T01:00:00Z","seen":"2026-12-18T09:12:00Z","here":false,"tied":true}],
+        "changes":[{"kind":"step_added","what":"A passkey","device":"the Tyrebiter app on iPhone","place":"QLD","at":"2026-12-19T01:00:00Z"},
+        {"kind":"mobile","what":"•••• ••• 678","device":"Chrome on Mac","place":"QLD","at":"2026-12-02T03:20:00Z"}]}
         """]),
+        ScreenPicture(name: "Check it's you, before a change", at: shopping, member: true, answers: ["POST /api/auth/fresh": """
+        {"ok":true,"check":{"ticket":"t1","methods":["sms","passkey","recovery"],"to":"•••• ••• 678","channel":"whatsapp","channels":["whatsapp","sms"]}}
+        """]) { _ in AnyView(Palette.bg.ignoresSafeArea().sheet(isPresented: .constant(true)) { FreshSheet { _ in } }) },
         .link("Your details", at: members, member: true) { $0.nav.go(.details) },
         .link("Alerts", at: members, member: true) { $0.nav.go(.alerts) },
         .link("Purchases", at: members, member: true) { $0.nav.go(.purchases) },

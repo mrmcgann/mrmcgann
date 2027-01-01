@@ -97,7 +97,7 @@ ok('the API: Apple Pay only by a merchant id, Google Pay only production or test
 
 // the new website: the page, the top-up's choice and the plan picker's, the bank's check back from Stripe
 const page = read('web/src/app/pages/member/cards.ts');
-ok('the website: Saved cards at /account/cards, in My Tyrebiter\'s menu', /path: 'account\/cards'/.test(read('web/src/app/app.routes.ts'))
+ok('the website: Saved cards at /account/cards, in My Tyrebiter\'s menu', /path: 'cards'/.test(read('web/src/app/pages/member/routes.ts'))
   && /routerLink="\/account\/cards"/.test(read('web/src/app/shared/account-nav.ts')) && /SAVED_CARDS_PAGE/.test(page));
 ok('the website: removing one is asked on the page, never a pop-up', /card-ask-/.test(page) && !/confirm\(|alert\(/.test(page));
 ok('the website: back from Stripe\'s page, kept', /op: 'added', sessionId/.test(page));

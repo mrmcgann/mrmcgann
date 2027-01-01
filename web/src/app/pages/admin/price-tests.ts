@@ -219,7 +219,7 @@ export class PriceTestPlanForm {
   host: { style: 'display:contents' },
   template: `
     @let t = test();
-    <span><b>{{ t.name }}</b> <span class="tag" style="margin-left:6px" [attr.data-testid]="'test-state-' + t.id">{{ states[t.state] }}</span></span>
+    <span><b>{{ t.name }}</b>&ngsp;<span class="tag" style="margin-left:6px" [attr.data-testid]="'test-state-' + t.id">{{ states[t.state] }}</span></span>
     @for (x of t.items; track $index) { <span>{{ w.itemLine(x) }}</span> }
     <span class="muted">{{ w.dates(day(t.starts_on), day(t.ends_on)) }}. {{ w.shareLine(t.share) }}. {{ w.inCategories(names(t.categories)) }}.</span>
     @if (t.rise && t.told_at) { <span>{{ w.toldLine(t.told, day(t.told_at)) }}</span> }

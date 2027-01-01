@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Npgsql;
@@ -45,7 +46,13 @@ public static partial class AdminEndpoints
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return (null, Members.SignInFirst());
-        var (access, paused, roles) = await StaffAccessAsync(db, who, ctx.RequestAborted);
+        var (access, paused, roles, key) = await StaffAccessAsync(ctx, db, who);
+        // (their passkey first: the website asks for it at the door, or over the page they're on, and the same press goes again)
+        if (access == "key")
+        {
+            Once.NotDone(ctx);
+            return (who, Results.Json(new JsonObject { ["error"] = StaffRoles.Word((string?)key?["state"] == "none" ? "noPasskey" : "keyFirst"), ["code"] = (string?)key?["state"] == "touch" ? "fresh" : "staff_key", ["staff"] = true, ["key"] = key?.DeepClone() }, statusCode: 403));
+        }
         if (access != "ok")
             return (who, Members.Fail(access switch
             {
@@ -55,7 +62,8 @@ public static partial class AdminEndpoints
             }, 403));
         var staff = who with { Staff = true, Roles = roles };
         if (!StaffRoles.CanOpen(roles, page)) return (staff, Members.Fail(StaffRoles.Word("notYourRole"), 403));
-        await SeenAsync(db, who.UserId!.Value);
+        await SeenAsync(ctx, db, who.UserId!.Value);
+        Security.Doors.StaffLetIn(ctx);
         return (staff, null);
     }
 
@@ -63,29 +71,30 @@ public static partial class AdminEndpoints
     /// What the database says about this person (staff_access()): 'no', 'paused' (with why), 'mfa' or 'ok', and their
     /// roles. A database that doesn't answer is "no answer" (null), never "no".
     /// </summary>
-    private static async Task<(string? Access, string? Paused, IReadOnlyList<string> Roles)> StaffAccessAsync(Db db, Caller who, CancellationToken cancel)
+    private static async Task<(string? Access, string? Paused, IReadOnlyList<string> Roles, JsonObject? Key)> StaffAccessAsync(HttpContext ctx, Db db, Caller who)
     {
         JsonObject? a;
         try
         {
-            a = JsonNode.Parse(await db.ScalarAsync(who, "select staff_access()::text", ct: cancel) ?? "null") as JsonObject;
+            a = JsonNode.Parse(await db.ScalarAsync(who, "select staff_access($1::bytea)::text", [Security.OurTeam.Network(ctx) is { } net ? net : DBNull.Value], ctx.RequestAborted) ?? "null") as JsonObject;
         }
         catch (NpgsqlException)
         {
-            return (null, null, []);
+            return (null, null, [], null);
         }
         var roles = (a?["roles"] as JsonArray ?? []).Select((x) => x is JsonValue v && v.GetValueKind() == JsonValueKind.String ? v.GetValue<string>() : "")
             .Where((x) => x.Length > 0).ToArray();
         return (a?["access"] is JsonValue s && s.GetValueKind() == JsonValueKind.String ? s.GetValue<string>() : null,
-            a?["paused"] is JsonValue p && p.GetValueKind() == JsonValueKind.String ? p.GetValue<string>() : null, roles);
+            a?["paused"] is JsonValue p && p.GetValueKind() == JsonValueKind.String ? p.GetValue<string>() : null, roles, a?["key"] as JsonObject);
     }
 
     /// <summary>"Last used Admin" on the Staff page (staff_seen(): at most every 10 minutes); never in the request's way.</summary>
-    private static async Task SeenAsync(Db db, Guid user)
+    private static async Task SeenAsync(HttpContext ctx, Db db, Guid user)
     {
         try
         {
-            await db.ScalarAsync(Caller.Service, "select staff_seen($1)::text", [user], CancellationToken.None);
+            if (Guid.TryParse(ctx.User.FindFirst("session_id")?.Value, out var session)) await db.ScalarAsync(Caller.Service, "select staff_seen($1, $2)::text", [user, session], CancellationToken.None);
+            else await db.ScalarAsync(Caller.Service, "select staff_seen($1)::text", [user], CancellationToken.None);
         }
         catch (NpgsqlException)
         {
@@ -116,16 +125,18 @@ public static partial class AdminEndpoints
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
-        var (access, paused, roles) = await StaffAccessAsync(db, who, ctx.RequestAborted);
+        var (access, paused, roles, key) = await StaffAccessAsync(ctx, db, who);
         // not "no": someone on the team isn't sent away because the database didn't answer
         if (access is null) return Members.Fail(AdminWords.Word("didntWork"), 503);
-        var o = new JsonObject { ["access"] = access is "ok" or "mfa" or "paused" ? access : "no" };
+        var o = new JsonObject { ["access"] = access is "ok" or "mfa" or "paused" or "key" ? access : "no" };
+        // their passkey: to be used, waiting for an owner, or not there yet (Security/OurTeam.cs)
+        if (access == "key") o["key"] = key?.DeepClone();
         if (access is "ok" or "mfa") o["roles"] = new JsonArray([.. roles.Select((r) => (JsonNode)r)]);
-        if (access == "paused") o["paused"] = paused == "check" ? "check" : "idle";
+        if (access == "paused") o["paused"] = paused is "check" or "shut" ? paused : "idle";
         if (access == "ok")
         {
             o["broken"] = int.Parse(await db.ScalarAsync(Caller.Service, "select count(*)::text from health_checks where status = 'fail'", [], ctx.RequestAborted) ?? "0", CultureInfo.InvariantCulture);
-            await SeenAsync(db, who.UserId!.Value);
+            await SeenAsync(ctx, db, who.UserId!.Value);
         }
         return Answer(o);
     }
@@ -250,6 +261,8 @@ public static partial class AdminEndpoints
         if (refused is not null) return refused;
         var b = await Body.ReadAsync(ctx);
         if (await RefusedActionAsync(ctx, db, who!.Value, "health", b.Root) is { } notYours) return notYours;
+        // (putting a change to the code live is an owner's, and wants their passkey there and then)
+        if (Security.OurTeam.WantsTouch("health", b.Root) && await Security.OurTeam.TouchAsync(ctx, db) is { } touch) return touch;
         var userId = who!.Value.UserId!.Value;
         await AuditAsync(ctx, db, userId, "site health", null, b.Root, "ok");
         var cancel = ctx.RequestAborted;
@@ -352,7 +365,7 @@ public static partial class AdminEndpoints
         budget.CancelAfter(TimeSpan.FromSeconds(150));
         async Task Send(JsonObject ev)
         {
-            await ctx.Response.WriteAsync(ev.ToJsonString() + "\n", ctx.RequestAborted);
+            await ctx.Response.Body.WriteAsync(Encoding.UTF8.GetBytes(ev.ToJsonString() + "\n"), ctx.RequestAborted);
             await ctx.Response.Body.FlushAsync(ctx.RequestAborted);
         }
         try
@@ -496,7 +509,16 @@ public static partial class AdminEndpoints
         var b = await Body.ReadAsync(ctx);
         // each action is the roles' that include it (staffCanDo(): STAFF_ACTIONS, a setting by its key)
         if (await RefusedActionAsync(ctx, db, who!.Value, action, b.Root) is { } notYours) return notYours;
+        // and the riskier ones want their passkey again, or a second person (Security/OurTeam.cs)
+        if (Security.OurTeam.WantsTouch(action, b.Root) && await Security.OurTeam.TouchAsync(ctx, db) is { } touch) return touch;
         var body = (JsonObject)b.Root.DeepClone();
+        if (await Security.OurTeam.TwoAsync(ctx, db, who!.Value, action, body) is { } two)
+        {
+            await AuditAsync(ctx, db, who!.Value.UserId, $"asked: {action}", AdminWords.AuditTarget(body), body, "second");
+            outbox.Kick(ctx);
+            return two;
+        }
+        if (Security.OurTeam.SecondOf(ctx) is { } second) body["second_person"] = second;
         var (status, answer) = await RunAsync(ctx, db, action, b, insights, seo, console, newsletter, settings)
             is var run && run.Status == 404 && Js.String(run.Answer["error"]) == AdminWords.Word("unknownAction")
             ? await EverydayAsync(ctx, db, who!.Value, action, b, notices, loggers.CreateLogger("Tyrebiter.Api.Endpoints.AdminEndpoints")) : run;

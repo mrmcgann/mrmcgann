@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, provideRouter } from '@angular/router';
@@ -9,7 +9,7 @@ import { Passkeys } from '../../core/passkeys';
 import { LoginSecurityPage, type SecurityPage } from './security';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
-const page = (p: Partial<SecurityPage>): SecurityPage => ({ factors: [], recoveryLeft: 0, admin: false, manage: false, email: 'rory@example.com', ...p });
+const page = (p: Partial<SecurityPage>): SecurityPage => ({ factors: [], recoveryLeft: 0, admin: false, email: 'rory@example.com', ...p });
 const codes = ['aaaaa-bbbbb', 'ccccc-ddddd', 'eeeee-fffff', 'ggggg-hhhhh', 'jjjjj-kkkkk', 'mmmmm-nnnnn', 'ppppp-qqqqq', 'rrrrr-sssss', 'ttttt-uuuuu', 'vvvvv-wwwww'];
 const app = { id: 'f1', kind: 'totp' as const, name: 'Authenticator app', verified: true, created: '2026-12-19T01:00:00Z', used: null, phone: null };
 
@@ -31,6 +31,7 @@ async function open(reads: (() => Observable<SecurityPage>)[], ops: Record<strin
       },
     ],
   });
+  const go = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
   const f = TestBed.createComponent(LoginSecurityPage);
   f.detectChanges();
   await wait();
@@ -44,33 +45,54 @@ async function open(reads: (() => Observable<SecurityPage>)[], ops: Record<strin
     q(form)!.dispatchEvent(new Event('submit', { cancelable: true }));
     await settle();
   };
-  return { f, el, q, posts, settle, submit };
+  return { f, el, q, go, posts, settle, submit };
 }
 
 describe('LoginSecurityPage', () => {
-  it('asks for an emailed code before anything changes, then offers the second steps', async () => {
-    const p = await open([() => of(page({})), () => of(page({ manage: true }))], {
-      code: () => of({ ok: true, message: "We've emailed a code to r•••@example.com." }),
-      confirm: () => of({ ok: true }),
-    });
+  it('offers the second steps straight away: showing it\'s them is asked for over the page, when something\'s pressed', async () => {
+    const p = await open([() => of(page({}))]);
     expect(p.el.textContent).toContain("You haven't added a second step yet.");
-    expect(p.el.textContent).toContain("To change how you log in, we'll email you a code first.");
-    expect(p.q('security-add-totp')).toBeNull();
-    p.q('security-gate-send')!.click();
-    await p.settle();
-    expect(p.el.textContent).toContain("We've emailed a code to r•••@example.com.");
-    await p.submit('security-gate', '111 222');
-    expect(p.posts).toEqual([{ op: 'code' }, { op: 'confirm', code: '111222' }]);
-    expect(p.q('security-gate')).toBeNull();
     expect(p.q('security-add-passkey')?.textContent).toBe('Add a passkey');
     expect(p.q('security-add-totp')?.textContent).toBe('Add an authenticator app');
     expect(p.q('security-add-sms')?.textContent).toBe('Add codes to your mobile');
     // WhatsApp off here: codes come by text message only
     expect(p.q('security-add-whatsapp')).toBeNull();
+    expect(p.q('security-where')).toBeNull();
+    expect(p.q('security-change')).toBeNull();
+  });
+
+  it("shows where they're logged in, logs one out or all the rest, and what's been changed lately", async () => {
+    const now = Date.now(), ago = (h: number) => new Date(now - h * 3_600_000).toISOString();
+    const here = { id: 's1', device: 'Chrome on Windows', place: 'QLD', began: '2026-12-01T01:00:00Z', seen: ago(0), here: true, tied: true };
+    const phone = { id: 's2', device: 'the Tyrebiter app on iPhone', place: 'overseas', began: '2026-12-20T01:00:00Z', seen: ago(1), here: false, tied: true };
+    const old = { id: 's3', device: 'a new device', place: null, began: '2026-12-21T01:00:00Z', seen: ago(2), here: false, tied: false };
+    const changes = [{ kind: 'step_added', what: 'A passkey', device: 'Chrome on Mac', place: 'VIC', at: ago(0) }, { kind: 'cashout', what: '344', device: '', place: null, at: '2025-06-01T01:00:00Z' }];
+    const p = await open([() => of(page({ sessions: [here, phone, old], changes })), () => of(page({ sessions: [here, old], changes })), () => of(page({ sessions: [here], changes }))], {
+      end: () => of({ ok: true, message: 'Logged out there.' }),
+      'end-rest': () => of({ ok: true, message: 'Logged out everywhere else.' }),
+    });
+    const where = () => [...p.el.querySelectorAll('[data-testid="security-where"]')].map((x) => x.textContent!.replace(/\s+/g, ' ').trim());
+    expect(where()[0]).toMatch(/^Chrome on Windows ?In Queensland · Last used \d+:\d\d [ap]m · Logged in 1 December 2026 ?This device$/);
+    expect(where()[1]).toMatch(/^The Tyrebiter app on iPhone ?Outside Australia · Last used .+ · Logged in 20 December 2026 ?Log out$/);
+    expect(where()[2]).toMatch(/^A device we can't name ?Last used .+ ?Log out$/);
+    p.q('security-log-out')!.click();
+    await p.settle();
+    expect(p.posts).toEqual([{ op: 'end', id: 's2' }]);
+    expect(where()).toHaveLength(2);
+    expect(p.q('security-said')?.textContent).toBe('Logged out there.');
+    p.q('security-log-out-rest')!.click();
+    await p.settle();
+    expect(p.posts.at(-1)).toEqual({ op: 'end-rest' });
+    expect(where()).toHaveLength(1);
+    // only this one left: nothing to log out of
+    expect(p.q('security-log-out-rest')).toBeNull();
+    const changed = [...p.el.querySelectorAll('[data-testid="security-change"]')].map((x) => x.textContent!.trim());
+    expect(changed[0]).toMatch(/^Second step added: A passkey.*\d+:\d\d [ap]m on Chrome on Mac, in Victoria$/);
+    expect(changed[1]).toMatch(/^Cash-out asked for, to an account ending 344.*1 Jun 2025, \d+:\d\d [ap]m$/);
   });
 
   it('adds an authenticator app from its QR code, then shows the ten recovery codes once', async () => {
-    const p = await open([() => of(page({ manage: true })), () => of(page({ manage: true, factors: [app], recoveryLeft: 10 }))], {
+    const p = await open([() => of(page({})), () => of(page({ factors: [app], recoveryLeft: 10 }))], {
       'totp-start': () => of({ ok: true, factorId: 'f1', qr: 'data:image/svg+xml;base64,PHN2Zy8+', secret: 'JBSWY3DPEHPK3PXP' }),
       'totp-verify': () => of({ ok: true, recoveryCodes: codes }),
     });
@@ -95,7 +117,7 @@ describe('LoginSecurityPage', () => {
   });
 
   it('a passkey made by the browser is kept; a refusal shows in the API\'s words', async () => {
-    const p = await open([() => of(page({ manage: true, factors: [app], recoveryLeft: 9 }))], {
+    const p = await open([() => of(page({ factors: [app], recoveryLeft: 9 }))], {
       'passkey-start': () => of({ ok: true, ticket: 'pk1', options: { challenge: 'abc' } }),
       'passkey-finish': () => throwError(() => new HttpErrorResponse({ status: 400, error: { error: 'That passkey is already on an account.' } })),
     });
@@ -107,7 +129,7 @@ describe('LoginSecurityPage', () => {
 
   it('codes to their mobile by WhatsApp, or by text message instead, the way they choose (migration 138)', async () => {
     const phone = { id: 'f2', kind: 'sms' as const, name: 'WhatsApp', verified: true, created: '2026-12-19T01:05:00Z', used: null, phone: '•••• ••• 678', channel: 'whatsapp', current: true };
-    const p = await open([() => of(page({ manage: true, whatsApp: true })), () => of(page({ manage: true, whatsApp: true, factors: [phone], recoveryLeft: 10, first: 'sms' }))], {
+    const p = await open([() => of(page({ whatsApp: true })), () => of(page({ whatsApp: true, factors: [phone], recoveryLeft: 10, first: 'sms' }))], {
       'sms-start': (b) => of({ ok: true, to: '•••• ••• 678', channel: b['channel'] }),
       'sms-verify': () => of({ ok: true, recoveryCodes: codes }),
     });
@@ -136,8 +158,8 @@ describe('LoginSecurityPage', () => {
   it('chooses the step asked for first, moves their codes to the other way or a new mobile', async () => {
     const phone = { id: 'f2', kind: 'sms' as const, name: 'WhatsApp', verified: true, created: '2026-12-19T01:05:00Z', used: null, phone: '•••• ••• 678', channel: 'whatsapp', current: true };
     const p = await open([
-      () => of(page({ manage: true, whatsApp: true, factors: [app, phone], recoveryLeft: 9, first: 'totp' })),
-      () => of(page({ manage: true, whatsApp: true, factors: [app, { ...phone, current: false }], recoveryLeft: 9, first: 'sms' })),
+      () => of(page({ whatsApp: true, factors: [app, phone], recoveryLeft: 9, first: 'totp' })),
+      () => of(page({ whatsApp: true, factors: [app, { ...phone, current: false }], recoveryLeft: 9, first: 'sms' })),
     ], {
       first: () => of({ ok: true, first: 'sms' }),
       'sms-start': (b) => of({ ok: true, to: '•••• ••• 432', channel: b['channel'] }),
@@ -160,9 +182,7 @@ describe('LoginSecurityPage', () => {
   });
 
   it("goes back to My Tyrebiter while our own sign-in isn't on", async () => {
-    let went = '';
-    TestBed.overrideProvider(Router, { useValue: { navigateByUrl: (u: string) => { went = u; return Promise.resolve(true); } } });
-    await open([() => throwError(() => new HttpErrorResponse({ status: 404 }))]);
-    expect(went).toBe('/account');
+    const p = await open([() => throwError(() => new HttpErrorResponse({ status: 404 }))]);
+    expect(p.go).toHaveBeenCalledWith('/account', { replaceUrl: true });
   });
 });

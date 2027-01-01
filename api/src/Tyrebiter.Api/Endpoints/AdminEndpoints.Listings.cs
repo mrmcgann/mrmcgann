@@ -52,6 +52,9 @@ public static partial class AdminEndpoints
     {
         var (who, refused) = await GateAsync(ctx, db, "listings");
         if (refused is not null) return refused;
+        // who looked is kept: it's about its seller, and whoever's bid on it (Security/OurTeam.cs)
+        var seller = Guid.TryParse(await db.ScalarAsync(Caller.Service, "select seller_id::text from lots where id = $1", [id], ctx.RequestAborted), out var s) ? s : (Guid?)null;
+        if (await Security.OurTeam.LookAsync(ctx, db, who!.Value, "people", seller, $"listings/{id}") is { } enough) return enough;
         // with its fees, what's been given back of each and its refunds (migration 142), the hotspots on its spin and its
         // inside (migration 144), each for staff to take down, every offer on it, with who made it (migration 150), and a
         // vehicle's background check, each time we asked with it (migration 157), and a car's safety and fuel ratings
@@ -62,7 +65,18 @@ public static partial class AdminEndpoints
               'spin_spots', coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'place', h.place, 'kind', h.kind, 'label', h.label, 'note', h.note, 'video', h.video)
                 order by h.place desc, h.id) from lot_spin_spots h where h.lot_id = $1::bigint), '[]'::jsonb)))::text
             """, [id], ctx.RequestAborted);
-        return json is null or "null" ? Results.Json(new JsonObject { ["error"] = AdminActions.Word("notFound") }, statusCode: 404) : Edge.Json(json);
+        if (json is null or "null") return Results.Json(new JsonObject { ["error"] = AdminActions.Word("notFound") }, statusCode: 404);
+        // (and only what this role's work needs)
+        return Edge.Json(Security.OurTeam.ListingFor((JsonObject)JsonNode.Parse(json)!, who!.Value.Roles).ToJsonString());
+    }
+
+    /// <summary>A staff page about members: who looked is kept, with a limit nobody's job gets near (Security/OurTeam.cs).</summary>
+    private static async Task<IResult> PeopleAsync(HttpContext ctx, Db db, string page, string sql, object?[] args, string? one = null)
+    {
+        var (who, refused) = await GateAsync(ctx, db, page);
+        if (refused is not null) return refused;
+        if (await Security.OurTeam.LookAsync(ctx, db, who!.Value, "people", null, one is null ? page : $"{page}/{one}") is { } enough) return enough;
+        return Edge.Json(await db.ScalarAsync(page == "users" ? Caller.Service : who.Value, sql, args, ctx.RequestAborted));
     }
 
     /// <summary>GET /api/admin/partners: every partner with its private details, and its clicks, leads and fees over 30 days and all time (partner_stats()).</summary>
@@ -79,6 +93,9 @@ public static partial class AdminEndpoints
     {
         var (who, refused) = await GateAsync(ctx, db, "leads");
         if (refused is not null) return refused;
+        // everybody's details at once: their passkey, there and then ('leads-file' asks for it before the page starts the download), and it's kept
+        if (await Security.OurTeam.TouchAsync(ctx, db) is { } touch) return touch;
+        if (await Security.OurTeam.LookAsync(ctx, db, who!.Value, "file", null, "leads") is { } enough) return enough;
         var detail = new JsonObject();
         foreach (var (k, v) in ctx.Request.Query) detail[k] = v.ToString();
         await AuditAsync(ctx, db, who!.Value.UserId, "export leads", null, detail, "ok");

@@ -69,15 +69,22 @@ public sealed class SignInKeys
 
     /// <summary>
     /// A member's access token: who they are, how they logged in (aal and amr, as Supabase wrote them, so the database's
-    /// rules read it unchanged) and their session.
+    /// rules read it unchanged) and their session; and whether it was made in Australia or overseas, when we know: one made here
+    /// opens nothing from there (Security/Whereabouts.cs).
     /// </summary>
-    public string AccessToken(Guid user, string email, Guid session, string aal, JsonArray amr, DateTime now, TimeSpan life)
+    public string AccessToken(Guid user, Guid session, string aal, JsonArray amr, DateTime now, TimeSpan life, string? place = null)
     {
         var methods = amr.OfType<JsonObject>().Select((m) => (object)new Dictionary<string, object>
         {
             ["method"] = m["method"]?.ToString() ?? "",
             ["timestamp"] = m["timestamp"] is JsonValue t && t.TryGetValue<long>(out var ts) ? ts : 0L,
         }).ToList();
+        var claims = new Dictionary<string, object>
+        {
+            ["sub"] = user.ToString(), ["role"] = "authenticated", ["aal"] = aal, ["amr"] = methods,
+            ["session_id"] = session.ToString(), ["is_anonymous"] = false,
+        };
+        if (place is not null) claims[Security.Whereabouts.Claim] = place == Security.Whereabouts.Overseas ? place : "au";
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = Issuer,
@@ -85,11 +92,7 @@ public sealed class SignInKeys
             IssuedAt = now,
             NotBefore = now,
             Expires = now + life,
-            Claims = new Dictionary<string, object>
-            {
-                ["sub"] = user.ToString(), ["email"] = email, ["role"] = "authenticated", ["aal"] = aal, ["amr"] = methods,
-                ["session_id"] = session.ToString(), ["is_anonymous"] = false,
-            },
+            Claims = claims,
             SigningCredentials = new SigningCredentials(new ECDsaSecurityKey(signing) { KeyId = KeyId }, SecurityAlgorithms.EcdsaSha256),
         });
     }
@@ -125,6 +128,12 @@ public static class SignInCodes
 
     /// <summary>A 6-digit code, every one as likely.</summary>
     public static string SixDigits() => RandomNumberGenerator.GetInt32(1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// One of 8 digits, for a forgotten password: the only code that opens an account by itself. With 6, somebody asking for one on each of a
+    /// million accounts, and guessing a few times at each, would be right now and then; with 8 it's a hundred times less often.
+    /// </summary>
+    public static string EightDigits() => RandomNumberGenerator.GetInt32(100_000_000).ToString("D8", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>A ticket, refresh token or device key: 32 random bytes, base64url.</summary>
     public static string Token() => Base64Url(RandomNumberGenerator.GetBytes(32));
@@ -339,6 +348,24 @@ public static class DeviceNames
         var browser = Has("Edg/") ? "Edge" : Has("Firefox/") || Has("FxiOS") ? "Firefox" : Has("CriOS") || (Has("Chrome/") && !Has("Chromium")) ? "Chrome"
             : Has("Safari/") ? "Safari" : "";
         return browser.Length > 0 && os.Length > 0 ? $"{browser} on {os}" : browser.Length > 0 ? browser : os.Length > 0 ? $"a browser on {os}" : Unknown;
+    }
+
+    /// <summary>
+    /// Whether a session that began on one could be carrying on on the other: a browser's cookies never move to another browser, or from
+    /// Windows to a Mac. What can change by itself doesn't count ("the computer's version of this page" on a phone or an iPad; a name we
+    /// couldn't tell).
+    /// </summary>
+    public static bool SameKind(string? began, string? now)
+    {
+        static (string Browser, string System) Of(string? name)
+        {
+            if (name is not { Length: > 0 } || name == Unknown) return ("", "");
+            var at = name.LastIndexOf(" on ", StringComparison.Ordinal);
+            var (browser, system) = at < 0 ? (name, "") : (name[..at], name[(at + 4)..]);
+            return (browser == "a browser" ? "" : browser, system switch { "iPhone" or "iPad" or "Mac" => "Apple", "Android" or "Linux" or "Chromebook" => "Linux", _ => system });
+        }
+        var (a, b) = (Of(began), Of(now));
+        return (a.Browser.Length == 0 || b.Browser.Length == 0 || a.Browser == b.Browser) && (a.System.Length == 0 || b.System.Length == 0 || a.System == b.System);
     }
 
     /// <summary>An email as a hint ("r•••@gmail.com").</summary>

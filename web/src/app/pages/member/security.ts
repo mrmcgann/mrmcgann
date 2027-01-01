@@ -2,13 +2,15 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, afterNextRender, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { AUTH_LABELS, AUTH_WORDS, LOGIN_SECURITY, codeDigits, fillAuth, otherChannel, stepLine, stepName } from '@/lib/authWords';
+import { AUTH_LABELS, AUTH_WORDS, LOGIN_SECURITY, changeLine, changeTitle, codeDigits, fillAuth, otherChannel, sessionLine, sessionName, stepLine, stepName } from '@/lib/authWords';
 import { passkeyCancelled } from '@/lib/passkeys';
+import { STATE_PLACES } from '@/lib/stores';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
 import { Passkeys } from '../../core/passkeys';
-import { errorCode, errorText } from '../../core/errors';
+import { errorText } from '../../core/errors';
 import { privatePage } from '../../core/page';
+import { AccountNav } from '../../shared/account-nav';
 import { CODE_STYLE, Field } from '../../shared/field';
 
 /** A second step the member has added (GET /api/auth/security). */
@@ -27,14 +29,19 @@ export interface Factor {
   current?: boolean;
 }
 
-/** How the member logs in: their second steps, recovery codes left, and whether they can change them now. */
+/** Somewhere they're logged in. */
+export interface Where { id: string; device: string; place: string | null; began: string; seen: string; here: boolean; tied: boolean }
+/** Something that's been changed about how they log in, or where their money goes. */
+export interface Changed { kind: string; what: string; device: string; place: string | null; at: string }
+
+/** How the member logs in: their second steps, recovery codes left, where they're logged in now and what's been changed lately. */
 export interface SecurityPage {
   factors: Factor[];
   recoveryLeft: number;
   admin: boolean;
-  /** the emailed code was entered in the last 15 minutes */
-  manage: boolean;
   email: string;
+  sessions?: Where[];
+  changes?: Changed[];
   /** the step asked for first when they log in (their choice, else the strongest they have) */
   first?: string | null;
   /** codes can go by WhatsApp here (else only by text message) */
@@ -46,17 +53,27 @@ type Adding = { kind: 'totp'; factorId: string; qr: string; secret: string } | {
 /**
  * Log-in and security (/account/security), the reference site's way: the second steps a member has (a passkey, an authenticator
  * app, codes to their mobile by WhatsApp or text message) and their recovery codes, which one is asked for first (the reference
- * site's default method), and moving their codes to the other way or a new mobile. Changing them needs a code we email
- * first (15 minutes to make changes); the first step added comes with ten recovery codes, shown once; every change to
- * how they log in is emailed to them. Our own sign-in only (the API answers 404 while Supabase signs members in, and the
- * page goes back to My Tyrebiter).
+ * site's default method), and moving their codes to the other way or a new mobile. Then everywhere they're logged in, each of them
+ * theirs to log out, and what's been changed lately. Changing anything needs them to show it's them first, which is asked for over
+ * the page when it's needed (core/first.ts); the first step added comes with ten recovery codes, shown once; every change is emailed
+ * to them with a link to say it wasn't them (/not-me). Our own sign-in only (the API answers 404 while Supabase signs members in,
+ * and the page goes back to My Tyrebiter).
  */
 @Component({
   selector: 'tb-login-security',
-  imports: [Field],
+  imports: [AccountNav, Field],
+  styles: `
+    .ways{display:flex;flex-direction:column;gap:12px}
+    .way{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px}
+    .way>span:first-child{display:flex;flex-direction:column;gap:6px;flex:1 1 300px;min-width:0}
+    .way .muted{font-size:14px}
+    .way .btn{height:44px}
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="wrap" style="max-width:820px;padding:clamp(40px,6vw,72px) 16px;display:flex;flex-direction:column;gap:18px">
+    <div class="wrap"><div class="acctgrid">
+    <tb-account-nav current="security" [profile]="session.me()?.profile ?? null" />
+    <div style="display:flex;flex-direction:column;gap:18px;min-width:0;padding-bottom:clamp(40px,6vw,72px)">
       <h1 class="d2">{{ w.heading }}</h1>
       <p class="muted">{{ w.lede }}</p>
       @if (page(); as p) {
@@ -70,19 +87,17 @@ type Adding = { kind: 'totp'; factorId: string; qr: string; secret: string } | {
               @if (kinds() > 1 && f.kind === p.first) { <span style="font-size:13px;font-weight:700" [attr.data-testid]="'security-first-' + f.kind">{{ w.first }}</span> }
               @if (f.kind === 'sms' && f.current === false) { <span class="notice" style="font-size:13px;padding:8px 12px" data-testid="security-not-current">{{ w.notCurrent }}</span> }
             </span>
-            @if (p.manage) {
-              <span style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
-                @if (kinds() > 1 && f.kind !== p.first) { <button type="button" class="linkbtn" [disabled]="busy()" (click)="makeFirst(f)" [attr.data-testid]="'security-make-first-' + f.kind">{{ w.makeFirst }}</button> }
-                @if (f.kind === 'sms') {
-                  @if (f.current === false) {
-                    <button type="button" class="linkbtn" [disabled]="busy()" (click)="addTexts(f.channel || 'sms')" data-testid="security-new-mobile">{{ w.useNewMobile }}</button>
-                  } @else if (p.whatsApp) {
-                    <button type="button" class="linkbtn" [disabled]="busy()" (click)="addTexts(f.channel === 'whatsapp' ? 'sms' : 'whatsapp')" data-testid="security-switch">{{ f.channel === 'whatsapp' ? w.toSms : w.toWhatsApp }}</button>
-                  }
+            <span style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+              @if (kinds() > 1 && f.kind !== p.first) { <button type="button" class="linkbtn" [disabled]="busy()" (click)="makeFirst(f)" [attr.data-testid]="'security-make-first-' + f.kind">{{ w.makeFirst }}</button> }
+              @if (f.kind === 'sms') {
+                @if (f.current === false) {
+                  <button type="button" class="linkbtn" [disabled]="busy()" (click)="addTexts(f.channel || 'sms')" data-testid="security-new-mobile">{{ w.useNewMobile }}</button>
+                } @else if (p.whatsApp) {
+                  <button type="button" class="linkbtn" [disabled]="busy()" (click)="addTexts(f.channel === 'whatsapp' ? 'sms' : 'whatsapp')" data-testid="security-switch">{{ f.channel === 'whatsapp' ? w.toSms : w.toWhatsApp }}</button>
                 }
-                <button type="button" class="linkbtn" [disabled]="busy()" (click)="remove(f)" [attr.data-testid]="'security-remove-' + f.kind">{{ w.remove }}</button>
-              </span>
-            }
+              }
+              <button type="button" class="linkbtn" [disabled]="busy()" (click)="remove(f)" [attr.data-testid]="'security-remove-' + f.kind">{{ w.remove }}</button>
+            </span>
           </div>
         }
 
@@ -94,7 +109,7 @@ type Adding = { kind: 'totp'; factorId: string; qr: string; secret: string } | {
               @for (code of c; track code) { <span>{{ code }}</span> }
             </code>
             <span style="display:flex;gap:10px;flex-wrap:wrap">
-              <button type="button" class="btn btn-white" style="height:44px" (click)="copy(c)">{{ copied() ? w.copied : w.copy }}</button>
+              <button type="button" class="btn btn-soft" style="height:44px" (click)="copy(c)">{{ copied() ? w.copied : w.copy }}</button>
               <button type="button" class="btn btn-dark" style="height:44px" (click)="codes.set(null)">{{ w.recoveryDone }}</button>
             </span>
           </div>
@@ -102,22 +117,11 @@ type Adding = { kind: 'totp'; factorId: string; qr: string; secret: string } | {
           <div class="soft" style="gap:6px" data-testid="security-recovery">
             <b>{{ w.recoveryHeading }}</b>
             <span class="muted">{{ recoveryLeft(p.recoveryLeft) }}</span>
-            @if (p.manage) { <button type="button" class="linkbtn" style="align-self:flex-start" [disabled]="busy()" (click)="newCodes()">{{ w.recoveryNew }}</button> }
+            <button type="button" class="linkbtn" style="align-self:flex-start" [disabled]="busy()" (click)="newCodes()" data-testid="security-new-codes">{{ w.recoveryNew }}</button>
           </div>
         }
 
-        @if (!p.manage) {
-          <form class="soft" style="gap:10px" (submit)="confirm($event)" novalidate data-testid="security-gate">
-            <span>{{ gateSent() || w.gate }}</span>
-            @if (gateSent()) {
-              <tb-field name="code" [label]="labels.code" inputmode="numeric" autocomplete="one-time-code" [maxlength]="6" placeholder="••••••" [inputStyle]="codeStyle" testid="security-gate-code" />
-              <button class="btn btn-blue" style="height:52px;align-self:flex-start" [disabled]="busy()">{{ busy() ? labels.checking : labels.continue }}</button>
-              <button type="button" class="linkbtn" style="align-self:flex-start" (click)="emailCode()">{{ labels.sendCode }}</button>
-            } @else {
-              <button type="button" class="btn btn-dark" style="height:48px;align-self:flex-start" [disabled]="busy()" (click)="emailCode()" data-testid="security-gate-send">{{ w.gateButton }}</button>
-            }
-          </form>
-        } @else if (!codes()) {
+        @if (!codes()) {
           <h2 style="font-size:20px;font-weight:800;margin-top:8px">{{ w.addHeading }}</h2>
           @if (adding(); as a) {
             <form class="soft" style="gap:10px" (submit)="verify($event)" novalidate data-testid="security-adding">
@@ -131,40 +135,40 @@ type Adding = { kind: 'totp'; factorId: string; qr: string; secret: string } | {
               <tb-field name="code" [label]="labels.code" inputmode="numeric" autocomplete="one-time-code" [maxlength]="6" placeholder="••••••" [inputStyle]="codeStyle" testid="security-adding-code" />
               <span style="display:flex;gap:10px;flex-wrap:wrap">
                 <button class="btn btn-blue" style="height:48px" [disabled]="busy()">{{ busy() ? labels.checking : labels.continue }}</button>
-                <button type="button" class="btn btn-white" style="height:48px" (click)="adding.set(null)">{{ back }}</button>
+                <button type="button" class="btn btn-soft" style="height:48px" (click)="adding.set(null)">{{ back }}</button>
               </span>
               @if (a.kind === 'sms' && p.whatsApp) {
                 <button type="button" class="linkbtn" style="align-self:flex-start" [disabled]="busy()" (click)="addTexts(otherWay(a.channel))" data-testid="security-adding-switch">{{ a.channel === 'whatsapp' ? labels.sendSmsInstead : labels.sendWhatsAppInstead }}</button>
               }
             </form>
           } @else {
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+            <div class="ways">
               @if (passkeysWork()) {
-                <div class="soft" style="gap:8px">
-                  <b>{{ w.addPasskey }}</b><span class="muted" style="font-size:14px">{{ w.passkeyNote }}</span>
-                  <button type="button" class="btn btn-dark" style="height:44px;align-self:flex-start" [disabled]="busy()" (click)="addPasskey()" data-testid="security-add-passkey">{{ w.addPasskey }}</button>
+                <div class="soft way">
+                  <span><b>{{ w.addPasskey }}</b><span class="muted">{{ w.passkeyNote }}</span></span>
+                  <button type="button" class="btn btn-dark" [disabled]="busy()" (click)="addPasskey()" data-testid="security-add-passkey">{{ w.addPasskey }}</button>
                 </div>
               }
               @if (!has('totp')) {
-                <div class="soft" style="gap:8px">
-                  <b>{{ w.addTotp }}</b><span class="muted" style="font-size:14px">{{ w.totpNote }}</span>
-                  <button type="button" class="btn btn-dark" style="height:44px;align-self:flex-start" [disabled]="busy()" (click)="addApp()" data-testid="security-add-totp">{{ w.addTotp }}</button>
+                <div class="soft way">
+                  <span><b>{{ w.addTotp }}</b><span class="muted">{{ w.totpNote }}</span></span>
+                  <button type="button" class="btn btn-dark" [disabled]="busy()" (click)="addApp()" data-testid="security-add-totp">{{ w.addTotp }}</button>
                 </div>
               }
               @if (!has('sms')) {
                 @if (p.whatsApp) {
-                  <div class="soft" style="gap:8px">
-                    <b>{{ w.addSms }}</b><span class="muted" style="font-size:14px">{{ w.phoneNote }}</span>
-                    <span class="muted" style="font-size:13px" data-testid="security-whatsapp-optin">{{ w.whatsAppOptIn }}</span>
+                  <div class="soft way">
+                    <span><b>{{ w.addSms }}</b><span class="muted">{{ w.phoneNote }}</span>
+                      <span class="muted" data-testid="security-whatsapp-optin">{{ w.whatsAppOptIn }}</span></span>
                     <span style="display:flex;gap:10px;flex-wrap:wrap">
-                      <button type="button" class="btn btn-dark" style="height:44px" [disabled]="busy()" (click)="addTexts('whatsapp')" data-testid="security-add-whatsapp">{{ w.addWhatsApp }}</button>
-                      <button type="button" class="btn btn-white" style="height:44px" [disabled]="busy()" (click)="addTexts('sms')" data-testid="security-add-sms">{{ w.addText }}</button>
+                      <button type="button" class="btn btn-dark" [disabled]="busy()" (click)="addTexts('whatsapp')" data-testid="security-add-whatsapp">{{ w.addWhatsApp }}</button>
+                      <button type="button" class="btn btn-soft" [disabled]="busy()" (click)="addTexts('sms')" data-testid="security-add-sms">{{ w.addText }}</button>
                     </span>
                   </div>
                 } @else {
-                  <div class="soft" style="gap:8px">
-                    <b>{{ w.addSms }}</b><span class="muted" style="font-size:14px">{{ w.smsNote }}</span>
-                    <button type="button" class="btn btn-dark" style="height:44px;align-self:flex-start" [disabled]="busy()" (click)="addTexts('sms')" data-testid="security-add-sms">{{ w.addSms }}</button>
+                  <div class="soft way">
+                    <span><b>{{ w.addSms }}</b><span class="muted">{{ w.smsNote }}</span></span>
+                    <button type="button" class="btn btn-dark" [disabled]="busy()" (click)="addTexts('sms')" data-testid="security-add-sms">{{ w.addSms }}</button>
                   </div>
                 }
               }
@@ -172,13 +176,44 @@ type Adding = { kind: 'totp'; factorId: string; qr: string; secret: string } | {
           }
         }
         @if (err()) { <div class="notice bad" role="alert" data-testid="security-error">{{ err() }}</div> }
+
+        @if (p.sessions?.length) {
+          <h2 style="font-size:20px;font-weight:800;margin-top:14px">{{ w.whereHeading }}</h2>
+          <p class="muted">{{ w.whereLede }}</p>
+          @for (s of p.sessions; track s.id) {
+            <div class="soft" style="gap:6px 14px;flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap" data-testid="security-where">
+              <span style="display:flex;flex-direction:column;gap:2px">
+                <b>{{ sessionName(s.device) }}</b>
+                <span class="muted" style="font-size:13px">{{ sessionLine(s) }}</span>
+              </span>
+              @if (s.here) { <span style="font-size:13px;font-weight:700" data-testid="security-here">{{ w.here }}</span> }
+              @else { <button type="button" class="linkbtn" [disabled]="busy()" (click)="logOut(s)" data-testid="security-log-out">{{ w.logOut }}</button> }
+            </div>
+          }
+          @if (p.sessions!.length > 1) {
+            <button type="button" class="btn btn-soft" style="height:44px;align-self:flex-start" [disabled]="busy()" (click)="logOut(null)" data-testid="security-log-out-rest">{{ w.logOutRest }}</button>
+          }
+          @if (said()) { <span class="hint" role="status" data-testid="security-said">{{ said() }}</span> }
+        }
+        @if (p.changes?.length) {
+          <h2 style="font-size:20px;font-weight:800;margin-top:14px">{{ w.changesHeading }}</h2>
+          <p class="muted">{{ w.changesLede }}</p>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px">
+            @for (c of p.changes; track $index) {
+              <li style="display:flex;flex-direction:column;gap:2px" data-testid="security-change">
+                <b>{{ changeTitle(c) }}</b>
+                <span class="muted" style="font-size:13px">{{ changeLine(c) }}</span>
+              </li>
+            }
+          </ul>
+        }
       } @else { <p class="muted" data-testid="security-loading">Loading…</p> }
-    </div>
+    </div></div></div>
   `,
 })
 export class LoginSecurityPage {
   private readonly api = inject(Api);
-  private readonly session = inject(Session);
+  readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly passkeys = inject(Passkeys);
   readonly w = LOGIN_SECURITY;
@@ -189,8 +224,8 @@ export class LoginSecurityPage {
   readonly steps = signal<Factor[]>([]);
   readonly busy = signal(false);
   readonly err = signal('');
-  /** the words saying the code went, once it has */
-  readonly gateSent = signal('');
+  /** what the last one said: logged out there, or everywhere else */
+  readonly said = signal('');
   readonly adding = signal<Adding>(null);
   /** new recovery codes, shown once */
   readonly codes = signal<string[] | null>(null);
@@ -253,35 +288,33 @@ export class LoginSecurityPage {
     return fillAuth(channel === 'whatsapp' ? LOGIN_SECURITY.whatsAppSent : LOGIN_SECURITY.smsSent, { to });
   }
 
-  /** One change: what it said, or the API's refusal in its words (a window that's run out asks for the code again). */
+  readonly sessionName = (device: string) => sessionName(device);
+  readonly sessionLine = (x: Where) => sessionLine(x, STATE_PLACES, this.zone);
+  readonly changeTitle = (c: Changed) => changeTitle(c.kind, c.what);
+  readonly changeLine = (c: Changed) => changeLine(c, STATE_PLACES, this.zone);
+  private readonly zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  /** One change: what it said, or the API's refusal in its words. */
   private async run<T>(work: () => Promise<T>): Promise<T | null> {
     this.busy.set(true);
     this.err.set('');
+    this.said.set('');
     try {
       return await work();
     } catch (x) {
       this.err.set(errorText(x));
-      if (errorCode(x) === 'manage_first') { this.adding.set(null); this.gateSent.set(''); await this.load(); }
       return null;
     } finally {
       this.busy.set(false);
     }
   }
 
-  emailCode() {
+  /** Logged out there (that one can do nothing more from this moment), or everywhere but here. */
+  logOut(x: Where | null) {
     return this.run(async () => {
-      const d = await firstValueFrom(this.api.post<{ message?: string }>('/api/auth/security', { op: 'code' }));
-      this.gateSent.set(d.message || AUTH_WORDS.newCode);
-    });
-  }
-
-  confirm(e: Event) {
-    e.preventDefault();
-    const code = codeDigits(new FormData(e.target as HTMLFormElement).get('code'));
-    if (code.length !== 6) { this.err.set(AUTH_WORDS.sixDigits); return; }
-    return this.run(async () => {
-      await firstValueFrom(this.api.post('/api/auth/security', { op: 'confirm', code }));
+      const d = await firstValueFrom(this.api.post<{ message?: string }>('/api/auth/security', x ? { op: 'end', id: x.id } : { op: 'end-rest' }));
       await this.load();
+      this.said.set(d.message ?? '');
     });
   }
 
@@ -337,7 +370,6 @@ export class LoginSecurityPage {
       await this.added(await firstValueFrom(this.api.post<{ recoveryCodes?: string[] }>('/api/auth/security', { op: 'passkey-finish', ticket: d.ticket, credential })));
     } catch (x) {
       if (!passkeyCancelled(x)) this.err.set(x instanceof HttpErrorResponse ? errorText(x) : AUTH_WORDS.passkeyFailed);
-      if (errorCode(x) === 'manage_first') await this.load();
     } finally {
       this.busy.set(false);
     }

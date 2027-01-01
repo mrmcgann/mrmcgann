@@ -5,7 +5,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { firstValueFrom } from 'rxjs';
 import { AUTH_WORDS, PASSWORD_MIN, codeDigits, joinForm, joinProblems } from '@/lib/authWords';
 import { AUTH_FREE, AUTH_UNLOCKS, balanceRules, type BalanceSettings } from '@/lib/balance';
-import { INTENTS, JOIN_AGREE, JOIN_DESCRIPTION, JOIN_WORDS, MEMBERSHIPS, MEMBERSHIP_WORDS, SIDE_HEADINGS, joinDone, joinStepList } from '@/lib/memberWords';
+import { BIRTHDAY, INTENTS, JOIN_AGREE, JOIN_DESCRIPTION, JOIN_WORDS, MEMBERSHIPS, MEMBERSHIP_WORDS, SIDE_HEADINGS, joinDone, joinStepList, newName } from '@/lib/memberWords';
 import { maskMobile, money } from '@/lib/format';
 import { STATES } from '@/lib/grades';
 import { safePath } from '@/lib/safePath';
@@ -66,17 +66,18 @@ const H1 = 'font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-0.05e
             }
           }
           @case (2) {
-            <form (submit)="submitDetails($event)" novalidate data-testid="join-details">
+            <form (submit)="submitDetails($event)" (input)="typedName($event)" novalidate data-testid="join-details">
               <h1 [style]="h1">{{ words.detailsTitle }}</h1>
               <span class="muted" style="font-size:16px">{{ words.detailsSub }}</span>
               <div class="row2">
                 <tb-field name="first_name" label="First name" autocomplete="given-name" [value]="p()?.first_name" [error]="errors()['first_name']" />
                 <tb-field name="last_name" label="Last name" autocomplete="family-name" [value]="p()?.last_name" [error]="errors()['last_name']" />
               </div>
-              <div class="row2">
-                <tb-field name="dob" label="Date of birth" type="date" autocomplete="bday" [value]="p()?.dob" [error]="errors()['dob']" />
+              <div [class.row2]="askBirthday()">
+                @if (askBirthday()) { <tb-field name="dob" [label]="birthday.label" type="date" autocomplete="bday" [error]="errors()['dob']" testid="join-dob" /> }
                 <tb-field name="mobile" label="Mobile" type="tel" autocomplete="tel" placeholder="04xx xxx xxx" [value]="p()?.mobile" [error]="errors()['mobile']" />
               </div>
+              @if (askBirthday()) { <span class="hint" style="margin-top:-8px" data-testid="join-dob-why">{{ renamed() ? birthday.renamed : birthday.hint }}</span> }
               <tb-field name="street" label="Street address" autocomplete="street-address" [value]="p()?.street" [error]="errors()['street']" />
               <div style="display:grid;grid-template-columns:minmax(0,1fr) 96px 110px;gap:12px">
                 <tb-field name="suburb" label="Suburb" autocomplete="address-level2" [value]="p()?.suburb" [error]="errors()['suburb']" />
@@ -194,6 +195,7 @@ export class JoinPage {
   readonly mobileSub = around(JOIN_WORDS.mobileSub, 'mobile');
   readonly kinds = MEMBERSHIPS;
   readonly ms = MEMBERSHIP_WORDS;
+  readonly birthday = BIRTHDAY;
 
   readonly me = signal<Me | null>(null);
   /** 0: not known yet; 1 to 4: the step; 99: done */
@@ -219,6 +221,14 @@ export class JoinPage {
     return [me?.user ? 1 : 0, p?.details_done ? 2 : 0, p?.mobile_verified ? 3 : 0, p?.authenticated ? 4 : 0].filter(Boolean);
   });
   readonly mobile = computed(() => maskMobile(this.p()?.mobile));
+  /** the name as it's being typed, over the one they have */
+  private readonly names = signal<{ first_name?: string; last_name?: string }>({});
+  readonly renamed = computed(() => {
+    const p = this.p();
+    return newName(p, this.names().first_name ?? p?.first_name ?? '', this.names().last_name ?? p?.last_name ?? '');
+  });
+  /** their date of birth's asked for once (it isn't kept: migration 183), and again only when the name on the account changes */
+  readonly askBirthday = computed(() => !this.p()?.details_done || this.renamed() || !!this.errors()['dob']);
   /** a business: already one (for good), or chosen as they join */
   readonly asBusiness = computed(() => this.p()?.membership === 'business' || this.membership() === 'business');
   readonly topupSub = computed(() => JOIN_WORDS.topupSub.replace('{min}', money(this.min(), this.min() % 1 !== 0)));
@@ -338,6 +348,11 @@ export class JoinPage {
   }
 
   // step 2: their details
+  typedName(e: Event) {
+    const el = e.target as HTMLInputElement;
+    if (el.name === 'first_name' || el.name === 'last_name') this.names.update((n) => ({ ...n, [el.name]: el.value }));
+  }
+
   async submitDetails(e: Event) {
     e.preventDefault();
     const f = new FormData(e.target as HTMLFormElement);
@@ -349,6 +364,7 @@ export class JoinPage {
     try {
       await this.send('/api/profile', { ...body, intent: this.intent() });
       this.errors.set({});
+      this.names.set({});
       const me = await this.load(-1, true);
       if (me.missing.includes(3)) void this.sendCode(true);
       else if (!me.missing.length) await this.finish();

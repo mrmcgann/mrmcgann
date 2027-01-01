@@ -19,6 +19,9 @@ public sealed class HeadersTests(ApiFactory factory)
             Assert.Equal("DENY", string.Join(",", r.Headers.GetValues("X-Frame-Options")));
             Assert.Equal("strict-origin-when-cross-origin", string.Join(",", r.Headers.GetValues("Referrer-Policy")));
             Assert.Equal("api", string.Join(",", r.Headers.GetValues("X-Tyrebiter")));
+            Assert.Equal("same-origin", string.Join(",", r.Headers.GetValues("Cross-Origin-Resource-Policy")));
+            // (opened by itself in a browser, whatever's in an answer does nothing)
+            Assert.StartsWith("default-src 'none'; frame-ancestors 'none'", string.Join(",", r.Headers.GetValues("Content-Security-Policy")), StringComparison.Ordinal);
             Assert.False(r.Headers.Contains("Server"), path);
         }
     }

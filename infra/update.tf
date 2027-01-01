@@ -21,6 +21,13 @@ resource "google_storage_bucket" "files" {
     }
   }
 
+  # Nobody can change or delete one once it's there, whatever they're allowed to do here: every browser would run what it was changed to. An
+  # owner could take this rule off until it's locked (lock_for_good, before the launch); then nobody can.
+  retention_policy {
+    is_locked        = var.lock_for_good
+    retention_period = 3 * 365 * 24 * 60 * 60
+  }
+
   versioning {
     enabled = false
   }
@@ -86,6 +93,11 @@ resource "google_cloud_run_v2_job" "update" {
   for_each = local.cities
   name     = "update"
   location = each.value.region
+
+  # only an image we've built and signed can be started (signed.tf)
+  binary_authorization {
+    use_default = true
+  }
 
   template {
     task_count = 1

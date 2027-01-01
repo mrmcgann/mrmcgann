@@ -6,6 +6,7 @@ import {
   minWithdrawal, withdrawLine, withdrawalPayout, type BalanceSettings,
 } from '@/lib/balance';
 import { money } from '@/lib/format';
+import { cashoutLines, type CashoutWait } from '@/lib/cashout';
 import { safePath } from '@/lib/safePath';
 import { SAVED_CARD_SAID } from '@/lib/savedCards';
 import { AUTOPAY_BALANCE, balanceLine, owesLine, type AutoPayState } from '@/lib/autopay';
@@ -23,7 +24,7 @@ export interface MyBalance {
   balance: number; authenticated_at: string | null; settings: BalanceSettings;
   entries: { id: number; kind: string; amount: number; note: string | null; lot_id: number | null; at: string }[];
   pending: { id: number; amount: number; fee: number; total: number; method: string; reference: string; at: string }[];
-  withdrawals: { id: number; amount: number; fee: number; payout: number; status: string; account: string; at: string; paid_at: string | null }[];
+  withdrawals: ({ id: number; amount: number; fee: number; payout: number; status: string; account: string; at: string; paid_at: string | null } & CashoutWait)[];
   /** AutoPay (migration 133): whether it's on, its card, and the week's charge */
   autopay?: AutoPayState | null;
 }
@@ -119,6 +120,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-AU', { day: 'n
                 <div class="soft" data-testid="withdrawal-open">
                   <b>{{ cents(o.payout) }} on its way to the account ending {{ o.account.slice(-3) }}.</b>
                   <span class="muted">Asked for {{ day(o.at) }}: {{ cents(o.amount) }} less the {{ cents(o.fee) }} fee.</span>
+                  @for (line of waits(o); track line) { <span data-testid="withdrawal-waits">{{ line }}</span> }
                   <button type="button" class="linkbtn" style="align-self:flex-start" [disabled]="busy()" (click)="post({ op: 'cancel-withdrawal', id: o.id })">Cancel it</button>
                 </div>
               } @else if (bal() >= minOut()) {
@@ -239,6 +241,8 @@ export class BalancePage {
   readonly withdrawText = computed(() => withdrawLine(this.b()?.settings));
   readonly minOut = computed(() => minWithdrawal(this.b()?.settings));
   readonly open = computed(() => this.b()?.withdrawals.find((w) => w.status === 'requested') ?? null);
+  /** why it isn't paid straight away, when it isn't (migration 181) */
+  readonly waits = (w: CashoutWait) => cashoutLines(w);
   readonly done = computed(() => this.b()?.withdrawals.filter((w) => w.status !== 'requested') ?? []);
   readonly wNumber = computed(() => Math.round(Number(this.wAmount().replace(/[^0-9.]/g, '')) * 100) / 100);
   readonly payout = computed(() => Math.max(withdrawalPayout(this.wNumber(), this.b()?.settings), 0));

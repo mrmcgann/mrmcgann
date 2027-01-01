@@ -70,3 +70,13 @@ export const SCREENS: Record<string, Spread> = {
   account: 'form', details: 'form', alerts: 'form', balance: 'form', deleteAccount: 'form', security: 'form', savedCards: 'form', fileDispute: 'form', newCourier: 'form',
   signIn: 'narrow', join: 'narrow', forgot: 'narrow',
 };
+
+/**
+ * The member's own (build 29): their money, how they log in, what they've bought and who they've talked to. While one of these is up, the
+ * picture the device keeps of the app as it's put away is our logo, never what was on it; no other app can draw over it or read it; and if
+ * the screen's being shared or recorded, they're asked whether they meant to (`AUTH_WORDS.sharing`).
+ */
+export const PRIVATE = [
+  'account', 'details', 'balance', 'savedCards', 'security', 'deleteAccount', 'purchases', 'purchase', 'myListing', 'chats', 'chat', 'lotChat',
+  'dispute', 'fileDispute', 'reports', 'report', 'couriers', 'courier', 'newCourier', 'signIn', 'join', 'forgot',
+] as const;

@@ -31,7 +31,7 @@ public static class LiveEndpoints
             Edge.Private(ctx);
             return Members.Fail("Which listings?");
         }
-        if (switches.Off("live") || await hub.FollowAsync(asked, h == "1", x == "1", ctx.RequestAborted) is not { } answer)
+        if (switches.Off("live") || await hub.FollowAsync(asked, h == "1", x == "1", Services.Limits.Network(ctx), ctx.RequestAborted) is not { } answer)
         {
             // as many as we take, or our team's turned it off: they look every few seconds instead, and try again in a while
             Edge.Private(ctx);

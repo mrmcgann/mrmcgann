@@ -4,7 +4,8 @@
 // updates"). GitHub runs it (.github/workflows/ship.yml), signed in to Google Cloud as an account that can put images and the
 // website's files up and start the updater, and nothing else.
 //
-//   ready       whether everything that has to pass on this commit has: "go=true" to GITHUB_OUTPUT when it's time
+//   ready       whether everything that has to pass on this commit has, and it's on main: "go=true" and "release=<commit>" to
+//               GITHUB_OUTPUT when it's time
 //   city        where it's to go: the region of the city that's in charge and the registry there, and the other city's (CLAUDE.md, "The backup city")
 //   files <dir> the website's files, by their names, put where every version's are kept for good (infra/update.tf)
 //   update      this version, handed over: API_IMAGE and WEB_IMAGE by what's in them (…@sha256:…), what's in it, who sent it
@@ -18,12 +19,14 @@ import { inCharge, regionsOf } from './cities.mjs';
 
 /** What has to have passed on a commit before anyone's sent to it: every check there is but the iPhone app's, which waits for a Mac. */
 export const CHECKS = [
-  'test', 'secrets', 'analyze', 'Shared lists and drawings are up to date', 'API (C#/.NET)', 'The version before, on the new database', 'Website (Angular)',
+  'test', 'secrets', "What we're built from", 'Code scanning, javascript-typescript', 'Code scanning, csharp', 'Code scanning, actions',
+  'Shared lists and drawings are up to date', 'API (C#/.NET), A to K', 'API (C#/.NET), L to Z',
+  "The API's image", 'The version before, on the new database, A to K', 'The version before, on the new database, L to Z', 'Website (Angular)',
   'Android app (Kotlin)', "iPhone app's shared code (Swift, on Linux)", 'Infrastructure (Terraform)',
 ];
 
-/** What's only run when it has something to say (rehearse.yml, rehearse-cities.yml, rehearse-warnings.yml): waited for on the commits it's run on. */
-export const ALSO = ['Updates, rehearsed', 'Cities, rehearsed', 'Quiet faults, rehearsed'];
+/** What's only run when it has something to say (rehearse.yml, rehearse-cities.yml, rehearse-warnings.yml, rehearse-attacks.yml): waited for on the commits it's run on. */
+export const ALSO = ['Updates, rehearsed', 'Cities, rehearsed', 'Quiet faults, rehearsed', 'Attacks, rehearsed'];
 
 /** Whether it's time, from the checks GitHub's run on the commit: go, wait (some are still going, and it's asked again as they finish) or no. */
 export function readyOf(runs) {
@@ -80,17 +83,25 @@ export async function run(env, args, io) {
   };
 
   if (what === 'ready') {
+    const github = (at) => fetch(`https://api.github.com/repos/${env.REPO}/${at}`, { headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json' } });
+    if (!/^[0-9a-f]{40}$/.test(env.RELEASE ?? '')) return say("That isn't a commit."), 1;
     const runs = [];
     for (let page = 1; page <= 5; page++) {
-      const r = await fetch(`https://api.github.com/repos/${env.REPO}/commits/${env.RELEASE}/check-runs?per_page=100&page=${page}`, { headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json' } });
+      const r = await github(`commits/${env.RELEASE}/check-runs?per_page=100&page=${page}`);
       if (!r.ok) return say(`GitHub wouldn't say what's passed (${r.status}).`), 1;
       const got = (await r.json()).check_runs;
       runs.push(...got);
       if (got.length < 100) break;
     }
     const { go, why } = readyOf(runs);
+    if (!go) return say(why), output('go=false'), 0;
+    // only what's on main, whoever or whatever this was started by: the rest of it goes by the commit this names
+    const r = await github(`compare/${env.RELEASE}...main`);
+    if (!r.ok) return say(`GitHub wouldn't say whether it's on main (${r.status}).`), 1;
+    if (!['ahead', 'identical'].includes((await r.json()).status)) return say("It isn't going up: it isn't on main."), output('go=false'), 0;
     say(why);
-    output(`go=${go}`);
+    output('go=true');
+    output(`release=${env.RELEASE}`);
     return 0;
   }
 

@@ -187,6 +187,28 @@ public sealed class LivePricesApiTests(ApiFactory api)
             Assert.Equal(HttpStatusCode.BadRequest, (await Ask(anon, l)).StatusCode);
     }
 
+    /// <summary>One machine can't take every place there is: past its share it's told to look for itself, and everybody else is told as they were.</summary>
+    [Fact]
+    public async Task NobodyTakesEveryPlace()
+    {
+        var lot = await ListingAsync("Test Live Share");
+        using var host = api.WithWebHostBuilder((b) => b.UseSetting("Prices:HoldMs", "600").UseSetting("Prices:MostEach", "3"));
+        HttpClient From(string place)
+        {
+            var c = host.CreateClient();
+            c.DefaultRequestHeaders.Add("Fastly-Client-IP", place);
+            return c;
+        }
+        var (one, other) = (From("203.0.113.9"), From("198.51.100.7"));
+        var waiting = Enumerable.Range(0, 3).Select((n) => Ask(one, $"{lot}.0,{900_000 + n}.0")).ToArray();
+        await Task.Delay(150);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await Ask(one, $"{lot}.0")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Ask(other, $"{lot}.0")).StatusCode);
+        Assert.All(await Task.WhenAll(waiting), (r) => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        // and once theirs have gone, they're let in again
+        Assert.Equal(HttpStatusCode.OK, (await Ask(one, $"{lot}.0")).StatusCode);
+    }
+
     /// <summary>What a screen asks every few seconds while it can't be told: the same question, answered at once and for everyone.</summary>
     [Fact]
     public async Task AScreenThatCantBeToldLooksForItself()
@@ -346,7 +368,8 @@ public sealed class LivePricesApiTests(ApiFactory api)
             var doc = Assert.Single((await Json(await waiting.WaitAsync(TimeSpan.FromSeconds(15))))["lots"]!.AsArray())!;
             var late = DateTime.UtcNow - ends.ToUniversalTime();
             Assert.Equal("sold", (string?)doc["status"]);
-            Assert.InRange(late.TotalSeconds, 0.9, 8);
+            // (never early; and how late is how long the server took to start, on whatever this is run on)
+            Assert.InRange(late.TotalSeconds, 0.9, 15);
             for (var i = 0; i < 100 && (long)(await api.Database.RunAsync("select count(*) from notifications where user_id = $1 and kind = 'won'", amy))! == 0; i++) await Task.Delay(50);
             Assert.Equal("You won the Test Closes On Time", await api.Database.RunAsync("select title from notifications where user_id = $1 and kind = 'won'", amy));
             Assert.NotNull(await api.Database.RunAsync("select value ->> 'ms' from health_marks where key = 'closed'"));

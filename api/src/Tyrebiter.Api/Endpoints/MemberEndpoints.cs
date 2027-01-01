@@ -135,8 +135,10 @@ public static partial class MemberEndpoints
         var version = b.TextOrEmpty("version");
         try
         {
-            await db.ScalarAsync(Caller.Service, "select register_push_device($1, $2, $3, $4, $5)::text",
-                [who.UserId, token, platform, version.Length > 20 ? version[..20] : version, service]);
+            // (and which log-in asked for them: when that's over, so are they)
+            Guid? session = Guid.TryParse(ctx.User.FindFirst("session_id")?.Value, out var id) ? id : null;
+            await db.ScalarAsync(Caller.Service, "select register_push_device($1, $2, $3, $4, $5, $6)::text",
+                [who.UserId, token, platform, version.Length > 20 ? version[..20] : version, service, session.HasValue ? session.Value : DBNull.Value]);
             return Results.Json(new { ok = true });
         }
         catch (PostgresException)
@@ -301,7 +303,7 @@ public static partial class MemberEndpoints
         var memberName = await db.ScalarAsync(who, "select name from member_names where user_id = auth.uid()");
         var body = new JsonObject
         {
-            ["user"] = new JsonObject { ["id"] = who.UserId.ToString(), ["email"] = who.Email },
+            ["user"] = new JsonObject { ["id"] = who.UserId.ToString(), ["email"] = who.Email ?? (string?)profile?["email"] },
             ["profile"] = profile?.DeepClone(),
             ["memberName"] = memberName,
             ["missing"] = new JsonArray(MissingSteps(profile).Select((n) => (JsonNode)n).ToArray()),

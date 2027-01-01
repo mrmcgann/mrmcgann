@@ -5,6 +5,8 @@
 // box: a QuickTime '©xyz' entry or Apple's 'com.apple.quicktime.location.ISO6709' (text like "+27.4698+153.0251/"),
 // or a 3GPP 'loci' box. Pure: the server runs it when a video is published (videoPublish.ts); unit-tested.
 
+import { imageInfo } from "./ads.ts";
+
 export type Reader = (start: number, length: number) => Promise<Uint8Array>;
 type Box = { type: string; start: number; size: number; header: number };
 
@@ -194,10 +196,22 @@ function stripWebp(b: Uint8Array): Uint8Array | null {
   return out;
 }
 
-/** The photo with only the picture kept, and its type; null when it isn't a JPEG, PNG or WebP we can read. */
+/** The most a picture may be across or down, and in all: a little more than the biggest a phone's camera makes as it comes. */
+export const PICTURE_MAX = { side: 10_000, pixels: 65_000_000 } as const;
+
+/**
+ * A picture that's next to nothing as a file and enormous once it's opened stops whatever opens it: somebody's browser, their phone, or us. It says
+ * how big it is at its start, so it's never opened to find out.
+ */
+export function pictureTooBig(b: Uint8Array): boolean {
+  const p = imageInfo(b);
+  return !!p && (p.width > PICTURE_MAX.side || p.height > PICTURE_MAX.side || p.width * p.height > PICTURE_MAX.pixels);
+}
+
+/** The photo with only the picture kept, and its type; null when it isn't a JPEG, PNG or WebP we can read, or is far too big across. */
 export function stripImageMetadata(b: Uint8Array): { bytes: Uint8Array; kind: ImageKind } | null {
   const kind = imageKind(b);
-  if (!kind) return null;
+  if (!kind || pictureTooBig(b)) return null;
   const bytes = kind === "jpeg" ? stripJpeg(b) : kind === "png" ? stripPng(b) : stripWebp(b);
   return bytes ? { bytes, kind } : null;
 }

@@ -10,14 +10,17 @@ public struct Tokens: Codable, Sendable, Equatable {
     public var refresh: String
     /// When the access token runs out (seconds since 1970), when the API says.
     public var expiresAt: Int64?
+    /// It's tied to this device's own key (DeviceSigner): the API ends it if it's ever carried on without that key's proof.
+    public var tied: Bool?
 
-    public init(access: String, refresh: String, expiresAt: Int64? = nil) {
+    public init(access: String, refresh: String, expiresAt: Int64? = nil, tied: Bool? = nil) {
         self.access = access
         self.refresh = refresh
         self.expiresAt = expiresAt
+        self.tied = tied
     }
 
-    enum CodingKeys: String, CodingKey { case access = "access_token", refresh = "refresh_token", expiresAt = "expires_at" }
+    enum CodingKeys: String, CodingKey { case access = "access_token", refresh = "refresh_token", expiresAt = "expires_at", tied }
 
     /// Whose they are: the member's id, as the access token says it (its `sub`), or nil when it can't be read. The API checks the
     /// token itself; here it only keeps what one member left on this device apart from another's.

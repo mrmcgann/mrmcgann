@@ -80,18 +80,19 @@ import { PAPER_CHARS, PAPER_FONTS } from '../../src/lib/paper.ts';
 import { INSIGHT_PERIODS, INSIGHT_SERIES, KPIS, MARKET_KPIS, SOURCE_LABELS } from '../../src/lib/metrics.ts';
 import { MOVERS, MARKET_MOVERS, RATIO_KPIS, HEADLINE } from '../../src/lib/insightWords.ts';
 import { HOST_WORDS } from '../../src/lib/healthChecks.ts';
-import { AUTH_WORDS, AUTH_LABELS, AUTH_MAIL, LOGIN_SECURITY, PASSWORD_MIN, EMAIL_RE, securityDate, stepLine, stepName } from '../../src/lib/authWords.ts';
+import { ACCOUNT_CHANGES, AUTH_WORDS, AUTH_LABELS, AUTH_MAIL, LOGIN_SECURITY, PASSWORD_MIN, EMAIL_MAX, EMAIL_RE, changeLine, changeTitle, securityDate, sessionLine, sessionName, stepLine, stepName } from '../../src/lib/authWords.ts';
+import { puzzleRight, puzzleTry } from '../../src/lib/puzzle.ts';
 import { CODE_RE } from '../../src/lib/creators.ts';
 import { ADMIN_WORDS, AUDIT_TARGETS, SETTING_KEYS } from '../../src/lib/adminWords.ts';
-import { SETTING_ROLES, STAFF_ACTIONS, STAFF_PAGES, STAFF_REFUSALS } from '../../src/lib/staffRoles.ts';
+import { SETTING_ROLES, STAFF_ACTIONS, STAFF_DETAILS, STAFF_PAGES, STAFF_REFUSALS, STAFF_SAID, STAFF_SHOWN, STAFF_TOUCH, STAFF_TWO } from '../../src/lib/staffRoles.ts';
 import { ASK_WORDS, ASK_PROMPT, askBase, askTools } from '../../src/lib/askWords.ts';
 import { SCREEN_ASK, SCREEN_LIMITS, SCREEN_NOTES, SCREEN_PHOTO, screenReasonsFor, screenSystem, screenTool } from '../../src/lib/screenWords.ts';
 import { FIX_WORDS, ISSUE_HOW, SENSITIVE, READABLE } from '../../src/lib/claudeBrief.ts';
 import { SECRET as AUDIT_SECRET } from '../../src/lib/redact.ts';
 import { QUICK_FIXES } from '../../src/lib/healthChecks.ts';
 import {
-  ACCOUNT_ROWS, INTENTS, JOIN_AGREE, JOIN_NOTE, JOIN_PERKS, JOIN_WORDS, MEMBERSHIPS, MEMBERSHIP_WORDS, NOTIFICATIONS_EMPTY, NOTIFICATIONS_LINE, PURCHASES_EMPTY, PURCHASES_TITLE,
-  membershipLine, sellingAsLine,
+  ACCOUNT_ROWS, BIRTHDAY, INTENTS, JOIN_AGREE, JOIN_NOTE, JOIN_PERKS, JOIN_WORDS, MEMBERSHIPS, MEMBERSHIP_WORDS, NOTIFICATIONS_EMPTY, NOTIFICATIONS_LINE, PURCHASES_EMPTY, PURCHASES_TITLE,
+  membershipLine, newName, sameName, sellingAsLine,
   SELLING_LINE, SETTINGS_WORDS, SIDE_HEADINGS, accountStatus, joinStepList, purchaseTag, suspendedLine,
 } from '../../src/lib/memberWords.ts';
 import { SPINS_PAGE, SPIN_LIMITS, SPIN_VIEW, SPIN_WORDS, spinAngle, spinFrame, spinLine, spinStep, startingAt } from '../../src/lib/spins.ts';
@@ -131,7 +132,7 @@ import { FAVOURITE_HINT, REMIND_CHOICES, REMIND_HINT, REMIND_SHORT, REMIND_WORDS
 import {
   NOTE_ADD, NOTE_HINT, NOTE_PLACEHOLDER, SEARCHES_EMPTY, SELLERS_EMPTY, WATCH_EMPTY, WATCH_SORTS, WATCH_TABS, WATCH_TOAST, outbidOn, reserveTag, watchResult,
   watchState, watchSummary,
-  BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, LOT_WORDS, OFFER, PURCHASE, QUESTION, REPORT, SEE_PURCHASE,
+  BID_GATE, BID_WORDS, BUY_NOW, CLOSED_WORDS, CONFIRM_BID, LOT_WORDS, OFFER, PURCHASE, QUESTION, REPORT, SEE_PURCHASE, accountNote,
   ASKING_WORDS, askingLine, listedAgo, locatedLine, watchedLine, phoneShown, ON_SALE, saleLines, moreFromLine, seeAllLine, todayLine,
   WATCH_OFFER, watchOfferLines,
   bidSaid, bidUntilClose, bidWhen, payWays, referredLine, soldLine,
@@ -154,6 +155,7 @@ import {
   MAKE_OFFER, OFFER_CLOSED, OFFER_LIMITS, SELL_OFFERS, acceptAskLine, counterHint, counterProblem, earlierOfferLine, myOfferLines, offerDeliveryLine, offerHint, offerMoney,
   offerProblem, offerRange, offerWatchLine, offersNowLine, offersToAnswer, sellerOfferLines, takesOffers,
 } from '../../src/lib/makeOffer.ts';
+import { CASHOUT_WAIT, cashoutLines } from '../../src/lib/cashout.ts';
 import { FELL_THROUGH, FELL_THROUGH_BUYER, FELL_THROUGH_LIMITS, brisbaneWhen, fellThroughBuyerLines, fellThroughCancelledLine, fellThroughChoices, fellThroughNoteProblem, fellThroughSellerLine } from '../../src/lib/fellThrough.ts';
 import { PRICE_TEST_WORDS, priceTestLine, usualLine } from '../../src/lib/priceTests.ts';
 import { FEE_REFUND_LIMITS, REFUNDS_PAGE, refundPaper, refundWhere, refundWhy } from '../../src/lib/refunds.ts';
@@ -177,7 +179,7 @@ import {
 } from '../../src/lib/balance.ts';
 import { DELETE_PAGE } from '../../src/lib/pageWords.ts';
 import { PHOTO_RESIZABLE, PHOTO_WIDTHS, photoPixels, sizedPhoto } from '../../src/lib/photoSizes.ts';
-import { BUSY, MOVING, ONCE } from '../../src/lib/errorWords.ts';
+import { BUSY, HELD, MOVING, ONCE, TOO_FAST } from '../../src/lib/errorWords.ts';
 import { CARD_FIELDS } from '../../src/lib/cardFields.ts';
 import { LATE_BID_MINUTES, ago, dateLong, dateTime, maskMobile, money, moneyAuto, timeLeft } from '../../src/lib/format.ts';
 
@@ -277,7 +279,7 @@ const apps = {
     // the header's words (src/lib/marketplace.ts), the reference site's: the apps log in, sign up and log out in them too
     header: HEADER_WORDS, allCategories: ALL_CATEGORIES,
     // signing in and joining (src/lib/authWords.ts, memberWords.ts): the API answers in these words too
-    auth: AUTH_WORDS, authLabels: AUTH_LABELS, loginSecurity: LOGIN_SECURITY, passwordMin: PASSWORD_MIN, emailPattern: EMAIL_RE.source,
+    auth: AUTH_WORDS, authLabels: AUTH_LABELS, loginSecurity: LOGIN_SECURITY, accountChanges: ACCOUNT_CHANGES, statePlaces: STATE_PLACES, passwordMin: PASSWORD_MIN, emailPattern: EMAIL_RE.source,
     join: {
       ...JOIN_WORDS, agree: JOIN_AGREE, perks: JOIN_PERKS, note: JOIN_NOTE, side: SIDE_HEADINGS,
       intents: INTENTS.map(([value, label]) => ({ value, label })),
@@ -287,6 +289,8 @@ const apps = {
       rows: ACCOUNT_ROWS, settings: SETTINGS_WORDS, purchasesTitle: PURCHASES_TITLE, purchasesEmpty: PURCHASES_EMPTY, sellingLine: SELLING_LINE,
       // personal and business memberships (migration 87): the join page's choice, the Membership panel, List an item's line
       membership: { ...MEMBERSHIP_WORDS, kinds: MEMBERSHIPS.map(([value, label, line]) => ({ value, label, line })) },
+      // a date of birth (migration 183): why it's asked for, and when it is again
+      birthday: BIRTHDAY,
     },
     notifications: { line: NOTIFICATIONS_LINE, empty: NOTIFICATIONS_EMPTY },
     // 360° spins (src/lib/spins.ts, migration 88): the viewer on a listing and the tag on its card
@@ -347,6 +351,8 @@ const apps = {
       gstLine: GST_RECEIPTS_LINE,
       // refunds of our fees (migration 142): where each went and where it's written down ({why}, {number}, {month})
       refunds: { ...REFUNDS_PAGE, limits: FEE_REFUND_LIMITS },
+      // a cash-out that isn't paid straight away (migration 181): until when ({when}) and why ({why}), or that we're checking it
+      cashout: CASHOUT_WAIT,
     },
     // deleting an account (pageWords.ts): what has to finish first, and what we keep
     deleteAccount: { confirm: DELETE_PAGE.confirm, waitTitle: DELETE_PAGE.waitTitle, wait: DELETE_PAGE.wait, keepTitle: DELETE_PAGE.keepTitle, keep: DELETE_PAGE.keep },
@@ -384,7 +390,7 @@ const apps = {
         reasons: DISPUTE_REASONS.map(([key, label, hint, said]) => ({ key, label, hint, said })), outcomes: DISPUTE_OUTCOMES.map(([key, label, words]) => ({ key, label, words })) },
       closed: CLOSED_WORDS, offer: { title: OFFER.title, sent: OFFER.sent, send: OFFER.send },
       question: QUESTION, report: REPORT,
-      purchase: { back: PURCHASE.back, saidPaid: PURCHASE.saidPaid, iPaid: PURCHASE.iPaid, noAccount: PURCHASE.noAccount, seller: PURCHASE.seller, paid: PURCHASE.paid, rego: PURCHASE.rego },
+      purchase: { back: PURCHASE.back, changed: PURCHASE.changed, putBack: PURCHASE.putBack, gone: PURCHASE.gone, saidPaid: PURCHASE.saidPaid, iPaid: PURCHASE.iPaid, noAccount: PURCHASE.noAccount, seller: PURCHASE.seller, paid: PURCHASE.paid, rego: PURCHASE.rego },
       // a business's offer to the members watching its listing (migration 84), on the listing for a member who got it: its
       // words, the sentences with their blanks ({store}, {amount}, {day} and {city}, {what}) filled by the apps
       watchOffer: { ...statics(WATCH_OFFER), title: WATCH_OFFER.title('{store}'), off: WATCH_OFFER.off('{amount}'), ends: WATCH_OFFER.ends('{day}', '{city}'),
@@ -1494,6 +1500,15 @@ const appCases = {
     { lower: false, higher: false, until: null, untilWords: null, told: null, toldWords: null }, null,
   ].map((t) => ({ t, out: priceTestLine(t) })),
   usualLine: [[29, 39], [79, 69], [39, 39], [0.81, 0.45], [19, null], [1299, 1349], [39.004, 39]].map(([price, usual]) => ({ price, usual, out: usualLine(price, usual) })),
+  // a cash-out that waits three days after how its member logs in was changed, or that we're checking (migration 181)
+  cashoutLines: [
+    null, {}, { wait_until: '2027-01-05T05:15:00Z', wait_why: 'reset' }, { wait_until: '2027-01-05T05:15:00Z', wait_why: 'email', held: false },
+    { wait_until: '2027-01-05T14:00:00Z', wait_why: 'step', held: true }, { wait_until: '2027-01-02T02:00:00Z', wait_why: 'locked' }, { wait_until: '2027-01-04T13:59:00Z', wait_why: 'locked' },
+    { wait_until: '2027-01-04T22:30:00Z', wait_why: 'something new' }, { wait_until: null, wait_why: null, held: true },
+  ].map((w) => ({ w, now: '2027-01-02T03:00:00Z', out: cashoutLines(w, Date.parse('2027-01-02T03:00:00Z')) })),
+  // the account a buyer pays into, when it's changed since they bought it, or we've put back one a thief changed
+  accountNote: [null, {}, { changed_day: null, put_back: false }, { changed_day: '2026-12-29', put_back: false }, { changed_day: '2026-12-29', put_back: true }, { changed_day: null, put_back: false, gone: true }]
+    .map((pay) => ({ pay, out: accountNote(pay) })),
   // refunds of our fees (migration 142): where each went, where it's written down, and why
   refundLines: [
     { to: 'card', status: 'done', note: 'AN-00018', receipt: null, invoice: null, why: "The Home page spot didn't show" },
@@ -1534,6 +1549,12 @@ const appCases = {
     { positive: 0, neutral: 2, negative: 0, total: 2, percent: null }, { positive: 3, neutral: 0, negative: 0, total: 3, percent: 100 }].map((s) => ({ summary: s, out: summaryLine(s) })),
   since: [null, '2026-12-01T00:00:00Z', '2026-11-30T14:00:00Z', '2020-01-15T03:00:00+10:00'].map((iso) => ({ iso, out: sinceLine(iso) })),
   // personal and business memberships (memberWords.ts, migration 87): My Tyrebiter's line, Brisbane's day, and List an item's
+  // whether a date of birth's asked for again: only when it's another name (migration 183)
+  sameName: [['Mel', 'mel'], ['Mel ', 'Mel'], ["O'Brien", 'OBRIEN'], ['Anne-Marie', 'Anne Marie'], ['Mel', 'Mell'], ['', ''], [null, ''], ['Zoë', 'zoë'], ['Zoë', 'Zoe']]
+    .map(([a, b]) => ({ a, b, out: sameName(a, b) })),
+  newName: [[null, 'Mel', 'Motors'], [{ details_done: false, first_name: 'Mel', last_name: 'Motors' }, 'Mal', 'Motors'], [{ details_done: true, first_name: 'Mel', last_name: 'Motors' }, 'Mel ', 'motors'],
+    [{ details_done: true, first_name: 'Mel', last_name: 'Motors' }, 'Mel', 'Married'], [{ details_done: true, first_name: 'Mel', last_name: 'Motors' }, '', 'Motors'], [{ details_done: true, first_name: null, last_name: null }, 'Mel', 'Motors']]
+    .map(([p, first, last]) => ({ p, first, last, out: newName(p, first, last) })),
   membershipLine: [['personal', null], ['personal', '2026-05-01T00:00:00Z'], ['business', '2026-12-20T14:30:00Z'], ['business', '2026-01-31T15:00:00Z'], ['business', null]]
     .map(([membership, since]) => ({ membership, since, out: membershipLine(membership, since) })),
   sellingAsLine: ['Mel Motors Pty Ltd', null, ''].map((name) => ({ name, out: sellingAsLine(name) })),
@@ -1711,6 +1732,17 @@ const appCases = {
     .map(([kind, name, phone, channel]) => ({ kind, name, phone, channel, out: stepName(kind, name, phone, channel) })),
   stepLine: [['2026-12-19T01:00:00Z', null], ['2026-12-19T15:30:00.123456+00:00', '2027-02-03T02:00:00+10:00'], ['2027-01-01T00:00:00Z', '2027-01-01T13:59:59Z']]
     .map(([created, used]) => ({ created, used, out: stepLine(created, used), date: securityDate(created) })),
+  // where they're logged in and what's been changed lately (migration 181), and the small sum a device we don't know does first
+  changeTitle: [['step_added', 'A passkey'], ['cashout', '344'], ['password', ''], ['email', 'new@example.com'], ['locked', ''], ['something-new', 'Lister']].map(([kind, what]) => ({ kind, what, out: changeTitle(kind, what) })),
+  changeLine: [['2027-01-02T06:04:00Z', 'Chrome on Mac', 'QLD'], ['2027-01-01T06:04:00Z', 'the Tyrebiter app on iPhone', null], ['2026-12-22T00:30:00Z', 'a new device', 'overseas'], ['2025-06-01T01:00:00Z', '', null], ['2027-01-02T01:00:00Z', null, 'ACT'], ['2027-01-02T01:00:00Z', 'Firefox on Linux', 'XX']]
+    .map(([at, device, place]) => ({ at, device, place, zone: 'Australia/Brisbane', now: '2027-01-02T07:00:00Z', out: changeLine({ at, device, place }, STATE_PLACES, 'Australia/Brisbane', Date.parse('2027-01-02T07:00:00Z')) })),
+  sessionName: ['Chrome on Windows', 'the Tyrebiter app on iPhone', 'a new device', '', null].map((device) => ({ device, out: sessionName(device) })),
+  sessionLine: [['2026-12-01T01:00:00Z', '2027-01-02T06:04:00Z', 'NT'], ['2026-12-20T01:00:00Z', '2027-01-01T06:04:00Z', 'overseas'], ['2026-12-21T01:00:00Z', '2026-12-31T01:00:00Z', null]]
+    .map(([began, seen, place]) => ({ began, seen, place, zone: 'Australia/Brisbane', now: '2027-01-02T07:00:00Z', out: sessionLine({ began, seen, place }, STATE_PLACES, 'Australia/Brisbane', Date.parse('2027-01-02T07:00:00Z')) })),
+  puzzles: [['aaaaaaaaaaaaaaaaaaaaaa', 8], ['Zx9_-k3Tq0vWm2Lr7uYp1A', 12], ['0123456789abcdefghijkl', 1]].map(([id, bits]) => {
+    const p = { id, bits, until: 0, sig: '' }, n = puzzleTry(p, 0, 1 << 20);
+    return { id, bits, n, wrong: [n + 1, n + 2, n + 3].find((x) => !puzzleRight(p, x)) ?? null };
+  }),
   // "Seller located in Dandenong, VIC · 40 views" (locatedLine()), the reference site's line above a listing
   locatedLine: [['Dandenong, VIC', 40], ['Perth, WA', 1], ['Hobart, TAS', 0], ['', 7], ['Cairns, QLD', null]].map(([where, views]) => ({ where, views, out: locatedLine(where, views) })),
   // a viewing's day and time in words (enquiryDay(), enquiryTime(); migration 79): "Saturday 2 January", "9:30 am"
@@ -2177,6 +2209,8 @@ const out = {
   profile: {
     states: PROFILE_STATES,
     membership: { name: MEMBERSHIP_WORDS.nameError, abn: MEMBERSHIP_WORDS.abnError, gst: MEMBERSHIP_WORDS.gstError, agree: MEMBERSHIP_WORDS.agreeError },
+    // a date of birth that's asked for again (migration 183)
+    birthday: { again: BIRTHDAY.again, other: BIRTHDAY.other, tries: BIRTHDAY.tries },
   },
   // 360° spins (src/lib/spins.ts; Words/Spins.cs, migration 88): how many pictures, how big, and what the API says
   spins: { limits: { ...SPIN_LIMITS }, words: SPIN_WORDS },
@@ -2298,7 +2332,7 @@ const out = {
   // what a card in a list needs of its listing (src/lib/cardFields.ts; PublicEndpoints.ListCard)
   listCards: { fields: CARD_FIELDS },
   // what the apps' settings are made from (src/lib/appConfig.ts; AppConfig.cs)
-  appConfig: { defaultFees: DEFAULT_FEES, marketFees: MARKET_FEES, marketCategories: MARKET_CATEGORIES, marketStates: MARKET_STATES, lateBidMinutes: LATE_BID_MINUTES, busy: BUSY, moving: MOVING, once: { ...ONCE },
+  appConfig: { defaultFees: DEFAULT_FEES, marketFees: MARKET_FEES, marketCategories: MARKET_CATEGORIES, marketStates: MARKET_STATES, lateBidMinutes: LATE_BID_MINUTES, busy: BUSY, tooFast: TOO_FAST, moving: MOVING, held: HELD, once: { ...ONCE },
     mechanicFeeDefault: MECHANIC_FEE_DEFAULT },
   // the plain-English search reader (parseQuery() in src/lib/search.ts; Search/Reader.cs): its patterns as written, the
   // words it knows (kinds, options, states, makes and their models, nicknames) and the words it leaves out
@@ -2340,7 +2374,7 @@ const out = {
   },
   // signing in, joining and the admins' two-step sign-in (src/lib/authWords.ts; AuthWords.cs): the words /api/auth
   // answers with, the shortest password, and the email and creator code checks
-  auth: { words: AUTH_WORDS, labels: AUTH_LABELS, mail: AUTH_MAIL, passwordMin: PASSWORD_MIN, email: rx(EMAIL_RE), creatorCode: rx(CODE_RE) },
+  auth: { words: AUTH_WORDS, labels: AUTH_LABELS, mail: AUTH_MAIL, passwordMin: PASSWORD_MIN, email: rx(EMAIL_RE), emailMax: EMAIL_MAX, creatorCode: rx(CODE_RE) },
   // admin's words (src/lib/adminWords.ts; AdminWords.cs): the door, Site health's buttons, the settings staff can
   // change, the one-press fixes, Claude Code's fix words (src/lib/claudeBrief.ts) and Ask Claude's prompt by host, its
   // tools (the code tools only with GitHub) and words (src/lib/askWords.ts; AskWords.cs)
@@ -2362,7 +2396,7 @@ const out = {
     auditTargets: AUDIT_TARGETS,
     // staff roles (migration 128; src/lib/staffRoles.ts; StaffRoles.cs): who can open each staff page and do each
     // action, and what the API says when it refuses
-    staff: { pages: STAFF_PAGES, actions: STAFF_ACTIONS, settings: SETTING_ROLES, refusals: STAFF_REFUSALS },
+    staff: { pages: STAFF_PAGES, actions: STAFF_ACTIONS, settings: SETTING_ROLES, refusals: STAFF_REFUSALS, touch: STAFF_TOUCH, two: STAFF_TWO, details: STAFF_DETAILS, shown: STAFF_SHOWN, said: STAFF_SAID },
     // the staff's everyday actions (src/lib/adminActions.ts; AdminActions.cs)
     actions: { words: ACTION_WORDS, leadStatuses: LEAD_STATUSES, idStatuses: ID_STATUSES,
       // partners (the editor's fields and the features each kind compares) and the details staff correct on a listing

@@ -11,11 +11,11 @@ export const STAFF_NAV: [href: string, label: string][] = [
   ["/admin", "Dashboard"], ["/admin/queue", "Queue"], ["/admin/waits", "Waiting times"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/month-end", "Month-end"], ["/admin/prices", "Prices"], ["/admin/invoicing", "Invoicing"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/disputes", "Dispute reports"], ["/admin/reports", "Reports"], ["/admin/checks", "Automatic checks"],
   ["/admin/questions", "Questions"], ["/admin/feedback", "Feedback"], ["/admin/users", "Members"], ["/admin/stores", "Stores"], ["/admin/messages", "Contact messages"], ["/admin/leads", "Leads"],
   ["/admin/partners", "Partners"], ["/admin/car-ratings", "Car ratings"], ["/admin/vehicle-checks", "Vehicle checks"], ["/admin/couriers", "Couriers"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/articles", "Reviews & advice"], ["/admin/new-cars", "New Car Showroom"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/customers", "Who comes back"], ["/admin/seo", "SEO"],
-  ["/admin/health", "Site health"], ["/admin/early-warning", "Early warning"], ["/admin/updates", "Updates"], ["/admin/backup-city", "Backup city"], ["/admin/on-call", "On call"], ["/admin/site-status", "Site status"], ["/admin/api-apps", "API applications"], ["/admin/settings", "Fees & settings"], ["/admin/staff", "Staff"], ["/admin/security", "Security"],
+  ["/admin/health", "Site health"], ["/admin/early-warning", "Early warning"], ["/admin/updates", "Updates"], ["/admin/backup-city", "Backup city"], ["/admin/on-call", "On call"], ["/admin/alarms", "Alarms"], ["/admin/site-status", "Site status"], ["/admin/api-apps", "API applications"], ["/admin/settings", "Fees & settings"], ["/admin/two-people", "Two people"], ["/admin/staff", "Staff"], ["/admin/security", "Security"],
 ];
 
 /** The staff pages built since the move to the new website, which only it has: the first website's menu leaves them out. */
-export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/waits", "/admin/checks", "/admin/month-end", "/admin/customers", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes", "/admin/early-warning", "/admin/updates", "/admin/backup-city", "/admin/on-call", "/admin/site-status", "/admin/api-apps", "/admin/staff", "/admin/car-ratings", "/admin/vehicle-checks", "/admin/couriers", "/admin/articles", "/admin/new-cars"];
+export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/waits", "/admin/checks", "/admin/month-end", "/admin/customers", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes", "/admin/early-warning", "/admin/updates", "/admin/backup-city", "/admin/on-call", "/admin/site-status", "/admin/api-apps", "/admin/staff", "/admin/car-ratings", "/admin/vehicle-checks", "/admin/couriers", "/admin/articles", "/admin/new-cars", "/admin/two-people", "/admin/alarms"];
 
 /** Around every staff page. */
 export const STAFF_SHELL = {
@@ -183,6 +183,7 @@ export const LISTING_PAGE = {
   /** an asking price (migration 64), as buyers see it (migration 164) */
   asking: "Asking price",
   reserve: "Reserve (private)",
+  reserveHidden: "There is one. Nobody on our team can see it until the listing's closed",
   none: "None",
   buyNow: "Buy Now",
   /** it's gone from an auction (migration 152): kept aside, back if the bids that did it come off, or once it closes */
@@ -267,11 +268,12 @@ export const LISTING_PAGE = {
   store: "store",
   bidders: "Bidders",
   biddersNote: "Remove a bidder's bids only for a good reason, such as bidding for the seller. The price is worked out again from the other bids, and the bidder is told why.",
-  max: (amount: string) => `max ${amount}`,
+  hasBid: (amount: string) => `has bid ${amount}`,
+  noBid: "no bid that counts now",
   leading: "leading",
   removeBids: "Remove their bids",
   removeWhy: "Reason (sent to the bidder)",
-  removed: (who: string, max: string, when: string, why: string) => `Removed: ${who} (max ${max}) on ${when}: ${why}`,
+  removed: (who: string, when: string, why: string) => `Removed: ${who} on ${when}: ${why}`,
   // offers on it (migration 150): who offered what, and how each ended
   offers: "Offers",
   offersNote: "Private: the seller sees who by member name, and nobody else sees them at all. We keep them 90 days after the listing closes.",
@@ -380,7 +382,8 @@ export const BALANCES_PAGE = {
   withdrawals: (n: number) => `Withdrawals to pay (${n})`,
   withdrawalColumns: ["Member", "Pay", "To", "Asked", ""],
   lessFee: (amount: string) => `${amount} less the fee`,
-  account: (bsb: string, account: string) => `BSB ${bsb} · Acct ${account}`,
+  /** then the account's last three digits, and the rest when it's asked for (migration 183) */
+  bsb: (bsb: string) => `BSB ${bsb} · Acct `,
   paid: "Mark paid",
   paidRef: "Bank reference",
   cantPay: "Can't pay",
@@ -578,7 +581,9 @@ export const PROBLEMS_PAGE = {
   nothing: "Nothing waiting.",
   decided: "Decided",
   listing: (id: number) => `listing ${id}`,
-  people: (seller: string, buyer: string, when: string) => `Seller ${seller} · buyer ${buyer} · told us ${when}`,
+  seller: "Seller",
+  buyer: "buyer",
+  said: (when: string) => `told us ${when}`,
   due: (when: string) => ` · payment was due ${when}`,
   saysPaid: (when: string) => `The buyer says they paid on ${when}: ask for their bank's receipt.`,
   /** where it's up to (migration 142) */
@@ -602,7 +607,7 @@ export const PROBLEMS_PAGE = {
   noBanWhy: "Why no ban",
   reject: "The sale stands",
   rejectWhy: "Why (both are told)",
-  person: (name: string, mobile: string | null) => `${name} (${mobile || "no mobile"})`,
+  noMobile: "no mobile",
 };
 
 /** Dispute reports (migration 96): a buyer's report of a problem with a purchase, the seller's side, ours. */
@@ -620,7 +625,7 @@ export const DISPUTES_PAGE = {
   people: (buyer: string, seller: string) => `Buyer ${buyer} · seller ${seller}`,
   person: (p: { name?: string | null; company?: string | null; member?: string | null; mobile?: string | null; email?: string | null } | null) =>
     !p ? "–" : `${p.company ? `${p.company} (${p.name})` : p.name || "–"}${p.member ? `, ${p.member}` : ""}`,
-  contact: (p: { mobile?: string | null; email?: string | null } | null) => [p?.mobile, p?.email].filter(Boolean).join(" · ") || "No contact details",
+  noContact: "No contact details",
   back: "All dispute reports",
   sale: "The sale",
   saidBy: { buyer: "The buyer", seller: "The seller", staff: "Our team" } as Record<string, string>,
@@ -792,6 +797,8 @@ export const STORES_ADMIN = {
   pinLede: "If a business's pin isn't where the business is, take it off the map, saying why: its owner is told, and can put it back in the right place.",
   pin: (address: string) => `Its pin on the map: ${address}`,
   pinSee: "See where it points",
+  newName: "Change its name",
+  newNameWhat: "Its new name, as its owner asked",
   pinOff: "Take its pin off the map",
   pinOffWhy: "Why (its owner sees this)",
   // the makes a business asks us to show (migration 111): checked on the maker's own dealer list before they show, and
@@ -922,6 +929,10 @@ export const SECURITY_PAGE = {
   setUp: "Set up",
   notYet: "Not yet",
   never: "Never",
+  /** once we sign members in ourselves (migration 182) */
+  ownTitle: "What opens the staff pages",
+  ownText: "A passkey an owner has said yes to, and nothing else. It's asked for once a day, after an hour away, and again before anything that moves money, closes an account or changes the team. It can't be turned off.",
+  ownLink: "The team, and their passkeys",
   logTitle: "Admin log",
   logNote: "The latest 200 things admins did, newest first. Bank details, codes and passwords are never written here.",
   logColumns: ["When", "Who", "What", "Result", "Network"],
@@ -1645,7 +1656,7 @@ export const INVOICING_ADMIN = {
   back: "All businesses",
   asked: (day: string) => `Asked ${day}.`,
   opened: (day: string) => `On since ${day}.`,
-  member: (name: string, email: string) => `${name || "No member name"} · ${email}`,
+  noMemberName: "No member name",
   abn: (abn: string) => `ABN ${abn}`,
   notAuthenticated: "Not authenticated by a top-up yet.",
   suspended: "Their account is suspended.",

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Npgsql;
 
@@ -151,6 +152,7 @@ public static partial class Migrator
 
             var (policies, grants) = (0, 0);
             await QuicklyAsync(conn, address, "What AlloyDB needs", patience, say, async (tx) => (policies, grants) = await EnsureAsync(conn, tx, ct), ct);
+            await WrittenDownAsync(conn, say, ct);
             say($"Up to date: {pending.Count} migration{(pending.Count == 1 ? "" : "s")} run now, {all.Count} in all"
                 + (policies > 0 ? $", the server's policy added to {policies} table{(policies == 1 ? "" : "s")}" : "")
                 + (grants > 0 ? $", {ApiLogin} given {grants} right{(grants == 1 ? "" : "s")}" : "") + ".");
@@ -205,7 +207,7 @@ public static partial class Migrator
                 throw new DatabaseJobException($"{why}. That was {go} tries, so it hasn't been done: find what's using it, then run this again.");
             var pause = (int)Math.Min(p.LongestPauseMs, p.PauseMs * Math.Pow(2, Math.Min(go - 1, 16)));
             say($"{why}: trying again in {Seconds(pause)}.");
-            await Task.Delay(pause + Random.Shared.Next(1 + pause / 4), ct);
+            await Task.Delay(pause + RandomNumberGenerator.GetInt32(1 + pause / 4), ct);
         }
     }
 
@@ -372,6 +374,25 @@ public static partial class Migrator
             }
         }
         return (tables.Count, grants);
+    }
+
+    /// <summary>
+    /// Everything that's asked of the database as its owner is written down, where the server can (pgAudit: infra/database.tf turns it on, and
+    /// infra/watched.tf keeps it for 400 days): the statement, and never what was put in it. Only for that log-in: it's ours, for jobs like this
+    /// one, so anybody else using it is somebody who's got in. The API's own would be every page that's ever opened.
+    /// </summary>
+    private static async Task WrittenDownAsync(NpgsqlConnection conn, Action<string> say, CancellationToken ct)
+    {
+        try
+        {
+            if (!await ScalarAsync<bool>(conn, "select coalesce(current_setting('alloydb.enable_pgaudit', true), 'off') = 'on' and exists (select 1 from pg_available_extensions where name = 'pgaudit')", ct)) return;
+            await ExecAsync(conn, "create extension if not exists pgaudit; alter role current_user set pgaudit.log = 'all'; alter role current_user set pgaudit.log_parameter = 'off'", ct);
+        }
+        catch (PostgresException e)
+        {
+            // (nothing else here waits on it)
+            say($"What's asked of the database as its owner isn't being written down: {e.MessageText}");
+        }
     }
 
     /// <summary>The migrations that have run here (by version).</summary>

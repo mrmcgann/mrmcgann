@@ -83,7 +83,7 @@ export const PRIVATE = /^\/(u|handover|sell\/agreement|reset|auth|account\/invoi
  * Tracker): the staff pages and two-step sign-in, and pages reached through a private link (unsubscribe, a seller's
  * handover or agreement, a password reset, an emailed sign-in).
  */
-export const NOT_COUNTED = /^\/(admin|security|u|handover|sell\/agreement|reset|auth|oauth)(\/|$)/;
+export const NOT_COUNTED = /^\/(admin|security|u|not-me|handover|sell\/agreement|reset|auth|oauth)(\/|$)/;
 export const counted = (path: string) => !NOT_COUNTED.test(path);
 
 /** A path safe to store: path only, at most 200 characters, no query string, fragment or private token. */

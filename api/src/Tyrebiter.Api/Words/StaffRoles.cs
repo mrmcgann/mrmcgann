@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Collections.Frozen;
 using System.Text.Json.Nodes;
 
 namespace Tyrebiter.Api.Wording;
@@ -26,6 +27,18 @@ public static class StaffRoles
     /// <summary>SETTING_ROLES: the settings staff change on their own pages, and who can change each.</summary>
     public static readonly IReadOnlyDictionary<string, string[]> Settings = Map("settings");
 
+    /// <summary>STAFF_TOUCH: what wants their passkey again, there and then.</summary>
+    public static readonly IReadOnlySet<string> Touch = Shared["touch"]!.AsArray().Select((x) => (string)x!).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>STAFF_TWO: what takes two people, from how many dollars.</summary>
+    public static readonly IReadOnlyDictionary<string, double> Two = Shared["two"]!.AsObject().ToDictionary((kv) => kv.Key, (kv) => (double)kv.Value!, StringComparer.Ordinal);
+
+    /// <summary>STAFF_DETAILS: what's hidden until it's asked for, and who can ask.</summary>
+    public static readonly IReadOnlyDictionary<string, string[]> Details = Map("details");
+
+    /// <summary>STAFF_SHOWN: the pages that show contact details as they are; every other one hides them.</summary>
+    public static readonly FrozenSet<string> Shown = Shared["shown"]!.AsArray().Select((x) => (string)x!).ToFrozenSet(StringComparer.Ordinal);
+
     /// <summary>staffHas(): an owner may use everything; anyone else what's allowed to one of their roles.</summary>
     public static bool Has(IReadOnlyList<string> roles, IReadOnlyList<string>? allowed) =>
         roles.Count > 0 && (roles.Contains("owner") || (allowed is not null && allowed.Any(roles.Contains)));
@@ -48,6 +61,9 @@ public static class StaffRoles
     /// <summary>One of STAFF_REFUSALS.</summary>
     public static string Word(string key) => (string)Shared["refusals"]![key]!;
 
-    /// <summary>Why someone's access is paused ('idle' or 'check'), in STAFF_REFUSALS' words.</summary>
-    public static string Paused(string? why) => (string)Shared["refusals"]!["paused"]![why == "check" ? "check" : "idle"]!;
+    /// <summary>One of STAFF_SAID.</summary>
+    public static string Said(string key) => (string?)Shared["said"]![key] ?? AuthWords.Word(key);
+
+    /// <summary>Why someone's access is paused ('idle', 'check', or 'shut': Admin, Alarms), in STAFF_REFUSALS' words.</summary>
+    public static string Paused(string? why) => (string)Shared["refusals"]!["paused"]![why is "check" or "shut" ? why : "idle"]!;
 }

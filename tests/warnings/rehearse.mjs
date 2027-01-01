@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
 import { Cable } from '../breaks/cable.mjs';
-import { LOT0, ROOT, tokenFor } from '../load/lib.mjs';
+import { LOT0, ROOT } from '../load/lib.mjs';
 import { free, mine } from '../updates/tidy.mjs';
 import { PACE, Town } from './town.mjs';
 
@@ -104,7 +104,7 @@ class Stage {
     await q(`insert into auth.users (id, email) values ($1, 'olive.owner@example.com')`, [boss]);
     await q(`update profiles set role = 'admin', first_name = 'Olive', last_name = 'Owner', details_done = true where id = $1`, [boss]);
     await q(`insert into staff_members (user_id, roles) values ($1, '{owner}') on conflict (user_id) do update set roles = excluded.roles`, [boss]);
-    this.boss = { Authorization: `Bearer ${tokenFor(boss, SECRET, 6 * 3600, 'aal2')}`, 'Content-Type': 'application/json' };
+    this.boss = boss;
     const ago = (minutes) => new Date(Date.now() - minutes * 60_000);
     await q(`insert into admin_audit (at, actor, actor_email, action, target, detail, outcome) values ($1, $2, 'olive.owner@example.com', 'settings', 'key:newsletter', '{"key": "newsletter"}', 'ok'), ($3, $2, 'olive.owner@example.com', 'partner-save', 'slug:a-lender', '{}', 'ok')`, [ago(47), boss, ago(95)]);
     await q(`insert into outside_spells (company, from_at, seen_at, to_at, calls, why) values ('vision', $1, $2, $2, 9, 'no answer in time')`, [ago(130), ago(122)]);
@@ -153,9 +153,10 @@ class Stage {
 
   purge() { return fetch(`http://127.0.0.1:${EDGE}/`, { method: 'PURGE' }).catch(() => {}); }
 
-  async act(action, body) {
-    const r = await fetch(`http://127.0.0.1:${API}/api/admin/${action}`, { method: 'POST', headers: { ...this.boss, 'X-Edge-Secret': EDGE_SECRET }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error(`${action}: ${r.status} ${await r.text()}`);
+  /** One of our settings changed by somebody on our team, as the staff pages would have done it and written it down. (They open with a passkey and nothing else: tests/attacks goes in by that door.) */
+  async setting(key, value) {
+    await this.db.query('update settings set value = $2 where key = $1', [key, value]);
+    await this.db.query(`insert into admin_audit (actor, actor_email, action, target, detail, outcome) values ($1, 'olive.owner@example.com', 'settings', 'key:' || $2::text, jsonb_build_object('key', $2::text), 'ok')`, [this.boss, key]);
   }
 
   async down() {
@@ -190,7 +191,7 @@ const SCENES = {
     says: /^journeys\.bid$/, level: 'fail', minutes: 8, why: /changed the terms settings|“terms_outdated”/,
     async break(s) {
       const terms = await s.one(`select value from settings where key = 'terms'`);
-      await s.act('settings', { key: 'terms', value: { ...terms, buyer_version: '2027-03-01' } });
+      await s.setting('terms', { ...terms, buyer_version: '2027-03-01' });
     },
   },
   codes: {
@@ -236,23 +237,27 @@ const SCENES = {
     what: "Three in the morning, with nobody about, and nobody could log in if they were",
     says: /^rounds\.site$/, level: 'fail', minutes: 15, why: /\/api\/auth\/signin/, asleep: true,
     async break(s) {
-      const names = (await s.db.query(`select oid::regprocedure::text as f from pg_proc where pronamespace = 'signin'::regnamespace and proname = 'account_for_login'`)).rows;
+      const names = (await s.db.query(`select oid::regprocedure::text as f from pg_proc where pronamespace = 'signin'::regnamespace and proname = 'login_look'`)).rows;
+      if (!names.length) throw new Error("There's nothing by that name any more: what does logging in ask the database first?");
       for (const { f } of names) await s.db.query(`revoke execute on function ${f} from service_role, public`);
     },
   },
   guessing: {
     what: "Somebody's trying other people's passwords, a hundred and fifty a minute: members are logging in all the same",
-    says: /^journeys\.login$/, level: 'warn', never: 'fail', minutes: 15, why: null,
+    says: /^journeys\.login$/, level: 'warn', never: 'fail', minutes: 15, why: null, rings: ['accounts.guessing'],
     async break(s) { s.town.guess(); },
   },
   prowler: {
     what: "The same at three in the morning, and trying every door there is: there's hardly anybody about to show that logging in works",
-    never: 'fail', minutes: 12, busy: 0.1,
+    never: 'fail', minutes: 12, busy: 0.1, rings: ['accounts.guessing'],
     async break(s) { s.town.guess(); s.town.tryDoors(); },
   },
 };
 
 // ---- one of them
+
+/** The alarms that rang in each (Admin → Alarms): they wake somebody at any hour, so one that wasn't meant to is as bad as a fault that's missed. */
+const rang = new Map();
 
 async function rehearse(name) {
   const scene = SCENES[name];
@@ -331,6 +336,7 @@ async function rehearse(name) {
     }
     return { ...report, ok: right !== false, how: right === false ? `${how}; but what it put first was: ${top ?? 'nothing'}` : how };
   } finally {
+    rang.set(name, (await s.db.query('select key, title, detail from security_alarms order by id').catch(() => ({ rows: [] }))).rows);
     if (KEEP) { say('  left up (Ctrl-C when you have looked)'); await new Promise(() => {}); }
     await s.down();
   }
@@ -343,6 +349,8 @@ say(`${Object.values(PACE).reduce((a, b) => a + b)} things a minute, and the clo
 const all = [];
 for (const n of names) {
   const r = await rehearse(n).catch((e) => ({ name: n, what: SCENES[n].what, ok: false, how: e.stack }));
+  const over = (rang.get(n) ?? []).filter((a) => !SCENES[n].rings?.includes(a.key));
+  if (over.length) Object.assign(r, { ok: false, how: `${r.how}; and an alarm rang over nothing: ${over.map((a) => `${a.title}. ${a.detail}`).join('; ')}` });
   all.push(r);
   say(`  ${r.ok ? 'as it should' : 'NOT AS IT SHOULD'}: ${r.how}`);
   if (r.told) say(`  somebody told, by its own name: ${took(r.told)}`);

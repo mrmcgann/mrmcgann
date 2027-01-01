@@ -20,7 +20,7 @@ public static partial class Streets
     public sealed record Street(int? From, int? To, string Name);
 
     [GeneratedRegex(@"\b(?:cnr|corner)\b(?:\s+of\b)?|[&,]|\band\b", RegexOptions.IgnoreCase)] private static partial Regex Between();
-    [GeneratedRegex(@"^(?:(?:unit|units|shop|shops|suite|lot|level|factory|shed|building|bldg|warehouse|bay|office|site|yard|stage|flat)\s*[a-z]?[0-9]*[a-z]?(?:\s*-\s*[0-9]+[a-z]?)?\s*[/ ]\s*)+(?=\S)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:(?:unit|units|shop|shops|suite|lot|level|factory|shed|building|bldg|warehouse|bay|office|site|yard|stage|flat) ?[a-z]?[0-9]*[a-z]?(?: ?- ?[0-9]+[a-z]?)?(?: ?/ ?| ))+(?=\S)", RegexOptions.IgnoreCase)]
     private static partial Regex Inside();
     [GeneratedRegex(@"^(?:[a-z]?[0-9]+[a-z]?\s*/\s*)*([0-9]{1,5})[a-z]?(?:\s*-\s*([0-9]{1,5})[a-z]?)?\s+(\S.*)$", RegexOptions.IgnoreCase)] private static partial Regex Numbered();
     [GeneratedRegex(@"^\s*([0-9]{1,5})[a-z]?(?:\s*[-–,;/]\s*([0-9]{1,5})[a-z]?)?", RegexOptions.IgnoreCase)] private static partial Regex HouseNumber();
@@ -54,7 +54,8 @@ public static partial class Streets
         var streets = new List<Street>();
         foreach (var piece in Between().Split(address ?? ""))
         {
-            var text = piece.Trim();
+            // (one space between words, so each space can only be read one way)
+            var text = string.Join(' ', piece.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
             if (Inside().Match(text) is { Success: true } inside && inside.Length < text.Length) text = text[inside.Length..].Trim();
             int? from = null, to = null;
             if (Numbered().Match(text) is { Success: true } m)

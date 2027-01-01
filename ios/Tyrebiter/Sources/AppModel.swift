@@ -26,6 +26,8 @@ final class AppModel {
     /// What keeps on when an answer doesn't come (src/lib/steady.ts): asking again, a press sent once however often, and the last
     /// good copy of what's for sale, kept on this device.
     let steady: Steady?
+    /// Asks the member to show it's them again, when the API wants that first (FreshCheck.swift).
+    let fresh: FreshAsk
     /// Across the top of every screen: Tyrebiter can't be reached, the device is offline, or what's on the screen isn't new.
     var top: ReachTop?
     /// Goes up each time Tyrebiter can be reached again, so what couldn't be loaded loads itself.
@@ -39,10 +41,12 @@ final class AppModel {
     /// status.<the site's domain>.
     private(set) var statusPage: URL?
 
-    init(api: TyrebiterAPI, shared: Shared, site: URL, reach: Reach? = nil, steady: Steady? = nil, statusPage: URL? = nil, now: (@Sendable () -> Date)? = nil) {
+    init(api: TyrebiterAPI, shared: Shared, site: URL, reach: Reach? = nil, steady: Steady? = nil, statusPage: URL? = nil, fresh: FreshAsk? = nil,
+         now: (@Sendable () -> Date)? = nil) {
         self.api = api
         self.shared = shared
         self.site = site
+        self.fresh = fresh ?? FreshAsk()
         self.reach = reach
         self.steady = steady
         self.statusPage = statusPage
@@ -82,9 +86,11 @@ final class AppModel {
         if let reach { transport = WatchedTransport(transport, reach: reach) }
         let steady = shared.words.steady.map { Steady(words: $0) }
         if let steady { transport = SteadyTransport(transport, steady: steady, away: { if let reach { await reach.state != .fine } else { false } }) }
-        // this phone's key for our own sign-in (X-Device), made once and kept in the Keychain
-        let api = TyrebiterAPI(site: site, transport: transport, auth: Auth(store: KeychainTokenStore()), device: DeviceKey.keychain(), clock: clock)
-        return AppModel(api: api, shared: shared, site: site, reach: reach, steady: steady, statusPage: page)
+        // this device's name for itself (X-Device), and the key it signs with, which never leaves it: a session copied off it is no use
+        let fresh = FreshAsk()
+        let api = TyrebiterAPI(site: site, transport: transport, auth: Auth(store: KeychainTokenStore()), device: DeviceKey.keychain(), clock: clock,
+                               signer: EnclaveSigner(), fresh: { await fresh.ask() })
+        return AppModel(api: api, shared: shared, site: site, reach: reach, steady: steady, statusPage: page, fresh: fresh)
     }
 
     /// What's across the top, from now for as long as the app runs: whether Tyrebiter can be reached, how old what's on the screen
@@ -238,6 +244,9 @@ final class Navigator {
         let on = stack(tab)
         turned?("\(tab) \(on.count) \(on.last.map { "\($0)" } ?? "")")
     }
+
+    /// The screen that's showing (under signing in, when that's over the top).
+    var front: Route { stack(tab).last ?? tab.root }
 
     /// Signing in or joining, over the top.
     var sheet: AuthSheet?

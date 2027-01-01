@@ -37,19 +37,20 @@ for (const [name, value] of Object.entries(STAFF)) {
 }
 
 // ----- the menu, on both websites -----
-ok('menu: the marketplace\'s forty-one pages, each under /admin', STAFF_NAV.length === 41 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
+ok('menu: the marketplace\'s forty-three pages, each under /admin', STAFF_NAV.length === 43 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
 ok('menu: Reviews & advice and the New Car Showroom, before the newsletter, on the new website only (migration 168)',
   STAFF_NAV.slice(STAFF_NAV.findIndex(([h]) => h === '/admin/articles'), STAFF_NAV.findIndex(([h]) => h === '/admin/newsletter')).map(([h]) => h).join() === '/admin/articles,/admin/new-cars'
   && ['/admin/articles', '/admin/new-cars'].every((h) => STAFF.NEW_STAFF_PAGES.includes(h)) && !fs.existsSync(new URL('../../src/app/admin/articles', import.meta.url)));
 ok('menu: Staff, before Security, on the new website only (migration 128)', STAFF_NAV.findIndex(([h]) => h === '/admin/staff') === STAFF_NAV.findIndex(([h]) => h === '/admin/security') - 1
   && STAFF.NEW_STAFF_PAGES.includes('/admin/staff') && !fs.existsSync(new URL('../../src/app/admin/staff', import.meta.url)));
-ok('menu: Early warning, Updates, Backup city, On call and Site status, after Site health, on the new website only (migrations 180, 178, 179 and 101)',
+ok('menu: Early warning, Updates, Backup city, On call, Alarms and Site status, after Site health, on the new website only (migrations 180, 178, 179, 101 and 184)',
   STAFF_NAV.findIndex(([h]) => h === '/admin/early-warning') === STAFF_NAV.findIndex(([h]) => h === '/admin/health') + 1
   && STAFF_NAV.findIndex(([h]) => h === '/admin/updates') === STAFF_NAV.findIndex(([h]) => h === '/admin/early-warning') + 1
   && STAFF_NAV.findIndex(([h]) => h === '/admin/backup-city') === STAFF_NAV.findIndex(([h]) => h === '/admin/updates') + 1
   && STAFF_NAV.findIndex(([h]) => h === '/admin/on-call') === STAFF_NAV.findIndex(([h]) => h === '/admin/backup-city') + 1
-  && STAFF_NAV.findIndex(([h]) => h === '/admin/site-status') === STAFF_NAV.findIndex(([h]) => h === '/admin/on-call') + 1
-  && ['/admin/early-warning', '/admin/updates', '/admin/backup-city', '/admin/on-call', '/admin/site-status'].every((h) => STAFF.NEW_STAFF_PAGES.includes(h)) && !fs.existsSync(new URL('../../src/app/admin/on-call', import.meta.url)));
+  && STAFF_NAV.findIndex(([h]) => h === '/admin/alarms') === STAFF_NAV.findIndex(([h]) => h === '/admin/on-call') + 1
+  && STAFF_NAV.findIndex(([h]) => h === '/admin/site-status') === STAFF_NAV.findIndex(([h]) => h === '/admin/alarms') + 1
+  && ['/admin/early-warning', '/admin/updates', '/admin/backup-city', '/admin/on-call', '/admin/alarms', '/admin/site-status'].every((h) => STAFF.NEW_STAFF_PAGES.includes(h)) && !fs.existsSync(new URL('../../src/app/admin/on-call', import.meta.url)));
 ok('menu: the queue, straight after the dashboard, on the new website only (migration 97)', STAFF_NAV.findIndex(([h]) => h === '/admin/queue') === 1
   && STAFF.NEW_STAFF_PAGES.includes('/admin/queue') && !fs.existsSync(new URL('../../src/app/admin/queue', import.meta.url)));
 ok('menu: Members keeps the first website\'s address', STAFF_NAV.some(([h, l]) => h === '/admin/users' && l === 'Members'));
@@ -153,13 +154,13 @@ for (const k of [...correctable.matchAll(/(\w+): \[/g)].map((m) => m[1])) ok(`co
 // ----- balances -----
 ok('balances: a BSB as the bank prints it', bsbText('062000') === '062-000' && bsbText('062-000') === '062-000');
 ok('balances: a movement on a listing says "listing"', BALANCES_PAGE.onListing(12) === 'listing 12');
-ok('balances: the account to pay', BALANCES_PAGE.account('062-000', '12345678') === 'BSB 062-000 · Acct 12345678');
+ok('balances: the account to pay, its number only once it\'s asked for', BALANCES_PAGE.bsb('062-000') === 'BSB 062-000 · Acct ' && !('account' in BALANCES_PAGE));
 
 // ----- sales that fell through -----
 ok("fell through: the buyer is asked first, and we decide only what's left (migration 142)", /ask the buyer to confirm/.test(PROBLEMS_PAGE.lede) && /within 3 days/.test(PROBLEMS_PAGE.lede) && /both sides/.test(PROBLEMS_PAGE.twoDays));
 ok("fell through: it never decides their rights against each other", /doesn't decide their rights/.test(PROBLEMS_PAGE.lede));
 ok('fell through: relisted as a listing', PROBLEMS_PAGE.relisted(9) === ', relisted as listing 9' && PROBLEMS_PAGE.listing(9) === 'listing 9');
-ok('fell through: a person without a mobile', PROBLEMS_PAGE.person('Ann Lee', null) === 'Ann Lee (no mobile)');
+ok('fell through: a person without a mobile', PROBLEMS_PAGE.noMobile === 'no mobile');
 
 // ----- questions: the seller answers; staff only hide -----
 const everydayCs = read('api/src/Tyrebiter.Api/Endpoints/AdminEndpoints.Everyday.cs');
@@ -324,6 +325,7 @@ const checked = ['src/lib/healthChecks.ts', 'api/src/Tyrebiter.Api/Early/EarlyLo
 ok('health: the areas are the checks\' own', HEALTH_PAGE.areas.every((a) => checked.includes(`"${a}"`)), HEALTH_PAGE.areas.filter((a) => !checked.includes(`"${a}"`)));
 ok('health: Claude\'s answers are never HTML', mdBlocks('<script>alert(1)</script>')[0].lines[0][0].text === '<script>alert(1)</script>' && mdBlocks('<b>x</b>')[0].kind === 'p');
 ok('health: only web links become links', mdInline('[a](https://x.au) [b](javascript:alert(1)) [c](http://y.au)').filter((p) => p.kind === 'a').map((p) => p.href).join() === 'https://x.au,http://y.au');
+ok('health: and each is written as an address is', mdInline('[a](https://x.au/"a%20b"?q=1&r=100%25#c)')[0].href === 'https://x.au/%22a%20b%22?q=1&r=100%25#c');
 const md = mdBlocks('# Heading\n\nOne **bold** and `code`.\nNext line\n\n- one\n- two\n\n1. first\n2) second\n\n```ts\nconst a = 1;\n```');
 ok('health: paragraphs, lists and code', md.map((b) => b.kind).join() === 'p,p,ul,ol,pre' && md[0].lines[0][0].text === 'Heading' && md[1].lines.length === 2 && md[1].lines[0][1].kind === 'b'
   && md[1].lines[0][3].kind === 'code' && md[2].items.length === 2 && md[3].items[1][0].text === 'second' && md[4].text.trim() === 'const a = 1;', JSON.stringify(md));

@@ -37,6 +37,11 @@ resource "google_cloud_run_v2_service" "api" {
   location            = each.value.region
   ingress             = "INGRESS_TRAFFIC_ALL"
   deletion_protection = true
+
+  # only an image we've built and signed can be started (signed.tf)
+  binary_authorization {
+    use_default = true
+  }
   # the clock's tokens are made for this audience (the API checks them itself: the service is public behind Fastly)
   custom_audiences = [local.clock_audience]
 
@@ -195,6 +200,16 @@ resource "google_cloud_run_v2_service" "api" {
           }
         }
       }
+      # what's most private is sealed with this before the database sees it (README step 4; the site doesn't start without it)
+      env {
+        name = "Vault__Key"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["vault-key"].secret_id
+            version = "latest"
+          }
+        }
+      }
       env {
         name  = "Auth__AndroidCertSha256"
         value = var.android_cert_sha256
@@ -341,6 +356,20 @@ resource "google_cloud_run_v2_service" "api" {
             version = "latest"
           }
         }
+      }
+      # Google Cloud's alarms, and the fingerprint of the key that's only there to be found (watched.tf)
+      env {
+        name = "Alarms__Secret"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.all["alarm-secret"].secret_id
+            version = "latest"
+          }
+        }
+      }
+      env {
+        name  = "Alarms__Decoy"
+        value = sha256("tbo_${random_password.decoy.result}")
       }
       # the links in emails that work without signing in (manage alerts)
       env {
@@ -525,7 +554,16 @@ resource "google_cloud_run_v2_service" "api" {
     }
   }
 
-  depends_on = [google_secret_manager_secret_iam_member.api, google_secret_manager_secret_version.database_url, google_secret_manager_secret_version.database_url_there, google_secret_manager_secret_version.edge_secret, google_secret_manager_secret_version.link_secret, google_secret_manager_secret_version.auth_factor_key, google_secret_manager_secret_version.shop_token_key]
+  depends_on = [
+    google_secret_manager_secret_iam_member.api,
+    google_secret_manager_secret_version.database_url,
+    google_secret_manager_secret_version.database_url_there,
+    google_secret_manager_secret_version.edge_secret,
+    google_secret_manager_secret_version.link_secret,
+    google_secret_manager_secret_version.auth_factor_key,
+    google_secret_manager_secret_version.shop_token_key,
+    google_secret_manager_secret_version.alarm_secret,
+  ]
 }
 
 resource "google_cloud_run_v2_service" "web" {
@@ -534,6 +572,11 @@ resource "google_cloud_run_v2_service" "web" {
   location            = each.value.region
   ingress             = "INGRESS_TRAFFIC_ALL"
   deletion_protection = true
+
+  # only an image we've built and signed can be started (signed.tf)
+  binary_authorization {
+    use_default = true
+  }
 
   scaling {
     min_instance_count = each.key == var.in_charge ? var.web_min_instances : 0

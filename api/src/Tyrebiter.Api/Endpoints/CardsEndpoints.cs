@@ -127,7 +127,7 @@ public static partial class CardsEndpoints
         var user = who.UserId!.Value;
         if (await db.ScalarAsync(Caller.Service, "select saved_card_customer($1)", [user]) is { Length: > 0 } kept) return kept;
         var name = await db.ScalarAsync(Caller.Service, "select btrim(coalesce(first_name, '') || ' ' || coalesce(last_name, '')) from profiles where id = $1", [user]);
-        var made = await payments.CardCustomerAsync(user, who.Email, name);
+        var made = await payments.CardCustomerAsync(user, await who.EmailAsync(db), name);
         return made is null ? null : await db.ScalarAsync(Caller.Service, "select saved_card_customer($1, $2)", [user, made]);
     }
 

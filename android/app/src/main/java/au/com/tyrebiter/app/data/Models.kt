@@ -212,6 +212,8 @@ data class AccountWords(
     val sellingLine: String = "",
     /** Personal and business memberships (migration 87). */
     val membership: MembershipWords = MembershipWords(),
+    /** A date of birth (BIRTHDAY): what it's called, and why it's asked for. */
+    val birthday: WordSet = WordSet(),
 )
 
 /** A kind of membership (migration 87): its value ("personal", "business"), its name and what it's for. */
@@ -286,6 +288,8 @@ data class BalanceWords(
     val gstLine: String = "",
     /** Refunds of our fees (migration 142): where each went ("to"), and where it's written down ("{number}", "{month}"). */
     val refunds: WordSet = WordSet(),
+    /** A cash-out that isn't paid straight away (migration 181): until when ("{when}") and why, or that we're checking it. */
+    val cashout: WordSet = WordSet(),
 )
 
 /**
@@ -413,6 +417,9 @@ data class SharedWords(
     val authLabels: Map<String, String> = emptyMap(),
     /** Log-in and security's words (LOGIN_SECURITY). */
     val loginSecurity: Map<String, String> = emptyMap(),
+    /** What each change to an account is called (ACCOUNT_CHANGES), and each state in words ("the Northern Territory"). */
+    val accountChanges: Map<String, String> = emptyMap(),
+    val statePlaces: Map<String, String> = emptyMap(),
     val passwordMin: Int = 10,
     val emailPattern: String = """^\S+@\S+\.\S+$""",
     val join: JoinWords = JoinWords(),

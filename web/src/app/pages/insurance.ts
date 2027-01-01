@@ -27,7 +27,7 @@ import { LeadForm } from '../shared/lead-form';
         <p class="lede" style="margin:0">{{ w.lede }}</p>
       </div>
       @if (lot(); as l) {
-        <div class="notice" data-testid="insurance-listing"><b>{{ w.listingLabel }}</b> <a class="blue" [routerLink]="['/lot', l.id]">{{ l.title }}</a> {{ w.listing(l.id) }}</div>
+        <div class="notice" data-testid="insurance-listing"><b>{{ w.listingLabel }}</b>&ngsp;<a class="blue" [routerLink]="['/lot', l.id]">{{ l.title }}</a> {{ w.listing(l.id) }}</div>
       }
 
       <div class="soft white" style="gap:14px;border:1px solid var(--line)">

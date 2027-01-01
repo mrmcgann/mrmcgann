@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
 
@@ -30,6 +31,9 @@ public static partial class AccountEndpoints
 
     /// <summary>MEMBERSHIP_WORDS' field words (src/lib/memberWords.ts): name, abn, gst, agree.</summary>
     internal static string MembershipWord(string key) => (string)Shared["membership"]![key]!;
+
+    /// <summary>BIRTHDAY's (src/lib/memberWords.ts): again, other, tries.</summary>
+    internal static string BirthdayWord(string key) => (string)Shared["birthday"]![key]!;
 
     public static void MapAccountEndpoints(this IEndpointRouteBuilder app)
     {
@@ -57,6 +61,11 @@ public static partial class AccountEndpoints
     /// why they're here; each problem comes back against its field. Joining as a business (membership: "business", or a
     /// business member's own details) adds its name, ABN and GST (company, abn, gst), and makes the membership a business
     /// one for good (profile_business(), migration 87).
+    /// <para>
+    /// A date of birth is asked for to see they're 18, and isn't kept (migration 183): only a mark of it, which says whether the same one's
+    /// given again. It's asked for again when somebody changes the name on their account, which is what somebody who'd got into it would do
+    /// to pass themselves off as its owner.
+    /// </para>
     /// </summary>
     internal static async Task<IResult> Profile(HttpContext ctx, Db db, Limits limits, SignedLinks links, IHostEnvironment env)
     {
@@ -72,36 +81,64 @@ public static partial class AccountEndpoints
         }
         var v = new JsonObject
         {
-            ["first_name"] = Js.Trim(Or(b["first_name"])), ["last_name"] = Js.Trim(Or(b["last_name"])), ["dob"] = Or(b["dob"]),
-            ["mobile"] = NoSpaces().Replace(Or(b["mobile"]), ""), ["street"] = Js.Trim(Or(b["street"])), ["suburb"] = Js.Trim(Or(b["suburb"])),
+            ["first_name"] = Js.Trim(Spaces().Replace(Or(b["first_name"]), " ")), ["last_name"] = Js.Trim(Spaces().Replace(Or(b["last_name"]), " ")),
+            ["mobile"] = NoSpaces().Replace(Or(b["mobile"]), ""), ["street"] = Js.Trim(Spaces().Replace(Or(b["street"]), " ")), ["suburb"] = Js.Trim(Spaces().Replace(Or(b["suburb"]), " ")),
             ["state"] = Or(b["state"]), ["postcode"] = Js.Trim(Or(b["postcode"])), ["intent"] = b.Text("intent") is "buy" or "sell" or "both" ? b.Text("intent") : "buy",
         };
         string S(string k) => (string)v[k]!;
         var err = new JsonObject();
         if (S("first_name").Length == 0) err["first_name"] = "Enter your first name.";
         if (S("last_name").Length == 0) err["last_name"] = "Enter your last name.";
-        var age = S("dob").Length > 0 ? (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - Js.DateMs(S("dob"))) / 31557600000 : 0;
-        if (S("dob").Length == 0) err["dob"] = "Enter your date of birth.";
-        else if (age < 18) err["dob"] = "You must be 18 or over to join.";
+        // what other people are sent says who it's from by these, so each has to be a name, and not ours (migration 185)
+        var wrong = JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
+            select jsonb_strip_nulls(jsonb_build_object('first_name', person_name_problem($1), 'last_name', person_name_problem($2), 'company', business_name_problem($3)))::text
+            """, [S("first_name"), S("last_name"), Or(b["company"])]) ?? "{}")!.AsObject();
+        foreach (var k in (string[])["first_name", "last_name"]) if (wrong[k] is { } said && err[k] is null) err[k] = said.DeepClone();
+        var current = await ProfileAsync(db, who);
+        // once it's been seen they're 18 it isn't asked for again, unless it's another name that's going on the account
+        var told = Js.Truthy(current?["details_done"]) && await db.ScalarAsync(Caller.Service, "select exists (select 1 from member_ages where user_id = $1) or exists (select 1 from profiles where id = $1 and dob is not null)", [who.UserId!.Value]) == "True";
+        var renamed = told && (Letters(S("first_name")) != Letters(Js.String(current?["first_name"])) || Letters(S("last_name")) != Letters(Js.String(current?["last_name"])));
+        var dob = Or(b["dob"]);
+        var born = DateOnly.TryParseExact(dob, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day) ? day : (DateOnly?)null;
+        if (born is null)
+        {
+            if (!told) err["dob"] = "Enter your date of birth.";
+            else if (renamed) err["dob"] = BirthdayWord("again");
+        }
+        else if (born.Value.AddYears(18) > DateOnly.FromDateTime(DateTime.UtcNow.AddHours(10))) err["dob"] = "You must be 18 or over to join.";
         if (!Mobile().IsMatch(S("mobile"))) err["mobile"] = "Enter an Australian mobile, like 0412 345 678.";
         if (S("street").Length == 0) err["street"] = "Enter your street address.";
+        else if (S("street").Length > 120) err["street"] = "Keep it to 120 characters.";
         if (S("suburb").Length == 0) err["suburb"] = "Enter your suburb.";
+        else if (S("suburb").Length > 60) err["suburb"] = "Keep it to 60 characters.";
         if (!States.Contains(S("state"))) err["state"] = "Choose your state.";
         if (!Postcode().IsMatch(S("postcode"))) err["postcode"] = "4 digits.";
         // a business: chosen as they join, or a business member's own details (never back to personal from here)
         JsonObject? business = null;
-        var current = await ProfileAsync(db, who);
         if (b.Text("membership") == "business" || ((string?)current?["membership"] == "business" && b.Has("company")))
         {
             var company = Js.Trim(Spaces().Replace(Or(b["company"]), " "));
             var abn = ListItem.CleanAbn(b["abn"] is null ? "" : Js.String(b["abn"]));
             var gst = b.Truthy("gst");
             if (company.Length is < 2 or > 120) err["company"] = MembershipWord("name");
+            else if (wrong["company"] is { } said) err["company"] = said.DeepClone();
             if (abn.Length > 0 && !ListItem.IsAbn(abn)) err["abn"] = MembershipWord("abn");
             else if (gst && abn.Length == 0) err["abn"] = MembershipWord("gst");
             business = new JsonObject { ["company"] = company, ["abn"] = abn, ["gst"] = gst, ["switch"] = true };
         }
         if (err.Count > 0) return Edge.Json(new JsonObject { ["errors"] = err }.ToJsonString(), 400);
+        // the mobile buyers and sellers are given, and we call: one that's been checked isn't changed by whoever's at the keyboard
+        var was = Js.Truthy(current?["mobile_verified"]) && Js.Truthy(current?["mobile"]) ? Js.String(current!["mobile"]) : null;
+        var moved = was is not null && was != S("mobile");
+        if ((moved || renamed || BusinessMoved(current, business)) && await Fresh.FirstAsync(ctx) is { } first) return first;
+        if (born is { } given)
+        {
+            // (five tries a day at whose birthday it is: after that it's us they ask)
+            if (renamed && !await limits.AllowAsync($"birthday:{who.UserId}", 5, 86_400)) return Edge.Json(new JsonObject { ["errors"] = new JsonObject { ["dob"] = BirthdayWord("tries") } }.ToJsonString(), 400);
+            var mark = ctx.RequestServices.GetRequiredService<Vault>().Birthday(who.UserId!.Value, given.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+            if (await db.ScalarAsync(Caller.Service, "select member_age($1, $2, $3, $4, $5)", [who.UserId!.Value, mark, given, S("first_name"), S("last_name")]) == "other")
+                return Edge.Json(new JsonObject { ["errors"] = new JsonObject { ["dob"] = BirthdayWord("other") } }.ToJsonString(), 400);
+        }
         v["details_done"] = true;
         var cols = string.Join(", ", v.Select((kv) => kv.Key));
         try
@@ -112,6 +149,7 @@ public static partial class AccountEndpoints
         {
             return Members.Fail("We couldn't save your details. Please try again.");
         }
+        if (moved) await Fresh.ToldAsync(ctx, "mobile", "noticeMobile", DeviceNames.MaskPhone(S("mobile")), new() { ["to"] = DeviceNames.MaskPhone(S("mobile")) }, was: was);
         if (business is not null)
         {
             try
@@ -122,8 +160,26 @@ public static partial class AccountEndpoints
             {
                 return Members.Fail(Members.Friendly(e, Log(ctx)));
             }
+            if (BusinessMoved(current, business)) await Fresh.ToldAsync(ctx, "business", "noticeBusiness", "", was: BusinessWas(current));
         }
         return Results.Json(new { ok = true });
+    }
+
+    /// <summary>A name's letters alone, in small ones: "O'Brien" and "OBRIEN" are the same one (identity_hashes() has them this way too).</summary>
+    private static string Letters(string? name) => new([.. (name ?? "").Where(char.IsLetter).Select(char.ToLowerInvariant)]);
+
+    /// <summary>What a business's details were, for "This wasn't me" to put back.</summary>
+    private static JsonObject BusinessWas(JsonObject? current) => new()
+    {
+        ["company"] = current?["company_name"]?.DeepClone(), ["abn"] = current?["abn"]?.DeepClone(), ["gst"] = Js.Truthy(current?["gst_registered"]),
+    };
+
+    /// <summary>A business's name or ABN changing (it's on everything it sells): never the first time, as they join or switch.</summary>
+    private static bool BusinessMoved(JsonObject? current, JsonObject? to)
+    {
+        static string Is(JsonNode? n) => Js.Truthy(n) ? Js.String(n) : "";
+        return to is not null && (string?)current?["membership"] == "business" && Is(current?["company_name"]).Length > 0
+            && (Is(to["company"]) is { Length: > 0 } name && name != Is(current?["company_name"]) || Is(to["abn"]) is { Length: > 0 } abn && abn != Is(current?["abn"]));
     }
 
     /// <summary>
@@ -160,8 +216,8 @@ public static partial class AccountEndpoints
         if (!Js.Truthy(profile["mobile"])) return Members.Fail("Add your mobile number first.");
         var mobile = Js.String(profile["mobile"]);
         var digits = NotDigit().Replace(mobile, "");
-        var ok = await limits.AllowAsync($"sms:user:{who.UserId}", 5, 3600) && await limits.AllowAsync($"sms:to:{digits}", 5, 3600)
-            && await limits.AllowAsync($"sms:ip:{Limits.ClientIp(ctx)}", 20, 3600);
+        var ok = await limits.AllowAsync($"sms:user:{who.UserId}", 5, 3600, costs: true) && await limits.AllowAsync($"sms:to:{digits}", 5, 3600, costs: true)
+            && await limits.AllowAsync($"sms:ip:{Limits.ClientIp(ctx)}", 20, 3600, costs: true);
         if (!ok) return Members.Fail("Too many codes requested. Please wait an hour, or call us.", 429);
         try
         {
@@ -213,7 +269,11 @@ public static partial class AccountEndpoints
         };
         try
         {
+            var current = await ProfileAsync(db, who);
+            var moved = BusinessMoved(current, body);
+            if (moved && await Fresh.FirstAsync(ctx) is { } first) return first;
             var r = await db.ScalarAsync(who, "select profile_business($1::jsonb)::text", [Db.Json(body.ToJsonString())]);
+            if (moved) await Fresh.ToldAsync(ctx, "business", "noticeBusiness", "", was: BusinessWas(current));
             return Edge.Json(new JsonObject { ["ok"] = true, ["business"] = JsonNode.Parse(r ?? "null") }.ToJsonString());
         }
         catch (PostgresException e)
@@ -227,6 +287,7 @@ public static partial class AccountEndpoints
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (await Fresh.FirstAsync(ctx) is { } first) return first;
         var p = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select jsonb_build_object('first_name', first_name, 'last_name', last_name, 'email', email)::text from profiles where id = $1",
             [who.UserId]) ?? "null");
         var name = Js.Trim($"{Or(p?["first_name"])} {Or(p?["last_name"])}");
@@ -265,6 +326,7 @@ public static partial class AccountEndpoints
         var b = await Body.ReadAsync(ctx);
         if (b.Text("confirm") != "DELETE") return Members.Fail("Type DELETE to confirm.");
         if (ctx.Member() is not { } who) return Members.SignInFirst();
+        if (await Fresh.FirstAsync(ctx) is { } first) return first;
         var before = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select jsonb_build_object('email', email, 'stripe_customer_id', stripe_customer_id)::text from profiles where id = $1",
             [who.UserId]) ?? "null");
         JsonNode? r;

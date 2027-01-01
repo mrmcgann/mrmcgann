@@ -42,4 +42,14 @@ extension Route {
         case .signIn, .join, .forgot: .narrow
         }
     }
+
+    /// The member's own: never in the picture iOS keeps as the app's put away (PrivateScreens.swift).
+    var isPrivate: Bool {
+        switch self {
+        case .account, .details, .balance, .savedCards, .security, .deleteAccount, .purchases, .purchase, .myListing,
+             .chats, .chat, .lotChat, .dispute, .fileDispute, .reports, .report, .couriers, .courier, .newCourier,
+             .signIn, .join, .forgot: true
+        default: false
+        }
+    }
 }

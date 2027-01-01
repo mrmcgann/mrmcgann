@@ -1,7 +1,8 @@
 name: Code scanning
 
 # GitHub's CodeQL reads the code for security holes (injection, unsafe redirects, leaked data, and so on) on every
-# pull request and once a week. Findings show under the repository's Security tab.
+# pull request and once a week. Findings show under the repository's Security tab, and any that matters stops a version going up until
+# somebody's been through it (scripts/scan-found.mjs).
 
 on:
   pull_request:
@@ -11,19 +12,35 @@ on:
     - cron: "17 19 * * 0"
 
 jobs:
+  # the website and the shared rules; the API; and these workflows, which hold keys of their own. Each has a category of its own, which is
+  # how GitHub knows what it's found before
   analyze:
+    name: Code scanning, ${{ matrix.language }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, csharp, actions]
     permissions:
       contents: read
       security-events: write
       actions: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          languages: javascript-typescript
+          persist-credentials: false
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
           queries: security-extended
-      - uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
-          category: "/language:javascript-typescript"
+          category: "/language:${{ matrix.language }}"
+          output: found
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: What's been found in all of it
+        run: node scripts/scan-found.mjs found

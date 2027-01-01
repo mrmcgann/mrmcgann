@@ -1,11 +1,64 @@
-# Security updates: GitHub opens a pull request when a package we use gets a fix. The Tests workflow runs on each
-# one; merge it when it's green.
+# New versions of everything we're built from (CLAUDE.md, "Security"): GitHub opens a pull request for each, and every check runs on it.
+# Merge it when it's green. An ordinary one waits until it's been out a week, since a package that's been taken over is nearly always found
+# within days; a fix for a known hole doesn't wait (and if it has to go in sooner than a week, scripts/parts-early.json says why).
 version: 2
 updates:
+  # the website, and what builds it
+  - package-ecosystem: npm
+    directory: "/web"
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Australia/Brisbane }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 5
+    groups:
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*"]
+      minor-and-patch:
+        update-types: [minor, patch]
+        exclude-patterns: ["@angular/*", "@angular-devkit/*"]
+  # the API
+  - package-ecosystem: nuget
+    directory: "/api"
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Australia/Brisbane }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  # the Android app (each new part's checksum goes in android/gradle/verification-metadata.xml: android/README.md)
+  - package-ecosystem: gradle
+    directory: "/android"
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Australia/Brisbane }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  # the images the API and the website are built on
+  - package-ecosystem: docker
+    directories: ["/api", "/web"]
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Australia/Brisbane }
+    cooldown: { default-days: 7 }
+  # Google Cloud's and Fastly's
+  - package-ecosystem: terraform
+    directory: "/infra"
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+  # what puts the outside watcher up
+  - package-ecosystem: npm
+    directory: "/watcher"
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+  # what our workflows run, each by its commit
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+  # the shared rules' tests, and the first website
   - package-ecosystem: npm
     directory: "/"
     schedule: { interval: weekly, day: monday, time: "06:00", timezone: Australia/Brisbane }
-    open-pull-requests-limit: 5
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -13,11 +66,8 @@ updates:
     directory: "/mobile"
     schedule: { interval: weekly, day: monday, time: "06:00", timezone: Australia/Brisbane }
     open-pull-requests-limit: 3
-    # the app's packages move together with the Expo SDK; only take security fixes here
+    # the first app's packages move together with the Expo SDK; only take security fixes here
     groups:
       security:
         applies-to: security-updates
         patterns: ["*"]
-  - package-ecosystem: github-actions
-    directory: "/"
-    schedule: { interval: monthly }

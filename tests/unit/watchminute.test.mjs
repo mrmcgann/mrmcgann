@@ -248,7 +248,7 @@ class World {
   ok('put up: every minute, one object keeping how things stand, and nothing else', settings.triggers.crons.join() === '* * * * *' && settings.durable_objects.bindings[0].class_name === 'Watcher' && settings.migrations[0].new_sqlite_classes.join() === 'Watcher' && settings.main === 'worker.ts' && settings.preview_urls === false);
   ok('put up: no address, name or secret is written down here', !/https:\/\/(?!…)[a-z]/.test(JSON.stringify(settings)) && !settings.vars && !settings.account_id);
   ok('put up: every setting it reads is one it is given', [...source.matchAll(/env\.([A-Z_]+)/g)].map((m) => m[1]).filter((k) => k !== 'WATCHER').every((k) => up.includes(k)), [...new Set([...source.matchAll(/env\.([A-Z_]+)/g)].map((m) => m[1]))].join());
-  ok('put up: only once there is an account, by one version of their tool', up.includes("if: vars.CLOUDFLARE_ACCOUNT_ID != ''") && /wrangler@\d+\.\d+\.\d+ deploy/.test(up) && !up.includes('wrangler@latest') && /permissions:\n {2}contents: read\n/.test(up));
+  ok('put up: only once there is an account, by one version of their tool', up.includes("if: vars.CLOUDFLARE_ACCOUNT_ID != ''") && /\.\/watcher\/node_modules\/\.bin\/wrangler deploy/.test(up) && /^\d+\.\d+\.\d+$/.test(JSON.parse(read('watcher/package.json')).devDependencies.wrangler) && /permissions:\n {2}contents: read\n/.test(up));
   ok("put up: GitHub's watcher is told where it is, and checks out what it needs", watch.includes('WORKER: ${{ vars.WATCH_WORKER }}'));
 }
 

@@ -1,16 +1,19 @@
 import { ChangeDetectionStrategy, Component, inject, signal, type WritableSignal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { CASHOUTS_SHUT } from '@/lib/alarmWords';
 import { dateTime, money } from '@/lib/format';
 import { ENTRY_LABEL, METHOD_LABEL } from '@/lib/balance';
+import { cashoutStaffLine } from '@/lib/cashout';
 import { BALANCES_PAGE, bsbText } from '@/lib/staffWords';
 import { CASHOUT_WORDS, riskLine, type CashoutRisk } from '@/lib/patternWords';
 import type { RiskBrief } from '@/lib/riskWords';
 import { Api } from '../../core/api';
 import { errorText } from '../../core/errors';
 import { privatePage } from '../../core/page';
-import { saidNote, staffData } from '../../core/staff';
+import { Staff, saidNote, staffData } from '../../core/staff';
 import { OnlyOne, onlyOneId } from '../../shared/only-one';
 import { RiskChip } from '../../shared/risk-chip';
+import { Shown } from '../../shared/shown';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 
@@ -21,11 +24,14 @@ export interface StaffBalances {
     held: number; members: number; in_debt: number; topup_fees_30d: number; withdrawal_fees_30d: number;
     withdrawals_open: { id: number; user_id: string; amount: number; payout: number; name: string; bsb: string; account: string; at: string;
       /** held while we look into it, and what to look at first (migration 99) */
+      wait_until?: string | null; wait_why?: string | null;
       held_at?: string | null; held_reason?: string | null; risks?: CashoutRisk[]; risk?: RiskBrief | null }[];
     topups_waiting: { id: number; user_id: string; reference: string; total: number; method: string; at: string }[];
   };
   recent: (Who & { id: number; user_id: string; kind: string; amount: number; note: string | null; lot_id: number | null; created_at: string })[];
   people: Record<string, Who>;
+  /** every cash-out's stopped for now (migration 184) */
+  cashouts_shut?: boolean;
 }
 
 const nameOr = (p: Who | null | undefined, id: string) => (p ? `${p.first_name || ''} ${p.last_name || ''}`.trim() || p.email || id.slice(0, 8) : id.slice(0, 8));
@@ -38,7 +44,7 @@ const nameOr = (p: Who | null | undefined, id: string) => (p ? `${p.first_name |
  */
 @Component({
   selector: 'tb-admin-balances',
-  imports: [OnlyOne, RiskChip, StaffAction, StaffState],
+  imports: [OnlyOne, RiskChip, Shown, StaffAction, StaffState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
@@ -76,13 +82,18 @@ const nameOr = (p: Who | null | undefined, id: string) => (p ? `${p.first_name |
       @if (open.length || !only()) {
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px;overflow-x:auto">
         <h2 style="font-size:22px;font-weight:800">{{ w.withdrawals(open.length) }}</h2>
+        @if (d.cashouts_shut) { <div class="notice bad" data-testid="cashouts-shut">{{ shut.shut }}</div> }
+        @else if (staff.can('door')) {
+          <span><tb-staff-action action="door" [payload]="{ door: 'cashouts', open: false }" [label]="shut.press" tone="bad" [confirmText]="shut.ask" [field]="{ name: 'why', placeholder: shut.why }" testid="cashouts-stop" (done)="after($event)" /></span>
+        }
         @if (open.length) {
           <table class="table"><thead><tr>@for (c of w.withdrawalColumns; track $index) { <th>{{ c }}</th> }</tr></thead>
             <tbody>@for (x of open; track x.id) {
               <tr [attr.data-testid]="'withdrawal-' + x.id">
                 <td><b>{{ who(d, x.user_id) }}</b>@if (x.risk) { <br /><tb-risk-chip [risk]="x.risk" testid="withdrawal-member-risk" /> }</td>
                 <td><b>{{ money(x.payout, true) }}</b><br /><span class="muted">{{ w.lessFee(money(x.amount, true)) }}</span></td>
-                <td>{{ x.name }}<br />{{ w.account(bsb(x.bsb), x.account) }}
+                <td>{{ x.name }}<br />{{ w.bsb(bsb(x.bsb)) }}<tb-shown [value]="x.account" [about]="x.user_id" what="bank" page="balances" />
+                  @if (waits(x); as line) { <br /><b data-testid="withdrawal-waits">{{ line }}</b> }
                   @if (x.held_at) { <br /><b data-testid="withdrawal-held">{{ cash.held(when(x.held_at), x.held_reason || '') }}</b> }
                   @if (x.risks?.length) {
                     <br /><span class="muted" style="font-size:13px">{{ cash.look }}:</span>
@@ -90,7 +101,9 @@ const nameOr = (p: Who | null | undefined, id: string) => (p ? `${p.first_name |
                   }</td>
                 <td><span style="white-space:nowrap">{{ when(x.at) }}</span></td>
                 <td><span style="display:flex;gap:6px;flex-wrap:wrap">
+                  @if (!waits(x)) {
                   <tb-staff-action action="balance-withdrawal" [payload]="{ id: x.id, decision: 'paid' }" [label]="w.paid" [field]="{ name: 'note', placeholder: w.paidRef }" tone="blue" testid="withdrawal-paid" (done)="after($event)" />
+                  }
                   <tb-staff-action action="balance-withdrawal" [payload]="{ id: x.id, decision: 'cancel' }" [label]="w.cantPay" [field]="{ name: 'note', placeholder: w.cantPayWhy }" tone="bad" testid="withdrawal-cancel" (done)="after($event)" />
                   @if (!x.held_at) {
                     <tb-staff-action action="balance-withdrawal" [payload]="{ id: x.id, decision: 'hold' }" [label]="cash.hold" [field]="{ name: 'note', placeholder: cash.holdWhy }" tone="soft" testid="withdrawal-hold" (done)="after($event)" />
@@ -143,7 +156,11 @@ export class AdminBalancesPage {
   readonly when = dateTime;
   readonly bsb = bsbText;
   readonly cash = CASHOUT_WORDS;
+  readonly shut = CASHOUTS_SHUT;
+  readonly staff = inject(Staff);
   readonly risk = riskLine;
+  /** until when nobody can pay it, and why (migration 181); "" for most of them */
+  readonly waits = (x: { wait_until?: string | null; wait_why?: string | null }) => cashoutStaffLine(x);
   readonly name = nameOr;
   readonly abs = Math.abs;
   /** opened from the queue: just that cash-out */

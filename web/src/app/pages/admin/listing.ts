@@ -20,6 +20,7 @@ import { Site } from '../../core/site';
 import { privatePage } from '../../core/page';
 import { Staff, saidNote, staffData } from '../../core/staff';
 import { StaffAction } from '../../shared/staff-action';
+import { Shown } from '../../shared/shown';
 import { StaffState } from '../../shared/staff-state';
 import { ListingCorrect } from './listing-correct';
 import { ListingGive } from './listing-give';
@@ -34,24 +35,24 @@ type Plan = { package?: string; extras?: string[] };
 /** admin_listing() (migration 58): one listing as staff see it. */
 export interface StaffListing {
   lot: Record<string, unknown> & { id: number; title: string; status: string; category: string; state: string | null; seller_id: string | null; withdrawn_at: string | null; fees: { pay_mode?: string } | null };
-  private: { reserve_price: number | null; withdrawn_reason: string | null; withdrawn_by: Person | null };
+  private: { reserve_price: number | null; reserve_hidden?: boolean; withdrawn_reason: string | null; withdrawn_by: Person | null };
   seller: (Person & { id: string; email: string | null; mobile: string | null; member_name: string | null; authenticated_at: string | null; suspended: boolean; balance: number; listed_year: number;
     store: { slug: string; name: string; status: string } | null }) | null;
   photos: { id: number; path: string }[];
   fees: { id: number; kind: string; amount: number; gst: number; status: string; reason: string | null; paid_at: string; refunded_at: string | null; paid_by: string | null;
     plan: (Plan & { raised?: boolean }) | null; dealer?: string | null; given?: boolean; given_by?: Person | null }[];
   balance: { id: number; kind: string; amount: number; note: string | null; created_at: string }[];
-  bidders: (Person & { user_id: string; max: number; mobile: string | null; email: string | null; member_name: string | null; leading: boolean; first_set_at: string })[];
-  removed: (Person & { bidder: string | null; max: number | null; reason: string; created_at: string })[];
+  bidders: (Person & { user_id: string; bid: number | null; mobile: string | null; email: string | null; member_name: string | null; leading: boolean; first_set_at: string })[];
+  removed: (Person & { bidder: string | null; reason: string; created_at: string })[];
   watchers: number;
   questions: { id: number; question: string; answer: string | null; status: string; created_at: string; asker: string | null }[];
   reports: { id: string; type: string; details: string | null; status: string; created_at: string; email: string | null }[];
   corrections: { label: string; before: string; after: string; created_at: string }[];
   sale: { id: string; ref: string; status: string; price: number; sold_via: string; created_at: string; buyer_says_paid_at: string | null; seller_paid_at: string | null;
-    buyer: (Person & { email: string | null; mobile: string | null; member_name: string | null }) | null } | null;
+    buyer: (Person & { id?: string; email: string | null; mobile: string | null; member_name: string | null }) | null } | null;
   /** every purchase from a Buy Now only listing (migration 89) */
   sales?: { id: string; ref: string; status: string; price: number; quantity: number; created_at: string; buyer_says_paid_at: string | null;
-    buyer: (Person & { email: string | null; mobile: string | null; member_name: string | null }) | null }[];
+    buyer: (Person & { id?: string; email: string | null; mobile: string | null; member_name: string | null }) | null }[];
   problems: { id: number; reason: string; note: string | null; status: string; created_at: string; decision_note: string | null }[];
   /** the fees we took for it, what's left of each, and the refunds (migration 142: admin_fees()) */
   fee_refunds?: FeeRefundsData | null;
@@ -77,7 +78,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
  */
 @Component({
   selector: 'tb-admin-listing',
-  imports: [RouterLink, StaffAction, StaffState, ListingCorrect, ListingGive, ListingChecks, ListingBackground, ListingRatings, FeeRefunds, Photo],
+  imports: [RouterLink, StaffAction, StaffState, ListingCorrect, ListingGive, ListingChecks, ListingBackground, ListingRatings, FeeRefunds, Photo, Shown],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tb-staff-state [loading]="!one.data() && !missing()" [failed]="one.failed() && !missing()" (again)="one.load()" />
@@ -101,7 +102,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
         <div class="rows">
           @if (d.lot['method'] === 'classified') { <div><span>{{ w.asking }}</span><b data-testid="admin-listing-asking">{{ asking(d.lot) }}</b></div> }
           @else { <div><span>{{ w.start }}</span><b>{{ money(num(d.lot['start_price'])) }}</b></div> }
-          <div><span>{{ w.reserve }}</span><b data-testid="admin-listing-reserve">{{ d.private.reserve_price != null ? money(d.private.reserve_price) : w.none }}</b></div>
+          <div><span>{{ w.reserve }}</span><b data-testid="admin-listing-reserve">{{ d.private.reserve_hidden ? w.reserveHidden : d.private.reserve_price != null ? money(d.private.reserve_price) : w.none }}</b></div>
           @if (num(d.lot['buy_now_price'])) { <div><span>{{ w.buyNow }}</span><b data-testid="admin-listing-buynow">{{ money(num(d.lot['buy_now_price'])) }}</b></div> }
           @else if (num(d.lot['buy_now_was'])) { <div><span>{{ w.buyNow }}</span><b data-testid="admin-listing-buynow">{{ w.buyNowGone(money(num(d.lot['buy_now_was'])), !!d.lot['has_reserve']) }}</b></div> }
           <div><span>{{ d.lot.status === 'sold' ? w.soldFor : w.currentBid }}</span><b>{{ money(d.lot.status === 'sold' ? num(d.lot['sold_price']) ?? d.sale?.price : num(d.lot['current_bid'])) }} {{ w.bids(num(d.lot['bid_count']) ?? 0) }}</b></div>
@@ -156,7 +157,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
         <div class="admin-card" style="display:flex;flex-direction:column;gap:10px" data-testid="admin-listing-seller">
           <h2 style="font-size:22px;font-weight:800">{{ w.seller }}</h2>
           <span><b>{{ name(s) }}</b>@if (s.member_name) { · <a class="blue" [routerLink]="['/members', s.member_name]">{{ s.member_name }}</a> } @else { · {{ w.noMemberName }} }@if (s.suspended) {<b style="color:var(--urgent)"> · {{ w.suspended }}</b>}</span>
-          <span class="muted">{{ s.email }} · {{ s.mobile || w.noMobile }} · {{ s.authenticated_at ? w.authenticated : w.notAuthenticated }} · {{ w.balance(money(s.balance, true)) }} · {{ w.listedYear(s.listed_year) }}@if (s.store; as st) { · {{ w.store }} <a class="blue" [routerLink]="['/stores', st.slug]">{{ st.name }}</a> ({{ st.status }})}</span>
+          <span class="muted">@if (s.email) {<tb-shown [value]="s.email" [about]="s.id" what="email" [page]="at(d)" />&nbsp;·&nbsp;@if (s.mobile) {<tb-shown [value]="s.mobile" [about]="s.id" what="mobile" [page]="at(d)" />} @else {{{ w.noMobile }}}&nbsp;·&nbsp;}{{ s.authenticated_at ? w.authenticated : w.notAuthenticated }}@if (s.balance != null) { · {{ w.balance(money(s.balance, true)) }}} · {{ w.listedYear(s.listed_year) }}@if (s.store; as st) { · {{ w.store }} <a class="blue" [routerLink]="['/stores', st.slug]">{{ st.name }}</a> ({{ st.status }})}</span>
         </div>
       }
 
@@ -166,13 +167,13 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
           <p class="hint" style="margin:0">{{ w.biddersNote }}</p>
           @for (m of d.bidders; track m.user_id) {
             <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between" [attr.data-testid]="'bidder-' + m.user_id">
-              <span><b>{{ name(m) }}</b>{{ m.member_name ? ' (' + m.member_name + ')' : '' }} <span class="muted">{{ m.mobile || m.email }} · {{ w.max(money(m.max)) }}@if (m.leading) { · {{ w.leading }}}</span></span>
+              <span><b>{{ name(m) }}</b>{{ m.member_name ? ' (' + m.member_name + ')' : '' }} <span class="muted"><tb-shown [value]="m.mobile || m.email" [about]="m.user_id" [what]="m.mobile ? 'mobile' : 'email'" [page]="at(d)" />&nbsp;· {{ m.bid ? w.hasBid(money(m.bid)) : w.noBid }}@if (m.leading) { · {{ w.leading }}}</span></span>
               @if (d.lot.status === 'live' && staff.can('remove-bidder')) {
                 <tb-staff-action action="remove-bidder" [payload]="{ lotId: d.lot.id, userId: m.user_id }" [label]="w.removeBids" [field]="{ name: 'reason', placeholder: w.removeWhy }" tone="bad" testid="remove-bids" (done)="after($event)" />
               }
             </div>
           }
-          @for (r of d.removed; track $index) { <span class="muted" style="font-size:14px" data-testid="bidder-removed">{{ w.removed(name(r), money(r.max), when(r.created_at), r.reason) }}</span> }
+          @for (r of d.removed; track $index) { <span class="muted" style="font-size:14px" data-testid="bidder-removed">{{ w.removed(name(r), when(r.created_at), r.reason) }}</span> }
         </div>
       }
 
@@ -181,7 +182,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
           <h2 style="font-size:22px;font-weight:800">{{ w.offers }}</h2>
           <p class="hint" style="margin:0">{{ w.offersNote }}</p>
           @for (o of d.price_offers; track o.id) {
-            <span [attr.data-testid]="'admin-offer-' + o.id"><b>{{ offerLine(o) }}</b>@if (o.counter) { {{ w.offerCounter(offerMoney(o.counter, o.quantity)) }}}@if (o.buyer; as b) {&nbsp;<span class="muted">{{ w.buyer }} <a class="blue" [routerLink]="['/admin/users', b.id]">{{ name(b) }}</a>{{ b.member_name ? ' (' + b.member_name + ')' : '' }}@if (b.email) { · {{ b.email }}}</span>}</span>
+            <span [attr.data-testid]="'admin-offer-' + o.id"><b>{{ offerLine(o) }}</b>@if (o.counter) { {{ w.offerCounter(offerMoney(o.counter, o.quantity)) }}}@if (o.buyer; as b) {&nbsp;<span class="muted">{{ w.buyer }} <a class="blue" [routerLink]="['/admin/users', b.id]">{{ name(b) }}</a>{{ b.member_name ? ' (' + b.member_name + ')' : '' }}@if (b.email) { · <tb-shown [value]="b.email" [about]="b.id" what="email" [page]="at(d)" />}</span>}</span>
           }
         </div>
       }
@@ -206,7 +207,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
         <div class="admin-card" style="display:flex;flex-direction:column;gap:10px" data-testid="admin-listing-sales">
           <h2 style="font-size:22px;font-weight:800">{{ w.salesMany(d.sales!.length) }}</h2>
           @for (s of d.sales!; track s.id) {
-            <span><b>{{ w.saleMany(s.ref, s.quantity, money(s.price), when(s.created_at)) }}</b> {{ state(s) }}.@if (s.buyer; as b) { <span class="muted">{{ w.buyer }} {{ name(b) }}@if (b.member_name) { ({{ b.member_name }})} · {{ b.email }} · {{ b.mobile || w.noMobile }}</span>}</span>
+            <span><b>{{ w.saleMany(s.ref, s.quantity, money(s.price), when(s.created_at)) }}</b> {{ state(s) }}.@if (s.buyer; as b) { <span class="muted">{{ w.buyer }} {{ name(b) }}@if (b.member_name) { ({{ b.member_name }})} ·&nbsp;<tb-shown [value]="b.email" [about]="b.id" what="email" [page]="at(d)" />&nbsp;·&nbsp;@if (b.mobile) {<tb-shown [value]="b.mobile" [about]="b.id" what="mobile" [page]="at(d)" />} @else {{{ w.noMobile }}}</span>}</span>
           }
           @for (p of d.problems; track p.id) {
             <span class="notice">{{ w.fellThrough(reason(p.reason), when(p.created_at), p.status) }}{{ p.decision_note ? ', ' + p.decision_note : '' }}. <a class="blue" routerLink="/admin/sales-problems">{{ w.problems }}</a></span>
@@ -216,7 +217,7 @@ const nameOf = (p: Person | null | undefined) => (p ? `${p.first_name || ''} ${p
         <div class="admin-card" style="display:flex;flex-direction:column;gap:10px" data-testid="admin-listing-sale">
           <h2 style="font-size:22px;font-weight:800">{{ w.sale }}</h2>
           <span><b>{{ w.saleLine(s.ref, money(s.price), via(s.sold_via), when(s.created_at)) }}</b> {{ state(s) }}.</span>
-          @if (s.buyer; as b) { <span class="muted">{{ w.buyer }} {{ name(b) }}@if (b.member_name) { ({{ b.member_name }})} · {{ b.email }} · {{ b.mobile || w.noMobile }}</span> }
+          @if (s.buyer; as b) { <span class="muted">{{ w.buyer }} {{ name(b) }}@if (b.member_name) { ({{ b.member_name }})} ·&nbsp;<tb-shown [value]="b.email" [about]="b.id" what="email" [page]="at(d)" />&nbsp;·&nbsp;@if (b.mobile) {<tb-shown [value]="b.mobile" [about]="b.id" what="mobile" [page]="at(d)" />} @else {{{ w.noMobile }}}</span> }
           @for (p of d.problems; track p.id) {
             <span class="notice">{{ w.fellThrough(reason(p.reason), when(p.created_at), p.status) }}{{ p.decision_note ? ', ' + p.decision_note : '' }}. <a class="blue" routerLink="/admin/sales-problems">{{ w.problems }}</a></span>
           }
@@ -295,6 +296,9 @@ export class AdminListingPage {
 
   /** its asking price, as buyers see it */
   asking(l: unknown): string { return askingText(l as PricedLot, true); }
+
+  /** this page, for the record of who looked at whom */
+  at(d: StaffListing): string { return `listings/${d.lot.id}`; }
 
   num(v: unknown): number | null {
     return v == null || v === '' ? null : Number(v);

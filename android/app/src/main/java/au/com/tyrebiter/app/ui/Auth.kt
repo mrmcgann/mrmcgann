@@ -58,10 +58,12 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import au.com.tyrebiter.app.data.ApiFailure
+import au.com.tyrebiter.app.data.Birthday
 import au.com.tyrebiter.app.data.Details
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.MembershipKind
 import au.com.tyrebiter.app.data.MembershipWords
+import au.com.tyrebiter.app.data.Profile
 import au.com.tyrebiter.app.data.SecondStepCheck
 import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.SharedWords
@@ -396,7 +398,7 @@ fun JoinFlow(
             step == 2 -> {
                 StepTitle(w.join.detailsTitle)
                 Text(w.join.detailsSub, style = T.muted)
-                DetailsFields(details, { details = it }, errors, shared)
+                DetailsFields(details, { details = it }, errors, shared, member.profile)
                 val ms = w.account.membership
                 if (details.business) {
                     BusinessFields(ms, details, { details = it }, errors)
@@ -412,7 +414,8 @@ fun JoinFlow(
                 errors["form"]?.let { Notice(it) }
                 PillButton(if (busy) "Saving…" else "Send my verification code", {
                     run("form") {
-                        api.saveDetails(details)
+                        api.saveDetails(details.copy(dob = details.dob.takeIf { Birthday.asked(member.profile, details, refused = errors["dob"] != null) }.orEmpty()))
+                        details = details.copy(dob = "")
                         errors = emptyMap()
                         val missing = member.load()?.missing.orEmpty()
                         if (3 in missing) {
@@ -542,10 +545,11 @@ fun BusinessFields(words: MembershipWords, details: Details, set: (Details) -> U
     }
 }
 
-/** The details form's fields: name, date of birth, mobile, address. Each field's problem from the API sits under it. */
+/** The details form's fields: name, mobile, address, and a date of birth when it's asked for ([Birthday]; [profile]: who they are now). Each
+ *  field's problem from the API sits under it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DetailsFields(details: Details, set: (Details) -> Unit, errors: Map<String, String>, shared: Shared) {
+fun DetailsFields(details: Details, set: (Details) -> Unit, errors: Map<String, String>, shared: Shared, profile: Profile?) {
     var choosing by remember { mutableStateOf(false) }
     var statesOpen by remember { mutableStateOf(false) }
     // 18 or over, by today's date
@@ -555,8 +559,9 @@ fun DetailsFields(details: Details, set: (Details) -> Unit, errors: Map<String, 
             Field("First name", details.firstName, { set(details.copy(firstName = it)) }, Modifier.weight(1f), error = errors["first_name"], kind = FieldKind.GivenName)
             Field("Last name", details.lastName, { set(details.copy(lastName = it)) }, Modifier.weight(1f), error = errors["last_name"], kind = FieldKind.FamilyName)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Date of birth", style = T.label)
+        if (Birthday.asked(profile, details, refused = errors["dob"] != null)) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val birthday = shared.words.account.birthday
+            Text(birthday["label"], style = T.label)
             val chosen = runCatching { LocalDate.parse(details.dob.take(10)) }.getOrNull()
             Box(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).background(C.soft, RoundedCornerShape(Shape.field))
@@ -569,6 +574,7 @@ fun DetailsFields(details: Details, set: (Details) -> Unit, errors: Map<String, 
                 Text(chosen?.let { dobWords(it) } ?: "Choose your date of birth", style = T.body.copy(color = if (chosen == null) C.blue else C.ink))
             }
             errors["dob"]?.let { Text(it, style = T.small.copy(color = C.badInk)) }
+            Text(birthday[if (Birthday.renames(profile, details)) "renamed" else "hint"], style = T.small)
             if (choosing) {
                 val first = (chosen ?: LocalDate.of(1990, 1, 1)).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
                 val last = latest.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
@@ -650,6 +656,8 @@ fun ForgotForm(shared: Shared, email: String, setEmail: (String) -> Unit, go: (R
     var stage by rememberSaveable { mutableIntStateOf(1) }
     var check by remember { mutableStateOf<SecondStepCheck?>(null) }
     var code by rememberSaveable { mutableStateOf("") }
+    // how many digits the code has: the API says, as it sends one
+    var digits by rememberSaveable { mutableIntStateOf(6) }
     var password by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -677,10 +685,11 @@ fun ForgotForm(shared: Shared, email: String, setEmail: (String) -> Unit, go: (R
             return
         }
         run {
-            val said = api.forgot(e)
+            val sent = api.forgot(e)
             setEmail(e)
             error = null
-            notice = said.ifEmpty { w.auth("resetSent", mapOf("email" to e)) }
+            digits = sent.digits
+            notice = sent.message.ifEmpty { w.auth("resetSent", mapOf("email" to e)) }
             stage = 2
         }
     }
@@ -710,15 +719,15 @@ fun ForgotForm(shared: Shared, email: String, setEmail: (String) -> Unit, go: (R
             }
             2 -> {
                 notice?.let { Notice(it, ok = true) }
-                Field("Code", code, { code = it }, kind = FieldKind.Code, placeholder = "••••••")
+                Field("Code", code, { code = it }, kind = FieldKind.Code, placeholder = "•".repeat(digits))
                 error?.let { Notice(it) }
                 PillButton(if (busy) "Checking…" else "Continue", {
-                    val digits = code.filter(Char::isDigit)
-                    if (digits.length != 6) {
-                        error = w.auth("sixDigits")
+                    val typed = code.filter(Char::isDigit)
+                    if (typed.length != digits) {
+                        error = w.auth("allDigits", mapOf("n" to "$digits"))
                     } else {
                         run {
-                            val answer = api.forgotCode(email, digits)
+                            val answer = api.forgotCode(email, typed)
                             error = null
                             if (answer.check != null) check = answer.check else stage = 3
                         }

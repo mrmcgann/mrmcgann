@@ -21,7 +21,7 @@ import { Modal } from './modal';
   template: `
     @let c = check();
     <tb-modal [title]="c.title" (closed)="closed.emit()">
-      <p class="muted" style="font-size:16px"><span data-testid="confirm-lead">{{ c.lead }}</span> <b data-testid="confirm-withdraw">{{ w.binding }}</b></p>
+      <p class="muted" style="font-size:16px"><span data-testid="confirm-lead">{{ c.lead }}</span>&ngsp;<b data-testid="confirm-withdraw">{{ w.binding }}</b></p>
       <div class="allin" style="border:0;padding:0" data-testid="confirm-market">
         <div class="tot"><span>{{ c.pay }}</span><span>{{ money(typed()) }}</span></div>
         <div class="hint">{{ w.payNote }}</div>

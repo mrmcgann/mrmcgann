@@ -19,7 +19,7 @@ public sealed class PulseOptions
 /// at once, and everything after it, until a look is answered again.
 /// <para>With a second city, each look also asks which one's in charge (<see cref="Cities.InCharge"/>).</para>
 /// </summary>
-public sealed class DbPulse(DbPools pools, IOptions<PulseOptions> options, ILogger<DbPulse> log, Services.SiteMinutes? minutes = null, Cities.InCharge? city = null) : BackgroundService
+public sealed class DbPulse(DbPools pools, IOptions<PulseOptions> options, ILogger<DbPulse> log, Services.SiteMinutes? minutes = null, Cities.InCharge? city = null, Security.EndedSessions? team = null) : BackgroundService
 {
     protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
         options.Value.EveryMs <= 0 ? Task.CompletedTask : Task.WhenAll(pools.Watched.Select((w) => WatchAsync(w, stoppingToken)));
@@ -39,8 +39,8 @@ public sealed class DbPulse(DbPools pools, IOptions<PulseOptions> options, ILogg
                 var there = await look.AsksAsync();
                 // (Only the database itself is what people bid on: a read copy that's away is answered for. Nor can anybody bid while everyone's
                 // being moved to the other city: that's counted by the one they're in, and by the one they've been sent to. One that's only
-                // standing by has nobody to answer for.)
-                if (db.Main && (city is null || city.MayChange || city.Visited)) minutes?.Look(there && city is not { Yes: false });
+                // standing by has nobody to answer for. And nobody can while our team has the site taking nothing new: auctions wait for that too.)
+                if (db.Main && (city is null || city.MayChange || city.Visited)) minutes?.Look(there && city is not { Yes: false } && team?.Shut("changes") != true);
                 if (there)
                 {
                     missed = 0;

@@ -78,6 +78,7 @@ public sealed class LiveHub(DbPools pools, IOptions<PriceOptions> options, IHost
     private readonly TaskCompletionSource wanted = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly string name = $"\"{Guid.NewGuid():N}\"";
     private int people;
+    private readonly Dictionary<string, int> networks = new(StringComparer.Ordinal);
     private long said, heard, spokeMs, marked = -MarkMs, deafFrom = Environment.TickCount64;
     private long sure = Environment.TickCount64;
     private volatile bool hearing, dead, going, copy;
@@ -100,10 +101,10 @@ public sealed class LiveHub(DbPools pools, IOptions<PriceOptions> options, IHost
     /// <summary>
     /// What's newer than what they have, as soon as there's any of it: <c>{"now": …, "lots": […]}</c>, each listing as it is now, with
     /// its last ten bids when <paramref name="bids"/>. None after <see cref="PriceOptions.HoldMs"/> means nothing's changed; null, that this
-    /// server can't say: as many as it takes are waiting already (or nearly, for an <paramref name="extra"/>), or the database isn't
-    /// answering it.
+    /// server can't say: as many as it takes are waiting already (or nearly, for an <paramref name="extra"/>; or a fifth of them from
+    /// the <paramref name="network"/> whoever it is is on), or the database isn't answering it.
     /// </summary>
-    public async Task<(byte[] Json, bool Any)?> FollowAsync(IReadOnlyList<(long Id, long Rev)> asked, bool bids, bool extra, CancellationToken ct)
+    public async Task<(byte[] Json, bool Any)?> FollowAsync(IReadOnlyList<(long Id, long Rev)> asked, bool bids, bool extra, string network, CancellationToken ct)
     {
         var o = options.Value;
         wanted.TrySetResult();
@@ -113,8 +114,9 @@ public sealed class LiveHub(DbPools pools, IOptions<PriceOptions> options, IHost
         List<long>? unknown = null;
         lock (gate)
         {
-            if (people >= (extra ? o.Most * 7 / 10 : o.Most)) return null;
+            if (people >= (extra ? o.Most * 7 / 10 : o.Most) || networks.GetValueOrDefault(network) >= o.MostEach) return null;
             people++;
+            networks[network] = networks.GetValueOrDefault(network) + 1;
             for (var i = 0; i < mine.Length; i++)
             {
                 if (!listings.TryGetValue(asked[i].Id, out var l)) listings[asked[i].Id] = l = new Listing(asked[i].Id);
@@ -152,6 +154,8 @@ public sealed class LiveHub(DbPools pools, IOptions<PriceOptions> options, IHost
             lock (gate)
             {
                 people--;
+                if (networks[network] == 1) networks.Remove(network);
+                else networks[network]--;
                 foreach (var l in mine)
                 {
                     l.Waiting.Remove(me);

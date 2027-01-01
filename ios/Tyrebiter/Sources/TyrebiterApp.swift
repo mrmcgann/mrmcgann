@@ -20,8 +20,11 @@ struct TyrebiterApp: App {
         let app = Running.app
         // why it stopped the last time, if it did, before anything else of this time's
         CrashWatch.shared.start(app.api)
+        PrivateScreens.shared.watch()
+        let member = MemberSession(api: app.api)
+        app.fresh.content = { over in AnyView(FreshStage(over: over).environment(app).environment(member).tint(Palette.blue)) }
         _app = State(initialValue: app)
-        _member = State(initialValue: MemberSession(api: app.api))
+        _member = State(initialValue: member)
         _comparing = State(initialValue: Comparing(max: app.words.compare?.max ?? 4))
         _spins = State(initialValue: SpinWork(api: app.api))
     }

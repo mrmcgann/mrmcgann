@@ -29,6 +29,10 @@ interface Pages { asked: number; missing: number; failed: number; slow: number; 
 export class Numbers {
   private slots = new Map<number, Slot>();
   private pages = new Map<string, Pages>();
+  /** Scripts that were on a page and aren't ours (no browser ran them): where, and how each starts, so our team can find how it got there. */
+  private strangers: { path: string; starts: string }[] = [];
+  /** What this version's made of (built.ts), said once: with the first that's taken. */
+  built: { release: string; files: Record<string, string>; scripts: string[]; policy: string } | null = null;
   /** Whether this server's been told to stop. */
   told = false;
   private readonly id = crypto.randomUUID();
@@ -68,6 +72,11 @@ export class Numbers {
     else p.missing += 1;
   }
 
+  /** A script that was on a page and isn't ours: a few at a time is plenty to find it by. */
+  strange(path: string, code: string) {
+    if (this.strangers.length < 10) this.strangers.push({ path: path.slice(0, 200), starts: code.trim().slice(0, 120) });
+  }
+
   private page(minute: number, kind: string): Pages {
     const key = `${minute} ${kind}`;
     let p = this.pages.get(key);
@@ -88,13 +97,17 @@ export class Numbers {
 
   /** Sends what's been counted since the last time, and that it's still here, waiting so long for an answer. What couldn't be sent goes with the next. */
   async save(ms = 4_000): Promise<void> {
-    const taken = this.slots, pages = this.pages;
+    const taken = this.slots, pages = this.pages, strangers = this.strangers, built = this.built;
     this.slots = new Map();
     this.pages = new Map();
+    this.strangers = [];
     try {
       await this.send(JSON.stringify({ id: this.id, version: this.version, told: this.told, slots: [...taken].map(([at, s]) => ({ at, ...s })),
-        pages: [...pages].map(([key, p]) => ({ at: Number(key.split(' ')[0]), part: key.split(' ')[1], ...p })) }), ms);
+        pages: [...pages].map(([key, p]) => ({ at: Number(key.split(' ')[0]), part: key.split(' ')[1], ...p })),
+        ...(strangers.length ? { strangers } : {}), ...(built ? { built } : {}) }), ms);
+      if (this.built === built) this.built = null;
     } catch {
+      this.strangers = [...strangers, ...this.strangers].slice(0, 10);
       // (an hour's worth at most: nobody asks about longer ago)
       const least = this.now() / 1000 - 3600;
       for (const [at, was] of taken) {

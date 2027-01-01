@@ -49,7 +49,7 @@ ok('image: built from the root, with the migrations beside the API as the projec
   && dockerfile.includes('WORKDIR /src/api') && dockerfile.includes('COPY api/src/ src/'));
 const ignore = read('api/Dockerfile.dockerignore');
 ok('image: Docker gets only the API\'s code and the migrations (never the website, apps, infrastructure, tests or secrets)',
-  ignore.split('\n').filter((l) => l && !l.startsWith('#')).join(' ') === '* !api/Directory.Build.props !api/Tyrebiter.slnx !api/src/ !supabase/migrations/ **/bin/ **/obj/');
+  ignore.split('\n').filter((l) => l && !l.startsWith('#')).join(' ') === '* !api/Directory.Build.props !api/nuget.config !api/Tyrebiter.slnx !api/src/ !supabase/migrations/ **/bin/ **/obj/');
 ok('image: no ignore file of its own for the old way (the api folder alone)', !exists('api/.dockerignore'));
 const ci = read('.github/workflows/rebuild.yml');
 ok('CI: builds the image from the root and runs its migrate job twice (the second with nothing to do)',

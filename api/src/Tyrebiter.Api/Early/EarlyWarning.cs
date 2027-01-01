@@ -27,11 +27,11 @@ public sealed class EarlyWarning(Db db, IOptions<EarlyOptions> options, IHostEnv
     {
         try
         {
-            var look = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select early_look($1)::text", [now], cancel) ?? "null") as JsonObject;
+            var look = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select (early_look($1) || jsonb_build_object('shut', doors_lately($1)))::text", [now], cancel) ?? "null") as JsonObject;
             var journeys = EarlyLook.Read(look?["journeys"] as JsonObject);
             List<HealthCheck> checks =
             [
-                .. EarlyLook.Members(journeys, now, EarlyChecks.Can(look?["rounds"] as JsonArray, now)), EarlyChecks.OfRounds(look?["rounds"] as JsonArray, On, now), EarlyChecks.OfServers(look?["servers"] as JsonArray), EarlyChecks.OfSwitches(look?["off"] as JsonArray),
+                .. EarlyLook.Members(journeys, now, EarlyChecks.Can(look?["rounds"] as JsonArray, now), [.. (look?["shut"] as JsonArray ?? []).Select((d) => d!.ToString())]), EarlyChecks.OfRounds(look?["rounds"] as JsonArray, On, now), EarlyChecks.OfServers(look?["servers"] as JsonArray), EarlyChecks.OfSwitches(look?["off"] as JsonArray),
                 .. EarlyChecks.OfComing(look?["coming"] as JsonObject, On, now), EarlyChecks.OfDates(look?["dates"] as JsonArray),
             ];
             var (all, held) = EarlyChecks.Hold(checks, look?["held"] as JsonObject, now);

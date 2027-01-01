@@ -338,7 +338,8 @@ public sealed class BackgroundApiTests(ApiFactory api)
             var items = queue["items"]!.AsArray();
             Assert.True((bool)items.Single((x) => (long)x!["facts"]!["lot"]! == lot)!["facts"]!["stolen"]!);
             Assert.Equal("a 2019 Mazda Motors CX5", (string?)items.Single((x) => (long)x!["facts"]!["lot"]! == odd)!["facts"]!["is"]);
-            Assert.Empty((await Get(finance, "/api/admin/queue?kind=background"))["items"]!.AsArray());
+            // (asked for a kind that isn't theirs, they're shown their own: the cash-outs other tests have left, say)
+            Assert.DoesNotContain((await Get(finance, "/api/admin/queue?kind=background"))["items"]!.AsArray(), (x) => (string?)x!["kind"] == "background");
             Assert.Equal(HttpStatusCode.Forbidden, (await Post(finance, "/api/admin/background", new { lotId = lot, @do = "dealt", note = "Rang the police" })).StatusCode);
 
             // on its staff page: each time we asked, and what our team does

@@ -32,7 +32,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
     StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, AutoPay autopay, SuggestEmails suggestEmails,
     ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails, BackgroundChecks background, FuelFigures fuel, ArticleFeeds articles, NewCars newCars,
     VehicleReports vehicleReports, ServiceSales services, PlateValues plateValues, CourierDesk couriers, ListingOfferDesk listingOffers, StoreMaps maps, PaymentFinder payments,
-    OutsideWatch outside, UpdateStarter updates, Cities.CityStarter cities, Early.EarlyWarning early, Early.Coming coming)
+    OutsideWatch outside, UpdateStarter updates, Cities.CityStarter cities, Early.EarlyWarning early, Early.Coming coming, Security.KeptDesk kept, Security.Alarms alarms, ISignIn signIn)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -50,6 +50,8 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["makesPrune"] = "authorised makes tidy-up",
         ["listingOffersPrune"] = "special and finance offers tidy-up",
         ["notesPrune"] = "staff notes tidy-up",
+        ["staffPrune"] = "our own team's records tidy-up",
+        ["keptPrune"] = "what we keep tidy-up",
         ["suggestEmailsPrune"] = "listings you might like emails tidy-up",
         ["promotionsPrune"] = "dealer promotions tidy-up",
         ["backgroundPrune"] = "background checks tidy-up",
@@ -439,10 +441,16 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         // 8. lookups and favourite-seller marks no longer needed
         if (minute == 7) await Guard("lookup clean-up", async () => s["lookupsPruned"] = await CountAsync("prune_rego_lookups"));
         if (minute == 9) await Guard("favourite alerts clean-up", async () => s["favouritesPruned"] = await CountAsync("prune_favourite_alerts", "p_limit => 50000"));
-        // our own sign-in's finished codes, ended sessions and long-unused devices (migration 70)
         // what presses were answered with (migration 176), kept a day
         if (minute == 17) await Guard("answers tidy-up", async () => s["answersPruned"] = await CountAsync("once_prune"));
-        if (minute == 11) await Guard("sign-in clean-up", async () => s["signinPruned"] = JsonNode.Parse(await CallAsync("signin.prune") ?? "null"));
+        // our own sign-in's finished codes, ended sessions and long-unused devices (migration 70), wrong passwords and what's been changed (181)
+        // second steps that were lost, and accounts moved to a new email address, when their few days are up (migration 181)
+        if (signIn is OwnSignIn own) await Guard("lost log-ins", async () => s["lifts"] = await own.LiftsAsync());
+        if (minute == 11)
+        {
+            await Guard("sign-in clean-up", async () => s["signinPruned"] = JsonNode.Parse(await CallAsync("signin.prune") ?? "null"));
+            await Guard("sign-in clean-up, part 2", async () => s["locksPruned"] = JsonNode.Parse(await CallAsync("signin.prune_locks") ?? "null"));
+        }
         // monthly invoicing (migration 82), every five minutes: the month's invoices on the 1st, overdue accounts on hold and
         // stores renewed on their accounts, the debits due from 9 am on the 20th, and (hourly) Stripe asked about any still
         // on its way after five days
@@ -471,6 +479,19 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         // (behind, for our team to talk to the advertiser before it ends), and the report sent the morning after one ends
         if (minute % 5 == 4)
             await Guard("ad campaigns", async () => s["adCampaigns"] = JsonNode.Parse(await CallAsync("ad_campaign_sweep", "p_now => $1", now.ToUniversalTime()) ?? "null"));
+        // what we keep (migration 183), every five minutes: anything private that isn't sealed yet is (Security/KeptDesk.cs)
+        if (minute % 5 == 4 && Left() > 120_000)
+            await Guard("sealing what we keep", async () =>
+            {
+                if (await kept.SealAsync(() => Left()) is > 0 and var n) s["sealed"] = n;
+            });
+        // everybody logged out at once (migration 184): whatever's left of the writing down of it
+        await Guard("everybody logged out", async () =>
+        {
+            if (await alarms.EveryoneOutAsync(() => Left() > 60_000) is > 0 and var n) s["loggedOut"] = n;
+        });
+        // and hourly, that what's there for a thief to find is there (Security/Alarms.cs)
+        if ((minute == 52 || !alarms.Left) && Left() > 120_000) await Guard("what's there to be found", async () => await alarms.LeaveAsync());
         // patterns (migration 99), hourly: bidding circles, bids withdrawn at the last minute, and accounts linked to one
         // we've closed since (bids between linked accounts are found as they're made), each for a person to look at
         if (minute == 33 && Left() > 120_000)
@@ -729,6 +750,17 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         if (Due("notes_prune", 4, 30) && Left() > 60_000)
         {
             if (await Step("notesPrune", async () => JsonNode.Parse(await CallAsync("member_notes_prune") ?? "null"))) await Done("notes_prune");
+        }
+        // our own team (migration 182): who looked at whom a year ago, and what was asked that takes two people two years ago
+        if (Due("staff_prune", 4, 32) && Left() > 60_000)
+        {
+            if (await Step("staffPrune", async () => JsonNode.Parse(await CallAsync("staff_prune") ?? "null"))) await Done("staff_prune");
+        }
+        // what we keep (migration 183): what was only needed for a while, once it's over (docs/what-we-keep.md)
+        if (Due("kept_prune", 4, 34) && Left() > 60_000)
+        {
+            // (and whatever an older key sealed, with the one there is now: Security/KeptDesk.cs)
+            if (await Step("keptPrune", async () => { await kept.SealAsync(() => Left(), again: true); return await kept.TidyAsync(() => Left()); })) await Done("kept_prune");
         }
         // the queue (migration 97): who was on things that aren't waiting any more
         if (Due("queue_prune", 4, 35) && Left() > 60_000)

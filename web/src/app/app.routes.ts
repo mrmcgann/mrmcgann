@@ -2,7 +2,6 @@ import { Routes } from '@angular/router';
 
 // The site's addresses match the first website's, so links, bookmarks, the apps' universal links and search engines
 // keep working as each part moves across (docs/rebuild-plan.md). Pages load on first use.
-const building = (path: string, name: string) => ({ path, loadComponent: () => import('./pages/building').then((m) => m.BuildingPage), data: { name } });
 
 export const routes: Routes = [
   { path: '', loadComponent: () => import('./pages/home').then((m) => m.HomePage) },
@@ -14,31 +13,10 @@ export const routes: Routes = [
   { path: 'forgot', loadComponent: () => import('./pages/member/forgot').then((m) => m.ForgotPage) },
   { path: 'reset', loadComponent: () => import('./pages/member/reset').then((m) => m.ResetPage) },
   { path: 'auth/callback', loadComponent: () => import('./pages/member/callback').then((m) => m.CallbackPage) },
-  { path: 'account', loadComponent: () => import('./pages/member/account').then((m) => m.AccountPage) },
-  // the vehicle history reports they've bought (migration 160)
-  { path: 'account/reports', loadComponent: () => import('./pages/member/reports').then((m) => m.ReportsPage) },
-  { path: 'account/reports/:id', loadComponent: () => import('./pages/member/report').then((m) => m.ReportPage) },
-  { path: 'account/couriers', loadComponent: () => import('./pages/member/couriers').then((m) => m.CouriersPage) },
-  { path: 'account/couriers/new', loadComponent: () => import('./pages/member/courier-new').then((m) => m.CourierNew) },
-  { path: 'account/couriers/:id', loadComponent: () => import('./pages/member/courier').then((m) => m.CourierPage) },
-  { path: 'account/balance', loadComponent: () => import('./pages/member/balance').then((m) => m.BalancePage) },
-  { path: 'account/cards', loadComponent: () => import('./pages/member/cards').then((m) => m.SavedCardsPage) },
-  { path: 'account/autopay', loadComponent: () => import('./pages/member/autopay').then((m) => m.AutoPayPage) },
-  { path: 'account/notifications', loadComponent: () => import('./pages/member/notifications').then((m) => m.NotificationsPage) },
-  { path: 'account/teams', loadComponent: () => import('./pages/member/teams').then((m) => m.TeamsPage) },
-  { path: 'account/api', loadComponent: () => import('./pages/member/api-apps').then((m) => m.ApiAppsPage) },
+  { path: 'account', loadChildren: () => import('./pages/member/routes').then((m) => m.MEMBER_ROUTES) },
   { path: 'oauth/authorise', loadComponent: () => import('./pages/member/authorise').then((m) => m.AuthorisePage) },
-  { path: 'account/invoicing', loadComponent: () => import('./pages/member/invoicing').then((m) => m.InvoicingPage) },
-  { path: 'account/advertising', loadComponent: () => import('./pages/member/advertising').then((m) => m.AdvertisingPage) },
-  { path: 'account/recently-viewed', loadComponent: () => import('./pages/member/recently-viewed').then((m) => m.RecentlyViewedPage) },
-  { path: 'account/chats', loadComponent: () => import('./pages/member/chats').then((m) => m.ChatsPage) },
-  { path: 'account/chats/:id', loadComponent: () => import('./pages/member/chats').then((m) => m.ChatsPage) },
-  { path: 'account/security', loadComponent: () => import('./pages/member/security').then((m) => m.LoginSecurityPage) },
+  { path: 'not-me', loadComponent: () => import('./pages/member/not-me').then((m) => m.NotMePage) },
   { path: 'watchlist', loadComponent: () => import('./pages/member/watchlist').then((m) => m.WatchlistPage) },
-  { path: 'account/invoices/:id', loadComponent: () => import('./pages/member/purchase').then((m) => m.PurchasePage) },
-  // dispute reports (migration 96): the buyer files one about a purchase; both of them see it and add to it
-  { path: 'account/invoices/:id/dispute', loadComponent: () => import('./pages/member/dispute-new').then((m) => m.DisputeNewPage) },
-  { path: 'account/disputes/:id', loadComponent: () => import('./pages/member/dispute').then((m) => m.DisputePage) },
   { path: 'members/:name', loadComponent: () => import('./pages/member/member-profile').then((m) => m.MemberPage) },
   { path: 'sell', loadComponent: () => import('./pages/sell/sell').then((m) => m.SellPage) },
   { path: 'sell/new', loadComponent: () => import('./pages/sell/list-item').then((m) => m.ListItemPage) },
@@ -47,7 +25,6 @@ export const routes: Routes = [
   // stores, the category pages, help and the legal documents (phase 2, part 4)
   { path: 'stores', loadComponent: () => import('./pages/stores').then((m) => m.StoresPage) },
   { path: 'stores/:slug', loadComponent: () => import('./pages/store').then((m) => m.StorePage) },
-  { path: 'account/store', loadComponent: () => import('./pages/member/store').then((m) => m.YourStorePage) },
   // the dealer dashboard (migration 76): a business's stock and numbers, the way the reference site's dealer tool shows them
   {
     path: 'dealer',
@@ -100,7 +77,6 @@ export const routes: Routes = [
   { path: 'makes/:make', loadComponent: () => import('./pages/makes').then((m) => m.MakePage) },
   { path: 'makes/:make/:model', loadComponent: () => import('./pages/makes').then((m) => m.MakePage) },
   { path: 'u/:token', loadComponent: () => import('./pages/member/alerts-link').then((m) => m.AlertsLinkPage) },
-  building('account/creator', 'Your creator link'),
   // the staff pages (phase 2, part 6): two-step sign-in first, then the shell around every page
   { path: 'security/two-step', loadComponent: () => import('./pages/security/two-step').then((m) => m.TwoStepPage) },
   {

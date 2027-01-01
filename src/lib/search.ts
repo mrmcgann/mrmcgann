@@ -822,7 +822,7 @@ export function suggest(input: string, facets?: Facets | null, limit = 8): Sugge
   const text = norm(input || "");
   const out: Suggestion[] = [];
   if (!text) return out;
-  if (READER_RX.typedListing.test(text)) out.push({ kind: "lot", label: `Go to listing #${text.replace("#", "")}`, sub: "Listing number", f: {}, href: `/lot/${text.replace("#", "")}` });
+  if (READER_RX.typedListing.test(text)) out.push({ kind: "lot", label: `Go to listing #${text.replace("#", "")}`, sub: "Listing number", f: {}, href: `/lot/${encodeURIComponent(text.replace("#", ""))}` });
   const parsed = parseQuery(input);
   const structured = Object.keys(parsed.f).some((k) => k !== "q");
   // the words before the one being typed

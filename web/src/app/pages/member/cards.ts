@@ -72,7 +72,7 @@ export interface CardsView extends SavedCards { adding: boolean; /** the card Au
                     <button type="button" class="btn btn-soft" (click)="asking.set(c.id)" [attr.aria-expanded]="asking() === c.id" [attr.data-testid]="'card-remove-' + c.id">{{ w.remove }}</button>
                     @if (asking() === c.id) {
                       <div class="sc-ask" role="alert" [attr.data-testid]="'card-ask-' + c.id">
-                        <span><b>{{ removeAsk(c) }}</b> <span class="muted">{{ d.autopay === c.id ? w.removeAutoPay + ' ' : '' }}{{ w.removeLead }}</span></span>
+                        <span><b>{{ removeAsk(c) }}</b>&ngsp;<span class="muted">{{ d.autopay === c.id ? w.removeAutoPay + ' ' : '' }}{{ w.removeLead }}</span></span>
                         <button type="button" class="btn btn-dark" [disabled]="busy()" (click)="remove(c)" [attr.data-testid]="'card-remove-yes-' + c.id">{{ busy() ? w.removing : w.removeYes }}</button>
                         <button type="button" class="btn btn-soft" (click)="asking.set(null)">{{ w.keepIt }}</button>
                       </div>

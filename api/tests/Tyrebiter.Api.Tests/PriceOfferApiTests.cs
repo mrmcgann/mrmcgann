@@ -196,7 +196,7 @@ public sealed class PriceOfferApiTests(ApiFactory api)
         staff.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", ApiFactory.Token(admin, "staff.offers@example.com", aal: "aal2"));
         var seen = (await Get(staff, $"/api/admin/listings/{lot}"))["price_offers"]!.AsArray();
         Assert.Equal(4, seen.Count);
-        Assert.Contains(seen, (o) => (string?)o!["buyer"]!["email"] == "cat.offers@example.com" && (string?)o["status"] == "accepted" && (string?)o["invoice_id"] == invoice);
+        Assert.Contains(seen, (o) => (string?)o!["buyer"]!["email"] == "c•••@example.com" && (string?)o["status"] == "accepted" && (string?)o["invoice_id"] == invoice);
     }
 
     [Fact]

@@ -138,6 +138,21 @@ export function emailExtra(meta: Record<string, string> | null | undefined): str
   return v ? v.slice(0, 1000) : null;
 }
 
+/** The last line of an email with somebody else's words in it, or that puts two people in touch (migration 185): it comes from our address, and
+ *  what's in it doesn't. */
+export const SAFE_LINE = {
+  theirs: "That's from another member, not from Tyrebiter.",
+  never: "We never ask for your password or a code we've sent you, and you never have to pay anything to be paid.",
+};
+
+/** Which of them an email ends with: a question or its answer, a chat and a message about a listing are another member's words (unless we send
+ *  them for a business, which the email says already); after a sale, and a business's automatic reply, a reply goes to somebody who isn't us. */
+export function safeLine(r: OutboxRow): string | null {
+  const reply = replyTo(r.meta), sentFor = r.kind === "dealer_reply" || !!emailExtra(r.meta);
+  const theirs = !sentFor && (r.kind === "question" || r.kind === "chat" || (!!reply && String(r.link ?? "").startsWith("/lot/")));
+  return theirs ? `${SAFE_LINE.theirs} ${SAFE_LINE.never}` : reply || r.kind === "chat" ? SAFE_LINE.never : null;
+}
+
 /** Whose name an email goes out under (meta.from_name: a business's automatic reply, migration 79): "Stella Motors via
  *  Tyrebiter". Plain words only (nothing that could break the header or pose as someone else's address), up to 60. */
 export function fromName(meta: Record<string, string> | null | undefined): string | null {
@@ -160,8 +175,7 @@ export function mailFor(b: Business, r: OutboxRow, sign: (payload: string) => st
   const token = optional ? sign(`u:${r.user_id}`) : null;
   const reply = replyTo(r.meta);
   const manage = token ? `${b.siteUrl}/u/${token}` : null;
-  const extra = emailExtra(r.meta);
-  const body = extra ? `${r.body}\n\n${extra}` : r.body;
+  const body = [r.body, emailExtra(r.meta), safeLine(r)].filter(Boolean).join("\n\n");
   // the cards (Listings you might like by email) go after the first paragraph: in the text, each title (after its mark),
   // line and page
   const cards = mailCards(r.meta);

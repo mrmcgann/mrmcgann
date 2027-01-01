@@ -37,6 +37,7 @@ export const STAFF_ROUTES: Routes = [
   { path: 'settings', loadComponent: () => import('./settings').then((m) => m.AdminSettingsPage) },
   { path: 'security', loadComponent: () => import('./security').then((m) => m.AdminSecurityPage) },
   { path: 'staff', loadComponent: () => import('./staff').then((m) => m.AdminStaffPage) },
+  { path: 'two-people', loadComponent: () => import('./two-people').then((m) => m.AdminTwoPeoplePage) },
   { path: 'insights', loadComponent: () => import('./insights').then((m) => m.AdminInsightsPage) },
   { path: 'seo', loadComponent: () => import('./seo').then((m) => m.AdminSeoPage) },
   { path: 'health', loadComponent: () => import('./health').then((m) => m.AdminHealthPage) },
@@ -45,6 +46,7 @@ export const STAFF_ROUTES: Routes = [
   { path: 'early-warning', loadComponent: () => import('./early-warning').then((m) => m.AdminEarlyWarningPage) },
   { path: 'backup-city', loadComponent: () => import('./backup-city').then((m) => m.AdminBackupCityPage) },
   { path: 'on-call', loadComponent: () => import('./on-call').then((m) => m.AdminOnCallPage) },
+  { path: 'alarms', loadComponent: () => import('./alarms').then((m) => m.AdminAlarmsPage) },
   { path: 'site-status', loadComponent: () => import('./site-status').then((m) => m.AdminSiteStatusPage) },
   { path: 'api-apps', loadComponent: () => import('./api-apps').then((m) => m.AdminApiAppsPage) },
   // the agent model's address for a listing's staff page, as the first website sends it on in the marketplace

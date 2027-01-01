@@ -26,7 +26,7 @@ public sealed class HealthOptions
 /// or recovers (one alert per check per half hour). If the database itself can't be reached, one email goes straight out.
 /// </summary>
 public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<HealthOptions> options, IOptions<CronOptions> cron, IOptions<SignedLinkOptions> links,
-    MessageOptions messages, IConfiguration config, IHostEnvironment env, ISiteFetch fetch, IEmail email, ISignIn signIn, IOptions<WatchOptions> watch, Early.EarlyWarning early, ILogger<Health> log)
+    MessageOptions messages, IConfiguration config, IHostEnvironment env, ISiteFetch fetch, IEmail email, ISignIn signIn, IOptions<WatchOptions> watch, Early.EarlyWarning early, Security.SecurityWatch security, ILogger<Health> log)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
     private static readonly string[] ProbePaths = ["/", "/api/home"];
@@ -180,8 +180,9 @@ public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<H
         }
         // (how long it usually takes: twice as slow as that says more than any number could by itself)
         var speed = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select db_speed_mark($1, $2)::text", [Math.Round((decimal)dbMs, 2), now], cancel) ?? "null") as JsonObject;
-        // how the machines are, and first of all how members are getting on, with what's going to run out (migration 180)
-        IReadOnlyList<HealthCheck> checks = [.. await early.ChecksAsync(now, cancel), .. HealthChecks.Evaluate(snapshot, SetupNow(), last, ClockAt(now), dbMs, dbSpeed: speed)];
+        // how the machines are, and first of all whether somebody's got in who shouldn't have (migration 184), and how members are getting on,
+        // with what's going to run out (migration 180)
+        IReadOnlyList<HealthCheck> checks = [.. await security.ChecksAsync(now, cancel), .. await early.ChecksAsync(now, cancel), .. HealthChecks.Evaluate(snapshot, SetupNow(), last, ClockAt(now), dbMs, dbSpeed: speed)];
         var payload = SeoEngine.Clean(new JsonArray([.. checks.Select((c) => (JsonNode)c.ToJson())])).ToJsonString();
         var changes = (JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select save_health($1::jsonb)::text", [Db.Json(payload)], cancel) ?? "[]") as JsonArray ?? [])
             .OfType<JsonObject>().ToList();

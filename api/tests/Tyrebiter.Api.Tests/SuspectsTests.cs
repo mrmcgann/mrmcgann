@@ -142,6 +142,16 @@ public sealed class SuspectsTests
     }
 
     [Fact]
+    public void ADoorOurTeamShutIsSaidAsWhatItStopped()
+    {
+        string Said(string door, string open) => Assert.Single(Rank(Facts("journeys.business", ("changed", $$"""[{ "at": "{{At(-6)}}", "action": "door", "target": "door:{{door}}", "detail": { "open": {{open}}, "why": "A company's been broken into" }, "who": "Sami Door" }]""")))).Words;
+        Assert.Equal("Sami Door shut other companies' software out", Said("software", "false"));
+        Assert.Equal("Sami Door let other companies' software in again", Said("software", "true"));
+        Assert.Equal("Sami Door logged everybody out", Said("everyone", "false"));
+        Assert.Equal("Sami Door stopped anything new being taken", Said("changes", "false"));
+    }
+
+    [Fact]
     public void TheDatabaseIsAboveWhatElseFailsWithIt()
     {
         var facts = Facts("journeys.all journeys.bid journeys.search", ("warnings", $$"""[{ "key": "db.connections", "title": "The database is nearly out of connections", "since": "{{At(-6)}}" }]"""),

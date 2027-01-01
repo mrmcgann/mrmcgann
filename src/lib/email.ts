@@ -16,7 +16,7 @@ export const business = (): Business => ({ siteUrl: env.siteUrl, legalName: env.
 
 export async function sendEmail(m: Mail): Promise<SendResult> {
   if (!has.email) {
-    console.log(`[email:test] to ${m.to}: ${m.subject}${m.attachments?.length ? ` (+${m.attachments.length} attachment)` : ""}`);
+    console.log("[email:test]", JSON.stringify({ to: m.to, subject: m.subject, attachments: m.attachments?.length ?? 0 }));
     return { ok: true, status: 200, test: true };
   }
   const res = await fetch("https://api.resend.com/emails", {
@@ -31,7 +31,7 @@ export async function sendEmail(m: Mail): Promise<SendResult> {
 export async function sendEmailBatch(list: Mail[]): Promise<SendResult> {
   if (!list.length) return { ok: true, status: 200 };
   if (!has.email) {
-    list.forEach((m) => console.log(`[email:test] to ${m.to}: ${m.subject}`));
+    list.forEach((m) => console.log("[email:test]", JSON.stringify({ to: m.to, subject: m.subject })));
     return { ok: true, status: 200, test: true };
   }
   const res = await fetch("https://api.resend.com/emails/batch", {

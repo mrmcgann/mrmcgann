@@ -37,6 +37,7 @@ import au.com.tyrebiter.app.data.AutoPayLines
 import au.com.tyrebiter.app.data.Balance
 import au.com.tyrebiter.app.data.BalanceRules
 import au.com.tyrebiter.app.data.Bank
+import au.com.tyrebiter.app.data.Cashout
 import au.com.tyrebiter.app.data.FeeRefund
 import au.com.tyrebiter.app.data.MemberWords
 import au.com.tyrebiter.app.data.SavedCard
@@ -465,6 +466,7 @@ fun BalanceContent(
                 open != null -> Panel {
                     Text("${MemberWords.moneyAuto(open.payout)} on its way to the account ending ${open.account.takeLast(3)}.", style = T.strong)
                     Text("Asked for ${MemberWords.day(open.at)}: ${MemberWords.moneyAuto(open.amount)} less the ${MemberWords.moneyAuto(open.fee)} fee.", style = T.small)
+                    Cashout.lines(open.waitUntil, open.waitWhy, open.held, now = LocalNow.current(), w = words.cashout).forEach { Text(it, style = T.small.copy(color = C.ink)) }
                     TextLink("Cancel it", { if (!busy) post { member.api.cancelWithdrawal(open.id) } })
                 }
                 b.balance >= rules.leastWithdrawal -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -31,9 +31,9 @@ for (const [name, changes] of [
     ['"balances": ["finance"], "money": ["finance"],', '"waits": ["support", "safety", "finance", "sales", "tech"],\n    "balances": ["finance"], "money": ["finance"], "month-end": ["finance"],'],
     ['"insights": ["marketing"],', '"insights": ["marketing"], "customers": ["marketing"],']]],
 ]) ok(`${name}: as it was, with the new part`, now(name) === withChanges(name, changes, file), (withChanges(name, changes, file) ?? '').slice(0, 160));
-// (migration 178 adds the Updates page to who opens what, 179 the Backup city's and 180 Early warning's: safeupdates.test.mjs, backupcity.test.mjs and earlywarning.test.mjs hold theirs to the one before)
-const since = writtenAgain(['queue_days', 'staff_queue_roles', 'admin_screen_checks', 'admin_screen_again', 'staff_page_roles', 'admin_screen_clear'], file).filter((f) => !/000(178|179|180)_/.test(f));
-ok('none of them has been written out again since but by migrations 178, 179 and 180', since.length === 0, since.join());
+// (migration 178 adds the Updates page to who opens what, 179 the Backup city's, 180 Early warning's and 182 Two people, and 184 the queue's accounts locked: safeupdates.test.mjs, backupcity.test.mjs, earlywarning.test.mjs, staffroles.test.mjs and alarms.test.mjs hold theirs to the one before)
+const since = writtenAgain(['queue_days', 'staff_queue_roles', 'admin_screen_checks', 'admin_screen_again', 'staff_page_roles', 'admin_screen_clear'], file).filter((f) => !/000(178|179|180|182|184)_/.test(f));
+ok('none of them has been written out again since but by migrations 178, 179, 180, 182 and 184', since.length === 0, since.join());
 ok('the queue\'s own kinds are read as they were, and the new one beside them', /alter function public\.queue_items\(\) rename to queue_items_core;/.test(sql) && /select \* from queue_items_core\(\)\s+union all/.test(now('queue_items')));
 
 // ----- a share, and how sure we can be -----

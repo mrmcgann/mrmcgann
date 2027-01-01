@@ -119,6 +119,7 @@ public static class PublicApiEndpoints
             ctx.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling((reset - DateTimeOffset.UtcNow).TotalSeconds)).ToString(CultureInfo.InvariantCulture);
             return (null, Fail("rate_limited", PublicApi.Words("limited", ("n", limit.ToString("N0", CultureInfo.InvariantCulture))), 429));
         }
+        Security.Doors.TokenGood(ctx);
         var who = new AppCaller(Guid.Parse(Js.String(row["user"])), (long)Js.Number(row["grant"]), (long)Js.Number(row["app"]), Js.String(row["name"]),
             [.. (row["scopes"] as JsonArray ?? []).Select((s) => Js.String(s))], row["terms"] is JsonValue t ? Js.String(t) : null,
             [.. (row["acks"] as JsonArray ?? []).Select((s) => Js.String(s))]);

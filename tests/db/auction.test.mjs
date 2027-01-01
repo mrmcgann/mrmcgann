@@ -4293,8 +4293,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
     r = await as('ADM', `select admin_listings('${KS}', '') x`); const LR = r.rows?.[0]?.x?.rows?.[0] || {};
     ok('staff tools: each row has the seller and its open reports', LR.seller_email === 'tia@x.au' && LR.bid_count === 1 && LR.reports_open === 0 && LR.status === 'live', JSON.stringify(LR));
     r = await as('ADM', `select admin_listing(${KS}) x`); const LD = r.rows?.[0]?.x || {};
-    ok('staff tools: one listing: its reserve, seller, fees (from the balance), bidder and watchers (a bid watches it too)',
-      LD.lot?.id === KS && Number(LD.private?.reserve_price) === 20000 && LD.seller?.email === 'tia@x.au' && LD.fees?.length === 1 && LD.fees[0].paid_by === 'balance'
+    ok("staff tools: one listing: that it has a reserve and never what it is while it's open (migration 182), its seller, fees (from the balance), bidder and watchers (a bid watches it too)",
+      LD.lot?.id === KS && LD.private?.reserve_hidden === true && LD.private.reserve_price === null && LD.seller?.email === 'tia@x.au' && LD.fees?.length === 1 && LD.fees[0].paid_by === 'balance'
         && LD.bidders?.length === 1 && LD.bidders[0].first_name === 'Tom' && LD.bidders[0].leading === true && LD.watchers === 2 && LD.lot.search === undefined, JSON.stringify(LD).slice(0, 600));
     r = await as('ADM', `select admin_listing(987654321) x`); ok('staff tools: no such listing is null', r.rows?.[0]?.x === null, JSON.stringify(r.rows || r.error));
     r = await as('T1', `select admin_listing(${KS})`); ok("staff tools: the seller can't read the staff's view", r.error?.includes('not_admin'), r.error);
@@ -9350,7 +9350,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   q = await c.query(`select queue_days() d`);
   // (with migration 98's automatic checks, migration 99's patterns and migration 100's members at high risk, which wait as a
   // listing report does, migration 137's chats reported, migration 140's API applications, migration 157's background checks and migration 163's lenders)
-  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ chat: 1, make: 2, risk: 1, sale: 1, check: 1, store: 2, apiapp: 2, lender: 2, report: 1, sample: 5, cashout: 1, courier: 1, dispute: 5, licence: 2, message: 1, pattern: 1, campaign: 1, feedback: 7, invoicing: 1, background: 1, adcomplaint: 1 }),
+  ok('queue: how long each kind may wait', JSON.stringify(q.rows[0].d) === JSON.stringify({ chat: 1, make: 2, risk: 1, sale: 1, check: 1, store: 2, apiapp: 2, lender: 2, locked: 1, report: 1, sample: 5, cashout: 1, courier: 1, dispute: 5, licence: 2, message: 1, pattern: 1, campaign: 1, feedback: 7, invoicing: 1, background: 1, adcomplaint: 1 }),
     JSON.stringify(q.rows[0].d));
 
   // one of each kind, at a known time (a Friday afternoon in Brisbane), and a message from weeks ago
@@ -9465,7 +9465,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const sorted = (ALL.items || []).every((x, i, a) => i === 0 || (waits[i - 1] === waits[i] ? at(a[i - 1].due) <= at(x.due) : !waits[i - 1] && waits[i]));
   ok('queue: what\'s ready first, most urgent first, then what\'s waiting on a member', (ALL.items || []).length > 0 && sorted, JSON.stringify((ALL.items || []).slice(0, 12).map((x) => [x.kind, x.due, x.ready])));
   const kinds = Object.keys(ALL.counts || {});
-  ok('queue: a count for every kind', kinds.length === 21 && ['report', 'check', 'background', 'pattern', 'risk', 'chat', 'dispute', 'feedback', 'sale', 'message', 'courier', 'store', 'licence', 'make', 'lender', 'sample', 'campaign', 'adcomplaint', 'invoicing', 'cashout', 'apiapp'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
+  ok('queue: a count for every kind', kinds.length === 22 && ['locked', 'report', 'check', 'background', 'pattern', 'risk', 'chat', 'dispute', 'feedback', 'sale', 'message', 'courier', 'store', 'licence', 'make', 'lender', 'sample', 'campaign', 'adcomplaint', 'invoicing', 'cashout', 'apiapp'].every((k) => kinds.includes(k)), JSON.stringify(ALL.counts));
   ok('queue: the counts add up', ALL.total === kinds.reduce((s, k) => s + ALL.counts[k].open, 0) && ALL.overdue === kinds.reduce((s, k) => s + ALL.counts[k].overdue, 0)
     && ALL.ready <= ALL.total && ALL.overdue >= 1, JSON.stringify([ALL.total, ALL.ready, ALL.overdue, ALL.counts]));
   r = await as('ADM', `select admin_queue('banana') q`);
@@ -11781,7 +11781,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   let sup = await kindsOf(S.SUP), fin = await kindsOf(S.FIN), own = await kindsOf(U.ADM);
   ok("staff roles: the queue shows support's kinds to support", JSON.stringify(sup.map((x) => x.c).sort()) === JSON.stringify(['courier', 'dispute', 'message', 'sale']) && (sup[0]?.k || []).includes('message'),
     JSON.stringify(sup));
-  ok("staff roles: and finance's to finance; an owner sees every kind", JSON.stringify(fin.map((x) => x.c).sort()) === JSON.stringify(['cashout', 'invoicing']) && own.length === 21,
+  ok("staff roles: and finance's to finance; an owner sees every kind", JSON.stringify(fin.map((x) => x.c).sort()) === JSON.stringify(['cashout', 'invoicing']) && own.length === 22,
     JSON.stringify([fin, own.length]));
   r = await c.query(`select item from queue_items() where kind = 'message' order by came desc limit 1`);
   const msg = r.rows[0].item;
@@ -18775,7 +18775,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('waits page: one message on time and one late, the middle and the longest', kinds.message?.done === 2 && kinds.message.late >= 1 && kinds.message.longest > 390 && kinds.message.middle > 27, JSON.stringify(kinds.message));
   ok('waits page: every day of the four weeks, and what came in by the day of the week', r.x?.unit === 'day' && r.x.over.length === 28 && r.x.came.length === 7 && r.x.over.at(-1).done + r.x.over.at(-2).done >= 2, JSON.stringify([r.x?.unit, r.x?.over?.length, r.x?.came]));
   r = await staff(S.OWN, `select admin_waits(91)`);
-  ok('waits page: an owner sees every kind, by the week from its Monday', r.x?.kinds?.length === 21 && r.x.unit === 'week' && r.x.over.length === 13 && new Date(r.x.from).getUTCDay() === 1, JSON.stringify([r.x?.kinds?.length, r.x?.unit, r.x?.over?.length, r.x?.from]));
+  ok('waits page: an owner sees every kind, by the week from its Monday', r.x?.kinds?.length === 22 && r.x.unit === 'week' && r.x.over.length === 13 && new Date(r.x.from).getUTCDay() === 1, JSON.stringify([r.x?.kinds?.length, r.x?.unit, r.x?.over?.length, r.x?.from]));
   r = await staff(S.OWN, `select admin_waits(364)`);
   ok('waits page: by the month over the year', r.x?.unit === 'month' && r.x.over.length === 12 && r.x.from.endsWith('-01'), JSON.stringify([r.x?.unit, r.x?.over?.length, r.x?.from]));
   ok('waits page: four weeks unless it\'s one of the three', (await staff(S.OWN, `select admin_waits(17)`)).x?.days === 28);
@@ -20511,6 +20511,881 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('none of it is for anybody but our own servers and team', r.every((x) => x[2]), J(r.filter((x) => !x[2])));
   await clean();
   for (const s of was) await c.query('insert into settings (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value', [s.key, J(s.value)]);
+}
+
+// ---------- locked accounts (migration 181): passwords tried by machines, sessions tied to a device, what needs showing it's them, and "This wasn't me" ----------
+{
+  let r; let q;
+  const J = JSON.stringify;
+  const { createHash } = await import('node:crypto');
+  const h = (x) => createHash('sha256').update(x).digest();
+  const one = async (sql, params = []) => Object.values((await c.query(sql, params)).rows[0] ?? {})[0];
+  const got = (x) => (x.error ? { error: x.error } : Object.values(x.rows[0] ?? {})[0]);
+  const svc = async (sql, params = []) => got(await as('service', sql, params));
+  const HASH = '$2a$10$abcdefghijklmnopqrstuuJ4RkqXBnF0mWbsl4Y4lD5uPTIhkJ5cS', NEXT = '$2a$10$bbcdefghijklmnopqrstuuJ4RkqXBnF0mWbsl4Y4lD5uPTIhkJ5cS';
+  const join = async (email, device = 'dev') => {
+    await svc('select signin.join_ask($1, $2, $3, $4, 60, $5)', [email, HASH, '{}', h(`code ${email}`), h(device)]);
+    return (await svc('select signin.join_done($1, $2, 5, $3)', [email, h(`code ${email}`), h(device)])).user;
+  };
+  const begin = (user, device, { key = null, fresh = false, reset = false, place = 'QLD' } = {}) => svc('select signin.session_begin($1, $2, $3, $4, $5, $6, 365, $7, $8, $9, $10)',
+    [user, 'aal1', J([{ method: 'password' }]), h(device), `Chrome on ${device}`, h(`refresh ${user} ${device}${reset ? ' again' : ''}`), key, place, fresh, reset]);
+  const look = (email, device) => svc('select signin.login_look($1, $2, $3, 180)', [email, h(email), h(device)]);
+  const wrong = (user, email, device, known = false) => svc('select signin.password_looked_at($1, $2, $3, $4, false)', [user, h(email), h(device), known]);
+
+  // ---- only the API's
+  r = (await c.query(`select p.oid::regprocedure::text f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'signin' and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))`)).rows;
+  ok("locks: nothing about logging in is a member's or a visitor's to call", r.length === 0, J(r.slice(0, 5)));
+  q = (await c.query(`select c.relname t from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'signin' and c.relkind = 'r'
+    and (not c.relrowsecurity or has_table_privilege('authenticated', c.oid, 'select') or has_table_privilege('anon', c.oid, 'select'))`)).rows;
+  ok('locks: nor to read, nor what our team is told of a locked account', q.length === 0 && !!(await as('A', 'select * from account_locks')).error, J(q));
+
+  // ---- joining: the account's made when its code's typed on the device that asked
+  const SAM = 'sam.locks@x.example';
+  r = [await svc('select signin.join_ask($1, $2, $3, $4, 60, $5)', [SAM, HASH, '{"terms": true}', h('1'), h('sams')]), await one('select count(*)::int from signin.accounts where email = $1', [SAM]),
+    await svc('select signin.join_ask($1, $2, $3, $4, 60, $5)', [SAM, NEXT, '{}', h('2'), h('somebody elses')]),
+    await svc('select signin.join_done($1, $2, 5, $3)', [SAM, h('1'), h('somebody elses')]), await svc('select signin.join_done($1, $2, 5, $3)', [SAM, h('1'), h('sams')])];
+  const sam = r[4].user;
+  q = (await c.query('select password_hash, email_confirmed_at is not null ok from signin.accounts where user_id = $1', [sam])).rows[0];
+  ok("joining: somebody else typing your email neither stops you nor leaves you their password", r[1] === 0 && r[3].error === 'badCode' && !!sam && q.password_hash === HASH && q.ok, J([r, q]));
+  r = [await svc('select signin.join_ask($1, $2, $3, $4, 60, $5)', [SAM.toUpperCase(), NEXT, '{}', h('3'), h('x')]), await svc('select signin.join_ask($1, $2, $3, $4, 60, $5)', ['nobody.locks@x.example', NEXT, '{}', h('4'), h('x')]),
+    await svc('select signin.join_done($1, $2, 5, $3)', [SAM, h('3'), h('x')])];
+  ok('joining: one that has an account already is for its owner to be told, and never made again', r[0].taken === true && !('taken' in r[1]) && r[2].error === 'badCode', J(r));
+  for (let i = 0; i < 5; i++) await svc('select signin.join_done($1, $2, 5, $3)', ['nobody.locks@x.example', h('guess'), h('x')]);
+  r = await svc('select signin.join_done($1, $2, 5, $3)', ['nobody.locks@x.example', h('4'), h('x')]);
+  ok('joining: five wrong codes and that one is no good', r.error === 'badCode', J(r));
+
+  // ---- wrong passwords: shut to devices we don't know, for longer each time, and never to the member's own
+  await begin(sam, 'sams');
+  r = [];
+  for (let i = 0; i < 10; i++) r.push(await wrong(sam, SAM, `thief ${i}`));
+  q = [await look(SAM, 'thief 99'), await look(SAM, 'sams')];
+  ok('guessing: the tenth wrong one shuts that way in, and the member still gets in from their own device', J(r) === J([...Array(9).fill(false), true]) && q[0].shut === true && q[0].known === false && q[1].known === true, J([r, q]));
+  const shut = () => one(`select round(extract(epoch from shut_until - now()) / 60)::int from signin.guesses where address = $1`, [h(SAM)]);
+  r = [await shut()];
+  for (let n = 0; n < 8; n++) {
+    await c.query(`update signin.guesses set shut_until = now() - interval '1 minute' where address = $1`, [h(SAM)]);
+    for (let i = 0; i < 10; i++) await wrong(sam, SAM, 'thief');
+    r.push(await shut());
+  }
+  ok('guessing: shut for twice as long each time, up to a day', J(r) === J([30, 60, 120, 240, 480, 960, 1440, 1440, 1440]) || J(r) === J([15, 30, 60, 120, 240, 480, 960, 1440, 1440]), J(r));
+  r = [(await look('nobody.at.all@x.example', 'thief')).shut, !('user' in (await look('nobody.at.all@x.example', 'thief')))];
+  for (let i = 0; i < 10; i++) await wrong(null, 'nobody.at.all@x.example', 'thief');
+  ok("guessing: an address with no account shuts just the same, so it says nothing about who has one", r[0] === false && r[1] && (await look('nobody.at.all@x.example', 'thief')).shut === true, J(r));
+  for (let i = 0; i < 10; i++) await wrong(sam, SAM, 'sams', true);
+  r = [(await look(SAM, 'sams')).known];
+  await svc('select signin.password_looked_at($1, $2, $3, true, true)', [sam, h(SAM), h('sams')]);
+  ok("guessing: ten wrong from their own device, and it isn't known any more, until one's right", r[0] === false && (await look(SAM, 'sams')).known === true, J(r));
+
+  // ---- a flood of them: a small sum first, only while most are wrong
+  await c.query('delete from signin.guess_minutes');
+  const say = (asked, bad, joined = 0, server = 'one', turned = 0) => svc('select signin.guess_say($1, now(), $2, $3, $4, $5, $6)', [server, asked, bad, bad, joined, turned]);
+  r = [await say(100, 20), await say(400, 59, 0, 'two'), await say(140, 70), await say(4000, 3000, 0, 'three'), await say(0, 0, 300)];
+  ok('guessing: no sum for people getting theirs wrong; one while most are; a harder one in a flood; and for joining only in a flood of that',
+    J(r.slice(0, 2)) === J([{ join: 0, logIn: 0 }, { join: 0, logIn: 0 }]) && r[2].logIn === 0 && r[3].logIn === 20 && r[3].join === 0 && r[4].join === 18, J(r));
+  await c.query('delete from signin.guess_minutes');
+  ok('guessing: and a few dozen wrong ones are enough on a quiet night', (await say(70, 60)).logIn === 18);
+  await c.query('delete from signin.guess_minutes');
+  r = [await say(0, 0, 0, 'one', 59), await say(0, 0, 0, 'one', 60), await say(200, 20, 0, 'two', 5), await say(0, 0, 0, 'one', 50000)];
+  ok("guessing: it's asked for until they've stopped coming, whoever won't do it counted too; never harder for the rest because of them", J(r.map((x) => x.logIn)) === J([0, 18, 0, 18]), J(r));
+  r = [await svc(`select signin.puzzle_use($1, now() + interval '5 minutes')`, [h('p')]), await svc(`select signin.puzzle_use($1, now() + interval '5 minutes')`, [h('p')])];
+  ok("guessing: a sum's answer counts once", r[0] === true && r[1] === false, J(r));
+
+  // ---- a session's tied to its device, and is over everywhere the moment it's ended
+  const KEY = Buffer.alloc(91, 7), OTHER = Buffer.alloc(91, 9);
+  const token = (device) => h(`refresh ${sam} ${device}`);
+  const on = (was, next, device, proved, key = null) => svc('select signin.session_carry_on($1, $2, 10, $3, $4, $5, $6)', [was, next, h(device), 'NSW', proved, key]);
+  const s1 = await begin(sam, 'iphone', { key: KEY });
+  r = [await on(token('iphone'), h('i2'), 'iphone', true), await on(h('i2'), h('i3'), 'iphone', false)];
+  q = (await c.query('select ended_why, place from signin.sessions where id = $1', [s1.session])).rows[0];
+  ok("tied: an app's session goes on with its device's proof, and is over the moment it's tried without", r[0].session === s1.session && r[1].error === 'signInAgain' && q.ended_why === 'unproved' && q.place === 'NSW', J([r, q]));
+  const s2 = await begin(sam, 'ipad');
+  r = [await on(token('ipad'), h('p2'), 'ipad', false), await on(h('p2'), h('p3'), 'ipad', true, OTHER), await on(h('p3'), h('p4'), 'ipad', false)];
+  ok('tied: one that began without a key is tied the first time it shows one', r[0].session === s2.session && r[1].session === s2.session && r[2].error === 'signInAgain', J(r));
+  const s3 = await begin(sam, 'chrome'), KID = '7c8f3f54-55c8-4d3a-8f2a-1b2c3d4e5f60';
+  r = [await svc('select signin.bind($1, $2, $3, $4)', [s3.session, KEY, KID, 'first']), await svc('select signin.bind($1, $2, $3, $4)', [s3.session, OTHER, '7c8f3f54-55c8-4d3a-8f2a-1b2c3d4e5f61', 'again']),
+    await on(token('chrome'), h('c2'), 'chrome', false), await svc('select signin.bind_carry_on($1, $2, $3, $4)', [KID, 'first', 'second', 'VIC']), await svc('select signin.bind_carry_on($1, $2, $3, $4)', [KID, 'first', 'third', 'VIC'])];
+  ok("tied: a browser's key is taken once, its session only goes on by its own proof, and each proof counts once", r[0].session === s3.session && r[1].error === 'signInAgain' && r[2].error === 'bound' && r[3].session === s3.session && r[4].error === 'signInAgain'
+    && (await one('select ended_at is null from signin.sessions where id = $1', [s3.session])), J(r));
+  const at = await one('select clock_timestamp()');
+  await c.query(`insert into push_devices (user_id, token, platform) values ($1, 'ExponentPushToken[old-one]', 'ios') on conflict do nothing`, [sam]).catch(() => {});
+  await svc(`select register_push_device($1, 'aa11bb22cc33dd44ee55ff66aa77bb88cc99dd00ee11ff22aa33bb44cc55dd66', 'ios', '1.0', 'apns', $2)`, [sam, s3.session]);
+  r = await svc('select signin.end_by($1)', [token('chrome')]);
+  q = [await svc('select signin.ended_since($1)', [at]), await one(`select disabled_at is not null from push_devices where token like 'aa11bb22%'`)];
+  ok("ended: every server hears of it, and that device gets no more of their alerts", r === s3.session && q[0].ended.includes(s3.session) && q[1] === true, J([r, q]));
+  await begin(sam, 'work');
+  const s5 = await begin(sam, 'home'), mia = await join('mia.locks@x.example'), s6 = await begin(mia, 'hers');
+  r = [(await svc('select signin.sessions_of($1, $2)', [sam, s5.session])).map((x) => [x.device, x.here, x.place]), await svc('select signin.sessions_end($1, $2, $3, $4)', [sam, s6.session, s5.session, 'member']),
+    await svc('select signin.sessions_end($1, null, $2, $3)', [sam, s5.session, 'member'])];
+  q = (await c.query('select id from signin.sessions where ended_at is null and user_id = any($1)', [[sam, mia]])).rows.map((x) => x.id).sort();
+  ok("where: this one first; never somebody else's to end; and everywhere else at once", J(r[0][0]) === J(['Chrome on home', true, 'QLD']) && r[0].length >= 2 && r[1] === 0 && r[2] >= 1 && J(q) === J([s5.session, s6.session].sort()), J([r, q]));
+  // ---- from the other side of the world, and in two places at once: ended, and the member's told
+  const from = (was, next, place, device = 'laptop') => svc('select signin.session_carry_on($1, $2, 10, $3, $4, false, null)', [was, next, h(device), place]);
+  const endings = async (session) => [await one('select ended_why from signin.sessions where id = $1', [session]), await one(`select body from notifications where user_id = $1 and title = 'We''ve ended a log-in of yours' order by created_at desc limit 1`, [sam])];
+  const s7 = await begin(sam, 'laptop');
+  r = [(await from(token('laptop'), h('l2'), 'NSW')).session === s7.session, (await from(h('l2'), h('l3'), null)).session === s7.session, (await from(h('l3'), h('l4'), 'overseas')).error, (await from(h('l3'), h('l5'), 'QLD')).error, ...(await endings(s7.session))];
+  ok("from overseas: a log-in that isn't tied to its device isn't carried on from there, and its member's told", J(r.slice(0, 5)) === J([true, true, 'signInAgain', 'signInAgain', 'abroad']) && /^Your log-in on Chrome on laptop was used from another country, so we've ended it\./.test(r[5]), J(r));
+  const s8 = await begin(sam, 'laptop', { place: 'overseas', reset: true }), there = h(`refresh ${sam} laptop again`);
+  r = [s7.roams, s8.roams];
+  q = await from(there, h('m2'), 'VIC');
+  r.push(q.roams, q.session === s8.session, (await from(h('m2'), h('m3'), 'overseas')).session === s8.session);
+  await c.query(`update signin.devices set home_at = home_at - interval '61 days' where user_id = $1`, [sam]);
+  r.push((await from(h('m3'), h('m4'), 'VIC')).error);
+  ok("from overseas: somebody who's logged in there on that device is let be, both ways, for two months, and it isn't asked where it is", J(r) === J([false, true, true, true, true, 'signInAgain']), J(r));
+  // (one that's tied to its device goes wherever it does, once it's shown it's that device)
+  const s10 = await begin(sam, 'watch', { key: KEY }), proved = (was, next, place, yes = true) => svc('select signin.session_carry_on($1, $2, 10, $3, $4, $5, null)', [was, next, h('watch'), place, yes]);
+  r = [s10.roams, (await proved(token('watch'), h('w2'), 'QLD')).roams, (await proved(h('w2'), h('w3'), 'overseas')).roams, (await proved(h('w3'), h('w4'), 'QLD')).roams, (await proved(h('w4'), h('w5'), 'overseas', false)).error];
+  ok("from overseas: one that's tied to its device goes where it does, and nowhere without it", J(r) === J([false, false, true, true, 'signInAgain']), J(r));
+  const s9 = await begin(sam, 'tablet');
+  await from(token('tablet'), h('n2'), 'QLD', 'tablet'); await from(h('n2'), h('n3'), 'QLD', 'tablet');
+  await c.query(`update signin.refresh_tokens set used_at = used_at - interval '1 minute' where session_id = $1 and used_at is not null`, [s9.session]);
+  r = [(await from(token('tablet'), h('n4'), 'QLD', 'tablet')).error, (await from(h('n3'), h('n5'), 'QLD', 'tablet')).error, ...(await endings(s9.session))];
+  ok("in two places at once: whoever has a copy is out as soon as the other carries on, and the member's told", J(r.slice(0, 3)) === J(['signInAgain', 'signInAgain', 'reused']) && /was used from somewhere else as well, so we've ended it\./.test(r[3]), J(r));
+
+  await c.query('update profiles set suspended = true where id = $1', [mia]);
+  ok('ended: an account that is closed has nobody logged in to it', (await one('select ended_why from signin.sessions where id = $1', [s6.session])) === 'closed');
+
+  // ---- what matters needs them to show it's them, in that session, and it lasts a quarter of an hour
+  const fresh = (s, u = sam) => svc('select signin.is_fresh($1, $2)', [s, u]);
+  r = [await fresh(s5.session), await svc('select signin.fresh_start($1, $2, $3, $4, $5, 15)', [s5.session, sam, h('t1'), ['email'], h('111111')]), await svc('select signin.fresh_start($1, $2, $3, $4, $5, 15)', [s5.session, mia, h('t2'), ['email'], h('111111')]),
+    await svc('select signin.check_try($1, $2, $3, false, 5)', [h('t1'), 'email', h('000000')]), await svc('select signin.check_try($1, $2, $3, false, 5)', [h('t1'), 'totp', null]),
+    await svc('select signin.check_try($1, $2, $3, false, 5)', [h('t1'), 'email', h('111111')]), await fresh(s5.session), await svc('select signin.check_try($1, $2, $3, false, 5)', [h('t1'), 'email', h('111111')])];
+  ok("fresh: only their own session's, only by a way they have, and each check once", r[0] === false && r[1] === true && r[2] === false && r[3].error === 'checkWrong' && r[4].error === 'checkMethod' && r[5].fresh === true && r[6] === true && r[7].error === 'checkExpired', J(r));
+  // (on a page of ours, and only from there: a copy of what the browser keeps to stay logged in doesn't have the page's own word)
+  await svc('select signin.fresh_start($1, $2, $3, $4, $5, 15)', [s5.session, sam, h('t3'), ['email'], h('222222')]);
+  r = [(await svc('select signin.check_try($1, $2, $3, false, 5, $4)', [h('t3'), 'email', h('222222'), h('this page')])).fresh, await svc('select signin.is_fresh($1, $2, $3)', [s5.session, sam, h('this page')]), await fresh(s5.session), await svc('select signin.is_fresh($1, $2, $3)', [s5.session, sam, h('another')])];
+  ok("fresh: on the page that showed it, and nowhere else", J(r) === J([true, true, false, false]), J(r));
+  await c.query(`update signin.sessions set manage_until = manage_until - interval '16 minutes', fresh_page = null where id = $1`, [s5.session]);
+  r = [await fresh(s5.session), await fresh((await begin(sam, 'new', { fresh: true })).session)];
+  ok("fresh: it runs out, and logging in with more than a password is one", r[0] === false && r[1] === true, J(r));
+
+  // ---- cash-outs wait after a change a thief would make
+  await c.query(`update profiles set first_name = 'Sam', last_name = 'Locks', authenticated_at = now() where id = $1`, [sam]);
+  const cash = async () => (await c.query(`update balance_withdrawals set status = 'cancelled' where user_id = $1 and status = 'requested'`, [sam]), one(`insert into balance_withdrawals (user_id, amount, fee, payout, account_name, bsb, account_number) values ($1, 50, 4.10, 45.90, 'Sam Locks', '642818', '11223344') returning id`, [sam]));
+  const pay = async (id) => (await c.query(`update balance_withdrawals set status = 'paid', paid_at = now(), paid_ref = 'X' where id = $1`, [id]).catch((e) => ({ error: e.message }))).error ?? 'paid';
+  r = [await pay(await cash())];
+  await svc('select signin.change_note($1, $2, $3, $4, $5, $6, $7)', [sam, 'password', '', '{}', h('link one'), 'Chrome on home', 'QLD']);
+  r.push(await pay(await cash()));
+  await svc('select signin.change_note($1, $2, $3, $4, $5, $6, $7)', [sam, 'step_removed', 'A passkey', '{}', h('link two'), 'Chrome on home', 'QLD']);
+  const held = await cash();
+  r.push(await pay(held), await one('select wait_why from balance_withdrawals where id = $1', [held]), await one(`select round(extract(epoch from wait_until - now()) / 3600)::int from balance_withdrawals where id = $1`, [held]));
+  ok('cash-outs: paid as ever, but three days after a second step is taken away, the email is changed or a password is reset', r[0] === 'paid' && r[1] === 'paid' && /^withdrawal_waiting:\d{1,2}:\d\d(am|pm) on [A-Z][a-z]+day \d{1,2} [A-Z][a-z]+$/.test(r[2])
+    && r[3] === 'step' && r[4] === 72, J(r));
+  await c.query(`update balance_withdrawals set wait_until = now() - interval '1 second' where id = $1`, [held]);
+
+  // ---- "This wasn't me": locked, everything that was done undone, and opened only by a code to their own email and a new password
+  await c.query(`update signin.changes set at = at - interval '5 days' where user_id = $1`, [sam]);
+  const THIEF = 'thief.locks@x.example';
+  await svc('select signin.change_note($1, $2, $3, $4, $5, $6, $7)', [sam, 'email', THIEF, J({ old: SAM, new: THIEF }), h('the members link'), 'Firefox on Linux', 'overseas']);
+  await c.query(`update signin.accounts set email = $2 where user_id = $1`, [sam, THIEF]);
+  await c.query(`update profiles set email = $2 where id = $1`, [sam, THIEF]);
+  await svc(`select signin.totp_add($1, $2, 'App')`, [sam, Buffer.alloc(20, 3)]);
+  await svc('select signin.change_note($1, $2, $3, $4, $5, $6, $7)', [sam, 'step_added', 'An app', '{}', h('the thiefs link'), 'Firefox on Linux', 'overseas']);
+  r = [await svc('select signin.not_me_look($1)', [h('the members link')]), await one('select locked_at is null from signin.accounts where user_id = $1', [sam]), await svc('select signin.not_me($1)', [h('made up')]), await svc('select signin.not_me($1)', [h('the members link')])];
+  q = (await c.query(`select a.email, a.locked_at is not null locked, (select count(*)::int from signin.factors f where f.user_id = a.user_id) steps, (select count(*)::int from signin.sessions s where s.user_id = a.user_id and ended_at is null) ins,
+    (select count(*)::int from signin.devices d where d.user_id = a.user_id) devices, (select email from profiles p where p.id = a.user_id) said, (select held_at is not null from balance_withdrawals w where w.id = $2) held from signin.accounts a where a.user_id = $1`, [sam, held])).rows[0];
+  ok("not me: looking changes nothing; pressed, everyone's out, the email's theirs again, what was added is gone and money stops", r[0].kind === 'email' && r[1] === true && r[2].error === 'notMeGone' && r[3].email === SAM && r[3].changedFrom === THIEF
+    && J(q) === J({ email: SAM, locked: true, steps: 0, ins: 0, devices: 0, said: SAM, held: true }), J([r, q]));
+  r = [await svc('select signin.not_me($1)', [h('the thiefs link')]), (await begin(sam, 'thief')).error, (await look(SAM, 'sams')).locked];
+  ok("not me: a link that went to whoever it was is no use to them, and no password opens it", r[0].again === true && r[1] === 'lockedByYou' && r[2] === true, J(r));
+  await svc('select signin.reset_ask($1, $2, 60, $3)', [SAM, h('999999'), h('sams')]);
+  r = [(await svc('select signin.reset_done($1, $2, 5, $3)', [SAM, h('999999'), h('another device')])).error, (await svc('select signin.reset_done($1, $2, 5, $3)', [SAM, h('999999'), h('sams')])).user];
+  const back = await begin(sam, 'sams', { reset: true, fresh: true });
+  q = [await svc('select signin.password_set($1, $2, $3)', [sam, NEXT, back.session]), await one('select locked_at is null from signin.accounts where user_id = $1', [sam]), await one('select count(*)::int from account_locks where user_id = $1 and opened_at is not null', [sam]),
+    (await svc('select signin.changes_of($1)', [sam])).map((x) => x.kind)];
+  ok('not me: a code typed on the device that asked, a new password, and it is open again', r[0] === 'badCode' && r[1] === sam && q[0].reset === true && q[1] === true && q[2] === 1 && q[3][0] === 'opened' && q[3].includes('locked'), J([r, q]));
+  r = (await c.query(`select wait_why from balance_withdrawals where id = $1`, [await cash()])).rows[0];
+  ok("not me: and money still waits, since somebody was in there", r.wait_why === 'locked' || r.wait_why === 'reset', J(r));
+
+  // ---- locked out: what's lost comes off days later, never by our team, and not at all if it's used meanwhile
+  const lift = (u) => svc('select signin.lift_of($1)', [u]);
+  const due = async () => (await c.query(`update signin.lifts set lifts_at = now() - interval '1 second' where done_at is null and stopped_at is null`), svc('select signin.lifts_due(10)'));
+  const lou = await join('lou.locks@x.example', 'lous');
+  await c.query(`insert into signin.factors (user_id, kind, name, credential_id, passkey, verified_at) values ($1, 'passkey', 'Old phone', '\\x01', '{}', now())`, [lou]);
+  const steps = async (ticket, reset = false) => {
+    await c.query(`insert into signin.challenges (user_id, purpose, ticket_hash, methods, reset, expires_at) values ($1, 'login', $2, '{passkey,recovery}', $3, now() + interval '10 minutes')`, [lou, h(ticket), reset]);
+    const asked = await svc('select signin.lost_ask($1, $2, $3, 15)', [h(ticket), h(`${ticket} lost`), h('424242')]);
+    return [asked, await svc('select signin.lost_start($1, $2, 5, $3, $4)', [h(`${ticket} lost`), h('111111'), 'Chrome', 'NSW']), await svc('select signin.lost_start($1, $2, 5, $3, $4)', [h(`${ticket} lost`), h('424242'), 'Chrome', 'NSW'])];
+  };
+  r = [await svc('select signin.lost_ask($1, $2, $3, 15)', [h('no such login'), h('x'), h('424242')]), ...(await steps('one')), await lift(lou)];
+  const hours = (at, from = Date.now()) => Math.round((new Date(at) - from) / 3600e3);
+  ok('lost: asked for only from a log-in that got as far as the second step, with a code to their own email, and it takes three days', r[0].error === 'checkExpired' && r[1].user === lou && r[2].error === 'checkWrong'
+    && r[3].new === true && hours(r[3].at) === 72 && r[4].kind === 'steps' && r[4].staff === false, J(r));
+  r = [(await steps('again'))[2], await svc('select signin.lifts_due(10)'), await one('select count(*)::int from signin.factors where user_id = $1', [lou])];
+  ok("lost: asked for twice it's the same one, and nothing comes off before its time", r[0].new === false && J(r[1]) === '[]' && r[2] === 1, J(r));
+  await c.query(`update signin.factors set last_used_at = now() where user_id = $1`, [lou]);
+  ok("lost: a passkey that's used isn't lost: it's stopped", (await lift(lou)) === null && (await one(`select stopped_why from signin.lifts where user_id = $1`, [lou])) === 'used');
+  r = [(await steps('by a forgotten password', true))[2]];
+  ok('lost: a week for somebody who came by a forgotten password', hours(r[0].at) === 168, J(r));
+  await svc('select signin.change_note($1, $2, $3, $4, $5, $6, $7)', [lou, 'lost_steps_asked', '', '{}', h('lous link'), 'Chrome', 'NSW']);
+  r = [await svc('select signin.not_me($1)', [h('lous link')]), await lift(lou), await one(`select stopped_why from signin.lifts where user_id = $1 order by asked_at desc limit 1`, [lou])];
+  ok("lost: and it wasn't them: nothing comes off", r[0].user === lou && r[1] === null && r[2] === 'notMe', J(r));
+  await c.query(`update signin.accounts set locked_at = null, locked_why = null where user_id = $1`, [lou]);
+  await steps('for real');
+  r = [await due(), await one('select count(*)::int from signin.factors where user_id = $1', [lou]), await one('select risky_why from signin.accounts where user_id = $1', [lou])];
+  ok('lost: three days on they come off, and money waits three more', r[0].length === 1 && r[0][0].kind === 'steps' && r[1] === 0 && r[2] === 'step', J(r));
+  // the email address: our team starts it (two of them: migration 182), and all anybody on it ever does is say where
+  const lost = (to) => svc('select signin.email_lost($1, $2, $3, $4)', [lou, to, U.ADM, 'Rang back on the checked mobile.']);
+  const hers = await begin(lou, 'lous');
+  r = [await lost('LOU.locks@x.example'), await lost(SAM), await lost('lou.new@x.example'), await lost('lou.other@x.example'), await lift(lou), await one('select email from signin.accounts where user_id = $1', [lou])];
+  ok("moved: never to somebody else's address, once at a time, in three days", r[0].error === 'sameEmail' && r[1].error === 'emailTaken' && hours(r[2].at) === 72 && r[3].error === 'underWay' && r[4].staff === true && r[5] === 'lou.locks@x.example', J(r));
+  await c.query(`update signin.sessions set refreshed_at = now() + interval '1 second' where id = $1`, [hers.session]);
+  r = await due();
+  ok("moved: an account that's been used since wasn't lost: it stays as it is", r.length === 1 && r[0].stopped === 'used' && (await one('select email from signin.accounts where user_id = $1', [lou])) === 'lou.locks@x.example', J(r));
+  await c.query(`update signin.sessions set refreshed_at = now() - interval '1 day' where user_id = $1`, [lou]);
+  await lost('lou.new@x.example');
+  ok('moved: and it can be stopped', (await svc('select signin.lift_stop($1, $2)', [lou, 'staff'])) === true && (await svc('select signin.lift_stop($1, $2)', [lou, 'staff'])) === false && J(await due()) === '[]');
+  await lost('lou.new@x.example');
+  r = [await due(), (await c.query(`select a.email, a.locked_why, p.email said, (select count(*)::int from signin.sessions s where s.user_id = a.user_id and s.ended_at is null) ins, (select count(*)::int from signin.devices d where d.user_id = a.user_id) devices
+    from signin.accounts a join profiles p on p.id = a.user_id where a.user_id = $1`, [lou])).rows[0], (await begin(lou, 'whoever')).error];
+  ok('moved: theirs at the new address, with nobody in it, and shut until they type a code sent there and choose a new password', r[0][0]?.was === 'lou.locks@x.example'
+    && J(r[1]) === J({ email: 'lou.new@x.example', locked_why: 'moved', said: 'lou.new@x.example', ins: 0, devices: 0 }) && !!r[2], J(r));
+
+  // ---- tidied up
+  await c.query(`update signin.guesses set since = now() - interval '9 days', shut_until = now() - interval '9 days'`);
+  await c.query(`update signin.changes set at = at - interval '13 months' where user_id = $1 and kind = 'password'`, [sam]);
+  r = await svc('select signin.prune_locks()');
+  ok('tidied: who was guessed at after a week, and what was changed after a year', r.guesses >= 2 && r.changes >= 1 && (await one('select count(*)::int from signin.guesses')) === 0, J(r));
+
+  await c.query('delete from account_locks where user_id = $1', [sam]);
+  await c.query('delete from balance_withdrawals where user_id = $1', [sam]);
+  await c.query('delete from push_devices where user_id = $1', [sam]);
+  for (const u of [sam, mia, lou]) await svc('select signin.delete_user($1)', [u]);
+  await c.query('delete from signin.challenges where email is not null');
+}
+
+// ---------- our own team, locked (migration 182): a passkey an owner has said yes to, two people, who looked at whom, and what nobody here can see ----------
+{
+  const { createHash: hashed } = await import('node:crypto');
+  let r; let q;
+  const J = JSON.stringify;
+  const one = async (sql, params = []) => Object.values((await c.query(sql, params)).rows[0] ?? {})[0];
+  const got = (x) => (x.error ? { error: x.error } : Object.values(x.rows[0] ?? {})[0]);
+  const svc = async (sql, params = []) => got(await as('service', sql, params));
+  const T = { OWN: 'a1820000-0000-4000-8000-000000000001', TWO: 'a1820000-0000-4000-8000-000000000002', FIN: 'a1820000-0000-4000-8000-000000000003', SUP: 'a1820000-0000-4000-8000-000000000004',
+    MEM: 'a1820000-0000-4000-8000-000000000005', BID: 'a1820000-0000-4000-8000-000000000006' };
+  const owners = (await c.query(`select user_id, roles from staff_members`)).rows;
+  await c.query(`update staff_members set roles = '{marketing}'`); // (whoever the tests above left on the team has nothing to do with this)
+  for (const [k, id] of Object.entries(T)) await c.query('insert into auth.users (id, email) values ($1, $2)', [id, `${k.toLowerCase()}.182@x.example`]);
+  for (const [id, name, roles] of [[T.OWN, 'Olive', '{owner}'], [T.TWO, 'Una', '{owner}'], [T.FIN, 'Fay', '{finance}'], [T.SUP, 'Sue', '{support}']]) {
+    await c.query(`update profiles set role = 'admin', first_name = $2, last_name = 'Team' where id = $1`, [id, name]);
+    await c.query(`insert into staff_members (user_id, roles) values ($1, $2::text[]) on conflict (user_id) do update set roles = excluded.roles`, [id, roles]);
+  }
+  await c.query(`update staff_members set added_at = now() - interval '9 days', roles_at = null where user_id = any($1)`, [Object.values(T)]);
+  const S = {};
+  for (const [k, id] of Object.entries(T)) {
+    await c.query(`insert into signin.accounts (user_id, email, password_hash, email_confirmed_at) values ($1, $2, '$2a$10$abcdefghijklmnopqrstuuJ4RkqXBnF0mWbsl4Y4lD5uPTIhkJ5cS', now())`, [id, `${k.toLowerCase()}.182@x.example`]);
+    S[k] = await one(`insert into signin.sessions (user_id, aal, amr, stamp, ends_at) select $1, 'aal2', '[]', stamp, now() + interval '30 days' from signin.accounts where user_id = $1 returning id`, [id]);
+  }
+  const passkey = async (k, id) => c.query(`insert into signin.factors (user_id, kind, name, credential_id, passkey, verified_at) values ($1, 'passkey', $2, $3, '{}', now())`, [T[k], `${k} ${id}`, Buffer.from(`${k} ${id}`)]);
+  const touch = (k, id) => svc('select staff_touch($1, $2, $3, $4, $5)', [T[k], S[k], Buffer.from(`${k} ${id}`), 'Chrome on Mac', 'QLD']);
+  // in a session of our own sign-in, as the API marks a request it's checked (or doesn't)
+  const inHere = async (k, sql, params = [], { mark = true, session = S[k] } = {}) => {
+    await c.query('begin');
+    try {
+      await c.query('set local role authenticated');
+      await c.query(`select set_config('request.jwt.claims', $1, true)`, [J({ sub: T[k], role: 'authenticated', aal: 'aal2', session_id: session })]);
+      if (mark) await c.query(`select set_config('tyrebiter.staff', $1, true)`, [T[k]]);
+      const res = await c.query(sql, params);
+      await c.query('commit');
+      return Object.values(res.rows[0] ?? {})[0];
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+  const said = async (id) => (await c.query(`select string_agg(title || ' ' || body, ' | ' order by created_at desc) s from notifications where user_id = $1`, [id])).rows[0].s ?? '';
+  const h182 = (x) => hashed('sha256').update(x).digest();
+  const old = (hours, what = 'ok_at') => c.query(`update staff_keys set ${what} = ${what} - make_interval(hours => $1)`, [hours]);
+
+  // ---- the door
+  r = [await inHere('OWN', 'select staff_access()'), await inHere('OWN', 'select is_admin()'), await inHere('MEM', 'select staff_access()')];
+  ok('door: logged in, an owner, with two-step, and nothing opens without a passkey', r[0].access === 'key' && r[0].key.state === 'none' && J(r[0].roles) === '[]' && r[1] === false && r[2].access === 'no', J(r));
+  await passkey('OWN', 1); await passkey('TWO', 1); await passkey('FIN', 1);
+  r = [(await inHere('OWN', 'select staff_access()')).key.state, (await touch('OWN', 1)).state, await inHere('OWN', 'select is_admin()'), await inHere('OWN', 'select is_admin()', [], { mark: false }), (await touch('TWO', 1)).state,
+    await inHere('TWO', 'select is_admin()'), (await touch('MEM', 1)).state ?? 'nobody'];
+  ok("door: the first owner's is taken as it is, and even then only inside a request that's been checked; the next waits for a yes", J(r) === J(['touch', 'ok', true, false, 'waiting', false, 'nobody']), J(r));
+  const keyOf = (k) => one(`select id from staff_keys where user_id = $1 and ended_at is null order by id desc limit 1`, [T[k]]);
+  r = [(await inHere('TWO', 'select admin_staff_key($1, $2, null)', [await keyOf('TWO'), 'yes'])).error, (await inHere('OWN', 'select admin_staff_key($1, $2, null)', [await keyOf('OWN'), 'yes'])).error,
+    (await inHere('OWN', 'select admin_staff_key($1, $2, null)', [await keyOf('TWO'), 'yes'])).done, (await inHere('TWO', 'select staff_access()')).key.state, (await touch('TWO', 1)).state];
+  ok('door: nobody says yes to their own; said yes to, it opens when it is used again', r[0] === 'not_admin' && /another owner says yes to your own/.test(r[1]) && r[2] === 'yes' && r[3] === 'touch' && r[4] === 'ok', J(r));
+  await touch('FIN', 1);
+  r = [(await inHere('OWN', 'select admin_staff_key($1, $2, $3)', [await keyOf('FIN'), 'no', ''])).error, (await inHere('OWN', 'select admin_staff_key($1, $2, $3)', [await keyOf('FIN'), 'no', 'It is not hers.'])).done, (await touch('FIN', 1)).state];
+  ok('door: a no says why, and that passkey opens nothing', r[0] === 'reason_needed' && r[1] === 'no' && r[2] === 'no' && /said no to your passkey/.test(await said(T.FIN)), J(r));
+  await passkey('FIN', 2); await touch('FIN', 2);
+  await inHere('OWN', 'select admin_staff_key($1, $2, null)', [await keyOf('FIN'), 'yes']);
+  r = [(await touch('FIN', 2)).state, await one('select count(*)::int from staff_keys where user_id = $1', [T.FIN])];
+  await c.query(`update signin.sessions set staff_at = now() - interval '13 hours' where id = $1`, [S.FIN]);
+  r.push(await inHere('FIN', 'select is_admin()'));
+  await touch('FIN', 2);
+  await c.query(`update signin.sessions set staff_at = now() - interval '62 minutes', staff_seen_at = now() - interval '61 minutes' where id = $1`, [S.FIN]);
+  r.push(await inHere('FIN', 'select is_admin()'));
+  await touch('FIN', 2);
+  r.push(await inHere('FIN', 'select is_admin()'), await svc('select staff_touched($1)', [S.FIN]));
+  await c.query(`update signin.sessions set staff_at = now() - interval '6 minutes' where id = $1`, [S.FIN]);
+  r.push(await svc('select staff_touched($1)', [S.FIN]), await inHere('FIN', 'select is_admin()'));
+  ok('door: for the day, or an hour of nothing; and five minutes for what matters most', J(r) === J(['ok', 2, false, false, true, true, false, true]), J(r));
+  // where it's been used: nowhere else opens, with everything a browser of theirs keeps
+  const net = (x) => Buffer.from(`${x}`.padEnd(32, '.')), on = async (x) => { const a = await inHere('FIN', 'select staff_access($1)', [net(x)]); return a.access === 'ok' ? 'ok' : `${a.key?.state}${a.key?.moved ? ' moved' : ''}`; };
+  const used = (x, page = null) => c.query('update signin.sessions set fresh_page = $2 where id = $1', [S.FIN, page]).then(() => svc('select staff_touch($1, $2, $3, $4, $5, $6)', [T.FIN, S.FIN, Buffer.from('FIN 2'), 'Chrome on Mac', 'QLD', net(x)]));
+  r = [await on('office'), (await used('office')).state, await on('office'), await on('elsewhere'), await inHere('FIN', 'select staff_access()').then((a) => a.access)];
+  await used('home');
+  r.push(await on('home'), await on('office'));
+  await c.query(`update signin.sessions set staff_at = now() - interval '13 hours' where id = $1`, [S.FIN]);
+  await used('home');
+  r.push(await on('home'), await on('office'), (await inHere('OWN', 'select staff_access(null)')).access);
+  ok("door: on the networks the passkey's been used on that day, and no other", J(r) === J(['touch moved', 'ok', 'ok', 'touch moved', 'ok', 'ok', 'ok', 'ok', 'touch moved', 'ok']), J(r));
+  await used('home', h182('a page'));
+  r = [await svc('select staff_touched($1)', [S.FIN]), await svc('select staff_touched($1, $2)', [S.FIN, h182('a page')]), await svc('select staff_touched($1, $2)', [S.FIN, h182('another')])];
+  ok('door: and what matters most, on the page it was used on', J(r) === J([false, true, false]), J(r));
+  await c.query('update signin.sessions set fresh_page = null where id = $1', [S.FIN]);
+  r = (await c.query(`select p.proname f from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'staff\\_%' and has_function_privilege('authenticated', p.oid, 'execute') order by 1`)).rows.map((x) => x.f);
+  ok("door: none of its workings are a member's to call", !r.some((f) => ['staff_touch', 'staff_ask', 'staff_look', 'staff_touched', 'staff_key_state', 'staff_money_look', 'staff_second', 'staff_had_note', 'staff_session', 'statement_topups'].includes(f))
+    && !!(await as('A', 'select * from staff_keys')).error && !!(await as('A', 'select * from staff_looks')).error && !!(await as('A', 'select * from staff_asks')).error, J(r));
+
+  // ---- two people
+  const hash = (x) => Buffer.alloc(32, x);
+  const ask = (k, x, roles = '{finance}', about = null) => svc(`select staff_ask($1, 'balance-adjust', $2, $3, $4::text[], $5, '/admin/balances')`, [T[k], hash(x), 'Put $900.00 on somebody.', roles, about]);
+  r = [await ask('FIN', 1)];
+  ok("two people: a passkey said yes to this week isn't a second person yet: an owner who's been here is asked", r[0].asked === 'Olive Team', J(r)); // (the first owner's was there before anybody)
+  await old(80);
+  r = [await ask('FIN', 1), await ask('FIN', 2), (await inHere('FIN', 'select admin_staff_ask($1, true, null)', [r[0].ask])).error, await inHere('FIN', 'select admin_staff_asks()')];
+  ok('two people: asked once however often it is pressed, whoever could say yes, and never whoever asked', r[0].ask !== undefined && r[1].asked.includes('Una Team') && r[1].asked.includes('Olive Team') && /somebody else has to say yes/.test(r[2])
+    && r[3].waiting.length === 0 && r[3].mine.length === 2, J(r));
+  q = await inHere('TWO', 'select admin_staff_asks()');
+  r = [q.waiting.length, q.waiting[0].yes, (await inHere('TWO', 'select admin_staff_ask($1, true, null)', [q.waiting[0].id])).ok, await ask('FIN', 1), await ask('FIN', 1)];
+  ok('two people: a yes lets that one thing through once', r[0] === 2 && r[1] === true && r[2] === true && r[3].go === true && r[3].by === 'Una Team' && !r[4].go && !!r[4].asked, J(r));
+  r = [(await inHere('OWN', 'select admin_staff_ask($1, false, $2)', [q.waiting[1].id, 'no'])).error, (await inHere('OWN', 'select admin_staff_ask($1, false, $2)', [q.waiting[1].id, 'They have had it already.'])).ok, await ask('FIN', 2)];
+  ok('two people: a no says why', r[0] === 'reason_needed' && r[1] === false && r[2].no === 'They have had it already.' && r[2].by === 'Olive Team', J(r));
+  await c.query(`update staff_asks set asked_at = asked_at - interval '25 hours', answered_at = answered_at - interval '25 hours'`);
+  r = [await ask('FIN', 2), (await inHere('OWN', 'select admin_staff_asks()')).waiting.length];
+  ok('two people: and a day later it is asked again', !!r[0].asked && r[1] === 1, J(r));
+  r = [await ask('OWN', 3, '{}', T.TWO)];
+  ok("two people: never whoever it's about; with nobody else, it's done and the whole team's told", r[0].alone === true && /Done by one person/.test(await said(T.TWO)) && /Done by one person/.test(await said(T.FIN)), J(r));
+  const money = (k, about, n) => svc('select staff_money_look($1, $2, $3, $4, 200)', [T[k], 'balance-adjust', about, n]);
+  r = [await money('FIN', T.MEM, 150), await money('FIN', T.MEM, 150), await money('OWN', T.MEM, 150), await money('FIN', T.BID, 150)];
+  for (let i = 0; i < 11; i++) r.push(await money('FIN', null, 150));
+  ok('two people: nor by doing it in pieces, for one member in a week, or by one person in a day', r[0] === null && r[1] === null && Number(r[2].member) === 450 && r[3] === null && r.slice(4, -1).every((x) => x === null) && Number(r.at(-1).day) === 2100, J(r));
+  await c.query(`insert into balance_topups (user_id, amount, fee, total, method, status, reference) values ($1, 900, 22.5, 922.5, 'bank', 'pending', 'TU8899001'), ($1, 20, 1, 21, 'bank', 'cancelled', 'TU8899002')`, [T.MEM]);
+  r = await svc('select statement_topups($1)', [J([{ amount: 922.5, description: 'Direct credit tu-8899001 a member' }, { amount: 21, description: 'TU8899002' }, { amount: -5, description: 'TU8899001' }, { amount: 12, description: 'Interest' }])]);
+  ok("two people: what a statement would put on somebody's balance is known before it's uploaded", r.length === 1 && r[0].ref === 'TU8899001' && Number(r[0].amount) === 922.5 && r[0].about === T.MEM, J(r));
+
+  // ---- who looked at whom
+  const look = (k, kind, about, what = null) => svc('select staff_look($1, $2, $3, $4, $5)', [T[k], kind, about, 'users', what]);
+  r = [await look('SUP', 'people', T.MEM), await look('SUP', 'detail', T.MEM, 'mobile')];
+  await c.query(`insert into staff_looks (staff, kind, about, page) select $1, 'people', gen_random_uuid(), 'users' from generate_series(1, 99)`, [T.SUP]);
+  r.push(await look('SUP', 'people', T.BID), await look('SUP', 'people', T.BID));
+  ok("looks: kept, up to a limit nobody's job gets near, and the owners are told once", J(r) === J([true, true, false, false]) && ((await said(T.OWN)).match(/Sue Team has looked at a lot of members/g) ?? []).length === 1, J(r));
+  q = [await inHere('OWN', 'select admin_staff_looks($1)', [T.MEM]), await inHere('FIN', 'select admin_staff_looks($1)', [T.MEM]), (await inHere('FIN', 'select admin_staff_looks(null)')).error, await inHere('OWN', 'select admin_staff_looks(null)')];
+  ok("looks: an owner sees who's looked at somebody; nobody else does", q[0].length === 2 && q[0].every((x) => x.who === 'Sue Team') && J(q[1]) === '[]' && /only an owner/.test(q[2]) && q[3].people.some((x) => x.who === 'Sue Team' && x.month >= 101), J(q).slice(0, 600));
+  r = [await c.query('delete from staff_looks where staff = $1', [T.SUP]).catch((e) => e.message), await c.query(`update staff_looks set about = null where staff = $1`, [T.SUP]).catch((e) => e.message)];
+  ok('looks: they can never be changed, nor taken out before their year is up', r.every((x) => typeof x === 'string'), J(r));
+  r = [(await as('A', 'select admin_detail($1, $2)', [T.MEM, 'email'])).error, await inHere('OWN', 'select admin_detail($1, $2)', [T.MEM, 'email']), await inHere('OWN', 'select admin_detail($1, $2)', [T.MEM, 'password'])];
+  ok('details: one thing at a time, to our team only', r[0] === 'not_admin' && r[1] === 'mem.182@x.example' && r[2] === null, J(r));
+
+  // ---- what nobody here can see
+  await c.query(`insert into lots (id, status, title, category, state, start_price, seller_id, method, starts_at, ends_at, published_at, fees) values (18200, 'draft', 'A ute with a secret', 'cars', 'QLD', 100, $1, 'auction', now(), now() + interval '3 days', now(), '{"pay_mode": "direct"}')`, [T.MEM]);
+  await c.query('alter table lots disable trigger user; alter table bids disable trigger user; alter table max_bids disable trigger user');
+  await c.query(`insert into lot_private (lot_id, reserve_price) values (18200, 4321) on conflict (lot_id) do update set reserve_price = 4321`);
+  await c.query(`update lots set status = 'live', current_bid = 300, bid_count = 2, leader_id = $1 where id = 18200`, [T.BID]);
+  await c.query(`insert into max_bids (lot_id, bidder_id, max_amount) values (18200, $1, 9876)`, [T.BID]);
+  await c.query(`insert into bids (lot_id, bidder_id, amount) values (18200, $1, 250), (18200, $1, 300)`, [T.BID]);
+  r = [J(await inHere('OWN', 'select admin_listing(18200)')), J(await inHere('OWN', 'select admin_member($1)', [T.BID]))];
+  q = JSON.parse(r[0]);
+  ok("never: what somebody would go to, or a live auction's reserve, whoever asks", !r.some((x) => x.includes('9876') || x.includes('4321')) && q.private.reserve_hidden === true && Number(q.bidders[0].bid) === 300 && Number(JSON.parse(r[1]).bids[0].bid) === 300, r[0].slice(0, 400));
+  await c.query(`update lots set status = 'passed' where id = 18200`);
+  ok("never: and once it's closed, the reserve is there for a question about it", Number((await inHere('OWN', 'select admin_listing(18200)')).private.reserve_price) === 4321);
+  await c.query('delete from bids where lot_id = 18200; delete from max_bids where lot_id = 18200; delete from lot_private where lot_id = 18200; delete from lots where id = 18200');
+  await c.query('alter table lots enable trigger user; alter table lots enable always trigger zz_lots_live; alter table bids enable trigger user; alter table max_bids enable trigger user');
+
+  // ---- off the team
+  await c.query(`delete from staff_members where user_id = $1`, [T.FIN]);
+  r = [await one('select count(*)::int from staff_keys where user_id = $1 and ended_at is null', [T.FIN]), await one('select staff_at is null and staff_key is null from signin.sessions where id = $1', [S.FIN]), await one('select count(*)::int from staff_had where user_id = $1', [T.FIN])];
+  ok("gone: their passkeys open nothing from that moment, and it's known they could have been the second person", J(r) === J([0, true, 1]), J(r));
+  await c.query(`update staff_asks set asked_at = now() - interval '3 years'; update staff_had set at = now() - interval '31 days'`);
+  r = await svc('select staff_prune()');
+  ok('tidied: looks after a year, and what was asked after two', r.asks >= 4 && r.looks === 0 && (await one('select count(*)::int from staff_had')) === 0, J(r));
+
+  for (const x of owners) await c.query(`update staff_members set roles = $2 where user_id = $1`, [x.user_id, x.roles]);
+  await c.query(`delete from balance_topups where user_id = $1`, [T.MEM]);
+  await c.query('alter table staff_looks disable trigger user; truncate staff_looks, staff_asks, staff_money, staff_had; alter table staff_looks enable trigger user');
+  await c.query('delete from staff_keys');
+  for (const id of Object.values(T)) { await c.query(`update profiles set role = 'buyer' where id = $1`, [id]); await c.query('delete from staff_members where user_id = $1', [id]); await svc('select signin.delete_user($1)', [id]); }
+}
+
+// ---------- what we keep (migration 183): sealed, only as long as it's needed, and the page that says so held to every table there is ----------
+{
+  let r; let q;
+  const J = JSON.stringify;
+  const one = async (sql, params = []) => Object.values((await c.query(sql, params)).rows[0] ?? {})[0];
+  const got = (x) => (x.error ? { error: x.error } : Object.values(x.rows[0] ?? {})[0]);
+  const svc = async (sql, params = []) => got(await as('service', sql, params));
+  const T = { SEL: 'a1830000-0000-4000-8000-000000000001', BUY: 'a1830000-0000-4000-8000-000000000002', TWO: 'a1830000-0000-4000-8000-000000000003', BAN: 'a1830000-0000-4000-8000-000000000004', GONE: 'a1830000-0000-4000-8000-000000000005' };
+  for (const [k, id] of Object.entries(T)) { U[id] = id; await c.query('insert into auth.users (id, email) values ($1, $2)', [id, `${k.toLowerCase()}.183@x.example`]); }
+  const key = 'ab'.repeat(32);
+  // as the API asks: the key for its marks given for as long as the call takes
+  const withKey = async (sql, params = []) => {
+    await c.query('begin');
+    try {
+      await c.query('set local role service_role');
+      await c.query(`select set_config('request.jwt.claims', '{"role": "service_role"}', true), set_config('tyrebiter.marks', $1, true)`, [key]);
+      const res = await c.query(sql, params);
+      await c.query('commit');
+      return Object.values(res.rows[0] ?? {})[0];
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+  const sealed = (m, last = '678', name = 'deadbeef') => `s:${m.repeat(32)}:${name}.${'A'.repeat(50)}:${last}`;
+  const said = async (id) => (await c.query(`select string_agg(title || ' ' || body, ' | ' order by created_at desc) s from notifications where user_id = $1`, [id])).rows[0].s ?? '';
+
+  // ---- every table there is, on docs/what-we-keep.md once, saying how long and what takes it away
+  const doc = fs.readFileSync(new URL('../../docs/what-we-keep.md', import.meta.url), 'utf8');
+  const tables = (await c.query(`select c.oid, case when n.nspname = 'public' then c.relname else n.nspname || '.' || c.relname end as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where c.relkind in ('r', 'p') and n.nspname in ('public', 'signin') order by 2`)).rows;
+  const ticks = (s) => [...s.matchAll(/`([a-z_]+(?:\.[a-z_]+)?)`/g)].map((m) => m[1]);
+  const rows = doc.split('\n').filter((l) => /^\| .+ \| `/.test(l)).map((l) => l.split(' | ')).map(([what, where, long]) => ({ what: what.slice(2), where: ticks(where), long }));
+  const plain = (head) => ticks(doc.split(`\n## ${head}\n`)[1].split('\n\n').find((p) => p.startsWith('`')));
+  const nobody = plain('About nobody'); const off = plain('Switched off');
+  const listed = [...rows.flatMap((x) => x.where), ...nobody, ...off];
+  ok('what we keep: every table there is is on the page, once', J([...listed].sort()) === J(tables.map((t) => t.name).sort()),
+    J({ missing: tables.filter((t) => !listed.includes(t.name)).map((t) => t.name), twice: listed.filter((n, i) => listed.indexOf(n) !== i), gone: listed.filter((n) => !tables.some((t) => t.name === n)) }));
+  // what takes it away is there, and it's that table it takes it from (or one that takes it with it)
+  q = [];
+  for (const x of rows) for (const f of [...(x.long ?? '').matchAll(/`((?:[a-z]+\.)?[a-z_]+)\(\)`/g)].map((m) => m[1])) {
+    const name = f.split('.').pop();
+    const src = await one(`select string_agg(pg_get_functiondef(p.oid), ' ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname = $1 and n.nspname in ('public', 'signin')`, [name]);
+    if (!src || (!x.where.some((t) => src.includes(t.split('.').pop())) && name !== 'delete_user')) q.push(`${f}: ${x.what}`);
+  }
+  ok('what we keep: and everything it says takes something away does', q.length === 0, J(q));
+  // nothing that's about somebody says it's about nobody
+  const aboutUs = /(^|_)by$|^(actor|staff_id|made_by|owner|extension_id)$/;
+  r = (await c.query(`select case when n.nspname = 'public' then c.relname else n.nspname || '.' || c.relname end as t, a.attname from pg_constraint k join pg_class c on c.oid = k.conrelid join pg_namespace n on n.oid = c.relnamespace
+      join pg_attribute a on a.attrelid = k.conrelid and a.attnum = any (k.conkey) join pg_class r on r.oid = k.confrelid join pg_namespace rn on rn.oid = r.relnamespace
+      where k.contype = 'f' and ((rn.nspname = 'public' and r.relname = 'profiles') or (rn.nspname = 'auth' and r.relname = 'users') or (rn.nspname = 'signin' and r.relname = 'accounts'))
+    union select case when table_schema = 'public' then table_name else table_schema || '.' || table_name end, column_name from information_schema.columns
+      where table_schema in ('public', 'signin') and column_name ~ '^(user_id|member|seller_id|buyer_id|bidder_id|owner_id|email|mobile|phone|first_name|last_name|street|dob|ip|user_agent|plate|vin|account_number|payid)$'`)).rows
+    .filter((x) => nobody.includes(x.t) && !aboutUs.test(x.attname)).map((x) => `${x.t}.${x.attname}`);
+  ok("what we keep: nothing about a person is listed as being about nobody", J(r.sort()) === J(['live_lots.seller_id']), J(r));
+
+  // ---- what's most private, sealed: and sealing it isn't changing it
+  const account = async (id) => (await c.query('select account_number, payid, changed_at, put_back_at from seller_bank where seller_id = $1', [id])).rows[0];
+  await c.query(`insert into seller_bank (seller_id, account_name, bsb, account_number, payid) values ($1, 'Sel Seller', '062000', '12345678', 'sel@x.example')`, [T.SEL]);
+  const before = await account(T.SEL);
+  r = await svc('select kept_to_seal(50)');
+  q = r.banks.find((b) => b.whose === T.SEL);
+  ok('sealing: what was there in plain is found', q?.account === '12345678' && q.payid === 'sel@x.example' && q.bsb === '062000', J(r.banks));
+  const mine = sealed('1'); const payid = `s:${'2'.repeat(32)}:deadbeef.${'B'.repeat(50)}:`;
+  r = await svc('select kept_seal($1)', [J({ banks: [{ id: T.SEL, was: '12345678', payid_was: 'sel@x.example', account: mine, payid }] })]);
+  q = await account(T.SEL);
+  ok("sealing: it's sealed, and nobody's told it's changed", r === 1 && q.account_number === mine && q.payid === payid && J(q.changed_at) === J(before.changed_at) && q.put_back_at === null
+    && (await one('select count(*)::int from seller_bank_was where seller_id = $1', [T.SEL])) === 1, J([r, q]));
+  r = [await svc('select kept_seal($1)', [J({ banks: [{ id: T.SEL, was: '12345678', payid_was: 'sel@x.example', account: sealed('3'), payid }] })]), (await account(T.SEL)).account_number === mine];
+  ok('sealing: only what it still is', J(r) === J([0, true]), J(r));
+  r = [(await svc('select kept_to_seal(50)')).banks.some((b) => b.whose === T.SEL), (await svc(`select kept_to_seal(50, 'deadbeef')`)).banks.some((b) => b.whose === T.SEL),
+    (await svc(`select kept_to_seal(50, 'cafecafe')`)).banks.some((b) => b.whose === T.SEL)];
+  ok("sealing: done once it's done, and again only for a new key", J(r) === J([false, false, true]), J(r));
+  for (const bad of ['12345678;drop', 's:zz:deadbeef.AAAA:678', `s:${'1'.repeat(32)}:deadbeef.${'A'.repeat(50)}:12345678`]) {
+    r = await c.query('update seller_bank set account_number = $2 where seller_id = $1', [T.SEL, bad]).then(() => 'taken', (e) => e.message);
+    ok('sealing: nothing else fits where an account number goes', /check constraint/.test(r), `${bad}: ${r}`);
+  }
+  ok('sealing: two accounts are the same by their marks, sealed or worn down', (await one('select bank_key($1, $2)', ['062000', mine])) === '1'.repeat(32) && (await one(`select bank_key('062000', $1)`, [`x:${'1'.repeat(32)}::678`])) === '1'.repeat(32)
+    && (await one(`select bank_key('062-000', '012345678')`)) === '062000:12345678');
+
+  // ---- a seller's account changes while somebody's still to pay, and it's put back
+  await c.query('set session_replication_role = replica');
+  const LOT = Number(await one(`insert into lots (title, category, collect_from, status, seller_id, state, method, pay_methods, ends_at) values ('Tow bar 183', 'car-parts', 'seller', 'sold', $1, 'QLD', 'auction', '{bank}', now()) returning id`, [T.SEL]));
+  const sale = (status = 'deposit_paid', buyer = T.BUY, days = 0) => one(`insert into invoices (lot_id, buyer_id, sold_via, price, premium, gst, admin_fee, subtotal, mode, card_amount, surcharge, balance_due, total, status, pay_method, created_at, ship_to)
+    values ($1, $2, 'auction', 100, 0, 0, 0, 100, 'card', 0, 0, 100, 100, $3, 'direct', now() - make_interval(days => $4), '{"name": "Bea", "line1": "1 Test Street"}') returning id`, [LOT, buyer, status, days]);
+  const INV = await sale();
+  await c.query('set session_replication_role = origin');
+  const pay = async (who) => got(await as(who, 'select sale_contacts($1)', [INV]))?.pay;
+  await c.query(`update seller_bank set changed_at = now() - interval '9 days' where seller_id = $1`, [T.SEL]);
+  await c.query(`update seller_bank_was set at = now() - interval '9 days' where seller_id = $1`, [T.SEL]);
+  await c.query(`update invoices set created_at = now() - interval '2 days' where id = $1`, [INV]);
+  r = [await pay(T.BUY), await pay('ADM')];
+  ok('paying: the buyer sees where, as it is since before they bought it; our own team never does', r[0]?.account_number === mine && r[0].changed_day === null && r[0].put_back === false && r[1] === null, J(r));
+  const changed = sealed('4', '999');
+  await c.query(`update seller_bank set bsb = '082001', account_number = $2, account_name = 'A Thief' where seller_id = $1`, [T.SEL, changed]);
+  r = [await pay(T.BUY), await said(T.BUY)];
+  ok("paying: changed while they're still to pay, they're told to ring first, and the page says which day", r[0]?.account_number === changed && /^\d{4}-\d\d-\d\d$/.test(r[0].changed_day ?? '') && /Check before you pay: where you pay for the Tow bar 183 has changed/.test(r[1]), J(r));
+  r = [await one('select seller_bank_back($1, now() - interval \'1 hour\')', [T.SEL]), await pay(T.BUY), await said(T.BUY), await one('select seller_bank_back($1, now() - interval \'1 hour\')', [T.SEL])];
+  ok("paying: put back to what it was, the buyer's told not to pay the other, and it's only done once", r[0] === 1 && r[1]?.account_number === mine && r[1].put_back === true && /Stop: don't pay the account you were shown for the Tow bar 183/.test(r[2]) && r[3] === null, J(r));
+  r = (await as(T.BUY, 'select * from seller_bank_was')).error;
+  ok("paying: what it was before is nobody's to read", /permission denied/.test(r ?? ''), r);
+
+  // ---- a cash-out
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', 100, 'test')`, [T.SEL]);
+  r = got(await as(T.SEL, `select cash_out(20, 'Sel Seller', '062-000', $1)`, [mine]));
+  q = (await c.query('select * from balance_withdrawals where id = $1', [r.id])).rows[0];
+  ok("cash-out: kept sealed, and the member sees its last three digits", q?.account_number === mine && Number(r.payout) === 20 - Number(r.fee) && got(await as(T.SEL, 'select my_balance()')).withdrawals[0].account === '•••678', J([r, q]));
+  const OUT = r.id;
+  await c.query(`update balance_withdrawals set wait_until = now() + interval '2 days', wait_why = 'reset' where id = $1`, [OUT]);
+  r = [got(await as(T.SEL, 'select my_balance()')).withdrawals[0], got(await as('ADM', 'select balance_totals()')).withdrawals_open.find((w) => Number(w.id) === Number(OUT))];
+  ok('cash-out: both are told how long it waits and why, and neither has the whole number', !!r[0].wait_until && r[0].wait_why === 'reset' && r[0].held === false && !!r[1]?.wait_until && r[1].account === '•••678' && !J(r).includes(mine), J(r));
+  r = await c.query(`update balance_withdrawals set status = 'paid', paid_at = now() where id = $1`, [OUT]).then(() => 'paid', (e) => e.message);
+  ok("cash-out: nobody can pay it until then", /^withdrawal_waiting:/.test(r), r);
+  r = [got(await as(T.TWO, `select request_withdrawal(20, 'Two', '062000', '12345678')`)).error, got(await as(T.SEL, `select request_withdrawal(20, 'Sel', '062000', '1234 5678')`)).error];
+  ok("cash-out: the version before's way in still says what it did", /^withdrawal_over/.test(r[0]) && r[1] === 'withdrawal_open', J(r));
+
+  // ---- a date of birth: asked for, and not kept
+  await c.query(`update profiles set first_name = 'Ban', last_name = 'Dodger' where id = any ($1)`, [[T.BAN, T.TWO]]);
+  const mark = (n) => String(n).repeat(32);
+  r = [await withKey('select member_age($1, $2, $3, $4, $5)', [T.BAN, mark(5), '1980-02-03', 'Ban', 'Dodger']), await withKey('select member_age($1, $2, $3, $4, $5)', [T.BAN, mark(5), '1980-02-03', 'Ban', 'Dodger']),
+    await withKey('select member_age($1, $2, $3, $4, $5)', [T.BAN, mark(6), '1980-02-04', 'Ban', 'Dodger'])];
+  q = (await c.query(`select hash, source from identity_keys where user_id = $1 and kind = 'person'`, [T.BAN])).rows;
+  ok("a date of birth: once it's given it's held to, and all that's kept is a mark of it", J(r) === J(['ok', 'ok', 'other']) && q.length === 1 && /^k[0-9a-f]{64}$/.test(q[0].hash) && (await one('select dob from profiles where id = $1', [T.BAN])) === null, J([r, q]));
+  await c.query(`update profiles set dob = '1971-07-08' where id = $1`, [T.GONE]);
+  r = (await svc('select kept_to_seal(50)')).birthdays.find((b) => b.whose === T.GONE);
+  q = await svc('select kept_seal($1)', [J({ birthdays: [{ whose: T.GONE, day: '1971-07-08', mark: mark(7) }] })]);
+  ok("a date of birth: one that was kept is a mark, and it's gone", r?.day === '1971-07-08' && q === 1 && (await one('select dob from profiles where id = $1', [T.GONE])) === null && (await one('select mark from member_ages where user_id = $1', [T.GONE])) === mark(7), J([r, q]));
+  // somebody we've closed, back with another account: the same name and birthday, once their ID's checked
+  r = got(await as('service', `select ban_member($1, 'Never paid for what they won')`, [T.BAN]));
+  await c.query(`update identity_keys set hash = hash where user_id = $1`, [T.BAN]);
+  q = await withKey('select member_age($1, $2, $3, $4, $5)', [T.TWO, mark(8), '1980-02-03', 'Ban', 'Dodger']);
+  await c.query(`update profiles set id_status = 'verified' where id = $1`, [T.TWO]);
+  q = [q, (await c.query('select suspended, suspended_reason from profiles where id = $1', [T.TWO])).rows[0]];
+  ok("a date of birth: somebody we've closed is still known by it, though we don't have it", q[0] === 'ok' && q[1].suspended === true && /^Matches an account closed for: Never paid/.test(q[1].suspended_reason), J([r, q]));
+
+  // ---- the marks: made with a key that's never here
+  await c.query(`insert into identity_keys (user_id, kind, hash, source) values ($1, 'mobile', $2, 'profile')`, [T.GONE, 'c'.repeat(64)]);
+  r = [await svc('select identity_marks_keyed()'), Number(await withKey('select identity_marks_keyed()')) > 0, await one(`select hash from identity_keys where user_id = $1 and kind = 'mobile'`, [T.GONE]), await one(`select count(*)::int from identity_keys where hash !~ '^k'`),
+    await one(`select count(*)::int from banned_identities where hash !~ '^k'`)];
+  ok('the marks: any made without the key are made again with it', r[0] === 0 && r[1] === true && /^k[0-9a-f]{64}$/.test(r[2]) && r[3] === 0 && r[4] === 0, J(r));
+  r = [await withKey(`select identity_hash('mobile', '400000183')`), await withKey(`select identity_hash('mobile', '400000183')`), await svc(`select identity_hash('mobile', '400000183')`)];
+  ok('the marks: the same thing always has the same one, and without the key nobody can make it', r[0] === r[1] && /^k/.test(r[0]) && /^[0-9a-f]{64}$/.test(r[2]) && !r[0].includes(r[2]), J(r));
+
+  // ---- and nothing's kept longer than it's needed
+  await c.query('set session_replication_role = replica');
+  await c.query(`update balance_withdrawals set status = 'paid', paid_at = now() - interval '91 days', wait_until = null where id = $1`, [OUT]);
+  await c.query(`insert into outbox (user_id, channel, to_addr, kind, title, body, link, dedupe_key, status, created_at) values ($1, 'email', 'sel.183@x.example', 'account', 'Old', 'Hello Sel', '/x', 'old-183', 'sent', now() - interval '91 days'),
+    ($1, 'email', 'sel.183@x.example', 'account', 'New', 'Hello again', '/x', 'new-183', 'sent', now() - interval '89 days')`, [T.SEL]);
+  await c.query(`insert into notifications (user_id, kind, title, body, created_at) values ($1, 'account', 'Old', 'x', now() - interval '13 months'), ($1, 'account', 'New', 'x', now())`, [T.GONE]);
+  await c.query(`insert into lot_calls (lot_id, member, day, created_at) values ($1, $2, '2025-01-01', now() - interval '13 months'), ($1, $2, current_date, now())`, [LOT, T.TWO]);
+  await c.query(`insert into lot_private (lot_id, seller_address, pickup_notes, reserve_price) values ($1, '1 Pick Up Lane', 'Ring the bell', 50) on conflict (lot_id) do update set seller_address = excluded.seller_address, pickup_notes = excluded.pickup_notes, reserve_price = 50`, [LOT]);
+  await c.query(`insert into contact_messages (name, email, topic, message, status, created_at) values ('Old', 'o@x.example', 'Something else', 'An old one of these', 'done', now() - interval '25 months'), ('Waiting', 'w@x.example', 'Something else', 'One nobody has answered', 'new', now() - interval '25 months')`);
+  const GONE12 = await sale('paid', T.BUY, 400); const OPEN12 = await sale('deposit_paid', T.BUY, 400); const LAST = await sale('paid', T.BUY, 200);
+  await c.query('set session_replication_role = origin');
+  await c.query(`update lots set ends_at = now() - interval '11 months' where id = $1`, [LOT]);
+  r = await svc('select kept_prune()');
+  ok("no longer than it's needed: an address while it might still be", !r.error && (await one('select seller_address from lot_private where lot_id = $1', [LOT])) === '1 Pick Up Lane', J(r));
+  await c.query(`update lots set ends_at = now() - interval '13 months' where id = $1`, [LOT]);
+  r = await svc('select kept_prune()');
+  q = { out: await one('select account_number from balance_withdrawals where id = $1', [OUT]), mail: (await c.query(`select dedupe_key, to_addr, title, body, link from outbox where dedupe_key in ('old-183', 'new-183') order by 1`)).rows,
+    notes: (await c.query('select title from notifications where user_id = $1', [T.GONE])).rows.map((x) => x.title), calls: await one('select count(*)::int from lot_calls where member = $1', [T.TWO]),
+    place: (await c.query('select seller_address, pickup_notes, reserve_price::int as reserve from lot_private where lot_id = $1', [LOT])).rows[0], wrote: (await c.query(`select name from contact_messages where email in ('o@x.example', 'w@x.example')`)).rows.map((x) => x.name),
+    sent: (await c.query('select id, ship_to is null as gone from invoices where id = any ($1)', [[GONE12, OPEN12, LAST]])).rows.reduce((o, x) => ({ ...o, [x.id]: x.gone }), {}) };
+  ok("no longer than it's needed: where a cash-out went is its last three digits 90 days on, and still the same account if it's ever used again", q.out === `x:${'1'.repeat(32)}::678` && got(await as(T.SEL, 'select my_balance()')).withdrawals[0].account === '•••678', J(q.out));
+  ok('no longer: what a message said goes, and that it went stays', J(q.mail) === J([{ dedupe_key: 'new-183', to_addr: 'sel.183@x.example', title: 'New', body: 'Hello again', link: '/x' }, { dedupe_key: 'old-183', to_addr: '', title: '', body: '', link: null }]), J(q.mail));
+  ok('no longer: old alerts, and who rang whom', J(q.notes) === J(['New']) && q.calls === 1, J([q.notes, q.calls]));
+  ok('no longer: where it was picked up from and sent to, a year on, but never one still going', q.place.seller_address === null && q.place.pickup_notes === null && q.place.reserve === 50 && q.sent[GONE12] === true && q.sent[OPEN12] === false && q.sent[LAST] === false, J([q.place, q.sent]));
+  ok("no longer: what people wrote to us, once it's been answered", J(q.wrote) === J(['Waiting']), J(q.wrote));
+  r = [await c.query(`delete from admin_audit where id = (select max(id) from admin_audit)`).then(() => 'gone', (e) => e.message)];
+  await c.query(`insert into admin_audit (at, action, outcome) values (now() - interval '7 years 1 day', 'test-183', 'ok')`);
+  await svc('select kept_prune()');
+  r.push(await one(`select count(*)::int from admin_audit where action = 'test-183'`));
+  ok("no longer: our own team's record, 7 years, and nobody takes anything out of it sooner", r[0] === 'admin_audit_is_append_only' && r[1] === 0, J(r));
+
+  // ---- an account that's deleted takes the rest with it, there and then
+  await c.query(`update invoices set ship_to = '{"name": "Bea"}' where id = $1`, [LAST]);
+  await c.query('set session_replication_role = replica');
+  await c.query(`update invoices set status = 'paid' where buyer_id = $1`, [T.BUY]);
+  await c.query(`insert into outbox (user_id, channel, to_addr, kind, title, body, dedupe_key, status) values ($1, 'email', 'buy.183@x.example', 'account', 'Hi', 'Hello Bea', 'buy-183', 'sent')`, [T.BUY]);
+  await c.query('set session_replication_role = origin');
+  await c.query('update profiles set deleted_at = now() where id = any ($1)', [[T.BUY, T.SEL]]);
+  r = [await one('select count(*)::int from invoices where buyer_id = $1 and ship_to is not null', [T.BUY]), await one(`select to_addr || body from outbox where dedupe_key = 'buy-183'`), await one('select count(*)::int from seller_bank_was where seller_id = $1', [T.SEL]),
+    await one('select count(*)::int from member_ages where user_id = any ($1)', [[T.BUY, T.SEL]])];
+  ok("deleted: where things were sent, what we'd written and the account it was paid into before go there and then", J(r) === J([0, '', 0, 0]), J(r));
+
+  // ---- none of it is anybody else's to ask for
+  r = [];
+  for (const [f, n] of [['kept_to_seal(5)', 1], ["kept_seal('{}')", 1], ['kept_prune()', 1], ['identity_marks_keyed()', 1], [`identity_marked('${'c'.repeat(64)}')`, 1], [`member_age('${T.TWO}', '${mark(1)}', '1990-01-01', 'A', 'B')`, 1], [`seller_bank_back('${T.TWO}', now())`, 1]])
+    for (const who of ['anon', T.TWO]) if (!/permission denied/.test((await as(who, `select ${f}`)).error ?? '')) r.push(`${who} ${f} ${n}`);
+  for (const t of ['member_ages', 'seller_bank_was', 'account_locks']) for (const who of ['anon', T.TWO]) if (!/permission denied/.test((await as(who, `select * from ${t}`)).error ?? '')) r.push(`${who} ${t}`);
+  ok("what we keep: it's the server's alone", r.length === 0, J(r));
+}
+
+
+// ---------- alarms, and every door with one press (migration 184): what wakes somebody, what each door stops, one account locked, and what's there to be found ----------
+{
+  let r; let q;
+  const J = JSON.stringify;
+  const one = async (sql, params = []) => Object.values((await c.query(sql, params)).rows[0] ?? {})[0];
+  const got = (x) => (x.error ? { error: x.error } : Object.values(x.rows[0] ?? {})[0]);
+  const svc = async (sql, params = []) => got(await as('service', sql, params));
+  const T = { OWN: 'a1840000-0000-4000-8000-000000000001', SAF: 'a1840000-0000-4000-8000-000000000002', FIN: 'a1840000-0000-4000-8000-000000000003', TEC: 'a1840000-0000-4000-8000-000000000004',
+    MIA: 'a1840000-0000-4000-8000-000000000005', BEN: 'a1840000-0000-4000-8000-000000000006', CAL: 'a1840000-0000-4000-8000-000000000007' };
+  const team = (await c.query(`select user_id, roles from staff_members`)).rows;
+  await c.query(`update staff_members set roles = '{marketing}'`); // (whoever the tests above left on the team has nothing to do with this)
+  for (const [k, id] of Object.entries(T)) { U[id] = id; await c.query('insert into auth.users (id, email) values ($1, $2)', [id, `${k.toLowerCase()}.184@x.example`]); }
+  for (const [id, name, roles] of [[T.OWN, 'Olive', '{owner}'], [T.SAF, 'Sami', '{safety}'], [T.FIN, 'Fay', '{finance}'], [T.TEC, 'Ty', '{tech}']]) {
+    await c.query(`update profiles set role = 'admin', first_name = $2, last_name = 'Door' where id = $1`, [id, name]);
+    await c.query(`insert into staff_members (user_id, roles) values ($1, $2::text[]) on conflict (user_id) do update set roles = excluded.roles`, [id, roles]);
+  }
+  await c.query(`update staff_members set added_at = now() - interval '9 days', roles_at = null where user_id = any($1)`, [Object.values(T)]);
+  const S = {};
+  const logIn = async (k) => one(`insert into signin.sessions (user_id, aal, amr, stamp, ends_at) select $1, 'aal2', '[]', stamp, now() + interval '30 days' from signin.accounts where user_id = $1 returning id`, [T[k]]);
+  for (const [k, id] of Object.entries(T)) {
+    await c.query(`insert into signin.accounts (user_id, email, password_hash, email_confirmed_at) values ($1, $2, '$2a$10$abcdefghijklmnopqrstuuJ4RkqXBnF0mWbsl4Y4lD5uPTIhkJ5cS', now())`, [id, `${k.toLowerCase()}.184@x.example`]);
+    S[k] = await logIn(k);
+  }
+  for (const k of ['OWN', 'SAF', 'FIN', 'TEC']) {
+    await c.query(`insert into signin.factors (user_id, kind, name, credential_id, passkey, verified_at) values ($1, 'passkey', $2, $3, '{}', now())`, [T[k], k, Buffer.from(`${k} 184`)]);
+    await c.query(`insert into staff_keys (user_id, factor, name, ok_at, ok_by, used_at) select user_id, id, name, now() - interval '9 days', $2, now() from signin.factors where user_id = $1`, [T[k], T.OWN]);
+  }
+  const touch = (k) => svc('select staff_touch($1, $2, $3, $4, $5)', [T[k], S[k], Buffer.from(`${k} 184`), 'Chrome on Mac', 'QLD']);
+  for (const k of ['OWN', 'SAF', 'FIN', 'TEC']) await touch(k);
+  const inHere = async (k, sql, params = []) => {
+    await c.query('begin');
+    try {
+      await c.query('set local role authenticated');
+      await c.query(`select set_config('request.jwt.claims', $1, true), set_config('tyrebiter.staff', $2, true)`, [J({ sub: T[k], role: 'authenticated', aal: 'aal2', session_id: S[k] }), T[k]]);
+      const res = await c.query(sql, params);
+      await c.query('commit');
+      return Object.values(res.rows[0] ?? {})[0];
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+  const door = (k, which, open, why = 'We are looking into something.') => inHere(k, 'select admin_door($1, $2, $3)', [which, open, why]);
+  const said = async (id) => (await c.query(`select string_agg(title || ' ' || body, ' | ' order by created_at desc) s from notifications where user_id = $1`, [id])).rows[0].s ?? '';
+  const openAlarms = async () => (await c.query(`select key, level, times, facts from security_alarms where closed_at is null order by key`)).rows;
+
+  // ---- alarms (what the tests before these set off, and the accounts they locked, out of the way)
+  await c.query('delete from security_alarms');
+  await c.query('delete from signin.guess_minutes');
+  await c.query(`update account_locks set seen_at = now(), seen_note = 'from before' where seen_at is null`);
+  const ring = (key, level = 'now', count = null) => svc('select security_alarm($1, $2, $3, $4, $5, $6)', [key, level, 'Something nobody should have touched', 'What it means.', '{}', count]);
+  const first = await ring('decoy.test');
+  r = [first > 0, (await ring('decoy.test')) === first, (await ring('other.test', 'look')) > 0, (await ring('other.test', 'now')) > 0, J((await openAlarms()).map((a) => [a.key, a.level, a.times]))];
+  ok("alarms: one of a kind is open at a time, counted as it goes off again, and it only ever gets more urgent", J(r) === J([true, true, true, true, J([['decoy.test', 'now', 2], ['other.test', 'now', 2]])]), J(r));
+  r = [(await as('A', `select security_alarm('a.b.c', 'now', 'Hello there')`)).error, (await as('anon', 'select * from security_alarms')).error, (await as('A', 'select admin_alarms()')).error, (await inHere('FIN', 'select admin_alarm_close($1, $2)', [first, 'me'])).error];
+  ok("alarms: nobody rings one, reads them or says what one was but our team, and never without a reason", /permission denied/.test(r[0]) && /permission denied/.test(r[1]) && r[2] === 'not_admin' && r[3] === 'reason_needed', J(r));
+  r = await inHere('SAF', 'select admin_alarm_close($1, $2)', [first, '  It was Olive,   trying it out. ']);
+  ok('alarms: what it was is kept with who said so', r.open.length === 1 && r.closed[0].note === 'It was Olive, trying it out.' && r.closed[0].closed_by === 'Sami Door' && r.closed[0].times === 2
+    && /already said what that was/.test((await inHere('SAF', 'select admin_alarm_close($1, $2)', [first, 'Once more.'])).error), J(r.closed));
+  await inHere('SAF', 'select admin_alarm_close((select id from security_alarms where key = $1 and closed_at is null), $2)', ['other.test', 'Nothing to it.']);
+  const many = await ring('many.test', 'look', 4);
+  r = [(await ring('many.test', 'look', 5)) === many, await one(`select times from security_alarms where id = $1`, [many])];
+  await inHere('SAF', 'select admin_alarm_close($1, $2)', [many, 'A sale on tyres.']);
+  r.push(await ring('many.test', 'look', 9), (await ring('many.test', 'look', 10)) > many);
+  ok('alarms: something that goes on being so is one alarm, and once explained is not said again that day until there is twice as much of it', J(r) === J([true, 1, null, true]), J(r));
+  await c.query(`update security_alarms set closed_at = now(), closed_note = 'tidied' where closed_at is null`);
+
+  // ---- the doors
+  await c.query(`delete from settings where key = 'doors'`);
+  r = [(await door('FIN', 'changes', false)).error, (await door('SAF', 'changes', false)).error, (await door('SAF', 'front', false)).error, (await door('SAF', 'cashouts', false, 'no')).error, (await door('MIA', 'cashouts', false)).error, (await door('OWN', 'everyone', true)).error];
+  ok("doors: each only by whose it is, never without why, and never one there isn't", /your role can't shut that one/.test(r[0]) && /your role can't shut that one/.test(r[1]) && /isn't a door called that/.test(r[2]) && r[3] === 'reason_needed' && r[4] === 'not_admin' && /isn't a door called that/.test(r[5]), J(r));
+  await c.query(`update profiles set authenticated_at = now() - interval '30 days', first_name = 'Mia', last_name = 'Hart' where id = $1`, [T.MIA]);
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', 500, 'for the test')`, [T.MIA]);
+  const cash = () => inHere('MIA', `select request_withdrawal(50, 'Mia Hart', '062000', '12345678')`);
+  const w = await cash();
+  const wid = await one('select id from balance_withdrawals where user_id = $1 order by id desc limit 1', [T.MIA]);
+  r = await door('FIN', 'cashouts', false, 'Somebody rang about one.');
+  q = [(await door('FIN', 'cashouts', false)).error, r.doors.find((x) => x.key === 'cashouts').shut.by, r.doors.find((x) => x.key === 'changes').shut, (await as('service', `update balance_withdrawals set status = 'paid' where id = $1`, [wid])).error,
+    (await as('service', `insert into balance_withdrawals (user_id, amount, fee, payout, account_name, bsb, account_number) select user_id, amount, fee, payout, account_name, bsb, account_number from balance_withdrawals where id = $1`, [wid])).error];
+  ok('doors: cash-outs stopped: none is asked for and none is paid, whoever asks the database', !w.error && /shut already/.test(q[0]) && q[1] === 'Fay Door' && q[2] === null && q[3] === 'cashouts_shut' && /cashouts_shut/.test(q[4]), J([w, q]));
+  r = [(await as('service', `update balance_withdrawals set status = 'cancelled' where id = $1`, [wid])).error, (await door('FIN', 'cashouts', true)).error, (await door('SAF', 'cashouts', true)).error, (await door('OWN', 'cashouts', true, 'It was nothing.')).error, (await door('OWN', 'cashouts', true)).error];
+  ok('doors: cancelling one is always fine, and only an owner opens it again', r[0] === undefined && /only an owner/.test(r[1]) && /only an owner/.test(r[2]) && r[3] === undefined && /open already/.test(r[4]), J(r));
+  ok('doors: the owners and tech are told, by whom and why, and never whoever did it', /Fay Door stopped every cash-out/.test(await said(T.OWN)) && /Why: Somebody rang about one\./.test(await said(T.TEC)) && /Olive Door let cash-outs go again/.test(await said(T.TEC))
+    && !/stopped every cash-out/.test(await said(T.FIN)) && !/let cash-outs go again/.test(await said(T.OWN)) && !/cash-out/.test(await said(T.SAF)), await said(T.TEC));
+  r = [(await c.query('select door, opened, why from security_door_log order by id')).rows.map((x) => [x.door, x.opened, x.why])];
+  ok('doors: each time is written down', J(r[0]) === J([['cashouts', false, 'Somebody rang about one.'], ['cashouts', true, 'It was nothing.']]), J(r));
+  await door('TEC', 'changes', false); await door('SAF', 'software', false); await door('SAF', 'team', false);
+  r = [J((await svc(`select signin.ended_since(now() - interval '1 minute')`)).shut.sort()), (await inHere('FIN', 'select staff_access()')).paused, (await inHere('OWN', 'select staff_access()')).access, (await inHere('OWN', 'select admin_alarms()')).doors.filter((x) => x.shut).length];
+  ok("doors: every server hears what's shut, and with our own pages shut only owners get in", J(r) === J([J(['changes', 'software', 'team']), 'shut', 'ok', 3]), J(r));
+  r = [await svc(`select doors_lately()::text`), await svc(`select doors_lately(now() + interval '2 hours')::text`)];
+  for (const d of ['changes', 'software', 'team']) await door('OWN', d, true);
+  r.push(await svc(`select doors_lately()::text`), await svc(`select doors_lately(now() + interval '2 hours')::text`), (await as('A', 'select doors_lately()')).error);
+  ok("doors: what's shut, or was within the hour, isn't something that's broken", r[0] === r[2] && /changes/.test(r[0]) && /software/.test(r[0]) && /team/.test(r[0]) && J(r[1]) === J('{changes,software,team}') && r[3] === '{}' && /permission denied/.test(r[4]), J(r));
+
+  // ---- everybody logged out
+  const token = Buffer.alloc(32, 7), next = Buffer.alloc(32, 8);
+  await c.query(`insert into signin.refresh_tokens (session_id, token_hash) values ($1, $2)`, [S.MIA, token]);
+  r = await door('SAF', 'everyone', false, 'Log-ins may have been copied.');
+  q = [(await svc(`select signin.ended_since(now() - interval '1 minute')`)), await svc('select signin.session_carry_on($1, $2, 10, null, null, false, null)', [token, next]), await one('select count(*)::int from signin.sessions where ended_at is null and user_id = any($1)', [Object.values(T)])];
+  ok('everybody out: from the moment it is pressed nothing from before is carried on, but for whoever pressed it', !r.error && !!q[0].out && q[0].keep === S.SAF && !(q[0].shut ?? []).includes('everyone') && q[1].error === 'everyoneOut' && q[2] === 7, J([r.error, q]));
+  r = [await svc('select security_log_out(3)'), await svc('select security_log_out(5000)') > 0, await svc('select security_log_out(5000)'), await one('select count(*)::int from signin.sessions where ended_at is null and user_id = any($1)', [Object.values(T)]),
+    await one(`select value -> 'everyone' ->> 'done' from settings where key = 'doors'`), await one('select ended_why from signin.sessions where id = $1', [S.MIA])];
+  ok('everybody out: written down so many at a time, and once', J(r) === J([3, true, 0, 1, 'true', 'everyone']), J(r));
+  for (const k of ['MIA', 'OWN', 'FIN', 'TEC']) S[k] = await logIn(k);
+  for (const k of ['OWN', 'FIN', 'TEC']) await touch(k);
+  ok('everybody out: whoever logs in again is in', (await inHere('OWN', 'select staff_access()')).access === 'ok' && await svc('select security_log_out(5000)') === 0, J(await inHere('OWN', 'select staff_access()')));
+
+  // ---- one account
+  await c.query(`insert into signin.devices (user_id, key_hash, name) values ($1, $2, 'Chrome on Windows')`, [T.MIA, Buffer.alloc(32, 3)]);
+  await cash();
+  r = [(await inHere('SAF', 'select admin_account_lock($1, $2)', [T.MIA, ''])).error, (await inHere('SAF', 'select admin_account_lock($1, $2)', [T.FIN, 'She rang.'])).error, (await inHere('SAF', 'select admin_account_lock($1, $2)', [T.MIA, 'She rang, on the number we have.'])),
+    (await inHere('SAF', 'select admin_account_lock($1, $2)', [T.MIA, 'Once more.'])).error];
+  q = [await one('select count(*)::int from signin.sessions where user_id = $1 and ended_at is null', [T.MIA]), await one('select count(*)::int from signin.devices where user_id = $1', [T.MIA]), await one('select locked_why from signin.accounts where user_id = $1', [T.MIA]),
+    await one(`select held_reason from balance_withdrawals where user_id = $1 and status = 'requested'`, [T.MIA]), await one('select password_hash is not null from signin.accounts where user_id = $1', [T.MIA])];
+  ok('one account: locked for a member who rings: everyone out of it, no device trusted, and what is going out of it held', r[0] === 'reason_needed' && /they're on the team/.test(r[1]) && r[2].ok === true && r[2].held === 1 && /locked already/.test(r[3])
+    && J(q) === J([0, 0, 'team', 'Held while you make your account safe again.', true]) && /We've locked your account/.test(await said(T.MIA)) && /never ask for that code/.test(await said(T.MIA)), J([r, q]));
+  ok('one account: nobody has it to look into in the queue, as somebody already has', !(await c.query(`select 1 from queue_items() where kind = 'locked'`)).rows.length);
+  await c.query(`insert into account_locks (user_id, why, facts) values ($1, 'password', '{"held": 0, "sales": 1, "steps": 0, "email_back": true}')`, [T.BEN]);
+  const lock = await one('select id from account_locks where user_id = $1', [T.BEN]);
+  r = [(await c.query(`select kind, item, who, facts, due > now() as due from queue_items() where kind = 'locked'`)).rows, (await inHere('SAF', 'select admin_queue($1)', ['locked'])).items?.length, (await inHere('FIN', 'select admin_queue($1)', ['locked'])).items?.filter((x) => x.kind === 'locked').length];
+  ok("one account: somebody who told us it wasn't them is in the queue, for trust and safety", r[0].length === 1 && r[0][0].item === String(lock) && r[0][0].who === T.BEN && r[0][0].due && r[0][0].facts.why === 'password' && r[0][0].facts.opened === false && r[1] === 1 && r[2] === 0, J(r));
+  r = [(await inHere('SAF', 'select admin_account_lock_seen($1, $2)', [lock, 'x'])).error, (await inHere('SAF', 'select admin_account_lock_seen($1, $2)', [lock, 'Her old laptop. Nothing was bought.'])).user === T.BEN, (await inHere('SAF', 'select admin_account_lock_seen($1, $2)', [lock, 'Again, please.'])).error,
+    (await c.query(`select 1 from queue_items() where kind = 'locked'`)).rows.length, (await c.query(`select queue_dealt('locked', $1, now() - interval '1 day', now()) is not null d`, [String(lock)])).rows[0].d, (await inHere('SAF', 'select admin_account_locks($1)', [T.BEN])).items[0].seen_by];
+  ok('one account: looked into, and out of the queue', r[0] === 'reason_needed' && r[1] === true && /already looked into/.test(r[2]) && r[3] === 0 && r[4] === true && r[5] === 'Sami Door', J(r));
+
+  // ---- what's looked for, every minute
+  await c.query(`delete from security_alarms`);
+  await c.query(`update account_locks set seen_at = now(), seen_note = 'from before' where seen_at is null`);
+  await c.query(`delete from account_locks where user_id = $1`, [T.BEN]);
+  await c.query(`update balance_withdrawals set status = 'cancelled' where status = 'requested'`);
+  const look = () => svc('select security_look(now())');
+  await c.query(`update account_locks set at = now() - interval '3 days'`);
+  r = [J((await look()).alarms.map((a) => a.key).filter((k) => k !== 'money.out'))];
+  for (const k of ['MIA', 'BEN', 'CAL']) await c.query(`insert into account_locks (user_id, why) values ($1, 'email')`, [T[k]]);
+  q = await look();
+  r.push(q.alarms.find((a) => a.key === 'accounts.taken')?.title, q.alarms.find((a) => a.key === 'accounts.taken')?.level, q.locks, J((await openAlarms()).find((a) => a.key === 'accounts.taken').facts));
+  await look();
+  r.push((await openAlarms()).find((a) => a.key === 'accounts.taken').times);
+  ok("looked for: three members in a day who say somebody's been in their accounts wakes somebody", J(r) === J(['[]', "3 members say somebody's been in their accounts", 'now', 3, '{"count": 3, "members": 3}', 1]) || J(r) === J(['[]', "3 members say somebody's been in their accounts", 'now', 3, '{"count":3,"members":3}', 1]), J(r));
+  await c.query(`insert into balance_entries (user_id, kind, amount, note) values ($1, 'adjustment', 90000, 'for the test')`, [T.CAL]);
+  await c.query(`update profiles set authenticated_at = now() - interval '30 days', first_name = 'Cal', last_name = 'Reed' where id = $1`, [T.CAL]);
+  const before = Number(await one(`select coalesce(sum(amount), 0) from balance_withdrawals where requested_at > now() - interval '24 hours' and status <> 'cancelled'`));
+  const usual = Number(await one(`select coalesce(sum(amount), 0) / 28 from balance_withdrawals where requested_at <= now() - interval '24 hours' and requested_at > now() - interval '29 days' and status <> 'cancelled'`));
+  q = await inHere('CAL', `select request_withdrawal($1, 'Cal Reed', '062000', '87654321')`, [Math.ceil(Math.max(6000, usual * 6) - before + 100)]);
+  r = (await look()).alarms.find((a) => a.key === 'money.out');
+  ok("looked for: far more money going out than usual is for the day, and nothing's stopped by itself", !q.error && r?.level === 'look' && /was asked for in the last day, and it's usually about \$/.test(r.detail) && await svc(`select door_shut('cashouts')`) === false, J([q, r]));
+  await c.query(`insert into signin.guess_minutes (at, server, wrong, asked, addresses) values (date_trunc('minute', now()), 'test-184', 100000, 110000, 4000)`);
+  r = (await look()).alarms.find((a) => a.key === 'accounts.guessing');
+  ok("looked for: a script trying stolen passwords is said in the day: it's held off already", r?.level === 'look' && /^100000 in ten minutes, on about 4000 email addresses/.test(r.detail), J(r));
+  const guessed = async (at, wrong, asked, turned) => {
+    await c.query(`delete from signin.guess_minutes where server = 'test-184'`);
+    await c.query(`delete from security_alarms where key = 'accounts.guessing'`);
+    await c.query(`insert into signin.guess_minutes (at, server, wrong, asked, turned, addresses) values (date_trunc('minute', now() - $1::interval), 'test-184', $2, $3, $4, 900)`, [at, wrong, asked, turned]);
+    return (await look()).alarms.find((a) => a.key === 'accounts.guessing')?.detail ?? null;
+  };
+  r = [await guessed('1 minute', 79, 79, 1700), await guessed('1 minute', 79, 300, 20), await guessed('6 hours', 1300, 1500, 0), await guessed('6 hours', 1300, 5200, 0)];
+  ok("looked for: so is one that won't do the sum, and one that's going slowly all day; people getting theirs wrong aren't", /^1779 in ten minutes, .*\(1700 wouldn't\)/.test(r[0]) && r[1] === null && /^1300 in a day, a few at a time, /.test(r[2]) && r[3] === null, J(r));
+  await c.query(`delete from signin.guess_minutes where server = 'test-184'`);
+  await c.query(`update security_alarms set closed_at = now() - interval '3 years', closed_note = 'long ago'`);
+  await c.query(`update security_door_log set at = now() - interval '3 years'`);
+  await c.query(`update account_locks set at = now() - interval '3 days'`);
+  await c.query(`update balance_withdrawals set status = 'cancelled' where user_id = $1`, [T.CAL]);
+  await look();
+  ok('looked for: and two years on there is no more of it', await one('select count(*)::int from security_alarms') === 0 && await one('select count(*)::int from security_door_log') === 0);
+  ok('on call: an alarm comes before anything else that is wrong', J((await c.query(`select k from unnest(array['money.ledger', 'journeys.all', 'security.alarms', 'website.up']) k order by oncall_rank(k), k`)).rows.map((x) => x.k)) === J(['security.alarms', 'journeys.all', 'website.up', 'money.ledger']));
+
+  // ---- what's there to be found
+  const sealed = `e:0a1b2c3d.${'x'.repeat(80)}`;
+  const made = () => svc(`select decoy_member('Kara.Voss41@x.example', 'Kara', 'Voss', 'QLD', $1)`, [sealed]);
+  const kara = await made();
+  q = (await c.query(`select p.first_name, p.state, p.role, p.suspended, p.email, a.email as login, a.password_hash, a.email_confirmed_at is not null as joined from profiles p join signin.accounts a on a.user_id = p.id where p.id = $1`, [kara])).rows[0];
+  ok("found: a member who isn't real is like any other, made once, and wants nothing sent", (await made()) === kara && J(q) === J({ first_name: 'Kara', state: 'QLD', role: 'buyer', suspended: false, email: 'kara.voss41@x.example', login: 'kara.voss41@x.example', password_hash: sealed, joined: true })
+    && !/true/.test(J(await one('select notify from profiles where id = $1', [kara]))) && /permission denied/.test((await as('A', `select decoy_member('x@x.example', 'A', 'B', 'QLD', 'h')`)).error), J(q));
+
+  // ---- a pass is only as good as the session it's for: the key it's signed with opens nothing by itself
+  const real = (session, user, made = 'now()') => svc(`select signin.session_real($1, $2, ${made})`, [session, user]);
+  const city = (await c.query(`select value from settings where key = 'city'`)).rows[0]?.value;
+  const never = 'a1840000-0000-4000-8000-0000000000aa';
+  const bens = await logIn('BEN');
+  r = [await real(bens, T.BEN), await real(bens, T.MIA), await real(never, T.MIA), await real(never, never)];
+  await c.query(`update signin.sessions set ended_at = now(), ended_why = 'signout' where id = $1`, [bens]);
+  r.push(await real(bens, T.BEN), await real(bens, T.MIA));
+  await c.query(`insert into settings (key, value) values ('city', $1) on conflict (key) do update set value = excluded.value`, [J({ city: 'melbourne', turn: 2, since: new Date().toISOString() })]);
+  r.push(await real(never, T.MIA, `now() - interval '5 minutes'`), await real(never, T.MIA, `now() + interval '1 minute'`));
+  if (city) await c.query(`update settings set value = $1 where key = 'city'`, [J(city)]); else await c.query(`delete from settings where key = 'city'`);
+  const cals = await logIn('CAL');
+  await c.query('select signin.delete_user($1)', [T.CAL]);
+  r.push(await real(cals, T.CAL), (await as('A', 'select signin.session_real($1, $1, now())', [never])).error ? 'refused' : 'open');
+  ok("log-ins: a pass for a session that never was, or that is somebody else's, could only have been made with our key",
+    J(r) === J(['ok', 'forged', 'forged', 'forged', 'over', 'forged', 'gone', 'forged', 'gone', 'refused']), J(r));
+
+  // ---- what the website's made of, and the vault's key
+  const built = (files, scripts = '["a()", "b()"]', policy = `default-src 'none'; script-src 'self' 'sha256-abc='`) => svc('select site_built_save($1, $2, $3, $4)', ['abc1234', J(files), scripts, policy]);
+  r = [await built({ '/main-AAAAAAAA.js': 'x' }), await built({ '/main-AAAAAAAA.js': 'x' }, '["b()", "a()"]'), await built({ '/main-AAAAAAAA.js': 'y' }), await built({ '/main-AAAAAAAA.js': 'x' }, '["a()"]'), (await svc(`select site_built_of('abc1234')`)).files['/main-AAAAAAAA.js'], await svc(`select site_built_of('fffffff')`)];
+  ok("our own pages: what a version's made of is said once, and every server of it after has to say the same", J(r) === J(['new', 'same', 'other', 'other', 'x', null]), J(r));
+  await c.query(`delete from settings where key = 'vault'`);
+  r = [await svc(`select vault_line('aaaa.one')`), await svc(`select vault_line('bbbb.two')`), await svc(`select vault_line('bbbb.two', 'bbbb')`), await svc(`select vault_line('bbbb.three', 'bbbb')`)];
+  ok("the vault: the first line sealed is the one every server has to open, until everything's been sealed with a new key", J(r) === J(['aaaa.one', 'aaaa.one', 'bbbb.two', 'bbbb.two']), J(r));
+  await c.query(`delete from settings where key in ('vault', 'doors')`);
+
+  for (const t of team) await c.query(`update staff_members set roles = $2 where user_id = $1`, [t.user_id, t.roles]);
+  await c.query(`update profiles set role = 'buyer' where id = any($1)`, [[T.OWN, T.SAF, T.FIN, T.TEC]]);
+}
+
+// ---------- who's who (migration 185): a name is a name, nobody's says it's us, and a store keeps the one our team looked at ----------
+{
+  const one = async (sql, params = []) => Object.values((await c.query(sql, params)).rows[0] ?? {})[0];
+  const list = async (sql, params = []) => (await c.query(sql, params)).rows.map((r) => Object.values(r)[0]);
+  const N = { TIA: 'a1850000-0000-4000-8000-000000000001', WES: 'a1850000-0000-4000-8000-000000000002', ADA: 'a1850000-0000-4000-8000-000000000003' };
+  for (const [k, id] of Object.entries(N)) { U[id] = id; await c.query('insert into auth.users (id, email) values ($1, $2)', [id, `${k.toLowerCase()}.185@x.example`]); }
+  await c.query(`update profiles set role = 'admin', first_name = 'Ada', last_name = 'Names' where id = $1`, [N.ADA]);
+  await c.query(`insert into staff_members (user_id, roles) values ($1, '{owner}') on conflict (user_id) do update set roles = excluded.roles`, [N.ADA]);
+  // as them, whatever the tables let them touch: what the rules themselves say
+  const being = async (id, sql, params = [], staff = false) => {
+    await c.query('begin');
+    try {
+      await c.query(`select set_config('request.jwt.claims', $1, true), set_config('tyrebiter.staff', $2, true)`, [JSON.stringify({ sub: id, role: 'authenticated', aal: staff ? 'aal2' : 'aal1' }), staff ? id : '']);
+      const r = await c.query(sql, params); await c.query('commit'); return Object.values(r.rows[0] ?? {})[0] ?? null;
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+
+  // ---- reading a name the way somebody glancing at it does
+  const ours = ['Tyrebiter', 'TYREBITER Support', 'Tyre Biter', 'tyre-biter', 'Tyreblter', 'Tyreb1ter', 'Tуrеbіtеr', 'Ｔｙｒｅｂｉｔｅｒ', 'ᴛʏʀᴇʙɪᴛᴇʀ', 'Tyrebitter', 'T.y.r.e.b.i.t.e.r', '𝐓𝐲𝐫𝐞𝐛𝐢𝐭𝐞𝐫', 'Ⓣⓨⓡⓔⓑⓘⓣⓔⓡ', 'Tirebiter', 'ΤΥRΕΒΙΤΕR'];
+  const theirs = ['Tia', 'Tyre Bits', 'Tyres R Us', 'Terri Biter', 'Bitter Tyres', '', 'Tyre Brighter', '王'];
+  ok("whoswho: ours, however it's written", (await list('select says_its_us(x) from unnest($1::text[]) with ordinality t(x, n) order by n', [ours])).every(Boolean), JSON.stringify(await list('select name_seen(x) from unnest($1::text[]) x', [ours])));
+  ok("whoswho: and nobody else's", !(await list('select says_its_us(x) from unnest($1::text[]) x', [theirs])).some(Boolean));
+  const people = ['Tia', "O'Brien", 'O’Brien', 'Anne-Marie', 'J.R.', 'St. John', 'María del Carmen', 'Nguyễn', '王', 'Søren', 'van der Merwe', '-', 'Stafford', 'Banks', 'Locke', 'Price', 'Payne', 'Call', 'bin Mohammed Al Fahim'];
+  const not = ['Support', 'Sup port', 'Staff', 'Official', 'Security Team', 'Trust & Safety', 'Admin', 'Your account is locked', 'Verify Now', 'Ring 0412 345 678', 'evil.com', 'http://x', '<b>Tia</b>', 'Tia\u0007', 'a'.repeat(41), 'Please go to the other website now', 'WhatsApp me', 'Tyrebiter Help'];
+  ok("whoswho: people's names are names", (await list('select person_name_problem(x) from unnest($1::text[]) x', [people])).every((x) => x === null), JSON.stringify(await list('select x || person_name_problem(x) from unnest($1::text[]) x where person_name_problem(x) is not null', [people])));
+  ok("whoswho: and these aren't", (await list('select person_name_problem(x) from unnest($1::text[]) x', [not])).every((x) => /^[A-Z].*\.$/.test(x ?? '')), JSON.stringify(await list('select x from unnest($1::text[]) x where person_name_problem(x) is null', [not])));
+  const firms = ['Westside Trucks', 'Kogan.com Ltd', 'Carparts.com.au Pty Ltd', 'Kids@Play', 'Smith & Sons (QLD) Pty Ltd', '4WD Supplies', 'Truck Support Pty Ltd', '24/7 Towing', '13 CABS'];
+  const cons = ['sales@evil.com', 'www.evil.com', 'https://evil.com', 'Ring 0412 345 678', 'Tyrebiter Partners', 'A<b>', 'Two\nlines'];
+  ok("whoswho: a business's name too", (await list('select business_name_problem(x) from unnest($1::text[]) x', [firms])).every((x) => x === null) && (await list('select business_name_problem(x) from unnest($1::text[]) x', [cons])).every(Boolean));
+
+  // ---- a member's own, and their business's
+  const named = (v) => being(N.TIA, 'update profiles set first_name = $2 where id = $1 returning first_name', [N.TIA, v]);
+  ok('whoswho: a member is called what they are', await named("Tia-Mae O'Neill") === "Tia-Mae O'Neill");
+  ok("whoswho: and can't be us, or a warning", (await named('Tyrebiter Security')).error === "membership:that name is kept for Tyrebiter's own team" && (await named('Support')).error === "membership:that name is kept for Tyrebiter's own team"
+    && (await named('Verify Your Account')).error === 'membership:use your own name: letters, spaces, hyphens and apostrophes');
+  let e = await c.query(`update profiles set last_name = 'Tyrebiter' where id = $1`, [N.TIA]).then(() => null, (x) => x.message);
+  ok("whoswho: whoever writes it", e === "membership:that name is kept for Tyrebiter's own team", e);
+  ok("whoswho: what hasn't changed is left alone", await being(N.TIA, 'update profiles set suburb = $2 where id = $1 returning first_name', [N.TIA, 'Yatala']) === "Tia-Mae O'Neill");
+  const firm = (v) => being(N.WES, 'select profile_business($1::jsonb)', [JSON.stringify({ company: v, abn: '51824753556', gst: true, switch: true })]);
+  ok("whoswho: a business's has no way to reach it in it", (await firm('Call 0412 345 678 now')).error === "membership:a business's name can't have a web address, an email address or a phone number in it"
+    && (await firm('Tyrebiter Trucks')).error === 'membership:that name is kept for Tyrebiter');
+  ok('whoswho: and a real one is fine', (await firm('Westside Trucks Pty Ltd'))?.company_name === 'Westside Trucks Pty Ltd' || (await one('select company_name from profiles where id = $1', [N.WES])) === 'Westside Trucks Pty Ltd');
+  ok("whoswho: the name they go by can't look like ours", /^reserved_name:/.test((await being(N.TIA, `select set_member_name('Tyreb1ter_hq')`)).error ?? '') && await being(N.TIA, `select set_member_name('tia_mae')`) === 'tia_mae');
+
+  // ---- stores: the owner's until our team's looked at it, then ours to change
+  const store = await one(`insert into stores (owner_id, slug, name, colour, abn, state, suburb) values ($1, 'westside-185', 'Westside Trucks', '#1D1D1F', '51824753556', 'QLD', 'Yatala') returning id`, [N.WES]);
+  const call = (v, who = N.WES) => being(who, 'update stores set name = $2 where id = $1 returning name', [store, v]);
+  ok("whoswho: a store that hasn't been looked at yet changes its mind", await call('Westside Utes') === 'Westside Utes');
+  ok("whoswho: but not to us, or to an address", (await call('Tyrebiter Support')).error === 'store_name:that name is kept for Tyrebiter' && /^store_name:a business's name can't have/.test((await call('www.evil.com')).error ?? ''));
+  await c.query(`update stores set approval = 'approved' where id = $1`, [store]);
+  ok('whoswho: once it has, its capitals and dots are still its own', await call('WESTSIDE Utes.') === 'WESTSIDE Utes.');
+  ok("whoswho: and its name isn't", (await call('Northshore Toyota')).error === "store_name:our team looked at your store's name when it was approved, so write to us from Contact us with the new one and we'll change it");
+  const rename = (who, name) => being(who, 'select admin_store_name($1, $2)', [store, name], who === N.ADA);
+  ok('whoswho: nobody but our team renames it', (await rename(N.WES, 'Northshore Toyota')).error === 'not_admin' && (await rename(N.TIA, 'Mine')).error === 'not_admin');
+  ok('whoswho: and nor do they to just anything', /2 to 60/.test((await rename(N.ADA, ' x ')).error) && /its name already/.test((await rename(N.ADA, 'WESTSIDE Utes.')).error) && /kept for Tyrebiter/.test((await rename(N.ADA, 'Tyrebiter')).error));
+  const done = await rename(N.ADA, '  Westside   Commercials ');
+  ok('whoswho: it says where its page is', done.slug === 'westside-185' && done.name === 'Westside Commercials' && await one('select name from stores where id = $1', [store]) === 'Westside Commercials', JSON.stringify(done));
+  const told = (await c.query(`select title, body, link from notifications where user_id = $1 order by created_at desc limit 1`, [N.WES])).rows[0];
+  ok("whoswho: and its owner's told", told?.title === "Your store's name has changed" && told.body === "Your store is called Westside Commercials on Tyrebiter now, where it was WESTSIDE Utes. If you didn't ask us for that, tell us from Contact us." && told.link === '/account/store', JSON.stringify(told));
+
+  // ---- a listing's title goes to people who've never heard of its seller, and an application asks by its name
+  const lot = await one(`insert into lots (seller_id, title, category, status) values ($1, '2018 Toyota HiLux', 'cars', 'draft') returning id`, [N.TIA]);
+  const title = (v, col = 'title') => c.query(`update lots set ${col} = $2 where id = $1`, [lot, v]).then(() => null, (x) => x.message);
+  ok("whoswho: a listing isn't from us", await title('TYREBlTER: your account') === "listing_words:your title can't have our name in it: say what you're selling" && await title('Message from Tyre-biter', 'subtitle') === "listing_words:your subtitle can't have our name in it");
+  ok('whoswho: and says what it is', await title('2018 Toyota HiLux SR5') === null && await title('One owner', 'subtitle') === null);
+  e = await c.query(`insert into lots (seller_id, title, category, status) values ($1, 'Tyrebiter account notice', 'cars', 'draft')`, [N.TIA]).then(() => null, (x) => x.message);
+  ok('whoswho: from the start', /^listing_words:your title/.test(e ?? ''), e);
+  e = await c.query(`insert into api_apps (owner_id, name, purpose, website, contact, callbacks, scopes, client_id, secret_hash, secret_hint, terms) select $1, 'Tyrebiter Mobile', repeat('x', 60), 'https://x.example', 'a@x.example', '{https://x.example/back}', '{read}', 'tba_185', repeat('a', 64), 'abcd', '2026-12-25'`, [N.WES]).then(() => null, (x) => x.message);
+  ok("whoswho: an application isn't ours either", /^api_app:give it a name of its own/.test(e ?? ''), e);
+
+  // ---- an address that has an account: nobody's told, and no code for it is right
+  await c.query(`insert into signin.accounts (user_id, email, password_hash, email_confirmed_at) select id, email, '$2a$10$abcdefghijklmnopqrstuuJ4RkqXBnF0mWbsl4Y4lD5uPTIhkJ5cS', now() from auth.users where id = any($1) on conflict do nothing`, [[N.TIA, N.WES]]);
+  const move = async (to) => Object.values((await as('service', `select signin.email_start($1, $2, decode(repeat('ab', 32), 'hex'), 15)`, [N.TIA, to])).rows[0])[0];
+  const right = async () => Object.values((await as('service', `select signin.email_confirm($1, decode(repeat('ab', 32), 'hex'), 5)`, [N.TIA])).rows[0])[0];
+  const his = await move(' WES.185@x.example ');
+  ok('whoswho: moving to an address that has an account looks like any other', his.email === 'wes.185@x.example' && his.old === 'tia.185@x.example' && his.taken === true && !his.error, JSON.stringify(his));
+  ok('whoswho: and never works', (await right()).error === 'badCode' && await one('select email from signin.accounts where user_id = $1', [N.TIA]) === 'tia.185@x.example');
+  const free = await move('tia.new.185@x.example');
+  ok('whoswho: one that has none does', free.taken === undefined && (await right()).email === 'tia.new.185@x.example', JSON.stringify(free));
+
+  // ---- and none of it is anybody's to ask
+  const open = await list(`select p.proname from pg_proc p where p.proname = any (array['name_seen','says_its_us','name_refusal','person_name_problem','business_name_problem','profiles_names','member_names_rules','stores_name_rules','lots_not_us','api_apps_not_us'])
+    and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))`);
+  ok('whoswho: the server asks, and nobody else', open.length === 0 && !await one(`select has_function_privilege('anon', 'public.admin_store_name(bigint, text)', 'execute')`), open.join());
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

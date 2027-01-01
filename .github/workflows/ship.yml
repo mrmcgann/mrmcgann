@@ -3,6 +3,9 @@
 # Google finds them, by what's in them; the website's files go where every version's are kept; and the updater is started. It decides when
 # (working days, 9 am to 3 pm in Brisbane), and Admin > Updates shows how it's going.
 #
+# It's put together on one machine, which can sign in to nothing, and sent from another, which runs nothing anybody else wrote but what
+# signs it in; and it's signed, or Google won't start it (infra/signed.tf; CLAUDE.md, "Security").
+#
 # By hand too, from GitHub's website or its app: Actions > Put it live > Run workflow. "Put the version before back" works whatever's wrong
 # with the site, its database included.
 #
@@ -13,7 +16,7 @@ name: Put it live
 on:
   # each of the workflows a commit on main is checked by, as it finishes: the last of them finds that everything's passed
   workflow_run:
-    workflows: [Rebuild, Tests, Code scanning, "Updates, rehearsed", "Cities, rehearsed", "Quiet faults, rehearsed"]
+    workflows: [Rebuild, Tests, Code scanning, "Updates, rehearsed", "Cities, rehearsed", "Quiet faults, rehearsed", "Attacks, rehearsed"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -52,12 +55,11 @@ env:
   CITIES: ${{ vars.CITIES }}
   REPO: ${{ github.repository }}
   BY: ${{ github.event.workflow_run.actor.login || github.actor }}
-  RELEASE: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
   ready:
     name: Has everything passed?
-    if: vars.SHIP_PROJECT != '' && (github.event_name == 'workflow_dispatch' && inputs.do == 'Put this version up' || github.event.workflow_run.event == 'push')
+    if: vars.SHIP_PROJECT != '' && (github.event_name == 'workflow_dispatch' && inputs.do == 'Put this version up' || github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -65,35 +67,90 @@ jobs:
       checks: read
     outputs:
       go: ${{ steps.ready.outputs.go }}
+      # the commit everything after this goes by: one that's on main, and that everything's passed on
+      release: ${{ steps.ready.outputs.release }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - id: ready
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          RELEASE: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: node --experimental-strip-types --no-warnings scripts/ship.mjs ready
 
-  ship:
-    name: Put it up
+  # put together on a machine that can sign in to nothing: what other people wrote (every package the website's built with runs as it's
+  # built) never runs where a version's sent from
+  build:
+    name: Build it
     needs: ready
     if: needs.ready.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
-      id-token: write
+    env:
+      RELEASE: ${{ needs.ready.outputs.release }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ env.RELEASE }}
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+          ref: ${{ needs.ready.outputs.release }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      # the record of every part in it goes in with it: Site health asks each morning whether any has turned out to have a hole in it
+      - name: What it's built from
+        run: node scripts/parts.mjs list api/src/Tyrebiter.Api/Security/parts.json
+      - name: Its images, and the website's own files
+        run: |
+          for name in api web; do docker build -f "$name/Dockerfile" --build-arg "RELEASE=$RELEASE" -t "tyrebiter-$name" .; done
+          mkdir built
+          docker save tyrebiter-api tyrebiter-web -o built/images.tar
+          docker cp "$(docker create tyrebiter-web)":/app/dist/web/browser built/site-files
+          cp api/src/Tyrebiter.Api/Security/parts.json built/parts.json
+          tar -cf built.tar built && sha256sum built.tar
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: built
+          path: built.tar
+          compression-level: 1
+          retention-days: 1
+      # kept a while longer: what was in each version
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: parts
+          path: api/src/Tyrebiter.Api/Security/parts.json
+          retention-days: 90
+
+  ship:
+    name: Put it up
+    needs: [ready, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RELEASE: ${{ needs.ready.outputs.release }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          ref: ${{ needs.ready.outputs.release }}
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: built
+      - run: tar -xf built.tar && docker load -i built/images.tar
       - id: auth
-        uses: google-github-actions/auth@v3
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ vars.STATUS_IDENTITY_PROVIDER }}
           service_account: ${{ vars.SHIP_SERVICE_ACCOUNT }}
@@ -105,19 +162,28 @@ jobs:
           TOKEN: ${{ steps.auth.outputs.access_token }}
           REGISTRY: ${{ vars.SHIP_REGISTRY }}
         run: node --experimental-strip-types --no-warnings scripts/ship.mjs city
-      # each image is known from here on by what's in it, never by a name that could come to mean another
-      - name: Its images
+      # each image is known from here on by what's in it, never by a name that could come to mean another; and each is signed as built here,
+      # from main, once everything had passed, or Google won't start it (infra/signed.tf)
+      - name: Its images, put up and signed
         id: images
         env:
           TOKEN: ${{ steps.auth.outputs.access_token }}
           REGISTRY: ${{ steps.city.outputs.registry }}
           OTHER: ${{ steps.city.outputs.other }}
+          ATTESTOR: ${{ vars.SHIP_ATTESTOR }}
+          KEY: ${{ vars.SHIP_KEY }}
         run: |
+          signed() {
+            CLOUDSDK_AUTH_ACCESS_TOKEN="$TOKEN" gcloud container binauthz attestations sign-and-create --quiet \
+              --artifact-url="$1" --attestor="$ATTESTOR" --keyversion="$KEY" --project="$PROJECT"
+          }
           echo "$TOKEN" | docker login -u oauth2accesstoken --password-stdin "https://${REGISTRY%%/*}"
           for name in api web; do
-            docker build -f "$name/Dockerfile" --build-arg "RELEASE=$RELEASE" -t "$REGISTRY/$name:$RELEASE" .
+            docker tag "tyrebiter-$name" "$REGISTRY/$name:$RELEASE"
             docker push --quiet "$REGISTRY/$name:$RELEASE"
-            echo "$name=$(docker inspect --format '{{index .RepoDigests 0}}' "$REGISTRY/$name:$RELEASE")" >> "$GITHUB_OUTPUT"
+            is=$(docker inspect --format '{{index .RepoDigests 0}}' "$REGISTRY/$name:$RELEASE")
+            signed "$is"
+            echo "$name=$is" >> "$GITHUB_OUTPUT"
           done
           # the other city's registry has the very same ones, so it can be put on this version too (and if it can't be reached, this still goes up)
           if [ -n "$OTHER" ]; then
@@ -128,18 +194,18 @@ jobs:
               is=$(docker inspect --format '{{index .RepoDigests 0}}' "$REGISTRY/$name:$RELEASE")
               docker buildx imagetools create --prefer-index=false --tag "$OTHER/$name:$RELEASE" "$is" || copied=no
               [ "$(docker buildx imagetools inspect "$OTHER/$name:$RELEASE" --format '{{.Manifest.Digest}}')" = "${is#*@}" ] || copied=no
+              [ "$copied" = no ] || signed "$OTHER/$name@${is#*@}" || copied=no
             done
             docker logout "https://${OTHER%%/*}" || true
             if [ "$copied" = yes ]; then echo "The backup city's registry has them too."
             else echo "::warning::They couldn't be put in the backup city's registry, so it stays on the version before: its daily look says so."; fi
           fi
           docker logout "https://${REGISTRY%%/*}"
-          docker cp "$(docker create "$REGISTRY/web:$RELEASE")":/app/dist/web/browser site-files
       - name: The website's own files, where every version's are kept
         env:
           TOKEN: ${{ steps.auth.outputs.access_token }}
           FILES_BUCKET: ${{ vars.SHIP_FILES_BUCKET }}
-        run: node --experimental-strip-types --no-warnings scripts/ship.mjs files site-files
+        run: node --experimental-strip-types --no-warnings scripts/ship.mjs files built/site-files
       # what's in it: everything since the one everyone's on
       - name: To the updater
         env:
@@ -164,12 +230,14 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - id: auth
-        uses: google-github-actions/auth@v3
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ vars.STATUS_IDENTITY_PROVIDER }}
           service_account: ${{ vars.SHIP_SERVICE_ACCOUNT }}

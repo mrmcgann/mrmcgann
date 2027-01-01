@@ -232,15 +232,19 @@ struct PurchaseView: View {
         return VStack(alignment: .leading, spacing: 14) {
             Text(Words.purchasePay(d.who, price: d.toPay, by: p.dueAt)).font(Txt.h).tracking(-0.4).foregroundStyle(Palette.ink)
             if let pay = d.pay {
-                VStack(spacing: 0) {
-                    payRow("Account name", pay.accountName)
-                    payRow("BSB", pay.bsb)
-                    payRow("Account number", pay.accountNumber)
-                    if let payId = pay.payId, !payId.isEmpty { payRow("Or PayID", payId) }
-                    payRow("Reference", p.ref)
+                // the account's changed since they bought it: ring the seller first (migration 181)
+                if let note = pay.note(words: w) { NoticeBox(text: note).accessibilityIdentifier("pay-changed") }
+                if !pay.gone {
+                    VStack(spacing: 0) {
+                        payRow("Account name", pay.accountName)
+                        payRow("BSB", pay.bsb)
+                        payRow("Account number", pay.accountNumber)
+                        if let payId = pay.payId, !payId.isEmpty { payRow("Or PayID", payId) }
+                        payRow("Reference", p.ref)
+                    }
+                    .padding(.horizontal, 14)
+                    .filled(Palette.card, radius: 16)
                 }
-                .padding(.horizontal, 14)
-                .filled(Palette.card, radius: 16)
             } else {
                 Text(arrange["lead"]).font(Txt.body).foregroundStyle(Palette.ink).accessibilityIdentifier("pay-arrange")
             }

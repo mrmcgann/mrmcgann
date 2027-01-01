@@ -130,7 +130,7 @@ ok('your store: saving says what happens next: shown soon when live, checked by 
   /in a minute/.test(STORE_WORDS.saved('live')) && /two business days/.test(STORE_WORDS.saved('asked')) && /Pay for your first month/.test(STORE_WORDS.saved('approved'))
   && /two business days/.test(STORE_WORDS.asked) && STORE_WORDS.declined(null).startsWith("We can't approve your store yet.") && STORE_WORDS.promoAdd(true) === '+ Add another banner');
 ok('your store: its web address and what\'s left', STORE_WORDS.slugHint('', false) === 'tyrebiter.com.au/stores/your-name' && STORE_WORDS.slugHint('tia', true).endsWith("(fixed once it's live)") && STORE_WORDS.suspended(null).startsWith('Your store is suspended.') && STORE_WORDS.suspended('unpaid').startsWith('Your store is suspended: unpaid.'));
-ok('your store: the ID check, for a store, never for bidding', /A store is for a business/.test(ID_CHECK.sub) && !/bid|auctioneer/i.test(JSON.stringify(ID_CHECK)) && ID_CHECK.start(true).includes('test mode') && ID_CHECK.checking('Sal Seller', '1990-01-01') === 'Checking Sal Seller, born 1990-01-01.');
+ok('your store: the ID check, for a store, never for bidding', /A store is for a business/.test(ID_CHECK.sub) && !/bid|auctioneer/i.test(JSON.stringify(ID_CHECK)) && ID_CHECK.start(true).includes('test mode') && ID_CHECK.checking('Sal Seller') === 'Checking Sal Seller, and the date of birth you gave us.');
 
 // ----- the category pages -----
 ok('category pages: titled by place, Australia when it\'s everywhere', forSaleTitle('Utes & 4x4', 'Queensland') === 'Utes & 4x4 for sale in Queensland' && forSaleTitle('Boats & marine') === 'Boats & marine for sale in Australia');
@@ -169,6 +169,12 @@ for (const p of ['src/app/terms/page.tsx', 'src/app/seller-agreement/page.tsx', 
 ok('first website: the category pages and stores use the shared words', read('src/app/for-sale/ForSale.tsx').includes('MARKET_FOR_SALE') && read('src/app/stores/page.tsx').includes('STORES_PAGE')
   && read('src/app/stores/[slug]/page.tsx').includes('STORE_PAGE') && read('src/app/account/store/StoreEditor.tsx').includes('STORE_WORDS') && read('src/app/account/store/StorePay.tsx').includes('STORE_WORDS'));
 ok('first website: the listing page tells search engines the marketplace\'s words', read('src/app/lot/[id]/page.tsx').includes('lotSeoDescription(l, allIn, isMarketLot(l))') && read('src/app/lot/[id]/page.tsx').includes('market: isMarketLot(l)'));
+
+// Angular drops a space that stands alone between two things ("Listing:2019 Toyota"): &ngsp; between them keeps it
+const webApp = new URL('../../web/src/app/', import.meta.url);
+const lost = fs.readdirSync(webApp, { recursive: true }).filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts')).flatMap((f) => fs.readFileSync(new URL(f, webApp), 'utf8').split('\n')
+  .flatMap((l, i) => (/<\/(b|span|a|i|em|strong|code|time|small)> <(b|span|a|i|em|strong|code|time|small)[ >]/.test(l) ? [`${f}:${i + 1}`] : [])));
+ok('the website: no space between two things is lost', !lost.length, lost);
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

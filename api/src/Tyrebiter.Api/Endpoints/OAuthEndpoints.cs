@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
 
@@ -93,6 +94,7 @@ public static partial class OAuthEndpoints
             {
                 case "register":
                 {
+                    if (await Fresh.FirstAsync(ctx) is { } first) return first;
                     if (!await limits.AllowAsync($"api-app:{who.UserId}", 10, 86400)) return Members.Fail("You've registered as many applications as you can today. Try again tomorrow.", 429);
                     var p = AppOf(b);
                     var clientId = "tba_" + Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(24));
@@ -115,6 +117,7 @@ public static partial class OAuthEndpoints
                 }
                 case "secret":
                 {
+                    if (await Fresh.FirstAsync(ctx) is { } first) return first;
                     if (!await limits.AllowAsync($"api-secret:{who.UserId}", 20, 86400)) return Members.Fail("Too many new secrets today. Try again tomorrow.", 429);
                     var id = Js.Id(b.Number("id")) ?? 0;
                     var (secret, hash, hint) = NewSecret();
@@ -227,6 +230,7 @@ public static partial class OAuthEndpoints
         var writes = (view!["scopes"] as JsonArray ?? []).Any((s) => Js.String(s) == "write");
         var agreed = b["agree"] is JsonValue ag && ag.GetValueKind() == System.Text.Json.JsonValueKind.True && b.Text("version") == ListItem.TermsVersion;
         if (writes && !agreed) return Results.Json(new JsonObject { ["error"] = PublicApi.Words("oauth.terms"), ["code"] = "terms" }, statusCode: 400);
+        if (writes && await Fresh.FirstAsync(ctx) is { } first) return first;
         var code = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
         try
         {

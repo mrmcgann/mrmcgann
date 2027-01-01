@@ -7,7 +7,7 @@ import Foundation
 // ---- the pass ----
 
 /// What the watch is lent to act for the member: the short-lived access token the iPhone app has itself, and when it runs
-/// out (an hour at most). Never the refresh token: only the iPhone can get another, and logging out there ends it here.
+/// out (a quarter of an hour at most). Never the refresh token: only the iPhone can get another, and logging out there ends it here.
 public struct WristPass: Codable, Sendable, Hashable {
     public var access: String
     /// Seconds since 1970.

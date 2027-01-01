@@ -1,4 +1,4 @@
-// node scripts/version-before.mjs find | test <folder> | shapes <folder>
+// node scripts/version-before.mjs find | test <folder> [half] | shapes <folder>
 //
 // While a new version goes up, the one before is still answering people, on the database as the new one has already changed it; and pages
 // left open and apps not yet updated go on asking what they always did. So before any version goes up, the one before is tried on the new
@@ -7,7 +7,8 @@
 //
 //   find            which version that is: the one everyone's on (SITE, once there is one), else the commit this one's made from (BASE). Its
 //                   number, and whether the database has changed since, to GITHUB_OUTPUT as `sha` and `changed`
-//   test <folder>   its API's own tests, in a copy of it that's been given the new migrations. One that fails is tried once more by itself
+//   test <folder>   its API's own tests (a half of them: scripts/api-tests.mjs), in a copy of it that's been given the new migrations. One that
+//                   fails is tried once more by itself
 //   shapes <folder> what the API's answers said then that they don't say now (tests/fixtures/api)
 //
 // Something that's meant to change goes in tests/updates/on-purpose.txt, with why.
@@ -15,6 +16,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { HALVES } from './api-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -73,25 +75,26 @@ async function find() {
 
 const allowed = () => onPurpose(fs.readFileSync(`${ROOT}/tests/updates/on-purpose.txt`, 'utf8'));
 
-function test(folder) {
+function test(folder, half) {
   fs.cpSync(`${ROOT}/supabase/migrations`, path.join(folder, 'supabase/migrations'), { recursive: true });
   const results = path.join(folder, 'api/before');
-  const run = (filter) => {
+  if (half && !HALVES[half]) return say(`Which half? ${Object.keys(HALVES).join(' or ')}.`), 2;
+  const run = (filter, built = false) => {
     fs.rmSync(results, { recursive: true, force: true });
-    const r = spawnSync('dotnet', ['test', '--logger', 'trx', '--results-directory', results, '--blame-hang', '--blame-hang-timeout', '5m', '--blame-hang-dump-type', 'none', ...(filter ? ['--no-build', '--filter', filter] : [])], { cwd: path.join(folder, 'api'), stdio: 'inherit' });
+    const r = spawnSync('dotnet', ['test', '--logger', 'trx', '--results-directory', results, '--blame-hang', '--blame-hang-timeout', '5m', '--blame-hang-dump-type', 'none', ...(built ? ['--no-build'] : []), ...(filter ? ['--filter', filter] : [])], { cwd: path.join(folder, 'api'), stdio: 'inherit' });
     const trx = fs.existsSync(results) ? fs.readdirSync(results).filter((f) => f.endsWith('.trx')) : [];
     // (one that couldn't be built, or fell over, has nothing to say about its tests)
     if (!trx.length) return null;
     const failed = [...new Set(trx.flatMap((f) => failedIn(fs.readFileSync(path.join(results, f), 'utf8'))))];
     return r.status !== 0 && !failed.length ? null : failed;
   };
-  const first = run();
+  const first = run(HALVES[half]);
   if (first === null) return say("The version before couldn't be tried at all: the log above says why."), 1;
   const known = allowed();
   const why = (n) => [...known].find(([k]) => n.endsWith(k))?.[1];
   for (const n of first.filter(why)) say(`Changed on purpose: ${n}: ${why(n)}`);
   let left = first.filter((n) => !why(n));
-  if (left.length) { say(`${left.length} failed: tried once more by themselves.`); left = run(left.map((n) => `FullyQualifiedName=${n}`).join('|')) ?? left; }
+  if (left.length) { say(`${left.length} failed: tried once more by themselves.`); left = run(left.map((n) => `FullyQualifiedName=${n}`).join('|'), true) ?? left; }
   if (left.length) return say(`On the new database, the version before gets these wrong, and people would still be on it:\n  ${left.join('\n  ')}\nChange the database by adding first, and take away in a later version (CLAUDE.md, "Safe updates"); or say why it's meant to in tests/updates/on-purpose.txt.`), 1;
   say('The version before works with the new database.');
   return 0;
@@ -112,6 +115,6 @@ function shapes(folder) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [what, folder] = process.argv.slice(2);
-  process.exitCode = what === 'find' ? await find() : what === 'test' && folder ? test(path.resolve(folder)) : what === 'shapes' && folder ? shapes(path.resolve(folder)) : (say('What? find, test <folder> or shapes <folder>.'), 2);
+  const [what, folder, half] = process.argv.slice(2);
+  process.exitCode = what === 'find' ? await find() : what === 'test' && folder ? test(path.resolve(folder), half) : what === 'shapes' && folder ? shapes(path.resolve(folder)) : (say('What? find, test <folder> or shapes <folder>.'), 2);
 }

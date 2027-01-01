@@ -4,6 +4,7 @@
 import { CAT, STATE_NAMES } from "./vehicles.ts";
 import { DISCOVER_ORDER } from "./marketplace.ts";
 import { ago } from "./healthChecks.ts";
+import { asAddress } from "./safePath.ts";
 import { DEVICE_LABELS, FUNNEL, KPIS, MARKET_FUNNEL, MARKET_KPIS, MARKET_PAGE_LABELS, MARKET_VIA_LABELS, PAGE_LABELS, SOURCE_LABELS, VIA_LABELS,
   breakdown, fmtValue, kpiDelta, kpiValue, type Fmt, type Totals } from "./metrics.ts";
 import { INSIGHTS_PAGE } from "./staffWords.ts";
@@ -111,8 +112,8 @@ export function mdInline(text: string): MdInline[] {
   return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g).filter((p) => p !== "").map((p): MdInline => {
     if (/^\*\*[^*]+\*\*$/.test(p)) return { kind: "b", text: p.slice(2, -2) };
     if (/^`[^`]+`$/.test(p)) return { kind: "code", text: p.slice(1, -1) };
-    const l = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(p);
-    return l ? { kind: "a", text: l[1], href: l[2] } : { kind: "text", text: p };
+    const l = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(p), href = l && asAddress(l[2]);
+    return l && href ? { kind: "a", text: l[1], href } : { kind: "text", text: p };
   });
 }
 

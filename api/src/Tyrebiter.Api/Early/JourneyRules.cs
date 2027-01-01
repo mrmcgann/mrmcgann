@@ -191,7 +191,7 @@ public static class JourneyRules
         double over = Math.Max(2 * usual, usual + 0.25), now = (double)tries / (tries + hour.Worked);
         if (now < over || (double)half.Refused / half.Answered < over || Verdict.AtLeastOf(tries, tries + hour.Worked, Math.Min(0.95, 1.3 * usual + 0.03)) >= 1e-9) return null;
         return new("turned away", "warn", $"{In(s, j.Journey.Name)}: far more turned away than usual ({Verdict.Count(hour.Refused)} of {Verdict.Count(hour.Answered)} in the last hour)",
-            Join($"Usually {Share(usual)} are", Because(j)) + (j.Journey.Key == "login" ? " It can be somebody trying other people's passwords: ten wrong ones lock an account." : ""), null, now);
+            Join($"Usually {Share(usual)} are", Because(j)) + (j.Journey.Key == "login" ? " It can be somebody trying other people's passwords: ten wrong ones shut that way into an account, but never the member's own." : ""), null, now);
     }
 
     private static bool BackToNormal(Asks ten, double usual) => ten.Worked >= 2 && ten.Worked >= 0.3 * usual * ten.Answered;
@@ -316,7 +316,7 @@ public static class JourneyRules
             if (asked < 8 || Verdict.AtLeast(asked, 4 * Math.Max(usual, 0.4)) >= 1e-5) continue;
             // (every version's files are kept for good, so one that isn't there is always something wrong)
             var level = journey.Vital && asked >= 12 && (minutes == 10 || (trouble && minutes == 60 && t.People >= 6)) ? "fail" : "warn";
-            return new("busy", level, $"{journey.Failing}: {Verdict.Count(asked)} {(trouble ? "times " : "")}in {Words(minutes)}", journey.Vital
+            return new("busy", level, $"{journey.Failing}: {Verdict.Count(asked)} {(trouble ? "times " : "")}in {Words(minutes)}", journey.Vital || trouble
                 ? trouble && Whose(j, minutes) is { } whose ? $"{whose} {journey.None}" : journey.None
                 : $"There'd usually be about {Verdict.Count((long)Math.Round(usual))}. When a lot of people write at once, something's often wrong that nothing else has noticed.", null, asked);
         }

@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.util.Locale
 
 /** Who's signed in, as the API says it. */
 @Serializable
@@ -31,13 +32,16 @@ data class SessionAnswer(
     val check: SecondStepCheck? = null,
 )
 
+/** A forgotten password's code, on its way: what to say, and how many digits to look for. */
+@Serializable
+data class ResetSent(val message: String = "", val digits: Int = 6)
+
 /** The member's profile (me() in the database), the parts the app shows. */
 @Serializable
 data class Profile(
     val id: String = "",
     @SerialName("first_name") val firstName: String? = null,
     @SerialName("last_name") val lastName: String? = null,
-    val dob: String? = null,
     val mobile: String? = null,
     @SerialName("mobile_verified") val mobileVerified: Boolean = false,
     val street: String? = null,
@@ -257,6 +261,11 @@ data class Withdrawal(
     val account: String = "",
     val at: String? = null,
     @SerialName("paid_at") val paidAt: String? = null,
+    /** It waits three days after how they log in was changed (until when, and which change it was), or our team's looking at it first
+     *  ([Cashout.lines]). */
+    @SerialName("wait_until") val waitUntil: String? = null,
+    @SerialName("wait_why") val waitWhy: String? = null,
+    val held: Boolean = false,
 )
 
 /** GET /api/balance (my_balance()): the balance, when they were authenticated, its rules, and what's on it. */
@@ -284,7 +293,7 @@ data class TopupStarted(val topup: Topup, val paid: Boolean = false)
 data class Details(
     val firstName: String = "",
     val lastName: String = "",
-    /** yyyy-mm-dd */
+    /** yyyy-mm-dd, only when it's asked for ([Birthday]): we don't keep it. */
     val dob: String = "",
     val mobile: String = "",
     val street: String = "",
@@ -299,15 +308,36 @@ data class Details(
     val gst: Boolean = false,
 ) {
     fun json(): JsonObject = buildJsonObject {
-        put("first_name", firstName); put("last_name", lastName); put("dob", dob); put("mobile", mobile); put("street", street)
+        put("first_name", firstName); put("last_name", lastName); put("mobile", mobile); put("street", street)
         put("suburb", suburb); put("state", state); put("postcode", postcode); put("intent", intent)
+        if (dob.isNotEmpty()) put("dob", dob)
         if (business) { put("membership", "business"); put("company", company); put("abn", abn); put("gst", gst) }
     }
 
     companion object {
         fun of(p: Profile?): Details = if (p == null) Details() else Details(
-            p.firstName ?: "", p.lastName ?: "", p.dob ?: "", p.mobile ?: "", p.street ?: "", p.suburb ?: "", p.state ?: "QLD", p.postcode ?: "", p.intent ?: "buy",
+            p.firstName ?: "", p.lastName ?: "", "", p.mobile ?: "", p.street ?: "", p.suburb ?: "", p.state ?: "QLD", p.postcode ?: "", p.intent ?: "buy",
             p.isBusiness, p.companyName ?: "", p.abn ?: "", p.gstRegistered,
         )
     }
+}
+
+/**
+ * A date of birth: asked for as they join, to see they're 18, and never kept (migration 183). Asked for again only when the name on the
+ * account changes, or when the API says so (BIRTHDAY in src/lib/memberWords.ts; held by app.json's sameName and newName cases).
+ */
+object Birthday {
+    private fun letters(s: String?) = buildString { s.orEmpty().codePoints().filter { Character.isLetter(it) }.forEach { appendCodePoint(it) } }.lowercase(Locale.ROOT)
+
+    /** Whether two are the same name: its letters, however they're spaced, hyphenated or capitalised (sameName()). */
+    fun sameName(a: String?, b: String?): Boolean = letters(a) == letters(b)
+
+    /** Whether what's been typed is another name for an account that has one (newName()). */
+    fun newName(done: Boolean, first: String?, last: String?, typedFirst: String, typedLast: String): Boolean =
+        done && (!sameName(typedFirst, first) || !sameName(typedLast, last))
+
+    fun renames(p: Profile?, d: Details): Boolean = newName(p?.detailsDone == true, p?.firstName, p?.lastName, d.firstName, d.lastName)
+
+    /** Whether the form asks for it: [refused] when the API has. */
+    fun asked(p: Profile?, d: Details, refused: Boolean): Boolean = refused || p?.detailsDone != true || renames(p, d)
 }

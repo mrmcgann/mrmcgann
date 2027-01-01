@@ -18,6 +18,8 @@ data class Tokens(
     @SerialName("access_token") val access: String,
     @SerialName("refresh_token") val refresh: String,
     @SerialName("expires_at") val expiresAt: Long? = null,
+    /** It's tied to this device's own key (DeviceSigner): the API ends it if it's ever carried on without that key's proof. */
+    val tied: Boolean = false,
 ) {
     /** The member it's for (the token's own "sub"), only to keep what one member has on this device apart from another's: the
      *  API checks the token, never the app. */

@@ -22,6 +22,9 @@ public sealed class PriceOptions
     /// <summary>How many can be waiting here at once: past it they're asked to come back, and look every few seconds meanwhile.</summary>
     public int Most { get; set; } = 950;
 
+    /// <summary>And how many of those one network can be, so nobody takes every place there is: a phone company's can be a great many people.</summary>
+    public int MostEach { get; set; } = 190;
+
     /// <summary>Between one telling and the next from this server: what changes meanwhile goes together.</summary>
     public int GatherMs { get; set; } = 20;
 }

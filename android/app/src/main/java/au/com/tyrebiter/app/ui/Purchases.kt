@@ -226,7 +226,9 @@ fun PurchaseContent(
             Filled(C.sun, Modifier.fillMaxWidth(), pad = PaddingValues(20.dp), gap = 14.dp) {
                 Text(BuyLines.purchasePay(d.who, d.toPay, p.dueAt), style = T.h)
                 if (arrange != null) Text(arrange["lead"], style = T.body, modifier = Modifier.testTag("pay-arrange"))
-                if (pay != null) Filled(C.card, Modifier.fillMaxWidth(), round = 16.dp, pad = PaddingValues(horizontal = 14.dp), gap = 0.dp) {
+                // the account's changed since they bought it: ring the seller first (migration 181)
+                pay?.note(w)?.let { Notice(it) }
+                if (pay != null && !pay.gone) Filled(C.card, Modifier.fillMaxWidth(), round = 16.dp, pad = PaddingValues(horizontal = 14.dp), gap = 0.dp) {
                     PayRow("Account name", pay.accountName)
                     PayRow("BSB", pay.bsb)
                     PayRow("Account number", pay.accountNumber)

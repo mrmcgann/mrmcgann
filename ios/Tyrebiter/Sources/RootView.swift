@@ -32,6 +32,9 @@ struct RootView: View {
                 }
                 .ignoresSafeArea(.keyboard)
             }
+            // their own screens: never in the app switcher's picture, and never shown to somebody on the phone without asking
+            .onChange(of: nav.front, initial: true) { _, now in PrivateScreens.shared.now = now.isPrivate }
+            .asksAboutSharing(nav.front.isPrivate && nav.sheet == nil)
         }
     }
 
@@ -46,7 +49,7 @@ struct RootView: View {
         }
         .onOpenURL { nav.open(link: $0) }
         .sheet(item: $nav.sheet) { sheet in
-            AuthFlow(start: sheet)
+            AuthFlow(start: sheet).asksAboutSharing(true)
         }
     }
 

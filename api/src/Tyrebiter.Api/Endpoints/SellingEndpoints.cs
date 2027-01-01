@@ -286,7 +286,7 @@ public static class SellingEndpoints
         // with a saved card (migration 132): that card, the seller there for their bank's check
         long? card = b.Truthy("card") ? Js.Id(b.Number("card")) ?? 0 : null;
         if (card == 0) return Members.Fail(SavedCards.Said("notFound"), 404);
-        var r = await fees.StartAsync(lotId, me, Plans.Clean(b["plan"]), who.Email, card, b.Truthy("app"));
+        var r = await fees.StartAsync(lotId, me, Plans.Clean(b["plan"]), await who.EmailAsync(db), card, b.Truthy("app"));
         if (r.Down) return Members.CardsDown();
         if (r.Error is not null) return Members.Fail(r.Error);
         if (r.Paid) return Paid(await fees.PublishAsync(lotId, me));

@@ -2,3 +2,6 @@
 # each, then why (scripts/version-before.mjs). Take a line out once a version with the change is up.
 #   SomeApiTests.TheTestsName          why nobody on the version before would notice
 #   lot.json:seller.store.colour       why nothing in people's hands goes by it
+EarlyApiTests.ThePageHasEachThingPeopleDoAndWhatsSetUpHere   it counts the parts that can be turned off: there's a ninth now (the sum a strange device works out), and the page before shows the eight it knows
+ListingApiTests.StaffFindTakeDownCorrectAndRefundAListing   our staff aren't told a listing's reserve while it's up any more: that there is one is said in its place
+OwnSignInTests.ANewEmailIsConfirmedByItsCode   asking to move to an address that has an account isn't refused any more, since that told whoever asked that it has one: it's sent a code that opens nothing (our own log-ins aren't switched on yet, so nobody's done it)

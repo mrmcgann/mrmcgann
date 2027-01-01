@@ -98,8 +98,10 @@ public struct AccountWords: Decodable, Sendable, Hashable {
     public var sellingLine: String
     /// Personal and business memberships (migration 87).
     public var membership: MembershipWords?
+    /// A date of birth (BIRTHDAY): what it's called, and why it's asked for.
+    public var birthday: WordSet
 
-    enum CodingKeys: String, CodingKey { case rows, settings, purchasesTitle, purchasesEmpty, sellingLine, membership }
+    enum CodingKeys: String, CodingKey { case rows, settings, purchasesTitle, purchasesEmpty, sellingLine, membership, birthday }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -109,6 +111,7 @@ public struct AccountWords: Decodable, Sendable, Hashable {
         purchasesEmpty = c.or(.purchasesEmpty, "")
         sellingLine = c.or(.sellingLine, "")
         membership = c.maybe(.membership)
+        birthday = c.or(.birthday, WordSet())
     }
 }
 
@@ -409,8 +412,10 @@ public struct BalanceWords: Decodable, Sendable, Hashable {
     public var gstLine: String
     /// Refunds of our fees (migration 142): where each went ("to"), and where it's written down ("{number}", "{month}").
     public var refunds: WordSet
+    /// A cash-out that isn't paid straight away (migration 181): until when ("{when}") and why, or that we're checking it.
+    public var cashout: WordSet
 
-    enum CodingKeys: String, CodingKey { case unlocks, pays, entries, methods, check, arrives, gstLine, refunds }
+    enum CodingKeys: String, CodingKey { case unlocks, pays, entries, methods, check, arrives, gstLine, refunds, cashout }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -422,6 +427,7 @@ public struct BalanceWords: Decodable, Sendable, Hashable {
         arrives = c.or(.arrives, "")
         gstLine = c.or(.gstLine, "")
         refunds = c.or(.refunds, WordSet())
+        cashout = c.or(.cashout, WordSet())
     }
 }
 
@@ -440,6 +446,9 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var authLabels: [String: String]
     /// Log-in and security's words (LOGIN_SECURITY).
     public var loginSecurity: [String: String]
+    /// What each change to an account is called (ACCOUNT_CHANGES), and each state in words ("the Northern Territory").
+    public var accountChanges: [String: String]
+    public var statePlaces: [String: String]
     public var passwordMin: Int
     public var emailPattern: String
     public var join: JoinWords?
@@ -538,7 +547,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var wrist: WordSet?
 
     enum CodingKeys: String, CodingKey {
-        case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
+        case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, accountChanges, statePlaces, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
         case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, steady, live, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background, carRatings, condition, reading, showroom, services, beforeYouBuy, value, courier, map, spinMake, acts, siri, wrist
     }
 
@@ -553,6 +562,8 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         auth = c.or(.auth, [:])
         authLabels = c.or(.authLabels, [:])
         loginSecurity = c.or(.loginSecurity, [:])
+        accountChanges = c.or(.accountChanges, [:])
+        statePlaces = c.or(.statePlaces, [:])
         passwordMin = c.or(.passwordMin, 10)
         emailPattern = c.or(.emailPattern, #"^\S+@\S+\.\S+$"#)
         join = c.maybe(.join)

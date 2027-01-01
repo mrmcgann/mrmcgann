@@ -191,6 +191,18 @@ public class JourneyRulesTests
     }
 
     [Fact]
+    public void WhatOurTeamHasStoppedIsntSaidToBeBrokenUnlessItFails()
+    {
+        var refused = One("bid", new() { [60] = new(24, 0, 24, 0, 0, 0, 0, 14) }, new(600, 480, 120, 0, 0, 0, 0, 60), reasons: ("terms_outdated", 24));
+        Assert.Equal("fail", EarlyLook.Members([refused], Now).Single().Status);
+        Assert.Equal("fail", EarlyLook.Members([refused], Now, null, ["software"]).Single().Status);
+        var shut = EarlyLook.Members([refused], Now, null, ["changes"]).Single();
+        Assert.Equal(("ok", "Our team has shut a door that stops this, or had in the last hour (Admin → Alarms)."), (shut.Status, shut.Detail));
+        // what fails for those who still can is said all the same
+        Assert.Equal("fail", EarlyLook.Members([One("bid", new() { [10] = new(5, 1, 0, 4, 0, 0, 0, 3) })], Now, null, ["changes"]).Single().Status);
+    }
+
+    [Fact]
     public void ItSaysWhatsWrongInWordsAnybodyWouldUse()
     {
         var f = JourneyRules.Look(One("bid", new() { [10] = new(5, 1, 0, 4, 0, 0, 0, 3), [60] = new(30, 25, 1, 4, 0, 0, 0, 3) }), null, Now)!;
@@ -208,7 +220,7 @@ public class JourneyRulesTests
         // somebody guessing passwords, while as many as usual log in, isn't "nobody can log in"
         f = JourneyRules.Look(One("login", new() { [10] = new(40, 8, 32, 0, 0, 0, 0, 32), [60] = new(400, 40, 360, 0, 0, 0, 0, 300) }, new(4000, 3200, 800, 0, 0, 0, 0, 500), weeks: 4, least: 30), null, Now)!;
         Assert.Equal(("turned away", "warn"), (f.Kind, f.Level));
-        Assert.Contains("ten wrong ones lock an account", f.Detail, StringComparison.Ordinal);
+        Assert.Contains("ten wrong ones shut that way into an account", f.Detail, StringComparison.Ordinal);
         // nor is it with hardly anybody about, when our own robot's just logged in; but when nobody knows what's usual yet, or there ought to have been a good many of them, it's said all the same
         JourneySeen Night(long worked) => One("login", new() { [10] = new(30 + worked, worked, 30, 0, 0, 0, 0, 30) }, new(4000, 3200, 800, 0, 0, 0, 0, 500), reasons: ("badLogin", 30));
         Seen Here(long now, long week) => One("visits", new() { [10] = new(now, now, 0, 0, 0, 0, 0, 0) }, new(week, week, 0, 0, 0, 0, 0, 0)).All;

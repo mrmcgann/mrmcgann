@@ -30,7 +30,7 @@ const num = (s: string) => Number(String(s).replace(/[^0-9.]/g, '')) || 0;
         <p class="lede" style="margin:0">{{ w.lede }}</p>
       </div>
       @if (lot(); as l) {
-        <div class="notice" data-testid="finance-listing"><b>{{ w.listingLabel }}</b> <a class="blue" [routerLink]="['/lot', l.id]">{{ l.title }}</a> {{ w.listing(l.id, !!l.buy_now_price, l.method === 'classified', l.price_type) }}</div>
+        <div class="notice" data-testid="finance-listing"><b>{{ w.listingLabel }}</b>&ngsp;<a class="blue" [routerLink]="['/lot', l.id]">{{ l.title }}</a> {{ w.listing(l.id, !!l.buy_now_price, l.method === 'classified', l.price_type) }}</div>
       }
 
       <div class="fintool">

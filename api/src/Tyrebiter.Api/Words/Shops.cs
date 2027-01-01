@@ -60,7 +60,7 @@ public static partial class Shops
         s = s.ToLowerInvariant();
         s = Scheme().Replace(s, "");
         if (Admin().Match(s) is { Success: true } admin) return $"{admin.Groups[1].Value}.myshopify.com";
-        s = AfterHost().Replace(s, "");
+        if (s.AsSpan().IndexOfAny('/', '?', '#') is >= 0 and var end) s = s[..end];
         if (!s.Contains('.', StringComparison.Ordinal)) s = $"{s}.myshopify.com";
         return Regex.IsMatch(s, Shopify.Domain, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)) && s.Length <= 100 ? s : null;
     }
@@ -94,9 +94,6 @@ public static partial class Shops
 
     [GeneratedRegex("^admin\\.shopify\\.com/store/([a-z0-9][a-z0-9-]*)")]
     private static partial Regex Admin();
-
-    [GeneratedRegex("[/?#].*$")]
-    private static partial Regex AfterHost();
 
     [GeneratedRegex("^[a-z][a-z0-9+.-]*://", RegexOptions.IgnoreCase)]
     private static partial Regex HasScheme();

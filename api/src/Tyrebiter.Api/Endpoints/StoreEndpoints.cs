@@ -140,7 +140,7 @@ public static partial class StoreEndpoints
                   from (select y.* from store_payments y join stores s on s.id = y.store_id where s.owner_id = (select auth.uid()) order by y.paid_at desc limit 24) x), '[]'),
               'setup_due', not exists (select 1 from store_payments y join stores s on s.id = y.store_id where s.owner_id = (select auth.uid())),
               'business', (select jsonb_build_object('company_name', company_name, 'abn', abn, 'id_status', id_status, 'first_name', first_name,
-                  'last_name', last_name, 'dob', dob, 'details_done', details_done) from profiles where id = (select auth.uid())),
+                  'last_name', last_name, 'details_done', details_done) from profiles where id = (select auth.uid())),
               'prices', (select jsonb_build_object('store_price', value->'store_price', 'store_setup', value->'store_setup',
                   'dealer_packages', value->'dealer_packages', 'dealer_limits', value->'dealer_limits') from settings where key = 'selling'))::text
             """, [site.Value.PhotoBase]);
@@ -309,7 +309,7 @@ public static partial class StoreEndpoints
             await ForgetAsync(db, cache, who.UserId!.Value);
             return Results.Json(new { ok });
         }
-        var r = await billing.StartAsync(who.UserId!.Value, who.Email);
+        var r = await billing.StartAsync(who.UserId!.Value, await who.EmailAsync(db));
         if (r.Error is not null) return Members.Fail(r.Error);
         if (r.Url is not null) return Results.Json(new { url = r.Url });
         await ForgetAsync(db, cache, who.UserId!.Value);
@@ -365,7 +365,7 @@ public static partial class StoreEndpoints
         Edge.Private(ctx);
         if (ctx.Member() is not { } who || JsonNode.Parse(await db.ScalarAsync(who, "select me()::text") ?? "null") is not JsonObject profile) return Members.SignInFirst();
         var kept = profile["id_status"]?.DeepClone();
-        var status = Js.Truthy(profile["id_session_id"]) ? await StripeWebhook.SyncIdentityAsync(db, payments, Js.String(profile["id_session_id"])) : null;
+        var status = Js.Truthy(profile["id_session_id"]) ? await StripeWebhook.SyncIdentityAsync(db, payments, ctx.RequestServices.GetRequiredService<Security.Vault>(), Js.String(profile["id_session_id"])) : null;
         return Results.Json(new JsonObject { ["status"] = string.IsNullOrEmpty(status) ? kept : status });
     }
 

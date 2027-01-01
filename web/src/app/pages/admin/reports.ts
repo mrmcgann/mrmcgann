@@ -8,17 +8,18 @@ import { privatePage } from '../../core/page';
 import { staffData } from '../../core/staff';
 import { OnlyOne, onlyOneId } from '../../shared/only-one';
 import { StaffAction } from '../../shared/staff-action';
+import { Shown } from '../../shared/shown';
 import { StaffState } from '../../shared/staff-state';
 
 export interface StaffReport {
   id: string; lot_id: number | null; type: string; details: string | null; status: string; created_at: string;
-  profiles: { first_name: string | null; last_name: string | null; email: string | null } | null;
+  profiles: { id?: string; first_name: string | null; last_name: string | null; email: string | null } | null;
 }
 
 /** What members report about listings (/admin/reports = GET /api/admin/reports: the latest 200), marked reviewed once looked at. */
 @Component({
   selector: 'tb-admin-reports',
-  imports: [RouterLink, OnlyOne, StaffAction, StaffState],
+  imports: [RouterLink, OnlyOne, StaffAction, StaffState, Shown],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
@@ -34,7 +35,7 @@ export interface StaffReport {
             <tbody>@for (r of rows; track r.id) {
               <tr [attr.data-testid]="'report-' + r.id">
                 <td><b>{{ r.type }}</b>@if (r.details) {<br />{{ r.details }}}<br /><span class="muted">{{ when(r.created_at) }}</span></td>
-                <td>{{ r.profiles?.first_name }} {{ r.profiles?.last_name }}<br /><span class="muted">{{ r.profiles?.email }}</span></td>
+                <td>{{ r.profiles?.first_name }} {{ r.profiles?.last_name }}<br /><span class="muted"><tb-shown [value]="r.profiles?.email" [about]="r.profiles?.id" what="email" [page]="'reports'" /></span></td>
                 <td>@if (r.lot_id) { <a class="blue" [routerLink]="['/admin/listings', r.lot_id]">#{{ r.lot_id }}</a> }</td>
                 <td>{{ w.status[r.status] || r.status }}</td>
                 <td>@if (r.status === 'open') { <tb-staff-action action="report" [payload]="{ reportId: r.id }" [label]="w.reviewed" tone="soft" testid="report-reviewed" (done)="page.load()" /> }</td>

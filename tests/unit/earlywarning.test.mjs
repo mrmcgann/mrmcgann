@@ -69,7 +69,8 @@ begin`],
                  order by coalesce(h.status = 'fail', false) desc, (x ->> 'at')::timestamptz >= coalesce(i.round_at, i.opened_at) desc, oncall_rank(x ->> 'key'), n)`]];
   ok("copies: a problem is shown as migration 103 showed it, with when it began, what's new first, since when, how it's looking, and the button that fixes it", withChanges('oncall_incident_doc', doc, file) === fnText(sql, 'oncall_incident_doc'));
   ok("copies: they're the only ones it writes out again", written.filter((n) => functionBefore(n, file)).sort().join() === 'oncall_incident_doc,oncall_page,oncall_send,oncall_tick,staff_page_roles,watch_check_in', written.filter((n) => functionBefore(n, file)).join());
-  ok('copies: and nothing after it does (or this test moves on with it)', writtenAgain(['oncall_page', 'oncall_send', 'oncall_tick', 'staff_page_roles', 'watch_check_in'], file).length === 0);
+  // (182 adds Two people to who opens what: staffroles.test.mjs)
+  ok('copies: and nothing after it does but 182 (or this test moves on with it)', writtenAgain(['oncall_page', 'oncall_send', 'oncall_tick', 'staff_page_roles', 'watch_check_in'], file).filter((f) => !f.includes('000182_')).length === 0);
   const revoked = [...sql.matchAll(/revoke all on function ([^;]*?)\s+from public, anon, authenticated;/g)].map((x) => x[1]).join(), ours = written.filter((n) => !functionBefore(n, file));
   const given = /to service_role;\ngrant execute on function ([\s\S]*?) to authenticated, service_role;/.exec(sql)[1].match(/public\.\w+(?=\()/g).map((n) => n.slice(7)).sort();
   ok('who: none of it is for anybody to ask but the server and our team', ours.every((n) => revoked.includes(`public.${n}(`)), ours.filter((n) => !revoked.includes(`public.${n}(`)).join());
@@ -106,11 +107,12 @@ begin`],
 
 // ---- the parts that can be turned off
 {
-  const db = json('early_switches');
+  // (the newest that writes the list out: migration 181 added one)
+  const db = JSON.parse(/'(\{[\s\S]*?\})'::jsonb/.exec(functionBefore('early_switches', '9'))[1]);
   ok('switches: the page, the API and the database have the same', same(Object.keys(db).sort(), [...SWITCH_KEYS].sort()), Object.keys(db).join());
   const shared = JSON.parse(read('api/src/Tyrebiter.Api/Search/shared.json')).early.switches;
   ok("switches: the API calls each what the page does", same(shared, Object.fromEntries(SWITCH_KEYS.map((k) => [k, SWITCHES[k].name]))));
-  const uses = { live: ['Endpoints/LiveEndpoints'], closer: ['Services/Closer'], memory: ['Search/LiveFeed'], causes: ['Early/Causes'] };
+  const uses = { live: ['Endpoints/LiveEndpoints'], closer: ['Services/Closer'], memory: ['Search/LiveFeed'], causes: ['Early/Causes'], device: ['Endpoints/AuthEndpoints.Device', 'Services/OwnSignIn'] };
   ok('switches: each of ours is looked at where the part is', Object.entries(uses).every(([k, at]) => db[k][0] === 'switches' && at.every((f) => cs(f).includes(`Off("${k}")`))));
   const own = { photo_search: 'Endpoints/PhotoSearchEndpoints', describe: 'Endpoints/ListingHelpEndpoints', spin_blur: 'Endpoints/SpinsEndpoints' };
   ok('switches: the others are settings those parts already go by', Object.entries(own).every(([k, f]) => same(db[k], [k, 'on']) && cs(f).includes(`"${k}"`)) && same(db.screening, ['screening', 'on']));

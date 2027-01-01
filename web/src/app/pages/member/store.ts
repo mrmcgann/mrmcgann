@@ -32,7 +32,7 @@ interface Mine {
     /** on the business's monthly invoice (migration 82), and its number once issued */
     account?: boolean; invoice?: string | null }[];
   setup_due: boolean;
-  business: { company_name: string | null; abn: string | null; id_status: string; first_name: string | null; last_name: string | null; dob: string | null } | null;
+  business: { company_name: string | null; abn: string | null; id_status: string; first_name: string | null; last_name: string | null } | null;
   price: number;
   setup: number;
   /** dealer packages: each level's price a listing, the fewest and most listings, and how many the package covers now */
@@ -72,7 +72,7 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                 <b style="font-size:22px">{{ id.title }}</b>
                 <span>{{ id.sub }}</span>
                 <span>{{ id.how }}</span>
-                <span style="font-size:14px">{{ id.checking(fullName(), m.business?.dob) }} <a class="blue" routerLink="/account">{{ id.wrong }}</a></span>
+                <span style="font-size:14px">{{ id.checking(fullName()) }} <a class="blue" routerLink="/account">{{ id.wrong }}</a></span>
                 @if (idStatus() === 'pending') { <div class="notice">{{ id.pending }} <button type="button" class="linkbtn" (click)="checkId()" data-testid="store-id-again">{{ id.again }}</button></div> }
                 @if (idStatus() === 'failed') { <div class="notice bad">{{ id.failed }}</div> }
                 <button type="button" class="btn btn-blue" style="align-self:flex-start" [disabled]="busy()" (click)="startId()" data-testid="store-id-start">{{ busy() ? id.opening : id.start(!me()?.config?.stripe) }}</button>
@@ -98,7 +98,8 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                   </div>
                 </div>
                 <div class="grid2">
-                  <label class="field"><span>{{ w.name }}</span><input class="input" [value]="f.name" maxlength="60" (input)="set('name', $event)" data-testid="store-name" /></label>
+                  <label class="field"><span>{{ w.name }}</span><input class="input" [value]="f.name" maxlength="60" (input)="set('name', $event)" data-testid="store-name" />
+                    @if (m.store?.approval === 'approved') { <span class="hint" data-testid="store-name-hint">{{ w.nameHint }}</span> }</label>
                   <label class="field"><span>{{ w.slug }}</span><input class="input" [value]="f.slug" maxlength="40" [disabled]="fixed()" (input)="setSlug($event)" data-testid="store-slug" />
                     <span class="hint">{{ w.slugHint(f.slug, fixed()) }}</span></label>
                 </div>

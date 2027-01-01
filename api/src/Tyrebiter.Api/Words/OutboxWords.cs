@@ -34,7 +34,7 @@ public static partial class OutboxWords
         return o["optional"]!.AsArray().Select((x) => (string)x!).ToHashSet(StringComparer.Ordinal);
     }
 
-    private static readonly Regex Paragraphs = new("\n{1,2}", RegexOptions.CultureInvariant);
+    [GeneratedRegex("\n{1,2}")] private static partial Regex Paragraphs();
 
     // our own page (never another site's: no "//"), and a photo only from an https address; nothing that could break out
     // of the attribute it goes in (the website's patterns, with JavaScript's meaning)
@@ -103,7 +103,7 @@ public static partial class OutboxWords
     {
         var site = JsRegex.Create($"({RegexEscape(b.SiteUrl)}/[^\\s<]*)");
         string Linkify(string t) => site.Replace(t, "<a href=\"$1\" style=\"color:#2F5BFF\">$1</a>");
-        string Paras(string t) => string.Concat(Paragraphs.Split(Esc(t)).Select((p) => $"<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">{Linkify(p)}</p>"));
+        string Paras(string t) => string.Concat(Paragraphs().Split(Esc(t)).Select((p) => $"<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">{Linkify(p)}</p>"));
         var paras = Paras(body);
         if (cards is { Count: > 0 })
         {
@@ -170,6 +170,21 @@ public static partial class OutboxWords
         return v.Length == 0 ? null : Js.Slice(v, 1000);
     }
 
+    /// <summary>SAFE_LINE: the last line of an email with somebody else's words in it, or that puts two people in touch.</summary>
+    public const string Theirs = "That's from another member, not from Tyrebiter.";
+
+    /// <summary>SAFE_LINE: what we never ask anybody for.</summary>
+    public const string Never = "We never ask for your password or a code we've sent you, and you never have to pay anything to be paid.";
+
+    /// <summary>safeLine(): which of them an email ends with, or none.</summary>
+    public static string? SafeLine(OutboxRow r)
+    {
+        var reply = ReplyTo(r.Meta) is not null;
+        var sentFor = r.Kind == "dealer_reply" || EmailExtra(r.Meta) is not null;
+        var theirs = !sentFor && (r.Kind is "question" or "chat" || (reply && (r.Link ?? "").StartsWith("/lot/", StringComparison.Ordinal)));
+        return theirs ? $"{Theirs} {Never}" : reply || r.Kind == "chat" ? Never : null;
+    }
+
     /// <summary>fromName(): whose name an email goes out under (meta.from_name), "Stella Motors via Tyrebiter": plain words
     /// only, up to 60.</summary>
     public static string? FromName(JsonObject? meta)
@@ -192,8 +207,7 @@ public static partial class OutboxWords
         var url = Url(b, r);
         var token = Optional.Contains(r.Kind) && !string.IsNullOrEmpty(r.UserId) ? sign($"u:{r.UserId}") : null;
         var manage = token is null ? null : $"{b.SiteUrl}/u/{token}";
-        var extra = EmailExtra(r.Meta);
-        var body = extra is null ? r.Body : $"{r.Body}\n\n{extra}";
+        var body = string.Join("\n\n", new[] { r.Body, EmailExtra(r.Meta), SafeLine(r) }.Where((x) => !string.IsNullOrEmpty(x)));
         // the cards (Listings you might like by email) go after the first paragraph: in the text, each title (after its mark),
         // line and page
         var cards = MailCards(r.Meta);

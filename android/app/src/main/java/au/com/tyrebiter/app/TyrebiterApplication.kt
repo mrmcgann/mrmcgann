@@ -6,6 +6,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import au.com.tyrebiter.app.data.Auth
 import au.com.tyrebiter.app.data.Copies
+import au.com.tyrebiter.app.data.KeystoreSigner
 import au.com.tyrebiter.app.data.KeystoreTokenStore
 import au.com.tyrebiter.app.data.Reach
 import au.com.tyrebiter.app.data.ReachLines
@@ -16,6 +17,7 @@ import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.PhotoSizes
 import au.com.tyrebiter.app.push.AndroidAlerts
 import au.com.tyrebiter.app.push.Push
+import au.com.tyrebiter.app.ui.FreshAsk
 import au.com.tyrebiter.app.ui.MemberSession
 import au.com.tyrebiter.app.ui.PhotosAgain
 import au.com.tyrebiter.app.ui.SizedPhotoMapper
@@ -48,13 +50,17 @@ class TyrebiterApplication : Application(), SingletonImageLoader.Factory {
         // each call tells Reach how it went, so the app notices when Tyrebiter can't be reached
         val http = OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
             .addInterceptor(reach.interceptor).addNetworkInterceptor(clock.interceptor).build()
-        // this phone's key for our own sign-in (X-Device), made once and kept sealed beside the session; and the last good copy of
-        // what's for sale (never a member's own), in the app's cache
+        // this phone's name for itself (X-Device), made once and kept sealed beside the session; the key it signs with, which never
+        // leaves it, so a session copied off it is no use; and the last good copy of what's for sale (never a member's own), in the
+        // app's cache
         TyrebiterApi(
             BuildConfig.SITE_URL, http, auth = Auth(store), device = store.deviceKey(),
             steady = steady, copies = Copies(File(cacheDir, "copies")), away = { reach.state.value != Reach.State.Fine }, clock = clock,
+            signer = KeystoreSigner(), fresh = fresh::ask,
         )
     }
+    /** Asks the member to show it's them again, when the API wants that first. */
+    val fresh by lazy { FreshAsk() }
     val alerts by lazy { AndroidAlerts(this) }
     /** The 360° spins taken with this device that haven't been sent yet (build 17). */
     val spins by lazy { SpinWork(this) }

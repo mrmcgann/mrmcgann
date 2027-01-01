@@ -24,7 +24,7 @@ ok('fill: a blank with nothing to fill stays', fillAuth('Hi {who}', {}) === 'Hi 
 
 // the checks
 ok('email: something@something.something with no spaces', emailOk('tia@example.com') && emailOk('a@b.c') && !emailOk('tia@example') && !emailOk('tia example@x.com') && !emailOk('@x.com') && !emailOk(''));
-ok('email: JavaScript\'s idea of a space (non-breaking spaces too)', !emailOk('tia\u00a0x@example.com') && !emailOk('tia@exa\ufeffmple.com') && EMAIL_RE.source === '^\\S+@\\S+\\.\\S+$');
+ok('email: JavaScript\'s idea of a space (non-breaking spaces too)', !emailOk('tia\u00a0x@example.com') && !emailOk('tia@exa\ufeffmple.com') && !emailOk('tia@x@example.com') && !emailOk('tia@example..com') && !emailOk('tia@example.com.') && !emailOk(`${'a'.repeat(250)}@b.co`));
 ok('email: tidied of the spaces around it', cleanEmail('  tia@example.com \n') === 'tia@example.com' && cleanEmail(null) === '' && cleanEmail(undefined) === '');
 ok('code: only its digits', codeDigits('123 456') === '123456' && codeDigits('12-34-56') === '123456' && codeDigits(null) === '' && codeDigits('\u0661\u0662') === '');
 const join = (v) => joinProblems(joinForm(v));
@@ -51,14 +51,18 @@ ok('export: the apps have the words and labels (never the emails)', JSON.stringi
 
 // our own log-in's labels and emails
 ok('labels: short, capital first, no full stop', Object.values(AUTH_LABELS).every((w) => /^[A-Z][^.]{2,30}$/.test(w)), Object.values(AUTH_LABELS).find((w) => !/^[A-Z][^.]{2,30}$/.test(w)));
-const codeMails = ['join', 'reset', 'check', 'email', 'manage'];
+const codeMails = ['join', 'reset', 'check', 'email', 'fresh', 'lost'];
 for (const k of codeMails) {
   ok(`mail: ${k}'s subject starts with its code`, AUTH_MAIL[`${k}MailSubject`].startsWith('{code} '));
   ok(`mail: ${k}'s email has the code and how long it works`, AUTH_MAIL[`${k}MailText`].includes('\n\n{code}\n\n') && AUTH_MAIL[`${k}MailText`].includes('{minutes} minutes'));
 }
 ok('mail: a new device is named, so a member knows it isn\'t them', AUTH_MAIL.checkMailText.includes('{device}') && /change your password/.test(AUTH_MAIL.checkMailText));
-ok('mail: every change to how they log in tells them what to do if it wasn\'t them', /reset your password now/.test(AUTH_MAIL.noticeMailText) && /change your password now/.test(AUTH_MAIL.emailOldMailText));
-ok('mail: each one is sentences', Object.entries(AUTH_MAIL).filter(([k]) => !k.endsWith('Subject')).every(([, w]) => /^(\{\w+\}|[A-Z]).*[.]$/s.test(w)));
+ok('mail: every change to how they log in tells them what to do if it wasn\'t them', /If it wasn't you, press this and lock your account\./.test(AUTH_MAIL.noticeMailText) && AUTH_MAIL.noticeMailText.endsWith(':\n{link}')
+  && /change your password now\.$/.test(AUTH_MAIL.freshMailText));
+// (most people who lose an account are talked into reading a code out)
+ok('mail: every code that opens something says nobody of ours will ever ask for it', ['resetMailText', 'checkMailText', 'emailMailText', 'lostMailText', 'freshMailText'].every((k) => /\{code\}[\s\S]*Never give it to anyone: nobody from Tyrebiter will ever ask you for it\./.test(AUTH_MAIL[k])));
+ok('a forgotten password: its code is as long as the API says', /\{n\}/.test(AUTH_WORDS.allDigits));
+ok('mail: each one is sentences', Object.entries(AUTH_MAIL).filter(([k]) => !k.endsWith('Subject') && k !== 'noticePlainMailText').every(([, w]) => /^(\{\w+\}|[A-Z]).*(?:[.]|:\n\{link\})$/s.test(w)));
 ok('mail: never "vehicle" or a promise of an email arriving', !Object.values(AUTH_MAIL).some((w) => /vehicle|will arrive/i.test(w)));
 
 // the security page

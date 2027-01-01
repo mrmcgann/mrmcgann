@@ -48,6 +48,14 @@ internal static partial class Once
     /// </summary>
     public static void HoldsSecret(HttpContext ctx) => ctx.Items[Secret] = true;
 
+    private static readonly object Undone = new();
+
+    /// <summary>
+    /// Nothing was done, and the same press is coming again once they've done something else first (shown it's them: Security/Fresh.cs): it
+    /// isn't kept, so it's done then.
+    /// </summary>
+    public static void NotDone(HttpContext ctx) => ctx.Items[Undone] = true;
+
     public static IApplicationBuilder UseOnce(this IApplicationBuilder app) => app.Use(async (ctx, next) =>
     {
         var req = ctx.Request;
@@ -100,7 +108,8 @@ internal static partial class Once
             Edge.Private(ctx);
             ctx.Response.StatusCode = status;
             ctx.Response.ContentType = "application/json; charset=utf-8";
-            await ctx.Response.WriteAsync(body);
+            // (what we said the first time, as it was said)
+            await ctx.Response.Body.WriteAsync(Encoding.UTF8.GetBytes(body), ctx.RequestAborted);
             return;
         }
         await DoAsync(ctx, next, db, who, key);
@@ -117,7 +126,7 @@ internal static partial class Once
         try
         {
             await next();
-            status = ctx.Response.StatusCode is >= 200 and < 500 and not (StatusCodes.Status401Unauthorized or StatusCodes.Status408RequestTimeout or 425 or StatusCodes.Status429TooManyRequests)
+            status = !ctx.Items.ContainsKey(Undone) && ctx.Response.StatusCode is >= 200 and < 500 and not (StatusCodes.Status401Unauthorized or StatusCodes.Status408RequestTimeout or 425 or StatusCodes.Status429TooManyRequests)
                 ? ctx.Response.StatusCode : null;
             // (never a cookie's answer, one with a secret in it, or anything that isn't words)
             if (kept.Length <= MostKept && !ctx.Items.ContainsKey(Secret) && !ctx.Response.Headers.ContainsKey("Set-Cookie") && ctx.Response.ContentType?.StartsWith("application/json", StringComparison.OrdinalIgnoreCase) == true)

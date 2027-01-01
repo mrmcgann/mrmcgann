@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Search;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Services;
 
 namespace Tyrebiter.Api.Endpoints;
@@ -68,9 +69,10 @@ public static class BuyingEndpoints
     /// <summary>
     /// GET: one of the member's purchases (the marketplace's: they pay the seller directly), its listing, the seller's
     /// details and the account to pay (sale_contacts(): the pick-up address once it's paid), and the feedback both
-    /// ways (sale_feedback()). Someone else's is "not found".
+    /// ways (sale_feedback()). Someone else's is "not found". The account is sealed as it's kept, and opened here alone, for whoever has to
+    /// pay it (Security/Vault.cs).
     /// </summary>
-    internal static async Task<IResult> OnePurchase(Guid id, HttpContext ctx, Db db)
+    internal static async Task<IResult> OnePurchase(Guid id, HttpContext ctx, Db db, Vault vault)
     {
         Edge.Private(ctx);
         if (ctx.Member() is not { } who) return Members.SignInFirst();
@@ -80,7 +82,7 @@ public static class BuyingEndpoints
                 'due_at', i.due_at, 'created_at', i.created_at, 'buyer_says_paid_at', i.buyer_says_paid_at, 'cancel_reason', i.cancel_reason,
                 'pay_method', i.pay_method, 'quantity', i.quantity, 'unit_price', i.unit_price),
               'lot', jsonb_build_object('title', l.title, 'gst_status', l.gst_status, 'category', l.category, 'state', l.state, 'registration', l.registration),
-              'contacts', sale_contacts(i.id),
+              'contacts', sale_contacts(i.id), 'whose', l.seller_id,
               'feedback', sale_feedback(i.id),
               -- the seller told us it isn't going ahead (migration 142): what they said, and the buyer's answer
               'problem', failed_sale_view(i.id),
@@ -89,7 +91,22 @@ public static class BuyingEndpoints
               from invoices i join lots l on l.id = i.lot_id
              where i.id = $1 and i.buyer_id = auth.uid()
             """, [id], ctx.RequestAborted);
-        return json is null ? Members.Fail("We couldn't find that purchase.", 404) : Edge.Json(json);
+        if (json is null || JsonNode.Parse(json) is not JsonObject found) return Members.Fail("We couldn't find that purchase.", 404);
+        var seller = Guid.TryParse((string?)found["whose"], out var s) ? s : Guid.Empty;
+        found.Remove("whose");
+        if (found["contacts"] is JsonObject { } sale && sale["pay"] is JsonObject pay)
+        {
+            var (kept, payid) = ((string?)pay["account_number"], (string?)pay["payid"]);
+            pay["account_number"] = vault.Account(Vault.Sellers, seller, kept);
+            pay["payid"] = vault.PayId(seller, payid);
+            if ((string?)pay["account_number"] is null or "")
+            {
+                // somebody's put it there without the key, or it's another key's. Whichever it is, nobody pays it, and our team hears
+                sale["pay"] = new JsonObject { ["account_name"] = "", ["bsb"] = "", ["account_number"] = "", ["payid"] = null, ["changed_day"] = null, ["put_back"] = false, ["gone"] = true };
+                ErrorReports.Later(new ErrorReport("server", "SealedAccount", "A seller's bank account doesn't open with the vault's key", null, ctx.Request.Path.Value));
+            }
+        }
+        return Edge.Json(found.ToJsonString());
     }
 
     /// <summary>

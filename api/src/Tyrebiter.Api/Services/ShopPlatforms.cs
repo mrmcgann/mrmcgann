@@ -95,7 +95,8 @@ public static partial class ShopKit
     public static string? Plain(string? html)
     {
         if (string.IsNullOrWhiteSpace(html)) return null;
-        var s = Hidden().Replace(html, " ");
+        // (a shop's pages are the shop's own to write, and one that goes on for ever isn't read for ever)
+        var s = Visible(html.Length > HtmlMax ? html[..HtmlMax] : html);
         s = Breaks().Replace(s, "\n");
         s = Items().Replace(s, "\n• ");
         s = Tags().Replace(s, " ");
@@ -104,6 +105,28 @@ public static partial class ShopKit
         var text = Gaps().Replace(string.Join('\n', lines), "\n\n").Trim();
         if (text.Length == 0) return null;
         return text.Length <= 20000 ? text : text[..20000];
+    }
+
+    /// <summary>The most of a description that's read: we keep 20,000 characters of its words.</summary>
+    private const int HtmlMax = 400_000;
+
+    /// <summary>
+    /// Scripts, styles and what's only for a browser without them taken out, with everything in them: read once through, however many there
+    /// are. After one that's never closed there's nothing to see, as in a browser.
+    /// </summary>
+    private static string Visible(string html)
+    {
+        var kept = new StringBuilder(html.Length);
+        var at = 0;
+        while (Hidden().Match(html, at) is { Success: true } open)
+        {
+            kept.Append(html, at, open.Index - at).Append(' ');
+            var close = html.IndexOf($"</{open.Groups[1].Value}", open.Index + open.Length, StringComparison.OrdinalIgnoreCase);
+            var end = close < 0 ? -1 : html.IndexOf('>', close);
+            if (end < 0) return kept.ToString();
+            at = end + 1;
+        }
+        return kept.Append(html, at, html.Length - at).ToString();
     }
 
     /// <summary>Photos as the shop gave them: https only, each once, up to 20.</summary>
@@ -124,16 +147,16 @@ public static partial class ShopKit
     public static bool SameText(string a, string b) =>
         CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(a), Encoding.UTF8.GetBytes(b));
 
-    [GeneratedRegex("<(script|style|noscript)\\b[^>]*>.*?</\\1\\s*>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    [GeneratedRegex("<(script|style|noscript)\\b", RegexOptions.IgnoreCase)]
     private static partial Regex Hidden();
 
-    [GeneratedRegex("<\\s*(br|/p|/div|/h[1-6]|/tr|/ul|/ol|hr)\\b[^>]*>", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("<\\s*(br|/p|/div|/h[1-6]|/tr|/ul|/ol|hr)\\b[^<>]*>", RegexOptions.IgnoreCase)]
     private static partial Regex Breaks();
 
-    [GeneratedRegex("<\\s*li\\b[^>]*>", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("<\\s*li\\b[^<>]*>", RegexOptions.IgnoreCase)]
     private static partial Regex Items();
 
-    [GeneratedRegex("<[^>]*>")]
+    [GeneratedRegex("<[^<>]*>")]
     private static partial Regex Tags();
 
     [GeneratedRegex("[ \\t\\r\\f\\v]+")]
@@ -643,6 +666,6 @@ public static partial class ShopConnect
         $"{root}/wc-auth/v1/authorize?app_name=Tyrebiter&scope=read_write&user_id={Uri.EscapeDataString(state)}"
         + $"&return_url={Uri.EscapeDataString(back)}&callback_url={Uri.EscapeDataString(callback)}";
 
-    [GeneratedRegex("<([^>]+)>\\s*;\\s*rel=\"?https://api\\.w\\.org/\"?", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("<([^<>]+)>\\s*;\\s*rel=\"?https://api\\.w\\.org/\"?", RegexOptions.IgnoreCase)]
     private static partial Regex ApiLink();
 }

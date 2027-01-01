@@ -80,6 +80,31 @@ given back when the process ends: all of them at once want more than 8 GB. `:app
 accepts a deliberate change to a screen (the screenshots are drawn from the API's own answers in `tests/fixtures/api`, on a
 fixed clock), and `--tests "*DealerOffersPreview*"` draws one.
 
+## Changing what it's built from
+
+Nothing gets into the app but what we've said, file by file: each thing Gradle fetches has to add up to what
+`gradle/verification-metadata.xml` says it does, and Gradle itself to `distributionSha256Sum` in `gradle/wrapper/gradle-wrapper.properties`
+(CLAUDE.md, "Security"). So a part that's been swapped for another on its way here, or put out again under the same number, stops the build.
+
+To change one:
+
+1. Put its new version in `gradle/libs.versions.toml`. Nothing that came out less than a week ago (GitHub's check refuses it: one that's
+   been taken over is nearly always found within days), unless it mends something that's being used against people: then say so in
+   `scripts/parts-early.json`.
+2. Have Gradle write down what the new files add up to:
+
+   ```
+   ./gradlew --write-verification-metadata sha256 :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug :app:validateDebugScreenshotTest -Pscreens=first
+   ```
+
+3. Read what it's added (`git diff gradle/verification-metadata.xml`): the part you changed, and what it brings with it, and nothing
+   else. Take out the versions nothing uses any more.
+4. One tool it fetches is different on each kind of computer (`aapt2-…-linux.jar`, `-osx.jar`, `-windows.jar`): what's there is Linux's, as
+   GitHub's machines are. On a Mac, run the same once more and keep the line it adds.
+
+`node scripts/parts.mjs known` says whether anything we build from has turned out to have a hole in it. GitHub asks it of every change, and Site
+health asks each morning of what's running.
+
 ## Putting a new version out
 
 The website and the API put themselves up, a few people first, and put themselves back (CLAUDE.md, "Safe updates"). An app can't be put back

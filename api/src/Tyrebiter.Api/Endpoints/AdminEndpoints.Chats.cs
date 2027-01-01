@@ -22,9 +22,10 @@ public static partial class AdminEndpoints
     {
         var (who, refused) = await GateAsync(ctx, db, "chats");
         if (refused is not null) return refused;
+        if (await Security.OurTeam.LookAsync(ctx, db, who!.Value, "people", null, $"chats/{id}") is { } enough) return enough;
         try
         {
-            return Edge.Json(await db.ScalarAsync(who!.Value, "select admin_chat($1::bigint)::text", [id], ctx.RequestAborted) ?? "null");
+            return Edge.Json(await db.ScalarAsync(who.Value, "select admin_chat($1::bigint)::text", [id], ctx.RequestAborted) ?? "null");
         }
         catch (Npgsql.PostgresException e) when (e.MessageText.StartsWith("live_chat:", StringComparison.Ordinal))
         {

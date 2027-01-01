@@ -6,7 +6,7 @@ const twilioAuth = () => "Basic " + Buffer.from(`${env.twilioSid}:${env.twilioTo
 
 export async function sendSms(to: string, body: string): Promise<{ ok: boolean; status: number; error?: string; test?: boolean }> {
   if (!has.twilioSms) {
-    console.log(`[sms:test] to ${to}: ${body}`);
+    console.log("[sms:test]", JSON.stringify({ to, body }));
     return { ok: true, status: 200, test: true };
   }
   // A Messaging Service (sender pool, registered "Tyrebiter" sender ID) is preferred over a single number.

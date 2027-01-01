@@ -14,7 +14,8 @@ packages:
   # Stripe's own card sheet for topping up the balance by card and saving cards (we never see the card), with Apple Pay
   Stripe:
     url: https://github.com/stripe/stripe-ios-spm
-    exactVersion: 26.16.1
+    # (the very commit that version is, so it can never come to mean another: scripts/parts.mjs holds the two together)
+    revision: c04f16dcf52a4853ebf84baee4b17ed2af2fc323 # 26.16.1
 settings:
   base:
     SWIFT_VERSION: "6.0"

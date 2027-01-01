@@ -53,12 +53,17 @@ export function pageMeta(): (info: PageInfo) => void {
       link.setAttribute('href', `${site.config.publicOrigin}${info.path}`);
     } else link?.remove();
 
-    doc.head.querySelectorAll('script[data-tb-ld]').forEach((s) => s.remove());
-    if (info.data?.length) {
+    const old = doc.head.querySelector('script[data-tb-ld]');
+    if (!info.data?.length) old?.remove();
+    else if (old?.firstChild) (old.firstChild as Text).data = jsonLd(info.data);
+    // (a browser holds us to our own rules (src/lib/webSecurity.ts): nothing may put words into a new script, and not even ones like these, which
+    // never run. So the server writes it, a browser only changes what the server wrote, and a page that's gone to from another has none: a search
+    // engine asks the server for each)
+    else if (!('trustedTypes' in globalThis)) {
       const s = doc.createElement('script');
       s.setAttribute('type', 'application/ld+json');
       s.setAttribute('data-tb-ld', '');
-      s.textContent = jsonLd(info.data);
+      s.appendChild(doc.createTextNode(jsonLd(info.data)));
       doc.head.appendChild(s);
     }
   };

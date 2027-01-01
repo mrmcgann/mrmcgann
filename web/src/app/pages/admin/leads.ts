@@ -79,8 +79,9 @@ export class LeadRowForm {
     </div>
     <div class="pill-row" data-testid="leads-statuses">
       @for (s of w.statuses; track s[0]) { <a class="pill pill-soft" routerLink="/admin/leads" [queryParams]="{ kind: kind(), status: s[0] }" [style.background]="status() === s[0] ? 'var(--ink)' : null" [style.color]="status() === s[0] ? '#FFFFFF' : null">{{ s[1] }}</a> }
-      <a class="pill pill-soft" [href]="sheet()" data-testid="leads-sheet">{{ w.spreadsheet }}</a>
+      <button type="button" class="pill pill-soft" style="border:0;cursor:pointer" [disabled]="busy()" (click)="file()" data-testid="leads-sheet">{{ w.spreadsheet }}</button>
     </div>
+    @if (fileError(); as e) { <div class="notice bad" role="alert" data-testid="leads-file-error">{{ e }}</div> }
     <tb-staff-state [loading]="!page.data()" [failed]="page.failed()" (again)="page.load()" />
     @if (page.data(); as rows) {
       <div class="admin-card" style="overflow-x:auto">
@@ -106,10 +107,29 @@ export class AdminLeadsPage {
   readonly w = LEADS_PAGE;
   readonly kind = computed(() => { const k = this.query()?.get('kind') ?? 'all'; return ['all', 'finance', 'insurance', 'inspection'].includes(k) ? k : 'all'; });
   readonly status = computed(() => { const s = this.query()?.get('status') ?? 'open'; return LEADS_PAGE.statuses.some(([k]) => k === s) ? s : 'open'; });
+  readonly busy = signal(false);
+  readonly fileError = signal<string | null>(null);
   readonly sheet = computed(() => `/api/admin-export/leads?kind=${encodeURIComponent(this.kind())}`);
   readonly page = staffData(async () => (await firstValueFrom(this.api.get<{ rows: StaffLead[] }>('/api/admin/leads', { kind: this.kind(), status: this.status() }))).rows ?? []);
   readonly money = (n: number | null | undefined) => money(n);
   readonly when = dateTime;
+
+  /** Everybody's details at once: their passkey's asked for first ('leads-file'; migration 182), and the page goes on to the download. */
+  async file(): Promise<void> {
+    this.busy.set(true);
+    this.fileError.set(null);
+    try {
+      await firstValueFrom(this.api.post('/api/admin/leads-file', {}));
+      this.leave(this.sheet());
+    } catch (e) {
+      this.fileError.set(errorText(e));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** (its own, so a test can look) */
+  leave(to: string): void { location.assign(to); }
 
   constructor() {
     privatePage(`${LEADS_PAGE.title} · Admin`);

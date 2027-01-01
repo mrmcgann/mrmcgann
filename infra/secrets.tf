@@ -1,6 +1,6 @@
 # The secrets the services read. Terraform makes them; the ones it can make itself (the database's connection, the
 # edge secret, the link secret, our own sign-in's code key) it fills in, and the rest (Stripe, Twilio, Resend, the
-# sign-in keys) are added once by hand
+# sign-in keys, the vault's key) are added once by hand
 # (README.md, step 4), so none of those is ever in this repository or in Terraform's state.
 locals {
   secrets = merge({
@@ -43,9 +43,17 @@ locals {
     # key in PEM made by hand ("none" until then), and the key its codes are kept with, which Terraform makes
     "auth-signing-key" = "api"
     "auth-factor-key"  = "api"
+    # what's most private is sealed with this before the database ever sees it (account numbers, passwords, dates of birth: Security/Vault.cs,
+    # migration 183). Made by hand, so a copy of the database, or of Terraform's record of everything, or both, opens none of it. Nobody can log
+    # in without it, and the site doesn't start: keep a copy where the backups' own key is (README.md, steps 4 and 29)
+    "vault-key" = "api"
     # the outside watcher (GitHub, README.md step 14) checks in with this; Terraform makes it, and it's copied once into
     # the repository's Actions secrets as WATCH_SECRET
     "watch-secret" = "api"
+    # Google Cloud's alarms tell the API with this (watched.tf; Terraform makes it), and one that's only there to be found: it opens nothing,
+    # and nothing ever reads it
+    "alarm-secret" = "api"
+    "owner-key"    = "nobody"
     # a business's own online shop (README.md, step 19): our Shopify app's client secret, from Shopify's Partner Dashboard
     # ("none" leaves connecting a Shopify shop off), and the key shops' tokens and keys are sealed with, which Terraform makes
     "shopify-client-secret" = "api"
@@ -62,6 +70,11 @@ resource "google_secret_manager_secret" "all" {
   replication {
     auto {}
   }
+
+  # one that's destroyed, by mistake or by somebody who shouldn't have, can be had back for a month, and the two that nothing opens without
+  # can't be taken away from here at all
+  version_destroy_ttl = "2592000s"
+  deletion_protection = contains(["vault-key", "auth-factor-key"], each.key)
 
   depends_on = [google_project_service.apis]
 }

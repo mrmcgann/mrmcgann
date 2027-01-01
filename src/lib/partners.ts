@@ -83,6 +83,5 @@ export const LEAD_WORDS = {
   sending: "Sending…",
 };
 
-export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 export const isPhone = (s: string) => /^(\+?61|0)[2-478](\s?\d){8}$/.test(s.replace(/[\s()-]/g, ""));
 export const isPostcode = (s: string) => /^\d{4}$/.test(s);

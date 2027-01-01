@@ -922,6 +922,9 @@
       },
       "purchase": {
         "back": "Your purchases",
+        "changed": "The seller gave us this account on {day}, after you bought it. Before you pay, read it back to them over the phone, on a number you've already spoken to them on. If you can't, contact us first.",
+        "putBack": "Somebody who'd got into the seller's account changed where you pay, and we've put it back. If you've paid a different account, ring your bank now, then contact us.",
+        "gone": "We can't show the seller's account just now, and our team's looking into it. Wait until it's here to pay, and don't pay an account anybody sends you.",
         "saidPaid": "You told the seller you've paid. They confirm once it's in their account.",
         "iPaid": "I've paid the seller",
         "noAccount": "The seller's account details aren't ready yet. We'll let you know when they are. Don't pay anyone in the meantime.",

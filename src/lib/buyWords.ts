@@ -392,6 +392,12 @@ export const PURCHASE = {
   gst: (inc: boolean) => (inc ? "The seller is GST-registered: the price includes GST, and they give you their tax invoice." : "A private sale: no GST on the price."),
   /** the total to pay (migration 90: with any shipping, so dollars and cents when there are cents) */
   pay: (who: string, price: number, by: string | null | undefined) => `Pay ${who} ${moneyAuto(price)}${by ? ` by ${dateLong(by)}` : ""}.`,
+  /** the account's changed since they bought it, or we've put back one a thief changed (migration 181: sale_contacts()'s changed_day and
+   *  put_back) */
+  changed: "The seller gave us this account on {day}, after you bought it. Before you pay, read it back to them over the phone, on a number you've already spoken to them on. If you can't, contact us first.",
+  putBack: "Somebody who'd got into the seller's account changed where you pay, and we've put it back. If you've paid a different account, ring your bank now, then contact us.",
+  /** the account's there, and it doesn't open (Security/Vault.cs): nobody's shown a guess */
+  gone: "We can't show the seller's account just now, and our team's looking into it. Wait until it's here to pay, and don't pay an account anybody sends you.",
   saidPaid: "You told the seller you've paid. They confirm once it's in their account.",
   iPaid: "I've paid the seller",
   noAccount: "The seller's account details aren't ready yet. We'll let you know when they are. Don't pay anyone in the meantime.",
@@ -402,6 +408,14 @@ export const PURCHASE = {
   rego: "If it's registered, transfer the registration into your name within your state's time limit. If it's sold unregistered, register it (or use a permit) before it's driven on a road.",
   cancelled: (buyerDefault: boolean) => `This sale has been cancelled${buyerDefault ? " because it wasn't paid for" : ""}. If you think that's wrong, contact us.`,
 };
+
+/** What to say above the account a buyer pays into, when it isn't the one they were first shown: null, for nearly all of them. */
+export function accountNote(pay: { changed_day?: string | null; put_back?: boolean | null; gone?: boolean | null } | null | undefined): string | null {
+  if (!pay) return null;
+  if (pay.gone) return PURCHASE.gone;
+  if (pay.put_back) return PURCHASE.putBack;
+  return pay.changed_day ? PURCHASE.changed.replace("{day}", enquiryDay(pay.changed_day)) : null;
+}
 
 /** The listing page's own lines about getting it home and paying for it (both websites and every app). */
 export const LOT_WORDS = {

@@ -44,7 +44,7 @@ export function ImportTool({ sales, depots }: { sales: { id: number; title: stri
           </div>
         </>
       )}
-      {msg && <div className={`notice ${msg.ok ? "ok" : "bad"}`}>{msg.text} {msg.first && <Link className="blue" href={saleId ? `/admin/lots?sale=${saleId}` : "/admin/lots?status=draft"}>See the drafts ›</Link>}</div>}
+      {msg && <div className={`notice ${msg.ok ? "ok" : "bad"}`}>{msg.text} {msg.first && <Link className="blue" href={saleId ? `/admin/lots?sale=${encodeURIComponent(saleId)}` : "/admin/lots?status=draft"}>See the drafts ›</Link>}</div>}
       <button className="btn btn-blue" style={{ alignSelf: "flex-start" }} disabled={busy || !good} onClick={run} data-testid="import-run">{busy ? "Adding…" : `Add ${good || ""} draft${good === 1 ? "" : "s"}`}</button>
     </div>
   );

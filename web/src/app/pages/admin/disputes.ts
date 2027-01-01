@@ -9,6 +9,7 @@ import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
 import { Staff, saidNote, staffData } from '../../core/staff';
 import { StaffAction } from '../../shared/staff-action';
+import { Shown } from '../../shared/shown';
 import { StaffState } from '../../shared/staff-state';
 import { DisputeThread, type DisputeView } from '../member/dispute';
 
@@ -19,6 +20,9 @@ interface DisputeRow {
   ref: string; title: string; buyer: Party; seller: Party; last_role: string | null; last_at: string | null; messages: number; review_by: string | null;
 }
 
+/** One report, and whose it is, so their details can be asked for (migration 182). */
+type StaffDisputeView = DisputeView & { buyer_id?: string; seller_id?: string };
+
 /**
  * Dispute reports (migration 96; /admin/disputes, the new website only): the open ones, oldest first, or the latest closed
  * (?status=closed); one at ?d=<id>, with everything both sides said and their pictures. Our team writes to the buyer, the
@@ -27,7 +31,7 @@ interface DisputeRow {
  */
 @Component({
   selector: 'tb-admin-disputes',
-  imports: [RouterLink, StaffAction, StaffState, DisputeThread],
+  imports: [RouterLink, StaffAction, StaffState, DisputeThread, Shown],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (openId(); as id) {
@@ -38,8 +42,8 @@ interface DisputeRow {
         <h1 class="d2">{{ label(d.reason) }}.</h1>
         <span>{{ d.quantity > 1 ? d.quantity + ' × ' : '' }}{{ d.title }} · {{ d.ref }} · <a class="blue" [routerLink]="['/admin/listings', d.lot]">{{ w.openListing }}</a></span>
         <div class="admin-card" style="display:flex;flex-direction:column;gap:6px" data-testid="dispute-people">
-          <span><b>{{ dw.buyer }}</b>: {{ w.person(d.buyer) }} · {{ w.contact(d.buyer) }}</span>
-          <span><b>{{ dw.seller }}</b>: {{ w.person(d.seller) }} · {{ w.contact(d.seller) }}</span>
+          <span><b>{{ dw.buyer }}</b>: {{ w.person(d.buyer) }} ·&nbsp;@if (d.buyer?.mobile || d.buyer?.email) {@if (d.buyer?.mobile) {<tb-shown [value]="d.buyer?.mobile" [about]="d.buyer_id" what="mobile" [page]="'disputes/' + d.id" />}@if (d.buyer?.mobile && d.buyer?.email) {&nbsp;·&nbsp;}@if (d.buyer?.email) {<tb-shown [value]="d.buyer?.email" [about]="d.buyer_id" what="email" [page]="'disputes/' + d.id" />}} @else {{{ w.noContact }}}</span>
+          <span><b>{{ dw.seller }}</b>: {{ w.person(d.seller) }} ·&nbsp;@if (d.seller?.mobile || d.seller?.email) {@if (d.seller?.mobile) {<tb-shown [value]="d.seller?.mobile" [about]="d.seller_id" what="mobile" [page]="'disputes/' + d.id" />}@if (d.seller?.mobile && d.seller?.email) {&nbsp;·&nbsp;}@if (d.seller?.email) {<tb-shown [value]="d.seller?.email" [about]="d.seller_id" what="email" [page]="'disputes/' + d.id" />}} @else {{{ w.noContact }}}</span>
           <span class="muted">{{ dw.filedOn(when(d.created_at)) }}@if (d.status === 'open' && day(d.review_by); as rb) { · {{ dw.reviewBy(rb) }}}</span>
         </div>
         <tb-dispute-thread [view]="d" />
@@ -125,7 +129,7 @@ export class AdminDisputesPage {
   readonly openId = computed(() => { const d = this.query().d; return d && /^\d{1,12}$/.test(d) ? Number(d) : null; });
   readonly closed = computed(() => this.query().status === 'closed');
   readonly list = staffData(() => firstValueFrom(this.api.get<DisputeRow[]>('/api/admin/disputes', this.closed() ? { status: 'closed' } : {})));
-  readonly one = staffData(() => firstValueFrom(this.api.get<DisputeView>(`/api/admin/disputes/${this.openId()}`)));
+  readonly one = staffData(() => firstValueFrom(this.api.get<StaffDisputeView>(`/api/admin/disputes/${this.openId()}`)));
   readonly notice = signal<string | null>(null);
   readonly to = signal<'both' | 'buyer' | 'seller'>('both');
   readonly outcome = signal<string>(DISPUTE_OUTCOMES[0][0]);

@@ -6,6 +6,7 @@ import { cleanAbn, isAbn } from "./abn.ts";
 import { money } from "./format.ts";
 import { AD_IMAGE_MAX, AD_SIZES, brisbaneEnd, brisbaneStart, fitsSize, isNative, isSize, nativeAlt, nativeCopy, sizeText, type BannerInput, type ImageInfo } from "./ads.ts";
 import { cutText } from "./askWords.ts";
+import { emailOk } from "./emailAddress.ts";
 import { ROAD_VEHICLES } from "./categories.ts";
 import { INSPECTION_FEATURES, INSURANCE_FEATURES, WARRANTY_FEATURES } from "./finance.ts";
 import { formFromRow, listingRow, stepProblem, type ListingForm } from "./listItem.ts";
@@ -109,6 +110,17 @@ export const ACTION_WORDS = {
   switchedOn: "It's back on. Every server hears within a few seconds.",
   causeAgain: "It's being looked into again.",
   causeVerdict: "Thanks: the next one goes by that too.",
+  // alarms, the doors our team can shut in a hurry, and one member's account locked (migration 184)
+  alarmItem: "We couldn't find that alarm.",
+  alarmClosed: "Written down, and it's off the list.",
+  doorWhich: "Choose what to shut or open.",
+  doorShut: "It's shut, everywhere, within a second or two.",
+  doorOpen: "It's open again, everywhere, within a second or two.",
+  doorEveryone: "Everybody's logged out. They log in again the next time they do something.",
+  lockWho: "We couldn't find that member.",
+  lockDone: "It's locked, everyone's logged out of it, and we've emailed them how to open it again.",
+  lockHeld: "It's locked, everyone's logged out of it, their cash-out's held, and we've emailed them how to open it again.",
+  lockSeen: "Written down, and it's out of the queue.",
   extendTimes: "Choose when the window starts and ends, and how many hours later.",
   extendedOne: "Done: 1 auction closes later, and its bidders, watchers and seller have been told.",
   extended: "Done: {n} auctions close later, and their bidders, watchers and sellers have been told.",
@@ -122,6 +134,7 @@ export const ACTION_WORDS = {
   // a store taken out of its group of locations by our team (migration 109)
   locationOut: "Taken out of its group: its page and theirs stop listing each other, and its owner has been told why.",
   // a business's pin taken off the map by our team (migration 166)
+  storeNamed: "Its new name is on its page and its listings, and its owner has been told.",
   pinOff: "Taken off the map: its address still shows on its page, and its owner has been told why.",
   // a make a business asked us to show, checked on the maker's own dealer list (migration 111)
   makeApproved: "Checked: it shows on the store's page and in the dealer directory, and its owner has been told.",
@@ -330,7 +343,7 @@ export const adjustProblem = (message: string): string | null => (/reason_needed
 /** A member's email as staff typed it, for finding them (null: it isn't one). */
 export function memberEmail(raw: unknown): string | null {
   const e = String(raw || "").trim().toLowerCase();
-  return /^\S+@\S+\.\S+$/.test(e) ? e : null;
+  return emailOk(e) ? e : null;
 }
 
 /** An email for a case-insensitive exact match (ilike), its wildcards (% and _) and backslashes read as themselves. */
@@ -582,7 +595,7 @@ export function partnerInput(raw: unknown): { error: string } | PartnerSave {
     row.features = features;
   }
   const email = str("lead_email").toLowerCase();
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: ACTION_WORDS.partnerEmail };
+  if (email && !emailOk(email)) return { error: ACTION_WORDS.partnerEmail };
   return {
     id: typeof b.partnerId === "string" && b.partnerId ? b.partnerId : null, row,
     priv: { lead_email: email || null, contact_name: cutText(str("contact_name"), 120) || null, notes: cutText(str("notes"), 2000) || null },

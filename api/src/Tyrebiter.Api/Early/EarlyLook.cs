@@ -47,17 +47,19 @@ public static class EarlyLook
 
     /// <summary>One check for each thing people do here. When most of them are failing at once it's said once, first, and the rest are only what it's made of.</summary>
     /// <param name="can">What our own robot has just done without any trouble (<see cref="EarlyChecks.Can"/>).</param>
-    public static IReadOnlyList<HealthCheck> Members(IReadOnlyList<JourneySeen> journeys, DateTimeOffset now, IReadOnlyDictionary<string, DateTimeOffset>? can = null)
+    /// <param name="shut">The doors our team has shut, or had within the hour (doors_lately(), migration 184).</param>
+    public static IReadOnlyList<HealthCheck> Members(IReadOnlyList<JourneySeen> journeys, DateTimeOffset now, IReadOnlyDictionary<string, DateTimeOffset>? can = null, IReadOnlyCollection<string>? shut = null)
     {
         var visits = journeys.FirstOrDefault((j) => j.Journey.Key == "visits")?.All;
-        var said = journeys.Select((j) => (Seen: j, Found: JourneyRules.Look(j, visits, now, can))).ToList();
+        var stopped = (shut ?? []).SelectMany((d) => Stops.GetValueOrDefault(d, [])).ToHashSet(StringComparer.Ordinal);
+        var said = journeys.Select((j) => (Seen: j, Found: JourneyRules.Look(j, visits, now, can) is { } f && !(stopped.Contains(j.Journey.Key) && f.Kind is not ("failing" or "crawling" or "slow")) ? f : null)).ToList();
         var checks = new List<HealthCheck>();
         foreach (var (j, found) in said)
         {
             var key = $"journeys.{j.Journey.Key}";
             if (found is null)
             {
-                checks.Add(new(key, AreaMembers, "ok", j.Journey.Name, Fine(j)));
+                checks.Add(new(key, AreaMembers, "ok", j.Journey.Name, stopped.Contains(j.Journey.Key) ? "Our team has shut a door that stops this, or had in the last hour (Admin → Alarms)." : Fine(j)));
                 continue;
             }
             checks.Add(new(key, AreaMembers, found.Level, found.Title, found.Detail, FixFor(j.Journey, found), Value: Math.Round(found.Value, 4)));
@@ -68,6 +70,15 @@ public static class EarlyLook
                 "Something they all lean on: look at the database, the last update and the companies first (Early warning says what changed just before).", Value: failing.Count));
         return checks;
     }
+
+    /// <summary>
+    /// What people can't do because our team's stopped it, by the door that's shut: that nobody does it, or has yet to do it again, isn't
+    /// something that's wrong. (What fails for those who still can is.)
+    /// </summary>
+    private static readonly Dictionary<string, string[]> Stops = new(StringComparer.Ordinal)
+    {
+        ["changes"] = ["bid", "pay", "paid", "sell", "ask", "business"], ["software"] = ["business"], ["team"] = ["team"], ["everyone"] = ["stay"], ["cashouts"] = ["pay"],
+    };
 
     private static string Fine(JourneySeen j)
     {
@@ -87,6 +98,7 @@ public static class EarlyLook
         _ => j.Key switch
         {
             "contact" => "Read the latest few (Messages): they'll say what's wrong.",
+            "blocked" => "Early warning says what it was and where it came from. If it's ours (a page that asks for something new), put the version before back (Updates). If it isn't, somebody has got something onto a page: no browser ran it, but find out where it was typed, and look at Admin → Alarms.",
             "crash" => "Site health's errors from the apps say what it was doing. If a new version of the app's going out, stop it there: Pause Phased Release in App Store Connect, or halt the rollout in the Play Console.",
             _ => "Put the version before back (Updates), then see why its files weren't kept.",
         },

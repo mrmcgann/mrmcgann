@@ -137,7 +137,7 @@ import { SAVED_PARAM, SAVED_SEARCHES, isNew, newLine, savedId } from '@/lib/save
             }
           }
         </div>
-        @if (rail()) { <div class="srch-rail"><tb-ad-slot spot="rail" only="desk" [ctx]="adCtx()" /></div> }
+        @if (rail()) { <div class="srch-rail"><tb-ad-slot spot="rail" screen="desk" [ctx]="adCtx()" /></div> }
       </div>
     </div>
   `,

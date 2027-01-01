@@ -1,3 +1,5 @@
+using Tyrebiter.Api.Wording;
+
 namespace Tyrebiter.Api.Services;
 
 /// <summary>An image's kind, by its first bytes (never its file name).</summary>
@@ -38,10 +40,20 @@ public static class ImageMetadata
         return null;
     }
 
-    /// <summary>The photo with only the picture kept, and its kind; null when it isn't a JPEG, PNG or WebP we can read.</summary>
+    /// <summary>The most a picture may be across or down, and in all: a little more than the biggest a phone's camera makes as it comes.</summary>
+    public const int SideMax = 10_000;
+    public const long PixelsMax = 65_000_000;
+
+    /// <summary>
+    /// A picture that's next to nothing as a file and enormous once it's opened stops whatever opens it: somebody's browser, their phone, or us.
+    /// It says how big it is at its start, so it's never opened to find out.
+    /// </summary>
+    public static bool TooBig(byte[] b) => Stores.ImageInfo(b) is { } p && (p.Width > SideMax || p.Height > SideMax || p.Width * p.Height > PixelsMax);
+
+    /// <summary>The photo with only the picture kept, and its kind; null when it isn't a JPEG, PNG or WebP we can read, or is far too big across (TooBig).</summary>
     public static (byte[] Bytes, ImageKind Kind)? Strip(byte[] b)
     {
-        if (KindOf(b) is not { } kind) return null;
+        if (KindOf(b) is not { } kind || TooBig(b)) return null;
         var bytes = kind switch { ImageKind.Jpeg => StripJpeg(b), ImageKind.Png => StripPng(b), _ => StripWebp(b) };
         return bytes is null ? null : (bytes, kind);
     }

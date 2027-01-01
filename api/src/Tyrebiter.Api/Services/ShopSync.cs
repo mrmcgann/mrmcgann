@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Services;
@@ -54,6 +55,7 @@ public sealed class ShopSync(Db db, IShopWeb web, ShopVault vault, StockImport s
     /// <summary>The clock: up to three connections that want it, for as long as <paramref name="budget"/> allows.</summary>
     public async Task<JsonObject> RunAsync(TimeSpan budget, CancellationToken ct = default)
     {
+        if (await db.NothingFromOthersAsync(ct)) return new JsonObject { ["links"] = 0 };
         var started = Stopwatch.GetTimestamp();
         var links = (await CallAsync("select shop_links_claim($1)::text", [3], ct) as JsonArray ?? []).OfType<JsonObject>().ToList();
         int done = 0, failed = 0;
@@ -81,6 +83,7 @@ public sealed class ShopSync(Db db, IShopWeb web, ShopVault vault, StockImport s
             try
             {
                 await Task.Delay(1500);
+                if (await db.NothingFromOthersAsync()) return;
                 if (await CallAsync("select shop_link_claim_one($1)::text", [link]) is JsonObject l) await OneAsync(l, TimeSpan.FromSeconds(45), default);
             }
             catch (Exception e) when (e is NpgsqlException or HttpRequestException or IOException or InvalidOperationException or TaskCanceledException or JsonException)

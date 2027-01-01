@@ -31,14 +31,14 @@ const view: DisputeView = {
   can: { add: false, sorted: false }, review_by: '2026-12-31',
 };
 
-async function open() {
+async function open(one: Record<string, unknown> = {}) {
   const sent: { path: string; body: Record<string, unknown> }[] = [];
   TestBed.configureTestingModule({
     providers: [provideRouter([]), {
       provide: Api,
       useValue: {
-        get: (path: string) => (path === '/api/admin/disputes' ? of([row]) : of(view)),
-        post: (path: string, body: Record<string, unknown>) => { sent.push({ path, body }); return of({ dispute: { closed: true } }); },
+        get: (path: string) => (path === '/api/admin/disputes' ? of([row]) : of({ ...view, ...one })),
+        post: (path: string, body: Record<string, unknown>) => { sent.push({ path, body }); return of(path.endsWith('/show') ? { value: 'tia@x.example' } : { dispute: { closed: true } }); },
       },
     }],
   });
@@ -95,5 +95,18 @@ describe('AdminDisputesPage (migration 96)', () => {
     expect(q('dispute-outcome')).not.toBeNull();
     expect(q('dispute-close-account')).toBeNull();
     staffRoles = ['owner'];
+  });
+
+  it("asks for how to reach either of them one at a time, by whose it is (migration 182)", async () => {
+    const r = await open({ buyer_id: 'b-1', seller_id: 's-1', buyer: { ...view.buyer!, email: 'b•••@x.example' }, seller: { ...view.seller!, email: 't•••@x.example', mobile: '•••• ••• 110' } });
+    await TestBed.inject(Router).navigate([], { queryParams: { d: 41 } });
+    await r.settle();
+    const people = r.q('dispute-people')!;
+    expect(people.textContent).toContain('b•••@x.example');
+    expect(people.querySelectorAll('button')).toHaveLength(3);
+    (people.querySelectorAll('button')[2] as HTMLButtonElement).click();
+    await r.settle();
+    expect(r.sent).toEqual([{ path: '/api/admin/show', body: { about: 's-1', what: 'email', page: 'disputes/41' } }]);
+    expect(people.textContent).toContain('tia@x.example');
   });
 });

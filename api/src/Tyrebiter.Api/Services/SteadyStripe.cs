@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Cryptography;
 using Stripe;
 
 namespace Tyrebiter.Api.Services;
@@ -52,7 +53,7 @@ public sealed class SteadyStripe(HttpClient http) : IHttpClient
                 sent |= Outside.Reached(e);
                 if (tries > 1 || e is OutsideNoAnswerException { Asked: false }) throw new StripeNoAnswerException(e is OutsideNoAnswerException o ? o.Why : e.Message, sent, e);
             }
-            await Task.Delay(Random.Shared.Next(250, 600), ct);
+            await Task.Delay(RandomNumberGenerator.GetInt32(250, 600), ct);
         }
     }
 

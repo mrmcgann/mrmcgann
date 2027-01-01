@@ -104,7 +104,7 @@ ok('staff: suspending stops every member\'s access', /p_do = 'suspend'[\s\S]*?de
 // ---- the member's pages: private, never in search or counted
 const server = read('web/src/server.ts');
 const appRoutes = read('web/src/app/app.routes.ts');
-ok('pages: API applications, allowing one and the reference', appRoutes.includes("path: 'account/api'") && appRoutes.includes("path: 'oauth/authorise'") && appRoutes.includes("path: 'developers/api'"));
+ok('pages: API applications, allowing one and the reference', appRoutes.includes("path: 'account', loadChildren") && read('web/src/app/pages/member/routes.ts').includes("path: 'api'") && appRoutes.includes("path: 'oauth/authorise'") && appRoutes.includes("path: 'developers/api'"));
 ok('pages: allowing one is never kept, found or counted', /signin\|join\|forgot\|reset\|auth\|oauth\|account/.test(server) && ROBOTS_DISALLOW.includes('/oauth/') && NOT_COUNTED.test('/oauth/authorise'));
 ok('pages: the account menu carries only the menu\'s name', read('web/src/app/shared/account-nav.ts').includes("from '@/lib/apiMenu'") && !read('web/src/app/shared/account-nav.ts').includes("@/lib/publicApi"));
 

@@ -187,7 +187,7 @@ public sealed class AdminEverydayTests(ApiFactory api)
         var page = await Json(await staff.GetAsync($"/api/admin/members?q={Uri.EscapeDataString($" {surname}%_* ")}"));
         Assert.Equal(surname, (string?)page["q"]);
         var row = page["rows"]!.AsArray().Single()!;
-        Assert.Equal((member.ToString(), email, 0.0, false), ((string?)row["id"], (string?)row["email"], (double)row["balance"]!, (bool)row["banned"]!));
+        Assert.Equal((member.ToString(), "d•••@example.com", 0.0, false), ((string?)row["id"], (string?)row["email"], (double)row["balance"]!, (bool)row["banned"]!));
         Assert.True((await Json(await staff.GetAsync("/api/admin/members")))["rows"]!.AsArray().Count > 1);
     }
 
@@ -375,7 +375,8 @@ public sealed class AdminEverydayTests(ApiFactory api)
         var one = await Json(await staff.GetAsync($"/api/admin/creators/{creator}"));
         Assert.Equal("Dee Desk Media", (string?)one["creator"]!["name"]);
         var counted = Assert.Single(one["members"]!.AsArray())!;
-        Assert.Equal(email2, (string?)counted["email"], ignoreCase: true);
+        // (a member like any other: their email's hidden, and asked for when it's needed)
+        Assert.Equal("d•••@example.com", (string?)counted["email"]);
         Assert.Equal("staff", (string?)counted["via"]);
         Assert.Contains(one["lines"]!.AsArray(), (l) => (string?)l!["kind"] == "adjustment" && (string?)l["note"] == "Repaid on a cancelled sale");
         Assert.IsType<JsonArray>(one["payments"]);
@@ -455,6 +456,8 @@ public sealed class AdminEverydayTests(ApiFactory api)
         Assert.DoesNotContain((await Json(await staff.GetAsync("/api/admin/leads?kind=finance&status=all")))["rows"]!.AsArray(), (l) => (string?)l!["id"] == lead.ToString());
         var security = await Json(await staff.GetAsync("/api/admin/security"));
         Assert.Contains(security["security"]!["admins"]!.AsArray(), (a) => (string?)a!["email"] == adminEmail);
+        Assert.False((bool)security["own"]!);
+        Assert.NotNull(security["looks"]!["people"]);
         Assert.Contains(security["log"]!.AsArray(), (e) => (string?)e!["action"] == "lead-update" && (string?)e["actor_email"] == adminEmail);
 
         // every page is staff only

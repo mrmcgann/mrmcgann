@@ -61,6 +61,9 @@ output "ship" {
     SHIP_REGISTRY        = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.apps["sydney"].repository_id}"
     SHIP_FILES_BUCKET    = google_storage_bucket.files.name
     SHIP_SITE            = "https://${var.domain}"
+    # what each image is signed with (signed.tf)
+    SHIP_ATTESTOR = google_binary_authorization_attestor.built[0].id
+    SHIP_KEY      = data.google_kms_crypto_key_version.images[0].name
   })
 }
 

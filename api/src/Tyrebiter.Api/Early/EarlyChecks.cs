@@ -57,6 +57,10 @@ public static class EarlyChecks
         var why = bad["why"]?.ToString();
         if (before is null) return new(Key, EarlyLook.AreaMembers, "ok", "Our own rounds", $"At {Clock(at)} it couldn't {Rounds.Can(bad["key"]?.ToString())}{(why is null ? "" : $" ({why})")}: it's trying again.");
         var same = before["key"]?.ToString() == bad["key"]?.ToString();
+        // (the one that isn't something broken: somebody may have changed our pages on their way to people)
+        if (same && bad["key"]?.ToString() == "ours")
+            return new(Key, EarlyLook.AreaMembers, "fail", "Our pages aren't as we built them", $"It looked twice, as anybody's browser would: {why} (at {Clock(When(rounds[1]["at"])!.Value)} and {Clock(at)}).",
+                "Treat it as somebody in our site until you know it isn't: docs/break-in.md says what to do, in order. If a version's going up just now, see whether it was this one.", Value: 1);
         return new(Key, EarlyLook.AreaMembers, "fail", same ? $"Our own robot can't {Rounds.Can(bad["key"]?.ToString())}" : "Our own robot can't get round the site",
             $"{(why is null ? "It tried twice" : $"It tried twice: {why}")} (at {Clock(When(rounds[1]["at"])!.Value)} and {Clock(at)}).", "Try it yourself first. Early warning says what changed just before.", Value: 1);
     }

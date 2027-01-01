@@ -58,7 +58,7 @@ public static partial class ErrorWords
     {
         switch (code)
         {
-            case "not_authenticated" or "topup_min" or "topup_max" or "withdrawal_min" or "withdrawal_over" or "balance_short" or "autopay_owe" or "autopay_over":
+            case "not_authenticated" or "topup_min" or "topup_max" or "withdrawal_min" or "withdrawal_over" or "withdrawal_waiting" or "balance_short" or "autopay_owe" or "autopay_over":
                 return Balance(m);
             case "deposit_short":
                 var d = DepositShort(m);
@@ -155,6 +155,8 @@ public static partial class ErrorWords
         if (m.Contains("withdrawal_min", StringComparison.Ordinal)) return $"Withdraw at least {Cents(Or(N(WithdrawalMin()), r.SmallestWithdrawal))}.";
         if (m.Contains("withdrawal_over", StringComparison.Ordinal)) return $"Your balance is {Cents(Math.Max(Or(N(WithdrawalOver()), 0), 0))}, so you can't withdraw more than that.";
         if (m.Contains("withdrawal_open", StringComparison.Ordinal)) return "You already have a withdrawal on its way. Wait for it, or cancel it first.";
+        if (m.IndexOf("withdrawal_waiting:", StringComparison.Ordinal) is var at and >= 0 && m[(at + 19)..].Split('\n')[0].Trim() is { Length: > 0 } until)
+            return $"That cash-out can't be paid before {until}, Brisbane time. How they log in has just been changed, so it waits three days in case it wasn't them.";
         if (m.Contains("withdrawal_closed", StringComparison.Ordinal)) return "That withdrawal has already been paid or cancelled.";
         return null;
     }
@@ -210,7 +212,7 @@ public static partial class ErrorWords
     private static bool Truthy(double v) => !double.IsNaN(v) && v != 0;
 
     [GeneratedRegex(@"^[a-z][a-z_]+(:|\z)")] private static partial Regex EngineCode();
-    [GeneratedRegex(@"invalid input syntax|invalid input value|out of range|value too long|violates check constraint|malformed|JSON object requested, multiple \(or no\) rows|Results contain 0 rows", RegexOptions.IgnoreCase)] private static partial Regex Benign();
+    [GeneratedRegex(@"invalid input syntax|invalid input value|out of range|value too long|violates check constraint|malformed|unsupported Unicode escape sequence|invalid byte sequence|JSON object requested, multiple \(or no\) rows|Results contain 0 rows", RegexOptions.IgnoreCase)] private static partial Regex Benign();
     [GeneratedRegex(@"deposit_short:(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)")] private static partial Regex DepositShortRe();
     [GeneratedRegex(@"topup_min:([\d.]+)")] private static partial Regex TopupMin();
     [GeneratedRegex(@"topup_max:([\d.]+)")] private static partial Regex TopupMax();
@@ -221,7 +223,7 @@ public static partial class ErrorWords
     [GeneratedRegex(@"(?<![A-Za-z0-9_])edit_fee:([0-9.]+)")] internal static partial Regex EditFee();
     [GeneratedRegex(@"withdrawal_min:([\d.]+)")] private static partial Regex WithdrawalMin();
     [GeneratedRegex(@"withdrawal_over:(-?[\d.]+)")] private static partial Regex WithdrawalOver();
-    [GeneratedRegex(@"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$")] private static partial Regex JsNumeric();
+    [GeneratedRegex(@"^[+-]?(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?$")] private static partial Regex JsNumeric();
 }
 
 /// <summary>The balance settings (settings key "balance"), with the defaults migration 50 stores (balanceRules()).</summary>

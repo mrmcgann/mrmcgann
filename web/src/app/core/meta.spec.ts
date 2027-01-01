@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Component, DOCUMENT, TransferState, makeStateKey } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
@@ -22,7 +22,7 @@ const canonical = (doc: Document) => doc.head.querySelectorAll('link[rel="canoni
 const data = (doc: Document) => doc.head.querySelectorAll('script[data-tb-ld]');
 const robots = (doc: Document) => doc.head.querySelector('meta[name="robots"]')?.getAttribute('content') ?? null;
 
-afterEach(() => TestBed.resetTestingModule());
+afterEach(() => { TestBed.resetTestingModule(); vi.unstubAllGlobals(); });
 
 describe('pageMeta', () => {
   it('sets the title, description, canonical address and structured data', () => {
@@ -46,6 +46,23 @@ describe('pageMeta', () => {
     expect(robots(doc)).toBe('noindex');
     set({ title: 'Three' });
     expect(canonical(doc)).toHaveLength(0);
+  });
+
+  it('makes no script where the browser holds us to our own rules: only what the server wrote is changed', () => {
+    vi.stubGlobal('trustedTypes', {});
+    const { set, doc } = setUp();
+    set({ title: 'Gone to from another page', path: '/two', data: [{ a: 2 }] });
+    expect(data(doc)).toHaveLength(0);
+    const wrote = doc.createElement('script');
+    wrote.setAttribute('type', 'application/ld+json');
+    wrote.setAttribute('data-tb-ld', '');
+    wrote.appendChild(doc.createTextNode('[{"a":1}]'));
+    doc.head.appendChild(wrote);
+    set({ title: 'The same page, a moment later', path: '/two', data: [{ a: 3 }] });
+    expect([...data(doc)]).toEqual([wrote]);
+    expect(wrote.textContent).toBe('[{"a":3}]');
+    set({ title: 'With nothing to say', path: '/two' });
+    expect(data(doc)).toHaveLength(0);
   });
 
   it('takes it all away when the page goes', () => {

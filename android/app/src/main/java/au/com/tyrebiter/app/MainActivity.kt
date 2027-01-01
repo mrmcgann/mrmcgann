@@ -22,6 +22,7 @@ import au.com.tyrebiter.app.push.AlertButtons
 import au.com.tyrebiter.app.push.PermissionQuestion
 import au.com.tyrebiter.app.push.Push
 import au.com.tyrebiter.app.ui.LocalCardPayer
+import au.com.tyrebiter.app.ui.PrivateWindow
 import au.com.tyrebiter.app.ui.Route
 import au.com.tyrebiter.app.ui.Shortcut
 import au.com.tyrebiter.app.ui.TyrebiterApp
@@ -58,7 +59,7 @@ class MainActivity : FragmentActivity() {
             CompositionLocalProvider(LocalCardPayer provides cards) {
                 TyrebiterTheme {
                     TyrebiterApp(app.api, shared, BuildConfig.SITE_URL, app.member, link, asked, version = BuildConfig.VERSION_NAME, reach = app.reach, steady = app.steady,
-                        keepStatusPage = { page -> app.statusPrefs.edit { putString("page", page) } }, turned = app.crashes::on) {
+                        keepStatusPage = { page -> app.statusPrefs.edit { putString("page", page) } }, turned = app.crashes::on, fresh = app.fresh) {
                         link = null
                         asked = null
                     }
@@ -97,6 +98,17 @@ class MainActivity : FragmentActivity() {
     override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
         super.onProvideKeyboardShortcuts(data, menu, deviceId)
         data.add(KeyboardShortcutGroup(getString(R.string.app_name), Shortcut.entries.map { KeyboardShortcutInfo(it.label, it.key, KeyEvent.META_CTRL_ON) }))
+    }
+
+    /** The picture the device keeps of the app as it's put away never has a member's own screen in it. */
+    override fun onPause() {
+        PrivateWindow.away(this, gone = true)
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        PrivateWindow.away(this, gone = false)
     }
 
     override fun onDestroy() {

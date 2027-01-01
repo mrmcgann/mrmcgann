@@ -54,7 +54,7 @@ public sealed class SpinHotspotsApiTests(ApiFactory api)
     }
 
     private static readonly byte[] Png = Convert.FromBase64String(
-        "iVBORw0KGgoAAAANSUhEUgEBAQEBAQEBAQEBAQEBAgMEAAAACXBIWXMCAgICAgICAgIBAgMEAAAAA0lEQVQFBgcBAgMEAAAAAElFTkQBAgME");
+        "iVBORw0KGgoAAAANSUhEUgAAAQEAAAEBCAIAAAABAgMEAAAACXBIWXMCAgICAgICAgIBAgMEAAAAA0lEQVQFBgcBAgMEAAAAAElFTkQBAgME");
 
     private static MultipartFormDataContent Pictures(long lot, string name, int count, Func<int, byte[]> picture, bool spin = false)
     {

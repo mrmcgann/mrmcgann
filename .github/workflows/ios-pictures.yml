@@ -47,7 +47,9 @@ jobs:
     runs-on: ${{ inputs.mac || 'macos-latest' }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - run: brew install xcodegen
       # an Intel one opens an older Xcode unless it's told
       - name: The newest Xcode here
@@ -75,7 +77,7 @@ jobs:
         run: |
           mkdir -p ios/build/pictures
           find ~/Library/Logs/DiagnosticReports \( -name 'TyrebiterPictures*' -o -name 'TyrebiterWatchPictures*' \) -exec cp {} ios/build/pictures/ \;
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: ${{ inputs.watch && 'watch-pictures' || 'iphone-pictures' }}

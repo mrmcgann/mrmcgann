@@ -23,7 +23,7 @@ public sealed record AppEnv(string SiteUrl, string Phone, string SupportEmail, s
 public static partial class AppConfig
 {
     private sealed record Lists(JsonObject DefaultFees, JsonObject MarketFees, string[] MarketCategories, string[] MarketStates, int LateBidMinutes,
-        int MechanicFeeDefault, string[] Categories, string[] States, string Busy, string Moving, JsonObject Once);
+        int MechanicFeeDefault, string[] Categories, string[] States, string Busy, string TooFast, string Moving, JsonObject Held, JsonObject Once);
 
     private static readonly string[] Days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
     private static readonly string[] PriceKeys = ["packages", "package_bands", "extras", "parts", "free_relist_days", "private_limit", "store_price", "store_setup",
@@ -37,7 +37,7 @@ public static partial class AppConfig
         var a = root["appConfig"] ?? throw new InvalidOperationException("shared.json has no appConfig: run api/tools/export-shared.mjs");
         static string[] Strings(JsonNode? n) => n!.AsArray().Select((x) => (string)x!).ToArray();
         return new(a["defaultFees"]!.AsObject(), a["marketFees"]!.AsObject(), Strings(a["marketCategories"]), Strings(a["marketStates"]),
-            (int)a["lateBidMinutes"]!, (int)a["mechanicFeeDefault"]!, Strings(root["categories"]), Strings(root["states"]), (string)a["busy"]!, (string)a["moving"]!, a["once"]!.AsObject());
+            (int)a["lateBidMinutes"]!, (int)a["mechanicFeeDefault"]!, Strings(root["categories"]), Strings(root["states"]), (string)a["busy"]!, (string)a["tooFast"]!, (string)a["moving"]!, a["held"]!.AsObject(), a["once"]!.AsObject());
     }
 
     /// <summary>ONCE (src/lib/errorWords.ts): what's said of a press sent again (Endpoints/Once.cs).</summary>
@@ -46,8 +46,14 @@ public static partial class AppConfig
     /// <summary>BUSY (src/lib/errorWords.ts): what someone's told when the database is too busy or can't be reached.</summary>
     public static string Busy => Shared.Busy;
 
+    /// <summary>TOO_FAST (src/lib/errorWords.ts): and when one machine's asking faster than anybody reads (Security/Floods.cs).</summary>
+    public static string TooFast => Shared.TooFast;
+
     /// <summary>MOVING (src/lib/errorWords.ts): and while everyone's being moved to the other city.</summary>
     public static string Moving => Shared.Moving;
+
+    /// <summary>HELD (src/lib/errorWords.ts): and while our team's shut something to look into it (Security/EndedSessions.cs).</summary>
+    public static string Held(string door) => (string?)Shared.Held[door] ?? throw new KeyNotFoundException($"shared.json has no words for {door}");
 
     private static JsonObject ObjectOrEmpty(JsonNode? n) => n as JsonObject ?? [];
 

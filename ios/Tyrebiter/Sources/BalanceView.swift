@@ -510,6 +510,9 @@ struct BalanceView: View {
                         Panel {
                             Text("\(Words.moneyAuto(o.payout)) on its way to the account ending \(String(o.account.suffix(3))).").font(Txt.strong).foregroundStyle(Palette.ink)
                             Text("Asked for \(Words.day(o.at)): \(Words.moneyAuto(o.amount)) less the \(Words.moneyAuto(o.fee)) fee.").font(Txt.small).foregroundStyle(Palette.muted)
+                            ForEach(Cashout.lines(waitUntil: o.waitUntil, why: o.waitWhy, held: o.held, words: app.words.balance?.cashout ?? WordSet()), id: \.self) { line in
+                                Text(line).font(Txt.small).foregroundStyle(Palette.ink)
+                            }
                             Button("Cancel it") { Task { await post { try await app.api.cancelWithdrawal(o.id) } } }
                                 .font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
                         }

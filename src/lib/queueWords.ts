@@ -4,6 +4,8 @@
 // browser's own.
 
 import { AD_REPORT_REASONS } from "./adOptions.ts";
+import { LOCK_QUEUE, lockLine, lockTitle } from "./alarmWords.ts";
+import { cashoutStaffLine } from "./cashout.ts";
 import { CHAT_REPORT_REASONS } from "./chatWords.ts";
 import { reasonLabel } from "./disputes.ts";
 import { money } from "./format.ts";
@@ -14,14 +16,15 @@ import type { PinnedNote } from "./noteWords.ts";
 import { sampleTitle } from "./checkWords.ts";
 import { SCREEN_PAGE, screenReasonsLine } from "./screenWords.ts";
 
-export type QueueKind = "report" | "check" | "background" | "pattern" | "risk" | "chat" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "lender" | "sample" | "campaign" | "adcomplaint" | "invoicing" | "cashout" | "apiapp" | "courier";
+export type QueueKind = "locked" | "report" | "check" | "background" | "pattern" | "risk" | "chat" | "dispute" | "feedback" | "sale" | "message" | "store" | "licence" | "make" | "lender" | "sample" | "campaign" | "adcomplaint" | "invoicing" | "cashout" | "apiapp" | "courier";
 
-/** How long each kind may wait (queue_days(), latest in migration 170, held by unit queue): business days, but a feedback
+/** How long each kind may wait (queue_days(), latest in migration 184, held by unit queue): business days, but a feedback
  *  report's are calendar days; a sale that fell through comes to us only once our team's needed (migration 142). */
-export const QUEUE_DAYS: Record<QueueKind, number> = { report: 1, check: 1, background: 1, pattern: 1, risk: 1, chat: 1, dispute: 5, feedback: 7, sale: 1, message: 1, courier: 1, store: 2, licence: 2, make: 2, lender: 2, sample: 5, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1, apiapp: 2 };
+export const QUEUE_DAYS: Record<QueueKind, number> = { locked: 1, report: 1, check: 1, background: 1, pattern: 1, risk: 1, chat: 1, dispute: 5, feedback: 7, sale: 1, message: 1, courier: 1, store: 2, licence: 2, make: 2, lender: 2, sample: 5, campaign: 1, adcomplaint: 1, invoicing: 1, cashout: 1, apiapp: 2 };
 
 /** Each kind: its name on an item and its tab, its colour, and why it's due when it is (what we told members). */
 export const QUEUE_KINDS: { key: QueueKind; label: string; tab: string; colour: string; basis: string }[] = [
+  { key: "locked", label: LOCK_QUEUE.label, tab: LOCK_QUEUE.tab, colour: "coral", basis: LOCK_QUEUE.basis },
   { key: "report", label: "Listing report", tab: "Listing reports", colour: "coral", basis: "Our own target: the next business day, or before the listing closes if that's sooner." },
   { key: "check", label: "Automatic check", tab: "Automatic checks", colour: "tangerine", basis: "What Claude flagged, or couldn't check: as a listing report, the next business day, or before the listing closes if that's sooner." },
   { key: "background", label: "Background check", tab: "Background checks", colour: "coral", basis: "A listing recorded as stolen, or whose number plate or VIN is for something else: as a listing report, the next business day, or before the listing closes if that's sooner." },
@@ -182,6 +185,7 @@ export const queueKind = (key: string) => QUEUE_KINDS.find((k) => k.key === key)
 export function queueTitle(item: QueueItem): string {
   const f = item.facts;
   switch (item.kind) {
+    case "locked": return lockTitle(f.why);
     case "report": return text(f.title) ?? (f.lot != null ? `Listing #${f.lot}` : "A listing");
     case "check": return f.what === "question" ? SCREEN_PAGE.questionOn(text(f.title) ?? `listing #${f.lot}`) : text(f.title) ?? `Listing #${f.lot}`;
     case "background": return text(f.title) ?? `Listing #${f.lot}`;
@@ -211,6 +215,7 @@ export function queueTitle(item: QueueItem): string {
 export function queueDetail(item: QueueItem): string | null {
   const f = item.facts;
   switch (item.kind) {
+    case "locked": return [f.opened === true ? LOCK_QUEUE.opened : LOCK_QUEUE.notOpened, lockLine(f)].filter(Boolean).join(" · ");
     case "report": return text(f.details) ? `${text(f.type) ?? "Report"}: ${cut(text(f.details)!)}` : text(f.type);
     case "check": return queueCheckLine(f);
     case "sample": return [QUEUE_PAGE.sample, f.what === "question" && text(f.question) ? `"${cut(text(f.question)!, 120)}"` : null].filter(Boolean).join(" · ");
@@ -261,7 +266,8 @@ export function queueDetail(item: QueueItem): string | null {
     case "invoicing":
       return [text(f.abn) ? `ABN ${text(f.abn)}` : null, f.pay_by === "direct_debit" ? "Pays by direct debit" : f.pay_by === "card" ? "Pays by card" : null].filter(Boolean).join(" · ") || null;
     case "cashout":
-      return [`${money(Number(f.amount ?? 0), true)} off their balance, less the fee`, f.held === true ? CASHOUT_WORDS.heldLine(text(f.held_reason)) : null,
+      // (one that has to wait says until when, and why: migration 181)
+      return [`${money(Number(f.amount ?? 0), true)} off their balance, less the fee`, cashoutStaffLine({ wait_until: text(f.wait_until), wait_why: text(f.wait_why) }) || null, f.held === true ? CASHOUT_WORDS.heldLine(text(f.held_reason)) : null,
         riskSummary(f.risks)].filter(Boolean).join(" · ");
     case "apiapp":
       return [f.access === "write" ? "Reads and writes" : "Reads only", f.changed === true ? "A change to an approved application" : "New",
@@ -305,6 +311,7 @@ export function queueFromLine(item: QueueItem): string | null {
 /** Where it's dealt with: its own staff page, showing just that one. */
 export function queueLink(item: QueueItem): { path: string; query: Record<string, string> } {
   switch (item.kind) {
+    case "locked": return { path: `/admin/users/${text(item.who?.id) ?? ""}`, query: { lock: item.id } };
     case "report": return { path: "/admin/reports", query: { id: item.id } };
     case "check": return item.facts.what === "question" && text(item.facts.qid)
       ? { path: "/admin/questions", query: { id: text(item.facts.qid)! } }

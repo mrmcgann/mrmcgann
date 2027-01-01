@@ -24,6 +24,7 @@ public static class JourneyList
         new("visits", "Opening the site", "The site isn't opening", "Nobody can open the site", "Nobody has opened the site", "Far fewer people than usual are on the site", "The site is slow to open", 1_600),
         new("pages", "Pages", "Pages are failing", "Pages aren't being found", "No pages have been opened", "Far fewer pages than usual have been opened", "Pages are slow", 1_600),
         new("files", "The website's own scripts", "Pages can't get their scripts", "", "A page without its scripts looks right, and its buttons do nothing.", "", "", 0, More: true),
+        new("blocked", "What browsers wouldn't run", "Browsers are refusing something on our pages", "", "Something's on our pages that isn't ours, or one of our own scripts has broken their rules. Nobody's browser ran it.", "", "", 0, Vital: false, More: true),
         new("crash", "The apps crashing", "An app keeps crashing", "", "It closes by itself while people are using it, or stops answering them.", "", "", 0, More: true),
         new("browse", "Looking round", "Looking round is failing", "Nothing's being found by people looking round", "Nobody has looked round", "Far less looking round than usual", "Looking round is slow", 800),
         new("search", "Searching", "Searches are failing", "Every search is being turned away", "Nobody has searched", "Far fewer searches than usual", "Searching is slow", 400),
@@ -57,7 +58,7 @@ public static class JourneyList
         (null, "/api/lots", "listing"),
         (null, "/api/auth/signin", "login"), (null, "/api/auth/check", "login"), (null, "/api/auth/passkey", "login"), (null, "/api/auth/callback", "login"), (null, "/api/auth/forgot", "login"),
         (null, "/api/auth/join", "join"), (null, "/api/verify", "join"), (null, "/api/member-name", "join"), (null, "/api/terms", "join"), (null, "/api/profile", "join"),
-        (null, "/api/auth/refresh", "stay"),
+        (null, "/api/auth/refresh", "stay"), (null, "/api/auth/device", "stay"),
         (null, "/api/auth", "mine"),
         (null, "/api/balance", "pay"), (null, "/api/cards", "pay"), (null, "/api/autopay", "pay"), (null, "/api/listing-fee", "pay"), (null, "/api/services", "pay"), (null, "/api/account/invoicing", "pay"),
         (null, "/api/stores/subscribe", "pay"), (null, "/api/stores/plan", "pay"), (null, "/api/stores/cancel", "pay"), (null, "/api/refunds", "pay"),
@@ -76,7 +77,7 @@ public static class JourneyList
     /// <summary>What's asked by our own servers and watchers, by other companies, by search engines, or by a page about itself: nobody came here for it.</summary>
     public static readonly IReadOnlyList<string> NotPeople =
     [
-        "/healthz", "/api/health", "/api/cron", "/api/watcher", "/api/numbers", "/api/errors", "/api/ads/seen", "/api/version", "/api/live", "/api/sitemap", "/api/indexnow-key.txt", "/api/stripe/webhook", "/api/shops/", "/api/oncall/reply",
+        "/healthz", "/api/health", "/api/cron", "/api/watcher", "/api/numbers", "/api/errors", "/api/blocked", "/api/ads/seen", "/api/version", "/api/live", "/api/sitemap", "/api/indexnow-key.txt", "/api/stripe/webhook", "/api/shops/", "/api/oncall/reply", "/api/alarms/cloud",
         "/api/auth/keys", "/openapi", "/api/city",
     ];
 
@@ -110,6 +111,10 @@ public sealed class Journeys(DbPools pools, ILogger<Journeys> log, Cities.InChar
     /// <summary>Where a refusal leaves why (the database's own name for it: Members.Friendly), for the ones that turn everybody away.</summary>
     public const string Why = "tyrebiter.why";
     private const string Fault = "tyrebiter.fault";
+    private const string First = "tyrebiter.first", Shut = "tyrebiter.shut";
+
+    /// <summary>Turned away by a door our team's shut (Admin → Alarms): nobody's being told no by anything that's wrong, so it's nobody who came.</summary>
+    public static void Held(HttpContext ctx) => ctx.Items[Shut] = true;
 
     private sealed class Count
     {
@@ -141,6 +146,9 @@ public sealed class Journeys(DbPools pools, ILogger<Journeys> log, Cities.InChar
         ctx.Items[Why] = end >= 3 && (end == why.Length || why[end] == ':') ? why[..end] : "said in words";
     }
 
+    /// <summary>They're asked for something else first (to show it's them, or a sum for a device we don't know), and the same press comes again by itself: that's the one that's counted.</summary>
+    public static void AskedFirst() { if (Asked.HttpContext is { } ctx) ctx.Items[First] = true; }
+
     /// <summary>It's a fault of ours, or of a company we lean on, however politely they're told: nothing they did, so it isn't them being turned away.</summary>
     public static void Faulty() { if (Asked.HttpContext is { } ctx) ctx.Items[Fault] = true; }
 
@@ -150,12 +158,21 @@ public sealed class Journeys(DbPools pools, ILogger<Journeys> log, Cities.InChar
     /// <summary>An app says that it crashed, or stopped answering, the last time it was open (POST /api/errors).</summary>
     public static void Crashed(HttpContext ctx, string app) => ctx.RequestServices.GetService<Journeys>()?.Stopped(app, ctx);
 
-    private void Stopped(string app, HttpContext ctx)
+    /// <summary>A browser wouldn't do something a page of ours asked of it (POST /api/blocked): what, in a few words.</summary>
+    public void Refused(HttpContext ctx, string what)
     {
-        var c = At("crash", app);
+        Trouble("blocked", "web", ctx);
+        Because("blocked", what);
+    }
+
+    private void Stopped(string app, HttpContext ctx) => Trouble("crash", app, ctx);
+
+    private void Trouble(string journey, string part, HttpContext ctx)
+    {
+        var c = At(journey, part);
         Interlocked.Increment(ref c.Asked);
         Interlocked.Increment(ref c.Failed);
-        if (FirstThisHour("crash", ctx)) Interlocked.Increment(ref c.People);
+        if (FirstThisHour(journey, ctx)) Interlocked.Increment(ref c.People);
     }
 
     private static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60;
@@ -169,7 +186,7 @@ public sealed class Journeys(DbPools pools, ILogger<Journeys> log, Cities.InChar
         var journey = JourneyList.At(ctx.Request.Method, (ctx.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText);
         var from = Stopwatch.GetTimestamp();
         await next(ctx);
-        if (journey is null || VersionNumbers.Ours(ctx)) return;
+        if (journey is null || VersionNumbers.Ours(ctx) || ctx.Items.ContainsKey(First) || ctx.Items.ContainsKey(Shut)) return;
         // other software is a dealer's, on the addresses made for it: anywhere else it's a script of somebody's (trying passwords, say), and nobody came.
         // Nor did anybody when it's a search engine, which reads every page there is on some nights and none on others (the website's server says when a page is for one)
         var part = PartOf(ctx);

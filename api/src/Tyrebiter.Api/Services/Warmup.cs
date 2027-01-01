@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Options;
 using Tyrebiter.Api.Search;
+using Tyrebiter.Api.Security;
 
 namespace Tyrebiter.Api.Services;
 
@@ -13,7 +14,7 @@ namespace Tyrebiter.Api.Services;
 /// what most people ask for. It never keeps itself out of use for long: after twenty seconds it's ready whatever's happened,
 /// as one that has to ask the database for everything beats none.
 /// </summary>
-public sealed class Warmup(LiveFeed live, IServer server, IOptions<LiveOptions> options, IConfiguration config, IHostApplicationLifetime life, ILogger<Warmup> log, Cities.InCharge? city = null) : BackgroundService
+public sealed class Warmup(LiveFeed live, KeptDesk kept, IServer server, IOptions<LiveOptions> options, IConfiguration config, IHostApplicationLifetime life, ILogger<Warmup> log, Cities.InCharge? city = null) : BackgroundService
 {
     private static readonly TimeSpan Longest = TimeSpan.FromSeconds(20);
 
@@ -33,6 +34,14 @@ public sealed class Warmup(LiveFeed live, IServer server, IOptions<LiveOptions> 
             while (options.Value.EveryMs > 0 && !await live.ReadyAsync(ct: enough.Token)) await Task.Delay(100, enough.Token);
             // (and whether this city's in charge, so the first person's bid isn't turned away for want of knowing)
             while (city is { Known: false }) await Task.Delay(50, enough.Token);
+            if (!await kept.KeyFitsAsync(enough.Token))
+            {
+                // never ready, so nobody's ever sent to it (Security/KeptDesk.cs)
+                const string Wrong = "This server was given another key than the one what's kept was sealed with (Vault:Key), so it isn't taking anybody";
+                log.LogCritical("{Wrong}", Wrong);
+                ErrorReports.Later(new ErrorReport("server", "WrongVaultKey", Wrong, null, "/healthz/ready"));
+                return;
+            }
             await AskAsync(enough.Token);
         }
         catch (Exception e) when (!stoppingToken.IsCancellationRequested)

@@ -180,7 +180,11 @@ public sealed class DisputeApiTests(ApiFactory api)
         var desk = api.MemberClient(admin, "desk.disputes@example.com");
         desk.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ApiFactory.Token(admin, "desk.disputes@example.com", aal: "aal2"));
         Assert.Contains((await Get(desk, "/api/admin/disputes")).AsArray(), (d) => (long)d!["id"]! == id);
-        Assert.Equal("staff", (string?)(await Get(desk, $"/api/admin/disputes/{id}"))["role"]);
+        // (who each of them is, so their details can be asked for; hidden until then; and that they were looked at is kept)
+        var ours = await Get(desk, $"/api/admin/disputes/{id}");
+        Assert.Equal(("staff", buyer.ToString(), seller.ToString()), ((string?)ours["role"], (string?)ours["buyer_id"], (string?)ours["seller_id"]));
+        Assert.Contains("•", (string?)ours["buyer"]!["email"], StringComparison.Ordinal);
+        Assert.Equal(2L, await api.Database.RunAsync("select count(distinct about) from staff_looks where page = $1 and about = any($2)", $"disputes/{id}", new[] { buyer, seller }));
         var told = await Json(await Post(desk, "/api/admin/dispute", new { disputeId = id, @do = "message", to = "seller", body = "Please add the new pin's tracking number." }));
         Assert.True(told["dispute"]?["message"] is not null, told.ToJsonString());
         Assert.Equal(2, (await Get(ana, $"/api/disputes/{id}"))["messages"]!.AsArray().Count);

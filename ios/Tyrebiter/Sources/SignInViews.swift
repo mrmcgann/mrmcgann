@@ -2,6 +2,7 @@ import AuthenticationServices
 import SwiftUI
 import TyrebiterKit
 import UIKit
+import UniformTypeIdentifiers
 
 /// This phone's passkeys, through Apple's own prompt (AuthenticationServices): the API's options in, what the passkey
 /// signed or made out, as the API reads it (the kit's PasskeyJSON). The website's domain is the relying party, shared
@@ -91,11 +92,13 @@ extension PasskeyAgent: @preconcurrency ASAuthorizationControllerDelegate, @prec
 /// A login's second step (the website's SecondStep): after the password, or a forgotten password's code, the first way
 /// the API offers (a passkey, the authenticator app's code, a code to their mobile by WhatsApp or text message, the other
 /// way a tap away, an emailed code for a new phone); "Use another way" lists the rest, and picking one starts it (the
-/// passkey's prompt, a code sent). Back to the start when it's run out.
+/// passkey's prompt, a code sent). Back to the start when it's run out. `bare`: inside the check before something that matters
+/// (FreshSheet), which has the heading, so the words are about carrying on.
 struct SecondStepView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     let check: SecondStepCheck
+    var bare = false
     /// Right: logged in (true: a forgotten password's, so a new password comes next).
     let done: (Bool) -> Void
     /// It ran out, or was tried too often: back to the start, with these words.
@@ -137,9 +140,9 @@ struct SecondStepView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(label("checkTitle") + ".").font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            if !bare { Text(label("checkTitle") + ".").font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
             if method == "passkey" {
-                Text(app.words.auth("checkPasskeyAsk")).font(Txt.muted).foregroundStyle(Palette.muted)
+                Text(app.words.auth(bare ? "freshPasskeyAsk" : "checkPasskeyAsk")).font(Txt.muted).foregroundStyle(Palette.muted)
                 PillButton(title: busy ? label("checking") : label("checkPasskey"), wide: true, height: 58) { Task { await usePasskey() } }.disabled(busy)
             } else if method == "sms" && to == nil {
                 Text(app.words.auth(check.mine == "whatsapp" ? "checkWhatsAppAsk" : "checkSmsAsk")).font(Txt.muted).foregroundStyle(Palette.muted)
@@ -176,8 +179,8 @@ struct SecondStepView: View {
 
     private var prompt: String {
         switch method {
-        case "email": app.words.auth("checkEmail", ["to": to ?? ""])
-        case "sms": app.words.auth(by == "whatsapp" ? "checkWhatsApp" : "checkSms", ["to": to ?? ""])
+        case "email": app.words.auth(bare ? "freshEmail" : "checkEmail", ["to": to ?? ""])
+        case "sms": app.words.auth(by == "whatsapp" ? (bare ? "freshWhatsApp" : "checkWhatsApp") : (bare ? "freshSms" : "checkSms"), ["to": to ?? ""])
         case "recovery": app.words.auth("recoveryEnter")
         default: app.words.auth("checkTotp")
         }
@@ -259,10 +262,11 @@ struct SecondStepView: View {
 }
 
 /// Log-in and security (the website's /account/security), the reference site's way: the second steps a member has, which is asked
-/// for first, and their recovery codes. Changing them needs a code we email first (15 minutes to make changes); the
-/// first step added comes with ten recovery codes, shown once; every change to how they log in is emailed to them. A
-/// passkey and codes to their mobile (by WhatsApp or text message, moved to the other way or a new mobile) are added
-/// here; an authenticator app on the website, where its QR code can be scanned.
+/// for first, and their recovery codes; then everywhere they're logged in, each theirs to log out, and what's been changed
+/// lately. Changing anything needs them to show it's them first, asked for as it's needed (FreshCheck.swift); the first step
+/// added comes with ten recovery codes, shown once; every change to how they log in is emailed to them. A passkey and codes to
+/// their mobile (by WhatsApp or text message, moved to the other way or a new mobile) are added here; an authenticator app on
+/// the website, where its QR code can be scanned.
 struct SecurityView: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
@@ -270,15 +274,14 @@ struct SecurityView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var page: SecurityPage?
     @State private var error: String?
-    /// The words saying the code went, once it has.
-    @State private var gateSent: String?
-    @State private var gateCode = ""
     /// Where and which way codes to their mobile are going, while they're being added (or moved).
     @State private var smsTo: CodeSent?
     @State private var smsCode = ""
     /// New recovery codes, shown once.
     @State private var codes: [String]?
     @State private var copied = false
+    /// What the last one said: logged out there, or everywhere else.
+    @State private var said: String?
     @State private var busy = false
     @State private var passkeys = PasskeyAgent()
 
@@ -296,18 +299,18 @@ struct SecurityView: View {
                         Panel(fill: Palette.panel) {
                             Text(w("recoveryHeading")).font(Txt.title).foregroundStyle(Palette.ink)
                             Text(w("recoveryLeft", ["n": String(page.recoveryLeft)])).font(Txt.muted).foregroundStyle(Palette.muted)
-                            if page.manage { PillButton(title: w("recoveryNew"), kind: .white) { Task { await act { codes = try await app.api.newRecoveryCodes() } } } }
+                            PillButton(title: w("recoveryNew"), kind: .white) { Task { await act { codes = try await app.api.newRecoveryCodes() } } }.disabled(busy)
                         }
                     }
-                    if !page.manage {
-                        gate
-                    } else if codes == nil {
-                        adding(page)
-                    }
-                } else if error == nil {
+                    if codes == nil { adding(page) }
+                    if let error { NoticeBox(text: error) }
+                    whereThey(page)
+                    changed(page)
+                } else if let error {
+                    NoticeBox(text: error)
+                } else {
                     LoadingView()
                 }
-                if let error { NoticeBox(text: error) }
             }
             .padding(.horizontal, Metrics.gutter)
             .padding(.vertical, 20)
@@ -334,18 +337,16 @@ struct SecurityView: View {
                     if f.kind == "sms" && f.current == false {
                         Text(w("notCurrent")).font(Txt.small).foregroundStyle(Palette.badInk)
                     }
-                    if page.manage {
-                        if page.kinds > 1 && f.kind != page.first {
-                            Button(w("makeFirst")) { Task { await act { try await app.api.setFirst(kind: f.kind) } } }.font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
-                        }
-                        if f.kind == "sms" && f.current == false {
-                            Button(w("useNewMobile")) { Task { await startCodes(f.channel ?? "sms") } }.font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
-                        } else if f.kind == "sms" && page.whatsApp {
-                            Button(w(f.channel == "whatsapp" ? "toSms" : "toWhatsApp")) { Task { await startCodes(f.channel == "whatsapp" ? "sms" : "whatsapp") } }
-                                .font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
-                        }
-                        Button(w("remove")) { Task { await act { try await app.api.removeFactor(f.id) } } }.font(Txt.strong).foregroundStyle(Palette.badInk).disabled(busy)
+                    if page.kinds > 1 && f.kind != page.first {
+                        Button(w("makeFirst")) { Task { await act { try await app.api.setFirst(kind: f.kind) } } }.font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
                     }
+                    if f.kind == "sms" && f.current == false {
+                        Button(w("useNewMobile")) { Task { await startCodes(f.channel ?? "sms") } }.font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                    } else if f.kind == "sms" && page.whatsApp {
+                        Button(w(f.channel == "whatsapp" ? "toSms" : "toWhatsApp")) { Task { await startCodes(f.channel == "whatsapp" ? "sms" : "whatsapp") } }
+                            .font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                    }
+                    Button(w("remove")) { Task { await act { try await app.api.removeFactor(f.id) } } }.font(Txt.strong).foregroundStyle(Palette.badInk).disabled(busy)
                 }
             }
         }
@@ -360,7 +361,8 @@ struct SecurityView: View {
             }
             HStack(spacing: 10) {
                 PillButton(title: copied ? w("copied") : w("copy"), kind: .soft) {
-                    UIPasteboard.general.string = list.joined(separator: "\n")
+                    // for this device alone, and not for long: whoever has one of these can get past the second step
+                    UIPasteboard.general.setItems([[UTType.plainText.identifier: list.joined(separator: "\n")]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
                     copied = true
                 }
                 PillButton(title: w("recoveryDone"), kind: .dark) { codes = nil }
@@ -368,15 +370,48 @@ struct SecurityView: View {
         }
     }
 
-    private var gate: some View {
-        Panel(fill: Palette.panel) {
-            Text(gateSent ?? w("gate")).font(Txt.muted).foregroundStyle(Palette.ink)
-            if gateSent == nil {
-                PillButton(title: w("gateButton"), kind: .dark) { Task { await emailCode() } }.disabled(busy)
-            } else {
-                FieldBox(label: app.words.label("code"), text: $gateCode, kind: .code, placeholder: "••••••")
-                PillButton(title: busy ? app.words.label("checking") : app.words.label("continue"), wide: true) { Task { await confirm() } }.disabled(busy)
-                Button(app.words.label("sendCode")) { Task { await emailCode() } }.font(Txt.strong).foregroundStyle(Palette.blue)
+    /// Everywhere they're logged in, this device first as the API gives them, and each of the others theirs to log out.
+    @ViewBuilder
+    private func whereThey(_ page: SecurityPage) -> some View {
+        if !page.sessions.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(w("whereHeading")).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                Text(w("whereLede")).font(Txt.muted).foregroundStyle(Palette.muted)
+                ForEach(page.sessions) { s in
+                    Panel {
+                        Text(SecurityLines.sessionName(s.device, words: app.words.loginSecurity)).font(Txt.strong).foregroundStyle(Palette.ink)
+                        Text(SecurityLines.sessionLine(began: s.began, seen: s.seen, place: s.place, places: app.words.statePlaces, words: app.words.loginSecurity, now: app.now()))
+                            .font(Txt.small).foregroundStyle(Palette.muted)
+                        if s.here {
+                            Text(w("here")).font(Txt.label).foregroundStyle(Palette.ink)
+                        } else {
+                            Button(w("logOut")) { Task { await logOut(s.id) } }.font(Txt.strong).foregroundStyle(Palette.badInk).disabled(busy)
+                                .accessibilityLabel("\(w("logOut")), \(SecurityLines.sessionName(s.device, words: app.words.loginSecurity))")
+                        }
+                    }
+                }
+                if page.sessions.contains(where: { !$0.here }) { PillButton(title: w("logOutRest"), kind: .white) { Task { await logOut(nil) } }.disabled(busy) }
+                if let said { NoticeBox(text: said, ok: true) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func changed(_ page: SecurityPage) -> some View {
+        if !page.changes.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(w("changesHeading")).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                Text(w("changesLede")).font(Txt.muted).foregroundStyle(Palette.muted)
+                Panel {
+                    ForEach(Array(page.changes.enumerated()), id: \.offset) { _, c in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(SecurityLines.changeTitle(c.kind, c.what, changes: app.words.accountChanges)).font(Txt.strong).foregroundStyle(Palette.ink)
+                            Text(SecurityLines.changeLine(at: c.at, device: c.device, place: c.place, places: app.words.statePlaces, now: app.now()))
+                                .font(Txt.small).foregroundStyle(Palette.muted)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
             }
         }
     }
@@ -443,8 +478,7 @@ struct SecurityView: View {
         }
     }
 
-    /// One change: the page read again after it, or the API's refusal in its words (a window that's run out asks for
-    /// the code again).
+    /// One change: the page read again after it, or the API's refusal in its words.
     private func act(_ work: () async throws -> Void) async {
         busy = true
         defer { busy = false }
@@ -454,32 +488,13 @@ struct SecurityView: View {
             await load()
         } catch {
             self.error = member.words(error)
-            if (error as? APIFailure)?.code == "manage_first" {
-                smsTo = nil
-                gateSent = nil
-                await load()
-            }
         }
     }
 
-    private func emailCode() async {
-        await act {
-            let said = try await app.api.securityCode()
-            gateSent = said.isEmpty ? app.words.auth("newCode") : said
-        }
-    }
-
-    private func confirm() async {
-        let digits = gateCode.filter(\.isNumber)
-        guard digits.count == 6 else {
-            error = app.words.auth("sixDigits")
-            return
-        }
-        await act {
-            try await app.api.securityConfirm(code: digits)
-            gateCode = ""
-            gateSent = nil
-        }
+    /// Logged out there, or everywhere but here.
+    private func logOut(_ id: String?) async {
+        said = nil
+        await act { said = try await app.api.logOutThere(id) }
     }
 
     /// Codes to their checked mobile, the way chosen (again: the other way, or their new mobile): the first one sent.
@@ -517,7 +532,6 @@ struct SecurityView: View {
             // closed: nothing to say
         } catch let f as APIFailure {
             error = member.words(f)
-            if f.code == "manage_first" { await load() }
         } catch {
             self.error = app.words.auth("passkeyFailed")
         }

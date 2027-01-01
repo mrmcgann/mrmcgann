@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
@@ -14,6 +15,7 @@ public static class AuthWords
 {
     private static readonly JsonObject Shared = Load();
     private static readonly Regex Email = Rx("email");
+    private static readonly int EmailMax = (int)Shared["emailMax"]!;
     private static readonly Regex CreatorCode = Rx("creatorCode");
     private static readonly Regex Blank = JsRegex.Create(@"\{(\w+)\}");
     private const string RawSvg = "data:image/svg+xml;utf-8,";
@@ -45,16 +47,31 @@ public static class AuthWords
     public static string Fill(string text, IReadOnlyDictionary<string, string> values) =>
         Blank.Replace(text, (m) => values.TryGetValue(m.Groups[1].Value, out var v) ? v : m.Value);
 
+    /// <summary>doneWhere(): where something was done, " on Chrome on Mac, in Queensland"; nothing we can't say is said.</summary>
+    public static string DoneWhere(string? device, string? place)
+    {
+        var on = device is { Length: > 0 } && device != "a new device" ? $" on {device}" : "";
+        var at = place == "overseas" ? "outside Australia" : place is not null && Stores.StatePlace(place) is { } state ? $"in {state}" : "";
+        return at.Length == 0 ? on : on.Length == 0 ? $" {at}" : $"{on}, {at}";
+    }
+
+    /// <summary>When something will happen, by Brisbane's clock: "4:05 pm on Tuesday 5 January, Brisbane time".</summary>
+    public static string When(DateTimeOffset at)
+    {
+        var t = at.ToOffset(TimeSpan.FromHours(10));
+        return string.Create(CultureInfo.InvariantCulture, $"{t:h:mm} {(t.Hour < 12 ? "am" : "pm")} on {t:dddd d MMMM}, Brisbane time");
+    }
+
     /// <summary>String(v ?? ""): JSON null (or nothing) is "".</summary>
     private static string Text(JsonNode? v) => v is null ? "" : Js.String(v);
 
     /// <summary>cleanEmail(): the email without the spaces around it.</summary>
     public static string CleanEmail(JsonNode? v) => Js.Trim(Text(v));
 
-    /// <summary>emailOk(): something, an @, something, a dot, something, and no spaces (JavaScript's).</summary>
-    public static bool EmailOk(string email) => Email.IsMatch(email);
+    /// <summary>emailOk(): something, an @, names with dots between them, and no spaces (JavaScript's); never more than an address can be.</summary>
+    public static bool EmailOk(string email) => email.Length <= EmailMax && Email.IsMatch(email);
 
-    /// <summary>codeDigits(): a 6-digit code as typed, its digits (0 to 9) only.</summary>
+    /// <summary>codeDigits(): a code as typed, its digits (0 to 9) only.</summary>
     public static string CodeDigits(JsonNode? v)
     {
         var s = Text(v);

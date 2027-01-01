@@ -65,6 +65,7 @@ public static partial class AdminEndpoints
         MapUpdates(app);
         MapCities(app);
         MapEarly(app);
+        MapAlarms(app);
         MapAds(app);
         MapStaff(app);
         MapChats(app);
@@ -181,6 +182,15 @@ public static partial class AdminEndpoints
                         foreach (var p in pages)
                             if (p is JsonValue v && v.GetValueKind() == JsonValueKind.String) Cache(ctx).Forget($"store:{v.GetValue<string>()}");
                     return Done(new JsonObject { ["note"] = AdminActions.Word("locationOut") });
+                }
+
+                // ---- A store's name changed by our team, as its owner asked: it was looked at as the store was approved (migration 185) ----
+                case "store-name":
+                {
+                    var named = JsonNode.Parse(await db.ScalarAsync(who, "select admin_store_name($1::bigint, $2::text)::text",
+                        [Js.Id(b.Number("id")), b.Truthy("name") ? Js.String(b["name"]) : null], cancel) ?? "{}");
+                    foreach (var k in (string[])["stores", "store-names", "dealers-index", $"store:{(string?)named?["slug"]}"]) Cache(ctx).Forget(k);
+                    return Done(new JsonObject { ["note"] = AdminActions.Word("storeNamed") });
                 }
 
                 // ---- A business's pin taken off the map by our team, saying why (migration 166) ----
@@ -461,7 +471,16 @@ public static partial class AdminEndpoints
                 case "kept-date" or "switch" or "cause-again" or "cause-verdict":
                     return await EarlyActionAsync(ctx, db, who, action, b);
 
+                // ---- Alarms, the doors that can be shut in a hurry, and one member's account locked (migration 184; AdminEndpoints.Alarms.cs) ----
+                case "alarm-close" or "door" or "account-lock" or "account-lock-seen":
+                    return await AlarmActionAsync(ctx, db, who, action, b);
+
                 // ---- The Staff page: adding someone, their roles, taking access away, confirming it (migration 128; AdminEndpoints.Staff.cs) ----
+                // ---- our own team (migration 182; Security/OurTeam.cs) ----
+                case "show" or "staff-key" or "staff-ask" or "staff-out" or "account-email" or "account-email-stop":
+                    return await OurTeamActionAsync(ctx, db, who, action, b);
+                case "leads-file":
+                    return Done(); // (only its passkey: the file itself is /api/admin-export/leads)
                 case "staff-add" or "staff-roles" or "staff-remove" or "staff-confirm":
                     return await StaffActionAsync(ctx, db, who, action, b);
 
@@ -633,6 +652,8 @@ public static partial class AdminEndpoints
               'people', coalesce((select jsonb_object_agg(p.id, jsonb_build_object('first_name', p.first_name, 'last_name', p.last_name, 'email', p.email)) from profiles p where p.id = any($1)), '{}'))::text
             """, [ids], cancel) ?? "{}") as JsonObject ?? [];
         rest["totals"] = totals;
+        // (every cash-out's stopped for now, or not: Admin, Alarms, migration 184)
+        rest["cashouts_shut"] = ctx.RequestServices.GetRequiredService<Security.EndedSessions>().Shut("cashouts");
         return Answer(rest);
     }
 
@@ -710,13 +731,13 @@ public static partial class AdminEndpoints
     {
         var safe = Js.Trim(Unsafe().Replace(ctx.Request.Query["q"].ToString(), ""));
         if (ctx.Request.Query["risk"].ToString() == "1")
-            return PageAsync(ctx, db, "users", $$"""
+            return PeopleAsync(ctx, db, "users", $$"""
                 with m as (select p.*, r.score as risk_score from member_risks r join profiles p on p.id = r.user_id
                             where p.deleted_at is null and not coalesce(p.suspended, false)
                             order by r.score desc, r.worked_at desc, p.id limit 200)
                 select jsonb_build_object('q', '', 'risky', true, 'rows', coalesce((select jsonb_agg(jsonb_build_object({{MemberRow}}) order by m.risk_score desc, m.id) from m), '[]'))::text
                 """, []);
-        return PageAsync(ctx, db, "users", $$"""
+        return PeopleAsync(ctx, db, "users", $$"""
             with m as (select * from profiles p
                         where $1 = '' or p.email ilike '%' || $1 || '%' or p.last_name ilike '%' || $1 || '%' or p.mobile ilike '%' || $1 || '%' or p.deposit_ref = $2
                         order by p.created_at desc, p.id limit 200)
@@ -780,8 +801,9 @@ public static partial class AdminEndpoints
     /// </summary>
     internal static async Task<IResult> CreatorPage(string id, HttpContext ctx, Db db)
     {
-        var (_, refused) = await GateAsync(ctx, db, "creators");
+        var (who, refused) = await GateAsync(ctx, db, "creators");
         if (refused is not null) return refused;
+        if (await Security.OurTeam.LookAsync(ctx, db, who!.Value, "people", null, $"creators/{(Guid.TryParse(id, out var one) ? one.ToString() : "?")}") is { } enough) return enough;
         var json = Guid.TryParse(id, out var creator) ? await db.ScalarAsync(Caller.Service, """
             select jsonb_build_object(
               'creator', to_jsonb(c),
@@ -800,13 +822,17 @@ public static partial class AdminEndpoints
                 where creator_id = c.id and status in ('earned', 'paid') and month is not null) ms), '[]'))::text
               from creators c where c.id = $1
             """, [creator], ctx.RequestAborted) : null;
-        return json is null or "null" ? Results.Json(new JsonObject { ["error"] = AdminActions.Word("notFound") }, statusCode: 404) : Edge.Json(json);
+        if (json is null or "null") return Results.Json(new JsonObject { ["error"] = AdminActions.Word("notFound") }, statusCode: 404);
+        // (their own contact details are what the page is for; the members counted for them are members like any other)
+        var page = (JsonObject)JsonNode.Parse(json)!;
+        Security.OurTeam.Hide(page["members"]);
+        return Answer(page);
     }
 
     /// <summary>GET /api/admin/reports: the latest 200 reports about listings, with who sent each.</summary>
     internal static Task<IResult> ReportsPage(HttpContext ctx, Db db) => PageAsync(ctx, db, "reports", """
         select jsonb_build_object('rows', coalesce(jsonb_agg(to_jsonb(r) || jsonb_build_object('profiles',
-            (select to_jsonb(p) from (select first_name, last_name, email from profiles where id = r.user_id) p)) order by r.created_at desc, r.id), '[]'))::text
+            (select to_jsonb(p) from (select id, first_name, last_name, email from profiles where id = r.user_id) p)) order by r.created_at desc, r.id), '[]'))::text
           from (select * from reports order by created_at desc, id limit 200) r
         """, []);
 
@@ -854,12 +880,21 @@ public static partial class AdminEndpoints
     }
 
     /// <summary>GET /api/admin/security: who has admin access and whether each has two-step sign-in, and the latest 200 lines of the admin log.</summary>
-    internal static Task<IResult> SecurityPage(HttpContext ctx, Db db) => PageAsync(ctx, db, "security", """
-        select jsonb_build_object(
-          'security', admin_security(),
-          'log', coalesce((select jsonb_agg(to_jsonb(a) order by a.at desc, a.id desc) from (
-              select id, at, actor_email, action, target, detail, outcome, ip from admin_audit order by at desc, id desc limit 200) a), '[]'))::text
-        """, []);
+    internal static async Task<IResult> SecurityPage(HttpContext ctx, Db db)
+    {
+        var (who, refused) = await GateAsync(ctx, db, "security");
+        if (refused is not null) return refused;
+        var page = (JsonObject)JsonNode.Parse(await db.ScalarAsync(Caller.Service, """
+            select jsonb_build_object(
+              'security', admin_security(),
+              'log', coalesce((select jsonb_agg(to_jsonb(a) order by a.at desc, a.id desc) from (
+                  select id, at, actor_email, action, target, detail, outcome, ip from admin_audit order by at desc, id desc limit 200) a), '[]'))::text
+            """, [], ctx.RequestAborted) ?? "{}")!;
+        // and who's looked at members, and how many (migration 182): an owner's to see, as an owner
+        page["looks"] = JsonNode.Parse(await db.ScalarAsync(who!.Value, "select admin_staff_looks(null)::text", [], ctx.RequestAborted) ?? "null");
+        page["own"] = Security.OurTeam.Ours(ctx);
+        return Answer(page);
+    }
 
     // the search's own characters only: letters, numbers, @ . + ' space and -
     [GeneratedRegex(@"[^\p{L}\p{N}@.+' -]")]

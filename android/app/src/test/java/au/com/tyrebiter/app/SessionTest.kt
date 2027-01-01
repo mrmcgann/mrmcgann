@@ -2,6 +2,7 @@ package au.com.tyrebiter.app
 
 import au.com.tyrebiter.app.data.ApiFailure
 import au.com.tyrebiter.app.data.Auth
+import au.com.tyrebiter.app.data.DeviceSigner
 import au.com.tyrebiter.app.data.Details
 import au.com.tyrebiter.app.data.MemoryTokenStore
 import au.com.tyrebiter.app.data.Tokens
@@ -34,8 +35,11 @@ import org.junit.Test
 import java.io.IOException
 import java.util.Collections
 
-/** A request as the fake API saw it: the method, the path (and query), the token sent, the JSON body and the phone's key. */
-data class Seen(val method: String, val path: String, val token: String?, val body: String?, val device: String? = null) {
+/** A request as the fake API saw it: the method, the path (and query), the token sent, the JSON body, the phone's name for itself, and
+ *  the key it signs with and what it signed. */
+data class Seen(
+    val method: String, val path: String, val token: String?, val body: String?, val device: String? = null, val key: String? = null, val proof: String? = null,
+) {
     val json: JsonObject? get() = body?.let { runCatching { TyrebiterApi.json.parseToJsonElement(it).jsonObject }.getOrNull() }
     fun str(key: String) = json?.get(key)?.jsonPrimitive?.content
 }
@@ -47,7 +51,8 @@ class FakeApi(private val answer: (Seen) -> Pair<Int, String>) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val r = chain.request()
         val body = r.body?.let { b -> Buffer().also { b.writeTo(it) }.readUtf8() }
-        val seen = Seen(r.method, r.url.encodedPath + (r.url.encodedQuery?.let { "?$it" } ?: ""), r.header("Authorization")?.removePrefix("Bearer "), body, r.header("X-Device"))
+        val seen = Seen(r.method, r.url.encodedPath + (r.url.encodedQuery?.let { "?$it" } ?: ""), r.header("Authorization")?.removePrefix("Bearer "), body, r.header("X-Device"),
+            r.header("X-Device-Key"), r.header("X-Device-Proof"))
         requests += seen
         val (status, text) = answer(seen)
         if (status < 0) throw IOException("offline")
@@ -55,8 +60,8 @@ class FakeApi(private val answer: (Seen) -> Pair<Int, String>) : Interceptor {
             .body(text.toResponseBody("application/json".toMediaType())).build()
     }
 
-    fun api(store: MemoryTokenStore = MemoryTokenStore(), device: String? = null) =
-        TyrebiterApi("https://tyrebiter.com.au", OkHttpClient.Builder().addInterceptor(this).build(), Auth(store), device)
+    fun api(store: MemoryTokenStore = MemoryTokenStore(), device: String? = null, signer: DeviceSigner? = null, fresh: (suspend () -> Boolean)? = null) =
+        TyrebiterApi("https://tyrebiter.com.au", OkHttpClient.Builder().addInterceptor(this).build(), Auth(store), device, signer = signer, fresh = fresh)
 }
 
 /** What a call threw, for checking (nothing thrown fails the test). */

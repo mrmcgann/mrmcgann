@@ -70,3 +70,6 @@ infra/**/*.tfplan
 
 # what Cloudflare's tool leaves (watcher/)
 .wrangler/
+
+# what a version is built from, written down as it is put together (scripts/parts.mjs)
+/api/src/Tyrebiter.Api/Security/parts.json

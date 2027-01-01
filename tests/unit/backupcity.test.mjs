@@ -44,9 +44,9 @@ const cs = (name) => read(`api/src/Tyrebiter.Api/${name}.cs`);
   for (const [name, changes] of Object.entries(copies)) ok(`copies: ${name}() is the one before, with only that`, withChanges(name, changes, file) === fnText(sql, name), withChanges(name, changes, file));
   const written = [...new Set([...sql.matchAll(/create or replace function public\.(\w+)\(/g)].map((x) => x[1]))];
   ok("copies: they're the only ones it writes out again", written.filter((n) => functionBefore(n, file)).sort().join() === Object.keys(copies).sort().join(), written.filter((n) => functionBefore(n, file)).join());
-  // (180 adds Early warning's page to who opens what: earlywarning.test.mjs)
-  const later = writtenAgain(Object.keys(copies), file).filter((f) => !f.includes('000180_'));
-  ok('copies: and nothing after it does but 180 (or this test moves on with it)', later.length === 0, later.join());
+  // (180 adds Early warning's page to who opens what, and 182 Two people: earlywarning.test.mjs, staffroles.test.mjs)
+  const later = writtenAgain(Object.keys(copies), file).filter((f) => !/000(180|182)_/.test(f));
+  ok('copies: and nothing after it does but 180 and 182 (or this test moves on with it)', later.length === 0, later.join());
   // everything it makes is the server's, but for the three our team press (each asks who's pressing)
   const revoked = /revoke all on function ([\s\S]*?)\n  from public, anon, authenticated;/.exec(sql)[1], given = /to service_role;\ngrant execute on function (.*) to authenticated, service_role;/.exec(sql)[1];
   const fresh = written.filter((n) => !functionBefore(n, file));

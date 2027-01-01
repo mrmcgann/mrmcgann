@@ -18,6 +18,7 @@ import { AUTH_FREE, AUTH_UNLOCKS } from "@/lib/balance";
 import { depositSteps, holdSteps, joinSteps } from "@/lib/deposits";
 import { DEFAULT_FEES } from "@/lib/types";
 import { cleanCode, isCode } from "@/lib/creators";
+import { emailOk } from "@/lib/emailAddress";
 import { C, F } from "~/ui/theme";
 
 const toIso = (d: string) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(d.trim()); return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : ""; };
@@ -71,7 +72,7 @@ export default function Join() {
   async function submitAccount() {
     const err: Record<string, string> = {};
     const code = cleanCode(creator);
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) err.email = "Enter a valid email.";
+    if (!emailOk(email.trim())) err.email = "Enter a valid email.";
     if (password.length < 10) err.password = "Use at least 10 characters.";
     if (code && !isCode(code)) err.creator = "Check the code: letters, numbers and hyphens only.";
     if (!terms) err.terms = "Tick the box to confirm you're 18 or over and agree to the terms.";

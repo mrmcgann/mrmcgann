@@ -19,6 +19,12 @@ public readonly record struct Caller(CallerKind Kind, Guid? UserId = null, strin
     /// </summary>
     public bool Staff { get; init; }
 
+    /// <summary>
+    /// Which session of our own sign-in they're in (migrations 70 and 181), as their token says. What matters goes by it: for somebody on our
+    /// team, whether their passkey's been used in this very session (staff_session(), migration 182).
+    /// </summary>
+    public Guid? Session { get; init; }
+
     /// <summary>Their staff roles (src/lib/staffRoles.ts), as the database gave them for this request.</summary>
     public IReadOnlyList<string> Roles { get; init; } = [];
 
@@ -43,6 +49,8 @@ public readonly record struct Caller(CallerKind Kind, Guid? UserId = null, strin
     {
         CallerKind.Member when Via is { Length: > 0 } via => JsonSerializer.Serialize(new Dictionary<string, object?>
             { ["sub"] = UserId, ["role"] = "authenticated", ["aal"] = Aal, ["email"] = Email, ["via"] = via }),
+        CallerKind.Member when Session is { } session => JsonSerializer.Serialize(new Dictionary<string, object?>
+            { ["sub"] = UserId, ["role"] = "authenticated", ["aal"] = Aal, ["email"] = Email, ["session_id"] = session }),
         CallerKind.Member => JsonSerializer.Serialize(new Dictionary<string, object?> { ["sub"] = UserId, ["role"] = "authenticated", ["aal"] = Aal, ["email"] = Email }),
         _ => JsonSerializer.Serialize(new Dictionary<string, string> { ["role"] = DbRole }),
     };

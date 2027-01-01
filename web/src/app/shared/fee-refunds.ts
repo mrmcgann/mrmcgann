@@ -34,7 +34,7 @@ export type FeeRefundsData = { fees: FeeTaken[]; refunds: FeeRefund[] };
             @if (f.pending) { <span class="muted">{{ w.pendingLine }}</span> }
           </span>
           @if (can() && +f.left > 0 && !f.pending && open() !== key(f)) {
-            <button type="button" class="btn btn-soft" (click)="start(f)" [attr.data-testid]="'fee-refund-' + key(f)">{{ w.refund }}</button>
+            <button type="button" class="btn btn-soft" style="height:44px;justify-self:end;align-self:center" (click)="start(f)" [attr.data-testid]="'fee-refund-' + key(f)">{{ w.refund }}</button>
           }
         </div>
         @if (open() === key(f)) {

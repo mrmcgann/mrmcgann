@@ -4,6 +4,16 @@
 locals {
   # the most connections the database takes: run.tf holds the servers it could be asked for them by to it
   database_connections = 1000
+
+  # Who opens it is written down, and everything anybody asks of it as its owner (Migrator.EnsureAsync says so for that log-in alone: the API's
+  # own would be every page anybody opens). What's in a statement's own values never is. (watched.tf keeps it and says when it wasn't us.)
+  database_flags = {
+    "max_connections"        = tostring(local.database_connections)
+    "alloydb.enable_pgaudit" = "on"
+    "log_connections"        = "on"
+    "log_disconnections"     = "on"
+    "log_error_verbosity"    = "terse"
+  }
 }
 
 resource "random_password" "database" {
@@ -69,9 +79,7 @@ resource "google_alloydb_instance" "primary" {
     cpu_count = var.database_cpus
   }
 
-  database_flags = {
-    "max_connections" = tostring(local.database_connections)
-  }
+  database_flags = local.database_flags
 
   lifecycle {
     ignore_changes = [instance_type]
@@ -131,6 +139,11 @@ resource "google_cloud_run_v2_job" "database" {
   for_each = local.cities
   name     = "database"
   location = each.value.region
+
+  # only an image we've built and signed can be started (signed.tf)
+  binary_authorization {
+    use_default = true
+  }
 
   template {
     task_count = 1

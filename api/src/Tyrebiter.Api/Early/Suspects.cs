@@ -29,7 +29,7 @@ public static class Suspects
     /// </summary>
     private static readonly Dictionary<string, string[]> LeansOn = new(StringComparer.Ordinal)
     {
-        ["visits"] = ["website", "edge"], ["pages"] = ["website", "edge"], ["files"] = ["website", "edge"], ["crash"] = [], ["browse"] = ["memory?"], ["search"] = ["memory", "search?"], ["listing"] = ["memory?", "photos?"],
+        ["visits"] = ["website", "edge"], ["pages"] = ["website", "edge"], ["files"] = ["website", "edge"], ["blocked"] = ["website", "edge"], ["crash"] = [], ["browse"] = ["memory?"], ["search"] = ["memory", "search?"], ["listing"] = ["memory?", "photos?"],
         ["bid"] = [], ["login"] = ["login", "verify?", "resend?"], ["stay"] = ["login"], ["join"] = ["login", "verify", "resend"], ["code"] = ["verify?", "resend?"], ["pay"] = ["stripe?"], ["paid"] = ["stripe"],
         ["sell"] = ["photos?", "claude?", "background?"], ["ask"] = ["resend?"], ["mine"] = [], ["business"] = ["photos?", "vision?", "shops?"], ["team"] = ["claude?", "github?"], ["contact"] = [],
     };
@@ -165,7 +165,7 @@ public static class Suspects
     /// <summary>What each of our own robot's steps is, of what people do; and what it goes through besides, when that isn't the same.</summary>
     private static readonly Dictionary<string, (string Journey, string[] On)> Robot = new(StringComparer.Ordinal)
     {
-        ["home"] = ("pages", ["website", "edge"]), ["script"] = ("files", ["website", "edge"]), ["search"] = ("search", ["memory"]), ["listing"] = ("listing", ["website", "edge"]), ["photo"] = ("", ["photos", "edge"]), ["live"] = ("", ["live"]),
+        ["home"] = ("pages", ["website", "edge"]), ["script"] = ("files", ["website", "edge"]), ["search"] = ("search", ["memory"]), ["listing"] = ("listing", ["website", "edge"]), ["photo"] = ("", ["photos", "edge"]), ["live"] = ("", ["live"]), ["ours"] = ("blocked", ["website", "edge", "photos"]),
         ["login"] = ("login", ["login"]), ["me"] = ("mine", []), ["bid"] = ("bid", []), ["logout"] = ("mine", []),
     };
 
@@ -226,7 +226,14 @@ public static class Suspects
         ["price-test-plan"] = "planned a price test", ["price-test-stop"] = "stopped a price test", ["vehicle-switch"] = "turned vehicle checks on or off", ["vehicle-costs"] = "changed what vehicle checks cost", ["courier-settings"] = "changed the couriers' settings",
         ["boost-settings"] = "changed the boosts' settings", ["screen-settings"] = "changed the automatic checks", ["car-ratings"] = "changed the car ratings", ["new-cars-set"] = "changed the New Car Showroom", ["partner-save"] = "changed a partner",
         ["outages"] = "changed how auctions are moved", ["extend-closing"] = "moved auctions' closes", ["update-hold"] = "held updates, or let them go", ["update-now"] = "sent an update now", ["update-undo"] = "put a version back", ["city-move"] = "moved everyone to the other city",
-        ["status-post"] = "posted on the status page", ["article-feed-save"] = "changed a publisher's feed",
+        ["status-post"] = "posted on the status page", ["article-feed-save"] = "changed a publisher's feed", ["door"] = "shut a door, or opened one",
+    };
+
+    /// <summary>Each door our team can shut in a hurry (Admin → Alarms; migration 184), as it's shut and as it's opened again.</summary>
+    private static readonly Dictionary<string, (string Shut, string Opened)> Doors = new(StringComparer.Ordinal)
+    {
+        ["everyone"] = ("logged everybody out", "logged everybody out"), ["cashouts"] = ("stopped every cash-out", "let cash-outs go again"), ["software"] = ("shut other companies' software out", "let other companies' software in again"),
+        ["changes"] = ("stopped anything new being taken", "let new things be taken again"), ["team"] = ("shut the staff pages to everyone but owners", "opened the staff pages to the team again"),
     };
 
     /// <summary>In order, for our own page; or (<paramref name="named"/> false) for Claude, which is only told that it was somebody on our team.</summary>
@@ -273,6 +280,7 @@ public static class Suspects
         {
             "switch" => $"turned {(Text(a["detail"]?["on"]) == "true" ? "back on" : "off")}: {EarlyChecks.SwitchName(name)}",
             "settings" => $"changed the {name} settings",
+            "door" when Doors.TryGetValue(name, out var door) => Text(a["detail"]?["open"]) == "true" ? door.Opened : door.Shut,
             _ => name.Length > 0 && target.Contains(':', StringComparison.Ordinal) && !name.All(char.IsDigit) ? $"{did} ({name})" : did,
         };
     }
@@ -333,7 +341,7 @@ public static class Suspects
         foreach (var a in List(facts["changed"]))
         {
             if (Did(a) is not { } did || When(a["at"]) is not { } at) continue;
-            var score = (Text(a["action"]) is "settings" or "switch" or "vehicle-switch" or "outages" ? 0.8 : Text(a["action"]) is "status-post" ? 0.02 : 0.5) * Near(at, began);
+            var score = (Text(a["action"]) is "settings" or "switch" or "vehicle-switch" or "outages" or "door" ? 0.8 : Text(a["action"]) is "status-post" ? 0.02 : 0.5) * Near(at, began);
             all.Add(new("team", $"{Who(a, named)} {did}", $"{Capital(Before(at, began))}.", score, at));
         }
 

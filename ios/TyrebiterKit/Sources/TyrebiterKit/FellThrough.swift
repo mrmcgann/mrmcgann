@@ -313,6 +313,20 @@ public enum Refunds {
     public static func why(_ why: String, words w: WordSet) -> String { Words.fill(w["why"], ["why": FellThrough.ended(why)]) }
 }
 
+/// A cash-out that isn't paid the next business day (src/lib/cashout.ts; held by app.json's cashoutLines cases).
+public enum Cashout {
+    /// The lines under one that's on its way (cashoutLines(); `words`: BalanceWords.cashout): none, for most of them.
+    public static func lines(waitUntil: String?, why: String?, held: Bool, now: Date = Date(), words w: WordSet) -> [String] {
+        var out: [String] = []
+        if held { out.append(w["held"]) }
+        if let waitUntil, let until = Words.instant(waitUntil), until > now {
+            let reasons = w.map("why")
+            out.append(Words.fill(w["wait"], ["when": FellThrough.when(waitUntil), "why": reasons[why ?? "other"] ?? reasons["other"] ?? ""]))
+        }
+        return out
+    }
+}
+
 extension TyrebiterAPI {
     /// It's going ahead after all: what the seller told us is withdrawn, and the buyer's told the sale stands.
     public func withdrawFellThrough(problemId: Int64) async throws {

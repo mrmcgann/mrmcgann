@@ -160,26 +160,32 @@ public sealed class ResendEmail(HttpClient http, MessageOptions options, ILogger
     }
 }
 
-/// <summary>No Resend key: the email is written to the log, as the website's test mode does.</summary>
-public sealed class LoggedEmail(ILogger<LoggedEmail> log) : IEmail
+/// <summary>
+/// No Resend key: nothing's sent. On a developer's own machine the screen shows who it was to and what it was about (a code's in its subject, so
+/// they can log in); anywhere else only that there was one: who it was to, and a code, are never in a log.
+/// </summary>
+public sealed class LoggedEmail(ILogger<LoggedEmail> log, IHostEnvironment env) : IEmail
 {
     public bool Real => false;
 
-    public Task<SendResult> SendMailAsync(Wording.Mail mail)
+    private SendResult Show(string to, string subject)
     {
-        log.LogInformation("[email:test] to {To}: {Subject}", mail.To, mail.Subject);
-        return Task.FromResult(new SendResult(true, 200));
+        if (env.IsDevelopment()) Console.Out.WriteLine($"[email:test] to {to}: {subject}");
+        else log.LogWarning("An email wasn't sent: there's no Resend key here");
+        return new SendResult(true, 200);
     }
+
+    public Task<SendResult> SendMailAsync(Wording.Mail mail) => Task.FromResult(Show(mail.To, mail.Subject));
 
     public Task<SendResult> SendBatchAsync(IReadOnlyList<Wording.Mail> mails)
     {
-        foreach (var m in mails) log.LogInformation("[email:test] to {To}: {Subject}", m.To, m.Subject);
+        foreach (var m in mails) Show(m.To, m.Subject);
         return Task.FromResult(new SendResult(true, 200));
     }
 
     public Task<bool> SendAsync(string to, string subject, string text, string? replyTo = null)
     {
-        log.LogInformation("[email:test] to {To}: {Subject}", to, subject);
+        Show(to, subject);
         return Task.FromResult(true);
     }
 }
@@ -401,8 +407,8 @@ public sealed class TwilioSms(HttpClient http, MessageOptions options) : ISms
     }
 }
 
-/// <summary>No Twilio Messaging: the text is written to the log.</summary>
-public sealed class LoggedSms(ILogger<LoggedSms> log) : ISms
+/// <summary>No Twilio Messaging: nothing's sent. On a developer's own machine the screen shows it; who it was to is never in a log.</summary>
+public sealed class LoggedSms(ILogger<LoggedSms> log, IHostEnvironment env) : ISms
 {
     public bool Real => false;
 
@@ -410,7 +416,8 @@ public sealed class LoggedSms(ILogger<LoggedSms> log) : ISms
 
     public Task<SendResult> SendAsync(string to, string body, bool onCall = false)
     {
-        log.LogInformation("[sms:test] to {To}: {Body}", to, body);
+        if (env.IsDevelopment()) Console.Out.WriteLine($"[sms:test] to {to}: {body}");
+        else log.LogWarning("A text wasn't sent: Twilio isn't set up here");
         return Task.FromResult(new SendResult(true, 200));
     }
 }

@@ -320,7 +320,20 @@ data class SellerAccount(
     val bsb: String = "",
     @SerialName("account_number") val accountNumber: String = "",
     val payid: String? = null,
-)
+    /** The day it was changed when that's since they bought it, and whether we've put back one a thief changed (migration 181). */
+    @SerialName("changed_day") val changedDay: String? = null,
+    @SerialName("put_back") val putBack: Boolean = false,
+    /** It's there, and it couldn't be opened (the API's vault): nobody's shown a guess. */
+    val gone: Boolean = false,
+) {
+    /** What to say above it when it isn't the account they were first shown (accountNote(); [w]: BuyWords.purchase). */
+    fun note(w: WordSet): String? = when {
+        gone -> w["gone"]
+        putBack -> w["putBack"]
+        changedDay.isNullOrEmpty() -> null
+        else -> MemberWords.fill(w["changed"], mapOf("day" to BuyLines.enquiryDay(changedDay)))
+    }
+}
 
 @Serializable
 data class Pickup(val address: String? = null, val notes: String? = null)

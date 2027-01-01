@@ -41,3 +41,12 @@ val Route.spread: Spread get() = when (this) {
     is Route.SavedCards, is Route.FileDispute, is Route.NewCourier -> Spread.Form
     is Route.SignIn, is Route.Join, is Route.Forgot -> Spread.Narrow
 }
+
+/** The member's own: never in the picture kept as the app's put away, and never under another app's window (PrivateScreens.kt). */
+val Route.isPrivate: Boolean get() = when (this) {
+    is Route.Account, is Route.Details, is Route.Balance, is Route.SavedCards, is Route.Security,
+    is Route.DeleteAccount, is Route.Purchases, is Route.Purchase, is Route.MyListing, is Route.Chats, is Route.Chat,
+    is Route.LotChat, is Route.Dispute, is Route.FileDispute, is Route.Reports, is Route.Report, is Route.Couriers,
+    is Route.Courier, is Route.NewCourier, is Route.SignIn, is Route.Join, is Route.Forgot -> true
+    else -> false
+}

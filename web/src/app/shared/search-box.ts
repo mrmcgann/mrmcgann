@@ -5,12 +5,15 @@ import { CATEGORIES } from '@/lib/categories';
 import { DISCOVER_ORDER } from '@/lib/marketplace';
 import type { Facets, Suggestion } from '@/lib/search';
 import { PHOTO_BUTTON } from '@/lib/photoButton';
+import { ourPage } from '@/lib/safePath';
 import { Api } from '../core/api';
 
 type Recent = { label: string; href: string };
 const RECENT_KEY = 'tb-recent-searches';
+/** What's remembered is only ever one of our own pages, whatever this browser was told to keep. */
+const ours = (r: Recent): Recent[] => { const href = ourPage(r?.href); return href && typeof r.label === 'string' ? [{ label: r.label, href }] : []; };
 function readRecent(): Recent[] {
-  try { return (JSON.parse(localStorage.getItem(RECENT_KEY) || '[]') as Recent[]).filter((r) => r && typeof r.href === 'string' && r.href.startsWith('/')).slice(0, 5); } catch { return []; }
+  try { return (JSON.parse(localStorage.getItem(RECENT_KEY) || '[]') as Recent[]).flatMap(ours).slice(0, 5); } catch { return []; }
 }
 function pushRecent(r: Recent) {
   try { localStorage.setItem(RECENT_KEY, JSON.stringify([r, ...readRecent().filter((x) => x.href !== r.href)].slice(0, 5))); } catch { /* private mode */ }

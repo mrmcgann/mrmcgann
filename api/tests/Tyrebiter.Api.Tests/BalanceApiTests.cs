@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
 
@@ -87,7 +88,12 @@ public sealed class BalanceApiTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         var withdrawal = (await Json(res))["withdrawal"]!;
         Assert.Equal(15.9m, (decimal)withdrawal["payout"]!);
-        Assert.Equal("123456|12345678|Wes Withdraws", (string?)(await api.Database.RunAsync("select bsb || '|' || account_number || '|' || account_name from balance_withdrawals where user_id = $1", id)));
+        // (the account's sealed as it's kept, with only its last three digits to see)
+        var kept = (string)(await api.Database.RunAsync("select account_number from balance_withdrawals where user_id = $1 and bsb = '123456' and account_name = 'Wes Withdraws'", id))!;
+        Assert.Matches("^s:[0-9a-f]{32}:[0-9a-f]{8}[.][A-Za-z0-9_-]+:678$", kept);
+        Assert.DoesNotContain("12345678", kept, StringComparison.Ordinal);
+        Assert.Equal("12345678", api.Services.GetRequiredService<Vault>().Account(Vault.CashOuts, id, kept));
+        Assert.Equal("•••678", (string?)(await Json(await client.GetAsync(new Uri("/api/balance", UriKind.Relative))))["withdrawals"]![0]!["account"]);
         Assert.Equal(Words("withdrawal_open"), await ErrorOf(await Post(client, new { op = "withdraw", amount = 10, name = "Wes Withdraws", bsb = "123456", account = "12345678" })));
         res = await Post(client, new { op = "cancel-withdrawal", id = (long)withdrawal["id"]! });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);

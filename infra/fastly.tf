@@ -62,6 +62,95 @@ locals {
     }
   VCL
 
+  # ---- nobody gets round it (build 29; CLAUDE.md, "Security")
+
+  # The website's own files, by how they're named (src/lib/siteFiles.ts SITE_FILE, held together by tests/unit/security.test.mjs)
+  site_file = "^/(?:fonts/)?[a-z0-9-]+-[A-Za-z0-9_-]{8}\\.(?:js|css|woff2?)$"
+
+  # Before anything else is done with what somebody asks for. What only we may say about them is taken off what they sent themselves, and how
+  # they came is ours to say (the website draws its links by it). A kept page is only cleared by us, with our own key: anybody could ask
+  # otherwise. Nothing of ours is asked for in any other way than these. And a browser that wants a script is given one we built or nothing:
+  # never a photo somebody uploaded, nor an answer with somebody's words in it (the website and the API say the same for themselves).
+  # And the whole site can be shut here by hand, from Fastly's own page, when nothing of ours can be trusted to do it (docs/break-in.md): a list
+  # of the edge's own, "doors", where "shut" is "yes". Everybody gets our own page, never a kept copy of one that may have been changed; only
+  # what other computers have to tell us still comes through (a payment that's been made, an alarm, whoever's on call).
+  strict_recv = <<-VCL
+    if (req.method == "FASTLYPURGE") {
+      set req.http.Fastly-Purge-Requires-Auth = "1";
+    }
+    if (fastly.ff.visits_this_service == 0) {
+      unset req.http.X-Edge-Secret;
+      unset req.http.X-Received;
+      unset req.http.X-Geo-Country;
+      unset req.http.X-Geo-Region;
+      unset req.http.X-For;
+      unset req.http.X-Forwarded-For;
+      unset req.http.X-Forwarded-Port;
+      unset req.http.X-Forwarded-Prefix;
+      unset req.http.X-Original-URL;
+      unset req.http.X-Rewrite-URL;
+      unset req.http.Forwarded;
+      set req.http.X-Forwarded-Host = req.http.host;
+      set req.http.X-Forwarded-Proto = "https";
+      if (req.method !~ "^(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|FASTLYPURGE)$") {
+        error 602 "method";
+      }
+      if (req.http.Sec-Fetch-Dest ~ "^(?:script|worker|sharedworker|serviceworker|audioworklet|paintworklet|xslt|embed|object)$" && req.url.path !~ "${local.site_file}") {
+        error 603 "not a script";
+      }
+      if (table.lookup(doors, "shut", "no") == "yes" && req.url.path !~ "^/api/(?:stripe/webhook|alarms/cloud|oncall/reply|watcher)$") {
+        error 604 "shut";
+      }
+    }
+  VCL
+
+  strict_error = <<-VCL
+    if (obj.status == 602 || obj.status == 603) {
+      if (obj.status == 602) {
+        set obj.status = 405;
+        set obj.response = "Method Not Allowed";
+      } else {
+        set obj.status = 404;
+        set obj.response = "Not Found";
+      }
+      set obj.http.X-Tyrebiter = "edge";
+      set obj.http.Cache-Control = "no-store";
+      set obj.http.Content-Type = "text/plain; charset=utf-8";
+      set obj.http.X-Content-Type-Options = "nosniff";
+      synthetic {""};
+      return(deliver);
+    }
+  VCL
+
+  # What the machines behind it say about themselves is nobody's business. And a photo is a photo: whatever a file turned out to be, a browser
+  # does nothing with it but show it. (Anybody's page may show one of ours: an email somebody reads in their browser does.)
+  strict_deliver = <<-VCL
+    if (fastly.ff.visits_this_service == 0) {
+      unset resp.http.Server;
+      unset resp.http.Via;
+      unset resp.http.X-Powered-By;
+      unset resp.http.X-Served-By;
+      unset resp.http.X-Cache;
+      unset resp.http.X-Cache-Hits;
+      unset resp.http.X-Timer;
+      unset resp.http.X-Cloud-Trace-Context;
+      unset resp.http.x-goog-generation;
+      unset resp.http.x-goog-metageneration;
+      unset resp.http.x-goog-hash;
+      unset resp.http.x-goog-storage-class;
+      unset resp.http.x-goog-stored-content-encoding;
+      unset resp.http.x-goog-stored-content-length;
+      unset resp.http.x-goog-expiration;
+      unset resp.http.x-guploader-uploadid;
+      unset resp.http.Fastly-Io-Info;
+      if (req.url.path ~ "^/media/") {
+        set resp.http.X-Content-Type-Options = "nosniff";
+        set resp.http.Content-Security-Policy = "default-src 'none'; sandbox";
+        set resp.http.Cross-Origin-Resource-Policy = "cross-origin";
+      }
+    }
+  VCL
+
   # ---- when something breaks (build 24; CLAUDE.md, "When something breaks")
   # Everybody gets the last good copy of what they asked for, told that's what it is; only what was never kept gets a page of
   # ours, which opens the one they wanted as soon as it can. All of it runs at the edge and again at the shield.
@@ -88,8 +177,8 @@ locals {
 
   # They couldn't be reached at all (Fastly's own errors are always 503), or the above.
   away_error = <<-VCL
-    if (obj.status == 601 || obj.status == 503) {
-      if (stale.exists) {
+    if (obj.status == 601 || obj.status == 503 || obj.status == 604) {
+      if (stale.exists && obj.status != 604) {
         return(deliver_stale);
       }
       set obj.status = 503;
@@ -181,6 +270,11 @@ resource "fastly_service_vcl" "site" {
     type      = "REQUEST"
     priority  = 10
     statement = local.live_paths
+  }
+
+  # the whole site, shut by hand (strict_recv, above)
+  dictionary {
+    name = "doors"
   }
 
   # which city people are sent to, and Melbourne's three (locals above)
@@ -395,6 +489,28 @@ resource "fastly_service_vcl" "site" {
     force_ssl = true
   }
 
+  # first of all: what nobody may do or say here (locals above)
+  snippet {
+    name     = "strict"
+    type     = "recv"
+    priority = 10
+    content  = local.strict_recv
+  }
+
+  snippet {
+    name     = "strict-error"
+    type     = "error"
+    priority = 10
+    content  = local.strict_error
+  }
+
+  snippet {
+    name     = "strict-deliver"
+    type     = "deliver"
+    priority = 200
+    content  = local.strict_deliver
+  }
+
   # photos: what may be resized, and the bucket's own address on the request to Cloud Storage (locals above)
   snippet {
     name    = "media"
@@ -523,4 +639,13 @@ resource "fastly_tls_subscription" "site" {
   domains               = [var.domain, "www.${var.domain}"]
   certificate_authority = "certainly"
   depends_on            = [fastly_service_vcl.site]
+}
+
+# Open, the first time; changed by hand on Fastly's own page (Resources, Dictionaries), or not at all. Terraform never looks again, so an apply
+# can't open it behind somebody's back.
+resource "fastly_service_dictionary_items" "doors" {
+  service_id    = fastly_service_vcl.site.id
+  dictionary_id = one([for x in fastly_service_vcl.site.dictionary : x.dictionary_id if x.name == "doors"])
+  items         = { shut = "no" }
+  manage_items  = false
 }

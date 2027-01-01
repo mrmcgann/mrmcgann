@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Endpoints;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Services;
@@ -822,6 +823,7 @@ public sealed class StockImport(Db db, IMediaStore media, IWebFetch web, IVideoC
     /// <summary>The clock: each feed due (its address not read for an hour), read and brought in, three a minute at most.</summary>
     public async Task<int> PullAsync(TimeSpan budget, CancellationToken ct = default)
     {
+        if (await db.NothingFromOthersAsync(ct)) return 0;
         var started = Stopwatch.GetTimestamp();
         var due = await CallAsync("select stock_feeds_due($1::numeric)::text", [Stock.Limits.FeedHours], ct) as JsonArray ?? [];
         var read = 0;

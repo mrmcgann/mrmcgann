@@ -378,7 +378,6 @@ struct DetailsView: View {
             filled = true
             let me = await member.load()
             details = Details(me?.profile)
-            if let d = JoinFlow.date(details.dob) { dob = d; dobChosen = true }
             memberName = me?.memberName ?? ""
             company = me?.profile?.companyName ?? ""
             abn = me?.profile?.abn ?? ""
@@ -431,7 +430,7 @@ struct DetailsView: View {
     }
 
     private func saveDetails() async {
-        details.dob = dobChosen ? JoinFlow.text(dob) : ""
+        details.dob = dobChosen && Birthday.asked(member.profile, details, refused: errors["dob"] != nil) ? JoinFlow.text(dob) : ""
         busy = true
         defer { busy = false }
         do {
@@ -440,6 +439,8 @@ struct DetailsView: View {
             mine.business = false
             try await app.api.saveDetails(mine)
             errors = [:]
+            details.dob = ""
+            dobChosen = false
             message = ("Your details are saved.", true)
             await member.load()
         } catch let f as APIFailure where !f.fields.isEmpty {

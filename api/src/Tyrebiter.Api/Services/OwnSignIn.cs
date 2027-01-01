@@ -3,7 +3,9 @@ using System.Text.Json.Nodes;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Npgsql;
 using NpgsqlTypes;
+using Microsoft.Extensions.Options;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Services;
@@ -40,23 +42,22 @@ public static class SecondSteps
 /// for one: the one they chose to be asked first, else the strongest. Without one, a device the member hasn't
 /// used before gets a code by email first. Every rule that must hold under load is the database's (migration 70);
 /// this class checks what only code can (bcrypt, the authenticator app's code, Twilio's answer, a passkey's signature)
-/// and sends the emails. Sessions are ours: a 1-hour access token (ES256, published at /api/auth/keys) and a refresh
-/// token that's traded for a new one each time (one used twice ends the session).
+/// and sends the emails. Sessions are ours: an access token for a quarter of an hour (ES256, published at /api/auth/keys) and a
+/// refresh token that's traded for a new one each time (one used twice ends the session), tied to the device they began on.
+/// What keeps an account its owner's (guesses, fresh checks, where they're logged in, "This wasn't me") is in OwnSignIn.Locked.cs.
 /// </summary>
-public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPasswords breached, IMobileCheck mobile, Limits limits, Outside outside, ILogger<OwnSignIn> log) : ISignIn
+public sealed partial class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPasswords breached, IMobileCheck mobile, Limits limits, Outside outside, Guesses guesses, EndedSessions ended,
+    Evenly evenly, Early.Switches switches, Vault vault, IOptions<SiteOptions> site, IHttpContextAccessor asked, ILogger<OwnSignIn> log) : ISignIn
 {
     public const int JoinMinutes = 60;
     public const int CodeMinutes = 15;
     public const int MaxTries = 5;
     public const int MaxSends = 5;
-    public const int LockAfter = 10;
-    public const int LockMinutes = 15;
     public const int DeviceDays = 180;
     public const int SessionDays = 365;
-    public const int ManageMinutes = 15;
     public const int TextsAnHour = 5;
     public const int RefreshGraceSeconds = 10;
-    public static readonly TimeSpan AccessLife = TimeSpan.FromHours(1);
+    public static readonly TimeSpan AccessLife = TimeSpan.FromMinutes(15);
 
     /// <summary>Site health's setup.signin: our own sign-in, its limits kept per person here.</summary>
     public string Addresses => "own";
@@ -106,29 +107,36 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         throw new SignInRefusedException("signInAgain");
     }
 
-    private SignedIn Issue(JsonObject s, string refresh)
+    private SignedIn Issue(JsonObject s, string refresh, string? place)
     {
         var user = Guid.Parse(Str(s["user"])!);
         var email = Str(s["email"]) ?? "";
         var now = DateTime.UtcNow;
-        var access = keys.AccessToken(user, email, Guid.Parse(Str(s["session"])!), Str(s["aal"]) ?? "aal1", s["amr"] as JsonArray ?? [], now, AccessLife);
+        // (a device that's used on both sides of the sea is never asked where it is: signin.roams())
+        var access = keys.AccessToken(user, Guid.Parse(Str(s["session"])!), Str(s["aal"]) ?? "aal1", s["amr"] as JsonArray ?? [], now, AccessLife, Yes(s["roams"]) ? null : place);
         return new SignedIn(access, refresh, new DateTimeOffset(now + AccessLife).ToUnixTimeSeconds(), (int)AccessLife.TotalSeconds, user, email, false);
     }
 
-    private async Task<SignedIn> SessionAsync(Guid user, string aal, JsonArray amr, SignInCall call, bool trust, CancellationToken ct)
+    /// <summary>
+    /// Logged in. `fresh`: they've just shown who they are with more than a password, so what matters can be changed for a while;
+    /// `reset`: with the code from a forgotten password (it opens an account its owner locked); `told`: they know about this device
+    /// already (they've just joined on it, or typed a code we emailed to log in on it), so there's no email about it.
+    /// </summary>
+    private async Task<SignedIn> SessionAsync(Guid user, string aal, JsonArray amr, SignInCall call, bool fresh, bool reset, bool told, CancellationToken ct)
     {
         var refresh = SignInCodes.Token();
-        var s = await CallAsync("select signin.start_session($1, $2, $3, $4, $5, $6, $7, $8)",
-            [user, aal, Db.Json(amr.ToJsonString()), Bytes(call.Device), call.DeviceName, trust, Bytes(SignInCodes.Hash(refresh)), SessionDays], ct);
+        var s = await CallAsync("select signin.session_begin($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+            [user, aal, Db.Json(amr.ToJsonString()), Bytes(call.Device), call.DeviceName, Bytes(SignInCodes.Hash(refresh)), SessionDays, Bytes(call.Key), call.Place, fresh, reset, Bytes(call.Page)], ct);
         Refuse(s);
-        return Issue(s!, refresh);
+        if (!told && Yes(s!["newDevice"])) await ChangedAsync(user, Str(s["email"])!, "device", "noticeDevice", call, ct);
+        return Issue(s!, refresh, call.Place) with { Tied = call.Key is not null };
     }
 
     // ===== the emails =====
 
-    private async Task<bool> MailAsync(string to, string kind, IReadOnlyDictionary<string, string> blanks)
+    private async Task<bool> MailAsync(string to, string kind, IReadOnlyDictionary<string, string> blanks, string? subjectOf = null)
     {
-        var subject = AuthWords.Fill(AuthWords.Mail(kind + "MailSubject"), blanks);
+        var subject = AuthWords.Fill(AuthWords.Mail((subjectOf ?? kind) + "MailSubject"), blanks);
         var text = AuthWords.Fill(AuthWords.Mail(kind + "MailText"), blanks);
         if (await mailer.SendAsync(to, subject, text)) return true;
         log.LogWarning("A {Kind} email wasn't sent", kind);
@@ -150,22 +158,34 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         if (!await CodeMailAsync(to, kind, code, CodeMinutes, device)) throw new SignInRefusedException("mailDown");
     }
 
+    /// <summary>
+    /// A code to an address somebody's typed: sent after they've been answered, and never waited for, so an address with an account doesn't
+    /// take any longer than one without.
+    /// </summary>
+    private void CodeLater(string to, string kind, string code)
+    {
+        Early.Journeys.Began("code", "email");
+        evenly.Later(() => MailAsync(to, kind, CodeBlanks(code, JoinMinutes)));
+    }
+
+    private static Dictionary<string, string> CodeBlanks(string code, int minutes, string device = "") => new()
+    {
+        ["code"] = code, ["minutes"] = minutes.ToString(System.Globalization.CultureInfo.InvariantCulture), ["device"] = device.Length > 0 ? device : DeviceNames.Unknown,
+    };
+
     private async Task<bool> CodeMailAsync(string to, string kind, string code, int minutes, string device = "")
     {
-        var sent = await MailAsync(to, kind, new Dictionary<string, string> { ["code"] = code, ["minutes"] = minutes.ToString(System.Globalization.CultureInfo.InvariantCulture), ["device"] = device.Length > 0 ? device : DeviceNames.Unknown });
+        var sent = await MailAsync(to, kind, CodeBlanks(code, minutes, device));
         if (sent) Early.Journeys.Began("code", "email");
         return sent;
     }
 
-    /// <summary>A change to how they log in, told to the member's own email (so someone else making it can't hide it).</summary>
-    private Task NoticeAsync(string to, string what) => TellAsync(to, "notice", new Dictionary<string, string> { ["what"] = what });
-
     /// <summary>A notice that matters whenever it comes: one that can't go now waits with the other emails and goes once they can.</summary>
-    private async Task TellAsync(string to, string kind, IReadOnlyDictionary<string, string> blanks)
+    private async Task TellAsync(string to, string kind, IReadOnlyDictionary<string, string> blanks, string? subjectOf = null)
     {
-        if (await MailAsync(to, kind, blanks)) return;
+        if (await MailAsync(to, kind, blanks, subjectOf)) return;
         await db.ScalarAsync(Caller.Service, "insert into outbox (channel, to_addr, kind, title, body, priority) values ('email', $1, 'account', $2, $3, 1)",
-            [to, AuthWords.Fill(AuthWords.Mail(kind + "MailSubject"), blanks), AuthWords.Fill(AuthWords.Mail(kind + "MailText"), blanks)]);
+            [to, AuthWords.Fill(AuthWords.Mail((subjectOf ?? kind) + "MailSubject"), blanks), AuthWords.Fill(AuthWords.Mail(kind + "MailText"), blanks)]);
     }
 
     private static string MethodWords(string kind, string? channel = null) => AuthWords.Label(kind switch
@@ -179,41 +199,50 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
 
     public async Task<SignedIn> PasswordAsync(string email, string password, SignInCall call, CancellationToken ct = default)
     {
-        var a = await CallAsync("select signin.account_for_login($1)", [email], ct);
-        if (a is null)
+        var address = Address(email);
+        var a = await CallAsync("select signin.login_look($1, $2, $3, $4)", [email, Bytes(address), Bytes(call.Device), DeviceDays], ct) ?? [];
+        Guid? user = Guid.TryParse(Str(a["user"]), out var id) ? id : null;
+        // a device that's been used on the account before is never kept out by what others have tried from theirs
+        var known = Yes(a["known"]);
+        if (!known)
         {
-            await PasswordHashes.VerifyAsync(password, null, ct);
-            throw new SignInRefusedException("badLogin");
+            if (Yes(a["shut"])) throw new SignInRefusedException("shut");
+            await PuzzleAsync(guesses.LogInBits, call, address, ct);
         }
-        var user = Guid.Parse(Str(a["user"])!);
-        if (Yes(a["locked"])) throw new SignInRefusedException("locked");
-        var ok = await PasswordHashes.VerifyAsync(password, Str(a["hash"]), ct);
-        await db.ScalarAsync(Caller.Service, "select signin.password_tried($1, $2, $3, $4)", [user, ok, LockAfter, LockMinutes], ct);
-        if (!ok) throw new SignInRefusedException("badLogin");
+        var ok = await PasswordHashes.VerifyAsync(password, user is { } whose ? vault.Password(whose, Str(a["email"]), Str(a["hash"])) : null, ct);
+        if (!known) guesses.Saw(address, wrong: !ok);
+        if (!ok || known)
+            await db.ScalarAsync(Caller.Service, "select signin.password_looked_at($1, $2, $3, $4, $5)", [user.HasValue ? user.Value : DBNull.Value, Bytes(address), Bytes(call.Device), known, ok], ct);
+        if (!ok || user is not { } who) throw new SignInRefusedException("badLogin");
+        await SealToAccountAsync(who, Str(a["email"]), Str(a["hash"]), ct);
+        if (Yes(a["locked"])) throw new SignInRefusedException("lockedByYou");
         if (!Yes(a["confirmed"])) throw new SignInRefusedException("confirmFirst");
         var steps = SecondSteps.Of(Strings(a["factors"]), Yes(a["recovery"]), Str(a["first"]));
-        if (steps.Count > 0) throw await CheckNeededAsync(user, Str(a["email"])!, steps, reset: false, call, ct);
-        if (call.Device is { } device && await db.ScalarAsync(Caller.Service, "select signin.device_known($1, $2, $3)", [user, Bytes(device), DeviceDays], ct) == "True")
-            return await SessionAsync(user, "aal1", Amr("password"), call, trust: true, ct);
-        throw await CheckNeededAsync(user, Str(a["email"])!, [SecondSteps.Email], reset: false, call, ct);
+        if (steps.Count > 0) throw await CheckNeededAsync(who, Str(a["email"])!, steps, reset: false, null, call, ct);
+        if (known) return await SessionAsync(who, "aal1", Amr("password"), call, fresh: false, reset: false, told: true, ct);
+        throw await CheckNeededAsync(who, Str(a["email"])!, [SecondSteps.Email], reset: false, null, call, ct);
     }
 
     /// <summary>
     /// The second step a login needs: a ticket, and the steps on offer. A code we email (a new device) goes straight
     /// away, and so does a code to their mobile when that's the step asked for first (their only one, or the one they
-    /// chose), the way they chose: by WhatsApp or text message.
+    /// chose), the way they chose: by WhatsApp or text message. `session`: another check in a session they're in already,
+    /// before something that matters (FreshAsync).
     /// </summary>
-    private async Task<SecondStepNeededException> CheckNeededAsync(Guid user, string email, List<string> steps, bool reset, SignInCall call, CancellationToken ct)
+    private async Task<SecondStepNeededException> CheckNeededAsync(Guid user, string email, List<string> steps, bool reset, Guid? session, SignInCall call, CancellationToken ct)
     {
         var ticket = SignInCodes.Token();
         string? code = steps.Contains(SecondSteps.Email) ? SignInCodes.SixDigits() : null;
-        await db.ScalarAsync(Caller.Service, "select signin.start_check($1, $2, $3, $4, $5, $6)",
-            [user, Bytes(SignInCodes.Hash(ticket)), steps.ToArray(), Bytes(code is null ? null : keys.Hmac("login", code)), reset, CodeMinutes], ct);
+        var kept = Bytes(code is null ? null : keys.Hmac("login", code));
+        if (session is not { } here)
+            await db.ScalarAsync(Caller.Service, "select signin.start_check($1, $2, $3, $4, $5, $6)", [user, Bytes(SignInCodes.Hash(ticket)), steps.ToArray(), kept, reset, CodeMinutes], ct);
+        else if (await db.ScalarAsync(Caller.Service, "select signin.fresh_start($1, $2, $3, $4, $5, $6)", [here, user, Bytes(SignInCodes.Hash(ticket)), steps.ToArray(), kept, CodeMinutes], ct) != "True")
+            throw new SignInRefusedException("signInAgain");
         string? to = null, by = null, trouble = null;
         var phone = steps.Contains(SecondSteps.Sms) ? await PhoneCodeAsync(user, ct) : null;
         if (code is not null)
         {
-            await CodeMailToThemAsync(email, "check", code, call.DeviceName);
+            await CodeMailToThemAsync(email, session is null ? "check" : "fresh", code, call.DeviceName);
             to = DeviceNames.MaskEmail(email);
         }
         else if (steps[0] == SecondSteps.Sms && phone is { } p)
@@ -260,7 +289,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
     /// <summary>A code sent through Twilio Verify, by WhatsApp or text message: a few an hour for each member, as each one costs.</summary>
     private async Task TextAsync(Guid user, string phone, string channel)
     {
-        if (!await limits.AllowAsync($"auth:sms:{user}", TextsAnHour, 3600)) throw new SignInRefusedException("tooMany");
+        if (!await limits.AllowAsync($"auth:sms:{user}", TextsAnHour, 3600, costs: true)) throw new SignInRefusedException("tooMany");
         try
         {
             await mobile.StartAsync(phone, channel);
@@ -290,7 +319,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
                 var code = SignInCodes.SixDigits();
                 if (await db.ScalarAsync(Caller.Service, "select signin.check_send($1, $2, null, $3)", [Bytes(hash), Bytes(keys.Hmac("login", code)), MaxSends], ct) != "True")
                     throw new SignInRefusedException("tooMany");
-                await CodeMailToThemAsync(Str(t["email"])!, "check", code, call.DeviceName);
+                await CodeMailToThemAsync(Str(t["email"])!, Str(t["purpose"]) == "fresh" ? "fresh" : "check", code, call.DeviceName);
                 return new JsonObject { ["ok"] = true, ["to"] = DeviceNames.MaskEmail(Str(t["email"])!) };
             }
             case SecondSteps.Sms:
@@ -310,14 +339,24 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         }
     }
 
-    /// <summary>The second step: right, and they're logged in (the device remembered); a reset carries on to a new password.</summary>
-    public async Task<(SignedIn Session, bool Reset)> CheckAsync(string ticket, string method, string code, string? credential, SignInCall call, Passkeys passkeys, HttpContext ctx, CancellationToken ct = default)
+    /// <summary>
+    /// The second step: right, and they're logged in (the device remembered); a reset carries on to a new password. Another check in a
+    /// session they're in already gives no new one (null): what matters can be changed in it for a while.
+    /// </summary>
+    public async Task<(SignedIn? Session, bool Reset)> CheckAsync(string ticket, string method, string code, string? credential, string? accessToken, SignInCall call, Passkeys passkeys, HttpContext ctx, CancellationToken ct = default)
     {
         var hash = SignInCodes.Hash(ticket);
         var t = await CallAsync("select signin.check_ticket($1)", [Bytes(hash)], ct) ?? throw new SignInRefusedException("checkExpired");
         if (!Strings(t["methods"]).Contains(method)) throw new SignInRefusedException("checkMethod");
         var user = Guid.Parse(Str(t["user"])!);
-        byte[]? typed = null;
+        // (only ever the session it was asked for in)
+        if (Str(t["session"]) is { } of)
+        {
+            // (their token's run out while they were at it: the page gets a new one and asks again)
+            if (accessToken is null) throw new SignInRefusedException("memberFirst");
+            if (Who(accessToken).Session.ToString() != of) throw new SignInRefusedException("checkExpired");
+        }
+        byte[]? typed = null, passkey = null;
         var ok = false;
         switch (method)
         {
@@ -334,17 +373,26 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
                 ok = await TextCheckAsync(user, code, ct);
                 break;
             case SecondSteps.Passkey:
-                ok = Str(t["state"]) is { } state && credential is { Length: > 0 } && await PasskeyAsync(user, credential, state, passkeys, ctx, ct);
+                passkey = Str(t["state"]) is { } state && credential is { Length: > 0 } ? await PasskeyAsync(user, credential, state, passkeys, ctx, ct) : null;
+                ok = passkey is not null;
                 break;
             default:
                 throw new SignInRefusedException("checkMethod");
         }
-        var r = await CallAsync("select signin.check_try($1, $2, $3, $4, $5)", [Bytes(hash), method, Bytes(typed), ok, MaxTries], ct);
+        var r = await CallAsync("select signin.check_try($1, $2, $3, $4, $5, $6)", [Bytes(hash), method, Bytes(typed), ok, MaxTries, Bytes(call.Page)], ct);
         if (Str(r?["error"]) is { } e) throw new SignInRefusedException(method == SecondSteps.Passkey && e == "checkWrong" ? "passkeyFailed" : e);
         if (method == SecondSteps.Email) Early.Journeys.Done("code", "email");
         if (method is SecondSteps.Sms or SecondSteps.Totp) await db.ScalarAsync(Caller.Service, "select signin.factor_used($1, $2)", [user, method], ct);
-        var reset = Yes(r!["reset"]);
-        var session = await SessionAsync(user, SecondSteps.Level(method), Amr(reset ? "otp" : "password", method), call, trust: true, ct);
+        if (Yes(r!["fresh"]))
+        {
+            // (one of our own team's opens the staff pages in this session: an owner's said yes to it, or is asked now)
+            if (passkey is not null && Guid.TryParse(Str(t["session"]), out var here)) await StaffTouchAsync(user, here, passkey, call, ct);
+            return (null, false);
+        }
+        var reset = Yes(r["reset"]);
+        // (with a code we emailed, they've been told of this device by it)
+        var session = await SessionAsync(user, SecondSteps.Level(method), Amr(reset ? "otp" : "password", method), call, fresh: true, reset, told: method == SecondSteps.Email, ct);
+        if (passkey is not null) await StaffTouchAsync(user, Who(session.AccessToken).Session, passkey, call, ct);
         return (session, reset);
     }
 
@@ -375,12 +423,13 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         }
     }
 
-    private async Task<bool> PasskeyAsync(Guid user, string credential, string state, Passkeys passkeys, HttpContext ctx, CancellationToken ct)
+    /// <summary>The member's own passkey, signed with just now: which one; null when it wasn't.</summary>
+    private async Task<byte[]?> PasskeyAsync(Guid user, string credential, string state, Passkeys passkeys, HttpContext ctx, CancellationToken ct)
     {
         var said = await passkeys.AssertAsync(credential, state, ctx);
-        if (!said.Succeeded || said.User?.Id != user.ToString()) return false;
+        if (!said.Succeeded || said.User?.Id != user.ToString()) return null;
         await db.ScalarAsync(Caller.Service, "select signin.passkey_used($1, $2, $3)", [user, Bytes(said.Passkey!.CredentialId), Db.Json(PasskeyJson.Write(said.Passkey).ToJsonString())], ct);
-        return true;
+        return said.Passkey.CredentialId;
     }
 
     /// <summary>Logging in with a passkey alone (no password): its challenge, held by a ticket.</summary>
@@ -400,21 +449,38 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         var said = await passkeys.AssertAsync(credential, state, ctx);
         if (!said.Succeeded || said.User is null || !Guid.TryParse(said.User.Id, out var user)) throw new SignInRefusedException("passkeyFailed");
         await db.ScalarAsync(Caller.Service, "select signin.passkey_used($1, $2, $3)", [user, Bytes(said.Passkey!.CredentialId), Db.Json(PasskeyJson.Write(said.Passkey).ToJsonString())], ct);
-        return await SessionAsync(user, "aal2", Amr(SecondSteps.Passkey), call, trust: true, ct);
+        var session = await SessionAsync(user, "aal2", Amr(SecondSteps.Passkey), call, fresh: true, reset: false, told: false, ct);
+        await StaffTouchAsync(user, Who(session.AccessToken).Session, said.Passkey.CredentialId, call, ct);
+        return session;
     }
 
     // ===== joining, codes, staying signed in =====
 
+    /// <summary>
+    /// Joining: a code to the address, kept with the password until it's typed on this device (nothing's made before then). An address
+    /// that has an account already is answered the same way, and its owner told by email: nobody learns here who has one.
+    /// </summary>
     public async Task<SignedIn?> JoinAsync(string email, string password, JsonObject data, SignInCall call, CancellationToken ct = default)
     {
         MailReady();
+        await PuzzleAsync(guesses.JoinBits, call, null, ct);
+        guesses.SawJoining();
         await PasswordOkAsync(password, ct);
         var code = SignInCodes.SixDigits();
-        var r = await CallAsync("select signin.join($1, $2, $3, $4, $5)",
-            [email, await PasswordHashes.HashAsync(password, ct), Db.Json(data.ToJsonString()), Bytes(keys.Hmac("join", code)), JoinMinutes], ct);
+        var r = await CallAsync("select signin.join_ask($1, $2, $3, $4, $5, $6)",
+            [email, vault.KeepJoining(email, await PasswordHashes.HashAsync(password, ct)), Db.Json(data.ToJsonString()), Bytes(keys.Hmac("join", code)), JoinMinutes, Bytes(call.Device)], ct);
         Refuse(r);
-        await CodeMailAsync(Str(r!["email"])!, "join", code, JoinMinutes);
+        var to = Str(r!["email"])!;
+        if (!Yes(r["taken"])) CodeLater(to, "join", code);
+        else evenly.Later(() => TakenAsync(to, "joinTaken"));
         return null;
+    }
+
+    /// <summary>Somebody's typed an address that has an account: they're answered as anybody is, and its owner's told (once a day).</summary>
+    private async Task TakenAsync(string to, string kind)
+    {
+        if (await limits.AllowAsync($"auth:join-taken:{Convert.ToHexString(Address(to))[..20]}", 1, 86_400))
+            await MailAsync(to, kind, new Dictionary<string, string> { ["link"] = $"{SiteUrl}/signin" });
     }
 
     private async Task PasswordOkAsync(string password, CancellationToken ct)
@@ -427,35 +493,66 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
     public async Task<SignedIn> VerifyCodeAsync(string email, string code, bool forgotten, SignInCall call, CancellationToken ct = default)
     {
         var purpose = forgotten ? "reset" : "join";
-        var r = await CallAsync("select signin.use_code($1, $2, $3, $4)", [email, purpose, Bytes(keys.Hmac(purpose, code)), MaxTries], ct);
+        var r = await CallAsync(forgotten ? "select signin.reset_done($1, $2, $3, $4)" : "select signin.join_done($1, $2, $3, $4)", [email, Bytes(keys.Hmac(purpose, code)), MaxTries, Bytes(call.Device)], ct);
+        // (a forgotten password's code opens an account by itself, so a wrong one counts with the wrong passwords: Guesses)
+        if (forgotten && Str(r?["error"]) is not null && !await KnownAsync(email, call, ct)) guesses.Saw(Address(email), wrong: true);
         Refuse(r);
         Early.Journeys.Done("code", "email");
         var user = Guid.Parse(Str(r!["user"])!);
+        await SealToAccountAsync(user, Str(r["email"]), Str(r["kept"]), ct);
         var steps = SecondSteps.Of(Strings(r["factors"]), Yes(r["recovery"]), Str(r["first"]));
         // a reset still asks for the member's second step: an emailed code alone never gets past one
-        if (forgotten && steps.Count > 0) throw await CheckNeededAsync(user, Str(r["email"])!, steps, reset: true, call, ct);
-        return await SessionAsync(user, "aal1", Amr("otp"), call, trust: true, ct);
+        if (forgotten && steps.Count > 0) throw await CheckNeededAsync(user, Str(r["email"])!, steps, reset: true, null, call, ct);
+        return await SessionAsync(user, "aal1", Amr("otp"), call, fresh: true, reset: forgotten, told: true, ct);
     }
 
-    public async Task ResendAsync(string email, SignInCall call, CancellationToken ct = default) => await NewCodeAsync(email, "join", JoinMinutes, ct);
+    /// <summary>
+    /// A password somebody joined with was sealed to their email, as there wasn't an account yet. Now there is, it's sealed to that, there and
+    /// then: their email can change, and their password has to go on opening. (The clock sees to any this misses: Security/KeptDesk.cs.)
+    /// </summary>
+    private async Task SealToAccountAsync(Guid user, string? email, string? kept, CancellationToken ct)
+    {
+        if (kept is not ['e', ':', ..] || vault.Password(user, email, kept) is not { } hash) return;
+        var one = new JsonObject { ["passwords"] = new JsonArray(new JsonObject { ["whose"] = user.ToString(), ["was"] = kept, ["hash"] = vault.KeepPassword(user, hash) }) };
+        await db.ScalarAsync(Caller.Service, "select kept_seal($1)", [Db.Json(one.ToJsonString())], ct);
+    }
 
-    public async Task ForgotAsync(string email, SignInCall call, CancellationToken ct = default) => await NewCodeAsync(email, "reset", JoinMinutes, ct);
-
-    private async Task NewCodeAsync(string email, string purpose, int minutes, CancellationToken ct)
+    public async Task ResendAsync(string email, SignInCall call, CancellationToken ct = default)
     {
         MailReady();
         var code = SignInCodes.SixDigits();
-        var r = await CallAsync("select signin.new_code($1, $2, $3, $4)", [email, purpose, Bytes(keys.Hmac(purpose, code)), minutes], ct);
-        if (Str(r?["email"]) is { } to) await CodeMailAsync(to, purpose == "join" ? "join" : "reset", code, minutes);
+        var r = await CallAsync("select signin.join_again($1, $2, $3, $4)", [email, Bytes(keys.Hmac("join", code)), JoinMinutes, Bytes(call.Device)], ct);
+        if (Str(r?["email"]) is { } to) CodeLater(to, "join", code);
     }
 
+    public int ResetDigits => 8;
+
+    public async Task ForgotAsync(string email, SignInCall call, CancellationToken ct = default)
+    {
+        MailReady();
+        if (!await KnownAsync(email, call, ct)) await PuzzleAsync(guesses.LogInBits, call, Address(email), ct);
+        var code = SignInCodes.EightDigits();
+        var r = await CallAsync("select signin.reset_ask($1, $2, $3, $4)", [email, Bytes(keys.Hmac("reset", code)), JoinMinutes, Bytes(call.Device)], ct);
+        if (Str(r?["email"]) is { } to) CodeLater(to, "reset", code);
+    }
+
+    /// <summary>
+    /// Carried on. A session an app began is tied to a key made on that device, and needs its proof each time; one a browser looks after
+    /// itself (BindAsync) isn't carried on here at all; and one from Chrome that turns up in Firefox isn't theirs.
+    /// </summary>
     public async Task<SignedIn> RefreshAsync(string refreshToken, SignInCall call, CancellationToken ct = default)
     {
-        var next = SignInCodes.Token();
+        var (was, next) = (SignInCodes.Hash(refreshToken), SignInCodes.Token());
+        var look = await CallAsync("select signin.session_look($1)", [Bytes(was)], ct) ?? throw new SignInRefusedException("signInAgain");
+        if (!DeviceNames.SameKind(Str(look["device"]), call.DeviceName)) throw new SignInRefusedException("signInAgain");
+        var kept = Str(look["key"]) is { } key ? Convert.FromBase64String(key) : null;
+        // (an app that had no key yet shows the one it's made; and our team can turn off what browsers do by themselves, if it goes wrong)
+        var proved = Str(look["how"]) == "browser" ? switches.Off("device") : DeviceProof.Right(kept ?? call.Key, call.Proof, refreshToken);
         // (one whose answer never reached them is traded again, for the same device: migration 176)
-        var s = await CallAsync("select signin.refresh($1, $2, $3, $4)", [Bytes(SignInCodes.Hash(refreshToken)), Bytes(SignInCodes.Hash(next)), RefreshGraceSeconds, Bytes(call.Device)], ct);
+        var s = await CallAsync("select signin.session_carry_on($1, $2, $3, $4, $5, $6, $7)",
+            [Bytes(was), Bytes(SignInCodes.Hash(next)), RefreshGraceSeconds, Bytes(call.Device), call.Place, proved, Bytes(kept is null && proved ? call.Key : null)], ct);
         Refuse(s);
-        return Issue(s!, next);
+        return Issue(s!, next, call.Place) with { Tied = Str(look["how"]) == "app" || (kept is null && proved) };
     }
 
     /// <summary>No links: our emails carry codes, so there's never a link to finish.</summary>
@@ -465,36 +562,53 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
     {
         var (user, session) = Who(accessToken);
         await db.ScalarAsync(Caller.Service, "select signin.end_session($1, $2, 'signout')", [session, user], ct);
+        ended.Add(session);
+    }
+
+    /// <summary>Logged out with only the refresh token, when the short one had run out: no proof's asked for, as all it does is end it.</summary>
+    public async Task SignOutByAsync(string refreshToken, CancellationToken ct = default)
+    {
+        if (Guid.TryParse(await db.ScalarAsync(Caller.Service, "select signin.end_by($1)", [Bytes(SignInCodes.Hash(refreshToken))], ct), out var over)) ended.Add(over);
     }
 
     public async Task ChangePasswordAsync(string accessToken, string password, SignInCall call, CancellationToken ct = default)
     {
         var (user, session) = Who(accessToken);
+        await FreshOrRefuseAsync(user, session, ct);
         await PasswordOkAsync(password, ct);
-        if (await PasswordHashes.VerifyAsync(password, await db.ScalarAsync(Caller.Service, "select signin.password_hash($1)", [user], ct), ct)) throw new SignInRefusedException("samePassword");
-        var r = await CallAsync("select signin.set_password($1, $2, $3)", [user, await PasswordHashes.HashAsync(password, ct), session], ct);
+        var was = vault.Password(user, await EmailOfAsync(user, ct), await db.ScalarAsync(Caller.Service, "select signin.password_hash($1)", [user], ct));
+        if (await PasswordHashes.VerifyAsync(password, was, ct)) throw new SignInRefusedException("samePassword");
+        var r = await CallAsync("select signin.password_set($1, $2, $3)", [user, vault.KeepPassword(user, await PasswordHashes.HashAsync(password, ct)), session], ct);
         Refuse(r);
-        await NoticeAsync(Str(r!["email"])!, AuthWords.Mail("noticePassword"));
+        await ended.LookAsync();
+        var reset = Yes(r!["reset"]);
+        await ChangedAsync(user, Str(r["email"])!, reset ? "reset" : "password", reset ? "noticeReset" : "noticePassword", call, ct);
     }
 
     public async Task ChangeEmailAsync(string accessToken, string email, SignInCall call, CancellationToken ct = default)
     {
-        var (user, _) = Who(accessToken);
+        var (user, session) = Who(accessToken);
+        await FreshOrRefuseAsync(user, session, ct);
         var code = SignInCodes.SixDigits();
         var r = await CallAsync("select signin.email_start($1, $2, $3, $4)", [user, email, Bytes(keys.Hmac("email", code)), CodeMinutes], ct);
         Refuse(r);
-        await CodeMailToThemAsync(Str(r!["email"])!, "email", code);
-        await TellAsync(Str(r["old"])!, "emailOld", new Dictionary<string, string> { ["email"] = Str(r["email"])! });
+        var to = Str(r!["email"])!;
+        // (an address that has an account is never said to: its owner hears, and no code will be right)
+        if (Yes(r["taken"])) await TakenAsync(to, "moveTaken");
+        else await CodeMailToThemAsync(to, "email", code);
+        await ChangedAsync(user, Str(r["old"])!, "email_asked", "noticeEmailAsked", call, ct, DeviceNames.MaskEmail(to), new() { ["email"] = to });
     }
 
-    /// <summary>The new email's code: the account moves to it. The answer is the new email.</summary>
-    public async Task<string> ConfirmEmailAsync(string accessToken, string code, CancellationToken ct = default)
+    /// <summary>The new email's code: the account moves to it, and the old one's told (with a way back). The answer is the new email.</summary>
+    public async Task<string> ConfirmEmailAsync(string accessToken, string code, SignInCall call, CancellationToken ct = default)
     {
         var (user, _) = Who(accessToken);
         var r = await CallAsync("select signin.email_confirm($1, $2, $3)", [user, Bytes(keys.Hmac("email", code)), MaxTries], ct);
         Refuse(r);
         Early.Journeys.Done("code", "email");
-        return Str(r!["email"])!;
+        var (to, old) = (Str(r!["email"])!, Str(r["old"])!);
+        await ChangedAsync(user, old, "email", "noticeEmail", call, ct, DeviceNames.MaskEmail(to), new() { ["email"] = to }, new JsonObject { ["old"] = old, ["new"] = to });
+        return to;
     }
 
     // ===== second steps, as the staff two-step page and the security page change them =====
@@ -509,7 +623,8 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
 
     public async Task<TwoStepSetUp> SetUpTwoStepAsync(string accessToken, string issuer, string name, SignInCall call, CancellationToken ct = default)
     {
-        var (user, _) = Who(accessToken);
+        var (user, session) = Who(accessToken);
+        await FreshOrRefuseAsync(user, session, ct);
         var key = Totp.NewKey();
         var r = await CallAsync("select signin.totp_add($1, $2, $3)", [user, Bytes(keys.Seal(key)), name], ct);
         Refuse(r);
@@ -519,7 +634,8 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
 
     public async Task RemoveFactorAsync(string accessToken, string factorId, SignInCall call, CancellationToken ct = default)
     {
-        var (user, _) = Who(accessToken);
+        var (user, session) = Who(accessToken);
+        await FreshOrRefuseAsync(user, session, ct);
         if (!Guid.TryParse(factorId, out var id)) throw new SignInRefusedException("factorGone");
         Refuse(await CallAsync("select signin.factor_remove($1, $2)", [user, id], ct));
     }
@@ -532,7 +648,8 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         var refresh = SignInCodes.Token();
         var s = await CallAsync("select signin.raise_session($1, $2, 'totp', $3)", [session, user, Bytes(SignInCodes.Hash(refresh))], ct);
         Refuse(s);
-        return Issue(s!, refresh);
+        await db.ScalarAsync(Caller.Service, "select signin.mark_fresh($1, $2, $3)", [session, user, Bytes(call.Page)], ct);
+        return Issue(s!, refresh, call.Place);
     }
 
     // ===== the security page: changing how they log in, after a code we email =====
@@ -547,8 +664,10 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         var (user, session) = Who(accessToken);
         var state = await CallAsync("select signin.session_state($1, $2)", [session, user], ct) ?? throw new SignInRefusedException("signInAgain");
         var f = await CallAsync("select signin.factors_of($1)", [user], ct) ?? [];
-        f["manage"] = Yes(state["manage"]);
+        f["manage"] = await IsFreshAsync(user, session, ct);
         f["email"] = Str(state["email"]);
+        f["sessions"] = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select signin.sessions_of($1, $2)", [user, session], ct) ?? "[]");
+        f["changes"] = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select signin.changes_of($1)", [user], ct) ?? "[]");
         f["whatsApp"] = mobile.WhatsApp;
         var factors = (f["factors"] as JsonArray ?? []).OfType<JsonObject>().ToList();
         // the step asked for first: their choice while they have it, else the strongest they have
@@ -563,28 +682,12 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         return f;
     }
 
-    public async Task<string> ManageCodeAsync(string accessToken, CancellationToken ct = default)
-    {
-        var (user, _) = Who(accessToken);
-        var code = SignInCodes.SixDigits();
-        var to = await db.ScalarAsync(Caller.Service, "select signin.manage_code($1, $2, $3)", [user, Bytes(keys.Hmac("manage", code)), CodeMinutes], ct) ?? throw new SignInRefusedException("signInAgain");
-        await CodeMailToThemAsync(to, "manage", code);
-        return to;
-    }
-
-    public async Task ManageConfirmAsync(string accessToken, string code, CancellationToken ct = default)
-    {
-        var (user, session) = Who(accessToken);
-        Refuse(await CallAsync("select signin.manage_confirm($1, $2, $3, $4, $5)", [session, user, Bytes(keys.Hmac("manage", code)), MaxTries, ManageMinutes], ct));
-        Early.Journeys.Done("code", "email");
-    }
-
-    /// <summary>Changing how they log in needs the emailed code entered in this session, in the last 15 minutes.</summary>
+    /// <summary>Changing how they log in needs them to have shown it's them in this session, in the last 15 minutes.</summary>
     private async Task<(Guid User, string Email)> ManagingAsync(string accessToken, CancellationToken ct)
     {
         var (user, session) = Who(accessToken);
         var state = await CallAsync("select signin.session_state($1, $2)", [session, user], ct) ?? throw new SignInRefusedException("signInAgain");
-        if (!Yes(state["manage"])) throw new SignInRefusedException("manageFirst");
+        await FreshOrRefuseAsync(user, session, ct);
         return (user, Str(state["email"])!);
     }
 
@@ -616,17 +719,17 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         };
     }
 
-    public async Task<JsonObject> TotpVerifyAsync(string accessToken, string factorId, string code, CancellationToken ct = default)
+    public async Task<JsonObject> TotpVerifyAsync(string accessToken, string factorId, string code, SignInCall call, CancellationToken ct = default)
     {
         var (user, email) = await ManagingAsync(accessToken, ct);
         if (!Guid.TryParse(factorId, out var id) || !await TotpAsync(user, id, code, ct)) throw new SignInRefusedException("totpWrong");
-        return await AddedAsync(user, email, SecondSteps.Totp, ct);
+        return await AddedAsync(user, email, SecondSteps.Totp, call, ct);
     }
 
-    private async Task<JsonObject> AddedAsync(Guid user, string email, string kind, CancellationToken ct, string? channel = null)
+    private async Task<JsonObject> AddedAsync(Guid user, string email, string kind, SignInCall call, CancellationToken ct, string? channel = null)
     {
         var codes = await FirstCodesAsync(user, ct);
-        await NoticeAsync(email, AuthWords.Fill(AuthWords.Mail("noticeAdded"), new Dictionary<string, string> { ["method"] = MethodWords(kind, channel) }));
+        await ChangedAsync(user, email, "step_added", "noticeAdded", call, ct, MethodWords(kind, channel), new() { ["method"] = MethodWords(kind, channel) });
         var o = new JsonObject { ["ok"] = true };
         if (codes is not null) o["recoveryCodes"] = codes;
         return o;
@@ -660,7 +763,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
     /// The code that came, the way it was asked for: codes added (the first second step comes with recovery codes), or
     /// the ones they had now go this way or to this mobile. The member's own email hears either.
     /// </summary>
-    public async Task<JsonObject> SmsVerifyAsync(string accessToken, string code, string? channel, CancellationToken ct = default)
+    public async Task<JsonObject> SmsVerifyAsync(string accessToken, string code, string? channel, SignInCall call, CancellationToken ct = default)
     {
         var (user, email) = await ManagingAsync(accessToken, ct);
         var phone = await CheckedMobileAsync(user, ct);
@@ -679,11 +782,11 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         Refuse(r);
         if (r!["was"] is JsonObject)
         {
-            await NoticeAsync(email, AuthWords.Fill(AuthWords.Mail(by == CodeChannels.WhatsApp ? "noticeCodesWhatsApp" : "noticeCodesSms"),
-                new Dictionary<string, string> { ["to"] = DeviceNames.MaskPhone(phone) }));
+            await ChangedAsync(user, email, "step_added", by == CodeChannels.WhatsApp ? "noticeCodesWhatsApp" : "noticeCodesSms", call, ct, $"{MethodWords(SecondSteps.Sms, by)}, {DeviceNames.MaskPhone(phone)}",
+                new() { ["to"] = DeviceNames.MaskPhone(phone) });
             return new JsonObject { ["ok"] = true };
         }
-        return await AddedAsync(user, email, SecondSteps.Sms, ct, by);
+        return await AddedAsync(user, email, SecondSteps.Sms, call, ct, by);
     }
 
     /// <summary>The step asked for first when they log in: one of theirs (the reference site's "Set as default authentication method").</summary>
@@ -703,7 +806,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         return new JsonObject { ["ok"] = true, ["ticket"] = ticket, ["options"] = JsonNode.Parse(options.CreationOptionsJson) };
     }
 
-    public async Task<JsonObject> PasskeyAddFinishAsync(string accessToken, string ticket, string credential, string name, Passkeys passkeys, HttpContext ctx, CancellationToken ct = default)
+    public async Task<JsonObject> PasskeyAddFinishAsync(string accessToken, string ticket, string credential, string name, Passkeys passkeys, SignInCall call, HttpContext ctx, CancellationToken ct = default)
     {
         var (user, email) = await ManagingAsync(accessToken, ct);
         var state = await db.ScalarAsync(Caller.Service, "select signin.ceremony_take($1, 'passkey_add', $2)", [Bytes(SignInCodes.Hash(ticket)), user], ct)
@@ -712,26 +815,27 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         if (!said.Succeeded || said.Passkey is null || said.UserEntity?.Id != user.ToString()) throw new SignInRefusedException("passkeyFailed");
         var label = name.Trim() is { Length: > 0 } n ? n[..Math.Min(n.Length, 60)] : AuthWords.Label("methodPasskey");
         Refuse(await CallAsync("select signin.passkey_save($1, $2, $3, $4)", [user, Bytes(said.Passkey.CredentialId), Db.Json(PasskeyJson.Write(said.Passkey).ToJsonString()), label], ct));
-        return await AddedAsync(user, email, SecondSteps.Passkey, ct);
+        return await AddedAsync(user, email, SecondSteps.Passkey, call, ct);
     }
 
-    public async Task<JsonObject> RemoveAsync(string accessToken, string factorId, CancellationToken ct = default)
+    public async Task<JsonObject> RemoveAsync(string accessToken, string factorId, SignInCall call, CancellationToken ct = default)
     {
         var (user, email) = await ManagingAsync(accessToken, ct);
         if (!Guid.TryParse(factorId, out var id)) throw new SignInRefusedException("factorGone");
         var r = await CallAsync("select signin.factor_remove($1, $2)", [user, id], ct);
         Refuse(r);
-        await NoticeAsync(email, AuthWords.Fill(AuthWords.Mail("noticeRemoved"), new Dictionary<string, string> { ["method"] = MethodWords(Str(r!["kind"]) ?? "", Str(r["channel"])) }));
+        var method = MethodWords(Str(r!["kind"]) ?? "", Str(r["channel"]));
+        await ChangedAsync(user, email, "step_removed", "noticeRemoved", call, ct, method, new() { ["method"] = method });
         return new JsonObject { ["ok"] = true };
     }
 
-    public async Task<JsonObject> RecoveryNewAsync(string accessToken, CancellationToken ct = default)
+    public async Task<JsonObject> RecoveryNewAsync(string accessToken, SignInCall call, CancellationToken ct = default)
     {
         var (user, email) = await ManagingAsync(accessToken, ct);
         var f = await CallAsync("select signin.factors_of($1)", [user], ct);
         if (!(f?["factors"] as JsonArray ?? []).OfType<JsonObject>().Any((x) => Yes(x["verified"]))) throw new SignInRefusedException("checkMethod");
         var codes = await RecoveryAsync(user, ct);
-        await NoticeAsync(email, AuthWords.Mail("noticeRecovery"));
+        await ChangedAsync(user, email, "recovery", "noticeRecovery", call, ct);
         return new JsonObject { ["ok"] = true, ["recoveryCodes"] = codes };
     }
 }

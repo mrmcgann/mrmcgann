@@ -36,7 +36,7 @@ public sealed class StockUploadApiTests(ApiFactory api)
     private static int mobiles;
 
     private static readonly byte[] Png = Convert.FromBase64String(
-        "iVBORw0KGgoAAAANSUhEUgEBAQEBAQEBAQEBAQEBAgMEAAAACXBIWXMCAgICAgICAgIBAgMEAAAAA0lEQVQFBgcBAgMEAAAAAElFTkQBAgME");
+        "iVBORw0KGgoAAAANSUhEUgAAAQEAAAEBCAIAAAABAgMEAAAACXBIWXMCAgICAgICAgIBAgMEAAAAA0lEQVQFBgcBAgMEAAAAAElFTkQBAgME");
 
     private static Uri At(string path) => new(path, UriKind.Relative);
 
@@ -360,6 +360,10 @@ public sealed class StockUploadApiTests(ApiFactory api)
         web.Files[FeedAt] = new WebFile(Encoding.UTF8.GetBytes(Head + Row("U1", "51990", photo1: P1, photo2: P2) + Row("U9", "17990", model: "Yaris", body: "Hatchback")), "text/csv", null);
         settings = await Json(await Act(client, new { op = "settings", gst = true, suburb = "Eagle Farm", state = "QLD", postcode = "4009", removeMissing = false, feedUrl = FeedAt }));
         Assert.Equal((FeedAt, false), ((string?)settings["settings"]!["feed_url"], (bool)settings["settings"]!["remove_missing"]!));
+        // (while our team has other companies' software shut out, nobody's file is read: it's still due the moment it's opened)
+        await api.Database.RunAsync("insert into settings (key, value) values ('doors', '{\"software\": {}}') on conflict (key) do update set value = settings.value || excluded.value");
+        Assert.Equal(0, await stock.PullAsync(TimeSpan.FromSeconds(30)));
+        await api.Database.RunAsync("update settings set value = value - 'software' where key = 'doors'");
         Assert.Equal(1, await stock.PullAsync(TimeSpan.FromSeconds(30)));
         Assert.Equal("pull|stock.csv|1|done", (string?)await api.Database.RunAsync(
             "select concat_ws('|', source, file_name, result->>'added', status) from stock_imports where store_id = $1 order by id desc limit 1", store));

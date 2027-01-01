@@ -72,7 +72,7 @@ public sealed class ListingApiTests(ApiFactory api)
     private static readonly byte[] JpegKept = Convert.FromBase64String(
         "/9j/4AAJSkZJRgABAv/iABVJQ0NfUFJPRklMRQBjb2xvdXJz/+4ACUFkb2JlAGT/2wAGAAECA//AAAgIAAEAAQH/2gAFAQIDEv8ANP/TVnj/2Q==");
     private static readonly byte[] Png = Convert.FromBase64String(
-        "iVBORw0KGgoAAAANSUhEUgEBAQEBAQEBAQEBAQEBAgMEAAAACXBIWXMCAgICAgICAgIBAgMEAAAAA0lEQVQFBgcBAgMEAAAAAElFTkQBAgME");
+        "iVBORw0KGgoAAAANSUhEUgAAAQEAAAEBCAIAAAABAgMEAAAACXBIWXMCAgICAgICAgIBAgMEAAAAA0lEQVQFBgcBAgMEAAAAAElFTkQBAgME");
 
     private async Task<Guid> MemberAsync(string email, bool details = true)
     {
@@ -264,8 +264,9 @@ public sealed class ListingApiTests(ApiFactory api)
             """, id));
         Assert.Equal("no|private|12 Mulgoa Road, Penrith|Gate code at the shed", (string?)await api.Database.RunAsync(
             "select concat_ws('|', l.disclosures->>'business', l.gst_status, p.seller_address, p.pickup_notes) from lots l join lot_private p on p.lot_id = l.id where l.id = $1", id));
-        Assert.Equal("S Seller|123-456|12345678|", (string?)await api.Database.RunAsync(
-            "select concat_ws('|', account_name, bsb, account_number, coalesce(payid, '')) from seller_bank where seller_id = $1", seller));
+        // (the account's sealed as it's kept: Security/Vault.cs)
+        Assert.Matches(@"^S Seller\|123-456\|s:[0-9a-f]{32}:[0-9a-f]{8}[.][A-Za-z0-9_-]+:678\|$", (string)(await api.Database.RunAsync(
+            "select concat_ws('|', account_name, bsb, account_number, coalesce(payid, '')) from seller_bank where seller_id = $1", seller))!);
         Assert.Equal(name, (string?)await api.Database.RunAsync("select name from member_names where user_id = $1", seller));
 
         var draft = await Json(await client.GetAsync(new Uri($"/api/listings?id={id}", UriKind.Relative)));
@@ -287,10 +288,11 @@ public sealed class ListingApiTests(ApiFactory api)
         })).StatusCode);
         Assert.Equal("superseded:1 signed:1", (string?)await api.Database.RunAsync(
             "select string_agg(status || ':' || n, ' ' order by status desc) from (select status, count(*) n from seller_agreements where lot_id = $1 group by status) s", id));
-        Assert.Equal("yes|inc|business|company|51824753556|t|sal@example.com", (string?)await api.Database.RunAsync("""
-            select concat_ws('|', l.disclosures->>'business', l.gst_status, l.seller_type, a.owner_type, a.abn, a.gst_registered, b.payid)
-            from lots l join seller_agreements a on a.lot_id = l.id and a.status = 'signed' join seller_bank b on b.seller_id = l.seller_id where l.id = $1
+        Assert.Equal("yes|inc|business|company|51824753556|t", (string?)await api.Database.RunAsync("""
+            select concat_ws('|', l.disclosures->>'business', l.gst_status, l.seller_type, a.owner_type, a.abn, a.gst_registered)
+            from lots l join seller_agreements a on a.lot_id = l.id and a.status = 'signed' where l.id = $1
             """, id));
+        Assert.Equal("sal@example.com", api.Services.GetRequiredService<Security.Vault>().PayId(seller, (string?)await api.Database.RunAsync("select payid from seller_bank where seller_id = $1", seller)));
 
         await api.Database.RunAsync("update lots set status = 'cancelled' where id = $1", id);
         Assert.Equal("It's listed already.", await ErrorOf(await Post(client, new { op = "confirm", id, acknowledgements = acks, agree = true })));
@@ -478,10 +480,12 @@ public sealed class ListingApiTests(ApiFactory api)
         // finding it, and what staff see; never the seller
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(new Uri($"/api/admin/listings?q={id}", UriKind.Relative))).StatusCode);
         var found = await Json(await staff.GetAsync(new Uri($"/api/admin/listings?q=%23{id}", UriKind.Relative)));
-        Assert.Equal($"{id}|staff.tools.seller@example.com|live|1", string.Join('|', found["rows"]!.AsArray().Select((r) => $"{r!["id"]}|{r["seller_email"]}|{r["status"]}|{r["bid_count"]}")));
+        Assert.Equal($"{id}|s•••@example.com|live|1", string.Join('|', found["rows"]!.AsArray().Select((r) => $"{r!["id"]}|{r["seller_email"]}|{r["status"]}|{r["bid_count"]}")));
         var one = await Json(await staff.GetAsync(new Uri($"/api/admin/listings/{id}", UriKind.Relative)));
         Assert.Equal($"{id}|balance|1", $"{one["lot"]!["id"]}|{one["fees"]![0]!["paid_by"]}|{one["bidders"]!.AsArray().Count}");
-        Assert.Equal(18000m, (decimal)one["private"]!["reserve_price"]!);
+        // (what anyone would go to is never theirs to see, and the reserve isn't until it's closed)
+        Assert.Null(one["private"]!["reserve_price"]);
+        Assert.True((bool)one["private"]!["reserve_hidden"]!);
         Assert.Equal(HttpStatusCode.NotFound, (await staff.GetAsync(new Uri("/api/admin/listings/987654321", UriKind.Relative))).StatusCode);
 
         // corrected on the seller's word, with List an item's own checks

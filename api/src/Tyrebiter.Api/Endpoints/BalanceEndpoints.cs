@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Security;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
 
@@ -97,7 +98,13 @@ public static partial class BalanceEndpoints
                     if (name.Length < 2) return Members.Fail("Enter the name on the bank account.");
                     if (bsb.Length != 6) return Members.Fail("A BSB is 6 digits.");
                     if (account.Length is < 5 or > 10) return Members.Fail("Check the account number (5 to 10 digits).");
-                    var withdrawal = await db.ScalarAsync(who, "select request_withdrawal($1::numeric, $2, $3, $4)::text", [double.IsNaN(amount) ? null : amount, name, bsb, account]);
+                    // to an account they haven't been paid to before: shown to be them, and told about it
+                    var vault = ctx.RequestServices.GetRequiredService<Vault>();
+                    var used = await db.ScalarAsync(Caller.Service, "select exists (select 1 from balance_withdrawals where user_id = $1 and status = 'paid' and bank_key(bsb, account_number) in (bank_key($2, $3), bank_key($2, $4)))",
+                        [who.UserId!.Value, bsb, account, vault.AccountMark(bsb, account)]) == "True";
+                    if (!used && await Fresh.FirstAsync(ctx) is { } first) return first;
+                    var withdrawal = await db.ScalarAsync(who, "select cash_out($1::numeric, $2, $3, $4)::text", [double.IsNaN(amount) ? null : amount, name, bsb, vault.KeepAccount(Vault.CashOuts, who.UserId!.Value, bsb, account)]);
+                    if (!used) await Fresh.ToldAsync(ctx, "cashout", "noticeCashout", account[^3..], new() { ["amount"] = ErrorWords.Money(amount, true), ["to"] = account[^3..] });
                     outbox.Kick(ctx);
                     return Edge.Json($"{{\"ok\":true,\"withdrawal\":{withdrawal ?? "null"}}}");
                 }
@@ -128,7 +135,7 @@ public static partial class BalanceEndpoints
         var topup = JsonNode.Parse(json!)!.AsObject();
         if ((string?)topup["method"] != "card") return Results.Json(new { topup });
         var charge = new TopupCharge((long)topup["id"]!, (decimal)topup["amount"]!, (decimal)topup["fee"]!, (decimal)topup["total"]!,
-            (string)topup["reference"]!, who.UserId!.Value, who.Email);
+            (string)topup["reference"]!, who.UserId!.Value, await who.EmailAsync(db));
         if (!payments.Ready)
         {
             if (!site.TestMode) return Members.Fail("Card top-ups aren't set up yet. Use PayID or a bank transfer.");
@@ -194,7 +201,7 @@ public static partial class BalanceEndpoints
         {
             r = await payments.PayWithSavedCardAsync(new SavedCardCharge(StripePayments.Cents(total), customer!, method, meta,
                 $"{ErrorWords.Money((double)(decimal)topup["amount"]!, true)} onto your Tyrebiter balance ({topup["reference"]}), plus the {ErrorWords.Money((double)(decimal)topup["fee"]!, true)} top-up fee including GST",
-                $"{site.SiteUrl}{back}{sep}topup={id}", app, $"topup-card-{id}", who.Email));
+                $"{site.SiteUrl}{back}{sep}topup={id}", app, $"topup-card-{id}", await who.EmailAsync(db)));
         }
         catch (Stripe.StripeException e)
         {

@@ -3,13 +3,14 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { json, fail } from "@/lib/api";
 import { sendEmail } from "@/lib/email";
+import { emailOk } from "@/lib/emailAddress";
 import { env } from "@/lib/env";
 import { allow, clientIp } from "@/lib/ratelimit";
 
 export async function POST(req: Request) {
   const { lotId, postcode, email } = await req.json();
   if (!/^\d{4}$/.test(String(postcode || ""))) return fail("Enter a 4-digit postcode.");
-  if (!/^\S+@\S+\.\S+$/.test(String(email || ""))) return fail("Enter your email so we can send the quote.");
+  if (!emailOk(String(email || ""))) return fail("Enter your email so we can send the quote.");
   if (!(await allow(`quote:${await clientIp()}`, 10, 3600))) return fail("Too many requests. Please try again later.", 429);
   const db = await supabaseServer();
   const user = await currentUser(db);

@@ -55,7 +55,7 @@ public static class ServiceEndpoints
         return ways;
     }
 
-    internal static async Task<IResult> Buy(HttpContext ctx, Limits limits, ServiceSales sales, Outbox outbox)
+    internal static async Task<IResult> Buy(HttpContext ctx, Db db, Limits limits, ServiceSales sales, Outbox outbox)
     {
         Edge.Private(ctx);
         var b = await Body.ReadAsync(ctx);
@@ -79,7 +79,7 @@ public static class ServiceEndpoints
             if (method != "card") await sales.PayAsync(who, id, method == "account");
             else
             {
-                var r = await sales.CardAsync(sale, me, who.Email, card, b.Truthy("app"));
+                var r = await sales.CardAsync(sale, me, await who.EmailAsync(db), card, b.Truthy("app"));
                 if (r.Down) return Members.CardsDown();
                 if (r.Error is not null) return Members.Fail(r.Error);
                 // the bank's taking its time: Stripe tells us once it's through, and it's done then

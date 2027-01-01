@@ -51,6 +51,11 @@ class TyrebiterApi(
     away: () -> Boolean = { false },
     /** What time it is by the API's clock, as its answers say (told by its interceptor on [http]). */
     val clock: ServerClock = ServerClock(),
+    /** This device's own key, which a session that began here can't be carried on without. Null: none (the tests, the screenshots). */
+    private val signer: DeviceSigner? = null,
+    /** Asks the member to show it's them again, before something that matters ("fresh"), and says whether they did: then the same call's
+     *  made again by itself. Null: nobody to ask, so the refusal's all there is. */
+    private val fresh: (suspend () -> Boolean)? = null,
 ) {
     private val client: OkHttpClient by lazy { http ?: OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build() }
     private val calls = SteadyCalls({ client }, steady, copies, away)
@@ -86,13 +91,18 @@ class TyrebiterApi(
     /** [text]: the body, when it's JSON: something pressed, then, unless it's [once] or carries a password. [within]: all the seconds there are for it. */
     private suspend fun rawBody(
         method: String, path: String, body: RequestBody?, text: String?, token: String?, long: Boolean = false, once: Boolean = false, within: Double? = null,
+        proof: String? = null,
     ): Pair<String, Int> {
+        val ours = path.startsWith("/api/auth/")
+        val key = if (ours && signer != null) withContext(Dispatchers.IO) { signer.publicKey } else null
         val request = Request.Builder().url(siteUrl.trimEnd('/') + path).header("Accept", "application/json")
             .apply { if (token != null) header("Authorization", "Bearer $token") }
-            .apply { if (device != null && path.startsWith("/api/auth/")) header("X-Device", device) }
+            .apply { if (device != null && ours) header("X-Device", device) }
+            .apply { if (key != null) header("X-Device-Key", key) }
+            .apply { if (proof != null) header("X-Device-Proof", proof) }
             .method(method, body)
             .build()
-        val press = if (method == "GET" || text == null || path.startsWith("/api/auth/")) null else "$method $path $text"
+        val press = if (method == "GET" || text == null || ours) null else "$method $path $text"
         return try {
             if (long) withContext(Dispatchers.IO) { patient.newCall(request).answer { it.body.string() to it.code } }
             else calls.send(Ask(request, press, once, within = within)).let { it.text to it.status }
@@ -111,10 +121,25 @@ class TyrebiterApi(
     }
 
     /** A call with a body of its own kind (a photo, as multipart form data), refreshed the same way. [long]: one that may take
-     *  minutes, not seconds. [json]: the body, when that's what it is. */
+     *  minutes, not seconds. [json]: the body, when that's what it is. When the API wants something first (a small sum from a device it
+     *  doesn't know, or the member to show it's them again), that's seen to and the same call made once more. */
     suspend fun callBody(
         method: String, path: String, body: RequestBody?, long: Boolean = false, json: String? = null, once: Boolean = false, within: Double? = null,
-    ): String {
+    ): String = try {
+        called(method, path, body, long, json, once, within)
+    } catch (f: ApiFailure) {
+        val asked = f.puzzle?.let { json }?.let { runCatching { Companion.json.parseToJsonElement(it).jsonObject }.getOrNull() }
+        when {
+            f.status == 403 && f.code == "puzzle" && f.puzzle != null && asked != null -> {
+                val text = Companion.json.encodeToString(JsonElement.serializer(), JsonObject(asked + ("puzzle" to f.puzzle.solved())))
+                called(method, path, text.toRequestBody(JSON_TYPE), long, text, once, within)
+            }
+            f.status == 403 && f.code == "fresh" && fresh != null && fresh() -> called(method, path, body, long, json, once, within)
+            else -> throw f
+        }
+    }
+
+    private suspend fun called(method: String, path: String, body: RequestBody?, long: Boolean, json: String?, once: Boolean, within: Double?): String {
         val token = auth.tokens?.access
         var (text, status) = rawBody(method, path, body, json, token, long, once, within)
         if (status == 401 && token != null) {
@@ -155,8 +180,12 @@ class TyrebiterApi(
 
     /** POST /api/auth/refresh with the refresh token: a new session, signed out, or not now. */
     private suspend fun refreshed(refresh: String): RefreshAnswer {
+        // one that's tied to this device is never carried on without its proof (the API would end it), so when it can't sign just now it waits
+        val proof = signer?.let { withContext(Dispatchers.IO) { it.proof(refresh) } }
+        if (proof == null && auth.tokens?.tied == true) return RefreshAnswer.Offline
+        val body = written("POST", buildJsonObject { put("refresh_token", refresh) })
         val (text, status) = try {
-            raw("POST", "/api/auth/refresh", buildJsonObject { put("refresh_token", refresh) }, null)
+            rawBody("POST", "/api/auth/refresh", body?.toRequestBody(JSON_TYPE), body, null, proof = proof)
         } catch (_: ApiFailure) {
             return RefreshAnswer.Offline
         }
@@ -222,7 +251,7 @@ class TyrebiterApi(
 
     suspend fun joinResend(email: String): String = said(call("POST", "/api/auth/join/resend", buildJsonObject { put("email", email) }))
 
-    suspend fun forgot(email: String): String = said(call("POST", "/api/auth/forgot", buildJsonObject { put("email", email) }))
+    suspend fun forgot(email: String): ResetSent = decode(ResetSent.serializer(), call("POST", "/api/auth/forgot", buildJsonObject { put("email", email) }))
 
     /** The reset code: signed in, to choose a new password. */
     suspend fun forgotCode(email: String, code: String): SessionAnswer =
@@ -533,6 +562,8 @@ class ApiFailure(
     val account: Boolean = false,
     /** Something pressed that was never answered, however often it was sent: it may have been done (SteadyCalls). */
     val unanswered: Boolean = false,
+    /** The small sum the API wants first from a device it doesn't know (code "puzzle"). */
+    val puzzle: Puzzle? = null,
 ) : IOException(message) {
     val offline: Boolean get() = status == 0
     /** The Terms have to be agreed to first: a 409 that's about nothing else (one still being done, or done already, says so by its code). */
@@ -557,7 +588,7 @@ class ApiFailure(
             val due = (o?.get("due") as? JsonPrimitive)?.let { it.doubleOrNull ?: it.contentOrNull?.toDoubleOrNull() }?.takeIf { it.isFinite() }
             val account = (o?.get("account") as? JsonPrimitive)?.booleanOrNull == true
             val unanswered = (o?.get("unanswered") as? JsonPrimitive)?.booleanOrNull == true
-            return ApiFailure(status, message, (o?.get("code") as? JsonPrimitive)?.contentOrNull, fields, blockers, due, account, unanswered)
+            return ApiFailure(status, message, (o?.get("code") as? JsonPrimitive)?.contentOrNull, fields, blockers, due, account, unanswered, Puzzle.of(o?.get("puzzle")))
         }
     }
 }
