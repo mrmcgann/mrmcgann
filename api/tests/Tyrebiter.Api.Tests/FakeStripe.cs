@@ -75,6 +75,10 @@ internal sealed class FakeStripe : IPayments
     public CardCheckResult? NextCardCheck { get; set; }
     public bool Ready => true;
 
+    /// <summary>How our own account with Stripe stands (Early/Coming.cs).</summary>
+    public StripeStanding? Standing { get; set; }
+    public Task<StripeStanding?> StandingAsync() => Task.FromResult(Standing);
+
     /// <summary>
     /// When something breaks (migration 176). Stripe isn't answering at all while this is set, and isn't being asked: what
     /// the real one says then. Payments it has by our own name for each try (one whose answer never came), and those it was

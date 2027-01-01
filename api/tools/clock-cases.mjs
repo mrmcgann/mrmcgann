@@ -221,6 +221,8 @@ export function clockCases() {
   });
   // the backup city and the backups (migration 179), from their own generator
   const cty = rng(179);
+  // the second outside watcher (migration 180)
+  const w2r = rng(180);
   const cpick = (a) => a[Math.floor(cty() * a.length)], HOUR = 3600_000, cAt = () => cpick([iso, pgIso])(cpick([20_000, 5 * 60_000, 59 * 60_000, 60 * 60_000, 60 * 60_000 + 1, 3 * HOUR, 9 * HOUR, 23 * HOUR, 24 * HOUR, 29 * HOUR, 30 * HOUR, 30 * HOUR + 1, 50 * HOUR, 90 * HOUR, 90 * HOUR + 1, 20 * 24 * HOUR, 40 * 24 * HOUR, 40 * 24 * HOUR + 1, 121 * 24 * HOUR]));
   const cityMove = () => ({ kind: cpick(['over', 'lost']), status: cpick(['asked', 'going', 'done', 'done', 'stopped', 'stopped', 'x', null]), from_city: 'sydney', to_city: cpick(['melbourne', 'melbourne', 'sydney', null, 7]), asked_at: cpick([cAt(), cAt(), null, 'x']),
     ...(cty() < 0.7 ? { began_at: cpick([cAt(), null]) } : {}), ...(cty() < 0.7 ? { ended_at: cpick([cAt(), cAt(), null]) } : {}) });
@@ -404,6 +406,14 @@ export function clockCases() {
     if (wr() < 0.6) {
       const wpick = (a) => a[Math.floor(wr() * a.length)];
       s.marks = { ...(s.marks || {}), watcher: { at: wpick([iso(wpick(ages)), pgIso(wpick(ages)), iso(120 * 60_000), iso(120 * 60_000 + 1), iso(15 * 60_000), iso(15 * 60_000 + 1), '', null, 'x']), value: wpick(watcherMarks) } };
+    }
+    // and two of them (register section 133): what each said last, from its own generator too
+    if (w2r() < 0.5) {
+      const w2 = (a) => a[Math.floor(w2r() * a.length)], MINS = [0.4, 1, 3, 5, 5.01, 10, 10.01, 15, 15.01, 44, 120, 120.01, 1500];
+      const one = () => w2([null, 7, 'x', {}, ...[0, 1, 2, 3, 4, 5].map(() => ({
+        at: w2([iso(w2(MINS) * 60_000), iso(w2(MINS) * 60_000), pgIso(w2(MINS) * 60_000), '', null, 9]), key: w2([true, true, true, false, 'true', null]), replies: w2([true, false, null]), down: w2([0, 0, 0, 1, 2, 7, '2', null]), met: w2([true, true, false, null]) }))]);
+      const seen = w2([{}, [], null, { github: one() }, { cloudflare: one() }, ...[0, 1, 2, 3, 4, 5].map(() => ({ github: one(), cloudflare: one() }))]);
+      s.marks = { ...(s.marks || {}), watcher: { at: w2([iso(w2(MINS) * 60_000), pgIso(w2(MINS) * 60_000), iso(30_000)]), value: { ...w2([watcherMarks[0], watcherMarks[1], { people: 3 }, { people: 0, key: true }]), seen } } };
     }
     // replying to say you're on it (register section 58), from its own generator too
     if (rr() < 0.55) {

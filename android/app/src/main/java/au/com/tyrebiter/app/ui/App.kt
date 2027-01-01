@@ -91,6 +91,8 @@ fun TyrebiterApp(
     steady: Steady? = null,
     /** Keeps where the status page is on this phone, for the next time the app opens without reaching Tyrebiter. */
     keepStatusPage: (String) -> Unit = {},
+    /** Told which screen's showing, for what's said of a crash (CrashWatch). */
+    turned: (String) -> Unit = {},
     onLinkHandled: () -> Unit = {},
 ) {
     var config by remember { mutableStateOf<AppConfig?>(null) }
@@ -248,7 +250,7 @@ fun TyrebiterApp(
     }
     // which screen's showing, before anything on it is asked for (so not in an effect): what isn't new on it is its own
     val showing = "$tab ${stack.size} ${stack.last().key}"
-    remember(showing) { showing.also { steady?.turned(it) } }
+    remember(showing) { showing.also { steady?.turned(it); turned(it) } }
 
     CompositionLocalProvider(
         LocalMember provides member, LocalAppConfig provides config, LocalComparing provides comparing, LocalDeliverTo provides deliverTo,

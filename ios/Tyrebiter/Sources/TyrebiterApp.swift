@@ -18,6 +18,8 @@ struct TyrebiterApp: App {
 
     init() {
         let app = Running.app
+        // why it stopped the last time, if it did, before anything else of this time's
+        CrashWatch.shared.start(app.api)
         _app = State(initialValue: app)
         _member = State(initialValue: MemberSession(api: app.api))
         _comparing = State(initialValue: Comparing(max: app.words.compare?.max ?? 4))
@@ -37,7 +39,10 @@ struct TyrebiterApp: App {
                 .task {
                     nav.site = app.site
                     let steady = app.steady
-                    nav.turned = { steady?.turned(to: $0) }
+                    nav.turned = {
+                        steady?.turned(to: $0)
+                        CrashWatch.shared.turned($0)
+                    }
                     // the API's settings for the app (an update it needs, a notice), alongside signing in
                     let app = app
                     Task { await app.loadConfig() }

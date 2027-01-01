@@ -23,7 +23,7 @@ public sealed class LiveOptions
 /// in time (a restore, a failover), it starts again.
 /// Searches carry on with what's here while the database is away.
 /// </summary>
-public sealed class LiveFeed(DbPools pools, LiveIndex index, ListCards cards, IOptions<LiveOptions> options, ILogger<LiveFeed> log) : BackgroundService
+public sealed class LiveFeed(DbPools pools, LiveIndex index, ListCards cards, IOptions<LiveOptions> options, ILogger<LiveFeed> log, Early.Switches? switches = null) : BackgroundService
 {
     /// <summary>The record of changes is kept for fifteen minutes (live_changes_prune()).</summary>
     private static readonly TimeSpan Longest = TimeSpan.FromMinutes(10);
@@ -73,7 +73,8 @@ public sealed class LiveFeed(DbPools pools, LiveIndex index, ListCards cards, IO
     /// </summary>
     public async ValueTask<bool> ReadyAsync(bool anyway = false, CancellationToken ct = default)
     {
-        if (Off) return false;
+        // (our team can send searches to the database instead, in a hurry; with that away, what's here is all there is)
+        if (Off || (!anyway && switches?.Off("memory") == true)) return false;
         if (options.Value.EveryMs == 0 && !anyway) await LookAsync(ct);
         return index.Behind < (anyway ? TimeSpan.FromMinutes(15) : TimeSpan.FromSeconds(10));
     }

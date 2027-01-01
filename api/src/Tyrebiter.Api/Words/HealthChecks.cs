@@ -1104,34 +1104,62 @@ public static partial class HealthChecks
                                 : new("oncall.status_site", AreaApart, "ok", $"{name} is up to date",
                                     "Members can see what's happening there even when the site is down."));
         }
-        // ---- The outside watcher (register section 57): GitHub's check-ins (the mark 'watcher'); nothing shows until it
-        // has checked in once, unless the live API is waiting for it. The website failing from outside while the API
-        // answers is a failure here, so On call pages about it
+        // ---- The outside watchers (register sections 57 and 133): what GitHub's and Cloudflare's each said last (the mark 'watcher', its 'seen');
+        // nothing shows until one has checked in, unless the live API is waiting for it. The website failing from outside while the API answers is
+        // a failure here, so On call pages about it, and Cloudflare's says so while it's looking
         var watcher = (s["marks"] as JsonObject)?["watcher"] as JsonObject;
         var watchedAt = Js.Truthy(watcher?["at"]) ? Js.DateMs(Js.String(watcher!["at"])) : double.NaN;
         if (!double.IsNaN(watchedAt))
         {
-            const string AreaWatch = "On call";
             var v = watcher!["value"] as JsonObject;
             var age = now - watchedAt;
-            var web = v?["failing"] is JsonArray failing && failing.Any((x) => TextOf(x) == "web");
             var people = v?["people"] is JsonValue pv && pv.GetValueKind() == System.Text.Json.JsonValueKind.Number && double.IsFinite(Js.Number(pv)) ? Js.Number(pv) : 0;
-            Add(!(age <= WatchLimits.SilentMinutes * Min)
-                ? new("oncall.watcher", AreaWatch, "warn", $"Nothing has watched the site from outside for {Ago(age)}",
-                    "GitHub checks it every 5 minutes and checks in here each time, so it has stopped, or it can't get in.",
-                    "In GitHub: Actions → Watch from outside. If it's switched off, switch it on (GitHub switches off scheduled jobs in a public repository after 60 days without changes). If its runs fail, their logs say why.")
-                : web && age <= WatchLimits.FreshMinutes * Min
-                    ? new("oncall.watcher", AreaWatch, "fail", "The website can't be reached from outside",
-                        "GitHub couldn't load it through Fastly, though the API answered.",
-                        "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it.")
-                    : !IsTrue(v?["key"])
-                        ? new("oncall.watcher", AreaWatch, "warn", "The outside watcher can't text anyone",
-                            "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.", "Add it (infra/README.md, step 14).")
-                        : !(people > 0)
-                            ? new("oncall.watcher", AreaWatch, "warn", "The outside watcher has nobody to text",
-                                "Nobody on the team has a checked mobile.", "Check your mobile in My Tyrebiter, then go on call in Admin → On call.")
-                            : new("oncall.watcher", AreaWatch, "ok", "GitHub watches the site from outside",
-                                $"It last checked {Ago(age)} ago. If nothing inside the site can text anyone, it texts whoever's on call."));
+            var seen = v?["seen"] as JsonObject;
+            (double Age, bool Key, double Down, bool Met)? Look(string who)
+            {
+                if (seen is null && who == "github") return (age, IsTrue(v?["key"]), v?["failing"] is JsonArray f && f.Any((x) => TextOf(x) == "web") ? 1 : 0, true);
+                var x = seen?[who] as JsonObject;
+                var at = TextOf(x?["at"]) is string t ? Js.DateMs(t) : double.NaN;
+                return double.IsNaN(at) ? null : (now - at, IsTrue(x!["key"]), x["down"] is JsonValue d && d.GetValueKind() == System.Text.Json.JsonValueKind.Number ? Js.Number(d) : 0,
+                    !(x["met"] is JsonValue t2 && t2.GetValueKind() == System.Text.Json.JsonValueKind.False));
+            }
+
+            var hub = Look("github");
+            var minute = Look("cloudflare");
+            var hubOn = hub is { } h && h.Age <= WatchLimits.SilentMinutes * Min;
+            var minuteOn = minute is { } m && m.Age <= WatchLimits.MinuteSilent * Min;
+            var looking = minute is { } l && l.Age <= WatchLimits.MinuteFresh * Min;
+            var failing = looking ? minute!.Value.Down >= 2 : hub is { } once && once.Age <= WatchLimits.FreshMinutes * Min && once.Down >= 1;
+            void Watch(string status, string title, string detail, string? fix = null) => Add(new("oncall.watcher", "On call", status, title, detail, fix));
+            const string SwitchOn = "In GitHub: Actions → Watch from outside. If it's switched off, switch it on (GitHub switches off scheduled jobs in a public repository after 60 days without changes). If its runs fail, their logs say why.";
+            if (!hubOn && !minuteOn)
+                Watch("warn", $"Nothing has watched the site from outside for {Ago(age)}",
+                    minute is not null ? "Cloudflare's looks every minute and GitHub's every 5, and each checks in here as it does, so they've both stopped, or they can't get in."
+                        : "GitHub checks it every 5 minutes and checks in here each time, so it has stopped, or it can't get in.", SwitchOn);
+            else if (failing)
+                Watch("fail", "The website can't be reached from outside", $"{(looking ? "Cloudflare" : "GitHub")} couldn't load it through Fastly, though the API answered.",
+                    "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it.");
+            else if (!(hubOn && hub!.Value.Key) && !(minuteOn && minute!.Value.Key))
+                Watch("warn", "The outside watcher can't text anyone",
+                    $"{(hub is { Key: true } ? "Cloudflare's has no Twilio key, and GitHub's has stopped" : "The Twilio key isn't in GitHub's secrets")}, so if the whole site goes down, nobody is texted.", "Add it (infra/README.md, step 14).");
+            else if (!(people > 0))
+                Watch("warn", "The outside watcher has nobody to text", "Nobody on the team has a checked mobile.", "Check your mobile in My Tyrebiter, then go on call in Admin → On call.");
+            else if (minute is not null && !minuteOn)
+                Watch("warn", $"Cloudflare's watcher hasn't looked for {Ago(minute.Value.Age)}", "GitHub's is still watching, every 5 minutes at best, so a text about the whole site being down would take longer to come.",
+                    "In Cloudflare: Workers → tyrebiter-watcher, whose logs say why. Or put it up again: in GitHub, Actions → Watcher at Cloudflare (infra/README.md, step 31).");
+            else if (minute is { Key: false })
+                Watch("warn", "Cloudflare's watcher can't text anyone", "It has no Twilio key of its own, so GitHub's does the texting, which takes longer.", "Add it (infra/README.md, step 31).");
+            else if (minute is not null && !hubOn)
+                Watch("warn", hub is not null ? $"GitHub's watcher hasn't run for {Ago(hub.Value.Age)}" : "GitHub's watcher hasn't checked in yet",
+                    "Cloudflare's is still watching, every minute. GitHub's keeps the record of what happened, and does the texting if Cloudflare's stops.", SwitchOn);
+            else if (minute is not null && !hub!.Value.Met)
+                Watch("warn", "The two watchers outside can't find each other", "GitHub's doesn't know where Cloudflare's is, so if the whole site went down they'd each text, and neither would know who's on it.",
+                    "Put its address in the repository's Actions variable WATCH_WORKER (infra/README.md, step 31).");
+            else if (minute is not null)
+                Watch("ok", "The site's watched from outside, every minute",
+                    $"Cloudflare last checked {Ago(minute.Value.Age)} ago, and GitHub, its backup, {Ago(hub!.Value.Age)} ago. If nothing inside the site can text anyone, they text whoever's on call.");
+            else
+                Watch("ok", "GitHub watches the site from outside", $"It last checked {Ago(age)} ago. If nothing inside the site can text anyone, it texts whoever's on call.");
         }
         else if (setup.Watch && setup.Production)
         {

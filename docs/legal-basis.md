@@ -1222,8 +1222,8 @@ issue opened when a site is down and closed when it's back). Migration 102.
 It's free (GitHub Actions costs nothing for a public repository); the texts are Twilio's usual price, and only when the
 site's down.
 
-Not done yet: a second watcher somewhere other than GitHub (GitHub can run a schedule late or skip one when it's busy),
-and the apps pointing members to the status page. Saying you're on it by replying to the text is section 58.
+Since: saying you're on it by replying to the text (section 58), the apps pointing members to the status page (section 59), and a
+second watcher that isn't GitHub's (section 133: GitHub can run a schedule late, or skip one, when it's busy).
 
 ## 58. Replying to say you're on it (22 December 2026)
 
@@ -3728,3 +3728,41 @@ Sources:
 
 Not done yet: any of it on Google Cloud itself, where the first move will show how long Google's own part takes; and Rory's say on whether Melbourne
 is kept ready, and how ready.
+
+
+## 133. Early warning: knowing before members have to tell us (1 January 2027)
+
+Site health knew when a machine of ours was in trouble. It didn't know when members were: a bid button that does nothing, codes that never arrive or a rule that
+turns everybody away are no fault of any machine's, and nobody would have heard until somebody wrote in. This is for that, and for finding out why. Google tells
+of an agent that Trade Me built with its tools, which puts the logs of several systems beside each other when something breaks and has saved it a week or more of
+working out what was wrong. Here it goes further back, to whether members can do what they came for; and because the best of these agents are still wrong more
+often than they're right, what it says is held to what it was shown, and never acted on by itself. Migration 180.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| What's gone by is whether members can do what they came to do, not whether our machines are well: twenty things, each counted minute by minute by how it went, and held to the same hour of the weeks before and to how many people are here. | `Early/Journeys.cs`, `JourneyRules.cs`; `journey_minutes`, `journey_slots`, `journey_usual` | ACL s 60; Google, SRE Workbook |
+| Only ever how many, never who. No count has anybody's number, address or account in it, and none could be joined to one: telling two people apart, so that one person trying ten times doesn't look like ten, is done by a number that means nothing outside one server's memory, and goes with it. By the minute for 26 hours, by ten minutes for 36 days, then a day's totals. | `Journeys.FirstThisHour()`, `early_limits()`, `journey_prune()` | APPs 1.4, 3.2, 11.2; Privacy "How you use the site" |
+| A fault of ours is counted and written down as ours, however politely somebody's told of it. Breaking things on purpose showed that "Couldn't change your watchlist. Try again." could be all anybody ever heard of something broken in the database, and that what stopped nobody (a risk score, an ad's view that couldn't be counted) was only ever said in a log that nobody reads. Every one of them is noticed now, in one place they all go by. | `ErrorReports.Notice()`, `Warned()`; `Journeys.Faulty()` | ACL ss 18, 60 |
+| An app says so itself when it crashes or stops answering, since nothing else would tell us: what went wrong, where in the code, which screen by its name alone, and which version it was. Never who, which listing or what was on the screen: what the code says went wrong goes without anything it quotes or couldn't read, which can be what somebody typed, and our API takes out anything else that looks personal before it's kept. It's only ours to get up for once it's several people's trouble, as one device can do it over and over. | `CrashWatch.kt`, `CrashWatch.swift`, `Crashes.said()`, `Journeys.Crashed()`; `PrivacyInfo.xcprivacy` | APPs 1.4, 3.2, 5.1; Privacy "How you use the site"; Apple's privacy manifests; Google Play's Data safety |
+| Somebody's paged only when it's surer than bad luck, a public holiday or a quiet night could make it, and for what's really failing; anything that only needs a look goes by email, in the day. How fast failures are using up a month's allowance (one answer in a thousand) decides how urgent it is, over a long stretch and a short one together, as Google's own engineers do. A warning nobody believes any more is worse than none. | `JourneyRules`, `early_tell()`; `tests/warnings` | Google, SRE Workbook, "Alerting on SLOs" |
+| Our own robot does the rounds every five minutes, day and night, by the front door: it's what notices when nobody's about, which Google advises for a site without many people on it yet. It's a member of ours with nothing on its account, can't bid, buy or write to anybody, says what it is, and is never counted as a visitor, so no number we give anybody (a listing's views, a business's reports, an advertiser's) has it in it. | `Early/Rounds.cs`, `rounds_robot()`; `VersionNumbers.Ours()` | ACL ss 18, 29 |
+| What's going to run out is looked up each morning while there's still time to do something about it: certificates, credit for texts, whether our emails may still be sent as us, what Stripe's waiting for, passes, and the Claude models we ask. Dates only a person knows are kept on a page. | `Early/Coming.cs`, `kept_dates` | |
+| Parts with something simpler behind them can be turned off in seconds, by somebody with the tech role, saying why; each says first what's left without it. None of them changes what anybody agreed to: an auction closed by the clock still counts only the bids that were in by the time it said. | `Early/Switches.cs`, `admin_switch()` | ACL s 60; section 130 |
+| Why something went wrong is a suggestion, never a finding, and nothing acts on it. First come our own rules, by what changed just before; then Claude, with tools that can only read. Independent tests put the best agents right about a third of the time, and found that a good share of what they say was made up, so: everything it says has to point at something it was really shown, or it's thrown away; what it was sure of it may only call likely; "we can't tell" is an answer it's told to give; and the page says it's often wrong, beside what it goes by. Whoever's paged says whether it was right, and the page keeps the score. | `Early/Causes.cs`, `CauseWords.Hold()`, `Suspects.cs`; `admin_cause_verdict()` | ORCA-bench (Cornell Tech and Traversal); Grafana's own test |
+| What Claude's given is our own record of what happened (counts, faults, the servers' logs, what changed and our own code), with email addresses, phone numbers, keys and long numbers taken out on our side first. Nothing from a member's account is looked up for it. What a member or anybody else wrote that's in a log is evidence, never an instruction. Privacy says so. | `ErrorTrack.Scrub()`, `CauseWords.System` | APPs 1.4, 6.1, 8.1; Privacy "How you use the site" |
+| Something small that's been failing for days never hides what newly fails. "I'm on it" holds for an hour: after that anything new, or the same thing back again, goes to whoever's on call from the start, as whoever said so may be asleep or on something else. One that comes and goes is said again every half hour at most, and each new one is looked into afresh. Found by breaking things on purpose. | `oncall_tick()`, `incident_cause_wanted()` in migration 180; `early_limits()` | Section 55 |
+| It can't run up a bill: 8 looks a day at most, and US$1.50 at most on each. | `CauseOptions` | |
+| Two watch from outside now, with nothing in common with us or each other: GitHub's, which GitHub runs late when it's busy, and Cloudflare's, every minute. Cloudflare's does the texting while it's looking, and GitHub's when it isn't, each from where the other had got to, so nobody's texted the same thing twice. Each has a Twilio key of its own that can only send and read messages, and Cloudflare's keeps the rota (names and mobiles of our team) for as long as the next one takes to replace it. | `watcher/`, `src/lib/watchMinute.ts`; `watch_check_in()` | Section 57; APPs 8.1, 11.1 |
+
+Sources:
+- Trade Me: Google Cloud's customer story: https://cloud.google.com/customers/trademe
+- Google, The Site Reliability Workbook, "Alerting on SLOs": https://sre.google/workbook/alerting-on-slos/
+- ORCA-bench (arXiv 2607.28545): https://www.alphaxiv.org/abs/2607.28545.md
+- Grafana, a map of what depends on what, for an AI looking for a cause: https://grafana.com/blog/knowledge-graph-as-context-for-llms-demonstrating-decisive-rca-and-faster-production-performance
+- Claude's models, prices and tools: https://platform.claude.com/docs/en/about-claude/pricing
+- Cloudflare, Workers and Durable Objects on the free plan: https://developers.cloudflare.com/workers/platform/limits and https://developers.cloudflare.com/durable-objects/platform/pricing
+- Apple, what an app has to declare, and the reasons it may give: https://developer.apple.com/documentation/bundleresources/privacy_manifest_files/describing_use_of_required_reason_api
+- OAIC, the Australian Privacy Principles: https://www.oaic.gov.au/privacy/australian-privacy-principles
+
+Not done yet: any of it on the live site, where what's usual can only be learnt by being there (two weeks of it, for knowing what's gone quiet); what Claude makes of a
+real problem, which couldn't be tried here without a key of ours; and a robot in a real browser, which comes with the robot testers (build 31).

@@ -24,16 +24,16 @@ public static class LiveEndpoints
     public static void MapLiveEndpoints(this IEndpointRouteBuilder app) => app.MapGet("/api/live", Follow);
 
     /// <summary><c>x=1</c>: something the page can do without (the cards in a list), the first to be told to look for itself when we're filling up.</summary>
-    internal static async Task<IResult> Follow(HttpContext ctx, LiveHub hub, [FromQuery] string? l, [FromQuery] string? h, [FromQuery] string? x)
+    internal static async Task<IResult> Follow(HttpContext ctx, LiveHub hub, Early.Switches switches, [FromQuery] string? l, [FromQuery] string? h, [FromQuery] string? x)
     {
         if (Read(l) is not { Count: > 0 } asked)
         {
             Edge.Private(ctx);
             return Members.Fail("Which listings?");
         }
-        if (await hub.FollowAsync(asked, h == "1", x == "1", ctx.RequestAborted) is not { } answer)
+        if (switches.Off("live") || await hub.FollowAsync(asked, h == "1", x == "1", ctx.RequestAborted) is not { } answer)
         {
-            // as many as we take: they look every few seconds instead, and try again in a while
+            // as many as we take, or our team's turned it off: they look every few seconds instead, and try again in a while
             Edge.Private(ctx);
             ctx.Response.Headers.RetryAfter = "30";
             return Results.Json(new { error = AppConfig.Busy, code = "busy" }, statusCode: StatusCodes.Status503ServiceUnavailable);

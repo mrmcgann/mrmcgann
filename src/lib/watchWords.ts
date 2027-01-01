@@ -12,10 +12,16 @@
 // scripts/watch.mjs does the asking and sending (GitHub runs it: .github/workflows/watch.yml); tests/unit/watch.test.mjs
 // holds the rules, WATCH_LIMITS to watch_limits() in migration 102, and every text to the plain characters a text
 // message carries.
+// There's a second one at Cloudflare (watcher/worker.ts, src/lib/watchMinute.ts; register section 133), since GitHub runs
+// a schedule late, or skips it, when it's busy: it looks every minute by the same rules, and does the texting while it's
+// there. GitHub's then only keeps the record on the issue and hands on who's said they're on it there; each time they meet
+// they end up with the same round (meet()), so either can carry on from where the other was, and nobody's texted twice.
 import { ONCALL_LIMITS, onCallDuration, onCallWhen } from "./onCallWords.ts";
-import { WATCH_LIMITS } from "./watchLimits.ts";
+import { WATCH_LIMITS, WATCH_MINUTE } from "./watchLimits.ts";
 
-export { WATCH_LIMITS };
+export { WATCH_LIMITS, WATCH_MINUTE };
+/** Which of the two it is. */
+export type WatcherName = "github" | "cloudflare";
 
 /** What the API's health said (/api/health): fine, fine but a check is failing (Site health pages for that), its checks
  *  have stopped, its database isn't answering, or no answer of ours at all. */
@@ -123,6 +129,24 @@ export function readState(x: unknown): WatchState {
     round: readRound<WatchRound>(o.round), last: readRound<WatchRound & { to: string }>(o.last), replies: typeof o.replies === "boolean" ? o.replies : null };
 }
 
+/** What the two watchers tell each other: how it stands, without the rota (each has its own copy from the site). */
+export type WatchHand = Pick<WatchState, "downSince" | "round" | "last">;
+export const handOf = (s: WatchState): WatchHand => ({ downSince: s.downSince, round: s.round, last: s.last });
+export const readHand = (x: unknown): WatchHand | null => x && typeof x === "object" && !Array.isArray(x) ? handOf(readState({ ...x, v: 1 })) : null;
+
+/** When anything last happened in it: somebody was texted, or said they were on it, or it came back. */
+const lastWord = (h: WatchHand) => Math.max(0, ...[h.round?.since, h.round?.pagedAt, h.round?.ack?.at, h.last?.to].map((t) => (t ? Date.parse(t) : 0)).filter((n) => n > 0));
+
+/** One story from the two: whoever's has gone further. When each had begun a round of its own (they couldn't reach each
+ *  other for a while), it's one round from here on: its issue, whoever's on it, and everybody either of them texted. */
+export function meet(ours: WatchHand, theirs: WatchHand): WatchHand {
+  const [on, off] = lastWord(theirs) > lastWord(ours) ? [theirs, ours] : [ours, theirs];
+  const r = on.round, o = off.round;
+  if (!r || !o) return on;
+  const texted = [...o.texted.filter((t) => !r.texted.some((x) => x.id === t.id && x.level === t.level)), ...r.texted];
+  return { ...on, round: { ...r, since: Date.parse(o.since) < Date.parse(r.since) ? o.since : r.since, issue: r.issue ?? o.issue, ack: r.ack ?? o.ack, texted } };
+}
+
 /** Where a text's link to the issue goes (the issue may be made in the same run, after the texts are worked out). */
 export const ISSUE_LINK = "{issue}";
 
@@ -133,7 +157,9 @@ export type IssueOp = { op: "open"; title: string; body: string } | { op: "comme
  *  a fresh code for a new round, and who replied without the code (textReplies()). */
 export interface WatchInput { now: string; saw: Saw; checkedIn: boolean; canText: boolean; ack: WatchAck | null; code?: string; nudge?: string[];
   /** There's a backup city to move everyone to (migration 179; the Actions variable CITIES). */
-  cities?: boolean }
+  cities?: boolean;
+  /** How long it must have been down before anyone's texted, in minutes (less for the one that looks every minute). */
+  confirm?: number }
 export interface WatchStep { state: WatchState; texts: WatchText[]; issue: IssueOp[] }
 
 const MIN = 60_000;
@@ -167,14 +193,14 @@ export const WATCH_TEXTS = {
   nudge: (code: string) => `To say you're on it, reply with just the code: ${code}.`,
   back: (downFor: string) => `Back up: Tyrebiter can be reached again. It was down for ${downFor}.`,
   handed: (downFor: string) => `Partly back: Tyrebiter answers again after ${downFor}, but its website still can't be reached from outside. The site's own alerts have it now.`,
-  test: "Test from Tyrebiter's outside watcher: if you got this, it can text you when Tyrebiter can't be reached. Nothing's wrong.",
+  test: (from: WatcherName) => `Test from Tyrebiter's outside watcher at ${from === "github" ? "GitHub" : "Cloudflare"}: if you got this, it can text you when Tyrebiter can't be reached. Nothing's wrong.`,
 };
 
 /** The issue (public: no names, numbers or addresses; the times are Brisbane's). */
 export const WATCH_ISSUE = {
   title: (what: WhatKey) => `${WATCH_WHAT[what].title} (seen from outside)`,
   body: (since: string, what: WhatKey, cant: string | null, replies = false, cities = false) => [
-    `GitHub's watcher couldn't use Tyrebiter the way members do (through Fastly), and ${WATCH_WHAT[what].clause}, so nothing inside the site can text anyone about it. It has been down since ${onCallWhen(since)} (Brisbane time).`,
+    `Tyrebiter's outside watcher couldn't use it the way members do (through Fastly), and ${WATCH_WHAT[what].clause}, so nothing inside the site can text anyone about it. It has been down since ${onCallWhen(since)} (Brisbane time).`,
     replies
       ? "**If you're on it, reply to the text with its code, or assign yourself to this issue** (or say so in a comment here): the texts stop, and everyone who was texted hears."
       : "**If you're on it, assign yourself to this issue** (or say so in a comment here): the texts stop, and everyone who was texted hears.",
@@ -289,7 +315,7 @@ export function watchStep(prev: WatchState, input: WatchInput): WatchStep {
         }
       }
       escalate(r);
-    } else if (s.downSince && now - Date.parse(s.downSince) >= WATCH_LIMITS.confirm * MIN) {
+    } else if (s.downSince && now - Date.parse(s.downSince) >= (input.confirm ?? WATCH_LIMITS.confirm) * MIN) {
       const last = s.last;
       if (last && Date.parse(s.downSince) - Date.parse(last.to) <= ONCALL_LIMITS.reopen * MIN) {
         // down again soon after it came back: the same round, opened again (its issue too); whoever was on it hears,
@@ -333,10 +359,10 @@ export function watchStep(prev: WatchState, input: WatchInput): WatchStep {
  *  so a reply the site gets with it is answered) or the last one (who it texted, by their ids; who's on it, by their
  *  GitHub name, or by their id when they replied to the text; its issue), whether it has a Twilio key and could read
  *  replies, and where it runs. Never a mobile or a name. */
-export function watchReport(s: WatchState, saw: Saw, key: boolean, repo: string, run: string) {
+export function watchReport(s: WatchState, saw: Saw, key: boolean, repo: string, run: string, from: WatcherName = "github", met: boolean | null = null) {
   const r = (x: WatchRound) => ({ since: x.since, what: x.what, level: x.level, texted: distinct(x),
     ack: x.ack?.how === "github" ? x.ack.by : null, ack_id: x.ack?.how === "text" ? x.ack.id : null, ack_how: x.ack?.how ?? null, issue: x.issue });
-  return { v: 1, saw, round: s.round ? { ...r(s.round), code: s.round.code } : null, last: s.last ? { ...r(s.last), to: s.last.to } : null, key, replies: s.replies, repo, run };
+  return { v: 1, from, saw, round: s.round ? { ...r(s.round), code: s.round.code } : null, last: s.last ? { ...r(s.last), to: s.last.to } : null, key, replies: s.replies, repo, run, ...(met === null ? {} : { met }) };
 }
 
 /** Replies to its texts, from Twilio's record of the messages to the on-call number: the first from someone on the team
@@ -385,19 +411,29 @@ export function ackFrom(issue: { assignees?: { login?: string }[] } | null, comm
   return c?.user?.login && c.created_at ? { by: c.user.login, at: c.created_at, how: "github", id: null } : null;
 }
 
-/** Admin → On call's card: the watcher, as the site last heard from it (the mark 'watcher', watch_check_in()). */
+/** Admin → On call's card: the watchers, as the site last heard from them (the mark 'watcher', watch_check_in()); what each said last is `seen`. */
 export interface WatcherMark {
+  seen?: Partial<Record<WatcherName, { at?: string; key?: boolean; replies?: boolean | null; down?: number; met?: boolean | null } | null>>;
   saw?: { api?: string; web?: string }; failing?: string[]; key?: boolean; people?: number; replies?: boolean | null;
   round?: { since: string; what: string; level: number; texted: string[]; ack: string | null; ack_by?: string | null; ack_how?: string | null; issue_url: string | null } | null;
   last?: { since: string; to: string; what: string; texted: string[]; ack: string | null; ack_by?: string | null; ack_how?: string | null; issue_url: string | null } | null;
   run_url?: string | null;
 }
+export const WATCHER_NAMES: Record<WatcherName, string> = { github: "GitHub", cloudflare: "Cloudflare" };
+/** Each one that has checked in, the one that looks every minute first. */
+export function watchersSeen(at: string | null | undefined, v: WatcherMark | null | undefined): { who: WatcherName; name: string; at: string }[] {
+  if (!at) return [];
+  const seen = v?.seen ?? { github: { at } };
+  return (["cloudflare", "github"] as const).flatMap((who) => { const x = seen[who]?.at; return x ? [{ who, name: WATCHER_NAMES[who], at: x }] : []; });
+}
 export const WATCH_CARD = {
   title: "Watched from outside",
-  lead: "GitHub checks Tyrebiter every 5 minutes from outside Google Cloud, the way members reach it. If nothing inside the site can text anyone (it can't be reached, its database isn't answering, or its checks have stopped), GitHub texts whoever's on call itself, then the backup, then everyone, the same way the site does.",
+  lead: "Tyrebiter's checked from outside Google Cloud, the way members reach it: every minute from Cloudflare, and every 5 minutes or so from GitHub, in case Cloudflare's stops. If nothing inside the site can text anyone (it can't be reached, its database isn't answering, or its checks have stopped), they text whoever's on call themselves, then the backup, then everyone, the same way the site does.",
   notSet: "It isn't set up yet, so if the whole site goes down, nobody is texted (infra/README.md, step 14).",
-  waiting: "GitHub hasn't checked in yet: switch it on in GitHub (infra/README.md, step 14).",
-  checked: (ago: string) => `GitHub last checked ${ago} ago.`,
+  waiting: "Neither has checked in yet: switch GitHub's on first (infra/README.md, step 14).",
+  checked: (who: string, ago: string) => `${who} last checked ${ago} ago.`,
+  hubOnly: "Cloudflare's isn't set up yet: it looks every minute, so whoever's on call would hear sooner (infra/README.md, step 31).",
+  minuteOnly: "GitHub's hasn't checked in yet: it keeps the record, and does the texting if Cloudflare's stops (infra/README.md, step 14).",
   sawOk: "Everything answered.",
   sawWeb: "The website couldn't be reached from outside, though the API answered: Site health has it.",
   cantKey: "It can't text anyone: the Twilio key isn't in GitHub's secrets (infra/README.md, step 14).",
@@ -411,7 +447,7 @@ export const WATCH_CARD = {
   ackBy: (login: string) => `${login} said they were on it.`,
   ackByText: (name: string) => `${name} replied to the text to say they were on it.`,
   // reading replies to its texts (register section 58)
-  readsReplies: "Whoever it texts can reply with the code in the text to say they're on it: it reads the replies from Twilio every 5 minutes.",
+  readsReplies: "Whoever it texts can reply with the code in the text to say they're on it: it reads the replies from Twilio each time it looks.",
   cantReadReplies: "Whoever it texts can't say they're on it by replying: its Twilio key can't read the replies (infra/README.md, step 14). They assign themselves on GitHub instead.",
   noReplies: "Its texts don't come from the on-call number, so whoever it texts assigns themselves on GitHub to say they're on it (infra/README.md, step 15).",
   record: "Its record on GitHub",

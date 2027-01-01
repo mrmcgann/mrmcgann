@@ -10422,6 +10422,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   ok('on call: once someone\'s on it, the others are told who', (r.error || '').includes('oncall:Ben Backup is on it already'), r.error);
   r = await ackAs('OB');
   ok('on call: saying it twice is fine', r.rows?.[0]?.i?.ack?.me === true, JSON.stringify(r));
+  // (on this test's own clock, three hours and a quarter in: it holds for an hour, which migration 180's checks look at)
+  await c.query(`update incidents set ack_at = now() + interval '195 minutes' where id = $1`, [I.id]);
   T = await tick(200);
   ok('on call: nothing more is paged while someone\'s on it', T.paged === 0 && T.status === 'acknowledged', JSON.stringify(T));
 
@@ -10449,7 +10451,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   I = await latest();
   m = await sent(I.id, 'again.r1');
   ok('on call: failing again soon after is the same problem, back to whoever was on it', T.incident === Number(I.id) && I.status === 'acknowledged' && I.reopened === 1 && I.round === 1
-    && m.filter((x) => x.channel === 'sms').map((x) => x.user_id).sort().join() === [U.OB, U.OP].sort().join() && m[0].title === 'Failing again: The auction clock has stopped'
+    && m.filter((x) => x.channel === 'sms').map((x) => x.user_id).sort().join() === [U.OB, U.OP].sort().join() && m[0].title === "Failing again: The site isn't loading"
     && /It was fixed 10 minutes ago and has failed again\. Ben Backup was on it, so it's gone to them and to Pia Oncall, who's on call\.$/.test(m[0].body), JSON.stringify([T, m[0]?.body]));
   await okAll(); await tick(241);
   await fail('website.up', "The site isn't loading");
@@ -20075,6 +20077,308 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   for (const who of ['anon', 'A']) for (const t of ['city_moves', 'backup_runs']) { const x = await as(who, `select * from ${t}`); r.push(!!x.error || x.rows.length === 0); }
   ok('none of it is for anybody but our own servers', r.every(Boolean), r.join());
   await c.query('delete from city_moves'); await c.query('delete from backup_runs'); await c.query(`delete from settings where key = 'city'`); await c.query(`delete from health_marks where key like 'city%' or key like 'backup%'`);
+}
+
+// ---------- early warning (migration 180): what people do and what's usual, our own rounds, what's coming, the likely cause, and parts turned off ----------
+{
+  let r; let q;
+  const one = async (sql, params = []) => Object.values((await c.query(sql, params)).rows[0] ?? {})[0];
+  const got = (x) => (x.error ? { error: x.error } : Object.values(x.rows[0] ?? {})[0]);
+  const svc = async (sql, params = []) => got(await as('service', sql, params));
+  const staff = async (sql, params = []) => got(await as('ADM', sql, params));
+  const err = (x) => String(x?.error ?? '');
+  const J = JSON.stringify;
+  const clean = async () => {
+    for (const t of ['journey_minutes', 'journey_slots', 'journey_days', 'journey_reasons', 'journey_usual', 'rounds', 'kept_dates', 'incident_causes', 'incidents', 'health_checks', 'health_events', 'oncall_shifts', 'outside_spells', 'version_servers', 'updates', 'version_slots'])
+      await c.query(`delete from ${t}`);
+    await c.query(`delete from health_marks where key in ('early', 'coming', 'rounds', 'oncall')`);
+    await c.query(`delete from settings where key in ('switches', 'photo_search', 'describe', 'screening', 'spin_blur')`);
+  };
+  const was = (await c.query(`select key, value from settings where key in ('photo_search', 'describe', 'screening', 'spin_blur', 'health')`)).rows;
+  await clean();
+
+  // ---- parts that can be turned off in a hurry
+  r = [await svc('select early_off()'), await svc(`select early_look() -> 'off'`)];
+  ok('switches: nothing off to begin with', J(r) === '[[],[]]', J(r));
+  r = [err(await staff(`select admin_switch('live', false, 'no')`)), err(await staff(`select admin_switch('everything', false, 'It is all broken')`)), err(await staff(`select admin_switch('live', null, 'It is all broken')`)), err(got(await as('A', `select admin_switch('live', false, 'It is all broken')`)))];
+  ok("switches: only our team's, only ones there are, and always with why", /reason_needed/.test(r[0]) && /early:there's no switch like that/.test(r[1]) && /early:there's no switch/.test(r[2]) && /not_admin/.test(r[3]), J(r));
+  await c.query(`insert into settings (key, value) values ('describe', '{"on": true, "kept": 5}')`);
+  r = [await staff(`select admin_switch('live', false, 'Prices are coming late')`), await staff(`select admin_switch('describe', false, 'It is writing nonsense')`), await svc('select early_off()'), await one(`select value from settings where key = 'describe'`),
+    await one(`select value from settings where key = 'switches'`)];
+  ok('switches: off, with who and why; one with a setting of its own is that setting, and keeps the rest of it', r[0].on === false && J(r[2]) === '["describe","live"]' && r[3].on === false && r[3].kept === 5 && r[4].live === false && r[4].said.live.why === 'Prices are coming late'
+    && r[4].said.describe.on === false && r[4].said.live.by?.length > 2, J(r));
+  r = [await staff(`select admin_switch('live', true, 'It is seen to now')`), await svc('select early_off()'), (await svc(`select early_look() -> 'off'`)).map((x) => [x.key, x.said.why])];
+  ok('switches: and on again', J(r[1]) === '["describe"]' && J(r[2]) === '[["describe","It is writing nonsense"]]', J(r));
+  await staff(`select admin_switch('describe', true, 'It is seen to now')`);
+
+  // ---- what people do, added up
+  const min = Math.floor(Date.now() / 60_000) * 60;
+  const each = (at, journey, part, n) => ({ at, journey, part, asked: 0, worked: 0, refused: 0, failed: 0, slow: 0, crawl: 0, ms: 0, people: 0, ...n });
+  r = [await svc('select journey_save($1, $2)', [J([each(min, 'bid', 'web', { asked: 5, worked: 3, refused: 1, failed: 1, ms: 900, people: 2 }), each(min, 'bid', 'web', { asked: 2, worked: 2 }), each(min - 60, 'bid', 'ios', { asked: 4, worked: 4, slow: 1 }), each(min - 3 * 3600, 'bid', 'web', { asked: 100 })]),
+    J([{ at: min, journey: 'bid', reason: 'terms_outdated', n: 3 }, { at: min, journey: 'bid', reason: 'too_low', n: 1 }, { at: min, journey: 'bid', reason: '', n: 9 }])]),
+  await svc('select journey_save($1)', [J([each(min, 'bid', 'web', { asked: 1, failed: 1, people: 1 })])])];
+  q = (await c.query(`select part, asked, worked, refused, failed, slow, ms::int, people from journey_minutes order by part`)).rows;
+  ok("counting: each server's counts add up by the minute, and one from hours ago is let go of", r[0] === 2 && r[1] === 1 && J(q) === J([{ part: 'ios', asked: 4, worked: 4, refused: 0, failed: 0, slow: 1, ms: 0, people: 0 }, { part: 'web', asked: 8, worked: 5, refused: 1, failed: 2, slow: 0, ms: 900, people: 3 }]), J([r, q]));
+  r = await svc('select journey_look()');
+  q = r.journeys.bid;
+  ok('counting: looked at by the stretch, all of it together and each part, with why people were turned away', J(q.parts.all.in['10']) === '[12,9,1,2,1,0,900,3]' && J(q.parts.web.in['360']) === '[8,5,1,2,0,0,900,3]' && J(q.parts.ios.in['4320']) === '[4,4,0,0,1,0,0,0]'
+    && J(q.reasons) === '[["terms_outdated",3],["too_low",1]]' && Date.parse(q.parts.all.failed) === min * 1000 && !('failed' in q.parts.ios) && q.parts.all.weeks === undefined, J(q));
+  r = await svc(`select journey_minutes_of('bid', 'all', now() - interval '10 minutes')`);
+  ok('counting: and minute by minute', r.length === 2 && J(r[0].slice(1)) === '[4,4,0,0,1,0]' && J(r[1].slice(1)) === '[8,5,1,2,0,0]', J(r));
+  r = [err(await svc('select journey_save($1)', [J([each(min, 'bid; drop', 'web', { asked: 1 })])])), err(await svc('select journey_save($1)', [J([each(min, 'bid', 'web', { asked: -5 })])]))];
+  ok('counting: only by a name, and never less than nothing', r.every((x) => /check constraint/.test(x)), J(r));
+
+  // ---- what's usual about now
+  await c.query('delete from journey_minutes'); await c.query('delete from journey_slots');
+  const T = '2027-03-10T09:00:00Z';     // a Wednesday evening in Brisbane
+  r = await svc('select journey_usual_fill($1)', [T]);
+  ok("what's usual: nothing to go by yet", r === 0, J(r));
+  // four weeks of two bids in every ten minutes, but the week before last had one, and the last three hours have had none
+  await c.query(`insert into journey_slots (at, journey, part, asked, worked, refused, failed, ms) select g, 'bid', 'web', 3, case when g between $1::timestamptz - interval '15 days' and $1::timestamptz - interval '13 days' then 1 else 2 end, 1, 0, 300
+    from generate_series($1::timestamptz - interval '30 days', $1::timestamptz - interval '3 hours 10 minutes', interval '10 minutes') g`, [T]);
+  await c.query(`insert into journey_slots (at, journey, part, asked, worked) values ($1::timestamptz - interval '20 days', 'bid', 'ios', 1, 1)`, [T]);
+  r = await svc('select journey_usual_fill($1)', [T]);
+  q = (await c.query(`select part, weeks, least, middle, asked::int, worked::int, refused::int from journey_usual order by part`)).rows;
+  ok("what's usual: the least and the middle of the same stretch of the last four weeks, and how the last seven days went but for the last three hours", r === 3 && q[0].part === 'all' && q[0].weeks === 4 && J(q[0].least.map(Number)) === '[1,3,6,18,36,72,144]' && J(q[0].middle.map(Number)) === '[2,6,12,36,72,144,288]'
+    && q[2].part === 'web' && q[0].asked === 3 * 6 * 165 && q[0].worked === 2 * 6 * 165 && q[0].refused === 6 * 165 && J(q[1].least.map(Number)) === '[0,0,0,0,0,0,0]', J([r, q]));
+  r = (await svc('select journey_look($1)', [T])).journeys.bid.parts.all;
+  ok("what's usual: beside how it's going now", r.weeks === 4 && J(r.least) === '[1,3,6,18,36,72,144]' && J(r.week.slice(0, 3)) === J([2970, 1980, 990]) && J(r.in['1440'].slice(0, 2)) === J([3 * 125, 2 * 125]) && !r.in['60'], J(r));
+  // the clocks go forward in the south: what was usual an hour earlier is still near enough
+  await c.query(`delete from journey_slots where at > $1::timestamptz - interval '7 days 1 hour' and at < $1::timestamptz - interval '6 days 23 hours'`, [T]);
+  await svc('select journey_usual_fill($1)', [T]);
+  r = (await c.query(`select least from journey_usual where part = 'all'`)).rows[0].least.map(Number);
+  ok("what's usual: a quiet hour in one of the weeks makes the least less, never the other way", r[0] === 0 && r[2] === 0 && r[6] > 100, J(r));
+
+  // ---- each night
+  await c.query(`insert into journey_minutes (at, journey, part, asked) values ($1::timestamptz - interval '27 hours', 'bid', 'web', 1), ($1::timestamptz - interval '25 hours', 'bid', 'web', 1)`, [T]);
+  await c.query(`insert into journey_slots (at, journey, part, asked) values ($1::timestamptz - interval '40 days', 'bid', 'web', 1)`, [T]);
+  await c.query(`insert into journey_days (day, journey, asked, worked, refused, failed, slow) values ('2024-01-01', 'bid', 1, 1, 0, 0, 0)`);
+  await svc('select early_prune($1)', [T]);
+  r = [await one('select count(*)::int from journey_minutes'), await one(`select count(*)::int from journey_slots where at < $1::timestamptz - interval '36 days'`, [T]), await one('select count(*)::int from journey_days'), await one(`select asked::int from journey_days where day = '2027-03-08'`), await one(`select count(*)::int from journey_days where day < '2025-01-01'`)];
+  ok('each night: each day added up for good, and what nobody needs any more gone', J(r) === J([1, 0, 7, 3 * 144, 0]), J(r));
+
+  // ---- our own rounds
+  const at = (m) => new Date(Date.parse(T) + m * 60_000).toISOString();
+  const took = async (m) => svc('select round_take($1)', [at(m)]);
+  r = [await took(0), await took(0.5), await took(1.5), await took(2.5)];
+  ok('rounds: whoever asks first does it, and one that was taken and never finished is anybody\'s after two minutes', J(r) === '[true,false,false,true]', J(r));
+  await svc('select round_save($1, $2)', [J({ ok: true, ms: 1200, steps: [{ key: 'home', ok: true, ms: 100 }] }), at(3)]);
+  r = [await took(4), await took(7.5), await took(8), await took(8.2)];
+  ok('rounds: every five minutes when all is well', J(r) === '[false,false,true,false]', J(r));
+  await svc('select round_save($1, $2)', [J({ ok: false, ms: 900, steps: [{ key: 'home', ok: false, ms: 100, why: 'it was answered 500' }] }), at(8.5)]);
+  r = [await took(9), await took(9.5), await took(9.6), (await svc('select early_look($1)', [at(9.6)])).rounds.map((x) => x.ok)];
+  ok('rounds: and a minute after one that went wrong', J(r) === '[false,true,false,[false,true]]', J(r));
+  const key = Buffer.alloc(32, 7);
+  const hash = (x) => `$2a$04$${x.repeat(53)}`;      // (as a password's kept: nothing that could be one)
+  r = [await svc(`select rounds_robot('rounds@example.test', $1, $2)`, [hash('a'), key]), await svc(`select rounds_robot('Rounds@example.test ', $1, $2)`, [hash('b'), key])];
+  q = (await c.query(`select p.suspended and p.suspended_at is not null as suspended, p.role, p.suspended_reason, a.password_hash, a.email_confirmed_at is not null as confirmed, (select count(*)::int from signin.devices d where d.user_id = p.id) as devices from profiles p join signin.accounts a on a.user_id = p.id where p.id = $1`, [r[0]])).rows[0];
+  U.ROBOT = r[0];
+  const L = Number(await one(`select id from lots where status = 'live' and method = 'auction' order by id limit 1`) ?? 0);
+  r.push(got(await as('ROBOT', 'select can_bid(auth.uid())')), L ? err(got(await as('ROBOT', 'select place_bid($1, 100000)', [L]))) : 'account_suspended');
+  ok("rounds: the robot has one account, suspended from the start, so it can look and never do anything", r[0] === r[1] && q.suspended && q.role !== 'admin' && q.password_hash === hash('b') && q.confirmed && q.devices === 1 && /^Our own robot/.test(q.suspended_reason) && r[2] !== true && /account_suspended/.test(r[3]), J([r, q]));
+
+  // ---- what's coming up
+  const save = (p) => staff('select admin_kept_date_save($1)', [J(p)]);
+  const soon = (d) => { const x = new Date(Date.now() + (10 * 60 - 9 * 60) * 60_000 + d * 86400_000); return x.toISOString().slice(0, 10); };
+  r = [err(await save({ what: 'x', due_on: soon(5) })), err(await save({ what: 'The domain name', due_on: 'soon' })), err(await save({ what: 'The domain name', due_on: '2027-02-31' })), err(await save({ what: 'The domain name', due_on: '2019-01-01' })), err(await save({ what: 'The domain name', due_on: soon(5), every: 'month' })),
+    err(await save({ id: 999999, what: 'The domain name', due_on: soon(5) })), err(got(await as('A', 'select admin_kept_date_save($1)', [J({ what: 'The domain name', due_on: soon(5) })])))];
+  ok('dates: said what, when and how often', /3 to 80/.test(r[0]) && /choose the day/.test(r[1]) && /choose the day/.test(r[2]) && /next ten years/.test(r[3]) && /every year/.test(r[4]) && /isn't there any more/.test(r[5]) && /not_admin/.test(r[6]), J(r));
+  const D1 = await save({ what: '  The   domain name ', due_on: soon(5), note: 'With VentraIP' });
+  const D2 = await save({ what: "Apple's membership", due_on: soon(20), every: 'once' });
+  const D3 = await save({ what: 'Insurance', due_on: soon(200) });
+  ok('dates: kept, with how many days are left', D1.what === 'The domain name' && D1.days === 5 && D1.every === 'year' && D2.days === 20, J([D1, D2]));
+  r = [await svc(`select days_left('2027-03-12', '2027-03-10T22:59:00Z')`), await svc(`select days_left('2027-03-12', '2027-03-10T23:01:00Z')`)];
+  ok("dates: a day starts at nine in the morning, so nobody's woken about one at midnight", J(r) === '[2,1]', J(r));
+  r = (await svc('select early_look()')).dates.map((x) => x.what);
+  ok("dates: only what's within six weeks is looked at", J(r) === J(['The domain name', "Apple's membership"]), J(r));
+  r = [await staff('select admin_kept_date_done($1)', [D1.id]), await staff('select admin_kept_date_done($1)', [D2.id]), err(await staff('select admin_kept_date_done($1)', [D2.id])), await staff('select admin_kept_date_remove($1)', [D3.id]), await one('select count(*)::int from kept_dates')];
+  ok("dates: seen to, one that comes round is due a year on, and one that doesn't is gone", r[0].due_on === `${Number(soon(5).slice(0, 4)) + 1}${soon(5).slice(4)}` && r[0].done_by && r[1].gone === true && /isn't there any more/.test(r[2]) && r[3].gone === true && r[4] === 1, J(r));
+  // servers that went without having been told to
+  await c.query(`insert into version_servers (id, service, version, started_at, seen_at, told_at) values (gen_random_uuid(), 'api', 'v', $1::timestamptz - interval '1 hour', $1::timestamptz - interval '5 minutes', null), (gen_random_uuid(), 'api', 'v', $1::timestamptz - interval '1 hour', $1::timestamptz - interval '10 seconds', null),
+    (gen_random_uuid(), 'api', 'v', $1::timestamptz - interval '3 hours', $1::timestamptz - interval '2 hours', null), (gen_random_uuid(), 'web', 'v', $1::timestamptz - interval '1 hour', $1::timestamptz - interval '5 minutes', $1::timestamptz - interval '5 minutes')`, [T]);
+  r = await svc('select servers_gone($1)', [T]);
+  ok('servers: the ones that went by themselves, never one that was told to stop', r.length === 1 && r[0].service === 'api' && r[0].soon === 1 && r[0].hour === 1 && r[0].six === 2 && r[0].running === 1, J(r));
+
+  // ---- a word about what isn't a problem yet
+  await c.query(`delete from outbox where kind = 'health'`);
+  const team = Number(await one(`select count(*) from profiles where role = 'admin' and deleted_at is null and staff_can_open(id, '/admin/early-warning')`));
+  const warn = (k, title, since, detail = null) => c.query(`insert into health_checks (key, area, status, title, detail, fix, since) values ($1, 'Test', 'warn', $2, $3, 'See to it.', $4) on conflict (key) do update set status = 'warn', title = excluded.title, since = excluded.since`, [k, title, detail, since]);
+  await warn('journeys.search', 'Searching is slow', at(-20), 'Half took over a second.'); await warn('coming.texts', 'The texts will run out soon', at(-15)); await warn('db.size', 'The database is filling up', at(-5));
+  const DAY = '2027-03-10T02:00:00Z'; const day = (h) => new Date(Date.parse(DAY) + h * 3600_000).toISOString();
+  await c.query(`update health_checks set since = since - interval '9 hours'`);
+  r = [await svc('select early_tell($1)', [day(10)]), await svc('select early_tell($1)', [day(-7)])];
+  ok('a word: never in the night', J(r) === '[0,0]', J(r));
+  await c.query(`update health_checks set since = $1 where key = 'db.size'`, [day(0)]);
+  r = await svc('select early_tell($1)', [day(0)]);
+  q = (await c.query(`select title, body, link from outbox where kind = 'health' and dedupe_key like 'early:%'`)).rows;
+  ok("a word: everyone who looks after the site while nobody's on call, once, of what's gone on for ten minutes", r === team && team >= 1 && q.length >= 1 && q[0].title === 'Worth a look: Searching is slow and 1 more' && q[0].link === '/admin/health'
+    && q[0].body.startsWith("• Searching is slow. Half took over a second.\n  See to it.\n\n• The texts will run out soon.\n  See to it.\n\nNothing's failing: this is so it doesn't."), J([r, team, q]));
+  r = [await svc('select early_tell($1)', [day(1)])];
+  await c.query(`update health_checks set since = $1 where key = 'journeys.search'`, [day(3)]);      // it went, and it's back
+  r.push(await svc('select early_tell($1)', [day(4)]), await svc('select early_tell($1)', [day(25)]));
+  q = (await c.query(`select title from outbox where kind = 'health' and dedupe_key like 'early:%' order by id desc limit 1`)).rows[0];
+  ok("a word: not again that day however often it comes and goes; what's new since is", r[0] === team && r[1] === 0 && r[2] === team && q.title === 'Worth a look: Searching is slow', J([r, q]));
+  r = [await svc('select early_tell($1)', [day(24 * 5)]), await svc('select early_tell($1)', [day(24 * 7 + 1)])];
+  q = (await c.query(`select title from outbox where kind = 'health' and dedupe_key like 'early:%' order by id desc limit 1`)).rows[0];
+  ok("a word: and what's running out, again each week until it's seen to", r[0] === 0 && r[1] === team && q.title === 'Worth a look: The texts will run out soon', J([r, q]));
+  await c.query(`insert into settings (key, value) values ('health', '{"alerts": false}') on conflict (key) do update set value = settings.value || '{"alerts": false}'`);
+  await warn('backups.restored', 'No backup has been put back lately', day(24 * 8 - 1));
+  r = await svc('select early_tell($1)', [day(24 * 8)]);
+  await c.query(`update settings set value = value - 'alerts' where key = 'health'`);
+  ok('a word: nobody at all while alerts are off', r === 0, J(r));
+
+  // ---- the likely cause
+  await c.query('delete from health_checks');
+  const tick = async (m = 0) => svc('select oncall_tick(now() + make_interval(mins => $1))', [m]);
+  await c.query(`insert into oncall_shifts (role, staff_id, starts_at, ends_at) values ('primary', $1, now() - interval '1 hour', now() + interval '2 days')`, [U.ADM]);
+  await c.query(`update profiles set mobile = '0491570188', mobile_verified = true where id = $1`, [U.ADM]);
+  await c.query(`insert into health_checks (key, area, status, title, detail) values ('journeys.bid', 'What members do', 'fail', 'Bids and purchases are failing: all 12 in the last 10 minutes', 'All of them on the website.'), ('db.slow', 'Database', 'warn', 'The database is slow', null)`);
+  await c.query(`insert into outside_spells (company, from_at, seen_at, calls, why) values ('stripe', now() - interval '20 minutes', now(), 9, 'timeout')`);
+  await c.query(`insert into updates (release, asked_by, status, started_at, took_over, changes) values ($1, 'the pipeline', 'going', now() - interval '12 minutes', $2, '{"A quicker search"}')`, ['c'.repeat(40), 'b'.repeat(40)]);
+  await tick();
+  const I = Number(await one('select id from incidents order by id desc limit 1'));
+  r = [await svc('select cause_take()'), await svc(`select cause_take(420, now() + interval '30 seconds')`)];
+  const C = r[1];
+  ok("the cause: looked into as a problem opens, a moment after, by itself", r[0] === null && C?.id > 0 && C.tries === 1 && C.today === 0 && C.facts.incident.id === I && C.facts.failing[0].key === 'journeys.bid' && C.facts.warnings[0].key === 'db.slow'
+    && C.facts.companies[0].company === 'stripe' && C.facts.updates[0].release === 'ccccccc' && C.facts.updates[0].over_whole === 'b'.repeat(40) && C.facts.updates[0].changes[0] === 'A quicker search' && C.facts.database.most > 0 && Array.isArray(C.facts.before), J(C)?.slice(0, 900));
+  r = [await svc(`select cause_take(420, now() + interval '1 minute')`), (await svc(`select cause_take(420, now() + interval '9 minutes')`))?.tries, (await svc(`select cause_take(420, now() + interval '18 minutes')`))?.tries, await svc(`select cause_take(420, now() + interval '27 minutes')`), await one('select status from incident_causes where id = $1', [C.id])];
+  ok('the cause: one server at a time, taken on by another if it stops, three times at most', r[0] === null && r[1] === 2 && r[2] === 3 && r[3] === null && r[4] === 'failed', J(r));
+  await c.query(`update incident_causes set status = 'looking', tries = 1, lease_until = now() + interval '5 minutes', ended_at = null, words = null`);
+  const words = async () => (await c.query(`select channel, title, body from outbox where dedupe_key like $1 order by channel`, [`oncall:${I}:cause.%`])).rows;
+  // (Claude was asked by a server that stopped half way, and this one's asked again)
+  await svc('select cause_save($1, $2)', [C.id, J({ asked_at: new Date().toISOString() })]);
+  r = [await svc('select cause_save($1, $2)', [C.id, J({ began_from: at(0), began_to: at(1), timeline: [{ at: at(0), kind: 'update', words: 'An update began.' }], suspects: [{ kind: 'update', words: 'An update went up', why: 'Just before.', score: 0.9 }], asked_at: new Date().toISOString(), model: 'claude-opus-5-6' })]), (await words()).length];
+  ok("the cause: each part's there as it's found, and nobody's told until it's finished", r[0].status === 'looking' && r[0].told === 0 && r[1] === 0, J(r));
+  r = await svc('select cause_save($1, $2)', [C.id, J({ status: 'done', sure: 'likely', cause: 'Version ccccccc broke bidding.', short: 'Version ccccccc broke bidding', because: [{ said: 'It began as the version went up', saw: 'An update began', from: 'records' }], first: ['Put the version before back.'], cost: 0.31, tokens_in: 9000, tokens_out: 1200, took_ms: 61000 })]);
+  q = await words();
+  ok("the cause: when it's likely, whoever was paged has it by text and email, with what it goes by and what to try", r.told === 1 && q.length === 2 && q.every((x) => x.title === 'Probably: Version ccccccc broke bidding') && q[0].body.startsWith('This is about: Bids and purchases are failing: all 12 in the last 10 minutes.\n\nWhat probably did it: Version ccccccc broke bidding.\n\nWhat that goes by:\n• It began as the version went up\n\nWhat to try first:\n• Put the version before back.\n\nClaude worked this out by itself')
+    && /often wrong: check it before you do anything/.test(q[0].body), J([r, q]));
+  r = await staff('select admin_incident_cause($1)', [I]);
+  ok('the cause: on the page', r.sure === 'likely' && r.look === 1 && r.because[0].saw === 'An update began' && r.verdict === null && Number(r.cost) === 0.31 && r.suspects.length === 1, J(r));
+  // whether it was right, and another look
+  const verdict = (id, v, n = null) => staff('select admin_cause_verdict($1, $2, $3)', [id, v, n]);
+  r = [err(await verdict(C.id, 'maybe')), err(await verdict(C.id, 'wrong')), err(await verdict(C.id, 'partly', 'no')), err(await verdict(999999, 'right')), await verdict(C.id, 'wrong', 'It was the terms: everyone had to accept them again.')];
+  ok("the cause: whoever fixed it says whether that was it, and what it really was when it wasn't", /say whether that was it/.test(r[0]) && /say what it really was/.test(r[1]) && /say what it really was/.test(r[2]) && /nothing there/.test(r[3]) && r[4].verdict.said === 'wrong' && r[4].verdict.by, J(r));
+  r = [await staff('select admin_cause_again($1)', [I]), err(await staff('select admin_cause_again($1)', [I])), err(await staff('select admin_cause_again(999999)')), err(got(await as('A', 'select admin_cause_again($1)', [I])))];
+  ok('the cause: another look, one at a time, and each is kept', r[0].look === 2 && r[0].status === 'waiting' && r[0].verdict === null && /being looked into now/.test(r[1]) && /no problem by that number/.test(r[2]) && /not_admin/.test(r[3]) && (await one('select count(*)::int from incident_causes')) === 2, J(r));
+  q = await svc('select cause_take()');
+  ok("the cause: and each time Claude's asked counts towards how many it may be in a day", q?.id === r[0].id && q.today === 2, J([q?.id, q?.today]));
+  r = [await svc('select cause_save($1, $2)', [q.id, J({ status: 'done', sure: 'possible', cause: 'By our own rules: Stripe stopped answering.', model: 'rules' })]), (await words()).filter((x) => x.title.startsWith('Perhaps: ')).map((x) => [x.channel, /only by our own rules/.test(x.body)])];
+  ok("the cause: one that's only possible goes by email alone, and says when it's only our rules that looked", r[0].told === 1 && J(r[1]) === '[["email",true]]', J(r));
+  // it's opened again: another look, that learns how the last one turned out
+  await c.query(`update health_checks set status = 'ok'`); await tick(1);
+  await c.query(`update health_checks set status = 'fail' where key = 'journeys.bid'`); await tick(5);
+  q = (await c.query('select round, look, status from incident_causes order by id desc limit 1')).rows[0];
+  ok('the cause: a problem that comes back is looked into afresh', q.look === 1 && q.status === 'waiting' && q.round >= 1, J(q));
+  r = await staff('select admin_early()');
+  ok('the staff page: how often it was right, what it cost, and everything else', r.score.asked === 1 && r.score.wrong === 1 && Number(r.score.cost) === 0.31 && r.causes.length === 3 && r.switches.live.on === true && r.switches.live.said.why === 'It is seen to now' && r.switches.closer.on === true && r.dates.length === 1 && r.rounds.last.length === 2 && r.rounds.day !== null
+    && r.checks.some((x) => x.key === 'journeys.bid'), J(r)?.slice(0, 1200));
+
+  // ---- something small can keep a problem open for days: what newly fails behind it is never lost (found by tests/warnings)
+  {
+    for (const t of ['incident_causes', 'incident_events', 'incidents', 'health_checks']) await c.query(`delete from ${t}`);
+    await c.query(`delete from outbox where kind = 'health'`);
+    const fails = (key, title, mins) => c.query(`insert into health_checks (key, area, status, title, since) values ($1, 'Test', 'fail', $2, now() + make_interval(mins => $3))
+      on conflict (key) do update set status = 'fail', title = excluded.title, since = excluded.since`, [key, title, mins]);
+    const fine = (key, mins) => c.query(`update health_checks set status = 'ok', since = now() + make_interval(mins => $2) where key = $1`, [key, mins]);
+    const told = async () => (await c.query(`select title from outbox where kind = 'health' and channel = 'sms' order by id`)).rows.map((x) => x.title);
+    const inc = async () => (await c.query('select id, status, title, level, round, ack_by, jsonb_array_length(checks) checks from incidents order by id desc limit 1')).rows[0];
+    const looks = async () => (await c.query('select round, look, status from incident_causes order by id')).rows.map((x) => `${x.round}.${x.look} ${x.status}`).join(', ');
+    const looked = async (p) => { const l = await svc(`select cause_take(420, now() + interval '1 hour')`); return svc('select cause_save($1, $2)', [l.id, J({ status: 'done', model: 'rules', sure: 'cant_tell', ...p })]); };
+    await fails('backups.sealed', 'No sealed backup for three days', 0); await tick(0);
+    let i = await inc();
+    await staff('select admin_incident_ack($1)', [i.id]);
+    await looked({});
+    ok('open a while: somebody says they have it, and there was nothing to look into', (await inc()).status === 'acknowledged' && await looks() === '0.1 done', J([await inc(), await looks()]));
+    await fails('journeys.bid', 'Bids and purchases are failing', 20); await tick(20);
+    i = await inc();
+    ok("open a while: what fails next, within the hour, goes to whoever's on it, and why is looked into", i.status === 'acknowledged' && i.checks === 2 && (await told()).at(-1) === 'Also failing: Bids and purchases are failing' && await looks() === '0.1 done, 0.2 waiting', J([i, await told(), await looks()]));
+    // (that one can't tell, though it has something to go on, and something else fails while it's looking: another look, and nothing after that one's answer)
+    {
+      const l = await svc(`select cause_take(420, now() + interval '1 hour')`);
+      await c.query(`update incident_causes set taken_at = now() + interval '20 minutes' where id = $1`, [l.id]);
+      await fails('journeys.sell', 'Listing something is failing', 21); await tick(21);
+      const during = await looks();
+      await svc('select cause_save($1, $2)', [l.id, J({ status: 'done', model: 'rules', sure: 'cant_tell', suspects: [{ kind: 'setting', words: 'Somebody changed the newsletter', why: 'Just before.', score: 0.2 }] })]);
+      ok("open a while: what fails while it's being looked into is looked into next, unless there's an answer by then", during === '0.1 done, 0.2 looking' && await looks() === '0.1 done, 0.2 done, 0.3 waiting', J([during, await looks()]));
+      await fine('journeys.sell', 22); await tick(22);
+    }
+    await looked({ sure: 'likely', cause: 'An update.', suspects: [{ kind: 'update', words: 'An update went up', why: 'Just before.', score: 0.9 }], asked_at: new Date().toISOString() });
+    ok('open a while: and not once there is one', await looks() === '0.1 done, 0.2 done, 0.3 done', await looks());
+    await c.query(`delete from outbox where kind = 'health'`);
+    await fine('journeys.bid', 25); await tick(25);
+    await fails('journeys.bid', 'Bids and purchases are failing', 40); await tick(40);
+    ok('open a while: one that comes and goes is said once in half an hour', J(await told()) === '[]' && (await inc()).checks === 3 && await looks() === '0.1 done, 0.2 done, 0.3 done', J([await told(), await looks()]));
+    await fine('journeys.bid', 45); await tick(45);
+    await c.query(`update incident_causes set ended_at = now() - interval '31 minutes'`);
+    await fails('journeys.bid', 'Bids and purchases are failing', 55); await tick(55); await tick(56);
+    ok('open a while: and then said again, and looked into again', J(await told()) === '["Failing again: Bids and purchases are failing"]' && (await inc()).checks === 3 && await looks() === '0.1 done, 0.2 done, 0.3 done, 0.4 waiting', J([await told(), await looks()]));
+    // over an hour since anybody said they had it: it's told like anything new, from the start
+    await c.query(`delete from outbox where kind = 'health'`);
+    await fails('journeys.code', 'Nobody can have a code sent', 75); await tick(75);
+    i = await inc();
+    ok("open a while: an hour on, \"I'm on it\" doesn't cover something new, which is told from the start", i.status === 'open' && i.title === 'Nobody can have a code sent' && i.ack_by === null && i.level === 1 && i.round === 1 && i.checks === 4 && J(await told()) === '["Site problem: Nobody can have a code sent"]', J([i, await told()]));
+    const body = await one(`select body from outbox where kind = 'health' and channel = 'email' order by id desc limit 1`);
+    ok('open a while: with what it is first, then what was failing before, and looked into afresh', body.startsWith('Nobody can have a code sent.\n\nAlso failing: No sealed backup for three days; Bids and purchases are failing.') && await looks() === '0.1 done, 0.2 done, 0.3 done, 1.1 waiting', J([body.slice(0, 200), await looks()]));
+    const l = await svc(`select cause_take(420, now() + interval '76 minutes')`), keys = (x) => x.map((y) => y.key).join();
+    ok("open a while: and that one's about what's failed since the last look (and went in the half hour before it), with what was failing well before set apart", keys(l.facts.failing) === 'journeys.bid,journeys.code' && keys(l.facts.older) === 'backups.sealed'
+      && keys(l.facts.was) === 'journeys.bid,journeys.code' && l.facts.incident.title === 'Bids and purchases are failing' && Math.abs(Date.parse(l.facts.incident.opened_at) - Date.now() - 55 * 60_000) < 60_000
+      && (await one('select about from incident_causes order by id desc limit 1')) === 'Bids and purchases are failing', J([l.facts.failing, l.facts.older, l.facts.incident]));
+    // it's put right, and comes back: to whoever said they had it while that holds, and from the start once it doesn't; once, and by what's failing now
+    const on = async (mins) => { await staff('select admin_incident_ack($1)', [(await inc()).id]); await c.query('update incidents set ack_at = now() + make_interval(mins => $1)', [mins]); await c.query(`delete from outbox where kind = 'health'`); };
+    const back = async (mins) => { await fails('journeys.bid', 'Bids and purchases are failing', mins); await tick(mins); return inc(); };
+    await on(80);
+    for (const k of ['journeys.code', 'journeys.bid', 'backups.sealed']) await fine(k, 110);
+    await tick(110);
+    await c.query(`delete from outbox where kind = 'health'`);
+    i = await back(120);
+    ok('open a while: back within the hour, it goes to whoever had it, by the name of what fails now', i.status === 'acknowledged' && i.title === 'Bids and purchases are failing' && i.checks === 4 && J(await told()) === '["Failing again: Bids and purchases are failing"]', J([i, await told()]));
+    await fine('journeys.bid', 135); await tick(135);
+    await c.query(`delete from outbox where kind = 'health'`);
+    i = await back(145);
+    ok("open a while: back after it, it's told from the start, and only once", i.status === 'open' && i.ack_by === null && i.level === 1 && i.title === 'Bids and purchases are failing' && J(await told()) === '["Failing again: Bids and purchases are failing"]'
+      && (await c.query('select kind from incident_events order by id desc limit 2')).rows.map((x) => x.kind).join() === 'page,again', J([i, await told(), (await c.query('select kind, note from incident_events order by id desc limit 4')).rows]));
+    for (const t of ['incident_causes', 'incident_events', 'incidents', 'health_checks']) await c.query(`delete from ${t}`);
+  }
+
+  // ---- two that watch us from outside: what each said last
+  {
+    await c.query(`delete from health_marks where key = 'watcher'`);
+    const say = async (p) => { const x = await as('service', 'select watch_check_in($1::jsonb) c', [J({ saw: { api: 'ok', web: 'ok' }, key: true, repo: 'mrmcgann/mrmcgann', ...p })]); return x.error ? { error: x.error } : (await c.query(`select value v from health_marks where key = 'watcher'`)).rows[0].v; };
+    let m = await say({ run: '77', replies: true });
+    ok('two watchers: GitHub\'s, as it always was, and when it looked', m.seen?.github?.key === true && m.seen.github.down === 0 && m.seen.github.replies === true && Date.now() - Date.parse(m.seen.github.at) < 60_000 && !m.seen.cloudflare && J(m.failing) === '[]', J(m));
+    m = await say({ from: 'cloudflare', saw: { api: 'ok', web: 'down' }, replies: false });
+    ok('two watchers: one look of Cloudflare\'s at a website that isn\'t there says nothing yet, and GitHub\'s run is still the one to open', J(m.failing) === '[]' && m.seen.cloudflare.down === 1 && m.seen.github.down === 0 && m.run_url?.endsWith('/actions/runs/77') && m.replies === false, J(m));
+    m = await say({ from: 'cloudflare', saw: { api: 'check', web: 'down' }, run: '5' });
+    ok('two watchers: two in a row do', J(m.failing) === '["web"]' && m.seen.cloudflare.down === 2 && m.run_url.endsWith('/77'), J(m));
+    m = await say({ run: '78' });
+    ok('two watchers: and it\'s Cloudflare\'s to say while it\'s looking', J(m.failing) === '["web"]' && m.run_url.endsWith('/78'), J(m));
+    m = await say({ from: 'cloudflare', key: false });
+    ok('two watchers: back is back at once, and either can have the key', J(m.failing) === '[]' && m.key === true && m.seen.cloudflare.key === false, J(m));
+    // Cloudflare's stops: after five minutes GitHub's says, on one look (its tries are a minute's worth)
+    await c.query(`update health_marks set value = jsonb_set(value, '{seen,cloudflare,at}', to_jsonb(now() - interval '6 minutes')) where key = 'watcher'`);
+    m = await say({ saw: { api: 'ok', web: 'down' } });
+    ok('two watchers: once it\'s stopped, GitHub\'s says', J(m.failing) === '["web"]' && m.seen.github.down === 1, J(m));
+    m = await say({ saw: { api: 'unreachable', web: 'down' }, from: 'somebody' });
+    ok('two watchers: all of it down is theirs to text about, and anybody else is GitHub\'s', J(m.failing) === '[]' && m.seen.github.down === 0 && Object.keys(m.seen).sort().join() === 'cloudflare,github', J(m));
+    await c.query(`update health_marks set value = jsonb_set(value, '{seen,cloudflare,at}', to_jsonb(now() - interval '31 days')) where key = 'watcher'`);
+    m = await say({});
+    ok('two watchers: one that\'s been taken down is forgotten after a month', !m.seen.cloudflare && !!m.seen.github, J(m));
+    await c.query(`update health_marks set value = '{"seen": [1, 2]}' where key = 'watcher'`);
+    m = await say({ from: 'cloudflare' });
+    ok('two watchers: whatever was there before, it goes on from there', m.seen.cloudflare.down === 0 && Object.keys(m.seen).length === 1, J(m));
+    await c.query(`delete from health_marks where key = 'watcher'`);
+  }
+
+  // ---- none of it is anybody else's
+  r = [];
+  for (const who of ['anon', 'A', 'ADM']) for (const sql of [`select journey_save('[]')`, 'select journey_usual_fill()', 'select journey_look()', `select journey_minutes_of('bid', 'all', now())`, 'select early_prune()', 'select round_take()', `select round_save('{}')`, `select rounds_robot('a', 'b', '\\x00')`, 'select early_look()',
+    `select early_mark('early', '{}')`, 'select early_tell()', `select incident_facts(${I})`, 'select cause_take()', `select cause_save(1, '{}')`, 'select servers_gone()', 'select early_off()', 'select early_limits()']) r.push([who, sql, !!(await as(who, sql)).error]);
+  for (const who of ['anon', 'A', 'ADM_PW']) for (const sql of ['select admin_early()', `select admin_incident_cause(${I})`, `select admin_cause_verdict(1, 'right')`, `select admin_switch('live', false, 'because I can')`]) r.push([who, sql, !!(await as(who, sql)).error]);
+  for (const who of ['anon', 'A', 'ADM']) for (const t of ['journey_minutes', 'journey_slots', 'journey_days', 'journey_reasons', 'journey_usual', 'rounds', 'kept_dates', 'incident_causes']) { const x = await as(who, `select * from ${t}`); r.push([who, t, !!x.error || x.rows.length === 0]); }
+  ok('none of it is for anybody but our own servers and team', r.every((x) => x[2]), J(r.filter((x) => !x[2])));
+  await clean();
+  for (const s of was) await c.query('insert into settings (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value', [s.key, J(s.value)]);
 }
 
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------

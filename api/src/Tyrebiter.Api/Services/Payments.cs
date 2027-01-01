@@ -145,6 +145,9 @@ public sealed record FeeRefundRequest(string IntentId, long AmountCents, long Re
 /// <summary>Where a refund is up to: "succeeded", "pending" (the bank's taking its time), "failed" (and Stripe's words why), or "error" (Stripe didn't answer).</summary>
 public sealed record FeeRefundOutcome(string Status, string? Id, string? Failure);
 
+/// <summary>Our own account with Stripe: whether it takes payments and pays us, how many things it's waiting for from us (and how many it's been waiting for too long), by when, and why it's stopped if it has.</summary>
+public sealed record StripeStanding(bool Charges, bool Payouts, int Waiting, int Overdue, DateTimeOffset? By, string? Why);
+
 /// <summary>
 /// Card payments, through Stripe (its own checkout page and card sheet, so the card never reaches us). Behind an interface
 /// so tests can stand in for Stripe; without a key it's off (<see cref="Ready"/> false), as the website's getStripe().
@@ -207,6 +210,9 @@ public interface IPayments
 
     /// <summary>Removes a customer and their saved card (Stripe keeps payment records for the law); a refusal is ignored.</summary>
     Task DeleteCustomerAsync(string customerId);
+
+    /// <summary>How our own account with Stripe stands, or null when it can't say (Early/Coming.cs).</summary>
+    Task<StripeStanding?> StandingAsync() => Task.FromResult<StripeStanding?>(null);
 
     /// <summary>A page of Stripe's events of these kinds since a time (matching with Stripe), or null if Stripe didn't answer.</summary>
     Task<StripePage?> EventsAsync(IReadOnlyList<string> types, DateTimeOffset since, string? startingAfter);
@@ -1014,6 +1020,13 @@ public sealed class StripePayments(StripeClient client) : IPayments
         {
             // gone already, or Stripe refused: the account is deleted either way
         }
+    }
+
+    public async Task<StripeStanding?> StandingAsync()
+    {
+        var a = await new AccountService(client).GetSelfAsync();
+        var r = a.Requirements;
+        return new(a.ChargesEnabled, a.PayoutsEnabled, r?.CurrentlyDue?.Count ?? 0, r?.PastDue?.Count ?? 0, r?.CurrentDeadline is { } d ? new DateTimeOffset(DateTime.SpecifyKind(d, DateTimeKind.Utc)) : null, r?.DisabledReason);
     }
 
     public async Task<IdentityStart> IdentityStartAsync(string? email, Guid userId, string returnUrl)

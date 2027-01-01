@@ -16,8 +16,9 @@ resource "google_service_account" "web" {
 }
 
 resource "google_project_iam_member" "api" {
-  # the database, Pub/Sub, tracing and metrics, and sending the Android app's alerts through Firebase Cloud Messaging
-  for_each = toset(["roles/alloydb.client", "roles/pubsub.publisher", "roles/cloudtrace.agent", "roles/monitoring.metricWriter", "roles/firebasecloudmessaging.admin"])
+  # the database, Pub/Sub, tracing and metrics, sending the Android app's alerts through Firebase Cloud Messaging, and reading (never writing or
+  # deleting) what our servers logged, to see what's new in it when something goes wrong (Early/Logs.cs)
+  for_each = toset(["roles/alloydb.client", "roles/pubsub.publisher", "roles/cloudtrace.agent", "roles/monitoring.metricWriter", "roles/firebasecloudmessaging.admin", "roles/logging.viewer"])
   project  = var.project_id
   role     = each.value
   member   = "serviceAccount:${google_service_account.api.email}"

@@ -11,11 +11,11 @@ export const STAFF_NAV: [href: string, label: string][] = [
   ["/admin", "Dashboard"], ["/admin/queue", "Queue"], ["/admin/waits", "Waiting times"], ["/admin/listings", "Listings"], ["/admin/balances", "Balances"], ["/admin/money", "Money"], ["/admin/month-end", "Month-end"], ["/admin/prices", "Prices"], ["/admin/invoicing", "Invoicing"], ["/admin/sales-problems", "Sales that fell through"], ["/admin/disputes", "Dispute reports"], ["/admin/reports", "Reports"], ["/admin/checks", "Automatic checks"],
   ["/admin/questions", "Questions"], ["/admin/feedback", "Feedback"], ["/admin/users", "Members"], ["/admin/stores", "Stores"], ["/admin/messages", "Contact messages"], ["/admin/leads", "Leads"],
   ["/admin/partners", "Partners"], ["/admin/car-ratings", "Car ratings"], ["/admin/vehicle-checks", "Vehicle checks"], ["/admin/couriers", "Couriers"], ["/admin/ads", "Ads"], ["/admin/creators", "Creators"], ["/admin/articles", "Reviews & advice"], ["/admin/new-cars", "New Car Showroom"], ["/admin/newsletter", "Newsletter"], ["/admin/insights", "Insights"], ["/admin/customers", "Who comes back"], ["/admin/seo", "SEO"],
-  ["/admin/health", "Site health"], ["/admin/updates", "Updates"], ["/admin/backup-city", "Backup city"], ["/admin/on-call", "On call"], ["/admin/site-status", "Site status"], ["/admin/api-apps", "API applications"], ["/admin/settings", "Fees & settings"], ["/admin/staff", "Staff"], ["/admin/security", "Security"],
+  ["/admin/health", "Site health"], ["/admin/early-warning", "Early warning"], ["/admin/updates", "Updates"], ["/admin/backup-city", "Backup city"], ["/admin/on-call", "On call"], ["/admin/site-status", "Site status"], ["/admin/api-apps", "API applications"], ["/admin/settings", "Fees & settings"], ["/admin/staff", "Staff"], ["/admin/security", "Security"],
 ];
 
 /** The staff pages built since the move to the new website, which only it has: the first website's menu leaves them out. */
-export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/waits", "/admin/checks", "/admin/month-end", "/admin/customers", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes", "/admin/updates", "/admin/backup-city", "/admin/on-call", "/admin/site-status", "/admin/api-apps", "/admin/staff", "/admin/car-ratings", "/admin/vehicle-checks", "/admin/couriers", "/admin/articles", "/admin/new-cars"];
+export const NEW_STAFF_PAGES = ["/admin/queue", "/admin/waits", "/admin/checks", "/admin/month-end", "/admin/customers", "/admin/money", "/admin/prices", "/admin/invoicing", "/admin/disputes", "/admin/early-warning", "/admin/updates", "/admin/backup-city", "/admin/on-call", "/admin/site-status", "/admin/api-apps", "/admin/staff", "/admin/car-ratings", "/admin/vehicle-checks", "/admin/couriers", "/admin/articles", "/admin/new-cars"];
 
 /** Around every staff page. */
 export const STAFF_SHELL = {
@@ -1483,7 +1483,7 @@ export const HEALTH_PAGE = {
   checks: "Checks",
   noChecks: "No results yet. Press Run checks now.",
   /** the checks' areas, in the order the page shows them (any other after) */
-  areas: ["Auction clock", "Payments", "Messages", "Database", "Website", "Other companies", "Backups", "Errors", "Security", "Background jobs", "Setup"],
+  areas: ["What members do", "Auction clock", "Payments", "Messages", "Database", "Website", "Other companies", "Coming up", "Backups", "Errors", "Security", "Background jobs", "Setup"],
   pill: { fail: ["act", "Broken"], warn: ["watch", "Keep an eye on"], ok: ["good", "OK"], off: ["off", "Off"] } as Record<string, [string, string]>,
   whatToDo: "What to do:",
   since: (when: string) => `Since ${when}`,

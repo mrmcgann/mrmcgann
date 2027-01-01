@@ -44,7 +44,9 @@ const cs = (name) => read(`api/src/Tyrebiter.Api/${name}.cs`);
   for (const [name, changes] of Object.entries(copies)) ok(`copies: ${name}() is the one before, with only that`, withChanges(name, changes, file) === fnText(sql, name), withChanges(name, changes, file));
   const written = [...new Set([...sql.matchAll(/create or replace function public\.(\w+)\(/g)].map((x) => x[1]))];
   ok("copies: they're the only ones it writes out again", written.filter((n) => functionBefore(n, file)).sort().join() === Object.keys(copies).sort().join(), written.filter((n) => functionBefore(n, file)).join());
-  ok('copies: and nothing after it does (or this test moves on with it)', writtenAgain(Object.keys(copies), file).length === 0, writtenAgain(Object.keys(copies), file).join());
+  // (180 adds Early warning's page to who opens what: earlywarning.test.mjs)
+  const later = writtenAgain(Object.keys(copies), file).filter((f) => !f.includes('000180_'));
+  ok('copies: and nothing after it does but 180 (or this test moves on with it)', later.length === 0, later.join());
   // everything it makes is the server's, but for the three our team press (each asks who's pressing)
   const revoked = /revoke all on function ([\s\S]*?)\n  from public, anon, authenticated;/.exec(sql)[1], given = /to service_role;\ngrant execute on function (.*) to authenticated, service_role;/.exec(sql)[1];
   const fresh = written.filter((n) => !functionBefore(n, file));
@@ -125,7 +127,7 @@ const cs = (name) => read(`api/src/Tyrebiter.Api/${name}.cs`);
   ok('the job: started again as often as it thinks it will be', cs('Cities/CityJob').includes(`Retries = ${/resource "google_cloud_run_v2_job" "city"[\s\S]*?max_retries\s+= (\d+)/.exec(tf.cities)?.[1]};`));
   ok('the job: its commands are the ones GitHub and the clock ask for', cs('Cities/CityJob').includes(`Commands = [${COMMANDS.map((c) => `"${c}"`).join(', ')}]`) && ['check', 'over'].every((c) => fnText(sql, 'city_due').includes(`'${c}'`) || fnText(sql, 'city_due').includes(`"command": "${c}"`)));
   // what looks at us from inside is never counted as somebody using it, or waited for
-  ok('our own looking is known by its name', cs('Services/VersionNumbers').includes('agent.StartsWith(Cities.CityServers.Agent, StringComparison.Ordinal)') && /Agent = "Tyrebiter-\w+"/.test(cs('Cities/CityParts')) && read('web/src/server.ts').includes("startsWith('Tyrebiter-')"));
+  ok('our own looking is known by its name', cs('Services/VersionNumbers').includes('agent.StartsWith(Cities.CityServers.Agent, StringComparison.Ordinal)') && /Agent = "Tyrebiter-\w+"/.test(cs('Cities/CityParts')) && read('web/src/server.ts').includes('/^Tyrebiter(-|HealthCheck)/.test('));
   // a page that's left open never waits longer than it would for anything else
   const o = cs('Cities/CityOptions'), n = (k) => Number(new RegExp(`public int ${k} \\{ get; set; \\} = ([\\d_]+);`).exec(o)[1].replaceAll('_', ''));
   ok("a city that's cut off stops well before the other one starts", n('Lease') * 1000 >= n('SureMs') + 55_000 && n('LongMs') >= 2 * n('SureMs') - 1 && n('ReadMs') * 3 <= n('SureMs'), [n('Lease'), n('SureMs'), n('LongMs'), n('ReadMs')].join());

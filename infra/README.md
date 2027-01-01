@@ -144,7 +144,8 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
     in. When it texts, it opens an issue in the repository: whoever's on it replies to the text with its code (step 15)
     or assigns themselves (the texts stop), and it closes itself when the site's back. GitHub switches scheduled jobs off
     in a public repository after 60 days without changes; Site health warns when it hasn't checked in for 2 hours, and
-    switching it on again is the same button.
+    switching it on again is the same button. (GitHub runs a schedule late, or not at all, when it's busy: step 31 adds a
+    second one that looks every minute.)
 15. **Replying to say you're on it** (docs/legal-basis.md section 58): on-call texts ask for the problem's code back
     ("Reply 4821 if you're on it"), so they have to come from a number: a sender name ("Tyrebiter") can't be replied to.
     - **The number**: in Twilio, Phone Numbers → Buy a number → Australia, a Mobile number with SMS (Twilio asks for the
@@ -409,6 +410,29 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
     - **What isn't in any of it**: photos and files, which are kept in both cities and for a week after they're deleted, but not with
       another company (and one put up in the last hour or so before a city went may be missing until it's back); and Fastly's and Terraform's
       own records.
+
+30. **Early warning** (docs/legal-basis.md section 133; CLAUDE.md, "Early warning"). It starts by itself with the site: counting what members do,
+    our own rounds every five minutes, and the morning look at what's going to run out. What it needs from a person:
+    - **The dates only a person knows**: Admin → Early warning → Dates to keep. The page lists the ones worth putting in (the domain, Apple's
+      yearly membership, and so on). You're told a month before each.
+    - **Claude's look into a problem** uses the key step 4 puts in `anthropic-api-key`. It looks into 8 problems a day at most and never spends
+      more than US$1.50 on one, so US$12 a day is the most it could come to; a limit in Anthropic's console (Settings → Limits) is worth setting
+      as well. Without a key, our own rules still say what changed just before.
+    - **GitHub's token** (step 4): a fine-grained one runs out. When it does is looked up each morning, and you're told three weeks before.
+    - **Try it**: Admin → Early warning shows the first round within five minutes of the site going live, and "What members do" filling up.
+31. **The second outside watcher** (`watcher/`, `.github/workflows/watcher.yml`; docs/legal-basis.md section 133): step 14's, again, at
+    Cloudflare. It looks every minute, so whoever's on call is texted about three minutes after the whole site goes; GitHub's can be ten or more.
+    It costs nothing (Cloudflare's free plan). Do step 14 first: GitHub's keeps the record, and takes over if this one stops.
+    - **An account**: at cloudflare.com, a free one, on the business's email, with two-step log-in. Nothing else of ours goes there. Open
+      Workers & Pages once: it asks for the name the address ends in (`something.workers.dev`).
+    - **A token for putting it up**: My Profile → API Tokens → Create Token → the template "Edit Cloudflare Workers", for this account only.
+    - **In GitHub** → Settings → Secrets and variables → Actions. Variables: `CLOUDFLARE_ACCOUNT_ID` (on the Workers & Pages page). Secrets:
+      `CLOUDFLARE_API_TOKEN`, and `CLOUDFLARE_TWILIO_KEY_SID` and `CLOUDFLARE_TWILIO_KEY_SECRET`, a Twilio key of its own made as step 14's is
+      (so either can be taken away without the other). `WATCH_SITE` and `WATCH_SECRET` are step 14's.
+    - **Put it up**: GitHub → Actions → **Watcher at Cloudflare** → Run workflow. Its log ends with the address it's at: put that in the Actions
+      variable `WATCH_WORKER`, so GitHub's knows where to find it. It puts itself up again whenever it's changed.
+    - **Try it**: Admin → On call says when each of them last looked. Then run **Watch from outside** by hand with the test ticked: one text comes
+      from each, and each says which it is.
 
 ## When a version's no good
 

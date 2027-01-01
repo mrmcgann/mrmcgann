@@ -19,10 +19,10 @@ public sealed class WatchOptions
 }
 
 /// <summary>
-/// POST /api/watcher: the outside watcher checks in (scripts/watch.mjs, which GitHub runs every 5 minutes from outside Google
-/// Cloud; register section 57). With "Authorization: Bearer &lt;Watch:Secret&gt;" (compared in constant time), what it saw
+/// POST /api/watcher: an outside watcher checks in (scripts/watch.mjs, which GitHub runs every 5 minutes at best, and watcher/worker.ts, every
+/// minute at Cloudflare: neither's in Google Cloud; register sections 57 and 133). With "Authorization: Bearer &lt;Watch:Secret&gt;" (compared in constant time), what it saw
 /// and the round it's on (or the last one) are kept as Site health's mark 'watcher', and the copy of the rota comes back
-/// (watch_check_in(), migration 102), with the API's Twilio sender (its account, and the on-call number its texts can be
+/// (watch_check_in(), migration 180), with the API's Twilio sender (its account, and the on-call number its texts can be
 /// replied to from, else its Messaging Service; never a key or a token: the watcher has its own key). Never kept by Fastly; 120 an hour; 16 KB at most. No secret here: not found.
 /// </summary>
 public static class WatchEndpoints

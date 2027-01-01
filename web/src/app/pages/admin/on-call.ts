@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
@@ -6,13 +6,17 @@ import {
   ONCALL_LIMITS, ONCALL_PAGE, ONCALL_ROLES, brisbaneInput, brisbaneLocal, incidentEventLine, nextPageLine, onCallDuration, onCallWhen, roleLabel,
   type Incident, type OnCallShift,
 } from '@/lib/onCallWords';
-import { WATCH_CARD, WATCH_WHAT, namesLine, type WatcherMark, type WhatKey } from '@/lib/watchWords';
+import type { Cause } from '@/lib/earlyWords';
+import { WATCH_CARD, WATCH_WHAT, namesLine, watchersSeen, type WatcherMark, type WhatKey } from '@/lib/watchWords';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
 import { saidNote, staffData } from '../../core/staff';
+import { LikelyCause } from '../../shared/likely-cause';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
 
+/** A problem, with why it might have happened as far as it's been worked out (migration 180). */
+type Problem = Incident & { cause?: Cause | null };
 type OnCallPerson = { id: string; name: string; until: string; me: boolean; texts: boolean };
 /** admin_oncall(): who's on now, the rota, the team, the problem that's open, and the last 30 days. */
 interface OnCallData {
@@ -20,9 +24,9 @@ interface OnCallData {
   on: { primary?: OnCallPerson; backup?: OnCallPerson };
   shifts: OnCallShift[];
   staff: { id: string; name: string; me: boolean; texts: boolean; email: boolean }[];
-  open: Incident | null;
+  open: Problem | null;
   recent: { id: number; title: string; status: string; checks: number; opened_at: string; ack_at: string | null; ack: string | null; resolved_at: string | null }[];
-  /** the outside watcher (GitHub): whether its secret is set, and its last check-in (the mark 'watcher') */
+  /** the outside watchers (GitHub's and Cloudflare's): whether their secret is set, and their last check-in (the mark 'watcher') */
   watcher?: { set: boolean; at: string | null; value: WatcherMark | null };
   /** replying to the text (register section 58): whether replies can come back, and when one last did, or was turned away */
   replies?: { set: boolean; last: string | null; refused: string | null };
@@ -36,7 +40,7 @@ interface OnCallData {
  */
 @Component({
   selector: 'tb-admin-on-call',
-  imports: [RouterLink, StaffAction, StaffState],
+  imports: [LikelyCause, RouterLink, StaffAction, StaffState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .oc-card{display:grid;gap:10px}
@@ -86,6 +90,7 @@ interface OnCallData {
             </div>
             @if (next(i); as n) { <p class="muted" style="margin:0" data-testid="oncall-next">{{ n }}</p> }
           }
+          <tb-likely-cause [cause]="i.cause" (done)="after($event)" />
           <a class="blue" style="font-weight:700" routerLink="/admin/health">{{ w.siteHealth }}</a>
           <details data-testid="oncall-history">
             <summary style="cursor:pointer;font-weight:700">{{ w.history }}</summary>
@@ -192,7 +197,8 @@ interface OnCallData {
         @if (!d.watcher?.at) {
           <div class="notice" data-testid="oncall-watcher-off">{{ d.watcher?.set ? ww.waiting : ww.notSet }}</div>
         } @else {
-          <span data-testid="oncall-watcher-checked">{{ ww.checked(took(d.watcher.at, d.now)) }} {{ webDown(d.watcher.value) ? ww.sawWeb : ww.sawOk }}</span>
+          <span data-testid="oncall-watcher-checked">@for (w of watchers(d); track w.who) {{{ ww.checked(w.name, took(w.at, d.now)) }} }{{ webDown(d.watcher.value) ? ww.sawWeb : ww.sawOk }}</span>
+          @if (watchers(d).length === 1) { <span class="muted" data-testid="oncall-watcher-one">{{ watchers(d)[0].who === 'github' ? ww.hubOnly : ww.minuteOnly }}</span> }
           <span [class.muted]="!cantText(d.watcher.value)" data-testid="oncall-watcher-texts">{{ textsLine(d.watcher.value) }}</span>
           @if (!cantText(d.watcher.value)) { <span data-testid="oncall-watcher-replies">{{ repliesLine(d) }}</span> }
           @if (d.watcher.value?.round; as r) {
@@ -220,14 +226,15 @@ export class AdminOnCallPage {
   private readonly route = inject(ActivatedRoute);
   readonly w = ONCALL_PAGE;
   readonly ww = WATCH_CARD;
+  watchers(d: OnCallData) { return watchersSeen(d.watcher?.at, d.watcher?.value); }
   readonly how = ONCALL_PAGE.how(ONCALL_LIMITS);
   readonly roles = ONCALL_ROLES;
   private readonly query = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('i'))), { initialValue: null });
   readonly incidentId = computed(() => { const i = this.query(); return i && /^\d{1,12}$/.test(i) ? Number(i) : null; });
   readonly page = staffData(() => firstValueFrom(this.api.get<OnCallData>('/api/admin/on-call')));
-  readonly one = staffData(() => firstValueFrom(this.api.get<Incident>(`/api/admin/on-call/${this.incidentId()}`)));
+  readonly one = staffData(() => firstValueFrom(this.api.get<Problem>(`/api/admin/on-call/${this.incidentId()}`)));
   /** the problem shown: the one the address names, else the one that's open */
-  readonly shown = computed<Incident | null>(() => this.incidentId() ? this.one.data() : this.page.data()?.open ?? null);
+  readonly shown = computed<Problem | null>(() => this.incidentId() ? this.one.data() : this.page.data()?.open ?? null);
   readonly notice = signal<string | null>(null);
   readonly who = signal('');
   readonly role = signal<'primary' | 'backup'>('primary');
@@ -244,6 +251,18 @@ export class AdminOnCallPage {
         if (id) { this.one.data.set(null); void this.one.load(); }
       });
     });
+    const gone = inject(DestroyRef);
+    afterNextRender(() => {
+      const timer = setInterval(() => this.follow(), 8_000);
+      gone.onDestroy(() => clearInterval(timer));
+    });
+  }
+
+  /** While somebody's (or something's) still working out why, it's asked again every few seconds. */
+  private follow(): void {
+    const s = this.shown()?.cause?.status;
+    if (document.hidden || (s !== 'waiting' && s !== 'looking')) return;
+    void (this.incidentId() ? this.one.load() : this.page.load());
   }
 
   when(iso: string) { return iso ? onCallWhen(iso) : '–'; }

@@ -42,6 +42,7 @@ export const STAFF_ROUTES: Routes = [
   { path: 'health', loadComponent: () => import('./health').then((m) => m.AdminHealthPage) },
   { path: 'health/errors/:id', loadComponent: () => import('./health-error').then((m) => m.AdminHealthErrorPage) },
   { path: 'updates', loadComponent: () => import('./updates').then((m) => m.AdminUpdatesPage) },
+  { path: 'early-warning', loadComponent: () => import('./early-warning').then((m) => m.AdminEarlyWarningPage) },
   { path: 'backup-city', loadComponent: () => import('./backup-city').then((m) => m.AdminBackupCityPage) },
   { path: 'on-call', loadComponent: () => import('./on-call').then((m) => m.AdminOnCallPage) },
   { path: 'site-status', loadComponent: () => import('./site-status').then((m) => m.AdminSiteStatusPage) },

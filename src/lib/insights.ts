@@ -155,7 +155,7 @@ export async function aiSummary(lines: string[], insights: Insight[], market = f
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", signal: AbortSignal.timeout(25000),
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: process.env.INSIGHTS_AI_MODEL || "claude-haiku-4-5-20251001", max_tokens: 400, messages: [{ role: "user", content: summaryPrompt(lines, insights, market) }] }),
+      body: JSON.stringify({ model: process.env.INSIGHTS_AI_MODEL || "claude-haiku-5-5", max_tokens: 1000, messages: [{ role: "user", content: summaryPrompt(lines, insights, market) }] }),
     });
     if (!r.ok) return null;
     const j = await r.json();

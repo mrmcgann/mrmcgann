@@ -237,6 +237,9 @@ public sealed class TwilioVerify(HttpClient http, MessageOptions options) : IMob
         return d.StartsWith("61", StringComparison.Ordinal) ? "+" + d : d.StartsWith('0') ? "+61" + d[1..] : "+" + d;
     }
 
+    /// <summary>How a code went, for whether they're getting through (Early/Journeys.cs).</summary>
+    private static string Way(string? channel) => channel == CodeChannels.WhatsApp ? "whatsapp" : "text";
+
     private async Task<HttpResponseMessage> PostAsync(string path, Dictionary<string, string> form)
     {
         var req = new HttpRequestMessage(HttpMethod.Post, new Uri($"https://verify.twilio.com/v2/Services/{options.TwilioVerifySid}/{path}")) { Content = new FormUrlEncodedContent(form) };
@@ -252,6 +255,7 @@ public sealed class TwilioVerify(HttpClient http, MessageOptions options) : IMob
             using var res = await PostAsync("Verifications", new() { ["To"] = E164(mobile), ["Channel"] = by });
             if ((int)res.StatusCode >= 500) throw MobileCheckException.Down();
             if (!res.IsSuccessStatusCode) throw new MobileCheckException("We couldn't send a code to that number. Check it and try again.");
+            Early.Journeys.Began("code", Way(by));
             return false;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
@@ -268,7 +272,9 @@ public sealed class TwilioVerify(HttpClient http, MessageOptions options) : IMob
             if ((int)res.StatusCode >= 500) throw MobileCheckException.Down();
             if (!res.IsSuccessStatusCode) return false;
             using var doc = await JsonDocument.ParseAsync(await res.Content.ReadAsStreamAsync());
-            return doc.RootElement.TryGetProperty("status", out var s) && s.ValueKind == JsonValueKind.String && s.GetString() == "approved";
+            if (!doc.RootElement.TryGetProperty("status", out var s) || s.ValueKind != JsonValueKind.String || s.GetString() != "approved") return false;
+            Early.Journeys.Done("code", Way(doc.RootElement.TryGetProperty("channel", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() : null));
+            return true;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
         {
@@ -284,9 +290,19 @@ public sealed class TestMobileCheck(bool testMode, bool whatsApp = false) : IMob
 
     public bool WhatsApp => testMode && whatsApp;
 
-    public Task<bool> StartAsync(string mobile, string channel = CodeChannels.Sms) => testMode ? Task.FromResult(true) : throw new MobileCheckException("SMS verification isn't set up yet.");
+    public Task<bool> StartAsync(string mobile, string channel = CodeChannels.Sms)
+    {
+        if (!testMode) throw new MobileCheckException("SMS verification isn't set up yet.");
+        Early.Journeys.Began("code", "text");
+        return Task.FromResult(true);
+    }
 
-    public Task<bool> CheckAsync(string mobile, string code) => Task.FromResult(testMode && code == Code);
+    public Task<bool> CheckAsync(string mobile, string code)
+    {
+        var right = testMode && code == Code;
+        if (right) Early.Journeys.Done("code", "text");
+        return Task.FromResult(right);
+    }
 }
 
 /// <summary>Removing a member's sign-in (Supabase Auth now; our own, OwnAuthAdmin, once sign-in moves across).</summary>

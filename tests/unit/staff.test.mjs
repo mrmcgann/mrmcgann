@@ -37,18 +37,19 @@ for (const [name, value] of Object.entries(STAFF)) {
 }
 
 // ----- the menu, on both websites -----
-ok('menu: the marketplace\'s forty pages, each under /admin', STAFF_NAV.length === 40 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
+ok('menu: the marketplace\'s forty-one pages, each under /admin', STAFF_NAV.length === 41 && STAFF_NAV.every(([h]) => h === '/admin' || h.startsWith('/admin/')));
 ok('menu: Reviews & advice and the New Car Showroom, before the newsletter, on the new website only (migration 168)',
   STAFF_NAV.slice(STAFF_NAV.findIndex(([h]) => h === '/admin/articles'), STAFF_NAV.findIndex(([h]) => h === '/admin/newsletter')).map(([h]) => h).join() === '/admin/articles,/admin/new-cars'
   && ['/admin/articles', '/admin/new-cars'].every((h) => STAFF.NEW_STAFF_PAGES.includes(h)) && !fs.existsSync(new URL('../../src/app/admin/articles', import.meta.url)));
 ok('menu: Staff, before Security, on the new website only (migration 128)', STAFF_NAV.findIndex(([h]) => h === '/admin/staff') === STAFF_NAV.findIndex(([h]) => h === '/admin/security') - 1
   && STAFF.NEW_STAFF_PAGES.includes('/admin/staff') && !fs.existsSync(new URL('../../src/app/admin/staff', import.meta.url)));
-ok('menu: Updates, Backup city, On call and Site status, after Site health, on the new website only (migrations 178, 179 and 101)',
-  STAFF_NAV.findIndex(([h]) => h === '/admin/updates') === STAFF_NAV.findIndex(([h]) => h === '/admin/health') + 1
+ok('menu: Early warning, Updates, Backup city, On call and Site status, after Site health, on the new website only (migrations 180, 178, 179 and 101)',
+  STAFF_NAV.findIndex(([h]) => h === '/admin/early-warning') === STAFF_NAV.findIndex(([h]) => h === '/admin/health') + 1
+  && STAFF_NAV.findIndex(([h]) => h === '/admin/updates') === STAFF_NAV.findIndex(([h]) => h === '/admin/early-warning') + 1
   && STAFF_NAV.findIndex(([h]) => h === '/admin/backup-city') === STAFF_NAV.findIndex(([h]) => h === '/admin/updates') + 1
   && STAFF_NAV.findIndex(([h]) => h === '/admin/on-call') === STAFF_NAV.findIndex(([h]) => h === '/admin/backup-city') + 1
   && STAFF_NAV.findIndex(([h]) => h === '/admin/site-status') === STAFF_NAV.findIndex(([h]) => h === '/admin/on-call') + 1
-  && ['/admin/updates', '/admin/backup-city', '/admin/on-call', '/admin/site-status'].every((h) => STAFF.NEW_STAFF_PAGES.includes(h)) && !fs.existsSync(new URL('../../src/app/admin/on-call', import.meta.url)));
+  && ['/admin/early-warning', '/admin/updates', '/admin/backup-city', '/admin/on-call', '/admin/site-status'].every((h) => STAFF.NEW_STAFF_PAGES.includes(h)) && !fs.existsSync(new URL('../../src/app/admin/on-call', import.meta.url)));
 ok('menu: the queue, straight after the dashboard, on the new website only (migration 97)', STAFF_NAV.findIndex(([h]) => h === '/admin/queue') === 1
   && STAFF.NEW_STAFF_PAGES.includes('/admin/queue') && !fs.existsSync(new URL('../../src/app/admin/queue', import.meta.url)));
 ok('menu: Members keeps the first website\'s address', STAFF_NAV.some(([h, l]) => h === '/admin/users' && l === 'Members'));
@@ -318,7 +319,9 @@ const run = (minsAgo, ok_ = true, ms = 120) => ({ started_at: new Date(now - min
 const beat = clockBeat([run(1), run(2, false), run(3, true, null)], true, now);
 ok('health: the clock, a minute at a time', beat.length === 60 && beat[59] === 'ok' && beat[58] === 'part' && beat[57] === 'ok' && beat[0] === 'miss' && clockBeat([], false, now).every((b) => b === 'none'), beat.slice(56).join());
 ok('health: the areas in order, then any others, only those with checks', areaOrder(HEALTH_PAGE.areas, ['Setup', 'Payments', 'Other', 'Setup']).join() === 'Payments,Setup,Other');
-ok('health: the areas are the checks\' own', HEALTH_PAGE.areas.every((a) => read('src/lib/healthChecks.ts').includes(`"${a}"`)), HEALTH_PAGE.areas.filter((a) => !read('src/lib/healthChecks.ts').includes(`"${a}"`)));
+// (what members do and what's coming up are the API's own: Early/EarlyLook.cs, EarlyChecks.cs)
+const checked = ['src/lib/healthChecks.ts', 'api/src/Tyrebiter.Api/Early/EarlyLook.cs', 'api/src/Tyrebiter.Api/Early/EarlyChecks.cs'].map(read).join('\n');
+ok('health: the areas are the checks\' own', HEALTH_PAGE.areas.every((a) => checked.includes(`"${a}"`)), HEALTH_PAGE.areas.filter((a) => !checked.includes(`"${a}"`)));
 ok('health: Claude\'s answers are never HTML', mdBlocks('<script>alert(1)</script>')[0].lines[0][0].text === '<script>alert(1)</script>' && mdBlocks('<b>x</b>')[0].kind === 'p');
 ok('health: only web links become links', mdInline('[a](https://x.au) [b](javascript:alert(1)) [c](http://y.au)').filter((p) => p.kind === 'a').map((p) => p.href).join() === 'https://x.au,http://y.au');
 const md = mdBlocks('# Heading\n\nOne **bold** and `code`.\nNext line\n\n- one\n- two\n\n1. first\n2) second\n\n```ts\nconst a = 1;\n```');

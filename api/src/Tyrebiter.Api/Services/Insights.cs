@@ -20,6 +20,8 @@ public sealed class NoSummary : ISummaryWriter
 /// <summary>Anthropic's Messages API (Anthropic__ApiKey; the model is Insights__AiModel), as the website asks it.</summary>
 public sealed class AnthropicSummary(HttpClient http, string apiKey, string model) : ISummaryWriter
 {
+    public const string DefaultModel = "claude-haiku-5-5";
+
     public async Task<string?> WriteAsync(string prompt, CancellationToken cancel = default)
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancel);
@@ -31,7 +33,7 @@ public sealed class AnthropicSummary(HttpClient http, string apiKey, string mode
             req.Headers.Add("anthropic-version", "2023-06-01");
             req.Content = new StringContent(new JsonObject
             {
-                ["model"] = model, ["max_tokens"] = 400, ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = prompt }),
+                ["model"] = model, ["max_tokens"] = 1000, ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = prompt }),
             }.ToJsonString(), Encoding.UTF8, "application/json");
             using var res = await http.SendAsync(req, cts.Token);
             if (!res.IsSuccessStatusCode) return null;

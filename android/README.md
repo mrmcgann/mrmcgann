@@ -123,6 +123,19 @@ When adding a screen: show `CantReach` when it couldn't load, and say "We can't 
 reads what anyone can see gets `OnRefresh { … }`, so "Load it again" works on it, but never one where asking again costs us (a number
 plate's value). Where cards or codes aren't working just now, `/api/me`'s `config.trouble` says so and `CardsDown` offers another way to pay.
 
+## When it crashes
+
+The app tells our own API as it goes (`CrashWatch.kt`, `data/Crash.kt`; `POST /api/errors`), and then lets Android close it as it would have:
+what went wrong and where in the code, which screen it was on by its name alone, and which version it was. Never who, which listing, or what was
+on the screen. It's kept in a file first, so one that can't be told there and then is told the next time the app opens. From Android 11 it also
+asks Android, as it opens, whether it was closed for having stopped answering, or fell over somewhere underneath our own code. It's in Site
+health with the rest, and once it's happening to several people Early warning says "An app keeps crashing" and tells whoever's on call
+(CLAUDE.md, "Early warning"). The released app keeps its code's own names so that it can be read there (`proguard-rules.pro`), and the Play
+Console's Android vitals has the same crashes. What the code says went wrong goes without anything it quotes or couldn't read, which can be what
+somebody typed (`Crashes.said()`). Nothing's told from a build of your own (`DEBUG`).
+
+In the Play Console's Data safety, that's App info and performance, Crash logs: collected, not shared, not optional, for app functionality.
+
 ## Alerts (push)
 
 Alerts come through Firebase Cloud Messaging, sent by the API itself (not Expo). Firebase is started from four public

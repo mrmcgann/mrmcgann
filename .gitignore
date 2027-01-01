@@ -67,3 +67,6 @@ infra/**/.terraform/
 infra/**/*.tfstate
 infra/**/*.tfstate.*
 infra/**/*.tfplan
+
+# what Cloudflare's tool leaves (watcher/)
+.wrangler/

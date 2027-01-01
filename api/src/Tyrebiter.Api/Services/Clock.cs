@@ -32,7 +32,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
     StripeMatching stripe, Settings settings, StockImport stock, Invoicing invoicing, SpinStore spins, Screening screening, StatusSite statusSite, AutoPay autopay, SuggestEmails suggestEmails,
     ShopSync shops, FeeRefunds feeRefunds, DiscoverEmails discoverEmails, BackgroundChecks background, FuelFigures fuel, ArticleFeeds articles, NewCars newCars,
     VehicleReports vehicleReports, ServiceSales services, PlateValues plateValues, CourierDesk couriers, ListingOfferDesk listingOffers, StoreMaps maps, PaymentFinder payments,
-    OutsideWatch outside, UpdateStarter updates, Cities.CityStarter cities)
+    OutsideWatch outside, UpdateStarter updates, Cities.CityStarter cities, Early.EarlyWarning early, Early.Coming coming)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
@@ -58,6 +58,7 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         ["courierPrune"] = "couriers tidy-up",
         ["fuelGuide"] = "fuel figures",
         ["newCars"] = "new cars",
+        ["usual"] = "what's usual", ["earlyTell"] = "words of warning", ["coming"] = "what's running out", ["earlyPrune"] = "early warning tidy-up",
     };
 
     /// <summary>
@@ -605,6 +606,18 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             await MarkRunAsync(run, failed);
             await Step("health", async () => (await health.RunAsync(now)).Alerts);
+        }
+        // early warning (migration 180): what's usual about now, for what people are doing to be held to; a word to whoever's on call about
+        // what isn't a problem yet; and each morning, what's going to run out
+        if (b.Minute % 10 == 2 && Left() > 60_000) await Step("usual", async () => JsonValue.Create(await CountAsync("journey_usual_fill")));
+        if (b.Minute % 5 == 2 && Left() > 60_000) await Step("earlyTell", async () => JsonValue.Create(await CountAsync("early_tell")));
+        if (early.On && Due("coming", 9, 15) && Left() > 90_000)
+        {
+            if (await Step("coming", async () => JsonValue.Create(await coming.LookAsync(now)))) await Done("coming");
+        }
+        if (Due("early_prune", 2, 35) && Left() > 60_000)
+        {
+            if (await Step("earlyPrune", async () => JsonValue.Create(await CountAsync("early_prune")))) await Done("early_prune");
         }
         if (b.Minute % 5 == 4 && Left() > 60_000) await Step("claudeCode", async () => await fixes.SyncOpenAsync(now));
         // each store's numbers for last month, by email (migration 67): once a month, from 9 am Brisbane time (marked

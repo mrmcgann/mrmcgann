@@ -53,6 +53,7 @@ public static partial class AdminEndpoints
         // or was last turned away (Twilio's signature didn't match)
         var reply = marks?["reply"] as JsonObject;
         page["replies"] = new JsonObject { ["set"] = messages.RepliesReady, ["last"] = reply?["last"]?.DeepClone(), ["refused"] = reply?["refused"]?.DeepClone() };
+        if (page["open"] is JsonObject open) open["cause"] = await CauseOfAsync(ctx, db, who.Value, open);
         return Edge.Json(page.ToJsonString());
     }
 
@@ -112,13 +113,15 @@ public static partial class AdminEndpoints
         return Done(new JsonObject { ["note"] = AdminActions.Word("noticeRemoved") });
     }
 
-    /// <summary>GET /api/admin/on-call/{id}: one problem, or 404.</summary>
+    /// <summary>GET /api/admin/on-call/{id}: one problem, with why it might have happened (migration 180), or 404.</summary>
     internal static async Task<IResult> IncidentPage(long id, HttpContext ctx, Db db)
     {
         var (who, refused) = await GateAsync(ctx, db, "on-call");
         if (refused is not null) return refused;
         var json = await db.ScalarAsync(who!.Value, "select admin_incident($1::bigint)::text", [id], ctx.RequestAborted);
-        return json is null or "null" ? Results.Json(new JsonObject { ["error"] = AdminActions.Word("incidentItem") }, statusCode: 404) : Edge.Json(json);
+        if (JsonNode.Parse(json ?? "null") is not JsonObject one) return Results.Json(new JsonObject { ["error"] = AdminActions.Word("incidentItem") }, statusCode: 404);
+        one["cause"] = await CauseOfAsync(ctx, db, who.Value, one);
+        return Edge.Json(one.ToJsonString());
     }
 
     /// <summary>An instant the page sent ("2026-12-23T09:00:00+10:00"), in UTC as Npgsql writes it, or null.</summary>

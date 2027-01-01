@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Endpoints;
 using Tyrebiter.Api.Services;
 using Tyrebiter.Api.Wording;
@@ -310,6 +311,13 @@ public sealed class SiteApiTests(ApiFactory api)
         ErrorReports.Later(new ErrorReport("server", "Unexpected database error", $"relation {dbTag} does not exist", null, null));
         Assert.Equal("server|Unexpected database error|server", await EventuallyAsync("server|Unexpected database error|server",
             "select concat_ws('|', source, name, route) from app_errors where message like $1", $"%{dbTag}%"));
+
+        // what the database only warns of (it stopped nothing, so nobody was told), whoever was asking
+        var quiet = Letters("quiet");
+        var db = api.Services.GetRequiredService<Db>();
+        await db.ScalarAsync(Caller.Service, $"do $$ begin raise notice 'nothing {quiet}'; raise warning 'risk_mark %: {quiet} is not there', gen_random_uuid(); end $$");
+        Assert.Equal($"server|Database warning|risk_mark [id]: {quiet} is not there|database", await EventuallyAsync($"server|Database warning|risk_mark [id]: {quiet} is not there|database",
+            "select string_agg(concat_ws('|', source, name, message, route), ', ') from app_errors where message like $1", $"%{quiet}%"));
 
         // a body too big (Kestrel's refusal past a route's limit) is the sender's: answered as too big, and not recorded
         var bigTag = Letters("big");

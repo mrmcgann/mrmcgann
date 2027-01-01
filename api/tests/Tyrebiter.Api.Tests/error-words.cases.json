@@ -13565,6 +13565,90 @@
  },
  {
   "fn": "friendly",
+  "input": "early",
+  "expect": "Something went wrong. Please try again.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "early",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "early",
+  "expect": "That didn't work. Try again."
+ },
+ {
+  "fn": "balance",
+  "input": "early",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "early:123",
+  "expect": "123.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "early:123",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "early:123",
+  "expect": "123."
+ },
+ {
+  "fn": "balance",
+  "input": "early:123",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "early:4500:1200",
+  "expect": "4500:1200.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "early:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "early:4500:1200",
+  "expect": "4500:1200."
+ },
+ {
+  "fn": "balance",
+  "input": "early:4500:1200",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
+  "input": "early:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm.",
+  "unexpected": false
+ },
+ {
+  "fn": "marketplace",
+  "input": "early:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "feedback",
+  "input": "early:the seller has until Friday 5pm",
+  "expect": "The seller has until Friday 5pm."
+ },
+ {
+  "fn": "balance",
+  "input": "early:the seller has until Friday 5pm",
+  "expect": null
+ },
+ {
+  "fn": "friendly",
   "input": "edit_bids",
   "expect": "It has a bid, so its details stay as bidders saw them. You can still lower the reserve, change the photos and video, and answer questions. If something else has changed, tell us.",
   "unexpected": false

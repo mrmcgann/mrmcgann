@@ -198,6 +198,8 @@ public static class TelemetryEndpoints
         static string Cut(string s, int n) => s.Length > n ? s[..n] : s;
         var message = Text("m") ?? "";
         if (message.Length == 0) return Results.StatusCode(400);
+        // (counted with everything else people do, by how many it's happening to: Early warning)
+        if (app is not null && Text("k") is "crash" or "frozen") Early.Journeys.Crashed(ctx, app!);
         var release = app is not null ? Js.Trim($"app {Cut(Js.Truthy(b["v"]) ? Js.String(b["v"]) : "", 20)}") : Text("r");
         await reports.ReportAsync(new ErrorReport(app is not null ? "app" : "web", Text("n") is { } name ? Cut(name, 120) : "Error", message, Text("s") ?? "",
             Text("p") ?? "/", null, new Dictionary<string, JsonNode?>

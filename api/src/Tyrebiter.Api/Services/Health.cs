@@ -26,10 +26,14 @@ public sealed class HealthOptions
 /// or recovers (one alert per check per half hour). If the database itself can't be reached, one email goes straight out.
 /// </summary>
 public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<HealthOptions> options, IOptions<CronOptions> cron, IOptions<SignedLinkOptions> links,
-    MessageOptions messages, IConfiguration config, IHostEnvironment env, ISiteFetch fetch, IEmail email, ISignIn signIn, IOptions<WatchOptions> watch, ILogger<Health> log)
+    MessageOptions messages, IConfiguration config, IHostEnvironment env, ISiteFetch fetch, IEmail email, ISignIn signIn, IOptions<WatchOptions> watch, Early.EarlyWarning early, ILogger<Health> log)
 {
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
     private static readonly string[] ProbePaths = ["/", "/api/home"];
+
+    /// <summary>How it's known as it looks at our own pages: never counted with the people who come here (VersionNumbers.Ours).</summary>
+    public const string Agent = "TyrebiterHealthCheck/1.0";
+
     private long lastDirect = long.MinValue;
 
     // a secret that's set: "none" is how a service not used yet is left in Secret Manager
@@ -76,7 +80,7 @@ public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<H
     {
         var pages = await Task.WhenAll(ProbePaths.Select(async (path) =>
         {
-            var r = await fetch.GetAsync(path, "TyrebiterHealthCheck/1.0", TimeSpan.FromSeconds(10), readHtml: false, cancel);
+            var r = await fetch.GetAsync(path, Agent, TimeSpan.FromSeconds(10), readHtml: false, cancel);
             var o = new JsonObject { ["path"] = path, ["status"] = r.Status, ["ms"] = Math.Round(r.Ms) };
             if (r.Error is not null) o["error"] = r.Error;
             return o;
@@ -174,7 +178,8 @@ public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<H
                 // keep the last one
             }
         }
-        var checks = HealthChecks.Evaluate(snapshot, SetupNow(), last, ClockAt(now), dbMs);
+        // how the machines are, and first of all how members are getting on, with what's going to run out (migration 180)
+        IReadOnlyList<HealthCheck> checks = [.. await early.ChecksAsync(now, cancel), .. HealthChecks.Evaluate(snapshot, SetupNow(), last, ClockAt(now), dbMs)];
         var payload = SeoEngine.Clean(new JsonArray([.. checks.Select((c) => (JsonNode)c.ToJson())])).ToJsonString();
         var changes = (JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select save_health($1::jsonb)::text", [Db.Json(payload)], cancel) ?? "[]") as JsonArray ?? [])
             .OfType<JsonObject>().ToList();

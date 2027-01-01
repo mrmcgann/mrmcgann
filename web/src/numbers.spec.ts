@@ -1,6 +1,6 @@
-import { Numbers } from './numbers';
+import { kindOf, Numbers } from './numbers';
 
-type Sent = { id: string; version: string; told: boolean; slots: { at: number; asked: number; failed: number; times: number[] }[] };
+type Sent = { id: string; version: string; told: boolean; slots: { at: number; asked: number; failed: number; times: number[] }[]; pages: ({ at: number; part: string } & Record<string, number>)[] };
 
 describe('what this server has drawn, for the update that\'s going up', () => {
   const start = 1_800_000_003_000;
@@ -24,6 +24,28 @@ describe('what this server has drawn, for the update that\'s going up', () => {
     ]);
   });
 
+  it('counts them by the minute and by kind too, and the website\'s own files it couldn\'t give', async () => {
+    const { n, sent, on } = server();
+    n.count(200, 12, 'home'); n.count(200, 1_700, 'home'); n.count(200, null, 'home'); n.count(200, 4_000, 'listing'); n.count(404, 30, 'listing'); n.count(503, 10_000, 'search');
+    n.file(404); n.file(503);
+    on(60_000);
+    n.count(200, 20, 'home');
+    await n.save();
+    const at = Math.floor(start / 60_000) * 60;
+    expect(sent[0]!.pages).toEqual([
+      { at, part: 'home', asked: 3, missing: 0, failed: 0, slow: 1, crawl: 0, ms: 1_712 },
+      { at, part: 'listing', asked: 2, missing: 1, failed: 0, slow: 1, crawl: 1, ms: 4_030 },
+      { at, part: 'search', asked: 1, missing: 0, failed: 1, slow: 0, crawl: 0, ms: 0 },
+      { at, part: 'files', asked: 2, missing: 1, failed: 1, slow: 0, crawl: 0, ms: 0 },
+      { at: at + 60, part: 'home', asked: 1, missing: 0, failed: 0, slow: 0, crawl: 0, ms: 20 },
+    ]);
+  });
+
+  it('knows what kind of page each is', () => {
+    expect(['/', '/auctions', '/for-sale/cars/qld', '/lot/10599', '/lots', '/help', '/stores/westside-trucks'].map((p) => kindOf(p, false))).toEqual(['home', 'search', 'search', 'listing', 'rest', 'rest', 'rest']);
+    expect(kindOf('/account/balance', true)).toBe('member');
+  });
+
   it('says it\'s still here when there\'s nothing else to say, and that it was told to stop', async () => {
     const { n, sent } = server();
     await n.save();
@@ -43,6 +65,7 @@ describe('what this server has drawn, for the update that\'s going up', () => {
     away = false;
     await n.save();
     expect(sent[1]!.slots).toEqual([{ at: start / 1000 - 3, asked: 2, failed: 1, times: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0] }]);
+    expect(sent[1]!.pages).toEqual([{ at: Math.floor(start / 60_000) * 60, part: 'rest', asked: 2, missing: 0, failed: 1, slow: 0, crawl: 0, ms: 12 }]);
     away = true;
     n.count(200, 12);
     on(3_700_000);

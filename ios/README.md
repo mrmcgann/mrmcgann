@@ -132,6 +132,19 @@ When adding a screen: show `CantReach` when it couldn't load, and say "We can't 
 reads what anyone can see gets `.refreshing { … }`, so "Load it again" works on it, but never one where asking again costs us (a number
 plate's value). Where cards or codes aren't working just now, `/api/me`'s `config.trouble` says so and `CardsDown` offers another way to pay.
 
+## When it crashes
+
+An app that's crashed can't safely do a thing itself, so iOS says so the next time it opens (MetricKit: `CrashWatch.swift`), and the app tells
+our own API (`POST /api/errors`, the kit's `Crash.swift`): the signal that stopped it, the last few steps of what it was doing, which screen it
+was on by its name alone, and which version it was. Never who, which listing, or what was on the screen. It's in Site health with the rest, and
+once it's happening to several people Early warning says "An app keeps crashing" and tells whoever's on call (CLAUDE.md, "Early warning").
+Xcode's Organizer has the same crashes with the code's lines named. Nothing's told from a build of your own (`DEBUG`).
+
+`Tyrebiter/Resources/PrivacyInfo.xcprivacy` is what Apple asks an app to declare: why it uses each thing Apple wants a reason for (an upload
+without one is turned away), and everything it collects. App Store Connect's App Privacy is answered the same, and a crash there is Diagnostics,
+Crash Data: not linked to the person, for app functionality. Something new that's collected, or that Apple wants a reason for, goes in both
+(`tests/unit/iosprivacy.test.mjs` holds the reasons to the code).
+
 ## Alerts (push)
 
 Alerts come through Apple's push service (APNs), sent by the API itself with the team's `.p8` key (`infra/README.md`,

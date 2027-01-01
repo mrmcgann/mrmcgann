@@ -15,7 +15,7 @@ import { TROUBLE_SCRIPT, troublePage } from '@/lib/troublePage';
 import type { Drawing } from './app/core/steady';
 import { hold } from './connections';
 import { KeptPages, onlySaysWhereNext, squeezed, type Page } from './kept';
-import { Numbers } from './numbers';
+import { kindOf, Numbers } from './numbers';
 
 // The website's server (Cloud Run, behind Fastly). It renders every page on the server and says how long Fastly may
 // keep it; /api never reaches it in production (Fastly sends that to the API), except where API_PROXY is set for a
@@ -80,6 +80,8 @@ const numbers = new Numbers(process.env['K_REVISION'] || release, async (body, m
   const r = await fetch(`${apiOrigin}/api/numbers`, { method: 'POST', body, headers: { 'Content-Type': 'application/json', ...(secret ? { 'X-Edge-Secret': secret } : {}) }, signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error(`/api/numbers: ${r.status}`);
 });
+/** Something of ours having a look (the updater, our own rounds): nobody's waiting for it. */
+const ours = (req: express.Request) => /^Tyrebiter(-|HealthCheck)/.test(String(req.headers['user-agent'] || ''));
 /** Fastly keeps it for `seconds` and serves the old copy while it fetches a new one (or while the API is down). */
 const edgeFor = (res: express.Response, seconds: number) => {
   res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
@@ -160,7 +162,9 @@ app.get(SITE_FILE, async (req, res) => {
     res.setHeader('Content-Type', siteFileType(req.path)!).setHeader('Cache-Control', SITE_FILE_KEPT).end(file.body);
     return;
   }
-  res.status(file && file.status < 500 ? 404 : 503).setHeader('Cache-Control', 'no-store').end();
+  const status = file && file.status < 500 ? 404 : 503;
+  if (!ours(req)) numbers.file(status);
+  res.status(status).setHeader('Cache-Control', 'no-store').end();
 });
 
 // Pages only for the person on them (signing in, joining, an emailed link, an alert's /u/ link, their account and
@@ -224,7 +228,7 @@ app.use(async (req, res, next) => {
   // counted once it's been sent (not the updater's own looking, and not one nobody waited for)
   const from = performance.now();
   let drew = false;
-  if (!String(req.headers['user-agent'] || '').startsWith('Tyrebiter-')) res.on('finish', () => numbers.count(res.statusCode, drew ? performance.now() - from : null));
+  if (!ours(req)) res.on('finish', () => numbers.count(res.statusCode, drew ? performance.now() - from : null, kindOf(req.path, PRIVATE_PAGES.test(req.path))));
   const drawn = () => { drew = true; return draw(req); };
   try {
     const mine = PRIVATE_PAGES.test(req.path);

@@ -65,9 +65,9 @@ same('copies: every function it writes out again is one of these', written.filte
 // (migration 163 adds lenders to the queue: listingoffers.test.mjs holds its copies to these; migration 165 a boost to
 // what's sold on its own: boosts.test.mjs; migration 168 its two staff pages: articles.test.mjs; and migration 170 the
 // listings Claude passed that a person looks at: checks.test.mjs. Migration 175 only reads from somewhere quicker: rush.test.mjs; 178 adds the Updates page:
-// safeupdates.test.mjs; and 179 the Backup city's: backupcity.test.mjs)
-const later = writtenAgain(COPIES.map(([n]) => n), file).filter((f) => !/000(163|165|168|170|175|178|179)_/.test(f));
-ok('copies: nothing after migration 162 changes them again but migrations 163, 165, 168, 170, 175, 178 and 179 (or this test moves on with them)', later.length === 0, later);
+// safeupdates.test.mjs; 179 the Backup city's: backupcity.test.mjs; and 180 Early warning's: earlywarning.test.mjs)
+const later = writtenAgain(COPIES.map(([n]) => n), file).filter((f) => !/000(163|165|168|170|175|178|179|180)_/.test(f));
+ok('copies: nothing after migration 162 changes them again but migrations 163, 165, 168, 170, 175, 178, 179 and 180 (or this test moves on with them)', later.length === 0, later);
 
 // ---------- the limits, and what a courier takes ----------
 same('limits: as courier_limits() has them', json('courier_limits'), COURIER_LIMITS);

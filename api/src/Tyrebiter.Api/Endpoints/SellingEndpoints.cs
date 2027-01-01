@@ -231,7 +231,7 @@ public static class SellingEndpoints
                 var words = string.Join(':', m.Split(':').Skip(1)).Trim();
                 return Members.Fail(words.Length > 0 ? $"{char.ToUpperInvariant(words[0])}{words[1..]}{(words[^1] is '.' or '!' or '?' ? "" : ".")}" : "Check what you chose.");
             }
-            return Members.Fail("We couldn't find that listing in your account.", 404);
+            return Members.Fail(e, "We couldn't find that listing in your account.", 404);
         }
     }
 

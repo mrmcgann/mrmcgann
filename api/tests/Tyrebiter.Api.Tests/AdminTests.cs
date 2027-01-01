@@ -389,7 +389,7 @@ public sealed class AdminTests(ApiFactory api)
         Assert.Contains("Google Cloud Run", system, StringComparison.Ordinal);
         Assert.Contains("in Brisbane.", system, StringComparison.Ordinal);
         Assert.EndsWith($"The founder is looking at error #{error}.", system, StringComparison.Ordinal);
-        Assert.Equal("claude-sonnet-5", (string?)first["model"]);
+        Assert.Equal("claude-sonnet-5-6", (string?)first["model"]);
         var tools = (first["tools"] as JsonArray)!;
         Assert.Contains(tools, (t) => (string)t!["name"]! == "read_file");
         Assert.NotNull(tools[^1]!["cache_control"]);

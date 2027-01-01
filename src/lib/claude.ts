@@ -12,7 +12,7 @@ import { fillWords } from "@/lib/claudeBrief";
 // every action is a button the admin presses.
 
 export const claudeConfigured = () => Boolean(process.env.ANTHROPIC_API_KEY);
-const MODEL = () => process.env.HEALTH_AI_MODEL || "claude-sonnet-5";
+const MODEL = () => process.env.HEALTH_AI_MODEL || "claude-sonnet-5-6";
 const API = () => (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/$/, "");
 
 export type AskEvent =
@@ -99,7 +99,8 @@ async function callClaude(system: string, messages: Msg[]): Promise<{ content: B
     signal: AbortSignal.timeout(60_000),
     headers: { "x-api-key": process.env.ANTHROPIC_API_KEY || "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
-      model: MODEL(), max_tokens: 2500,
+      // (it thinks first, and that's part of this)
+      model: MODEL(), max_tokens: 8000,
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       tools: list.map((t, i) => (i === list.length - 1 ? { ...t, cache_control: { type: "ephemeral" } } : t)),
       messages,

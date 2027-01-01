@@ -388,6 +388,24 @@ ok("watcher: no Twilio key in GitHub is a warning", c?.status === 'warn' && c.ti
 c = watched({ at: iso(60_000), value: { ...well, people: 0 } });
 ok('watcher: nobody with a checked mobile is a warning', c?.status === 'warn' && c.title === 'The outside watcher has nobody to text', JSON.stringify(c));
 ok('watcher: odd values read safely', watched({ at: iso(60_000), value: { key: 'true', people: '2', failing: 'web' } })?.status === 'warn' && watched({ at: iso(60_000), value: null })?.status === 'warn');
+// and two of them (register section 133): what each said last is the mark's 'seen'
+const both = (github, cloudflare, more = {}) => watched({ at: iso(Math.min(github?.[0] ?? 1e12, cloudflare?.[0] ?? 1e12)), value: { ...well, ...more,
+  seen: { ...(github ? { github: { at: iso(github[0]), key: true, down: 0, ...github[1] } } : {}), ...(cloudflare ? { cloudflare: { at: iso(cloudflare[0]), key: true, down: 0, ...cloudflare[1] } } : {}) } } });
+const M = 60_000;
+c = both([4 * M], [60_000]);
+ok('watchers: both looking', c?.status === 'ok' && c.title === "The site's watched from outside, every minute" && c.detail.startsWith('Cloudflare last checked 60 seconds ago, and GitHub, its backup, 4 minutes ago.'), JSON.stringify(c));
+ok("watchers: GitHub's alone is as it was", both([4 * M], null)?.title === 'GitHub watches the site from outside');
+c = both([4 * M], [11 * M]);
+ok("watchers: Cloudflare's stopped is a warning after ten minutes", c?.status === 'warn' && c.title === "Cloudflare's watcher hasn't looked for 11 minutes" && /step 31/.test(c.fix) && both([4 * M], [10 * M])?.status === 'ok', JSON.stringify(c));
+c = both([121 * M], [M]);
+ok("watchers: GitHub's stopped is one after two hours, with Cloudflare's still going", c?.status === 'warn' && c.title === "GitHub's watcher hasn't run for 2 hours" && both(null, [M])?.title === "GitHub's watcher hasn't checked in yet", JSON.stringify(c));
+ok('watchers: both stopped is nobody watching', both([121 * M], [11 * M])?.title === 'Nothing has watched the site from outside for 11 minutes', both([121 * M], [11 * M])?.title);
+ok("watchers: the website down is Cloudflare's to say while it's looking, once it's been so twice in a row", both([M, { down: 1 }], [M])?.status === 'ok' && both([M], [M, { down: 1 }])?.status === 'ok' && both([M], [M, { down: 2 }])?.status === 'fail'
+  && both([M], [M, { down: 2 }]).detail.startsWith("Cloudflare couldn't load it") && both([M, { down: 1 }], [6 * M])?.detail.startsWith("GitHub couldn't load it"));
+c = both([4 * M, { met: false }], [M]);
+ok("watchers: GitHub's not knowing where Cloudflare's is", c?.status === 'warn' && c.title === "The two watchers outside can't find each other" && /WATCH_WORKER/.test(c.fix) && both([4 * M, { met: true }], [M])?.status === 'ok' && both([4 * M, { met: false }], null)?.status === 'ok', JSON.stringify(c));
+ok("watchers: a key for one and not the other", both([M], [M, { key: false }])?.title === "Cloudflare's watcher can't text anyone" && both([M, { key: false }], [M])?.status === 'ok' && both([M, { key: false }], [M, { key: false }])?.title === "The outside watcher can't text anyone"
+  && both([121 * M], [M, { key: false }])?.detail.startsWith("Cloudflare's has no Twilio key, and GitHub's has stopped"));
 
 // replying to say you're on it (migration 103; register section 58): only the API knows whether replies can come back
 const replies = (mark, setup = { ...live, replies: true }, marks = {}) => get(run({ marks: { ...marks, ...(mark ? { oncall_reply: mark } : {}) } }, setup), 'oncall.replies');

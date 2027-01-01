@@ -63,7 +63,7 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
     /// already has (two payments at once), or for a listing that has since closed: the money goes straight back. A card
     /// payment's card and Stripe's rating of it are kept too (<see cref="PaymentCards"/>).
     /// </summary>
-    public async Task<(bool Ok, string? Error)> RecordAsync(long? lotId, Guid sellerId, decimal amount, string intent, Plan? plan)
+    public async Task<(bool Ok, string? Error)> RecordAsync(long? lotId, Guid sellerId, decimal amount, string intent, Plan? plan, bool atOnce = false)
     {
         var before = await db.ScalarAsync(Caller.Service, "select id from listing_fees where stripe_payment_intent = $1 limit 1", [intent]);
         try
@@ -78,6 +78,8 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
         }
         if (before is null)
         {
+            // (somebody went off to pay it, and has: `atOnce` is a saved card, paid where they were)
+            if (!atOnce && intent.StartsWith("pi_", StringComparison.Ordinal)) Early.Journeys.Done("paid", "fee");
             var lot = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select jsonb_build_object('title', title, 'status', status, 'package', package, 'extras', extras)::text from lots where id = $1", [lotId]) ?? "{}")!;
             var what = Plans.Name(new JsonObject { ["package"] = lot["package"]?.DeepClone(), ["extras"] = lot["extras"]?.DeepClone() });
             var title = (string?)lot["title"] is { Length: > 0 } t ? t : $"lot {lotId}";
@@ -152,13 +154,16 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
                 var sheet = await payments.PaymentSheetAsync(new SheetCharge(dueCents, meta, $"{(q.HasPaid ? "Listing upgrade" : "Listing")}: {title}. {name} on Tyrebiter, including GST",
                     $"listing-fee-sheet-{lotId}-{NotWord().Replace(name, "-")}-{dueCents}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 600000}", email));
                 if (sheet is null) return FeeStart.Refused("Stripe didn't start the payment. Try again.");
-                return await ConfirmIntentAsync(sheet.IntentId, sellerId) ? FeeStart.Done : new(Intent: sheet.IntentId, Secret: sheet.ClientSecret);
+                if (await ConfirmIntentAsync(sheet.IntentId, sellerId)) return FeeStart.Done;
+                Early.Journeys.Began("paid", "fee");
+                return new(Intent: sheet.IntentId, Secret: sheet.ClientSecret);
             }
             var url = await payments.PaymentPageAsync(new PaymentPage(
                 $"{(q.HasPaid ? "Listing upgrade" : "Listing")}: {title}",
                 $"{name} on Tyrebiter{(q.Paid > 0 ? $" ({ErrorWords.Money((double)q.Price)}, less {ErrorWords.Money((double)q.Paid)} already paid)" : "")}. Includes GST.",
                 dueCents, meta, $"{siteUrl}/sell/dashboard?fee={lotId}&session={{CHECKOUT_SESSION_ID}}", $"{siteUrl}/sell/dashboard?fee={lotId}",
                 $"listing-fee-{lotId}-{NotWord().Replace(name, "-")}-{dueCents}-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 600000}", email));
+            if (url is not null) Early.Journeys.Began("paid", "fee");
             return url is null ? FeeStart.Refused("Stripe didn't start the payment. Try again.") : new(Url: url);
         }
         catch (Stripe.StripeException e) when (e is not StripeNoAnswerException)
@@ -215,10 +220,11 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
             return FeeStart.Refused(SavedCards.Said("notStarted"));
         }
         if (r.Status is "paid" or "action" or "processing") await db.ScalarAsync(Caller.Service, "select saved_card_used($1)::text", [method]);
+        if (r.Status == "action") Early.Journeys.Began("paid", "fee");
         switch (r.Status)
         {
             case "paid":
-                var done = await RecordAsync(lotId, sellerId, q.Due, r.IntentId!, want);
+                var done = await RecordAsync(lotId, sellerId, q.Due, r.IntentId!, want, atOnce: true);
                 return done.Ok ? FeeStart.Done : FeeStart.Refused(ErrorWords.Friendly(done.Error).Text);
             case "action" when app && r.ClientSecret is { } secret:
                 return new(Intent: r.IntentId, Secret: secret, Authenticate: true);
@@ -280,9 +286,7 @@ public sealed partial class ListingFees(Db db, IPayments payments, Notices notic
         }
         catch (PostgresException e)
         {
-            var (text, unexpected) = ErrorWords.Friendly(e.MessageText);
-            if (unexpected) log.LogError(e, "Unexpected database error");
-            return (false, text);
+            return (false, Endpoints.Members.Friendly(e, log));
         }
     }
 

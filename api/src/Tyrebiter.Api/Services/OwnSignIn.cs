@@ -150,8 +150,12 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         if (!await CodeMailAsync(to, kind, code, CodeMinutes, device)) throw new SignInRefusedException("mailDown");
     }
 
-    private Task<bool> CodeMailAsync(string to, string kind, string code, int minutes, string device = "") =>
-        MailAsync(to, kind, new Dictionary<string, string> { ["code"] = code, ["minutes"] = minutes.ToString(System.Globalization.CultureInfo.InvariantCulture), ["device"] = device.Length > 0 ? device : DeviceNames.Unknown });
+    private async Task<bool> CodeMailAsync(string to, string kind, string code, int minutes, string device = "")
+    {
+        var sent = await MailAsync(to, kind, new Dictionary<string, string> { ["code"] = code, ["minutes"] = minutes.ToString(System.Globalization.CultureInfo.InvariantCulture), ["device"] = device.Length > 0 ? device : DeviceNames.Unknown });
+        if (sent) Early.Journeys.Began("code", "email");
+        return sent;
+    }
 
     /// <summary>A change to how they log in, told to the member's own email (so someone else making it can't hide it).</summary>
     private Task NoticeAsync(string to, string what) => TellAsync(to, "notice", new Dictionary<string, string> { ["what"] = what });
@@ -337,6 +341,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         }
         var r = await CallAsync("select signin.check_try($1, $2, $3, $4, $5)", [Bytes(hash), method, Bytes(typed), ok, MaxTries], ct);
         if (Str(r?["error"]) is { } e) throw new SignInRefusedException(method == SecondSteps.Passkey && e == "checkWrong" ? "passkeyFailed" : e);
+        if (method == SecondSteps.Email) Early.Journeys.Done("code", "email");
         if (method is SecondSteps.Sms or SecondSteps.Totp) await db.ScalarAsync(Caller.Service, "select signin.factor_used($1, $2)", [user, method], ct);
         var reset = Yes(r!["reset"]);
         var session = await SessionAsync(user, SecondSteps.Level(method), Amr(reset ? "otp" : "password", method), call, trust: true, ct);
@@ -424,6 +429,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         var purpose = forgotten ? "reset" : "join";
         var r = await CallAsync("select signin.use_code($1, $2, $3, $4)", [email, purpose, Bytes(keys.Hmac(purpose, code)), MaxTries], ct);
         Refuse(r);
+        Early.Journeys.Done("code", "email");
         var user = Guid.Parse(Str(r!["user"])!);
         var steps = SecondSteps.Of(Strings(r["factors"]), Yes(r["recovery"]), Str(r["first"]));
         // a reset still asks for the member's second step: an emailed code alone never gets past one
@@ -487,6 +493,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
         var (user, _) = Who(accessToken);
         var r = await CallAsync("select signin.email_confirm($1, $2, $3)", [user, Bytes(keys.Hmac("email", code)), MaxTries], ct);
         Refuse(r);
+        Early.Journeys.Done("code", "email");
         return Str(r!["email"])!;
     }
 
@@ -569,6 +576,7 @@ public sealed class OwnSignIn(Db db, SignInKeys keys, IEmail mailer, IBreachedPa
     {
         var (user, session) = Who(accessToken);
         Refuse(await CallAsync("select signin.manage_confirm($1, $2, $3, $4, $5)", [session, user, Bytes(keys.Hmac("manage", code)), MaxTries, ManageMinutes], ct));
+        Early.Journeys.Done("code", "email");
     }
 
     /// <summary>Changing how they log in needs the emailed code entered in this session, in the last 15 minutes.</summary>

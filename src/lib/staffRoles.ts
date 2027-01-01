@@ -52,7 +52,7 @@ export const STAFF_PAGES: Record<string, readonly StaffRole[]> = {
   insights: ["marketing"], customers: ["marketing"], seo: ["marketing"], newsletter: ["marketing"],
   // Reviews & advice, and what the New Car Showroom's menu opens (migration 168)
   articles: ["marketing"], "new-cars": ["marketing", "sales"],
-  health: ["tech"], updates: ["tech"], "backup-city": ["tech"], "site-status": ["tech"], "api-apps": ["tech"],
+  health: ["tech"], "early-warning": ["tech"], updates: ["tech"], "backup-city": ["tech"], "site-status": ["tech"], "api-apps": ["tech"],
   security: [], staff: [],
 };
 
@@ -112,6 +112,8 @@ export const STAFF_ACTIONS: Record<string, readonly StaffRole[]> = {
   health: ["tech"], ask: ["tech"], "oncall-shift": ["tech"], "status-post": ["tech"], "extend-closing": ["tech"], "status-notice": ["tech"], outages: ["tech"],
   // new versions (migration 178): held, sent now, or put back
   "update-hold": ["tech"], "update-now": ["tech"], "update-undo": ["tech"],
+  // knowing before members do (migration 180): the dates we keep, a part turned off in a hurry, and why something went wrong (whoever's paged says whether that was it)
+  "kept-date": ["tech"], switch: ["tech"], "cause-again": ANYONE, "cause-verdict": ANYONE,
   // everyone moved to the other city (migration 179): an owner's to press
   "city-move": [], "city-cancel": [],
   // the API for businesses (migration 140): its applications approved, declined, suspended or set going again

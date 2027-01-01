@@ -11,6 +11,7 @@ resource "google_project_service" "apis" {
     "iam.googleapis.com",
     # GitHub signing in for the status page's notice (Workload Identity Federation: a short-lived token, never a key)
     "iamcredentials.googleapis.com",
+    "logging.googleapis.com",
     "pubsub.googleapis.com",
     "run.googleapis.com",
     "secretmanager.googleapis.com",

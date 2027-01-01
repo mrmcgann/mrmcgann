@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Npgsql;
 using NpgsqlTypes;
+using Tyrebiter.Api.Services;
 
 namespace Tyrebiter.Api.Data;
 
@@ -76,8 +77,9 @@ public sealed class Db(DbPools pools, LiveTeller? teller = null, Cities.InCharge
                 if (trouble == Trouble.Lost) pool.Breaker.Failed();
                 if (trouble == Trouble.None)
                 {
-                    // it said no, which is an answer
+                    // it said no, which is an answer; and when it wasn't a rule of ours that said so, something of ours is broken
                     pool.Breaker.Fine();
+                    if (e is PostgresException no) ErrorReports.Notice(no);
                     throw;
                 }
                 // the read copy is away: the database itself answers instead
@@ -100,6 +102,7 @@ public sealed class Db(DbPools pools, LiveTeller? teller = null, Cities.InCharge
     private async Task<(T Value, string? Changed)> AskAsync<T>(NpgsqlDataSource source, Caller who, string sql, IReadOnlyList<object?> args, bool again, Func<NpgsqlDataReader, Task<T>> read, CancellationToken ct)
     {
         await using var conn = await source.OpenConnectionAsync(ct);
+        conn.Notice += ErrorReports.Warned;
         // two statements in one message are one transaction to Postgres, committed when it's read to its end
         await using var batch = new NpgsqlBatch(conn);
         // tyrebiter.staff: a staff request the API has checked against the caller's roles (migration 128's is_admin()),

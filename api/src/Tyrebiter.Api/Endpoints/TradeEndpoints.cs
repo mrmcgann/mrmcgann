@@ -321,7 +321,7 @@ public static partial class TradeEndpoints
         }
         catch (PostgresException e)
         {
-            return Members.Fail(ErrorWords.Feedback(e.MessageText));
+            return Members.Fail(e, ErrorWords.Feedback(e.MessageText));
         }
         outbox.Kick(ctx);
         return Results.Json(new { ok = true });
@@ -343,7 +343,7 @@ public static partial class TradeEndpoints
         }
         catch (PostgresException e)
         {
-            return Members.Fail(ErrorWords.Feedback(e.MessageText));
+            return Members.Fail(e, ErrorWords.Feedback(e.MessageText));
         }
     }
 

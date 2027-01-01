@@ -45,7 +45,7 @@ wait for it, parts 34, 36 and 37), with who to work with for inspections and mec
 6. **Trade Me's standard, every row** (built, but for what waits on a company or a price: each part says).
 7. **As solid as Trade Me's, or better** (now, to June 2027). Twelve builds, numbered on from the comparison's:
    23, a launch-day rush (built: part 1); 24, when something breaks, the rest keeps working (built: part 2); 25, live prices the moment
-   they change, and closing on the second (built: part 3); 26, safe updates that undo themselves (built: part 4); 27, a backup city (built, off until Rory says: part 5); 28, knowing before members do; 29, security,
+   they change, and closing on the second (built: part 3); 26, safe updates that undo themselves (built: part 4); 27, a backup city (built, off until Rory says: part 5); 28, knowing before members do (built: part 6); 29, security,
    ready for an outside test; 30, accessibility; 31, robot testers on every change (and on other days: `tests/another-day.sh`); 32, our own numbers, asked in plain
    English; 33, market data and online ad booking, ready for a company and prices; 34, the move, rehearsed (the data and
    photos, the clocks and sign-in switched over). Then Zendesk, and the launch gate.
@@ -1854,3 +1854,32 @@ Not yet: any of it on Google Cloud itself, where the first move there and back w
 whether Melbourne's kept ready, and how ready.
 
 Next: build 28, knowing before members do.
+
+## Stage 7, part 6: early warning (built)
+
+Rory (1 January 2027 in Auckland): "Okay next please". Migration 180; register section 133; CLAUDE.md, "Early warning"; setting it up is
+`infra/README.md`, steps 30 and 31; what breaking things quietly on purpose showed is in `tests/warnings/README.md`.
+
+- **Whether people can do what they came for, minute by minute**: opening the site, searching, bidding, logging in, paying, and fifteen more, on the
+  website and in each app. How many, never who. Each is held to what's usual at that hour and to how many people are here, so a bid button that does nothing,
+  codes that never arrive or a rule that turns everyone away is seen, though no machine's in trouble and nothing's an error.
+- **Both apps say so themselves when they crash or stop answering**: what went wrong, where, and in which version, never who. One person's phone doing it over and
+  over is theirs; several people's is ours, and whoever's on call hears.
+- **Our own robot does the rounds every five minutes, day and night**, by the front door. At three in the morning, or while there aren't many people here yet,
+  it's what would notice.
+- **What's going to run out is looked up each morning**: certificates, credit for texts, passes, and the Claude models we ask. Dates only a person knows are
+  kept on the page, and somebody's told a month before.
+- **What probably did it, as the page goes out.** What changed just before is worked out by our own rules in seconds; then Claude goes through our records with
+  tools that can only read. Everything it says has to point at something it was really shown. It never does anything, it's often wrong, and the page says so and
+  keeps its score.
+- **Parts that can be turned off in a hurry**, each with something simpler behind it: live prices, closing on the second, searching from memory, Claude's jobs.
+- **A second watcher outside**, at Cloudflare, every minute, so whoever's on call is texted within about three minutes of the whole site going, not ten or more. GitHub's
+  keeps the record, and takes over if this one stops. It costs nothing.
+- **Nobody's woken for nothing**: only what's really failing pages anyone, once it's surer than bad luck or a public holiday could make it. Anything else is one email,
+  in the day.
+- **Something small that's been wrong for days never hides what newly fails**: "I'm on it" holds for an hour, and after that anything new goes to whoever's on call
+  from the start.
+
+Not yet: the live site, where what's usual is learnt by being there (two weeks of it, for knowing what's gone quiet), and what Claude makes of a real problem.
+
+Next: build 29, security.

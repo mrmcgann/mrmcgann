@@ -13,7 +13,7 @@ namespace Tyrebiter.Api.Services;
 /// <summary>Ask Claude's settings: Anthropic__ApiKey (shared with the briefing), Anthropic__AskModel and Anthropic__BaseUrl.</summary>
 public sealed class AskOptions
 {
-    public string Model { get; set; } = "claude-sonnet-5";
+    public string Model { get; set; } = "claude-sonnet-5-6";
     public string BaseUrl { get; set; } = "https://api.anthropic.com";
 }
 
@@ -45,6 +45,9 @@ public interface IClaudeChat
 
     /// <summary>Claude's answer to one request (Anthropic's JSON); a refusal throws, in the panel's words.</summary>
     Task<JsonObject> SendAsync(JsonObject request, CancellationToken cancel = default);
+
+    /// <summary>The same, for something it may think about for a few minutes, with nobody waiting (Early/Causes.cs).</summary>
+    Task<JsonObject> ThinkAsync(JsonObject request, CancellationToken cancel = default) => SendAsync(request, cancel);
 }
 
 public sealed class NoClaudeChat : IClaudeChat
@@ -59,15 +62,20 @@ public sealed class AnthropicChat(HttpClient http, string apiKey, IOptions<AskOp
 {
     public bool Ready => true;
 
-    public async Task<JsonObject> SendAsync(JsonObject request, CancellationToken cancel = default)
+    public Task<JsonObject> SendAsync(JsonObject request, CancellationToken cancel = default) => AskAsync(request, 60, cancel);
+
+    public Task<JsonObject> ThinkAsync(JsonObject request, CancellationToken cancel = default) => AskAsync(request, 200, cancel);
+
+    private async Task<JsonObject> AskAsync(JsonObject request, int seconds, CancellationToken cancel)
     {
         ArgumentNullException.ThrowIfNull(request);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        cts.CancelAfter(TimeSpan.FromSeconds(60));
+        cts.CancelAfter(TimeSpan.FromSeconds(seconds));
         using var req = new HttpRequestMessage(HttpMethod.Post, $"{options.Value.BaseUrl.TrimEnd('/')}/v1/messages");
         req.Headers.Add("x-api-key", apiKey);
         req.Headers.Add("anthropic-version", "2023-06-01");
         req.Content = new StringContent(request.ToJsonString(), Encoding.UTF8, "application/json");
+        if (seconds > 60) req.Options.Set(Outside.Within, seconds * 1000);
         HttpResponseMessage res;
         try
         {
@@ -162,7 +170,8 @@ public sealed partial class AskClaude(Db db, IClaudeChat chat, IGitHub github, I
             {
                 res = await chat.SendAsync(new JsonObject
                 {
-                    ["model"] = options.Value.Model, ["max_tokens"] = 2500,
+                    // (it thinks first, and that's part of this)
+                    ["model"] = options.Value.Model, ["max_tokens"] = 8000,
                     ["system"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = system, ["cache_control"] = new JsonObject { ["type"] = "ephemeral" } }),
                     ["tools"] = tools.DeepClone(), ["messages"] = messages.DeepClone(),
                 }, cancel);
@@ -212,7 +221,7 @@ public sealed partial class AskClaude(Db db, IClaudeChat chat, IGitHub github, I
                             ("checkKey", Js.Truthy(input["check_key"]) ? Js.String(input["check_key"]) : string.IsNullOrEmpty(checkKey) ? null : checkKey));
                         output = AskWords.Word("shownDraft");
                     }
-                    else output = await RunToolAsync(name, input, cancel);
+                    else output = await ReadAsync(name, input, cancel);
                 }
                 catch (Exception e) when (e is not OperationCanceledException || !cancel.IsCancellationRequested)
                 {
@@ -254,8 +263,8 @@ public sealed partial class AskClaude(Db db, IClaudeChat chat, IGitHub github, I
         return (int)Math.Max(1, Math.Min(30, n is > 0 && double.IsFinite(n) ? Math.Floor(n) : fallback));
     }
 
-    /// <summary>runTool(): the read-only tools, each answer kept to a length Claude can take in.</summary>
-    private async Task<string> RunToolAsync(string name, JsonObject input, CancellationToken cancel)
+    /// <summary>runTool(): the read-only tools, each answer kept to a length Claude can take in (Early/Causes.cs reads with them too).</summary>
+    public async Task<string> ReadAsync(string name, JsonObject input, CancellationToken cancel, int most = 400)
     {
         switch (name)
         {
@@ -331,7 +340,7 @@ public sealed partial class AskClaude(Db db, IClaudeChat chat, IGitHub github, I
             {
                 var folder = Js.Truthy(input["folder"]) ? LeadingSlashes().Replace(Js.String(input["folder"]), "") : "";
                 var files = (await FilesAsync(cancel)).Where((f) => f.StartsWith(folder, StringComparison.Ordinal)).ToList();
-                return AskWords.CapText(string.Join("\n", files.Take(400)) + (files.Count > 400 ? $"\n… and {files.Count - 400} more" : ""));
+                return AskWords.CapText(string.Join("\n", files.Take(most)) + (files.Count > most ? $"\n… and {files.Count - most} more" : ""), most > 400 ? most * 100 : 16_000);
             }
             case "read_file":
             {

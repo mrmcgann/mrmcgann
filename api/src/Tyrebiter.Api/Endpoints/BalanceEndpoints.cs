@@ -142,10 +142,12 @@ public static partial class BalanceEndpoints
             if (sheet)
             {
                 var secret = await payments.TopupSheetAsync(charge);
+                if (secret is not null) Early.Journeys.Began("paid", "topup");
                 return secret is null ? Members.Fail("Stripe didn't start the payment. Try again.") : Results.Json(new { topup, clientSecret = secret });
             }
             var sep = back.Contains('?', StringComparison.Ordinal) ? '&' : '?';
             var url = await payments.TopupCheckoutAsync(charge, $"{site.SiteUrl}{back}{sep}topup={charge.TopupId}&session={{CHECKOUT_SESSION_ID}}", $"{site.SiteUrl}{back}");
+            if (url is not null) Early.Journeys.Began("paid", "topup");
             return url is null ? Members.Fail("Stripe didn't start the payment. Try again.") : Results.Json(new { topup, url });
         }
         catch (Stripe.StripeException e) when (e is not StripeNoAnswerException)
@@ -203,12 +205,13 @@ public static partial class BalanceEndpoints
         {
             case "paid":
                 await db.ScalarAsync(Caller.Service, "select saved_card_used($1)::text", [method]);
-                await RecordAsync(db, id, r.IntentId!, total);
+                await RecordAsync(db, id, r.IntentId!, total, atOnce: true);
                 await CardAsync(db, payments, id, r.IntentId!);
                 outbox.Kick(ctx);
                 return Results.Json(new { topup, paid = true });
             case "action":
                 await db.ScalarAsync(Caller.Service, "select saved_card_used($1)::text", [method]);
+                Early.Journeys.Began("paid", "topup");
                 if (app && r.ClientSecret is not null) return Results.Json(new { topup, clientSecret = r.ClientSecret, intentId = r.IntentId, authenticate = true });
                 if (!app && r.Redirect is { } url && url.StartsWith("https://", StringComparison.Ordinal)) return Results.Json(new { topup, redirect = url });
                 break;
@@ -264,12 +267,13 @@ public static partial class BalanceEndpoints
         }
     }
 
-    /// <summary>record_topup(): once per top-up, whoever gets there first (this, the member's return or the webhook).</summary>
-    internal static async Task<bool> RecordAsync(Db db, long topupId, string providerRef, decimal? received)
+    /// <summary>record_topup(): once per top-up, whoever gets there first (this, the member's return or the webhook). `atOnce`: nobody had to go anywhere to pay it (a saved card, AutoPay).</summary>
+    internal static async Task<bool> RecordAsync(Db db, long topupId, string providerRef, decimal? received, bool atOnce = false)
     {
         try
         {
-            await db.ScalarAsync(Caller.Service, "select record_topup($1, $2, $3)::text", [topupId, providerRef, received]);
+            var said = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select record_topup($1, $2, $3)::text", [topupId, providerRef, received]) ?? "null");
+            if (!atOnce && said?["already"] is null && providerRef.StartsWith("pi_", StringComparison.Ordinal)) Early.Journeys.Done("paid", "topup");
             return true;
         }
         catch (PostgresException)

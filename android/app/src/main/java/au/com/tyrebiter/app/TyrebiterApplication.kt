@@ -59,9 +59,13 @@ class TyrebiterApplication : Application(), SingletonImageLoader.Factory {
     /** The 360° spins taken with this device that haven't been sent yet (build 17). */
     val spins by lazy { SpinWork(this) }
     val member by lazy { MemberSession(api, alerts, BuildConfig.VERSION_NAME) }
+    /** Tells us when the app crashes, or stops answering (build 28). */
+    val crashes by lazy { CrashWatch(this, BuildConfig.SITE_URL, BuildConfig.VERSION_NAME) }
 
     override fun onCreate() {
         super.onCreate()
+        // before anything that could (and never somebody's own build, which talks to the real site)
+        if (!BuildConfig.DEBUG) crashes.start()
         Push.start(this)
         // the device's own word that its network has come or gone
         runCatching {

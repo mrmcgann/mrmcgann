@@ -3,7 +3,7 @@ import { scrub } from "./errorTrack.ts";
 import { OUTSIDE } from "./outside.ts";
 import { STATUS_SITE_TIMES, statusHost } from "./statusWords.ts";
 import { UPDATE_LIMITS } from "./updateWords.ts";
-import { WATCH_LIMITS } from "./watchLimits.ts";
+import { WATCH_LIMITS, WATCH_MINUTE } from "./watchLimits.ts";
 
 // The site health rules: given the database's measurements, the setup and the latest self-test, decide what's
 // fine, what to watch and what's broken, in plain English with what to do about it. Pure (no Node or Next
@@ -1140,35 +1140,59 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
           detail: "Members can see what's happening there even when the site is down." });
   }
 
-  // ---- The outside watcher (docs/legal-basis.md section 57): GitHub checks the site every 5 minutes from outside Google
-  // Cloud and checks in each time (the mark 'watcher', watch_check_in()); when nothing inside can text anyone, it texts
-  // whoever's on call itself. Nothing shows until it has checked in once, unless the live API is waiting for it. The
-  // website failing from outside while the API answers is a failure here, so On call pages about it (the watcher
-  // leaves that to us); not checking in for 2 hours, or having nothing to text with or nobody to text, a warning.
+  // ---- The outside watchers (docs/legal-basis.md sections 57 and 133): GitHub's looks at the site every 5 minutes at best, and Cloudflare's
+  // every minute, each checking in as it does (the mark 'watcher', watch_check_in(); what each said last is its 'seen'). When nothing inside can
+  // text anyone, they text whoever's on call themselves. Nothing shows until one has checked in, unless the live API is waiting for it. The
+  // website failing from outside while the API answers is a failure here, so On call pages about it (they leave that to us): Cloudflare's says so
+  // while it's looking. One of them having stopped, or having nothing to text with or nobody to text, is a warning.
   const watcher = s.marks?.watcher;
   const watchedAt = watcher?.at ? new Date(watcher.at).getTime() : NaN;
   if (!Number.isNaN(watchedAt)) {
-    const AREA_WATCH = "On call";
     const v = watcher?.value || {};
     const age = now - watchedAt;
-    const failing = Array.isArray(v.failing) ? v.failing : [];
     const people = typeof v.people === "number" && Number.isFinite(v.people) ? v.people : 0;
-    add(!(age <= WATCH_LIMITS.silent * MIN)
-      ? { key: "oncall.watcher", area: AREA_WATCH, status: "warn", title: `Nothing has watched the site from outside for ${ago(age)}`,
-          detail: "GitHub checks it every 5 minutes and checks in here each time, so it has stopped, or it can't get in.",
-          fix: "In GitHub: Actions → Watch from outside. If it's switched off, switch it on (GitHub switches off scheduled jobs in a public repository after 60 days without changes). If its runs fail, their logs say why." }
-      : failing.includes("web") && age <= WATCH_LIMITS.fresh * MIN
-      ? { key: "oncall.watcher", area: AREA_WATCH, status: "fail", title: "The website can't be reached from outside",
-          detail: "GitHub couldn't load it through Fastly, though the API answered.",
-          fix: "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it." }
-      : v.key !== true
-      ? { key: "oncall.watcher", area: AREA_WATCH, status: "warn", title: "The outside watcher can't text anyone",
-          detail: "The Twilio key isn't in GitHub's secrets, so if the whole site goes down, nobody is texted.", fix: "Add it (infra/README.md, step 14)." }
-      : !(people > 0)
-      ? { key: "oncall.watcher", area: AREA_WATCH, status: "warn", title: "The outside watcher has nobody to text",
-          detail: "Nobody on the team has a checked mobile.", fix: "Check your mobile in My Tyrebiter, then go on call in Admin → On call." }
-      : { key: "oncall.watcher", area: AREA_WATCH, status: "ok", title: "GitHub watches the site from outside",
-          detail: `It last checked ${ago(age)} ago. If nothing inside the site can text anyone, it texts whoever's on call.` });
+    const seen: Record<string, { at?: string; key?: boolean; down?: number; met?: boolean | null }> = v.seen && typeof v.seen === "object" && !Array.isArray(v.seen)
+      ? v.seen as Record<string, { at?: string; key?: boolean; down?: number; met?: boolean | null }> : { github: { at: watcher?.at, key: v.key === true, down: Array.isArray(v.failing) && v.failing.includes("web") ? 1 : 0 } };
+    const look = (who: string) => {
+      const x = seen[who], at = typeof x?.at === "string" ? new Date(x.at).getTime() : NaN;
+      return Number.isNaN(at) ? null : { age: now - at, key: x!.key === true, down: typeof x!.down === "number" ? x!.down : 0, met: x!.met !== false };
+    };
+    const hub = look("github"), minute = look("cloudflare");
+    const hubOn = hub !== null && hub.age <= WATCH_LIMITS.silent * MIN, minuteOn = minute !== null && minute.age <= WATCH_MINUTE.silent * MIN;
+    const looking = minute !== null && minute.age <= WATCH_MINUTE.fresh * MIN;
+    const failing = looking ? minute.down >= 2 : hub !== null && hub.age <= WATCH_LIMITS.fresh * MIN && hub.down >= 1;
+    const watch = (status: Status, title: string, detail: string, fix?: string) => add({ key: "oncall.watcher", area: "On call", status, title, detail, ...(fix ? { fix } : {}) });
+    if (!hubOn && !minuteOn)
+      watch("warn", `Nothing has watched the site from outside for ${ago(age)}`,
+        minute ? "Cloudflare's looks every minute and GitHub's every 5, and each checks in here as it does, so they've both stopped, or they can't get in."
+          : "GitHub checks it every 5 minutes and checks in here each time, so it has stopped, or it can't get in.",
+        "In GitHub: Actions → Watch from outside. If it's switched off, switch it on (GitHub switches off scheduled jobs in a public repository after 60 days without changes). If its runs fail, their logs say why.");
+    else if (failing)
+      watch("fail", "The website can't be reached from outside",
+        `${looking ? "Cloudflare" : "GitHub"} couldn't load it through Fastly, though the API answered.`,
+        "Look at the website's service in Cloud Run (tyrebiter-web), and at Fastly's status for it.");
+    else if (!(hubOn && hub.key) && !(minuteOn && minute.key))
+      watch("warn", "The outside watcher can't text anyone",
+        `${hub?.key ? "Cloudflare's has no Twilio key, and GitHub's has stopped" : "The Twilio key isn't in GitHub's secrets"}, so if the whole site goes down, nobody is texted.`, "Add it (infra/README.md, step 14).");
+    else if (!(people > 0))
+      watch("warn", "The outside watcher has nobody to text", "Nobody on the team has a checked mobile.", "Check your mobile in My Tyrebiter, then go on call in Admin → On call.");
+    else if (minute && !minuteOn)
+      watch("warn", `Cloudflare's watcher hasn't looked for ${ago(minute.age)}`, "GitHub's is still watching, every 5 minutes at best, so a text about the whole site being down would take longer to come.",
+        "In Cloudflare: Workers → tyrebiter-watcher, whose logs say why. Or put it up again: in GitHub, Actions → Watcher at Cloudflare (infra/README.md, step 31).");
+    else if (minute && !minute.key)
+      watch("warn", "Cloudflare's watcher can't text anyone", "It has no Twilio key of its own, so GitHub's does the texting, which takes longer.", "Add it (infra/README.md, step 31).");
+    else if (minute && !hubOn)
+      watch("warn", hub ? `GitHub's watcher hasn't run for ${ago(hub.age)}` : "GitHub's watcher hasn't checked in yet",
+        "Cloudflare's is still watching, every minute. GitHub's keeps the record of what happened, and does the texting if Cloudflare's stops.",
+        "In GitHub: Actions → Watch from outside. If it's switched off, switch it on (GitHub switches off scheduled jobs in a public repository after 60 days without changes). If its runs fail, their logs say why.");
+    else if (minute && !hub!.met)
+      watch("warn", "The two watchers outside can't find each other", "GitHub's doesn't know where Cloudflare's is, so if the whole site went down they'd each text, and neither would know who's on it.",
+        "Put its address in the repository's Actions variable WATCH_WORKER (infra/README.md, step 31).");
+    else if (minute)
+      watch("ok", "The site's watched from outside, every minute",
+        `Cloudflare last checked ${ago(minute.age)} ago, and GitHub, its backup, ${ago(hub!.age)} ago. If nothing inside the site can text anyone, they text whoever's on call.`);
+    else
+      watch("ok", "GitHub watches the site from outside", `It last checked ${ago(age)} ago. If nothing inside the site can text anyone, it texts whoever's on call.`);
   } else if (setup.watch === true && setup.production) {
     add({ key: "oncall.watcher", area: "On call", status: "warn", title: "Nothing's watching the site from outside yet",
       detail: "If the whole site goes down, nothing inside it can text anyone.", fix: "Switch on GitHub's watcher (infra/README.md, step 14)." });

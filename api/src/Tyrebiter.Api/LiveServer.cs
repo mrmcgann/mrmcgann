@@ -68,6 +68,9 @@ public static class LiveServer
     public static void AddHub(IServiceCollection services, IConfiguration config)
     {
         services.Configure<PriceOptions>(config.GetSection("Prices"));
+        // (whether our team's turned it off in a hurry)
+        services.AddSingleton<Early.Switches>();
+        services.AddHostedService((sp) => sp.GetRequiredService<Early.Switches>());
         services.AddSingleton<LiveHub>();
         services.AddHostedService((sp) => sp.GetRequiredService<LiveHub>());
     }

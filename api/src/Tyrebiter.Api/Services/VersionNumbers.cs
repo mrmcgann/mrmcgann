@@ -51,13 +51,14 @@ public sealed partial class VersionNumbers(DbPools pools, IConfiguration config,
 
     private Slot At(long at, string service, string version) => slots.GetOrAdd((at / 10 * 10, service, version), static (_) => new Slot());
 
-    /// <summary>Our own looking isn't people: the health checks, the clock, the watchers, what the servers tell each other, a version being tried.</summary>
+    /// <summary>Our own looking isn't people: the health checks, the clock, the watchers, our own rounds, what the servers tell each other, a version being tried.</summary>
     internal static bool Ours(HttpContext ctx)
     {
         var p = ctx.Request.Path;
         if (p.StartsWithSegments("/healthz") || p.StartsWithSegments("/api/cron") || p.StartsWithSegments("/api/health") || p.StartsWithSegments("/api/watcher") || p.StartsWithSegments("/api/errors") || p.StartsWithSegments("/api/numbers")) return true;
         var agent = ctx.Request.Headers.UserAgent.ToString();
-        return agent.StartsWith(UpdaterAgent, StringComparison.Ordinal) || agent.StartsWith(WarmupAgent, StringComparison.Ordinal) || agent.StartsWith(Cities.CityServers.Agent, StringComparison.Ordinal);
+        return agent.StartsWith(UpdaterAgent, StringComparison.Ordinal) || agent.StartsWith(WarmupAgent, StringComparison.Ordinal) || agent.StartsWith(Cities.CityServers.Agent, StringComparison.Ordinal)
+            || agent.StartsWith(Early.Rounds.Agent, StringComparison.Ordinal) || agent.StartsWith(Health.Agent, StringComparison.Ordinal);
     }
 
     /// <summary>Counts each answer once it's been given.</summary>
@@ -70,7 +71,8 @@ public sealed partial class VersionNumbers(DbPools pools, IConfiguration config,
         if (waits != live || Ours(ctx)) return;
         var slot = At(DateTimeOffset.UtcNow.ToUnixTimeSeconds(), live ? "live" : "api", Version);
         Interlocked.Increment(ref slot.Asked);
-        if (ctx.Response.StatusCode >= 500) Interlocked.Increment(ref slot.Failed);
+        // (one of ours that's said politely is ours all the same)
+        if (Early.Journeys.StatusOf(ctx) >= 500) Interlocked.Increment(ref slot.Failed);
         // (nor does one whose asker went away first)
         else if (!waits && !ctx.RequestAborted.IsCancellationRequested) Interlocked.Increment(ref slot.Times[Answers.SlotOf(Stopwatch.GetElapsedTime(from).TotalMilliseconds)]);
     }

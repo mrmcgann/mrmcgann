@@ -64,6 +64,7 @@ public static partial class AdminEndpoints
         MapOnCall(app);
         MapUpdates(app);
         MapCities(app);
+        MapEarly(app);
         MapAds(app);
         MapStaff(app);
         MapChats(app);
@@ -455,6 +456,10 @@ public static partial class AdminEndpoints
                 // ---- The backup city: everyone moved to it, or not after all (migration 179; AdminEndpoints.Cities.cs) ----
                 case "city-move" or "city-cancel":
                     return await CityActionAsync(ctx, db, who, action, b);
+
+                // ---- Early warning: the dates we keep, a part turned off in a hurry, and why something went wrong (migration 180; AdminEndpoints.Early.cs) ----
+                case "kept-date" or "switch" or "cause-again" or "cause-verdict":
+                    return await EarlyActionAsync(ctx, db, who, action, b);
 
                 // ---- The Staff page: adding someone, their roles, taking access away, confirming it (migration 128; AdminEndpoints.Staff.cs) ----
                 case "staff-add" or "staff-roles" or "staff-remove" or "staff-confirm":

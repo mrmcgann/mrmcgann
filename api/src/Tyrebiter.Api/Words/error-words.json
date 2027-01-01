@@ -470,6 +470,12 @@
     "punct": true,
     "trim": true
    },
+   "early": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "end_bids": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",
@@ -868,7 +874,7 @@
    },
    "sale_early": {
     "bare": "Something went wrong. Please try again.",
-    "empty": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
     "punct": true,
     "trim": true
    },

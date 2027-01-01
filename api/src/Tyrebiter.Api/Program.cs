@@ -12,6 +12,7 @@ using Tyrebiter.Api;
 using Tyrebiter.Api.Backups;
 using Tyrebiter.Api.Cities;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Early;
 using Tyrebiter.Api.Endpoints;
 using Tyrebiter.Api.Maps;
 using Tyrebiter.Api.Search;
@@ -61,6 +62,7 @@ if (args is ["draw-check"])
 }
 
 var builder = WebApplication.CreateBuilder(args);
+CloudLines.Use(builder.Logging);
 builder.WebHost.ConfigureKestrel((o) =>
 {
     // The server never names itself in its answers (the reference site's don't either).
@@ -99,6 +101,9 @@ builder.Services.AddHostedService<DbPulse>();
 // what this version answers, which a new one is held to as it goes up (Services/VersionNumbers.cs, migration 178)
 builder.Services.AddSingleton<VersionNumbers>();
 builder.Services.AddHostedService((sp) => sp.GetRequiredService<VersionNumbers>());
+// what people do here and whether it works, minute by minute (Early/Journeys.cs, migration 180)
+builder.Services.AddSingleton<Tyrebiter.Api.Early.Journeys>();
+builder.Services.AddHostedService((sp) => sp.GetRequiredService<Tyrebiter.Api.Early.Journeys>());
 builder.Services.AddMemoryCache((o) => o.SizeLimit = Math.Clamp(config.GetValue("Cache:Megabytes", 192), 16, 8192) * 1024L * 1024L);
 builder.Services.AddSingleton<PublicCache>();
 builder.Services.Configure<SiteOptions>(config.GetSection("Site"));
@@ -270,7 +275,7 @@ builder.Services.AddSingleton<SeoEngine>();
 var anthropicKey = Set(config["Anthropic:ApiKey"]);
 builder.Services.AddSingleton<ISummaryWriter>((sp) => anthropicKey.Length > 0
     ? new AnthropicSummary(sp.GetRequiredService<IHttpClientFactory>().CreateClient("outside"), anthropicKey,
-        config["Insights:AiModel"] is { Length: > 0 } model ? model : "claude-haiku-4-5-20251001")
+        config["Insights:AiModel"] is { Length: > 0 } model ? model : AnthropicSummary.DefaultModel)
     : new NoSummary());
 builder.Services.AddSingleton<Insights>();
 builder.Services.AddSingleton<Health>();
@@ -283,7 +288,8 @@ builder.Services.Configure<AskOptions>((o) =>
     if (config["Anthropic:AskModel"] is { Length: > 0 } model) o.Model = model;
     if (config["Anthropic:BaseUrl"] is { Length: > 0 } url) o.BaseUrl = url;
 });
-builder.Services.AddHttpClient("claude", (c) => c.Timeout = TimeSpan.FromSeconds(90));
+// (each call says how long it'll wait: Services/AskClaude.cs)
+builder.Services.AddHttpClient("claude", (c) => c.Timeout = TimeSpan.FromSeconds(240));
 builder.Services.AddSingleton<IClaudeChat>((sp) => anthropicKey.Length > 0
     ? new AnthropicChat(sp.GetRequiredService<IHttpClientFactory>().CreateClient("claude"), anthropicKey, sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AskOptions>>())
     : new NoClaudeChat());
@@ -488,6 +494,8 @@ builder.Services.AddSingleton<ISignIn>((sp) => ownSignIn ? sp.GetRequiredService
     : !string.IsNullOrEmpty(supabaseUrl) && !string.IsNullOrEmpty(supabaseKey)
         ? new SupabaseSignIn(sp.GetRequiredService<IHttpClientFactory>().CreateClient("signin"), supabaseUrl, supabaseKey, sp.GetRequiredService<ILogger<SupabaseSignIn>>())
         : new NoSignIn());
+// early warning (migration 180; CLAUDE.md, "Early warning"): our own rounds, what's going to run out, and why something's gone wrong
+builder.Services.AddEarlyWarning(config);
 builder.Services.ConfigureHttpJsonOptions((o) => o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 
 // Members' sign-in tokens: an app's "Authorization: Bearer …", or the website's own cookie (tb_access, set by /api/auth).
@@ -567,6 +575,7 @@ builder.Services.AddRateLimiter((o) =>
 var app = builder.Build();
 ErrorReports.Attach(app.Services);
 app.Use(app.Services.GetRequiredService<VersionNumbers>().CountAsync);
+app.Use(app.Services.GetRequiredService<Tyrebiter.Api.Early.Journeys>().CountAsync);
 // whether people could bid, minute by minute (Services/SiteMinutes.cs): every request but our own clock's and watchers'
 var kept = app.Services.GetRequiredService<SiteMinutes>();
 app.Use(async (ctx, next) =>
@@ -596,6 +605,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
             return;
         }
         var status = failed?.Error is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError;
+        ErrorReports.Told(failed?.Error);
         if (failed is not null && status == StatusCodes.Status500InternalServerError && !ctx.RequestAborted.IsCancellationRequested)
             ErrorReports.Later(new ErrorReport("server", failed.Error.GetType().Name, failed.Error.Message, failed.Error.StackTrace, failed.Path, null,
                 new Dictionary<string, System.Text.Json.Nodes.JsonNode?> { ["method"] = ctx.Request.Method, ["type"] = "route" }));

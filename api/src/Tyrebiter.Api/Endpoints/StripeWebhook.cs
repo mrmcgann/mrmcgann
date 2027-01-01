@@ -152,13 +152,13 @@ public static class StripeWebhook
         if (M("kind") == "listing_fee" && M("lot_id") is { } lot && M("seller_id") is { } seller && Guid.TryParse(seller, out var sellerId))
         {
             var lotId = Js.Id(Js.StringToNumber(lot));
-            var recorded = await fees.RecordAsync(lotId, sellerId, received, intent, Plans.FromMeta(M("plan")));
+            var recorded = await fees.RecordAsync(lotId, sellerId, received, intent, Plans.FromMeta(M("plan")), atOnce: M("saved_card") is not null);
             if (recorded.Ok && lotId is { } id) await fees.PublishAsync(id, sellerId);
         }
         // a top-up to the balance (migration 50): recorded once, whether this or the member's return comes first
         if (M("kind") == "topup" && M("topup_id") is { } topup && Js.Id(Js.StringToNumber(topup)) is { } topupId)
         {
-            await BalanceEndpoints.RecordAsync(db, topupId, intent, received);
+            await BalanceEndpoints.RecordAsync(db, topupId, intent, received, atOnce: M("saved_card") is not null || M("autopay") is not null);
             if (payments is not null) await BalanceEndpoints.CardAsync(db, payments, topupId, intent);
             // an AutoPay charge's top-up (migration 133): the week's charge is paid too
             if (M("autopay") is not null) await AutoPay.StripeSaidAsync(db, meta, intent, "paid", null);

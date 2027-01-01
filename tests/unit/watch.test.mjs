@@ -261,7 +261,7 @@ const gsm = /^[A-Za-z0-9 @£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæ
 const sample = { again: false, first: false, since: at(0), what: 'database', backup: 'Ben Ng', paged: 'Pia Low', ago: '12 minutes', downFor: '45 minutes' };
 const bodies = [1, 2, 3, 4].flatMap((n) => [null, '4821'].flatMap((code) => [WATCH_TEXTS.page(n, { ...sample, code }), WATCH_TEXTS.page(n, { ...sample, first: true, again: true, backup: null, code })]))
   .concat([WATCH_TEXTS.ack('rory-m', at(0)), WATCH_TEXTS.ack('Pia Low', at(0), 'text'), WATCH_TEXTS.again('web', '5 minutes', 'rory-m'), WATCH_TEXTS.back('35 minutes'),
-    WATCH_TEXTS.handed('35 minutes'), WATCH_TEXTS.test, WATCH_TEXTS.nudge('4821')]);
+    WATCH_TEXTS.handed('35 minutes'), WATCH_TEXTS.test('github'), WATCH_TEXTS.test('cloudflare'), WATCH_TEXTS.nudge('4821')]);
 const long = 'https://github.com/mrmcgann/mrmcgann/issues/1234';
 ok('texts: plain characters a text message carries (no curly quotes or dashes)', bodies.every((b) => gsm.test(b.replace(ISSUE_LINK, long))), bodies.find((b) => !gsm.test(b.replace(ISSUE_LINK, long))));
 ok('texts: two text messages at most', bodies.every((b) => b.replace(ISSUE_LINK, long).length <= 306), Math.max(...bodies.map((b) => b.replace(ISSUE_LINK, long).length)));
@@ -368,7 +368,7 @@ ok('back up: the next check-in tells the site about the round', report.last === 
 code = await step(50, { twilio: 401 }, { ...env, TEST: 'true' });
 ok("a test text: when Twilio won't, the run fails (GitHub tells whoever's watching)", code === 1 && logs.some((l) => l.startsWith("The test text didn't go: Twilio said 401 (error 20003)")));
 code = await step(55, { twilio: 201 }, { ...env, TEST: 'true' });
-ok('a test text: to the person on call', code === 0 && texts().length === 1 && texts()[0].To === '+61491570201' && texts()[0].Body === WATCH_TEXTS.test);
+ok('a test text: to the person on call', code === 0 && texts().length === 1 && texts()[0].To === '+61491570201' && texts()[0].Body === WATCH_TEXTS.test('github'));
 code = await step(60, { api: 'unreachable', web: 'down', net: false });
 ok("GitHub's own network down: the check doesn't count", code === 0 && outputs.includes('save=false') && logs.some((l) => l.startsWith("GitHub's runner couldn't reach")));
 // replying to the text (register section 58): texts from the on-call number ask for the round's code, and the replies are

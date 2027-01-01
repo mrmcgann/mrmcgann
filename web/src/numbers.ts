@@ -8,8 +8,26 @@ export const WITHIN = [25, 50, 100, 200, 400, 800, 1600, 3200, 6400];
 
 interface Slot { asked: number; failed: number; times: number[] }
 
+/** What kind of page it is, and the website's own files (its scripts and styles): what people do here is counted by these too, minute by minute (the API's Early/Journeys.cs). */
+export type Kind = 'home' | 'search' | 'listing' | 'member' | 'rest' | 'files';
+
+/** Slower than this is a slow page, and longer than the other is as good as none (the API's JourneyList and JourneyRules.CrawlMs). */
+export const SLOW_PAGE = 1_600;
+export const CRAWLING = 3_200;
+
+const KINDS: [RegExp, Kind][] = [
+  [/^\/$/, 'home'],
+  [/^\/(?:auctions|for-sale)(?:\/|$)/, 'search'],
+  [/^\/lot\//, 'listing'],
+];
+
+export const kindOf = (path: string, mine: boolean): Kind => (mine ? 'member' : KINDS.find(([at]) => at.test(path))?.[1] ?? 'rest');
+
+interface Pages { asked: number; missing: number; failed: number; slow: number; crawl: number; ms: number }
+
 export class Numbers {
   private slots = new Map<number, Slot>();
+  private pages = new Map<string, Pages>();
   /** Whether this server's been told to stop. */
   told = false;
   private readonly id = crypto.randomUUID();
@@ -24,11 +42,35 @@ export class Numbers {
   }
 
   /** A page that's been sent. `ms`: how long it took to draw, or null for one that didn't have to be (it was drawn a moment ago). */
-  count(status: number, ms: number | null) {
+  count(status: number, ms: number | null, kind: Kind = 'rest') {
     const s = this.at(Math.floor(this.now() / 10_000) * 10);
     s.asked += 1;
     if (status >= 500) s.failed += 1;
     else if (ms != null) s.times[this.slot(ms)] += 1;
+    const p = this.page(Math.floor(this.now() / 60_000) * 60, kind);
+    p.asked += 1;
+    if (status >= 500) p.failed += 1;
+    else {
+      if (status >= 400) p.missing += 1;
+      if ((ms ?? 0) > SLOW_PAGE) p.slow += 1;
+      if ((ms ?? 0) > CRAWLING) p.crawl += 1;
+      p.ms += Math.round(ms ?? 0);
+    }
+  }
+
+  /** One of the website's own files that couldn't be given: a page that's missing its scripts looks right and does nothing. */
+  file(status: number) {
+    const p = this.page(Math.floor(this.now() / 60_000) * 60, 'files');
+    p.asked += 1;
+    if (status >= 500) p.failed += 1;
+    else p.missing += 1;
+  }
+
+  private page(minute: number, kind: string): Pages {
+    const key = `${minute} ${kind}`;
+    let p = this.pages.get(key);
+    if (!p) this.pages.set(key, (p = { asked: 0, missing: 0, failed: 0, slow: 0, crawl: 0, ms: 0 }));
+    return p;
   }
 
   private slot(ms: number) {
@@ -44,10 +86,12 @@ export class Numbers {
 
   /** Sends what's been counted since the last time, and that it's still here, waiting so long for an answer. What couldn't be sent goes with the next. */
   async save(ms = 4_000): Promise<void> {
-    const taken = this.slots;
+    const taken = this.slots, pages = this.pages;
     this.slots = new Map();
+    this.pages = new Map();
     try {
-      await this.send(JSON.stringify({ id: this.id, version: this.version, told: this.told, slots: [...taken].map(([at, s]) => ({ at, ...s })) }), ms);
+      await this.send(JSON.stringify({ id: this.id, version: this.version, told: this.told, slots: [...taken].map(([at, s]) => ({ at, ...s })),
+        pages: [...pages].map(([key, p]) => ({ at: Number(key.split(' ')[0]), part: key.split(' ')[1], ...p })) }), ms);
     } catch {
       // (an hour's worth at most: nobody asks about longer ago)
       const least = this.now() / 1000 - 3600;
@@ -57,6 +101,12 @@ export class Numbers {
         s.asked += was.asked;
         s.failed += was.failed;
         was.times.forEach((n, i) => { s.times[i] += n; });
+      }
+      for (const [key, was] of pages) {
+        const [minute, kind] = key.split(' ');
+        if (Number(minute) < least) continue;
+        const p = this.page(Number(minute), kind);
+        for (const k of Object.keys(was) as (keyof Pages)[]) p[k] += was[k];
       }
     }
   }

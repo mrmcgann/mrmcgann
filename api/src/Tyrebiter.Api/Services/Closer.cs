@@ -26,7 +26,7 @@ public sealed class CloserOptions
 /// that's been missed.
 /// </para>
 /// </summary>
-public sealed class Closer(Db db, Sales sales, Sender sender, HealthMarks marks, IOptions<CloserOptions> options, ErrorReports reports, ILogger<Closer> log) : BackgroundService
+public sealed class Closer(Db db, Sales sales, Sender sender, HealthMarks marks, IOptions<CloserOptions> options, ErrorReports reports, Early.Switches switches, ILogger<Closer> log) : BackgroundService
 {
     /// <summary>How long it goes without looking again at when the next one's due (our team can bring one forward).</summary>
     private const int LongestMs = 10_000;
@@ -69,6 +69,8 @@ public sealed class Closer(Db db, Sales sales, Sender sender, HealthMarks marks,
     {
         // (Site health hears that somebody's here, once a minute)
         await marks.MarkAsync("closer");
+        // (our team's left it to the clock, once a minute)
+        if (switches.Off("closer")) return 2_000;
         var due = await db.ScalarAsync(Caller.Service, "select close_wait()::text", ct: CancellationToken.None);
         if (due is null) return LongestMs;
         var wait = int.Parse(due, CultureInfo.InvariantCulture);

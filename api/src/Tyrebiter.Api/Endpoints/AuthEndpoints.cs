@@ -185,6 +185,7 @@ public static partial class AuthEndpoints
 
     private static IResult Refused(HttpContext ctx, IHostEnvironment env, SignInRefusedException e)
     {
+        Early.Journeys.TurnedAway(e.Reason);
         var (status, code) = e.Reason switch
         {
             "tooMany" => (StatusCodes.Status429TooManyRequests, null),

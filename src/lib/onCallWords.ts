@@ -92,7 +92,7 @@ export const ONCALL_PAGE = {
   how: (l: typeof ONCALL_LIMITS = ONCALL_LIMITS) => [
     "Site health checks the site every minute. When a check fails, it's a problem, and the person on call gets a text and an email straight away.",
     `If nobody says they're on it within ${l.escalate} minutes, it goes to the backup, and ${l.escalate} minutes after that to everyone on the team. Everyone is texted again every ${l.repeat} minutes, ${l.repeats} more times.`,
-    "Say you're on it and the paging stops. Something else that breaks while you're on it comes to you (and to the person on call).",
+    "Say you're on it and the paging stops. For an hour after that, anything else that breaks, and the same thing breaking again, comes to you (and to the person on call). After that it's told from the start, like any new problem: whoever's on one thing may not hear of another.",
     `When nothing's failing, it's fixed, and everyone who was told hears by email. If it fails again within ${l.reopen} minutes, it's the same problem again.`,
     "Nobody on call: everyone on the team is texted straight away. The database itself not answering is emailed straight from the site instead.",
   ],
@@ -139,7 +139,7 @@ export function incidentEventLine(e: IncidentEvent): string {
       : e.me ? "You said you're on it" : `${who} said they're on it`;
     case "page": return e.note === "repeat" ? `${told(e)} ${who} again` : `${told(e)} ${who} (${PAGE_LEVELS[e.level ?? 3] ?? "everyone"})`;
     case "told": {
-      const what = e.note === "ack" ? "someone's on it" : e.note === "also" ? "something else is failing" : e.note === "again" ? "it's failing again" : e.note === "fixed" ? "it's fixed" : "";
+      const what = e.note === "ack" ? "someone's on it" : e.note === "also" ? "something else is failing" : e.note === "again" ? "it's failing again" : e.note === "fixed" ? "it's fixed" : e.note === "cause" ? "why it might have happened" : "";
       return `${told(e)} ${who}${what ? `: ${what}` : ""}`;
     }
   }

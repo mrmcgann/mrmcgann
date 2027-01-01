@@ -111,5 +111,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public async Task InitializeAsync() => await Database.InitializeAsync();
 
+    /// <summary>What the tests before this one asked for, written down now rather than part way through the next (the counts go down every 10 seconds).</summary>
+    public async Task SettleAsync() => await Services.GetRequiredService<Early.Journeys>().SaveAsync();
+
     async Task IAsyncLifetime.DisposeAsync() => await base.DisposeAsync();
 }

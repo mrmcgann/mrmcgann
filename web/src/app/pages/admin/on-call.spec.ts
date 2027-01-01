@@ -72,6 +72,24 @@ describe('On call (migration 101)', () => {
     expect(r.q('oncall-notice')!.textContent).toContain('the paging has stopped');
   });
 
+  it('says why it might have happened as soon as that is worked out, and asks again until it is (migration 180)', async () => {
+    const cause = {
+      id: 3, incident: 12, round: 1, look: 1, status: 'done', began_from: '2026-12-22T14:58:00Z', began_to: '2026-12-22T14:58:00Z', timeline: [{ at: '2026-12-22T14:58:00Z', kind: 'began', words: 'It began.' }], suspects: [],
+      model: 'rules', cost: null, sure: 'possible', cause: 'Olive Owner changed the auction settings.', because: [], first: ['Put the setting back.'], words: null, took_ms: 300, ended_at: '2026-12-22T15:00:20Z', verdict: null,
+    };
+    const { q, posted, settle, asked } = await open(page({ open: { ...incident(), cause } }));
+    expect(q('cause-sure')!.textContent).toBe('This might have done it');
+    expect(q('cause-said')!.textContent).toBe('Olive Owner changed the auction settings.');
+    q('cause-right-open')!.querySelector('button')!.click();
+    await settle();
+    expect(posted).toEqual([{ path: '/api/admin/cause-verdict', body: { causeId: 3, verdict: 'right' } }]);
+    // the page is asked for again once it's been said
+    expect(asked.filter((a) => a === '/api/admin/on-call')).toHaveLength(2);
+    TestBed.resetTestingModule();
+    const without = await open(page());
+    expect(without.q('likely-cause')).toBeNull();
+  });
+
   it("says who's on call now and the backup, the rota with ending and deleting, and adds a shift in Brisbane time", async () => {
     const r = await open(page());
     expect(r.q('oncall-primary')!.textContent).toContain('On call: Pia Oncall (you)');
@@ -130,7 +148,7 @@ describe('On call (migration 101)', () => {
       round: null, run_url: 'https://github.com/mrmcgann/mrmcgann/actions/runs/9',
       last: { since: '2026-12-20T17:00:00Z', to: '2026-12-20T17:35:00Z', what: 'unreachable', texted: ['Pia Oncall', 'Ben Backup'], ack: 'rory-m', issue_url: 'https://github.com/mrmcgann/mrmcgann/issues/12' } } } }));
     expect(r.q('oncall-watcher-off')).toBeNull();
-    expect(r.q('oncall-watcher-checked')!.textContent!.trim()).toBe(`${WATCH_CARD.checked('4 minutes')} ${WATCH_CARD.sawWeb}`);
+    expect(r.q('oncall-watcher-checked')!.textContent!.trim()).toBe(`${WATCH_CARD.checked('GitHub', '4 minutes')} ${WATCH_CARD.sawWeb}`);
     expect(r.q('oncall-watcher-texts')!.textContent).toBe(WATCH_CARD.people(3));
     const last = r.q('oncall-watcher-last')!;
     expect(last.textContent!.replace(/\s+/g, ' ').trim()).toBe(`${WATCH_CARD.lastTitle}: Mon 21 Dec, 3:00 am to Mon 21 Dec, 3:35 am (35 minutes). It texted Pia Oncall and Ben Backup. rory-m said they were on it. ${WATCH_CARD.record}`);
@@ -140,12 +158,25 @@ describe('On call (migration 101)', () => {
     TestBed.resetTestingModule();
     r = await open(page({ watcher: { set: true, at: '2026-12-22T15:04:00Z', value: { saw: { api: 'clock', web: 'ok' }, failing: [], key: false, people: 2,
       round: { since: '2026-12-22T14:50:00Z', what: 'clock', level: 1, texted: ['Pia Oncall'], ack: null, issue_url: null }, last: null, run_url: null } } }));
-    expect(r.q('oncall-watcher-checked')!.textContent!.trim()).toBe(`${WATCH_CARD.checked('a minute')} ${WATCH_CARD.sawOk}`);
+    expect(r.q('oncall-watcher-checked')!.textContent!.trim()).toBe(`${WATCH_CARD.checked('GitHub', 'a minute')} ${WATCH_CARD.sawOk}`);
     expect(r.q('oncall-watcher-texts')!.textContent).toBe(WATCH_CARD.cantKey);
     expect(r.q('oncall-watcher-paging')!.textContent).toBe("It's texting the team now: Tyrebiter's checks have stopped running, since Wed 23 Dec, 12:50 am.");
     expect(r.q('oncall-watcher-last')).toBeNull();
     expect(r.q('oncall-watcher-run')).toBeNull();
     expect(r.q('oncall-watcher-replies')).toBeNull();
+  });
+
+  it('says when each of the two last looked, and which one is still to be set up (migration 180)', async () => {
+    const mark = { saw: { api: 'ok', web: 'ok' }, failing: [], key: true, people: 3, round: null, last: null, run_url: null };
+    let r = await open(page({ watcher: { set: true, at: '2026-12-22T15:04:00Z', value: { ...mark, seen: { github: { at: '2026-12-22T15:01:00Z', key: true }, cloudflare: { at: '2026-12-22T15:04:00Z', key: true } } } } }));
+    expect(r.q('oncall-watcher-checked')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(`${WATCH_CARD.checked('Cloudflare', 'a minute')} ${WATCH_CARD.checked('GitHub', '4 minutes')} ${WATCH_CARD.sawOk}`);
+    expect(r.q('oncall-watcher-one')).toBeNull();
+    TestBed.resetTestingModule();
+    r = await open(page({ watcher: { set: true, at: '2026-12-22T15:04:00Z', value: { ...mark, seen: { github: { at: '2026-12-22T15:04:00Z', key: true } } } } }));
+    expect(r.q('oncall-watcher-one')!.textContent).toBe(WATCH_CARD.hubOnly);
+    TestBed.resetTestingModule();
+    r = await open(page({ watcher: { set: true, at: '2026-12-22T15:04:00Z', value: { ...mark, seen: { cloudflare: { at: '2026-12-22T15:04:00Z', key: true } } } } }));
+    expect(r.q('oncall-watcher-one')!.textContent).toBe(WATCH_CARD.minuteOnly);
   });
 
   it('says whoever was texted can reply to say they\'re on it, and who did (migration 103)', async () => {

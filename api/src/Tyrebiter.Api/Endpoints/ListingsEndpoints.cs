@@ -377,7 +377,7 @@ public static partial class ListingsEndpoints
             }
             catch (PostgresException e)
             {
-                return Members.Fail(ErrorWords.Feedback(e.MessageText));
+                return Members.Fail(e, ErrorWords.Feedback(e.MessageText));
             }
         }
         string? fee = null;
@@ -495,7 +495,7 @@ public static partial class ListingsEndpoints
         catch (PostgresException e)
         {
             await media.DeleteAsync(PhotoFolder, [path]);
-            if (!e.MessageText.Contains("media_limit", StringComparison.Ordinal)) return Members.Fail("We couldn't add that photo.");
+            if (!e.MessageText.Contains("media_limit", StringComparison.Ordinal)) return Members.Fail(e, "We couldn't add that photo.");
             // error.message.split("media_limit:")[1]?.split("\n")[0]
             var said = e.MessageText.Split("media_limit:") is { Length: > 1 } parts ? parts[1].Split('\n')[0] : "";
             return Members.Fail(said.Length > 0 ? said : "That's as many photos as this listing can have.");

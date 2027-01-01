@@ -248,7 +248,7 @@ public static partial class StoreEndpoints
         }
         catch (PostgresException e)
         {
-            return Members.Fail(Stores.StoreError(e.MessageText));
+            return Members.Fail(e, Stores.StoreError(e.MessageText));
         }
     }
 

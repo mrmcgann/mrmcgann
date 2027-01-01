@@ -13,19 +13,30 @@ public static class WatchLimits
 {
     private sealed record Limits(int Every, int Confirm, int Tries, int Gap, int Timeout, int AheadDays, int Silent, int Fresh);
 
-    private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
-    private static readonly Limits Shared = Load();
+    /// <summary>The ones Site health goes by, of the watcher that looks every minute (WATCH_MINUTE).</summary>
+    private sealed record MinuteLimits(int Silent, int Fresh);
 
-    private static Limits Load()
+    private sealed record Both(Limits Limits, MinuteLimits Minute);
+
+    private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
+    private static readonly Both Shared = Load();
+
+    private static Both Load()
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("shared.json") ?? throw new InvalidOperationException("shared.json is missing");
-        return (JsonNode.Parse(stream)!["watch"]?["limits"] ?? throw new InvalidOperationException("shared.json has no watch: run api/tools/export-shared.mjs"))
-            .Deserialize<Limits>(ReadOptions) ?? throw new InvalidOperationException("shared.json's watch is empty");
+        return (JsonNode.Parse(stream)!["watch"] ?? throw new InvalidOperationException("shared.json has no watch: run api/tools/export-shared.mjs"))
+            .Deserialize<Both>(ReadOptions) is { Limits: not null, Minute: not null } both ? both : throw new InvalidOperationException("shared.json's watch is empty");
     }
 
     /// <summary>Minutes without a check-in before Site health says nothing has watched the site from outside.</summary>
-    public static int SilentMinutes => Shared.Silent;
+    public static int SilentMinutes => Shared.Limits.Silent;
 
     /// <summary>Minutes a check-in's "the website can't be reached" counts for.</summary>
-    public static int FreshMinutes => Shared.Fresh;
+    public static int FreshMinutes => Shared.Limits.Fresh;
+
+    /// <summary>Minutes without a look from Cloudflare's watcher before Site health says it has stopped.</summary>
+    public static int MinuteSilent => Shared.Minute.Silent;
+
+    /// <summary>Minutes its last look counts for: after that GitHub's does the texting, and says whether the website can be reached.</summary>
+    public static int MinuteFresh => Shared.Minute.Fresh;
 }

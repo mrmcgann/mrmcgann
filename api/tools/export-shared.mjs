@@ -115,6 +115,7 @@ import { MONTH_END } from '../../src/lib/monthEnd.ts';
 import { BEFORE_YOU_BUY, INSPECTIONS_PAGE, MECHANICS_PAGE, PARTNER_CARD, inspectorFacts, nearState, partnerFrom, partnerPlaces, partnersFor, reportGo, workshopAway, workshopsFound } from '../../src/lib/beforeYouBuy.ts';
 import { PAGE_STATES, POST_STATUSES, STATUS_SITE_TIMES } from '../../src/lib/statusWords.ts';
 import { BACKUP_HEALTH, CITY_LIMITS } from '../../src/lib/cityWords.ts';
+import { SWITCHES, SWITCH_KEYS } from '../../src/lib/earlyWords.ts';
 import { STATUS_SITE, serverNow } from '../../src/lib/statusSite.ts';
 import { OUTSIDE, OUTSIDE_TROUBLE, outsidePosts } from '../../src/lib/outside.ts';
 import { APP_STATUS, APP_STATUS_TIMES, appBanner, appReach, appTop, statusPageFor, troubled } from '../../src/lib/appStatus.ts';
@@ -122,7 +123,7 @@ import { STEADY, TROUBLE, fromLine as steadyFrom, noAnswer, oldBy, pressAgain, p
 import { LIVE, askAgainIn, bidsNow, isLeading, isWinner, liveAddress, lookAddress, lookAgainIn, lookAsWell, toFollow } from '../../src/lib/livePrices.ts';
 import { clockAhead, clockHeard } from '../../src/lib/serverClock.ts';
 import { readHealth } from '../../src/lib/watchWords.ts';
-import { WATCH_LIMITS } from '../../src/lib/watchLimits.ts';
+import { WATCH_LIMITS, WATCH_MINUTE } from '../../src/lib/watchLimits.ts';
 import { DISPUTE_ERRORS, DISPUTE_LIMITS, DISPUTE_OUTCOMES, DISPUTE_REASONS, DISPUTE_WORDS, disputeFacts, disputeFrom, disputeLine, disputeTextProblem, disputeWhen, partyName, reasonWhy } from '../../src/lib/disputes.ts';
 import { BLANK_TEMPLATE, COMBINE_MAX, TEMPLATES_PAGE, TEMPLATE_MAX, TEMPLATE_NAME_MAX, templateLines, timeRows } from '../../src/lib/shipTemplates.ts';
 import { EMAIL_ONLY_ALERTS, MARKET_ALERT_NOTE, MARKET_ALERT_ROWS, alertOn } from '../../src/lib/alerts.ts';
@@ -2252,10 +2253,12 @@ const out = {
   statusSite: { times: { ...STATUS_SITE_TIMES } },
   // the backup city (src/lib/cityWords.ts; Words/CityWords.cs, migration 179): its limits, and what Site health says of each kind of backup
   city: { limits: { ...CITY_LIMITS }, health: BACKUP_HEALTH },
+  // the parts that can be turned off in a hurry (src/lib/earlyWords.ts; Early/EarlyChecks.cs, migration 180), as Site health names them
+  early: { switches: Object.fromEntries(SWITCH_KEYS.map((k) => [k, SWITCHES[k].name])) },
   // the companies we ask things of (src/lib/outside.ts; Words/OutsideWords.cs, migration 176): who each is, what stops
   // without it, what members are told, and what the status page says by itself
   outside: { companies: OUTSIDE, posts: outsidePosts(), trouble: OUTSIDE_TROUBLE },
-  watch: { limits: { ...WATCH_LIMITS } },
+  watch: { limits: { ...WATCH_LIMITS }, minute: { ...WATCH_MINUTE } },
   // stores (src/lib/stores.ts; Stores.cs) and the pictures they take (imageInfo() in src/lib/ads.ts)
   stores: { states: STORE_STATES, imageExt: IMAGE_EXT, imageMime: IMAGE_MIME, categories: MARKET_CATEGORIES, promo: STORE_PROMO_SIZE, words: STORE_SERVER_WORDS,
     postcodes: POSTCODE_RANGES, postcodeAlso: POSTCODE_ALSO, places: STATE_PLACES,

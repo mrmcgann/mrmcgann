@@ -34,13 +34,14 @@ public static class VersionEndpoints
     /// What the website's servers have answered, sent every few seconds to be written down with ours (web/src/numbers.ts). Only from one of
     /// our own servers: anything that's come through the edge says when that had it.
     /// </summary>
-    private static async Task<IResult> NumbersAsync(HttpContext ctx, VersionNumbers numbers)
+    private static async Task<IResult> NumbersAsync(HttpContext ctx, VersionNumbers numbers, Early.Journeys journeys)
     {
         if (ctx.Request.Headers.ContainsKey(EdgeGuard.Received)) return Results.NotFound();
         if (ctx.Request.ContentLength > 64 * 1024) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
         try
         {
-            return Results.Json(new { ok = true, taken = numbers.Add(await JsonNode.ParseAsync(ctx.Request.Body, cancellationToken: ctx.RequestAborted)) });
+            var given = await JsonNode.ParseAsync(ctx.Request.Body, cancellationToken: ctx.RequestAborted);
+            return Results.Json(new { ok = true, taken = numbers.Add(given), pages = journeys.AddPages((given as JsonObject)?["pages"]) });
         }
         catch (JsonException)
         {
