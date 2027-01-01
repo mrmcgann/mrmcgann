@@ -5,8 +5,9 @@ import { queueWhen } from "./queueWords.ts";
 
 /** early_limits(), word for word: how long each count is kept (minutes; ten-minute counts, in days; each day's, in days; why people were turned
  *  away, in days), how many weeks "usual" goes by, how long causes and rounds are kept (days), and, while a problem stays open, how long after
- *  somebody heard of something its failing again is news, and how long "I'm on it" covers something new (minutes). */
-export const EARLY_LIMITS = { minutes: 1560, slots: 36, days: 800, reasons: 8, weeks: 4, causes: 730, rounds: 14, again: 30, stale: 60, leftOpen: 15, slow: 120 } as const;
+ *  somebody heard of something its failing again is news, and how long "I'm on it" covers something new (minutes); how long something left open in
+ *  the database, or slow there, can hold others up before it's said (seconds); and the hours, in Brisbane, when what can wait for the morning does. */
+export const EARLY_LIMITS = { minutes: 1560, slots: 36, days: 800, reasons: 8, weeks: 4, causes: 730, rounds: 14, again: 30, stale: 60, leftOpen: 15, slow: 120, nightFrom: 20, nightTo: 7 } as const;
 
 // ---- the parts that can be turned off
 

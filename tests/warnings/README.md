@@ -49,8 +49,8 @@ every five minutes, that finds most of it.
 | `terms` New Terms that nobody's told to accept | 4 min 25 s (4 min 31 s) | "Nobody can bid or buy: 53 of 54 tries in the last 5 minutes were turned away" | That they're all told the same thing, then who changed the Terms | Nothing |
 | `button` A new version whose bid button does nothing | 9 min 13 s | "Far fewer bids and purchases than usual: 1 in the last 10 minutes" | The new version | Nothing |
 | `codes` Codes that never arrive | 9 min 32 s | "Codes aren't getting through by text: 11 sent, and none typed in since 4:29 pm" | That it can't tell: nothing of ours did it | Nothing |
-| `slow` The database gets slow to answer | 1 min 40 s, a word | "Listings are slow to open", and a minute later "The database is slower to answer than usual (601 ms; it's usually about 1)" | The database | Nothing |
-| `guessing` Somebody trying other people's passwords | 53 s, a word | "Logging in: far more turned away than usual (128 of 151 in the last hour)" | Nobody's paged, so it isn't looked into | Nothing |
+| `slow` The database gets slow to answer | 1 min, a word | "Listings are slow to open", and two minutes later "The database is slower to answer than usual (603 ms; it's usually about 1)" | The database | Nothing |
+| `guessing` Somebody trying other people's passwords | 1 min 7 s, a word | "Logging in: far more turned away than usual (159 of 182 in the last hour)" | Nobody's paged, so it isn't looked into | Nothing |
 | `prowler` The same at three in the morning, and somebody trying every address there is | 41 s, a word | The same, and "Opening listings: far more turned away than usual" | Nobody's got up, in 12 minutes of it | Nothing |
 | `calm` Nothing wrong, then six times as many people | | Nothing, in 20 minutes | | |
 

@@ -12,7 +12,7 @@
 
 create or replace function public.early_limits() returns jsonb
 language sql immutable set search_path = public as $$
-  select '{"minutes": 1560, "slots": 36, "days": 800, "reasons": 8, "weeks": 4, "causes": 730, "rounds": 14, "again": 30, "stale": 60, "leftOpen": 15, "slow": 120}'::jsonb
+  select '{"minutes": 1560, "slots": 36, "days": 800, "reasons": 8, "weeks": 4, "causes": 730, "rounds": 14, "again": 30, "stale": 60, "leftOpen": 15, "slow": 120, "nightFrom": 20, "nightTo": 7}'::jsonb
 $$;
 
 -- ---------- parts that can be turned off in a hurry ----------
@@ -568,6 +568,21 @@ language sql immutable set search_path = public as $$
   select case when p_key = 'journeys.all' then 0 when p_key like 'journeys.%' or p_key like 'rounds.%' or p_key like 'auctions.%' or p_key = 'website.up' then 1 else 2 end
 $$;
 
+-- What can wait until the morning does: a line on a statement, a backup to look at, something that's running out. No member feels any of them, and
+-- there's nobody to ring at three in the morning. What our team's been told of already isn't over because it's got dark.
+create or replace function public.oncall_waits(p_key text, p_now timestamptz default now()) returns boolean
+language sql stable set search_path = public as $$
+  select (extract(hour from p_now at time zone 'Australia/Brisbane') >= (early_limits() ->> 'nightFrom')::int or extract(hour from p_now at time zone 'Australia/Brisbane') < (early_limits() ->> 'nightTo')::int)
+    and ((p_key like 'backups.%' and p_key <> 'backups.city') or p_key like 'money.%' or p_key like 'coming.%' or p_key in ('setup.business', 'setup.form9', 'setup.holidays', 'jobs.courier', 'jobs.reports'))
+    and not exists (select 1 from incidents i, jsonb_array_elements(i.checks) x where i.status <> 'resolved' and x ->> 'key' = p_key and x ->> 'over' is null)
+$$;
+
+-- What's waiting for the morning just now, for the On call page.
+create or replace function public.oncall_waiting(p_now timestamptz default now()) returns jsonb
+language sql stable set search_path = public as $$
+  select coalesce(jsonb_agg(h.title order by h.since, h.key), '[]'::jsonb) from health_checks h where h.status = 'fail' and oncall_waits(h.key, p_now)
+$$;
+
 -- What whoever was told knows it by, now that it's over: the first of what they were told about, and how many more there were.
 create or replace function public.oncall_over_title(i public.incidents) returns text
 language sql stable set search_path = public as $$
@@ -668,7 +683,7 @@ begin
   select o.staff_id into v_primary from oncall_now(p_now) o where o.role = 'primary';
   select o.staff_id into v_backup from oncall_now(p_now) o where o.role = 'backup';
   select coalesce(jsonb_agg(jsonb_build_object('key', h.key, 'title', h.title, 'detail', h.detail) order by oncall_rank(h.key), h.since, h.key), '[]'::jsonb)
-    into v_fail from health_checks h where h.status = 'fail';
+    into v_fail from health_checks h where h.status = 'fail' and not oncall_waits(h.key, p_now);
   v_n := jsonb_array_length(v_fail);
   select * into inc from incidents where status <> 'resolved' order by id desc limit 1 for update;
 
@@ -689,15 +704,18 @@ begin
   else
     if inc.id is null then
       -- failing again within half an hour of being fixed: the same problem, opened again (so a check that flips on and off
-      -- never starts a new one every few minutes); else a new one
+      -- never starts a new one every few minutes); else a new one, as it is when it's something else that's failing now
       select * into inc from incidents where status = 'resolved' and resolved_at > p_now - make_interval(mins => (lim ->> 'reopen')::int)
+        and exists (select 1 from jsonb_array_elements(checks) z join jsonb_array_elements(v_fail) f on f ->> 'key' = z ->> 'key')
         order by id desc limit 1 for update;
       if inc.id is not null then
         v_fixed_at := inc.resolved_at;
         -- "I'm on it" holds for an hour: after that it's told from the start. It goes by the name of something that's failing now
         v_mine := coalesce(inc.ack_at >= p_now - make_interval(mins => (lim_early ->> 'stale')::int), false);
         update incidents i set status = case when v_mine then 'acknowledged' else 'open' end, resolved_at = null,
-            reopened = reopened + 1, round = round + 1, round_at = p_now, again = true,
+            reopened = reopened + 1, round = round + 1, round_at = p_now,
+            again = exists (select 1 from jsonb_array_elements(i.checks) z join jsonb_array_elements(v_fail) f on f ->> 'key' = z ->> 'key'
+              where z ->> 'key' = v_fail -> 0 ->> 'key' or (z ->> 'title' = i.title and oncall_rank(z ->> 'key') <= oncall_rank(v_fail -> 0 ->> 'key'))),
             level = case when v_mine then level else 0 end, repeats = case when v_mine then repeats else 0 end,
             ack_at = case when v_mine then ack_at end, ack_by = case when v_mine then ack_by end,
             title = case when exists (select 1 from jsonb_array_elements(i.checks) z join jsonb_array_elements(v_fail) f on f ->> 'key' = z ->> 'key'
@@ -711,7 +729,7 @@ begin
             || staff_label(inc.ack_by) || ' was on it, so it''s gone to them' || case when v_primary is not null and v_primary <> inc.ack_by
               then ' and to ' || staff_label(v_primary) || ', who''s on call' else '' end || '.';
           for r in select distinct u from unnest(array[inc.ack_by, v_primary]) as t(u) where u is not null loop
-            v_sent := v_sent + oncall_send(inc.id, r.u, 'again.r' || inc.round, 'told', null, 'again', 'Failing again: ' || inc.title, v_body, true, p_now);
+            v_sent := v_sent + oncall_send(inc.id, r.u, 'again.r' || inc.round, 'told', null, 'again', case when inc.again then 'Failing again: ' else 'Also failing: ' end || inc.title, v_body, true, p_now);
           end loop;
         end if;
       else
@@ -851,8 +869,8 @@ begin
   -- (what happened before this time round, when it's opened again)
   v_from := coalesce(v_from, (select max(e.at) from incident_events e where e.incident_id = i.id and e.kind in ('opened', 'again')), i.opened_at) - interval '6 hours';
   return jsonb_build_object('at', p_now, 'incident', jsonb_build_object('id', i.id, 'title', coalesce(v_title, i.title), 'opened_at', v_from + interval '6 hours', 'round', i.round, 'status', i.status),
-    'failing', (select coalesce(jsonb_agg(jsonb_build_object('key', h.key, 'area', h.area, 'title', h.title, 'detail', h.detail, 'since', h.since) order by h.since, h.key), '[]'::jsonb) from health_checks h where h.status = 'fail' and h.key <> all (v_old)),
-    'older', (select coalesce(jsonb_agg(jsonb_build_object('key', h.key, 'area', h.area, 'title', h.title, 'detail', h.detail, 'since', h.since) order by h.since, h.key), '[]'::jsonb) from health_checks h where h.status = 'fail' and h.key = any (v_old)),
+    'failing', (select coalesce(jsonb_agg(jsonb_build_object('key', h.key, 'area', h.area, 'title', h.title, 'detail', h.detail, 'since', h.since) order by h.since, h.key), '[]'::jsonb) from health_checks h where h.status = 'fail' and h.key <> all (v_old) and not oncall_waits(h.key, p_now)),
+    'older', (select coalesce(jsonb_agg(jsonb_build_object('key', h.key, 'area', h.area, 'title', h.title, 'detail', h.detail, 'since', h.since) order by h.since, h.key), '[]'::jsonb) from health_checks h where h.status = 'fail' and (h.key = any (v_old) or oncall_waits(h.key, p_now))),
     'was', (select coalesce(jsonb_agg(x order by n), '[]'::jsonb) from jsonb_array_elements(i.checks) with ordinality as k(x, n) where x ->> 'key' <> all (v_old)),
     'warnings', (select coalesce(jsonb_agg(jsonb_build_object('key', h.key, 'area', h.area, 'title', h.title, 'detail', h.detail, 'since', h.since) order by h.since desc), '[]'::jsonb)
                  from (select * from health_checks where status = 'warn' order by since desc limit 20) h),
@@ -1107,13 +1125,13 @@ $$;
 revoke all on function public.early_limits(), public.journey_stretches(), public.journey_save(jsonb, jsonb), public.journey_usual_fill(timestamptz), public.journey_look(timestamptz), public.journey_minutes_of(text, text, timestamptz, timestamptz),
   public.journey_prune(timestamptz), public.round_take(timestamptz), public.round_save(jsonb, timestamptz), public.rounds_robot(text, text, bytea), public.days_left(date, timestamptz), public.kept_date_doc(public.kept_dates, timestamptz), public.admin_kept_date_save(jsonb),
   public.admin_kept_date_done(bigint), public.admin_kept_date_remove(bigint), public.servers_gone(timestamptz), public.early_look(timestamptz), public.early_mark(text, jsonb, timestamptz), public.early_tell(timestamptz),
-  public.oncall_rank(text), public.oncall_over_title(public.incidents), public.incident_cause_wanted(), public.incident_facts(bigint, timestamptz, timestamptz), public.cause_take(integer, timestamptz), public.cause_save(bigint, jsonb, timestamptz), public.cause_doc(public.incident_causes), public.admin_incident_cause(bigint),
+  public.oncall_rank(text), public.oncall_waits(text, timestamptz), public.oncall_waiting(timestamptz), public.oncall_over_title(public.incidents), public.incident_cause_wanted(), public.incident_facts(bigint, timestamptz, timestamptz), public.cause_take(integer, timestamptz), public.cause_save(bigint, jsonb, timestamptz), public.cause_doc(public.incident_causes), public.admin_incident_cause(bigint),
   public.admin_cause_verdict(bigint, text, text), public.admin_cause_again(bigint), public.early_switches(), public.early_off(), public.admin_switch(text, boolean, text), public.admin_early(), public.early_prune(timestamptz)
   from public, anon, authenticated;
 grant execute on function public.early_limits(), public.journey_stretches(), public.journey_save(jsonb, jsonb), public.journey_usual_fill(timestamptz), public.journey_look(timestamptz), public.journey_minutes_of(text, text, timestamptz, timestamptz),
   public.journey_prune(timestamptz), public.round_take(timestamptz), public.round_save(jsonb, timestamptz), public.rounds_robot(text, text, bytea), public.days_left(date, timestamptz), public.kept_date_doc(public.kept_dates, timestamptz), public.servers_gone(timestamptz),
   public.early_look(timestamptz), public.early_mark(text, jsonb, timestamptz), public.early_tell(timestamptz), public.incident_facts(bigint, timestamptz, timestamptz), public.cause_take(integer, timestamptz), public.cause_save(bigint, jsonb, timestamptz),
-  public.cause_doc(public.incident_causes), public.early_switches(), public.early_off(), public.early_prune(timestamptz)
+  public.oncall_waits(text, timestamptz), public.oncall_waiting(timestamptz), public.cause_doc(public.incident_causes), public.early_switches(), public.early_off(), public.early_prune(timestamptz)
   to service_role;
 grant execute on function public.admin_kept_date_save(jsonb), public.admin_kept_date_done(bigint), public.admin_kept_date_remove(bigint), public.admin_incident_cause(bigint), public.admin_cause_verdict(bigint, text, text),
   public.admin_cause_again(bigint), public.admin_switch(text, boolean, text), public.admin_early() to authenticated, service_role;

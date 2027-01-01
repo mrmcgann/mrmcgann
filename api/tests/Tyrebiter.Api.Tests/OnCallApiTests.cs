@@ -152,6 +152,12 @@ public sealed class OnCallApiTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         Assert.Null((await Json(await piaClient.GetAsync(new Uri("/api/admin/on-call", UriKind.Relative))))["open"]);
 
+        // what can wait is told in the morning (migration 180): at night the page says so, and by day nothing's waiting
+        await api.Database.RunAsync("insert into health_checks (key, area, status, title) values ('money.stripe', 'Money', 'fail', '2 lines from Stripe need a person')");
+        var night = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(10)).Hour is >= 20 or < 7;
+        Assert.Equal(night ? "2 lines from Stripe need a person" : "", string.Join(", ", (await Json(await piaClient.GetAsync(new Uri("/api/admin/on-call", UriKind.Relative))))["waiting"]!.AsArray()));
+        await api.Database.RunAsync("delete from health_checks where key = 'money.stripe'");
+
         // Pia's shift ends early: nobody's on call now
         var shift = (long)page["shifts"]!.AsArray().Single((s) => (string?)s!["role"] == "primary")!["id"]!;
         (status, said) = await Act(piaClient, "oncall-shift", new { @do = "end", shiftId = shift });

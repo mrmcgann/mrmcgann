@@ -154,6 +154,13 @@ describe('On call (migration 101)', () => {
     expect(r.q('oncall-nobody')!.textContent).toBe(ONCALL_PAGE.nobody);
     expect(r.q('oncall-alerts-off')!.textContent).toBe(ONCALL_PAGE.alertsOff);
     expect(r.q('oncall-ack-open')).toBeNull();
+    expect(r.q('oncall-waiting')).toBeNull();
+  });
+
+  it("says what's failing that nobody's told of until the morning", async () => {
+    const r = await open(page({ open: null, waiting: ['2 lines from Stripe need a person', 'No sealed backup for three days'] }));
+    expect(r.q('oncall-nothing')!.textContent).toBe(ONCALL_PAGE.nothing);
+    expect(r.q('oncall-waiting')!.textContent).toBe('Waiting for the morning: 2 lines from Stripe need a person; No sealed backup for three days. Open Site health');
   });
 
   it('opens one problem from the last 30 days, with who was on it', async () => {

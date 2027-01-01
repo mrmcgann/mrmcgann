@@ -45,6 +45,7 @@ export const ONCALL_PAGE = {
   // the problem
   problemTitle: "Right now",
   nothing: "Nothing's broken right now.",
+  waiting: (titles: string[]) => `Waiting for the morning: ${titles.join("; ")}.`,
   started: (when: string, already = 0) => `Started ${when}${already ? `. ${already === 1 ? "Something else was" : `${already} other things were`} failing already.` : ""}`,
   checksTitle: "What's failing",
   stillFailing: (when: string | null) => when ? `Failing since ${when}.` : "Still failing.",
@@ -92,8 +93,9 @@ export const ONCALL_PAGE = {
   how: (l: typeof ONCALL_LIMITS = ONCALL_LIMITS) => [
     "Site health checks the site every minute. When a check fails, it's a problem, and the person on call gets a text and an email straight away.",
     `If nobody says they're on it within ${l.escalate} minutes, it goes to the backup, and ${l.escalate} minutes after that to everyone on the team. Everyone is texted again every ${l.repeat} minutes, ${l.repeats} more times.`,
-    "Say you're on it and the paging stops. For an hour after that, anything else that breaks, and the same thing breaking again, comes to you (and to the person on call).",
+    "Say you're on it and the paging stops. For an hour after that, anything else that breaks with it, and the same thing breaking again, comes to you (and to the person on call).",
     "Something small can go on failing for days without hiding what breaks next. That's told from the start, by its own name, and whoever was told hears when it's over.",
+    "What can wait until the morning does. From 8 pm to 7 am, Brisbane time, nobody's told about money that needs a person, a backup to look at or something that's running out.",
     `When nothing's failing, it's fixed, and everyone who was told hears by email. If it fails again within ${l.reopen} minutes, it's the same problem again.`,
     "Nobody on call: everyone on the team is texted straight away. The database itself not answering is emailed straight from the site instead.",
   ],

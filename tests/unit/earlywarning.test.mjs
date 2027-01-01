@@ -91,6 +91,7 @@ begin`],
   ok('counting: a person is known by a number that means nothing outside the server that made it, for an hour', counted.includes('HashCode.Combine(Limits.Who(ctx))') && counted.includes('now - last < 60') && !/Who\(ctx\)/.test(counted.slice(counted.indexOf('public async Task SaveAsync'))));
   ok("counting: why somebody was turned away is the rule's own name, never what it said to them", /ctx\.Items\[Why\] = end >= 3 && .* \? why\[\.\.end\] : "said in words";/.test(counted));
   ok('limits: how long it all stays is the database\'s own', same(json('early_limits'), EARLY_LIMITS), JSON.stringify(json('early_limits')));
+  ok('limits: and what hours what can wait for the morning does', EARLY_LIMITS.nightFrom === 20 && EARLY_LIMITS.nightTo === 7 && ONCALL_PAGE.how().some((x) => x.startsWith("What can wait until the morning does. From 8 pm to 7 am, Brisbane time,")));
   ok('limits: and On call says how long "I\'m on it" holds', EARLY_LIMITS.stale === 60 && ONCALL_PAGE.how().some((x) => x.startsWith("Say you're on it and the paging stops. For an hour after that,")));
   const compared = /Compared = \[([\d, ]+)\]/.exec(cs('Early/JourneyRules'))[1], all = /Stretches = \[([\d, ]+)\]/.exec(cs('Early/JourneyRules'))[1];
   ok('stretches: the rules look at the ones the database adds up', new RegExp(`journey_stretches\\(\\)[^$]*\\$\\$ select array\\[${compared}\\] \\$\\$`).test(sql) && all === `5, ${compared}, 4320` && sql.includes('unnest(array[5, 10, 30, 60, 180, 360]) m') && sql.includes('unnest(array[720, 1440, 4320]) m'));

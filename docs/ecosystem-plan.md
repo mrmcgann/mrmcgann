@@ -1876,7 +1876,8 @@ Rory (1 January 2027 in Auckland): "Okay next please". Migration 180; register s
 - **A second watcher outside**, at Cloudflare, every minute, so whoever's on call is texted within about three minutes of the whole site going, not ten or more. GitHub's
   keeps the record, and takes over if this one stops. It costs nothing.
 - **Nobody's woken for nothing**: only what's really failing pages anyone, once it's surer than bad luck or a public holiday could make it. Anything else is one email,
-  in the day. Somebody guessing passwords all night, as happens to every site, isn't taken for members who can't log in.
+  in the day. Somebody guessing passwords all night, as happens to every site, isn't taken for members who can't log in. And what can wait until the morning does:
+  a line from Stripe nobody's matched, a backup to look at, something that's running out.
 - **Something small that's been wrong for days never hides what newly fails**: "I'm on it" holds for an hour, and after that anything new goes to whoever's on call
   from the start, by its own name. Something nobody's said they're on for half an hour doesn't hide it either. What members feel is said first.
 - **Whoever fixes it can see that they have**: the page says how many have got through since the last who couldn't, and everyone who was told hears when it's over.

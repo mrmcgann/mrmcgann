@@ -34,7 +34,8 @@ public static partial class AdminEndpoints
     /// last heard from it: whether its secret is here (set), and when it last checked in and what it said (the mark
     /// 'watcher', watch_check_in(): what it saw, whether it can text and read replies, the round it's on or the last one;
     /// never its code), or null before; and 'replies' (register section 58): whether a reply to an on-call text can come
-    /// back here (set), and when one last did, or was last turned away (the mark 'oncall_reply').
+    /// back here (set), and when one last did, or was last turned away (the mark 'oncall_reply'); and 'waiting': what's
+    /// failing that nobody's told of until the morning (oncall_waiting()).
     /// </summary>
     internal static async Task<IResult> OnCallPage(HttpContext ctx, Db db, IOptions<WatchOptions> watch, MessageOptions messages)
     {
@@ -43,7 +44,7 @@ public static partial class AdminEndpoints
         var page = JsonNode.Parse(await db.ScalarAsync(who!.Value, "select admin_oncall()::text", [], ctx.RequestAborted) ?? "null") as JsonObject ?? [];
         var marks = JsonNode.Parse(await db.ScalarAsync(Caller.Service,
             "select jsonb_build_object('watcher', (select jsonb_build_object('at', at, 'value', value) from health_marks where key = 'watcher'), "
-            + "'reply', (select value from health_marks where key = 'oncall_reply'))::text", [], ctx.RequestAborted) ?? "null") as JsonObject;
+            + "'reply', (select value from health_marks where key = 'oncall_reply'), 'waiting', oncall_waiting())::text", [], ctx.RequestAborted) ?? "null") as JsonObject;
         var mark = marks?["watcher"] as JsonObject;
         // the watcher's code stays with the site (a reply it gets with it is answered there); it's never shown
         var value = mark?["value"]?.DeepClone();
@@ -53,6 +54,7 @@ public static partial class AdminEndpoints
         // or was last turned away (Twilio's signature didn't match)
         var reply = marks?["reply"] as JsonObject;
         page["replies"] = new JsonObject { ["set"] = messages.RepliesReady, ["last"] = reply?["last"]?.DeepClone(), ["refused"] = reply?["refused"]?.DeepClone() };
+        page["waiting"] = marks?["waiting"]?.DeepClone() ?? new JsonArray();
         if (page["open"] is JsonObject open) open["cause"] = await CauseOfAsync(ctx, db, who.Value, open);
         return Edge.Json(page.ToJsonString());
     }

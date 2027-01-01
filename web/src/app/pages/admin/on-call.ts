@@ -29,6 +29,8 @@ interface OnCallData {
   staff: { id: string; name: string; me: boolean; texts: boolean; email: boolean }[];
   open: Problem | null;
   recent: { id: number; title: string; status: string; checks: number; opened_at: string; ack_at: string | null; ack: string | null; resolved_at: string | null }[];
+  /** what's failing that can wait, so nobody's told of it until the morning */
+  waiting?: string[];
   /** the outside watchers (GitHub's and Cloudflare's): whether their secret is set, and their last check-in (the mark 'watcher') */
   watcher?: { set: boolean; at: string | null; value: WatcherMark | null };
   /** replying to the text (register section 58): whether replies can come back, and when one last did, or was turned away */
@@ -106,6 +108,7 @@ interface OnCallData {
         } @else {
           <span class="muted" data-testid="oncall-nothing">{{ w.nothing }}</span>
         }
+        @if (!incidentId() && d.waiting?.length) { <span data-testid="oncall-waiting">{{ w.waiting(d.waiting!) }} <a class="blue" routerLink="/admin/health">{{ w.siteHealth }}</a></span> }
       </div>
 
       <div class="admin-card oc-card" role="region" aria-labelledby="oc-now-h" data-testid="oncall-now">

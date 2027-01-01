@@ -259,7 +259,7 @@ public sealed class CausesApiTests(ApiFactory api) : IAsyncLifetime
     [Fact]
     public async Task WhatSaysForItselfWhatsWrongCostsNothing()
     {
-        await ProblemAsync("coming.dates");
+        await ProblemAsync("security.views");
         using var host = Host();
         await host.Services.GetRequiredService<Causes>().NextAsync(DateTimeOffset.UtcNow);
         Assert.Empty(claude.Asked);
