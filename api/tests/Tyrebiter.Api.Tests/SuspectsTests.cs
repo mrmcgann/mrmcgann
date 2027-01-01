@@ -57,6 +57,19 @@ public sealed class SuspectsTests
     }
 
     [Fact]
+    public void AndWhenNobodyDoesItAnyMoreThoughNothingsKeptOfAMinuteNobodyAskedIn()
+    {
+        // two a minute most minutes, and then none at all from twenty minutes before it was noticed: there's nothing in the record after that
+        var kept = Minutes(60, 60, (i) => i < 40 && i % 3 != 0 ? 2 : 0, (_) => 0).Where((m) => m.Item2[0] > 0).ToList();
+        Assert.Equal(26, kept.Count);
+        var every = Suspects.EachMinute(kept, Noticed);
+        Assert.Equal((59, Noticed.AddMinutes(-59), Noticed.AddMinutes(-1)), (every.Count, every[0].At, every[^1].At));
+        var quiet = Suspects.Began("quiet", every)!;
+        Assert.Equal((Noticed.AddMinutes(-22), Noticed.AddMinutes(-21)), (quiet.From, quiet.To));
+        Assert.Empty(Suspects.EachMinute([], Noticed));
+    }
+
+    [Fact]
     public void AndTheFirstOfSeveralIsTheOneThatCounts()
     {
         Onset O(double from, double to) => new(Noticed.AddMinutes(from), Noticed.AddMinutes(to));
@@ -76,7 +89,7 @@ public sealed class SuspectsTests
         var s = Rank(facts);
         Assert.Equal("update", s[0].Kind);
         Assert.Contains("version bbbbbbb (A quicker search)", s[0].Words, StringComparison.Ordinal);
-        Assert.Contains("25 people in a hundred are on it (at 14:05, 1 minute before it began)", s[0].Why, StringComparison.Ordinal);
+        Assert.Contains("25 people in a hundred are on it (at 2:05 pm, 1 minute before it began)", s[0].Why, StringComparison.Ordinal);
         Assert.True(s[0].Score > 3 * s.First((x) => x.Kind == "team").Score);
 
         facts["versions"] = JsonNode.Parse("""[{ "service": "api", "version": "20270106-bbbbbbb", "asked": 400, "failed": 90 }, { "service": "api", "version": "20270101-aaaaaaa", "asked": 1200, "failed": 1 }]""");
@@ -119,7 +132,7 @@ public sealed class SuspectsTests
         var facts = Facts("journeys.search", ("changed", $$"""[{ "at": "{{At(-6)}}", "action": "switch", "target": "part:memory", "detail": { "on": false, "why": "Trying it" }, "who": "Pia Oncall" }, { "at": "{{At(-7)}}", "action": "member", "target": "userId:1", "detail": {}, "who": "Pia Oncall" }]"""));
         var s = Assert.Single(Rank(facts));
         Assert.Equal("Pia Oncall turned off: Searching from memory", s.Words);
-        Assert.Equal("At 14:04, 2 minutes before it began.", s.Why);
+        Assert.Equal("At 2:04 pm, 2 minutes before it began.", s.Why);
         string Ago(int minutes) => Assert.Single(Rank(Facts("journeys.search", ("changed", $$"""[{ "at": "{{At(-4 - minutes)}}", "action": "switch", "target": "part:memory", "detail": { "on": false }, "who": "Pia Oncall" }]""")))).Why.Split(", ")[1];
         Assert.Equal("1 minute before it began. 110 minutes before it began. 2 hours before it began.", $"{Ago(1)} {Ago(110)} {Ago(125)}");
         var told = Assert.Single(Suspects.Rank(facts, Began, [], Noticed, named: false));
@@ -229,8 +242,8 @@ public sealed class SuspectsTests
             ("clock", $$"""[{ "at": "{{At(-2)}}", "job": "process", "failed": ["close auctions"] }]"""), ("outages", $$"""[{ "from": "{{At(-3)}}", "minutes": 3 }]"""), ("errors", $$"""[{ "id": 9, "name": "TypeError", "message": "x", "route": "/api/bid", "count": 1200, "first_seen": "{{At(-4)}}" }]"""));
         Assert.Equal(
         [
-            "13:10 Resend stopped answering (503).", "13:30 Resend was answering again.", "13:56 An update began: version bbbbbbb (A quicker search).", "13:56 Update version bbbbbbb: The database first.", "14:05 Update version bbbbbbb: 25 people in a hundred are on it.",
-            "14:06 A fault nobody had seen before: TypeError in /api/bid (1,200 so far).", "14:06 It began.", "14:07 Nobody could bid for 3 minutes.", "14:08 The clock couldn't do: close auctions.", "14:10 Failing: Bids are failing.",
+            "1:10 pm Resend stopped answering (503).", "1:30 pm Resend was answering again.", "1:56 pm An update began: version bbbbbbb (A quicker search).", "1:56 pm Update version bbbbbbb: The database first.", "2:05 pm Update version bbbbbbb: 25 people in a hundred are on it.",
+            "2:06 pm A fault nobody had seen before: TypeError in /api/bid (1,200 so far).", "2:06 pm It began.", "2:07 pm Nobody could bid for 3 minutes.", "2:08 pm The clock couldn't do: close auctions.", "2:10 pm Failing: Bids are failing.",
         ], Suspects.Timeline(facts, Began).Select((c) => $"{Suspects.Clock(c.At)} {c.Words}"));
     }
 

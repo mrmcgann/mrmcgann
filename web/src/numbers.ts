@@ -21,7 +21,8 @@ const KINDS: [RegExp, Kind][] = [
   [/^\/lot\//, 'listing'],
 ];
 
-export const kindOf = (path: string, mine: boolean): Kind => (mine ? 'member' : KINDS.find(([at]) => at.test(path))?.[1] ?? 'rest');
+/** Null for an address there never was: scanners ask for those by the hundred, every night, and nobody came for them. (One of the main pages that isn't there any more is a fault of ours.) */
+export const kindOf = (path: string, mine: boolean, nowhere = false): Kind | null => (mine ? 'member' : KINDS.find(([at]) => at.test(path))?.[1] ?? (nowhere ? null : 'rest'));
 
 interface Pages { asked: number; missing: number; failed: number; slow: number; crawl: number; ms: number }
 
@@ -42,11 +43,12 @@ export class Numbers {
   }
 
   /** A page that's been sent. `ms`: how long it took to draw, or null for one that didn't have to be (it was drawn a moment ago). */
-  count(status: number, ms: number | null, kind: Kind = 'rest') {
+  count(status: number, ms: number | null, kind: Kind | null = 'rest') {
     const s = this.at(Math.floor(this.now() / 10_000) * 10);
     s.asked += 1;
     if (status >= 500) s.failed += 1;
     else if (ms != null) s.times[this.slot(ms)] += 1;
+    if (!kind) return;
     const p = this.page(Math.floor(this.now() / 60_000) * 60, kind);
     p.asked += 1;
     if (status >= 500) p.failed += 1;

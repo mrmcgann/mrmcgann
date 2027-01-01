@@ -75,8 +75,11 @@ export const CAUSE_FROM: Record<string, string> = {
   database_activity: "the database", version_changes: "what changed in the last version", find_files: "the code", read_file: "the code",
 };
 
-/** The time in Brisbane, "14:02", as the API writes it in what changed. */
-export const brisbaneClock = (iso: string) => new Date(Date.parse(iso) + 10 * 3600_000).toISOString().slice(11, 16);
+/** The time in Brisbane, "2:02 pm", as the API writes it in what changed (Suspects.Clock()). */
+export function brisbaneClock(iso: string): string {
+  const [h, min] = new Date(Date.parse(iso) + 10 * 3600_000).toISOString().slice(11, 16).split(":");
+  return `${Number(h) % 12 || 12}:${min} ${Number(h) < 12 ? "am" : "pm"}`;
+}
 
 export const CAUSE_WORDS = {
   title: "Why it might have happened",

@@ -78,7 +78,8 @@ describe('On call (migration 101)', () => {
     const r = await open(page());
     expect(r.asked).toContain('/api/admin/on-call');
     expect(r.q('oncall-title')!.textContent).toBe('The auction clock has stopped');
-    expect(r.q('oncall-check-clock.running')!.textContent).toContain('Still failing · Press Run the clock now.');
+    expect(r.q('oncall-check-clock.running')!.textContent).toContain('Still failing.');
+    expect(r.q('oncall-check-clock.running')!.textContent).toContain('Press Run the clock now.');
     expect(r.q('oncall-check-website.up')!.textContent).toContain(ONCALL_PAGE.better);
     expect(r.q('oncall-next')!.textContent).toBe("If nobody says they're on it by Wed 23 Dec, 1:10 am, it goes to Ben Backup, the backup.");
     expect(r.q('oncall-history')!.textContent).toContain('Texted and emailed Pia Oncall (on call)');
@@ -88,6 +89,18 @@ describe('On call (migration 101)', () => {
     await r.settle();
     expect(r.posted[0]).toEqual({ path: '/api/admin/incident-ack', body: { incidentId: 12 } });
     expect(r.q('oncall-notice')!.textContent).toContain('the paging has stopped');
+  });
+
+  it('says since when, and how it is looking, for whoever has just done something about it (migration 180)', async () => {
+    const bids = { key: 'journeys.bid', title: 'Bids and purchases are failing: 8 of 95 in the last 10 minutes', at: '2026-12-22T15:00:00Z', failing: true, since: '2026-12-22T15:00:00Z', detail: 'The last was at 1:04 am, and 15 have worked since.', fix: 'Early warning says what changed just before it began.' };
+    const small = { key: 'money.ledger', title: "The money ledger doesn't add up", at: '2026-12-20T15:00:00Z', failing: true, since: '2026-12-20T15:00:00Z', detail: null, fix: null };
+    const gone = { ...bids, key: 'journeys.search', title: 'Searches are failing', failing: false, since: null, detail: null };
+    const { q } = await open(page({ open: incident({ title: bids.title, opened_at: small.at, began: bids.at, checks: [bids, small, gone] }) }));
+    expect(q('oncall-started')!.textContent).toBe('Started Wed 23 Dec, 1:00 am. Something else was failing already.');
+    const said = (key: string) => [...q(`oncall-check-${key}`)!.querySelectorAll('.muted')].map((x) => x.textContent!.trim());
+    expect(said('journeys.bid')).toEqual(['Failing since Wed 23 Dec, 1:00 am. The last was at 1:04 am, and 15 have worked since.', 'Early warning says what changed just before it began.']);
+    expect(said('money.ledger')).toEqual(['Failing since Mon 21 Dec, 1:00 am.']);
+    expect(said('journeys.search')).toEqual([ONCALL_PAGE.better]);
   });
 
   it('says why it might have happened as soon as that is worked out, and asks again until it is (migration 180)', async () => {

@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, RESPONSE_INIT, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, REQUEST_CONTEXT, RESPONSE_INIT, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
+import type { Drawing } from '../core/steady';
 
 /** What a page that isn't there shows (a page that finds out late, from the API, shows it too). */
 @Component({
@@ -25,6 +26,8 @@ export class NotFoundPage {
   constructor() {
     const res = inject(RESPONSE_INIT, { optional: true });
     if (res) res.status = 404;
+    const page = inject(REQUEST_CONTEXT, { optional: true }) as Drawing | null;
+    if (page) page.nowhere = true;
     inject(Title).setTitle('Page not found · Tyrebiter');
   }
 }

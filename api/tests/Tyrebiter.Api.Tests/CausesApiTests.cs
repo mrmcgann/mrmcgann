@@ -48,7 +48,7 @@ internal sealed class ScriptedClaude : IClaudeChat
 
 internal sealed class FakeLogs : ILogs
 {
-    public string Said { get; set; } = "Warnings and faults since 14:01 (Brisbane), against the hour before: 0 lines since, 0 before.\nNothing's being written now that wasn't being written before it.";
+    public string Said { get; set; } = "Warnings and faults since 2:01 pm (Brisbane), against the hour before: 0 lines since, 0 before.\nNothing's being written now that wasn't being written before it.";
     public bool Ready => true;
     public Task<string> NewSinceAsync(DateTimeOffset began, DateTimeOffset now, CancellationToken ct = default) => Task.FromResult(Said);
 }
@@ -137,7 +137,7 @@ public sealed class CausesApiTests(ApiFactory api) : IAsyncLifetime
         github.Files["/repos/{repo}/contents/CLAUDE.md?ref=main"] = "# Tyrebiter\nNotes";
         claude.Uses(("what_people_did", new JsonObject { ["journey"] = "bid", ["minutes"] = 30 }), ("new_in_the_logs", []), ("version_changes", new JsonObject { ["file"] = "" }))
             .Uses(("version_changes", new JsonObject { ["file"] = "api/src/Tyrebiter.Api/Endpoints/TradeEndpoints.cs" }), ("version_changes", new JsonObject { ["file"] = ".env" }), ("delete_everything", []))
-            .Uses(("record_cause", Record("likely", 1, "Version bbbbbbb asks the database for something it doesn't have, so every bid fails.", ("It began as the version went up", "25 people in a hundred are on it", "the records"), ("It asks for something new", "select place_bid_said($1, $2)", "version_changes"), ("Made up", "the disk is full at 14:02", "new_in_the_logs"))));
+            .Uses(("record_cause", Record("likely", 1, "Version bbbbbbb asks the database for something it doesn't have, so every bid fails.", ("It began as the version went up", "25 people in a hundred are on it", "the records"), ("It asks for something new", "select place_bid_said($1, $2)", "version_changes"), ("Made up", "the disk is full at 2:02 pm", "new_in_the_logs"))));
         using var host = Host();
         Assert.True(await host.Services.GetRequiredService<Causes>().NextAsync(DateTimeOffset.UtcNow));
         Assert.False(await host.Services.GetRequiredService<Causes>().NextAsync(DateTimeOffset.UtcNow));
@@ -167,7 +167,7 @@ public sealed class CausesApiTests(ApiFactory api) : IAsyncLifetime
         Assert.All(claude.Asked, (a) => Assert.InRange(a.ToJsonString().Split("\"cache_control\"").Length - 1, 2, 4));
         // each tool's own answer: what it asked for, nothing it shouldn't see, and nothing there isn't
         var first = last["messages"]![2]!["content"]!.AsArray().Select((r) => (string?)r!["content"]).ToList();
-        Assert.Matches("(?s)^bid, a minute at a time.*\\d\\d:\\d\\d 6, 6, 0, 0, 0, 0.*\\d\\d:\\d\\d 6, 0, 0, 6, 0, 0", first[0]);
+        Assert.Matches("(?s)^bid, a minute at a time.*\\d:\\d\\d [ap]m 6, 6, 0, 0, 0, 0.*\\d:\\d\\d [ap]m 6, 0, 0, 6, 0, 0", first[0]);
         Assert.StartsWith("Warnings and faults since", first[1], StringComparison.Ordinal);
         Assert.Contains("- Bids say more\n\n1 files that can be read here:\napi/src/Tyrebiter.Api/Endpoints/TradeEndpoints.cs (modified, +3 -1)", first[2], StringComparison.Ordinal);
         Assert.DoesNotContain(".env", first[2], StringComparison.Ordinal);

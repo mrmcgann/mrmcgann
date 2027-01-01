@@ -185,13 +185,20 @@ language sql stable security definer set search_path = public as $$
   lasts as (
     select journey, part, max(at) filter (where failed > 0) as failed, max(at) filter (where worked > 0) as worked
     from each group by 1, 2),
+  -- (how many have asked, and how many of those it worked for, since the last it failed for: with enough of them, it's over)
+  after as (select e.journey, e.part, jsonb_build_array(sum(e.asked), sum(e.worked)) as n from each e join lasts l on l.journey = e.journey and l.part = e.part and e.at > l.failed group by 1, 2),
+  -- (and how many have begun since the last it worked for, and how many people: all but the last five minutes of them, and all but the last ten.
+  -- Of what's begun and finished a little later, nobody's finished any of those)
+  idle as (select e.journey, e.part, jsonb_build_array(coalesce(sum(e.asked) filter (where e.at <= p_now - interval '5 minutes'), 0), coalesce(sum(e.people) filter (where e.at <= p_now - interval '5 minutes'), 0),
+      coalesce(sum(e.asked) filter (where e.at <= p_now - interval '10 minutes'), 0), coalesce(sum(e.people) filter (where e.at <= p_now - interval '10 minutes'), 0)) as n
+    from each e join lasts l on l.journey = e.journey and l.part = e.part and e.at > l.worked group by 1, 2),
   series as (select journey, part from stretches union select journey, part from journey_usual),
   parts as (
     select s.journey, s.part, jsonb_strip_nulls(jsonb_build_object(
       'in', coalesce((select jsonb_object_agg(x.m, x.t) from stretches x where x.journey = s.journey and x.part = s.part), '{}'::jsonb),
-      'failed', l.failed, 'worked', l.worked, 'weeks', u.weeks, 'least', to_jsonb(u.least), 'middle', to_jsonb(u.middle),
+      'failed', l.failed, 'worked', l.worked, 'after', a.n, 'idle', i.n, 'weeks', u.weeks, 'least', to_jsonb(u.least), 'middle', to_jsonb(u.middle),
       'week', case when u.journey is not null then jsonb_build_array(u.asked, u.worked, u.refused, u.failed, u.slow, u.crawl, u.ms, u.people) end)) as doc
-    from series s left join lasts l on l.journey = s.journey and l.part = s.part left join journey_usual u on u.journey = s.journey and u.part = s.part),
+    from series s left join lasts l on l.journey = s.journey and l.part = s.part left join after a on a.journey = s.journey and a.part = s.part left join idle i on i.journey = s.journey and i.part = s.part left join journey_usual u on u.journey = s.journey and u.part = s.part),
   why as (select journey, jsonb_agg(jsonb_build_array(reason, n) order by n desc, reason) as reasons from (
       select journey, reason, sum(n) as n, row_number() over (partition by journey order by sum(n) desc, reason) as rank from journey_reasons where at > p_now - interval '70 minutes' and at <= p_now group by 1, 2) r
     where rank <= 8 group by 1)
@@ -537,7 +544,7 @@ begin
   if tg_op = 'INSERT' or new.round <> old.round then
     delete from incident_causes where incident_id = new.id and round < new.round and status = 'waiting';
     insert into incident_causes (incident_id, round, due_at) values (new.id, new.round, now() + interval '20 seconds') on conflict (incident_id, round, look) do nothing;
-  elsif new.checks is distinct from old.checks then
+  elsif (select jsonb_agg(x - 'over' order by n) from jsonb_array_elements(new.checks) with ordinality as k(x, n)) is distinct from (select jsonb_agg(x - 'over' order by n) from jsonb_array_elements(old.checks) with ordinality as k(x, n)) then
     select * into c from incident_causes where incident_id = new.id order by round desc, look desc limit 1;
     if c.status in ('done', 'failed') and (coalesce(c.sure, 'cant_tell') = 'cant_tell' or c.ended_at < now() - make_interval(mins => (early_limits() ->> 'again')::integer)) then
       insert into incident_causes (incident_id, round, look, due_at) values (new.id, c.round, c.look + 1, now() + interval '20 seconds') on conflict (incident_id, round, look) do nothing;
@@ -548,13 +555,110 @@ end $$;
 drop trigger if exists zz_incidents_cause on public.incidents;
 create trigger zz_incidents_cause after insert or update of round, checks on public.incidents for each row execute function public.incident_cause_wanted();
 
--- (migration 101's, for a problem that stays open a while: what's failing now and wasn't is never lost behind it)
+-- ---------- a problem that's open a while, and what breaks behind it ----------
+
+-- There's one problem open at a time, and something small can keep it open for days. What breaks meanwhile is never lost behind it: it's told by its
+-- own name, and so is that it's over (oncall_tick()).
+alter table public.incidents add column if not exists round_at timestamptz;                -- when this round of telling people began: what was failing before it was told before
+alter table public.incidents add column if not exists again boolean not null default false; -- what it's about has been told before
+
+-- What members feel comes first: a problem's called by it, however many other things are failing.
+create or replace function public.oncall_rank(p_key text) returns integer
+language sql immutable set search_path = public as $$
+  select case when p_key = 'journeys.all' then 0 when p_key like 'journeys.%' or p_key like 'rounds.%' or p_key like 'auctions.%' or p_key = 'website.up' then 1 else 2 end
+$$;
+
+-- What whoever was told knows it by, now that it's over: the first of what they were told about, and how many more there were.
+create or replace function public.oncall_over_title(i public.incidents) returns text
+language sql stable set search_path = public as $$
+  select coalesce((array_agg(x ->> 'title' order by n))[1], i.title) || case when count(*) > 1 then ' (and ' || count(*) - 1 || ' more)' else '' end
+    from jsonb_array_elements(i.checks) with ordinality as k(x, n) where (x ->> 'at')::timestamptz >= coalesce(i.round_at, i.opened_at) and x ->> 'over' is null
+$$;
+
+-- (migration 103's: the text about something else breaking can be answered too, while nobody's on it)
+create or replace function public.oncall_send(p_incident bigint, p_staff uuid, p_tag text, p_kind text, p_level int, p_note text,
+  p_title text, p_body text, p_text boolean, p_at timestamptz default now()) returns int
+language plpgsql security definer set search_path = public as $$
+declare a record; v_sms boolean; v_key text := 'oncall:' || p_incident || ':' || p_tag || ':' || p_staff; v_title text := left(p_title, 160);
+  v_meta jsonb := '{}'::jsonb;
+begin
+  select id, email, mobile, mobile_verified into a from profiles where id = p_staff and role = 'admin' and deleted_at is null;
+  if not found then return 0; end if;
+  if exists (select 1 from outbox where dedupe_key in (v_key || ':email', v_key || ':sms')) then return 0; end if;
+  v_sms := p_text and a.mobile is not null and coalesce(a.mobile_verified, false);
+  -- a page asks for a reply: its text says "Reply 4821 if you're on it" (when replies can come back)
+  if p_kind = 'page' or (p_note = 'also' and exists (select 1 from incidents i where i.id = p_incident and i.status = 'open')) then
+    select jsonb_build_object('reply_code', i.reply_code) into v_meta from incidents i where i.id = p_incident;
+  end if;
+  insert into notifications (user_id, kind, title, body, link, channels)
+    values (a.id, 'health', v_title, p_body, '/admin/on-call', array_remove(array[case when v_sms then 'sms' end, case when a.email is not null then 'email' end], null));
+  if a.email is not null then
+    insert into outbox (user_id, channel, to_addr, kind, title, body, link, dedupe_key, priority)
+      values (a.id, 'email', a.email, 'health', v_title, p_body, '/admin/on-call', v_key || ':email', 1) on conflict (dedupe_key) do nothing;
+  end if;
+  if v_sms then
+    insert into outbox (user_id, channel, to_addr, kind, title, body, link, dedupe_key, priority, meta)
+      values (a.id, 'sms', a.mobile, 'health', v_title, p_body, '/admin/on-call', v_key || ':sms', 1, coalesce(v_meta, '{}'::jsonb)) on conflict (dedupe_key) do nothing;
+  end if;
+  insert into incident_events (incident_id, at, kind, level, staff_id, by_text, by_email, note)
+    values (p_incident, p_at, p_kind, p_level, a.id, v_sms, a.email is not null, p_note);
+  return 1;
+end $$;
+
+-- (migration 101's: "Failing again" is said only of what has been told before)
+create or replace function public.oncall_page(p_id bigint, p_level int, p_primary uuid, p_backup uuid, p_fail jsonb, p_texts boolean, p_now timestamptz)
+returns int language plpgsql security definer set search_path = public as $$
+declare lim jsonb := oncall_limits(); i incidents%rowtype; v_esc int := (lim ->> 'escalate')::int; v_first timestamptz;
+  v_lead text; v_title text; v_head text; v_names text; v_tag text; v_sent int := 0; v_text boolean; r record; v_staff uuid[];
+begin
+  select * into i from incidents where id = p_id for update;
+  v_head := case when i.again and i.level = 0 then 'Failing again: ' else 'Site problem: ' end;
+  select oncall_names(array_agg(staff_label(x.staff_id) order by x.first)) into v_names
+    from (select e.staff_id, min(e.at) as first from incident_events e where e.incident_id = i.id and e.kind = 'page' and e.staff_id is not null
+          and e.note is distinct from 'repeat' group by e.staff_id) x;
+  if p_level = 1 then
+    v_staff := array[p_primary];
+    v_title := v_head || i.title;
+    v_lead := 'You''re on call. Open On call and press “I''m on it” so nobody else is woken. If nobody does within ' || v_esc || ' minutes, it goes to '
+      || coalesce(staff_label(p_backup) || ', the backup', 'everyone on the team') || '.';
+  elsif p_level = 2 then
+    v_staff := array[p_backup];
+    v_title := case when i.level = 0 then v_head else 'Nobody''s on it yet: ' end || i.title;
+    v_lead := case when i.level = 0 then 'Nobody''s on call, so it''s come to you as the backup. Open On call'
+                   else 'It went to ' || coalesce(v_names, 'the person on call') || ' ' || v_esc || ' minutes ago and nobody has said they''re on it. You''re the backup: open On call' end
+      || ' and press “I''m on it”. If nobody does within ' || v_esc || ' minutes, it goes to everyone on the team.';
+  else
+    select array_agg(id order by id) into v_staff from (select id from profiles where role = 'admin' and deleted_at is null and suspended_at is null
+      order by id limit (lim ->> 'everyone')::int) x;
+    if p_level = 3 then
+      v_title := case when i.level = 0 then v_head else 'Nobody''s on it yet: ' end || i.title;
+      v_lead := case when i.level = 0 then 'Nobody''s on call, so this has gone to everyone on the team.'
+                     else 'It went to ' || coalesce(v_names, 'the person on call') || ' and nobody has said they''re on it, so it''s gone to everyone on the team.' end
+        || ' Open On call and press “I''m on it” so the others know.';
+    else
+      select min(e.at) into v_first from incident_events e where e.incident_id = i.id and e.kind = 'page';
+      v_title := 'Still nobody on it: ' || i.title;
+      v_lead := 'It''s been ' || oncall_duration(p_now - coalesce(v_first, i.opened_at)) || ' and nobody has said they''re on it. Open On call and press “I''m on it” so the others know.';
+    end if;
+  end if;
+  v_tag := 'p' || p_level || '.' || case when p_level = 4 then i.repeats + 1 else 0 end || '.r' || i.round;
+  v_text := p_level in (1, 2) or p_texts; -- the person on call and the backup agreed to be texted; everyone else as the setting says
+  for r in select distinct u from unnest(coalesce(v_staff, '{}'::uuid[])) as t(u) where u is not null loop
+    v_sent := v_sent + oncall_send(i.id, r.u, v_tag, 'page', least(p_level, 3), case when p_level = 4 then 'repeat' end, v_title,
+      oncall_failing_text(p_fail) || E'\n\n' || v_lead, v_text, p_now);
+  end loop;
+  update incidents set level = least(p_level, 3), repeats = case when p_level = 4 then repeats + 1 else repeats end, paged_at = p_now where id = i.id;
+  return v_sent;
+end $$;
+
+-- (migration 101's, for a problem that stays open a while)
 create or replace function public.oncall_tick(p_now timestamptz default now()) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   lim jsonb := oncall_limits(); s jsonb; v_alerts boolean; v_texts boolean;
   v_primary uuid; v_backup uuid; inc incidents%rowtype; v_fail jsonb; v_n int; v_fixed_at timestamptz;
   v_sent int := 0; v_to int; v_body text; c jsonb; r record; v_p1 uuid; lim_early jsonb := early_limits(); v_mine boolean;
+  v_new jsonb; v_own jsonb; v_last timestamptz; v_title text;
 begin
   -- one at a time (each website's Site health can run it)
   perform pg_advisory_xact_lock(hashtext('oncall_tick'));
@@ -563,7 +667,7 @@ begin
   v_texts := coalesce((s ->> 'sms')::boolean, true);
   select o.staff_id into v_primary from oncall_now(p_now) o where o.role = 'primary';
   select o.staff_id into v_backup from oncall_now(p_now) o where o.role = 'backup';
-  select coalesce(jsonb_agg(jsonb_build_object('key', h.key, 'title', h.title, 'detail', h.detail) order by h.since, h.key), '[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_object('key', h.key, 'title', h.title, 'detail', h.detail) order by oncall_rank(h.key), h.since, h.key), '[]'::jsonb)
     into v_fail from health_checks h where h.status = 'fail';
   v_n := jsonb_array_length(v_fail);
   select * into inc from incidents where status <> 'resolved' order by id desc limit 1 for update;
@@ -574,11 +678,11 @@ begin
       update incidents set status = 'resolved', resolved_at = p_now where id = inc.id returning * into inc;
       insert into incident_events (incident_id, at, kind) values (inc.id, p_now, 'resolved');
       if v_alerts then
-        v_body := 'It''s back to normal: ' || (select string_agg(x ->> 'title', '; ' order by n) from jsonb_array_elements(inc.checks) with ordinality as t(x, n))
+        v_body := 'It''s back to normal: ' || (select string_agg(x ->> 'title', '; ' order by n) from jsonb_array_elements(inc.checks) with ordinality as t(x, n) where x ->> 'over' is null)
           || '. It was failing for ' || oncall_duration(p_now - inc.opened_at) || '.'
           || case when inc.ack_by is not null then ' ' || staff_label(inc.ack_by) || ' was on it.' else '' end;
         for r in select distinct e.staff_id from incident_events e where e.incident_id = inc.id and e.kind in ('page', 'ack') and e.staff_id is not null loop
-          v_sent := v_sent + oncall_send(inc.id, r.staff_id, 'fixed.r' || inc.round, 'told', null, 'fixed', 'Fixed: ' || inc.title, v_body, false, p_now);
+          v_sent := v_sent + oncall_send(inc.id, r.staff_id, 'fixed.r' || inc.round, 'told', null, 'fixed', 'Fixed: ' || oncall_over_title(inc), v_body, false, p_now);
         end loop;
       end if;
     end if;
@@ -593,12 +697,12 @@ begin
         -- "I'm on it" holds for an hour: after that it's told from the start. It goes by the name of something that's failing now
         v_mine := coalesce(inc.ack_at >= p_now - make_interval(mins => (lim_early ->> 'stale')::int), false);
         update incidents i set status = case when v_mine then 'acknowledged' else 'open' end, resolved_at = null,
-            reopened = reopened + 1, round = round + 1,
+            reopened = reopened + 1, round = round + 1, round_at = p_now, again = true,
             level = case when v_mine then level else 0 end, repeats = case when v_mine then repeats else 0 end,
             ack_at = case when v_mine then ack_at end, ack_by = case when v_mine then ack_by end,
-            title = case when exists (select 1 from jsonb_array_elements(i.checks) z join jsonb_array_elements(v_fail) f on f ->> 'key' = z ->> 'key' where z ->> 'title' = i.title)
-              then i.title else v_fail -> 0 ->> 'title' end,
-            checks = (select jsonb_agg(case when exists (select 1 from jsonb_array_elements(v_fail) f where f ->> 'key' = z ->> 'key') then z || jsonb_build_object('at', p_now) else z end order by n)
+            title = case when exists (select 1 from jsonb_array_elements(i.checks) z join jsonb_array_elements(v_fail) f on f ->> 'key' = z ->> 'key'
+              where z ->> 'title' = i.title and oncall_rank(z ->> 'key') <= oncall_rank(v_fail -> 0 ->> 'key')) then i.title else v_fail -> 0 ->> 'title' end,
+            checks = (select jsonb_agg(case when exists (select 1 from jsonb_array_elements(v_fail) f where f ->> 'key' = z ->> 'key') then z - 'over' || jsonb_build_object('at', p_now) else z end order by n)
               from jsonb_array_elements(i.checks) with ordinality as k(z, n))
           where id = inc.id returning * into inc;
         insert into incident_events (incident_id, at, kind, note) values (inc.id, p_now, 'again', v_fail -> 0 ->> 'title');
@@ -611,37 +715,68 @@ begin
           end loop;
         end if;
       else
-        insert into incidents (title, checks, opened_at)
+        insert into incidents (title, checks, opened_at, round_at)
           values (v_fail -> 0 ->> 'title', (select jsonb_agg(jsonb_build_object('key', x ->> 'key', 'title', x ->> 'title', 'at', p_now) order by n)
-                                            from jsonb_array_elements(v_fail) with ordinality as t(x, n)), p_now)
+                                            from jsonb_array_elements(v_fail) with ordinality as t(x, n)), p_now, p_now)
           returning * into inc;
         insert into incident_events (incident_id, at, kind, note) values (inc.id, p_now, 'opened', inc.title);
       end if;
     end if;
-    -- checks that have started failing since: added; whoever's on it (and the person on call) hears. One that was put right and has failed again over
-    -- half an hour after they heard of it is said again: something else can keep a problem open for days
-    for c in select x || jsonb_build_object('again', y.at is not null) from jsonb_array_elements(v_fail) as t(x) join health_checks h on h.key = x ->> 'key'
-             left join lateral (select (z ->> 'at')::timestamptz as at from jsonb_array_elements(inc.checks) z where z ->> 'key' = x ->> 'key') y on true
-             where y.at is null or h.since > y.at + make_interval(mins => (lim_early ->> 'again')::int) loop
-      update incidents set checks = (select coalesce(jsonb_agg(z order by n), '[]'::jsonb) from jsonb_array_elements(checks) with ordinality as k(z, n) where z ->> 'key' <> c ->> 'key')
-          || jsonb_build_array(jsonb_build_object('key', c ->> 'key', 'title', c ->> 'title', 'at', p_now))
+    -- what has started failing since: added, and told. One that was put right and has failed again is said again once it's half an hour since they heard
+    -- of it, or at once when they've been told it was over
+    select coalesce(jsonb_agg(f || jsonb_build_object('again', z.at is not null) order by n), '[]'::jsonb) into v_new
+      from jsonb_array_elements(v_fail) with ordinality as t(f, n) join health_checks h on h.key = f ->> 'key'
+      left join lateral (select (x ->> 'at')::timestamptz as at, (x ->> 'over')::timestamptz as over from jsonb_array_elements(inc.checks) x where x ->> 'key' = f ->> 'key') z on true
+      where z.at is null or h.since > coalesce(z.over, z.at + make_interval(mins => (lim_early ->> 'again')::int));
+    if jsonb_array_length(v_new) > 0 then
+      c := v_new -> 0;
+      select max((x ->> 'at')::timestamptz) into v_last from jsonb_array_elements(inc.checks) x where not exists (select 1 from jsonb_array_elements(v_new) w where w ->> 'key' = x ->> 'key');
+      update incidents set checks = (select coalesce(jsonb_agg(x order by n), '[]'::jsonb) from jsonb_array_elements(checks) with ordinality as k(x, n) where not exists (select 1 from jsonb_array_elements(v_new) w where w ->> 'key' = x ->> 'key'))
+          || (select jsonb_agg(jsonb_build_object('key', w ->> 'key', 'title', w ->> 'title', 'at', p_now) order by n) from jsonb_array_elements(v_new) with ordinality as k(w, n))
         where id = inc.id returning * into inc;
-      insert into incident_events (incident_id, at, kind, note) values (inc.id, p_now, 'check', c ->> 'title');
-      if inc.status = 'acknowledged' and inc.ack_at < p_now - make_interval(mins => (lim_early ->> 'stale')::int) then
-        -- somebody's on something else, and said so over an hour ago: this is told the way anything new is, from the start
-        update incidents set status = 'open', title = c ->> 'title', ack_at = null, ack_by = null, level = 0, repeats = 0, round = round + 1 where id = inc.id returning * into inc;
-        v_fail := (select jsonb_agg(x order by x ->> 'key' <> c ->> 'key', n) from jsonb_array_elements(v_fail) with ordinality as k(x, n));
-      elsif inc.status = 'acknowledged' and v_alerts then
-        v_body := (c ->> 'title') || '.' || coalesce(' ' || nullif(c ->> 'detail', ''), '') || E'\n\nIt''s part of the problem '
-          || staff_label(inc.ack_by) || ' is on (it started with: ' || inc.title || ').';
-        for r in select distinct u from unnest(array[inc.ack_by, v_primary]) as t(u) where u is not null loop
-          v_sent := v_sent + oncall_send(inc.id, r.u, 'also.' || (c ->> 'key') || '.r' || inc.round || case when (c ->> 'again')::boolean then '.' || extract(epoch from p_now)::bigint else '' end, 'told', null, 'also', case when (c ->> 'again')::boolean then 'Failing again: ' else 'Also failing: ' end || (c ->> 'title'), v_body, true, p_now);
+      insert into incident_events (incident_id, at, kind, note) select inc.id, p_now, 'check', w ->> 'title' from jsonb_array_elements(v_new) with ordinality as k(w, n) order by n;
+      if (inc.status = 'acknowledged' and inc.ack_at < p_now - make_interval(mins => (lim_early ->> 'stale')::int))
+         or (inc.status = 'open' and inc.level > 0 and (coalesce(v_last, '-infinity') < p_now - make_interval(mins => (lim_early ->> 'again')::int) or (inc.level = 3 and inc.repeats >= (lim ->> 'repeats')::int))) then
+        -- somebody's on something else, and said so over an hour ago; or nobody's on what has been failing a while, or has answered about it: this is told
+        -- the way anything new is, from the start, and by its own name
+        update incidents set status = 'open', title = c ->> 'title', ack_at = null, ack_by = null, level = 0, repeats = 0, round = round + 1, round_at = p_now, again = (c ->> 'again')::boolean
+          where id = inc.id returning * into inc;
+      elsif v_alerts and (inc.status = 'acknowledged' or inc.level > 0) then
+        -- most likely part of what they've been told of: whoever's on it hears, and the person on call; and while nobody is, everyone who's been told so far
+        v_title := case when (c ->> 'again')::boolean then 'Failing again: ' else 'Also failing: ' end || (c ->> 'title') || case when jsonb_array_length(v_new) > 1 then ' (and ' || jsonb_array_length(v_new) - 1 || ' more)' else '' end;
+        v_body := oncall_failing_text(v_new) || E'\n\n' || case when inc.status = 'acknowledged' then 'It''s part of the problem ' || staff_label(inc.ack_by) || ' is on' else 'It''s part of a problem nobody has said they''re on' end
+          || ' (it started with: ' || inc.title || ').' || case when inc.status = 'open' then ' Open On call and press “I''m on it” so the others know.' else '' end;
+        for r in select distinct u from (select unnest(array[inc.ack_by, v_primary]) as u where inc.status = 'acknowledged'
+            union all select e.staff_id from incident_events e where inc.status = 'open' and e.incident_id = inc.id and e.kind = 'page' and e.at >= coalesce(inc.round_at, inc.opened_at)) t where u is not null loop
+          v_sent := v_sent + oncall_send(inc.id, r.u, 'also.' || (c ->> 'key') || '.r' || inc.round || case when (c ->> 'again')::boolean then '.' || extract(epoch from p_now)::bigint else '' end, 'told', null, 'also', v_title, v_body, true, p_now);
         end loop;
-      elsif inc.status = 'open' and inc.level = 3 and inc.repeats >= (lim ->> 'repeats')::int then
-        -- nobody answered every page, and now something else has broken: start the paging again
-        update incidents set level = 0, repeats = 0, round = round + 1 where id = inc.id returning * into inc;
       end if;
-    end loop;
+    end if;
+    -- what this round of telling people is about (what was failing before it was told before), which is said first
+    select coalesce(jsonb_agg(x order by oncall_rank(x ->> 'key'), n), '[]'::jsonb) into v_own
+      from jsonb_array_elements(inc.checks) with ordinality as k(x, n) where (x ->> 'at')::timestamptz >= coalesce(inc.round_at, inc.opened_at) and exists (select 1 from jsonb_array_elements(v_fail) f where f ->> 'key' = x ->> 'key');
+    if jsonb_array_length(v_own) = 0 then
+      -- it's over, and only what was failing before it still is: whoever was told hears so, and nobody's told of the rest all over again
+      v_title := oncall_over_title(inc);
+      if v_alerts then
+        v_body := 'It''s back to normal: ' || (select string_agg(x ->> 'title', '; ' order by n) from jsonb_array_elements(inc.checks) with ordinality as k(x, n) where (x ->> 'at')::timestamptz >= inc.round_at)
+          || '. It was failing for ' || oncall_duration(p_now - inc.round_at) || E'.\n\nStill failing, as it was before: ' || (select string_agg(f ->> 'title', '; ' order by n) from jsonb_array_elements(v_fail) with ordinality as k(f, n)) || '.';
+        for r in select distinct e.staff_id from incident_events e where e.incident_id = inc.id and e.kind in ('page', 'ack') and e.staff_id is not null and e.at >= inc.round_at loop
+          v_sent := v_sent + oncall_send(inc.id, r.staff_id, 'over.r' || inc.round, 'told', null, 'fixed', 'Fixed: ' || v_title, v_body, false, p_now);
+        end loop;
+      end if;
+      insert into incident_events (incident_id, at, kind, note) values (inc.id, p_now, 'resolved', v_title);
+      update incidents set level = 3, repeats = (lim ->> 'repeats')::int, round_at = opened_at, again = false,
+          title = (select x ->> 'title' from jsonb_array_elements(checks) with ordinality as k(x, n) where exists (select 1 from jsonb_array_elements(v_fail) f where f ->> 'key' = x ->> 'key') order by oncall_rank(x ->> 'key'), n limit 1),
+          checks = (select jsonb_agg(case when (x ->> 'at')::timestamptz >= inc.round_at then x || jsonb_build_object('over', p_now) else x end order by n) from jsonb_array_elements(checks) with ordinality as k(x, n))
+        where id = inc.id returning * into inc;
+    else
+      if not exists (select 1 from jsonb_array_elements(v_own) x where x ->> 'title' = inc.title and oncall_rank(x ->> 'key') <= oncall_rank(v_own -> 0 ->> 'key')) then
+        -- (what it was called by is over, or members feel something else that isn't)
+        update incidents set title = v_own -> 0 ->> 'title' where id = inc.id returning * into inc;
+      end if;
+      v_fail := (select jsonb_agg(f order by (select x ->> 'title' = inc.title from jsonb_array_elements(v_own) x where x ->> 'key' = f ->> 'key') desc nulls last, n) from jsonb_array_elements(v_fail) with ordinality as k(f, n));
+    end if;
     -- while nobody's on it: the person on call, then the backup, then everyone, 10 minutes apart; everyone again every
     -- 30 minutes, 3 more times
     if inc.status = 'open' and v_alerts then
@@ -670,7 +805,8 @@ begin
   return jsonb_build_object('paged', v_sent, 'incident', inc.id, 'status', inc.status, 'level', inc.level);
 end $$;
 
--- A problem as the On call page shows it: migration 103's, and with what's failing, the button that fixes it, when there is one.
+-- A problem as the On call page shows it: migration 103's, with when what it's called by began, what's failing first, what's new before what was
+-- failing already, since when, how it's looking, and the button that fixes it, when there is one.
 create or replace function public.oncall_incident_doc(p_id bigint, p_me uuid default null) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare lim jsonb := oncall_limits(); i incidents%rowtype; v_next jsonb; v_backup uuid; v_p1 uuid;
@@ -687,13 +823,14 @@ begin
       when i.repeats < (lim ->> 'repeats')::int then jsonb_build_object('at', i.paged_at + make_interval(mins => (lim ->> 'repeat')::int), 'level', 3, 'name', null)
     end;
   end if;
-  return jsonb_build_object('id', i.id, 'status', i.status, 'title', i.title, 'opened_at', i.opened_at, 'level', i.level, 'repeats', i.repeats,
+  return jsonb_build_object('id', i.id, 'status', i.status, 'title', i.title, 'opened_at', i.opened_at, 'began', coalesce(i.round_at, i.opened_at), 'level', i.level, 'repeats', i.repeats,
     'paged_at', i.paged_at, 'reopened', i.reopened, 'resolved_at', i.resolved_at, 'next', v_next,
     'ack', case when i.ack_at is not null then jsonb_build_object('name', staff_label(i.ack_by), 'me', i.ack_by = p_me, 'at', i.ack_at,
              'how', case when (select e.note from incident_events e where e.incident_id = i.id and e.kind = 'ack' order by e.at desc, e.id desc limit 1) = 'text'
                          then 'text' else 'site' end) end,
     'checks', (select coalesce(jsonb_agg(jsonb_build_object('key', x ->> 'key', 'title', coalesce(h.title, x ->> 'title'), 'at', x ->> 'at',
-                 'failing', coalesce(h.status = 'fail', false), 'fix', h.fix, 'action', h.action) order by n), '[]'::jsonb)
+                 'failing', coalesce(h.status = 'fail', false), 'since', case when h.status = 'fail' then h.since end, 'detail', case when h.status = 'fail' then h.detail end, 'fix', h.fix, 'action', h.action)
+                 order by coalesce(h.status = 'fail', false) desc, (x ->> 'at')::timestamptz >= coalesce(i.round_at, i.opened_at) desc, oncall_rank(x ->> 'key'), n), '[]'::jsonb)
                from jsonb_array_elements(i.checks) with ordinality as t(x, n) left join health_checks h on h.key = x ->> 'key'),
     'events', (select coalesce(jsonb_agg(jsonb_build_object('at', e.at, 'kind', e.kind, 'level', e.level, 'name', staff_label(e.staff_id),
                  'me', e.staff_id = p_me, 'text', e.by_text, 'email', e.by_email, 'note', e.note) order by e.at, e.id), '[]'::jsonb)
@@ -970,7 +1107,7 @@ $$;
 revoke all on function public.early_limits(), public.journey_stretches(), public.journey_save(jsonb, jsonb), public.journey_usual_fill(timestamptz), public.journey_look(timestamptz), public.journey_minutes_of(text, text, timestamptz, timestamptz),
   public.journey_prune(timestamptz), public.round_take(timestamptz), public.round_save(jsonb, timestamptz), public.rounds_robot(text, text, bytea), public.days_left(date, timestamptz), public.kept_date_doc(public.kept_dates, timestamptz), public.admin_kept_date_save(jsonb),
   public.admin_kept_date_done(bigint), public.admin_kept_date_remove(bigint), public.servers_gone(timestamptz), public.early_look(timestamptz), public.early_mark(text, jsonb, timestamptz), public.early_tell(timestamptz),
-  public.incident_cause_wanted(), public.incident_facts(bigint, timestamptz, timestamptz), public.cause_take(integer, timestamptz), public.cause_save(bigint, jsonb, timestamptz), public.cause_doc(public.incident_causes), public.admin_incident_cause(bigint),
+  public.oncall_rank(text), public.oncall_over_title(public.incidents), public.incident_cause_wanted(), public.incident_facts(bigint, timestamptz, timestamptz), public.cause_take(integer, timestamptz), public.cause_save(bigint, jsonb, timestamptz), public.cause_doc(public.incident_causes), public.admin_incident_cause(bigint),
   public.admin_cause_verdict(bigint, text, text), public.admin_cause_again(bigint), public.early_switches(), public.early_off(), public.admin_switch(text, boolean, text), public.admin_early(), public.early_prune(timestamptz)
   from public, anon, authenticated;
 grant execute on function public.early_limits(), public.journey_stretches(), public.journey_save(jsonb, jsonb), public.journey_usual_fill(timestamptz), public.journey_look(timestamptz), public.journey_minutes_of(text, text, timestamptz, timestamptz),

@@ -8,6 +8,7 @@ using NpgsqlTypes;
 using Tyrebiter.Api.Data;
 using Tyrebiter.Api.Endpoints;
 using Tyrebiter.Api.Services;
+using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Early;
 
@@ -31,9 +32,9 @@ public static class JourneyList
         new("login", "Logging in", "Log-ins are failing", "Nobody can log in", "Nobody has logged in", "Far fewer log-ins than usual", "Logging in is slow", 1_600),
         new("stay", "Staying logged in", "Members can't stay logged in", "Members are being logged out", "Nobody's log-in has been renewed", "Far fewer log-ins than usual have been renewed", "Staying logged in is slow", 800),
         new("join", "Joining", "Joining is failing", "Nobody can join", "Nobody has joined", "Far fewer people than usual have joined", "Joining is slow", 3_200),
-        new("code", "Codes to log in and join", "Codes aren't getting through", "", "sent", "typed in", "", 0, Follows: true),
+        new("code", "Codes to log in and join", "Codes aren't getting through", "Some codes aren't getting through", "sent", "typed in", "", 0, Follows: true),
         new("pay", "Paying us", "Payments to us are failing", "Every payment to us is being turned away", "Nobody has paid us anything", "Far fewer payments to us than usual", "Paying us is slow", 3_200),
-        new("paid", "Card payments", "Card payments aren't finishing", "", "started", "paid", "", 0, Follows: true),
+        new("paid", "Card payments", "Card payments aren't finishing", "Fewer card payments than usual are finishing", "started", "paid", "", 0, Follows: true),
         new("sell", "Listing something", "Listing something is failing", "Nobody can list anything", "Nobody has worked on a listing", "Far less listing than usual", "Listing something is slow", 3_200),
         new("ask", "Questions, enquiries and chats", "Questions and enquiries are failing", "Every question and enquiry is being turned away", "Nobody has asked a seller anything", "Far fewer questions and enquiries than usual", "Asking a seller something is slow", 1_600),
         new("mine", "Members' own pages", "Members' own pages are failing", "Members can't open their own pages", "No member has opened their own pages", "Far fewer members than usual have opened their own pages", "Members' own pages are slow", 800),
@@ -169,13 +170,17 @@ public sealed class Journeys(DbPools pools, ILogger<Journeys> log, Cities.InChar
         var from = Stopwatch.GetTimestamp();
         await next(ctx);
         if (journey is null || VersionNumbers.Ours(ctx)) return;
+        // other software is a dealer's, on the addresses made for it: anywhere else it's a script of somebody's (trying passwords, say), and nobody came.
+        // Nor did anybody when it's a search engine, which reads every page there is on some nights and none on others (the website's server says when a page is for one)
+        var part = PartOf(ctx);
+        if ((part == "other" && journey != "business") || ctx.Request.Headers["X-For"] == "bot" || (ctx.Request.Headers.UserAgent.ToString() is { } ua && ua.StartsWith("Mozilla/", StringComparison.Ordinal) && Traffic.IsBot(ua))) return;
         var ms = Stopwatch.GetElapsedTime(from).TotalMilliseconds;
         // somebody who went before there was an answer gave up on us, if they'd waited; else they'd only gone somewhere else
         var gone = ctx.RequestAborted.IsCancellationRequested;
         if (gone && ms < JourneyRules.CrawlMs) return;
         var status = gone ? 599 : StatusOf(ctx);
-        Add(journey, PartOf(ctx), status, ms);
-        if (status >= 400 && FirstThisHour(journey, ctx)) Interlocked.Increment(ref At(journey, PartOf(ctx)).People);
+        Add(journey, part, status, ms);
+        if (status >= 400 && FirstThisHour(journey, ctx)) Interlocked.Increment(ref At(journey, part).People);
         if (status is >= 400 and < 500) Because(journey, ctx.Items[Why] as string ?? $"answered {status}");
     }
 

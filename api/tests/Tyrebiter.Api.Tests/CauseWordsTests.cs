@@ -12,8 +12,8 @@ public sealed class CauseWordsTests
 {
     private const string Shown = """
         SUSPECTS, BY RULE, THE LIKELIEST FIRST
-        1. An update went up: version bbbbbbb. 25 people in a hundred are on it (at 14:05, 1 minute before it began).
-        - #12 server NpgsqlException in /api/bid: column "max_plain" does not exist (first seen 14:06 on version bbbbbbb, 44 times)
+        1. An update went up: version bbbbbbb. 25 people in a hundred are on it (at 2:05 pm, 1 minute before it began).
+        - #12 server NpgsqlException in /api/bid: column "max_plain" does not exist (first seen 2:06 pm on version bbbbbbb, 44 times)
         """;
     private const string Tool = """{"filename":"supabase/migrations/x.sql","patch":"-  max_plain numeric\n+  plain_amount numeric","words":"Tyrebiter\u2019s bids"}""";
 
@@ -30,7 +30,7 @@ public sealed class CauseWordsTests
     [Fact]
     public void WhatItCanShowIsKeptAndWhatItCantIsThrownAway()
     {
-        var said = Hold(Answer("likely", 1, ("It began as the version went up", "25 people in a hundred are on it (at 14:05", "the records"), ("Every one of them says so", "column \"max_plain\" does not exist", "the records"), ("Made up", "connection pool exhausted at 14:07", "new_in_the_logs")));
+        var said = Hold(Answer("likely", 1, ("It began as the version went up", "25 people in a hundred are on it (at 2:05 pm", "the records"), ("Every one of them says so", "column \"max_plain\" does not exist", "the records"), ("Made up", "connection pool exhausted at 2:07 pm", "new_in_the_logs")));
         Assert.Equal("likely", said.Sure);
         Assert.Equal(2, said.Because.Count);
         Assert.Equal("column \"max_plain\" does not exist", said.Because[1]!["saw"]!.ToString());
@@ -42,7 +42,7 @@ public sealed class CauseWordsTests
     [Fact]
     public void NothingItCouldShowMeansItCantTell()
     {
-        foreach (var made in new[] { Answer("likely", 1), Answer("likely", 1, ("Made up", "connection pool exhausted at 14:07", "the logs")), Answer("possible", 1, ("Too short to mean anything", "14:05", "the records")), Answer("possible", 1, ("", "25 people in a hundred are on it", "the records")) })
+        foreach (var made in new[] { Answer("likely", 1), Answer("likely", 1, ("Made up", "connection pool exhausted at 2:07 pm", "the logs")), Answer("possible", 1, ("Too short to mean anything", "2:05 pm", "the records")), Answer("possible", 1, ("", "25 people in a hundred are on it", "the records")) })
         {
             var said = Hold(made);
             Assert.Equal("cant_tell", said.Sure);
@@ -131,12 +131,12 @@ public sealed class CauseWordsTests
             """)!.AsObject();
         var began = new Onset(now.AddMinutes(-6), now.AddMinutes(-2));
         var said = CauseWords.Records(facts, began, Suspects.Timeline(facts, began, named: false), Suspects.Rank(facts, began, [], now, named: false), [], now);
-        Assert.Contains("THE PROBLEM. \"Bids are failing\", opened at 14:09. It's now 14:10 on Wednesday 6 January 2027 in Brisbane", said, StringComparison.Ordinal);
-        Assert.Contains("It began between 14:04 and 14:08.", said, StringComparison.Ordinal);
-        Assert.Contains("- journeys.bid (since 14:09): Bids and purchases are failing: 12 of 20 in the last 10 minutes. All of them on the website.", said, StringComparison.Ordinal);
-        Assert.Contains("- 14:04 Somebody on our team changed the selling settings.", said, StringComparison.Ordinal);
+        Assert.Contains("THE PROBLEM. \"Bids are failing\", opened at 2:09 pm. It's now 2:10 pm on Wednesday 6 January 2027 in Brisbane", said, StringComparison.Ordinal);
+        Assert.Contains("It began between 2:04 pm and 2:08 pm.", said, StringComparison.Ordinal);
+        Assert.Contains("- journeys.bid (since 2:09 pm): Bids and purchases are failing: 12 of 20 in the last 10 minutes. All of them on the website.", said, StringComparison.Ordinal);
+        Assert.Contains("- 2:04 pm Somebody on our team changed the selling settings.", said, StringComparison.Ordinal);
         Assert.Contains("1. Somebody on our team changed the selling settings.", said, StringComparison.Ordinal);
-        Assert.Contains("- 14:08: couldn't get as far as bidding (it was answered 500)", said, StringComparison.Ordinal);
+        Assert.Contains("- 2:08 pm: couldn't get as far as bidding (it was answered 500)", said, StringComparison.Ordinal);
         Assert.Contains("You said (possible): A crowd. That was wrong. It was the search engine.", said, StringComparison.Ordinal);
         Assert.DoesNotContain("Pia", said, StringComparison.Ordinal);
     }

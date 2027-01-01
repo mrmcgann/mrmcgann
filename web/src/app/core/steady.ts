@@ -12,7 +12,7 @@ export const EXTRA = new HttpContextToken<boolean>(() => false);
 export const POLL = new HttpContextToken<boolean>(() => false);
 
 /** What the server drawing a page is told by it (server.ts): something it's about got no answer, so what was drawn isn't true; and how old what it's about is (seconds). */
-export interface Drawing { unanswered: boolean; behind: number }
+export interface Drawing { unanswered: boolean; behind: number; nowhere?: boolean; bot?: boolean }
 /** How the server drawing a page asks the API (core/steady.server.ts), which is nothing the browser needs to carry. */
 export const ON_SERVER = new InjectionToken<HttpInterceptorFn>('how the server asks the API');
 

@@ -22,7 +22,8 @@ function askVehicle(api: string): void {
   if (Date.now() - vehicleAt < 60_000) return;
   vehicleAt = Date.now();
   const secret = env('EDGE_SECRET');
-  void fetch(`${api}/api/app/config`, { headers: secret ? { 'X-Edge-Secret': secret } : {}, signal: AbortSignal.timeout(10_000) })
+  // (our own server asking, not anybody who came: the API's VersionNumbers.Ours())
+  void fetch(`${api}/api/app/config`, { headers: { 'User-Agent': 'Tyrebiter-Website', ...(secret ? { 'X-Edge-Secret': secret } : {}) }, signal: AbortSignal.timeout(10_000) })
     .then((r) => (r.ok ? (r.json() as Promise<{ vehicle?: { report?: number | null; inspections?: boolean; mechanics?: boolean }; value?: { shown?: boolean }; couriers?: boolean; reading?: boolean; showroom?: SiteConfig['showroom'] }>) : null))
     .then((c) => {
       if (!c) return;

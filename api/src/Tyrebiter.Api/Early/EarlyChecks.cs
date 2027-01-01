@@ -10,15 +10,24 @@ public static class EarlyChecks
 {
     public const string AreaAhead = "Coming up";
 
-    private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
-
-    private static string Clock(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, Brisbane).ToString("HH:mm", CultureInfo.InvariantCulture);
+    internal static string Clock(DateTimeOffset at) => Suspects.Clock(at);
 
     private static DateTimeOffset? When(JsonNode? n) => n is not null && DateTimeOffset.TryParse(n.ToString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var at) ? at : null;
 
     private static long Long(JsonNode? n) => long.TryParse(n?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : 0;
 
     // ---- our own rounds
+
+    private static readonly Dictionary<string, string> MembersDoToo = new(StringComparer.Ordinal) { ["search"] = "search", ["listing"] = "listing", ["login"] = "login", ["me"] = "mine" };
+
+    /// <summary>What our own robot has just done without any trouble, and when: whatever's wrong with one of these, it isn't wrong for everybody. Its last round says so, and only lately enough to go by (they're every five minutes).</summary>
+    public static IReadOnlyDictionary<string, DateTimeOffset> Can(JsonArray? last, DateTimeOffset now)
+    {
+        var round = (last ?? []).OfType<JsonObject>().FirstOrDefault();
+        if (When(round?["at"]) is not { } at || now - at > TimeSpan.FromMinutes(7)) return new Dictionary<string, DateTimeOffset>();
+        return (round!["steps"] as JsonArray ?? []).OfType<JsonObject>().Where((s) => s["ok"]?.ToString() == "true" && MembersDoToo.ContainsKey(s["key"]?.ToString() ?? ""))
+            .ToDictionary((s) => MembersDoToo[s["key"]!.ToString()], (_) => at);
+    }
 
     /// <summary>A step that takes this long is one nobody would wait for (thousandths of a second).</summary>
     private const int TooLong = 5_000;

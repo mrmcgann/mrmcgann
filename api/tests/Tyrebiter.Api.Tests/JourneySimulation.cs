@@ -53,8 +53,9 @@ public sealed class JourneySimulation
 
     private static readonly (string Part, double Share)[] Parts = [("web", 0.55), ("ios", 0.27), ("android", 0.18)];
 
-    /// <summary>What's gone wrong: given a journey, a part and a minute, how what would have happened is changed. (asked ×, refused share or -1, failed share, slow share, over 3 seconds share, finished ×)</summary>
-    public sealed record Fault(string Name, int From, int To, Func<string, string, bool> Hits, double Asked = 1, double Refused = -1, double Failed = 0, double Slow = 0, double Crawl = 0, double Finished = 1);
+    /// <summary>What's gone wrong: given a journey, a part and a minute, how what would have happened is changed. (asked ×, refused share or -1, failed share, slow share, over 3 seconds share, finished ×; and
+    /// junk: so many more a minute that are always turned away, asked by nobody who came here, from so many places)</summary>
+    public sealed record Fault(string Name, int From, int To, Func<string, string, bool> Hits, double Asked = 1, double Refused = -1, double Failed = 0, double Slow = 0, double Crawl = 0, double Finished = 1, Func<int, double>? Junk = null, int Places = 1);
 
     /// <param name="size">How busy the site is: 1 is what we'd hope for some weeks after launch.</param>
     /// <param name="days">How many days, the first four weeks of them only there to know what's usual.</param>
@@ -89,6 +90,7 @@ public sealed class JourneySimulation
         var line = new Line(Minutes);
         var pending = new int[Minutes + 60];
         var clumsy = 0;
+        var lately = new Dictionary<int, int>();
         for (var t = 0; t < Minutes; t++)
         {
             var rate = kind.Hour / 60 * size * share * Shape(kind.Key, t) * bunch[t / 10] * (crowd?.Invoke(t) ?? 1);
@@ -130,6 +132,21 @@ public sealed class JourneySimulation
                 if (clumsy-- == 12) line.Each[7][t] += 2;
                 line.Each[0][t]++;
                 line.Each[2][t]++;
+            }
+            foreach (var f in faults)
+            {
+                if (f.Junk is null || t < f.From || t >= f.To || !f.Hits(kind.Key, part)) continue;
+                var more = Poisson(f.Junk(t));
+                line.Each[0][t] += more;
+                line.Each[2][t] += more;
+                // (each place counts once an hour; and the website's servers don't know one from another)
+                for (var i = 0; i < more; i++)
+                {
+                    var place = random.Next(f.Places);
+                    if (kind.Key != "pages" && lately.TryGetValue(place, out var last) && t - last < 60) continue;
+                    lately[place] = t;
+                    line.Each[7][t]++;
+                }
             }
         }
         return line;
@@ -232,27 +249,33 @@ public sealed class JourneySimulation
             var i = Array.IndexOf(JourneyRules.Compared, m);
             return new Stretch(line.In(now, m), i < 0 ? 0 : u.Least[i], i < 0 ? 0 : u.Middle[i]);
         });
-        return new Seen(part, stretches, u.Week, u.Weeks, Last(line.Each[3], now, 60), Last(line.Each[1], now, 600));
+        int? failed = Last(line.Each[3], now), worked = Last(line.Each[1], now);
+        return new Seen(part, stretches, u.Week, u.Weeks, failed is { } f ? At(f) : null, worked is { } w ? At(w) : null, failed is { } a ? line.Sum(0, a, now) : 0, failed is { } b ? line.Sum(1, b, now) : 0,
+            worked is { } c ? [.. Waits.Select((m) => new Waiting(m, Math.Max(0, line.Sum(0, c, now - m)), Math.Max(0, line.Sum(7, c, now - m))))] : null);
     }
 
-    private static DateTimeOffset? Last(int[] each, int now, int within)
+    private static readonly int[] Waits = [5, 10];
+
+    /// <summary>The last minute there was one, if it's in the six hours that are kept by the minute.</summary>
+    private static int? Last(int[] each, int now)
     {
-        for (var t = now; t >= Math.Max(0, now - within); t--) if (each[t] > 0) return At(t);
+        for (var t = now; t > Math.Max(0, now - 360); t--) if (each[t] > 0) return t;
         return null;
     }
 
     public static DateTimeOffset At(int minute) => new DateTimeOffset(2027, 6, 7, 0, 0, 0, TimeSpan.FromHours(10)).AddMinutes(minute);
 
-    /// <summary>What the rules say of each journey at a minute (nothing: it's fine).</summary>
-    public IEnumerable<(string Key, Finding Found)> Look(int now, Func<string, bool>? only = null)
+    /// <summary>What the rules say of each journey at a minute (nothing: it's fine). <paramref name="can"/>: what our own robot did on its last round.</summary>
+    public IEnumerable<(string Key, Finding Found)> Look(int now, Func<string, bool>? only = null, params string[] can)
     {
+        var robot = can.ToDictionary((k) => k, (_) => At(now / 5 * 5), StringComparer.Ordinal);
         var visits = SeenAt("visits", "all", All("visits"), now);
         foreach (var kind in Kinds)
         {
             if (only is not null && !only(kind.Key)) continue;
             var parts = lines.Keys.Where((k) => k.Key == kind.Key && k.Part != "all").Select((k) => k.Part).ToList();
             var seen = new JourneySeen(JourneyList.Of(kind.Key)!, SeenAt(kind.Key, "all", All(kind.Key), now), [.. parts.Select((p) => SeenAt(kind.Key, p, lines[(kind.Key, p)], now))], []);
-            if (JourneyRules.Look(seen, visits, At(now)) is { } found) yield return (kind.Key, found);
+            if (JourneyRules.Look(seen, visits, At(now), robot) is { } found) yield return (kind.Key, found);
         }
     }
 }

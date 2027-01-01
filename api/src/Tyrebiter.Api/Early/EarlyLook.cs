@@ -28,12 +28,15 @@ public static class EarlyLook
     {
         var least = p["least"] as JsonArray;
         var middle = p["middle"] as JsonArray;
+        var after = p["after"] as JsonArray;
+        var idle = p["idle"] as JsonArray;
         var stretches = JourneyRules.Stretches.ToDictionary((m) => m, (m) =>
         {
             var i = Array.IndexOf(JourneyRules.Compared, m);
             return new Stretch(Sum(p["in"]?[m.ToString(System.Globalization.CultureInfo.InvariantCulture)] as JsonArray), i >= 0 && least?.Count > i ? Long(least[i]) : 0, i >= 0 && middle?.Count > i ? Long(middle[i]) : 0);
         });
-        return new Seen(name, stretches, Sum(p["week"] as JsonArray), (int)Long(p["weeks"]), When(p["failed"]), When(p["worked"]));
+        return new Seen(name, stretches, Sum(p["week"] as JsonArray), (int)Long(p["weeks"]), When(p["failed"]), When(p["worked"]), Long(after?[0]), Long(after?[1]),
+            idle is { Count: 4 } ? [new(JourneyRules.Five, Long(idle[0]), Long(idle[1])), new(JourneyRules.Finishing, Long(idle[2]), Long(idle[3]))] : null);
     }
 
     private static Asks Sum(JsonArray? t) => t is { Count: 8 } ? new Asks(Long(t[0]), Long(t[1]), Long(t[2]), Long(t[3]), Long(t[4]), Long(t[5]), Long(t[6]), Long(t[7])) : Asks.None;
@@ -43,10 +46,11 @@ public static class EarlyLook
     private static DateTimeOffset? When(JsonNode? n) => n is not null && DateTimeOffset.TryParse(n.ToString(), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out var at) && at > Never ? at : null;
 
     /// <summary>One check for each thing people do here. When most of them are failing at once it's said once, first, and the rest are only what it's made of.</summary>
-    public static IReadOnlyList<HealthCheck> Members(IReadOnlyList<JourneySeen> journeys, DateTimeOffset now)
+    /// <param name="can">What our own robot has just done without any trouble (<see cref="EarlyChecks.Can"/>).</param>
+    public static IReadOnlyList<HealthCheck> Members(IReadOnlyList<JourneySeen> journeys, DateTimeOffset now, IReadOnlyDictionary<string, DateTimeOffset>? can = null)
     {
         var visits = journeys.FirstOrDefault((j) => j.Journey.Key == "visits")?.All;
-        var said = journeys.Select((j) => (Seen: j, Found: JourneyRules.Look(j, visits, now))).ToList();
+        var said = journeys.Select((j) => (Seen: j, Found: JourneyRules.Look(j, visits, now, can))).ToList();
         var checks = new List<HealthCheck>();
         foreach (var (j, found) in said)
         {
@@ -78,7 +82,8 @@ public static class EarlyLook
         "refused" or "turned away" => "Nothing's failing: they're being told no. Look at the reason they're given, and at anything changed in settings just before.",
         "crawling" or "slow" => "Look at how the database is going (below), and whether far more people than usual are here.",
         "quiet" => j.Key == "visits" ? "Nothing's telling us anything: try the site yourself, from a phone that isn't on our network." : "Nothing's telling us it's failing, so try it yourself, as a member would, on the website and in both apps: a button that does nothing looks just like this.",
-        "unfinished" => j.Key == "code" ? "Send one to yourself. If it doesn't come, ask the company that sends them (Twilio for texts and WhatsApp, Resend for emails)." : "Try a small payment yourself. Then look at Stripe's own page of failed payments.",
+        "fewer" => j.Key == "code" ? "Each of the companies that send them (Twilio for texts and WhatsApp, Resend for emails) says which it couldn't get through to, and why: it's often everyone with one phone company, or one kind of email address. If far more are being sent than usual, somebody may be having them sent to other people." : "Look at Stripe's own page of failed payments: it says which bank or card they were with, and why.",
+        "unfinished" => j.Key == "code" ? "Send one to yourself. If it doesn't come, ask the company that sends them (Twilio for texts and WhatsApp, Resend for emails). If it does, somebody may be having them sent to other people." : "Try a small payment yourself. Then look at Stripe's own page of failed payments.",
         _ => j.Key switch
         {
             "contact" => "Read the latest few (Messages): they'll say what's wrong.",

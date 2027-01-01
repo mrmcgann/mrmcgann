@@ -195,8 +195,9 @@ const SCENES = {
   },
   codes: {
     what: 'Codes stop arriving: the company that sends them says every one was sent',
-    says: /^journeys\.code$/, level: 'fail', minutes: 25, why: null,
+    says: /^journeys\.code$/, level: 'fail', minutes: 15, why: null,
     async break(s) { s.town.codes = false; },
+    async mend(s) { s.town.codes = true; },
   },
   button: {
     what: 'A new version of the website whose bid button does nothing: pages open, and no bid ever reaches us',
@@ -242,8 +243,12 @@ const SCENES = {
   guessing: {
     what: "Somebody's trying other people's passwords, a hundred and fifty a minute: members are logging in all the same",
     says: /^journeys\.login$/, level: 'warn', never: 'fail', minutes: 15, why: null,
-    async break(s) { s.guessing = s.town.guess(); },
-    async mend(s) { s.guessing(); },
+    async break(s) { s.town.guess(); },
+  },
+  prowler: {
+    what: "The same at three in the morning, and trying every door there is: there's hardly anybody about to show that logging in works",
+    never: 'fail', minutes: 12, busy: 0.1,
+    async break(s) { s.town.guess(); s.town.tryDoors(); },
   },
 };
 
@@ -256,6 +261,7 @@ async function rehearse(name) {
   const report = { name, what: scene.what };
   try {
     if (scene.asleep) s.town.busy = 0;
+    else if (scene.busy) s.town.busy = scene.busy;
     // a few minutes for everybody to get going; and then it's always been like this
     await sleep((60 - new Date().getSeconds() + 2) * 1000 + 3 * 60_000);
     if (!scene.asleep) await s.history(3);
@@ -298,7 +304,15 @@ async function rehearse(name) {
     if (cause) report.cause = { short: cause.cause, sure: cause.sure, words: cause.words, suspects: (cause.suspects ?? []).map((x) => `${Number(x.score).toFixed(2)} ${x.words}: ${x.why}`), began: [cause.began_from, cause.began_to].map((d) => d && Math.round((d - at) / 1000)) };
     const loud = [...saw].filter(([key, v]) => OURS.test(key) && v.status === 'fail').map(([, v]) => v.title), any = [...saw].filter(([key]) => OURS.test(key)).map(([, v]) => v.title);
     if (scene.nothing) return { ...report, ok: any.length === 0, how: any.length ? `said something was wrong, and nothing was: ${any.join('; ')}` : 'nothing was said' };
+    if (!scene.says) return { ...report, ok: loud.length === 0, how: loud.length ? `somebody was got up for it: ${loud.join('; ')}` : `nobody was got up for it (${any.length ? `a word: ${any.join('; ')}` : 'nothing was said'})` };
     if (!hit) return { ...report, ok: false, how: `not noticed in ${scene.minutes} minutes${any.length ? ` (but: ${any.join('; ')})` : ''}` };
+    if (scene.level === 'fail') {
+      // whoever's on call is told at once, by its own name: something small has been failing here for hours, that nobody's said they're on
+      const rows = (await s.db.query(`select title, extract(epoch from created_at) * 1000 as at from outbox where kind = 'health' and created_at >= to_timestamp($1 / 1000.0) and title ~ '^(Site problem|Failing again|Also failing): ' order by created_at`, [at])).rows;
+      const told = rows.find((x) => [...saw.values()].some((v) => v.status === 'fail' && x.title.includes(v.title)));
+      report.told = told ? Math.round(told.at - at) : null;
+      if (!told) return { ...report, ok: false, how: `${took(hit.ms)}: ${hit.title}; and nobody was told of it by name (${rows.map((x) => x.title).join('; ') || 'nobody was told anything'})` };
+    }
     if (scene.never === 'fail' && loud.length) return { ...report, ok: false, how: `somebody was got up for it: ${loud.join('; ')}` };
     const top = report.cause?.suspects?.[0]?.replace(/^\d\.\d\d /, '') ?? null;
     // (nobody's got up for what's only slow, so nothing's looked into: what Site health says of it has to do)
@@ -331,6 +345,7 @@ for (const n of names) {
   const r = await rehearse(n).catch((e) => ({ name: n, what: SCENES[n].what, ok: false, how: e.stack }));
   all.push(r);
   say(`  ${r.ok ? 'as it should' : 'NOT AS IT SHOULD'}: ${r.how}`);
+  if (r.told) say(`  somebody told, by its own name: ${took(r.told)}`);
   if (r.hit) say(`  the checks there were before: ${r.old ? `${took(r.old.ms)} (${r.old.status}): ${r.old.title}` : 'nothing'}`);
   if (r.cause) { say(`  why: ${r.cause.sure}${r.cause.short ? `, ${r.cause.short}` : ''} (began ${r.cause.began.join(' to ')} s after it was broken)`); for (const x of r.cause.suspects) say(`    ${x}`); }
   if (LOUD) say(`  asked (failed, turned away): ${Object.entries(r.asked ?? {}).map(([k, [a, f, t]]) => `${k} ${a} (${f}, ${t})`).join(', ')}`);

@@ -2,7 +2,7 @@
 // writes them, the record's lines, and the words (staff: never the agent model's; members: plain).
 // node --experimental-strip-types tests/unit/oncall.test.mjs
 import fs from 'fs';
-import { ONCALL_LIMITS, ONCALL_PAGE, ONCALL_ROLES, PAGE_LEVELS, brisbaneInput, brisbaneLocal, incidentEventLine, nextPageLine, onCallDuration, onCallWhen, roleLabel } from '../../src/lib/onCallWords.ts';
+import { ONCALL_LIMITS, ONCALL_PAGE, ONCALL_ROLES, PAGE_LEVELS, brisbaneInput, brisbaneLocal, incidentEventLine, nextPageLine, onCallDuration, onCallWhen, problemStarted, roleLabel } from '../../src/lib/onCallWords.ts';
 import {
   CLOSING_STATUSES, EXTEND_LIMITS, EXTEND_REASONS, IMPACTS, PAGE_STATES, PART_STATES, POST_STATUSES, SITE_STATUS_PAGE, STATUS_LIMITS, STATUS_PAGE, STATUS_PARTS,
   partLabel, statusLabel, statusWhen,
@@ -64,6 +64,13 @@ ok("record: who replied to the text (migration 103)", incidentEventLine(ev('ack'
 ok("who's on it, and how they said so", ONCALL_PAGE.onItBy('Pia Staff', 'Wed 23 Dec, 3:05 am', false, 'text') === "Pia Staff replied to the text at Wed 23 Dec, 3:05 am to say they're on it."
   && ONCALL_PAGE.onItBy('Pia Staff', 'x', true, 'text') === "You replied to the text at x to say you're on it." && ONCALL_PAGE.onItBy('Pia Staff', 'x', false, 'site') === "Pia Staff said they're on it at x."
   && ONCALL_PAGE.onItBy('Pia Staff', 'x', true) === "You said you're on it at x.");
+const began = (at, failing = true) => ({ key: 'x', title: 'x', at, failing, fix: null });
+const since = { opened_at: '2026-12-20T15:00:00Z', began: '2026-12-22T15:00:00Z' };
+ok("record: when it started is when what it's called by did, which can be days after something small (migration 180)",
+  problemStarted({ opened_at: since.opened_at, checks: [began(since.opened_at)] }) === 'Started Mon 21 Dec, 1:00 am'
+  && problemStarted({ ...since, checks: [began(since.began), began(since.opened_at)] }) === 'Started Wed 23 Dec, 1:00 am. Something else was failing already.'
+  && problemStarted({ ...since, checks: [began(since.began), began(since.opened_at), began('2026-12-21T15:00:00Z'), began(since.opened_at, false)] }) === 'Started Wed 23 Dec, 1:00 am. 2 other things were failing already.');
+ok('record: and one that came back began when it first did', problemStarted({ ...since, checks: [began(since.began), began(since.opened_at, false)] }) === 'Started Mon 21 Dec, 1:00 am');
 ok('record: who was told what', incidentEventLine(ev('told', { note: 'ack', text: true, email: true })) === "Texted and emailed Pia Staff: someone's on it"
   && incidentEventLine(ev('told', { note: 'fixed', email: true })) === "Emailed Pia Staff: it's fixed"
   && incidentEventLine(ev('told', { note: 'also', text: true, email: true })) === 'Texted and emailed Pia Staff: something else is failing'

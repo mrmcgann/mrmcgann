@@ -10441,7 +10441,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   I = await latest();
   m = await sent(I.id, 'fixed.r0');
   ok("on call: nothing failing: it's fixed, and everyone who was told hears by email", T.status === 'resolved' && I.status === 'resolved' && !!I.resolved_at && m.length === team && m.every((x) => x.channel === 'email')
-    && m[0].title === 'Fixed: The auction clock has stopped' && m[0].body === "It's back to normal: The auction clock has stopped; The site isn't loading. It was failing for 4 hours. Ben Backup was on it.",
+    && m[0].title === 'Fixed: The auction clock has stopped (and 1 more)' && m[0].body === "It's back to normal: The auction clock has stopped; The site isn't loading. It was failing for 4 hours. Ben Backup was on it.",
   JSON.stringify([T, m.length, m[0]]));
   ok('on call: Site health hears nothing is open', (await mark())?.open === null && (await mark())?.acked === false);
 
@@ -10466,7 +10466,7 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   T = await tick(400);
   m = await sent(I2.id, 'p1.0.r1');
   ok('on call: something new breaking starts the paging again, from the person on call', T.level === 1 && (await latest()).round === 1 && m.length === 2
-    && m[0].body.includes('Also failing: The database is nearly full.'), JSON.stringify([T, m[0]?.body]));
+    && m[0].title === 'Site problem: The database is nearly full' && m[0].body.startsWith("The database is nearly full.\n\nAlso failing: The site isn't loading."), JSON.stringify([T, m[0]]));
   await okAll(); T = await tick(401);
 
   // nobody on call: everyone, straight away (as before)
@@ -20122,9 +20122,17 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   r = await svc('select journey_look()');
   q = r.journeys.bid;
   ok('counting: looked at by the stretch, all of it together and each part, with why people were turned away', J(q.parts.all.in['10']) === '[12,9,1,2,1,0,900,3]' && J(q.parts.web.in['360']) === '[8,5,1,2,0,0,900,3]' && J(q.parts.ios.in['4320']) === '[4,4,0,0,1,0,0,0]'
-    && J(q.reasons) === '[["terms_outdated",3],["too_low",1]]' && Date.parse(q.parts.all.failed) === min * 1000 && !('failed' in q.parts.ios) && q.parts.all.weeks === undefined, J(q));
+    && J(q.reasons) === '[["terms_outdated",3],["too_low",1]]' && Date.parse(q.parts.all.failed) === min * 1000 && !('failed' in q.parts.ios) && q.parts.all.weeks === undefined && !('after' in q.parts.all), J(q));
   r = await svc(`select journey_minutes_of('bid', 'all', now() - interval '10 minutes')`);
   ok('counting: and minute by minute', r.length === 2 && J(r[0].slice(1)) === '[4,4,0,0,1,0]' && J(r[1].slice(1)) === '[8,5,1,2,0,0]', J(r));
+  await svc('select journey_save($1)', [J([each(min + 60, 'bid', 'web', { asked: 6, worked: 5, refused: 1 })])]);
+  r = (await svc('select journey_look(to_timestamp($1))', [min + 90])).journeys.bid.parts;
+  ok("counting: and how many have asked, and got through, since the last who couldn't", J(r.all.after) === '[6,5]' && J(r.web.after) === '[6,5]' && !('after' in r.ios), J(r));
+  // (two typed in, and then one sent a minute for twelve minutes)
+  await svc('select journey_save($1)', [J([each(min - 900, 'code', 'text', { asked: 2, worked: 2, people: 2 }), ...Array.from({ length: 12 }, (_, i) => each(min - 840 + 60 * i, 'code', 'text', { asked: 1, people: i % 2 })), each(min - 600, 'code', 'email', { asked: 1, worked: 1 })])]);
+  r = (await svc('select journey_look(to_timestamp($1))', [min - 150])).journeys.code.parts;
+  ok("counting: and how many codes have been sent since the last that was typed in, all but the last five minutes' and all but the last ten's", J(r.text.idle) === '[7,3,2,1]' && J(r.all.idle) === '[2,1,0,0]' && !('idle' in r.email), J(r));
+  await c.query(`delete from journey_minutes where journey = 'code'; delete from journey_slots where journey = 'code'`);
   r = [err(await svc('select journey_save($1)', [J([each(min, 'bid; drop', 'web', { asked: 1 })])])), err(await svc('select journey_save($1)', [J([each(min, 'bid', 'web', { asked: -5 })])]))];
   ok('counting: only by a name, and never less than nothing', r.every((x) => /check constraint/.test(x)), J(r));
 
@@ -20319,7 +20327,7 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
     i = await inc();
     ok("open a while: an hour on, \"I'm on it\" doesn't cover something new, which is told from the start", i.status === 'open' && i.title === 'Nobody can have a code sent' && i.ack_by === null && i.level === 1 && i.round === 1 && i.checks === 4 && J(await told()) === '["Site problem: Nobody can have a code sent"]', J([i, await told()]));
     const body = await one(`select body from outbox where kind = 'health' and channel = 'email' order by id desc limit 1`);
-    ok('open a while: with what it is first, then what was failing before, and looked into afresh', body.startsWith('Nobody can have a code sent.\n\nAlso failing: No sealed backup for three days; Bids and purchases are failing.') && await looks() === '0.1 done, 0.2 done, 0.3 done, 1.1 waiting', J([body.slice(0, 200), await looks()]));
+    ok('open a while: with what it is first, then what was failing before, and looked into afresh', body.startsWith('Nobody can have a code sent.\n\nAlso failing: Bids and purchases are failing; No sealed backup for three days.') && await looks() === '0.1 done, 0.2 done, 0.3 done, 1.1 waiting', J([body.slice(0, 200), await looks()]));
     const l = await svc(`select cause_take(420, now() + interval '76 minutes')`), keys = (x) => x.map((y) => y.key).join();
     ok("open a while: and that one's about what's failed since the last look (and went in the half hour before it), with what was failing well before set apart", keys(l.facts.failing) === 'journeys.bid,journeys.code' && keys(l.facts.older) === 'backups.sealed'
       && keys(l.facts.was) === 'journeys.bid,journeys.code' && l.facts.incident.title === 'Bids and purchases are failing' && Math.abs(Date.parse(l.facts.incident.opened_at) - Date.now() - 55 * 60_000) < 60_000
@@ -20338,6 +20346,51 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
     i = await back(145);
     ok("open a while: back after it, it's told from the start, and only once", i.status === 'open' && i.ack_by === null && i.level === 1 && i.title === 'Bids and purchases are failing' && J(await told()) === '["Failing again: Bids and purchases are failing"]'
       && (await c.query('select kind from incident_events order by id desc limit 2')).rows.map((x) => x.kind).join() === 'page,again', J([i, await told(), (await c.query('select kind, note from incident_events order by id desc limit 4')).rows]));
+
+    // nobody's on the small one, and everyone's been told of it: what breaks next is told at once, by its own name (they were only ever texted the small one's)
+    for (const t of ['incident_causes', 'incident_events', 'incidents', 'health_checks']) await c.query(`delete from ${t}`);
+    const emails = async () => (await c.query(`select title, body from outbox where kind = 'health' and channel = 'email' and user_id = $1 order by id`, [U.ADM])).rows;
+    const names = async () => [...new Set(await told())]; // (everyone on the team with a mobile has the same)
+    const since = async (mins) => { await c.query(`delete from outbox where kind = 'health'`); await tick(mins); return names(); };
+    await c.query(`delete from outbox where kind = 'health'`);
+    await fails('money.ledger', "The money ledger doesn't add up", 0); await tick(0); await tick(10);
+    ok('nobody on it: the small one, told as anything is', J(await names()) === J(["Site problem: The money ledger doesn't add up", "Nobody's on it yet: The money ledger doesn't add up"]) && (await inc()).level === 3, J([await told(), await inc()]));
+    await fails('journeys.search', 'Searches are failing', 32); await fails('journeys.bid', 'Bids and purchases are failing', 31);
+    r = await since(32); i = await inc();
+    ok("nobody on it: something worse is told from the start, at once and by its own name, not twenty minutes on by the small one's", J(r) === '["Site problem: Bids and purchases are failing"]' && i.title === 'Bids and purchases are failing' && i.level === 1 && i.round === 1, J([r, i]));
+    q = (await emails())[0].body;
+    ok('nobody on it: with what else is, what members feel first', q.startsWith("Bids and purchases are failing.\n\nAlso failing: Searches are failing; The money ledger doesn't add up."), q.slice(0, 200));
+    await looked({});
+    await fails('journeys.sell', 'Listing something is failing', 35);
+    r = await since(35);
+    q = (await c.query(`select meta ->> 'reply_code' as code, body from outbox where kind = 'health' and channel = 'sms'`)).rows;
+    ok('nobody on it: what breaks with it goes to whoever has been told so far, who can answer it by text', J(r) === '["Also failing: Listing something is failing"]' && /^\d{4}$/.test(q[0].code) && /part of a problem nobody has said they're on \(it started with: Bids and purchases are failing\)/.test(q[0].body) && (await inc()).level === 1, J([r, q]));
+    r = await since(42);
+    ok('nobody on it: and it goes on to everyone by that name', J(r) === `["Nobody's on it yet: Bids and purchases are failing"]` && (await inc()).level === 3, J([r, await inc()]));
+    r = (await staff('select admin_oncall()')).open;
+    ok("nobody on it: on the page, what's new comes before what was failing already, each with since when", r.title === 'Bids and purchases are failing' && r.checks.map((x) => x.key).join() === 'journeys.bid,journeys.search,journeys.sell,money.ledger' && r.checks.every((x) => x.failing && x.since)
+      && Math.round((Date.parse(r.began) - Date.parse(r.opened_at)) / 60_000) === 32 && Date.parse(r.checks[0].at) === Date.parse(r.began), J([r?.began, r?.opened_at, r?.checks]));
+    // the worse one's over, and the small one isn't
+    await fine('journeys.bid', 44);
+    r = [await since(44), (await inc()).title];
+    ok("nobody on it: once what it's called by is over, it's called by what isn't", J(r) === '[[],"Searches are failing"]', J(r));
+    await looked({ sure: 'likely', cause: 'An update.' });
+    const wereLooks = await looks();
+    await fine('journeys.search', 50); await fine('journeys.sell', 50);
+    r = await since(50); q = await emails(); i = await inc();
+    ok("nobody on it: when all of it's over whoever was told hears so, by email, with what still isn't right", J(r) === '[]' && q.length === 1 && q[0].title === 'Fixed: Bids and purchases are failing (and 2 more)' && q[0].body === "It's back to normal: Bids and purchases are failing; Searches are failing; Listing something is failing. It was failing for 18 minutes.\n\nStill failing, as it was before: The money ledger doesn't add up.", J([r, q]));
+    ok("nobody on it: and nobody's told of the small one all over again, nor is it looked into", i.status === 'open' && i.title === "The money ledger doesn't add up" && J([await since(61), await since(95), await since(200)]) === '[[],[],[]]' && await looks() === wereLooks, J([i, await looks(), wereLooks]));
+    await fails('journeys.bid', 'Bids and purchases are failing', 201);
+    r = [await since(201), (await inc()).title, (await c.query('select kind, note from incident_events order by id desc limit 2')).rows.map((x) => x.kind).join()];
+    ok("nobody on it: and it's told from the start again when it comes back", J(r) === '[["Failing again: Bids and purchases are failing"],"Bids and purchases are failing","page,check"]', J(r));
+    // somebody's on that, and it's over, and back again within the hour: to them
+    await staff('select admin_incident_ack($1)', [(await inc()).id]); await c.query(`update incidents set ack_at = now() + interval '202 minutes'`);
+    await fine('journeys.bid', 210);
+    r = [await since(210), (await emails()).map((x) => x.title), (await inc()).status];
+    ok("somebody on it: they hear when it's over, though the small one isn't", J(r) === '[[],["Fixed: Bids and purchases are failing"],"acknowledged"]', J(r));
+    await fails('journeys.bid', 'Bids and purchases are failing', 215);
+    r = [await since(215), (await inc()).status];
+    ok('somebody on it: and at once when it fails again, however soon', J(r) === '[["Failing again: Bids and purchases are failing"],"acknowledged"]', J(r));
     for (const t of ['incident_causes', 'incident_events', 'incidents', 'health_checks']) await c.query(`delete from ${t}`);
   }
 

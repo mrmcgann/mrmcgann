@@ -98,13 +98,26 @@ public sealed class JourneysApiTests(ApiFactory api) : IAsyncLifetime
         for (var i = 0; i < 3; i++)
             using (var r = await client.SendAsync(Ask(HttpMethod.Post, "/api/bid", Web, "203.0.113.9", new { lotId = 1, max = 100 }))) Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode);
         using (var r = await client.SendAsync(Ask(HttpMethod.Post, "/api/bid", Web, "203.0.113.10", new { lotId = 1, max = 100 }))) Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode);
-        // our own robot, and Site health looking at itself, aren't people
-        foreach (var ours in new[] { Rounds.Agent, "TyrebiterHealthCheck/1.0" })
-            using (await client.SendAsync(Ask(HttpMethod.Get, "/api/lots/search?q=ute", ours, "203.0.113.11")))
+        // our own robot, and Site health looking at itself, aren't people; nor are search engines, or somebody's script (but dealers' software is, where it's meant to be)
+        foreach (var nobody in new[] { Rounds.Agent, "TyrebiterHealthCheck/1.0", "Tyrebiter-Website", "python-requests/2.32.3", "curl/8.9.1", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/131.0 Safari/537.36" })
+            using (await client.SendAsync(Ask(HttpMethod.Get, "/api/lots/search?q=ute", nobody, "203.0.113.11")))
             {
             }
+        // (and a page drawn for one by the website's server asks for it as that server)
+        using (var page = Ask(HttpMethod.Get, "/api/lots/search?q=ute", "node", "203.0.113.11"))
+        {
+            page.Headers.Add("X-For", "bot");
+            using (await client.SendAsync(page))
+            {
+            }
+        }
+        using (await client.SendAsync(Ask(HttpMethod.Post, "/api/auth/signin", "python-requests/2.32.3", "203.0.113.12", new { email = "someone@example.com", password = "x" })))
+        using (await client.SendAsync(Ask(HttpMethod.Get, "/api/partner/v1/account", "LeadDesk/4.2", "203.0.113.13")))
+        {
+        }
 
         Assert.Equal("android 1 1 0 0 0, ios 1 1 0 0 0, web 2 2 0 0 0", await CountedAsync(host, "search"));
+        Assert.Equal(("", "other 1 0 1 0 1"), (await CountedAsync(host, "login"), await CountedAsync(host, "business")));
         Assert.Equal("web 4 0 4 0 2", await CountedAsync(host, "bid"));
         Assert.Equal("4", await api.Database.RunAsync("select sum(n)::text from journey_reasons where journey = 'bid'"));
         // written down once: nothing's counted again the next time

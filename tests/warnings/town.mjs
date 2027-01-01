@@ -24,6 +24,7 @@ export class Town {
     this.did = {}; // what → { asked, refused, failed }
     this.flying = 0;
     this.owed = Object.fromEntries(Object.keys(PACE).map((k) => [k, Math.random()]));
+    this.others = [];
   }
 
   call(method, path, { member, body, accept = 'application/json', device, from, ua, origin, timeout = 40_000 } = {}) {
@@ -98,8 +99,20 @@ export class Town {
   /** Somebody trying other people's passwords, from a few dozen places. */
   guess() {
     const places = Array.from({ length: 40 }, address);
-    const every = setInterval(() => void this.call('POST', '/api/auth/signin', { from: places[pick(40)], ua: FROM[0][1], body: { email: `someone${pick(5000)}@example.com`, password: randomUUID() } }).then((r) => this.note('guess', r)), 400);
-    return () => clearInterval(every);
+    return this.every(400, () => this.call('POST', '/api/auth/signin', { from: places[pick(40)], ua: FROM[0][1], body: { email: `someone${pick(5000)}@example.com`, password: randomUUID() } }).then((r) => this.note('guess', r)));
+  }
+
+  /** And every door there might be: addresses there never were, and listings that went long ago. */
+  tryDoors() {
+    const places = Array.from({ length: 40 }, address), doors = ['/wp-login.php', '/.env', '/admin.php', '/xmlrpc.php', '/.git/config', '/phpmyadmin/', '/backup.zip', '/old/index.html'];
+    return this.every(700, () => this.call('GET', chance() < 0.6 ? `${doors[pick(doors.length)]}?${pick(1e6)}` : `/api/lots/${900_000 + pick(90_000)}`, { from: places[pick(40)], ua: FROM[0][1] }).then((r) => this.note('door', r)));
+  }
+
+  /** Over and over, until it's told to stop (or everybody is). */
+  every(ms, what) {
+    const on = setInterval(() => void what().catch(() => {}), ms);
+    this.others.push(on);
+    return () => clearInterval(on);
   }
 
   // ---- all of them together
@@ -126,6 +139,7 @@ export class Town {
   stop() {
     this.going = false;
     clearInterval(this.tick);
+    for (const on of this.others) clearInterval(on);
     this.agent.destroy();
   }
 }

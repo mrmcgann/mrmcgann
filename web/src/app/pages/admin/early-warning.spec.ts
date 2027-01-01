@@ -75,14 +75,14 @@ describe('Early warning (migration 180)', () => {
   it("shows what isn't working first, with what to do, and that it's too soon to know what's gone quiet", async () => {
     const { text } = await open(page({
       weeks: 1, since: '2026-12-30T00:00:00Z',
-      checks: [check('journeys.bid', 'fail', 'Bids and purchases are failing: 31 of 40 in the last 10 minutes', 'All of them in the iPhone app.', 'Early warning says what changed just before it began.'), check('journeys.code', 'warn', "Codes aren't getting through by text"), check('rounds.site', 'fail', "Our own robot can't log in", 'It tried twice: no answer in 12 seconds (at 14:01 and 14:02).')],
+      checks: [check('journeys.bid', 'fail', 'Bids and purchases are failing: 31 of 40 in the last 10 minutes', 'All of them in the iPhone app.', 'Early warning says what changed just before it began.'), check('journeys.code', 'warn', "Codes aren't getting through by text"), check('rounds.site', 'fail', "Our own robot can't log in", 'It tried twice: no answer in 12 seconds (at 2:01 pm and 2:02 pm).')],
     }));
     expect(text('early-state')).toBe("2 things members do aren't going as they should.");
     expect(text('did-bid')).toContain('Not working');
     expect(text('did-bid')).toContain('Bids and purchases are failing: 31 of 40 in the last 10 minutes All of them in the iPhone app. Early warning says');
     expect(text('did-code')).toContain('Worth a look');
     expect(text('early-counting')).toContain("Knowing what's gone quiet takes two weeks of counting");
-    expect(text('early-rounds')).toContain("Our own robot can't log in. It tried twice: no answer in 12 seconds (at 14:01 and 14:02).");
+    expect(text('early-rounds')).toContain("Our own robot can't log in. It tried twice: no answer in 12 seconds (at 2:01 pm and 2:02 pm).");
   });
 
   it('says how our own rounds are going, and what they ran into', async () => {

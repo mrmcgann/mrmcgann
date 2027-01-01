@@ -108,7 +108,7 @@ public static partial class CauseWords
         var s = new StringBuilder();
         void Line(string line) => s.Append(line).Append('\n');
         var i = facts["incident"];
-        Line($"THE PROBLEM. \"{Text(i?["title"])}\", opened at {When(i?["opened_at"])}. It's now {TimeZoneInfo.ConvertTime(now, Brisbane).ToString("HH:mm 'on' dddd d MMMM yyyy", CultureInfo.InvariantCulture)} in Brisbane, which every time here is in.");
+        Line($"THE PROBLEM. \"{Text(i?["title"])}\", opened at {When(i?["opened_at"])}. It's now {Suspects.Clock(now)} on {TimeZoneInfo.ConvertTime(now, Brisbane).ToString("dddd d MMMM yyyy", CultureInfo.InvariantCulture)} in Brisbane, which every time here is in.");
         Line($"It began {(began.From >= began.To.AddMinutes(-1) ? $"at about {Suspects.Clock(began.To)}" : $"between {Suspects.Clock(began.From)} and {Suspects.Clock(began.To)}")}.");
         Line("\nFAILING NOW");
         foreach (var c in List(facts["failing"]).Take(20)) Line(Check(c));

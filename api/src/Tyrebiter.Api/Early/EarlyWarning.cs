@@ -31,7 +31,7 @@ public sealed class EarlyWarning(Db db, IOptions<EarlyOptions> options, IHostEnv
             var journeys = EarlyLook.Read(look?["journeys"] as JsonObject);
             List<HealthCheck> checks =
             [
-                .. EarlyLook.Members(journeys, now), EarlyChecks.OfRounds(look?["rounds"] as JsonArray, On, now), EarlyChecks.OfServers(look?["servers"] as JsonArray), EarlyChecks.OfSwitches(look?["off"] as JsonArray),
+                .. EarlyLook.Members(journeys, now, EarlyChecks.Can(look?["rounds"] as JsonArray, now)), EarlyChecks.OfRounds(look?["rounds"] as JsonArray, On, now), EarlyChecks.OfServers(look?["servers"] as JsonArray), EarlyChecks.OfSwitches(look?["off"] as JsonArray),
                 .. EarlyChecks.OfComing(look?["coming"] as JsonObject, On, now), EarlyChecks.OfDates(look?["dates"] as JsonArray),
             ];
             var (all, held) = EarlyChecks.Hold(checks, look?["held"] as JsonObject, now);

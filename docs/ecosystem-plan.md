@@ -1876,13 +1876,16 @@ Rory (1 January 2027 in Auckland): "Okay next please". Migration 180; register s
 - **A second watcher outside**, at Cloudflare, every minute, so whoever's on call is texted within about three minutes of the whole site going, not ten or more. GitHub's
   keeps the record, and takes over if this one stops. It costs nothing.
 - **Nobody's woken for nothing**: only what's really failing pages anyone, once it's surer than bad luck or a public holiday could make it. Anything else is one email,
-  in the day.
+  in the day. Somebody guessing passwords all night, as happens to every site, isn't taken for members who can't log in.
 - **Something small that's been wrong for days never hides what newly fails**: "I'm on it" holds for an hour, and after that anything new goes to whoever's on call
-  from the start.
+  from the start, by its own name. Something nobody's said they're on for half an hour doesn't hide it either. What members feel is said first.
+- **Whoever fixes it can see that they have**: the page says how many have got through since the last who couldn't, and everyone who was told hears when it's over.
 - **Something left open in the database is found, and let go with one press.** Somebody's console, left half way through a change, can stop every bid with nothing of ours
   at fault. Within a minute it's said who, since when and how many are waiting behind it, and "Let the others past" ends it. How long the database usually takes to answer
   is known too, so "slower than usual" is a warning long before it's slow.
 
 Not yet: the live site, where what's usual is learnt by being there (two weeks of it, for knowing what's gone quiet), and what Claude makes of a real problem.
+Somebody trying passwords from a browser is a word in the day; one doing it with a script of their own isn't counted among people at all, so that's the
+security build's to notice, wherever it comes from.
 
 Next: build 29, security.

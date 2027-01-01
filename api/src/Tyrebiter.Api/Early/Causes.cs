@@ -146,7 +146,7 @@ public sealed class Causes(Db db, IClaudeChat chat, AskClaude tools, IGitHub git
         {
             if (journeys.FirstOrDefault((j) => j.Journey.Key == key) is not { } j) continue;
             var minutes = await MinutesAsync(key, "all", noticed.AddHours(-6), now, ct);
-            if (Suspects.Began(JourneyRules.Look(j, visits, now)?.Kind ?? "failing", minutes) is { } o) each.Add(o);
+            if (Suspects.Began(JourneyRules.Look(j, visits, now)?.Kind ?? "failing", Suspects.EachMinute(minutes, noticed)) is { } o) each.Add(o);
         }
         foreach (var c in (facts["failing"] as JsonArray ?? []).OfType<JsonObject>().Where((c) => c["key"]?.ToString().StartsWith("journeys.", StringComparison.Ordinal) != true))
         {

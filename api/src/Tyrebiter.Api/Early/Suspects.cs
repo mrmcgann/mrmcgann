@@ -64,7 +64,7 @@ public static class Suspects
 
     /// <summary>
     /// The minute things changed, by which split makes what's seen the likeliest: a few failures before it don't hide it, and neither do a
-    /// few that worked after. Each row is a minute: [asked, worked, refused, failed, slow, crawl], with none left out.
+    /// few that worked after. Each row is a minute: [asked, worked, refused, failed, slow, crawl], with none left out (<see cref="EachMinute"/>).
     /// </summary>
     public static Onset? Began(string kind, IReadOnlyList<(DateTimeOffset At, long[] N)> minutes)
     {
@@ -104,6 +104,27 @@ public static class Suspects
         return new(minutes[Math.Max(0, last)].At, minutes[first].At);
 
         static double Likely(long bad, long all) => bad <= 0 || bad >= all ? 0 : bad * Math.Log((double)bad / all) + (all - bad) * Math.Log(1 - (double)bad / all);
+    }
+
+    /// <summary>
+    /// Every minute there was, up to <paramref name="to"/>: one nobody asked anything in isn't kept, and when it's that nobody does any more
+    /// that's all there is to see of it.
+    /// </summary>
+    public static IReadOnlyList<(DateTimeOffset At, long[] N)> EachMinute(IReadOnlyList<(DateTimeOffset At, long[] N)> kept, DateTimeOffset to)
+    {
+        var all = new List<(DateTimeOffset At, long[] N)>();
+        foreach (var minute in kept)
+        {
+            Up(minute.At);
+            all.Add(minute);
+        }
+        Up(to);
+        return all;
+
+        void Up(DateTimeOffset until)
+        {
+            while (all.Count > 0 && all[^1].At.AddMinutes(1) is var next && next < until) all.Add((next, new long[6]));
+        }
     }
 
     /// <summary>The first of them, and no later than it was noticed.</summary>
@@ -177,7 +198,7 @@ public static class Suspects
         return before <= 2 ? 1 : 1 / (1 + (before - 2) / 20);
     }
 
-    /// <summary>"at 14:02, 3 minutes before it began".</summary>
+    /// <summary>"at 2:02 pm, 3 minutes before it began".</summary>
     private static string Before(DateTimeOffset at, Onset began)
     {
         var minutes = (int)Math.Round((began.To - at).TotalMinutes);
@@ -186,7 +207,12 @@ public static class Suspects
 
     private static readonly TimeZoneInfo Brisbane = TimeZoneInfo.FindSystemTimeZoneById("Australia/Brisbane");
 
-    public static string Clock(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, Brisbane).ToString("HH:mm", Any);
+    /// <summary>A time in Brisbane as the rest of the site says one: "2:02 pm". brisbaneClock() in src/lib/earlyWords.ts is the same.</summary>
+    public static string Clock(DateTimeOffset at)
+    {
+        var there = TimeZoneInfo.ConvertTime(at, Brisbane);
+        return $"{there.ToString("h:mm", Any)} {(there.Hour < 12 ? "am" : "pm")}";
+    }
 
     /// <summary>The time, and the day as well once it's so long before <paramref name="from"/> that the time alone could be any day's.</summary>
     public static string Clock(DateTimeOffset at, DateTimeOffset from) => from - at < TimeSpan.FromHours(20) ? Clock(at) : $"{Clock(at)} on {TimeZoneInfo.ConvertTime(at, Brisbane).ToString("ddd d MMM", CultureInfo.InvariantCulture)}";

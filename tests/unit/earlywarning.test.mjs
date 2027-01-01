@@ -57,65 +57,20 @@ begin`],
 `],
   ];
   ok("copies: what the outside watchers say is kept as migration 103 kept it, for two of them", withChanges('watch_check_in', checkIn, file) === fnText(sql, 'watch_check_in'));
-  const tick = [
-    [`  v_sent int := 0; v_to int; v_body text; c jsonb; r record; v_p1 uuid;
-`,
-      `  v_sent int := 0; v_to int; v_body text; c jsonb; r record; v_p1 uuid; lim_early jsonb := early_limits(); v_mine boolean;
-`],
-    [`        v_fixed_at := inc.resolved_at;
-        update incidents set status = case when ack_by is not null then 'acknowledged' else 'open' end, resolved_at = null,
-            reopened = reopened + 1, round = round + 1,
-            level = case when ack_by is not null then level else 0 end, repeats = case when ack_by is not null then repeats else 0 end
-          where id = inc.id returning * into inc;
-`,
-      `        v_fixed_at := inc.resolved_at;
-        -- "I'm on it" holds for an hour: after that it's told from the start. It goes by the name of something that's failing now
-        v_mine := coalesce(inc.ack_at >= p_now - make_interval(mins => (lim_early ->> 'stale')::int), false);
-        update incidents i set status = case when v_mine then 'acknowledged' else 'open' end, resolved_at = null,
-            reopened = reopened + 1, round = round + 1,
-            level = case when v_mine then level else 0 end, repeats = case when v_mine then repeats else 0 end,
-            ack_at = case when v_mine then ack_at end, ack_by = case when v_mine then ack_by end,
-            title = case when exists (select 1 from jsonb_array_elements(i.checks) z join jsonb_array_elements(v_fail) f on f ->> 'key' = z ->> 'key' where z ->> 'title' = i.title)
-              then i.title else v_fail -> 0 ->> 'title' end,
-            checks = (select jsonb_agg(case when exists (select 1 from jsonb_array_elements(v_fail) f where f ->> 'key' = z ->> 'key') then z || jsonb_build_object('at', p_now) else z end order by n)
-              from jsonb_array_elements(i.checks) with ordinality as k(z, n))
-          where id = inc.id returning * into inc;
-`],
-    [`    -- checks that have started failing since: added; whoever's on it (and the person on call) hears
-    for c in select x from jsonb_array_elements(v_fail) as t(x)
-             where not exists (select 1 from jsonb_array_elements(inc.checks) y where y ->> 'key' = x ->> 'key') loop
-      update incidents set checks = checks || jsonb_build_array(jsonb_build_object('key', c ->> 'key', 'title', c ->> 'title', 'at', p_now))
-        where id = inc.id returning * into inc;
-`,
-      `    -- checks that have started failing since: added; whoever's on it (and the person on call) hears. One that was put right and has failed again over
-    -- half an hour after they heard of it is said again: something else can keep a problem open for days
-    for c in select x || jsonb_build_object('again', y.at is not null) from jsonb_array_elements(v_fail) as t(x) join health_checks h on h.key = x ->> 'key'
-             left join lateral (select (z ->> 'at')::timestamptz as at from jsonb_array_elements(inc.checks) z where z ->> 'key' = x ->> 'key') y on true
-             where y.at is null or h.since > y.at + make_interval(mins => (lim_early ->> 'again')::int) loop
-      update incidents set checks = (select coalesce(jsonb_agg(z order by n), '[]'::jsonb) from jsonb_array_elements(checks) with ordinality as k(z, n) where z ->> 'key' <> c ->> 'key')
-          || jsonb_build_array(jsonb_build_object('key', c ->> 'key', 'title', c ->> 'title', 'at', p_now))
-        where id = inc.id returning * into inc;
-`],
-    [`      if inc.status = 'acknowledged' and v_alerts then
-        v_body := (c ->> 'title') || '.'`,
-      `      if inc.status = 'acknowledged' and inc.ack_at < p_now - make_interval(mins => (lim_early ->> 'stale')::int) then
-        -- somebody's on something else, and said so over an hour ago: this is told the way anything new is, from the start
-        update incidents set status = 'open', title = c ->> 'title', ack_at = null, ack_by = null, level = 0, repeats = 0, round = round + 1 where id = inc.id returning * into inc;
-        v_fail := (select jsonb_agg(x order by x ->> 'key' <> c ->> 'key', n) from jsonb_array_elements(v_fail) with ordinality as k(x, n));
-      elsif inc.status = 'acknowledged' and v_alerts then
-        v_body := (c ->> 'title') || '.'`],
-    [`'also', 'Also failing: ' || (c ->> 'title'), v_body, true, p_now);`,
-      `'also', case when (c ->> 'again')::boolean then 'Failing again: ' else 'Also failing: ' end || (c ->> 'title'), v_body, true, p_now);`],
-    [`oncall_send(inc.id, r.u, 'also.' || (c ->> 'key') || '.r' || inc.round,`,
-      `oncall_send(inc.id, r.u, 'also.' || (c ->> 'key') || '.r' || inc.round || case when (c ->> 'again')::boolean then '.' || extract(epoch from p_now)::bigint else '' end,`],
-  ];
-  ok("copies: who's told of a problem is as migration 101 told them, and nothing new is lost behind one that's been open a while", withChanges('oncall_tick', tick, file) === fnText(sql, 'oncall_tick'), withChanges('oncall_tick', tick, file));
+  // (who's told of what, and by what name, is written afresh: the database test has all of it. What's as it was: who's paged next, and the mark)
+  const rest = (t) => t?.slice(t.indexOf("    -- while nobody's on it: the person on call, then the backup, then everyone"));
+  ok("copies: who's paged next, and when, is as migration 101 had it", rest(fnText(sql, 'oncall_tick'))?.length > 1500 && rest(functionBefore('oncall_tick', file)) === rest(fnText(sql, 'oncall_tick')));
+  const sent = [["  if p_kind = 'page' then\n", "  if p_kind = 'page' or (p_note = 'also' and exists (select 1 from incidents i where i.id = p_incident and i.status = 'open')) then\n"]];
+  ok("copies: a message to our team goes as migration 103 sent it, and one about something else breaking can be answered too", withChanges('oncall_send', sent, file) === fnText(sql, 'oncall_send'));
+  const paged = [['case when i.reopened > 0 and i.level = 0 then', 'case when i.again and i.level = 0 then']];
+  ok("copies: a page says what migration 101's said, and that it's failing again only when it is", withChanges('oncall_page', paged, file) === fnText(sql, 'oncall_page'));
   const written = [...new Set([...sql.matchAll(/create or replace function public\.(\w+)\(/g)].map((x) => x[1]))];
-  const doc = [["'fix', h.fix) order by n)", "'fix', h.fix, 'action', h.action) order by n)"]];
-  ok("copies: a problem is shown as migration 103 showed it, with the button that fixes what's failing", withChanges('oncall_incident_doc', doc, file) === fnText(sql, 'oncall_incident_doc'));
-  ok("copies: they're the only ones it writes out again", written.filter((n) => functionBefore(n, file)).sort().join() === 'oncall_incident_doc,oncall_tick,staff_page_roles,watch_check_in', written.filter((n) => functionBefore(n, file)).join());
-  ok('copies: and nothing after it does (or this test moves on with it)', writtenAgain(['oncall_tick', 'staff_page_roles', 'watch_check_in'], file).length === 0, writtenAgain(['oncall_tick', 'staff_page_roles', 'watch_check_in'], file).join());
-  const revoked = /revoke all on function ([\s\S]*?)\n  from public, anon, authenticated;/.exec(sql)[1], ours = written.filter((n) => !['oncall_tick', 'staff_page_roles', 'watch_check_in'].includes(n));
+  const doc = [["'opened_at', i.opened_at, 'level', i.level", "'opened_at', i.opened_at, 'began', coalesce(i.round_at, i.opened_at), 'level', i.level"], ["'fix', h.fix) order by n)", `'since', case when h.status = 'fail' then h.since end, 'detail', case when h.status = 'fail' then h.detail end, 'fix', h.fix, 'action', h.action)
+                 order by coalesce(h.status = 'fail', false) desc, (x ->> 'at')::timestamptz >= coalesce(i.round_at, i.opened_at) desc, oncall_rank(x ->> 'key'), n)`]];
+  ok("copies: a problem is shown as migration 103 showed it, with when it began, what's new first, since when, how it's looking, and the button that fixes it", withChanges('oncall_incident_doc', doc, file) === fnText(sql, 'oncall_incident_doc'));
+  ok("copies: they're the only ones it writes out again", written.filter((n) => functionBefore(n, file)).sort().join() === 'oncall_incident_doc,oncall_page,oncall_send,oncall_tick,staff_page_roles,watch_check_in', written.filter((n) => functionBefore(n, file)).join());
+  ok('copies: and nothing after it does (or this test moves on with it)', writtenAgain(['oncall_page', 'oncall_send', 'oncall_tick', 'staff_page_roles', 'watch_check_in'], file).length === 0);
+  const revoked = [...sql.matchAll(/revoke all on function ([^;]*?)\s+from public, anon, authenticated;/g)].map((x) => x[1]).join(), ours = written.filter((n) => !functionBefore(n, file));
   const given = /to service_role;\ngrant execute on function ([\s\S]*?) to authenticated, service_role;/.exec(sql)[1].match(/public\.\w+(?=\()/g).map((n) => n.slice(7)).sort();
   ok('who: none of it is for anybody to ask but the server and our team', ours.every((n) => revoked.includes(`public.${n}(`)), ours.filter((n) => !revoked.includes(`public.${n}(`)).join());
   ok('who: what our team press asks who they are, every one of them', same(given, ours.filter((n) => n.startsWith('admin_')).sort()) && given.every((n) => fnText(sql, n).includes("if not is_admin() then raise exception 'not_admin'")), given.join());
@@ -173,7 +128,7 @@ begin`],
 // ---- why something went wrong
 {
   const c = { began_from: '2027-01-05T04:02:10Z', began_to: '2027-01-05T04:03:00Z' };
-  ok('causes: when it began, by our clock', brisbaneClock('2027-01-05T20:30:00Z') === '06:30' && causeBegan(c) === 'It began at about 14:03.' && causeBegan({ ...c, began_from: '2027-01-05T03:40:00Z' }) === 'It began some time between 13:40 and 14:03: nobody had tried in between.' && causeBegan({ began_from: null, began_to: null }) === null);
+  ok('causes: when it began, by our clock', brisbaneClock('2027-01-05T20:30:00Z') === '6:30 am' && causeBegan(c) === 'It began at about 2:03 pm.' && causeBegan({ ...c, began_from: '2027-01-05T03:40:00Z' }) === 'It began some time between 1:40 pm and 2:03 pm: nobody had tried in between.' && causeBegan({ began_from: null, began_to: null }) === null);
   ok('causes: how sure it is', causeHeading({ status: 'done', sure: 'likely' }) === 'This probably did it' && causeHeading({ status: 'done', sure: null }) === "We can't tell what did it" && causeHeading({ status: 'failed', sure: null }) === "It couldn't be looked into" && causeHeading({ status: 'looking', sure: null }) === null);
   ok('causes: always said to be often wrong, and that nothing was changed', /often wrong/.test(CAUSE_WORDS.byClaude) && /Nothing's been changed/.test(CAUSE_WORDS.byClaude) && /it''s often wrong/.test(sql) && /Check it before you do anything/.test(CAUSE_WORDS.byRules));
   const tools = [...cs('Early/CauseWords').matchAll(/Tool\("(\w+)"/g)].map((x) => x[1]).filter((t) => t !== 'record_cause').sort();

@@ -30,7 +30,9 @@ describe('what this server has drawn, for the update that\'s going up', () => {
     n.file(404); n.file(503);
     on(60_000);
     n.count(200, 20, 'home');
+    n.count(404, 20, null);
     await n.save();
+    expect(sent[0]!.slots.reduce((all, s) => all + s.asked, 0)).toBe(8);
     const at = Math.floor(start / 60_000) * 60;
     expect(sent[0]!.pages).toEqual([
       { at, part: 'home', asked: 3, missing: 0, failed: 0, slow: 1, crawl: 0, ms: 1_712 },
@@ -44,6 +46,8 @@ describe('what this server has drawn, for the update that\'s going up', () => {
   it('knows what kind of page each is', () => {
     expect(['/', '/auctions', '/for-sale/cars/qld', '/lot/10599', '/lots', '/help', '/stores/westside-trucks'].map((p) => kindOf(p, false))).toEqual(['home', 'search', 'search', 'listing', 'rest', 'rest', 'rest']);
     expect(kindOf('/account/balance', true)).toBe('member');
+    // an address there never was is nobody's page, unless it's one of the main ones, gone
+    expect([kindOf('/wp-login.php', false, true), kindOf('/auctions', false, true), kindOf('/', false, true), kindOf('/stores/gone', false)]).toEqual([null, 'search', 'home', 'rest']);
   });
 
   it('says it\'s still here when there\'s nothing else to say, and that it was told to stop', async () => {

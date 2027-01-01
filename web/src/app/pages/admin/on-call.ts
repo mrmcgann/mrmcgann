@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
 import {
-  ONCALL_LIMITS, ONCALL_PAGE, ONCALL_ROLES, brisbaneInput, brisbaneLocal, incidentEventLine, nextPageLine, onCallDuration, onCallWhen, roleLabel,
+  ONCALL_LIMITS, ONCALL_PAGE, ONCALL_ROLES, brisbaneInput, brisbaneLocal, incidentEventLine, nextPageLine, onCallDuration, onCallWhen, problemStarted, roleLabel,
   type Incident, type OnCallShift,
 } from '@/lib/onCallWords';
 import type { Cause } from '@/lib/earlyWords';
@@ -75,12 +75,13 @@ interface OnCallData {
         <h2 id="oc-problem-h">{{ w.problemTitle }}</h2>
         @if (shown(); as i) {
           <b class="oc-title" data-testid="oncall-title">{{ i.title }}</b>
-          <span class="muted">{{ w.started(when(i.opened_at)) }}@if (i.resolved_at) { · {{ w.fixedAfter(took(i.opened_at, i.resolved_at)) }}}</span>
+          <span class="muted" data-testid="oncall-started">{{ started(i) }}@if (i.resolved_at) { · {{ w.fixedAfter(took(i.opened_at, i.resolved_at)) }}}</span>
           <ul class="oc-list" data-testid="oncall-checks">
             @for (c of i.checks; track c.key) {
               <li class="oc-check" [attr.data-testid]="'oncall-check-' + c.key">
                 <b>{{ c.title }}</b>
-                <span class="muted">{{ c.failing ? w.stillFailing : w.better }}@if (c.failing && c.fix) { · {{ c.fix }}}</span>
+                <span class="muted">{{ c.failing ? w.stillFailing(c.since ? when(c.since) : null) : w.better }}@if (c.failing && c.detail) { {{ c.detail }}}</span>
+                @if (c.failing && c.fix) { <span class="muted">{{ c.fix }}</span> }
                 @if (quick(c); as q) { <tb-health-button action="quick-fix" [payload]="{ fix: c.action }" [label]="q.label" tone="blue" [confirmText]="sure(q.does)" [testid]="'oncall-fix-' + c.key" (done)="page.load()" /> }
               </li>
             }
@@ -277,6 +278,7 @@ export class AdminOnCallPage {
   took(from: string, to: string) { return onCallDuration(Date.parse(to) - Date.parse(from)); }
   line(e: Incident['events'][number]) { return incidentEventLine(e); }
   next(i: Incident) { return nextPageLine(i); }
+  started(i: Incident) { return problemStarted(i); }
   roleOf(r: string) { return roleLabel(r); }
   at(local: string) { return brisbaneInput(local); }
   webDown(v: WatcherMark | null) { return Array.isArray(v?.failing) && v.failing.includes('web'); }

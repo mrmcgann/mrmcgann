@@ -20,7 +20,7 @@ namespace Tyrebiter.Api.Services;
 /// </summary>
 public sealed partial class VersionNumbers(DbPools pools, IConfiguration config, ILogger<VersionNumbers> log, Cities.InCharge? city = null) : BackgroundService
 {
-    private const string UpdaterAgent = "Tyrebiter-Update", WarmupAgent = "Tyrebiter-Warmup";
+    private const string UpdaterAgent = "Tyrebiter-Update", WarmupAgent = "Tyrebiter-Warmup", WebsiteAgent = "Tyrebiter-Website";
 
     private sealed class Slot
     {
@@ -51,13 +51,13 @@ public sealed partial class VersionNumbers(DbPools pools, IConfiguration config,
 
     private Slot At(long at, string service, string version) => slots.GetOrAdd((at / 10 * 10, service, version), static (_) => new Slot());
 
-    /// <summary>Our own looking isn't people: the health checks, the clock, the watchers, our own rounds, what the servers tell each other, a version being tried.</summary>
+    /// <summary>Our own looking isn't people: the health checks, the clock, the watchers, our own rounds, what the servers tell each other, what the website's servers ask for themselves, a version being tried.</summary>
     internal static bool Ours(HttpContext ctx)
     {
         var p = ctx.Request.Path;
         if (p.StartsWithSegments("/healthz") || p.StartsWithSegments("/api/cron") || p.StartsWithSegments("/api/health") || p.StartsWithSegments("/api/watcher") || p.StartsWithSegments("/api/errors") || p.StartsWithSegments("/api/numbers")) return true;
         var agent = ctx.Request.Headers.UserAgent.ToString();
-        return agent.StartsWith(UpdaterAgent, StringComparison.Ordinal) || agent.StartsWith(WarmupAgent, StringComparison.Ordinal) || agent.StartsWith(Cities.CityServers.Agent, StringComparison.Ordinal)
+        return agent.StartsWith(UpdaterAgent, StringComparison.Ordinal) || agent.StartsWith(WarmupAgent, StringComparison.Ordinal) || agent.StartsWith(WebsiteAgent, StringComparison.Ordinal) || agent.StartsWith(Cities.CityServers.Agent, StringComparison.Ordinal)
             || agent.StartsWith(Early.Rounds.Agent, StringComparison.Ordinal) || agent.StartsWith(Health.Agent, StringComparison.Ordinal);
     }
 

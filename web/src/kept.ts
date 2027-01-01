@@ -9,6 +9,8 @@ export interface Page {
   status: number;
   headers: [string, string][];
   html: Buffer;
+  /** There's never been such an address. */
+  nowhere?: boolean;
   br?: Buffer;
   gzip?: Buffer;
 }

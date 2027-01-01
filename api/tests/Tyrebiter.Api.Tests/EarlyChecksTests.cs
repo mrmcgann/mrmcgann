@@ -21,14 +21,27 @@ public sealed class EarlyChecksTests
     private static HealthCheck Of(JsonArray? last, bool on = true) => EarlyChecks.OfRounds(last, on, Now);
 
     [Fact]
+    public void WhatOurRobotHasJustDoneIsntWrongForEverybody()
+    {
+        static string Can(JsonArray? last) => string.Join(", ", EarlyChecks.Can(last, Now).Select((c) => $"{c.Key} {EarlyChecks.Clock(c.Value)}"));
+        // (opening the site is everybody's: it says nothing of any one thing members do)
+        Assert.Equal("search 2:08 pm", Can(Rounds((-2, null, null, 200), (-7, "search", "no answer", 200))));
+        Assert.Equal("", Can(Rounds((-2, "search", "no answer", 200), (-7, null, null, 200))));
+        Assert.Equal("", Can(Rounds((-8, null, null, 200))));
+        Assert.Equal("", Can([]) + Can(null));
+        var all = new JsonArray(new JsonObject { ["at"] = At(-1), ["ok"] = false, ["steps"] = new JsonArray([.. "home search listing login me bid".Split(' ').Select((k) => (JsonNode)new JsonObject { ["key"] = k, ["ok"] = k != "listing" })]) });
+        Assert.Equal("search 2:09 pm, login 2:09 pm, mine 2:09 pm", Can(all));
+    }
+
+    [Fact]
     public void OurOwnRobotFailingTwiceRunningGetsSomebodyUp()
     {
         var c = Of(Rounds((-1, "search", "it was answered 500", 200), (-3, "search", "it was answered 500", 200)));
-        Assert.Equal(("fail", "Our own robot can't search", "It tried twice: it was answered 500 (at 14:07 and 14:09)."), (c.Status, c.Title, c.Detail));
+        Assert.Equal(("fail", "Our own robot can't search", "It tried twice: it was answered 500 (at 2:07 pm and 2:09 pm)."), (c.Status, c.Title, c.Detail));
         Assert.Equal("Our own robot can't get round the site", Of(Rounds((-1, "search", "x", 200), (-3, "home", "y", 200))).Title);
         // once is tried again a minute later before anybody's told
         c = Of(Rounds((-1, "search", "it was answered 500", 200), (-6, null, null, 200)));
-        Assert.Equal(("ok", "At 14:09 it couldn't search (it was answered 500): it's trying again."), (c.Status, c.Detail));
+        Assert.Equal(("ok", "At 2:09 pm it couldn't search (it was answered 500): it's trying again."), (c.Status, c.Detail));
         // and twice, but an hour apart, is once each time
         Assert.Equal("ok", Of(Rounds((-1, "search", "x", 200), (-61, "search", "x", 200))).Status);
     }
@@ -44,7 +57,7 @@ public sealed class EarlyChecksTests
         Assert.Equal("ok", Of(Rounds((-25, null, null, 200)), on: false).Status);
         Assert.Equal(("ok", "The first is in the next few minutes."), (Of([]).Status, Of(null).Detail));
         Assert.Equal("They start once the site's live.", Of(null, on: false).Detail);
-        Assert.Equal("Everything worked at 14:09, in 0.2 seconds.", Of(Rounds((-1, null, null, 200))).Detail);
+        Assert.Equal("Everything worked at 2:09 pm, in 0.2 seconds.", Of(Rounds((-1, null, null, 200))).Detail);
     }
 
     [Fact]
@@ -93,7 +106,7 @@ public sealed class EarlyChecksTests
     {
         Assert.Equal("ok", EarlyChecks.OfSwitches([]).Status);
         var c = EarlyChecks.OfSwitches(JsonNode.Parse($$"""[{ "key": "live", "said": { "by": "Pia Oncall", "at": "{{At(-30)}}", "why": "Prices are late." } }, { "key": "describe", "said": null }]""")!.AsArray());
-        Assert.Equal(("warn", "Turned off for now: Live prices, write it for me", "Live prices, by Pia Oncall at 13:40: Prices are late."), (c.Status, c.Title, c.Detail));
+        Assert.Equal(("warn", "Turned off for now: Live prices, write it for me", "Live prices, by Pia Oncall at 1:40 pm: Prices are late."), (c.Status, c.Title, c.Detail));
     }
 
     // ---- until it's really over
@@ -108,7 +121,7 @@ public sealed class EarlyChecksTests
         // three minutes of nobody trying isn't fixed; but whoever's fixed it can see that it's looking right
         (all, held) = EarlyChecks.Hold([Bid("ok")], held, Now.AddMinutes(3));
         Assert.Equal(("fail", "Bids are failing"), (all[0].Status, all[0].Title));
-        Assert.Matches(@"^Nothing's looked wrong since \d\d:\d\d\. It's over at \d\d:\d\d if that lasts\.$", all[0].Fix);
+        Assert.Matches(@"^Nothing's looked wrong since \d+:\d\d [ap]m\. It's over at \d+:\d\d [ap]m if that lasts\.$", all[0].Fix);
         // nor is it only worth a look
         (all, held) = EarlyChecks.Hold([Bid("warn", "Bidding is slow")], held, Now.AddMinutes(5));
         Assert.Equal(("fail", "Look."), (all[0].Status, all[0].Fix));

@@ -12,7 +12,7 @@ import { StaffAction } from './staff-action';
   imports: [StaffAction],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
-    .lc{display:grid;gap:10px;padding:16px;border-radius:18px;background:var(--panel);overflow-wrap:anywhere}
+    .lc{display:grid;gap:10px;padding:16px;border-radius:18px;background:var(--panel);--field:#FFFFFF;overflow-wrap:anywhere}
     .lc h3{font-size:16px;font-weight:800;margin:0}
     .lc h4{font-size:14px;font-weight:800;margin:0 0 4px}
     .lc ul,.lc ol{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px}

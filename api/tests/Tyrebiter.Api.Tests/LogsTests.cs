@@ -51,9 +51,9 @@ public sealed class LogsTests
         Assert.True(logs.Ready);
         var said = await logs.NewSinceAsync(Began, Began.AddMinutes(10));
 
-        Assert.StartsWith("Warnings and faults since 14:02 (Brisbane), against the hour before: 13 lines since, 20 before.\n\n[api] ERROR, 9 times from 14:05 to 14:13, never in the hour before:\nBid 1000 for ", said, StringComparison.Ordinal);
+        Assert.StartsWith("Warnings and faults since 2:02 pm (Brisbane), against the hour before: 13 lines since, 20 before.\n\n[api] ERROR, 9 times from 2:05 pm to 2:13 pm, never in the hour before:\nBid 1000 for ", said, StringComparison.Ordinal);
         Assert.Contains("column \"max_plain\" does not exist", said, StringComparison.Ordinal);
-        Assert.Contains("[web] ERROR, 1 time from 14:07 to 14:07, never in the hour before:\nGET /lot/", said, StringComparison.Ordinal);
+        Assert.Contains("[web] ERROR, 1 time from 2:07 pm to 2:07 pm, never in the hour before:\nGET /lot/", said, StringComparison.Ordinal);
         Assert.Contains("answered 502 after 9.1s", said, StringComparison.Ordinal);
         Assert.DoesNotContain("The queue had", said, StringComparison.Ordinal);
         Assert.DoesNotContain("pia@example.com", said, StringComparison.Ordinal);

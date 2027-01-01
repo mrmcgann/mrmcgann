@@ -22,10 +22,10 @@ export interface OnCallShift { id: number; role: OnCallRole; from: string; to: s
 export interface IncidentEvent { at: string; kind: "opened" | "check" | "page" | "ack" | "told" | "again" | "resolved"; level: number | null; name: string | null; me: boolean | null; text: boolean; email: boolean; note: string | null }
 /** A problem, as oncall_incident_doc() gives it. */
 export interface Incident {
-  id: number; status: "open" | "acknowledged" | "resolved"; title: string; opened_at: string; level: number; repeats: number; paged_at: string | null;
+  id: number; status: "open" | "acknowledged" | "resolved"; title: string; opened_at: string; began?: string; level: number; repeats: number; paged_at: string | null;
   reopened: number; resolved_at: string | null; next: { at: string; level: number; name: string | null } | null;
   ack: { name: string; me: boolean; at: string; how?: "site" | "text" } | null;
-  checks: { key: string; title: string; at: string; failing: boolean; fix: string | null; action?: string | null }[];
+  checks: { key: string; title: string; at: string; failing: boolean; since?: string | null; detail?: string | null; fix: string | null; action?: string | null }[];
   events: IncidentEvent[];
 }
 
@@ -45,9 +45,9 @@ export const ONCALL_PAGE = {
   // the problem
   problemTitle: "Right now",
   nothing: "Nothing's broken right now.",
-  started: (when: string) => `Started ${when}`,
+  started: (when: string, already = 0) => `Started ${when}${already ? `. ${already === 1 ? "Something else was" : `${already} other things were`} failing already.` : ""}`,
   checksTitle: "What's failing",
-  stillFailing: "Still failing",
+  stillFailing: (when: string | null) => when ? `Failing since ${when}.` : "Still failing.",
   better: "Working again",
   siteHealth: "Open Site health",
   onIt: "I'm on it",
@@ -92,7 +92,8 @@ export const ONCALL_PAGE = {
   how: (l: typeof ONCALL_LIMITS = ONCALL_LIMITS) => [
     "Site health checks the site every minute. When a check fails, it's a problem, and the person on call gets a text and an email straight away.",
     `If nobody says they're on it within ${l.escalate} minutes, it goes to the backup, and ${l.escalate} minutes after that to everyone on the team. Everyone is texted again every ${l.repeat} minutes, ${l.repeats} more times.`,
-    "Say you're on it and the paging stops. For an hour after that, anything else that breaks, and the same thing breaking again, comes to you (and to the person on call). After that it's told from the start, like any new problem: whoever's on one thing may not hear of another.",
+    "Say you're on it and the paging stops. For an hour after that, anything else that breaks, and the same thing breaking again, comes to you (and to the person on call).",
+    "Something small can go on failing for days without hiding what breaks next. That's told from the start, by its own name, and whoever was told hears when it's over.",
     `When nothing's failing, it's fixed, and everyone who was told hears by email. If it fails again within ${l.reopen} minutes, it's the same problem again.`,
     "Nobody on call: everyone on the team is texted straight away. The database itself not answering is emailed straight from the site instead.",
   ],
@@ -133,7 +134,7 @@ export function incidentEventLine(e: IncidentEvent): string {
     case "opened": return `It started: ${e.note ?? ""}`;
     case "check": return `Also failing: ${e.note ?? ""}`;
     case "again": return `Failing again: ${e.note ?? ""}`;
-    case "resolved": return "Fixed: nothing's failing now";
+    case "resolved": return e.note ? `Fixed: ${e.note}. What was failing before it still is` : "Fixed: nothing's failing now";
     case "ack": return e.note === "text"
       ? e.me ? "You replied to the text to say you're on it" : `${who} replied to the text to say they're on it`
       : e.me ? "You said you're on it" : `${who} said they're on it`;
@@ -143,6 +144,13 @@ export function incidentEventLine(e: IncidentEvent): string {
       return `${told(e)} ${who}${what ? `: ${what}` : ""}`;
     }
   }
+}
+
+/** When it started: what it's called by, which can be hours after something small did (there's one problem open at a time). */
+export function problemStarted(i: Pick<Incident, "opened_at" | "began" | "checks">): string {
+  const began = i.began ?? i.opened_at;
+  const already = i.checks.filter((c) => c.failing && Date.parse(c.at) < Date.parse(began)).length;
+  return ONCALL_PAGE.started(onCallWhen(already ? began : i.opened_at), already);
 }
 
 /** Who the next page goes to, and when, in words (null: nothing more is coming). */

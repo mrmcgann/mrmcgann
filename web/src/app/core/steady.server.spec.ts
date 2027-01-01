@@ -9,8 +9,8 @@ import { onServer } from './steady.server';
 beforeEach(() => { vi.useFakeTimers(); vi.spyOn(Math, 'random').mockReturnValue(0.5); });
 afterEach(() => { TestBed.resetTestingModule(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
-function drawing() {
-  const page: Drawing = { unanswered: false, behind: 0 };
+function drawing(bot = false) {
+  const page: Drawing = { unanswered: false, behind: 0, bot };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [provideHttpClient(withInterceptors([steady])), provideHttpClientTesting(), { provide: PLATFORM_ID, useValue: 'server' },
@@ -35,6 +35,14 @@ describe('drawing a page on the server', () => {
     await after(0);
     expect(got.status).toBe(0);
     expect(page.unanswered).toBe(true);
+  });
+
+  it("says when it's for a search engine, which isn't counted among what people do", () => {
+    for (const bot of [true, false]) {
+      const { ctl, get } = drawing(bot);
+      get('/api/lots/1');
+      expect(ctl.expectOne('/api/lots/1').request.headers.get('X-For')).toBe(bot ? 'bot' : null);
+    }
   });
 
   it("isn't about something we said isn't there, or that it can do without", async () => {

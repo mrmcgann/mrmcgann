@@ -1,8 +1,8 @@
 import { HttpErrorResponse, HttpResponse, type HttpEvent, type HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { REQUEST_CONTEXT, inject } from '@angular/core';
 import { Observable, catchError, defer, switchMap, tap, throwError, timer } from 'rxjs';
 import { noAnswer, saysNothing } from '@/lib/steady';
-import { EXTRA, Steady, agedBy, within } from './steady';
+import { EXTRA, Steady, agedBy, within, type Drawing } from './steady';
 
 /**
  * How long the server gives the API (milliseconds): each try at what a page is about, all of them together, and something it
@@ -16,8 +16,10 @@ const api = { missed: 0, asked: 0 };
  * On the server: a page is only waited for so long, and one that's about something nobody answered is never sent as if it
  * weren't there (server.ts sends the edge an error instead, and it has the last good copy).
  */
-export const onServer: HttpInterceptorFn = (req, next) => {
-  if (req.method !== 'GET') return next(req);
+export const onServer: HttpInterceptorFn = (asked, next) => {
+  if (asked.method !== 'GET') return next(asked);
+  // (a page for a search engine: the API doesn't count it among what people do)
+  const req = (inject(REQUEST_CONTEXT, { optional: true }) as Drawing | null)?.bot ? asked.clone({ setHeaders: { 'X-For': 'bot' } }) : asked;
   const keep = inject(Steady);
   const extra = req.context.get(EXTRA);
   const began = Date.now();

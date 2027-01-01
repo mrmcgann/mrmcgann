@@ -11,6 +11,7 @@ import { SECURITY_HEADERS, contentSecurityPolicy, inlineScripts } from '@/lib/we
 import { appleAppSiteAssociation, assetLinks, securityTxt } from '@/lib/appLinks';
 import { SITE_FILE, SITE_FILE_KEPT, siteFileType } from '@/lib/siteFiles';
 import { statusPageFor } from '@/lib/steady';
+import { isBot } from '@/lib/traffic';
 import { TROUBLE_SCRIPT, troublePage } from '@/lib/troublePage';
 import type { Drawing } from './app/core/steady';
 import { hold } from './connections';
@@ -80,6 +81,8 @@ const numbers = new Numbers(process.env['K_REVISION'] || release, async (body, m
   const r = await fetch(`${apiOrigin}/api/numbers`, { method: 'POST', body, headers: { 'Content-Type': 'application/json', ...(secret ? { 'X-Edge-Secret': secret } : {}) }, signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error(`/api/numbers: ${r.status}`);
 });
+/** A search engine, a link's preview or the like, by its own account of itself. */
+const bot = (req: express.Request) => isBot(req.headers['user-agent']);
 /** Something of ours having a look (the updater, our own rounds): nobody's waiting for it. */
 const ours = (req: express.Request) => /^Tyrebiter(-|HealthCheck)/.test(String(req.headers['user-agent'] || ''));
 /** Fastly keeps it for `seconds` and serves the old copy while it fetches a new one (or while the API is down). */
@@ -163,7 +166,7 @@ app.get(SITE_FILE, async (req, res) => {
     return;
   }
   const status = file && file.status < 500 ? 404 : 503;
-  if (!ours(req)) numbers.file(status);
+  if (!ours(req) && !bot(req)) numbers.file(status);
   res.status(status).setHeader('Cache-Control', 'no-store').end();
 });
 
@@ -192,7 +195,7 @@ const trouble = (status: 500 | 503): Page => ({
 });
 
 async function draw(req: express.Request): Promise<Page | null> {
-  const drawing: Drawing = { unanswered: false, behind: 0 };
+  const drawing: Drawing = { unanswered: false, behind: 0, bot: bot(req) };
   let late: ReturnType<typeof setTimeout> | undefined;
   const response = await Promise.race([
     angularApp.handle(req, drawing),
@@ -221,20 +224,22 @@ async function draw(req: express.Request): Promise<Page | null> {
     response.headers.set('Content-Security-Policy', contentSecurityPolicy(hashes, { https: publicOrigin.startsWith('https://'), media: [photoBase] }));
   }
   response.headers.delete('content-length');
-  return { status: response.status, headers: [...response.headers], html: Buffer.from(html, 'utf8') };
+  return { status: response.status, headers: [...response.headers], html: Buffer.from(html, 'utf8'), nowhere: drawing.nowhere };
 }
 
 app.use(async (req, res, next) => {
-  // counted once it's been sent (not the updater's own looking, and not one nobody waited for)
+  // counted once it's been sent (not the updater's own looking, and not one nobody waited for; and a search engine's isn't
+  // among what people do: it reads every page there is on some nights, and none on others)
   const from = performance.now();
-  let drew = false;
-  if (!ours(req)) res.on('finish', () => numbers.count(res.statusCode, drew ? performance.now() - from : null, kindOf(req.path, PRIVATE_PAGES.test(req.path))));
+  let drew = false, nowhere = false;
+  if (!ours(req)) res.on('finish', () => numbers.count(res.statusCode, drew ? performance.now() - from : null, bot(req) ? null : kindOf(req.path, PRIVATE_PAGES.test(req.path), nowhere)));
   const drawn = () => { drew = true; return draw(req); };
   try {
     const mine = PRIVATE_PAGES.test(req.path);
     const seconds = req.method !== 'GET' && req.method !== 'HEAD' ? 0 : !mine ? 10 : onlySaysWhereNext(req.originalUrl) ? 60 : 0;
     const page = seconds > 0 ? await kept.get(`${req.headers['x-forwarded-host'] || req.headers.host} ${req.originalUrl}`, seconds, drawn) : await drawn();
     if (!page) return next();
+    nowhere = !!page.nowhere;
     const { body, encoding } = await squeezed(page, String(req.headers['accept-encoding'] || ''));
     res.status(page.status);
     for (const [k, v] of page.headers) res.setHeader(k, v);

@@ -27,12 +27,16 @@ public sealed record Stretch(Asks Now, long Least = 0, long Middle = 0);
 
 /// <summary>
 /// One of a journey's parts (the iPhone app, say), or all of it: each stretch by its minutes, a usual week, how many of the weeks before
-/// there's anything to go by, and when it last failed and last worked.
+/// there's anything to go by, when it last failed and last worked, how many have asked since the last it failed for and how many of
+/// those it's worked for, and how many have begun since the last it worked for.
 /// </summary>
-public sealed record Seen(string Part, IReadOnlyDictionary<int, Stretch> In, Asks Week, int Weeks, DateTimeOffset? LastFailed = null, DateTimeOffset? LastWorked = null)
+public sealed record Seen(string Part, IReadOnlyDictionary<int, Stretch> In, Asks Week, int Weeks, DateTimeOffset? LastFailed = null, DateTimeOffset? LastWorked = null, long AskedSince = 0, long WorkedSince = 0, IReadOnlyList<Waiting>? Idle = null)
 {
     public Stretch Last(int minutes) => In.TryGetValue(minutes, out var s) ? s : new Stretch(Asks.None);
 }
+
+/// <summary>How many have begun something since the last time anybody finished one, and how many people that is, all but those of the last so many minutes: none of them has been finished.</summary>
+public sealed record Waiting(int Minutes, long Started, long People);
 
 public sealed record JourneySeen(Journey Journey, Seen All, IReadOnlyList<Seen> Parts, IReadOnlyList<(string Reason, long Times)> Reasons);
 
@@ -59,27 +63,35 @@ public static class JourneyRules
     /// <summary>And those compared with the weeks before.</summary>
     public static readonly int[] Compared = [10, 30, 60, 180, 360, 720, 1440];
 
-    /// <summary>The shortest of them: long enough only when so many have tried that there's no doubt, so a busy site needn't wait ten minutes to hear that everyone's being turned away.</summary>
-    private const int Five = 5;
+    /// <summary>The shortest of <see cref="Stretches"/>: long enough only when so many have tried that there's no doubt, so a busy site needn't wait ten minutes to hear that everyone's being turned away.</summary>
+    internal const int Five = 5;
 
     /// <summary>How long something started has to have been left before it counts as never finished (minutes): one of <see cref="Stretches"/>.</summary>
-    private const int Finishing = 10;
+    internal const int Finishing = 10;
+
+    /// <summary>And the stretches that say they're being finished again.</summary>
+    private static readonly int[] FinishingAgain = [Five, Finishing, 30];
+
+    /// <summary>The ones there's a count for each minute of: what it goes by to say that something's over.</summary>
+    private static readonly int[] ByTheMinute = [10, 30, 60, 180, 360];
 
     /// <summary>What's wrong, the worst of it, or null.</summary>
-    public static Finding? Look(JourneySeen j, Seen? visits, DateTimeOffset now)
+    /// <param name="can">What our own robot has just done without any trouble, and when (<see cref="EarlyChecks.Can"/>): whatever's wrong with one of those, it isn't wrong for everybody.</param>
+    public static Finding? Look(JourneySeen j, Seen? visits, DateTimeOffset now, IReadOnlyDictionary<string, DateTimeOffset>? can = null)
     {
         if (j.Journey.Follows) return j.Parts.Select((p) => Unfinished(j.Journey, p)).OfType<Finding>().OrderBy(Order).FirstOrDefault();
-        if (j.Journey.More) return Busy(j, visits);
-        var all = Of(j, j.All, visits, now);
+        if (j.Journey.More) return Busy(j, visits, now);
+        DateTimeOffset? robot = can is not null && can.TryGetValue(j.Journey.Key, out var did) ? did : null;
+        var all = Of(j, j.All, visits, now, robot);
         // one part of it that's gone wrong while the rest hides it: the iPhone app, say
-        var part = j.Parts.Count < 2 ? null : j.Parts.Select((p) => Of(j, p, visits, now)).OfType<Finding>().OrderBy(Order).FirstOrDefault();
+        var part = j.Parts.Count < 2 ? null : j.Parts.Select((p) => Of(j, p, visits, now, robot)).OfType<Finding>().OrderBy(Order).FirstOrDefault();
         return all is null || (part is not null && Order(part) < Order(all)) ? part ?? all : all;
     }
 
     private static int Order(Finding f) => (f.Level == "fail" ? 0 : 10) + f.Kind switch { "failing" => 0, "refused" => 1, "crawling" => 2, "quiet" => 3, "slow" => 4, _ => 5 };
 
-    private static Finding? Of(JourneySeen j, Seen s, Seen? visits, DateTimeOffset now) =>
-        new[] { Failing(j, s, now), Refused(j, s, now), Crawling(j, s), Quiet(j, s, visits), Slowed(j, s), TurnedAway(j, s) }.OfType<Finding>().OrderBy(Order).FirstOrDefault();
+    private static Finding? Of(JourneySeen j, Seen s, Seen? visits, DateTimeOffset now, DateTimeOffset? robot) =>
+        new[] { Failing(j, s, now), Refused(j, s, visits, now, robot), Crawling(j, s), Quiet(j, s, visits), Slowed(j, s), TurnedAway(j, s) }.OfType<Finding>().OrderBy(Order).FirstOrDefault();
 
     // ---- it's failing
 
@@ -91,6 +103,8 @@ public static class JourneyRules
     /// </summary>
     private static Finding? Failing(JourneySeen j, Seen s, DateTimeOffset now)
     {
+        // (what every part of it had is over for them all as soon as it's over for the whole)
+        if (Over(s) || (s.Part != "all" && Over(j.All) && !OnlyHere(j.All, s))) return null;
         var usual = s.Week.Asked >= 500 ? Math.Clamp(2.0 * s.Week.Failed / s.Week.Asked, 0.002, 0.05) : 0.005;
         foreach (var minutes in new[] { 10, 30, 60, 180 })
         {
@@ -109,17 +123,37 @@ public static class JourneyRules
         static double Rate(Asks t) => t.Asked == 0 ? 0 : (double)t.Failed / t.Asked;
         static bool Sure(Asks t, double chance, double sure) => Verdict.AtLeastOf(t.Failed, t.Asked, chance) < sure;
         Finding Say(Asks t, int minutes, string level) => new("failing", j.Journey.Vital ? level : "warn", $"{In(s, j.Journey.Failing)}: {(t.Failed >= t.Asked ? $"all {Verdict.Count(t.Failed)}" : $"{Verdict.Count(t.Failed)} of {Verdict.Count(t.Asked)}")} in {Words(minutes)}",
-            Where(j, s, (p) => p.Last(minutes).Now.Failed, (p) => p.Last(minutes).Now.Asked), null, (double)t.Failed / t.Asked);
+            Together(Where(j, s, (p) => p.Last(minutes).Now.Failed, (p) => p.Last(minutes).Now.Asked), Since(s)), null, (double)t.Failed / t.Asked);
     }
+
+    /// <summary>
+    /// So many have got through since the last who couldn't that there'd surely have been another by now: whoever's just mended it hears so in
+    /// a few minutes, not a quarter of an hour. How many it was failing for is taken from up to the last of them, as everyone who's got
+    /// through since would only water it down.
+    /// </summary>
+    private static bool Over(Seen s) => ByTheMinute.Any((m) => s.Last(m).Now is { Failed: >= 3 } t
+        && Math.Pow(1 - ((t.Failed - 1.0) / (Math.Max(t.Failed, t.Asked - s.AskedSince) + 1)), s.WorkedSince) < 0.01);
+
+    /// <summary>It was failing at least twice as often in this one part as in the rest.</summary>
+    private static bool OnlyHere(Seen all, Seen s)
+    {
+        Asks everywhere = all.Last(60).Now, here = s.Last(60).Now;
+        long asked = everywhere.Asked - here.Asked, failed = everywhere.Failed - here.Failed;
+        return asked <= 0 || (double)here.Failed / Math.Max(1, here.Asked) >= 2.0 * failed / asked;
+    }
+
+    /// <summary>"The last was at 2:51 pm, and 23 have worked since.": how it's looking, for whoever's just done something about it.</summary>
+    private static string? Since(Seen s) => s.LastFailed is { } last && s.WorkedSince >= 5 ? $"The last was at {EarlyChecks.Clock(last)}, and {Verdict.Count(s.WorkedSince)} have worked since." : null;
 
     // ---- everyone's being turned away
 
     /// <summary>
     /// They're answered, and the answer's always no: a rule that's gone wrong looks just like this, and nothing about it is an error. One
     /// person who tries and tries counts as two tries at most; and while as many as usual are getting through, the rest are somebody
-    /// guessing passwords, say, and it isn't "nobody can".
+    /// guessing passwords, say, and it isn't "nobody can". With hardly anybody here (three in the morning) there's nobody to show that they
+    /// can: then it isn't said of what our own robot has just done, nor of pages, where it's somebody asking for addresses there never were.
     /// </summary>
-    private static Finding? Refused(JourneySeen j, Seen s, DateTimeOffset now)
+    private static Finding? Refused(JourneySeen j, Seen s, Seen? visits, DateTimeOffset now, DateTimeOffset? robot)
     {
         var usual = s.Week.Answered >= 100 ? (double)s.Week.Worked / s.Week.Answered : 0.5;
         // (getting through as often as they should over the last ten minutes, and somebody has just now)
@@ -133,11 +167,18 @@ public static class JourneyRules
             if (t.Worked >= 3 && t.Worked >= 0.4 * expected) continue;
             var chance = Verdict.AtLeastOf(tries, tries + t.Worked, 1 - 0.7 * usual);
             if (chance >= (minutes == Five ? 1e-6 : 1e-4)) continue;
+            // (half as many as there would be, for luck; and fourteen is enough for none at all to be no accident)
+            if (Would(s, visits, minutes) is { } would && AtMost(t.Worked, would / 2) >= 1e-3 && (would >= 14 || robot is not null || j.Journey.Key == "pages")) continue;
             var title = t.Worked == 0 ? $"{In(s, j.Journey.Refused)}: all {Verdict.Count(t.Refused)} tries in {Words(minutes)} were turned away" : $"{In(s, j.Journey.Refused)}: {Verdict.Count(t.Refused)} of {Verdict.Count(t.Answered)} tries in {Words(minutes)} were turned away";
-            return new("refused", j.Journey.Vital && chance < 1e-5 ? "fail" : "warn", title, Join($"Usually {Share(1 - usual)} are", Because(j)), s.LastWorked, (double)t.Refused / t.Answered);
+            return new("refused", j.Journey.Vital && chance < 1e-5 ? "fail" : "warn", title,
+                Together(Join($"Usually {Share(1 - usual)} are", Because(j)), robot is { } at ? $"Our own robot could at {EarlyChecks.Clock(at)}, so look at the page it's done on, and at each app." : null), s.LastWorked, (double)t.Refused / t.Answered);
         }
         return null;
     }
+
+    /// <summary>How many would be getting through, for how many people are here now: by the week so far, so it's known from the first few hours. Null before that.</summary>
+    private static double? Would(Seen s, Seen? visits, int minutes) =>
+        visits is { Week.Worked: >= 500 } ? (double)s.Week.Worked / visits.Week.Worked * visits.Last(minutes).Now.Worked : null;
 
     /// <summary>Far more are being turned away than usual, though some still get through.</summary>
     private static Finding? TurnedAway(JourneySeen j, Seen s)
@@ -207,18 +248,27 @@ public static class JourneyRules
 
     /// <summary>
     /// Codes that are sent and never typed in, payments that are started and never paid: each one can be somebody who's changed their mind,
-    /// but nearly all of them can't. This needs no weeks to go by, so it works from the first day.
+    /// but nearly all of them can't. This needs no weeks to go by, so it works from the first day. Nobody at all since the last who did is
+    /// known soonest; then hardly any; and far fewer than usual (one phone company, or one bank) is a word in the day.
     /// </summary>
     private static Finding? Unfinished(Journey journey, Seen s)
     {
         var usual = s.Week.Asked >= 50 ? Math.Min(1, (double)s.Week.Worked / s.Week.Asked) : 0.5;
         if (usual < 0.15) return null;
+        foreach (var none in s.Idle ?? [])
+        {
+            // (five minutes is long enough to have waited for a good many of them, and ten for a few)
+            var sure = Math.Pow(1 - 0.8 * usual, none.Started);
+            if (none.Started < (none.Minutes == Five ? 10 : 5) || none.People < 4 || sure >= 3e-3 || s.LastWorked is not { } last) continue;
+            return new("unfinished", journey.Vital && sure < 1e-3 ? "fail" : "warn", $"{In(s, journey.Failing)}: {Verdict.Count(none.Started)} {journey.None}, and none {journey.Fewer} since {EarlyChecks.Clock(last)}", $"Usually {Share(usual)} are.", last, 0);
+        }
+        if (Fewer(journey, s, usual) is { } fewer) return fewer;
+        // (they're finishing again)
+        if (FinishingAgain.Any((m) => s.Last(m).Now is { Worked: >= 2 } t && t.Worked >= 0.5 * usual * t.Asked)) return null;
         foreach (var minutes in new[] { 30, 60, 180, 360, 720, 1440 })
         {
             var t = s.Last(minutes).Now;
             long started = Math.Max(0, t.Asked - s.Last(Finishing).Now.Asked), finished = Math.Min(t.Worked, started);
-            // (they're finishing again)
-            if (minutes == 30 && t.Worked >= 3 && t.Worked >= 0.5 * usual * t.Asked) return null;
             if (started < 5 || t.People < 4 || finished > 0.25 * usual * started) continue;
             var chance = Verdict.AtLeastOf(started - finished, started, 1 - 0.8 * usual);
             if (chance >= 3e-3) continue;
@@ -228,30 +278,58 @@ public static class JourneyRules
         return null;
     }
 
+    private static readonly int[] AsManyAgain = [Finishing, 30, 60];
+
+    private static Finding? Fewer(Journey journey, Seen s, double usual)
+    {
+        // (it has to be known what's usual; and once as many as usual are again, it's over)
+        if (s.Week.Asked < 200 || AsManyAgain.Any((m) => s.Last(m).Now is { Worked: >= 8 } t && t.Worked >= 0.85 * usual * t.Asked)) return null;
+        foreach (var minutes in new[] { 60, 180, 360, 720, 1440 })
+        {
+            var t = s.Last(minutes).Now;
+            long started = Math.Max(0, t.Asked - s.Last(Finishing).Now.Asked), finished = Math.Min(t.Worked, started);
+            if (started < 20 || t.People < 12 || finished > 0.7 * usual * started || finished <= 0.25 * usual * started) continue;
+            // (what's usual can be a good deal less on some days, and it would still be surer than bad luck)
+            if (Verdict.AtLeastOf(started - finished, started, 1 - 0.85 * usual) >= 1e-3) continue;
+            return new("fewer", "warn", $"{In(s, journey.Refused)}: {Verdict.Count(finished)} of the {Verdict.Count(started)} {journey.None} in {Words(minutes)} were {journey.Fewer}", $"Usually {Share(usual)} are.", null, (double)finished / started);
+        }
+        return null;
+    }
+
     // ---- more of it than usual (people writing to us, pages without their scripts, an app that crashes)
 
-    private static Finding? Busy(JourneySeen j, Seen? visits)
+    private static Finding? Busy(JourneySeen j, Seen? visits, DateTimeOffset now)
     {
         var (journey, s) = (j.Journey, j.All);
+        if (journey.Vital && Stopped(s, now)) return null;
         foreach (var minutes in new[] { 10, 60, 180, 360 })
         {
-            var now = s.Last(minutes).Now;
-            var asked = now.Asked;
+            var t = s.Last(minutes).Now;
+            var asked = t.Asked;
             // (each crash is somebody's trouble, and one person's device can do it over and over)
-            var trouble = asked > 0 && now.Failed == asked;
-            if (trouble && now.People < 4) continue;
+            var trouble = asked > 0 && t.Failed == asked;
+            if (trouble && t.People < 4) continue;
             // (five times as many people here write to us five times as often)
             var crowd = visits?.Last(minutes) is { Middle: >= 20 } v ? Math.Max(1, (double)v.Now.Worked / v.Middle) : 1;
             // (most people write in the middle of a working day, which is no surprise to anyone: it's held to the same time of the week as well)
             var usual = Math.Max(s.Week.Asked * minutes / 9_900.0, s.Last(minutes).Middle) * crowd;
             if (asked < 8 || Verdict.AtLeast(asked, 4 * Math.Max(usual, 0.4)) >= 1e-5) continue;
             // (every version's files are kept for good, so one that isn't there is always something wrong)
-            var level = journey.Vital && asked >= 12 && (minutes == 10 || (trouble && minutes == 60 && now.People >= 6)) ? "fail" : "warn";
+            var level = journey.Vital && asked >= 12 && (minutes == 10 || (trouble && minutes == 60 && t.People >= 6)) ? "fail" : "warn";
             return new("busy", level, $"{journey.Failing}: {Verdict.Count(asked)} {(trouble ? "times " : "")}in {Words(minutes)}", journey.Vital
                 ? trouble && Whose(j, minutes) is { } whose ? $"{whose} {journey.None}" : journey.None
                 : $"There'd usually be about {Verdict.Count((long)Math.Round(usual))}. When a lot of people write at once, something's often wrong that nothing else has noticed.", null, asked);
         }
         return null;
+    }
+
+    /// <summary>There hasn't been one for so long that there'd surely have been another by now, had they gone on coming as they were.</summary>
+    private static bool Stopped(Seen s, DateTimeOffset now)
+    {
+        if (new[] { s.LastFailed, s.LastWorked }.Max() is not { } last) return false;
+        // (it's by the minute: the last of them can have been at the end of its own)
+        var quiet = (now - last).TotalMinutes - 1;
+        return ByTheMinute.Any((m) => s.Last(m).Now.Asked >= 8 && quiet > 0 && quiet < m && quiet * (s.Last(m).Now.Asked - 1) / (m - quiet) > 4.6);
     }
 
     /// <summary>"All of them in the iPhone app.", when nearly all of them are.</summary>
@@ -294,6 +372,8 @@ public static class JourneyRules
         var (reason, times) = j.Reasons.MaxBy((r) => r.Times);
         return times * 2 < all ? null : $"{(times == all ? "every one" : $"{Verdict.Count(times)} of {Verdict.Count(all)}")} for the same reason (“{reason}”)";
     }
+
+    private static string? Together(params string?[] said) => said.Any((x) => x is not null) ? string.Join(" ", said.OfType<string>()) : null;
 
     private static string? Join(params string?[] said)
     {

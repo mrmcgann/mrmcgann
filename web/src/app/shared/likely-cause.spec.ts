@@ -15,7 +15,7 @@ const words = (n: Node | null): string => {
 const cause = (more: Partial<Cause> = {}): Cause => ({
   id: 3, incident: 12, round: 1, look: 1, status: 'done', began_from: '2027-01-06T04:02:00Z', began_to: '2027-01-06T04:02:00Z',
   timeline: [{ at: '2027-01-06T04:00:00Z', kind: 'update', words: "Update version 1a2b3c4: Everyone's on it." }, { at: '2027-01-06T04:02:00Z', kind: 'began', words: 'It began.' }],
-  suspects: [{ kind: 'update', words: 'An update went up: version 1a2b3c4', why: 'Everyone was put on it at 14:00, 2 minutes before it began.', score: 0.9, at: '2027-01-06T04:00:00Z' }],
+  suspects: [{ kind: 'update', words: 'An update went up: version 1a2b3c4', why: 'Everyone was put on it at 2:00 pm, 2 minutes before it began.', score: 0.9, at: '2027-01-06T04:00:00Z' }],
   model: 'claude-opus-5-6', cost: 0.62, sure: 'likely', cause: 'Version 1a2b3c4 asks the database for a column that is not there.',
   because: [{ said: 'The fault began as it reached everyone', saw: 'column "max_plain" does not exist', from: 'new_in_the_logs' }], first: ['Put the version before back (Updates).'], words: 'The fault started within two minutes of the update.',
   took_ms: 95_000, ended_at: '2027-01-06T04:09:00Z', verdict: null, ...more,
@@ -44,10 +44,10 @@ describe('Why a problem might have happened (migration 180)', () => {
     expect(text('cause-said')).toBe('Version 1a2b3c4 asks the database for a column that is not there.');
     expect(text('cause-because')).toBe('The fault began as it reached everyone “column "max_plain" does not exist” (the servers\' logs)');
     expect(text('cause-first')).toBe('Put the version before back (Updates).');
-    expect(text('cause-began')).toBe('It began at about 14:02.');
-    expect(text('cause-timeline')).toContain("14:00 Update version 1a2b3c4: Everyone's on it. 14:02 It began.");
+    expect(text('cause-began')).toBe('It began at about 2:02 pm.');
+    expect(text('cause-timeline')).toContain("2:00 pm Update version 1a2b3c4: Everyone's on it. 2:02 pm It began.");
     expect((q('cause-timeline') as HTMLDetailsElement).open).toBe(false);
-    expect(text('cause-suspects')).toContain('An update went up: version 1a2b3c4. Everyone was put on it at 14:00, 2 minutes before it began.');
+    expect(text('cause-suspects')).toContain('An update went up: version 1a2b3c4. Everyone was put on it at 2:00 pm, 2 minutes before it began.');
     expect(text('likely-cause')).toContain(CAUSE_WORDS.byClaude);
     expect(text('likely-cause')).toContain('It took 2 minutes and cost about US$0.62.');
   });
@@ -60,7 +60,7 @@ describe('Why a problem might have happened (migration 180)', () => {
     const looking = await open(cause({ status: 'looking', sure: null, cause: null, because: [], first: [], words: null, began_from: '2027-01-06T03:40:00Z' }));
     expect(looking.text('cause-looking')).toBe(CAUSE_WORDS.looking);
     expect((looking.q('cause-timeline') as HTMLDetailsElement).open).toBe(true);
-    expect(looking.text('cause-began')).toBe('It began some time between 13:40 and 14:02: nobody had tried in between.');
+    expect(looking.text('cause-began')).toBe('It began some time between 1:40 pm and 2:02 pm: nobody had tried in between.');
     expect(looking.q('cause-ask')).toBeNull();
     expect(looking.q('cause-again')).toBeNull();
   });
